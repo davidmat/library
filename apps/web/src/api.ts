@@ -20,7 +20,10 @@ export class ApiError extends Error {
 
 export interface Api {
   me(): Promise<Me | null>;
-  listItems(): Promise<Item[]>;
+  listItems(page?: {
+    limit?: number;
+    before?: string;
+  }): Promise<{ items: Item[]; next: string | null }>;
   save(url: string): Promise<SaveResponse>;
   register(inviteToken: string, name: string): Promise<Me>;
   signIn(): Promise<Me>;
@@ -56,8 +59,11 @@ export function createApi(
         throw error;
       }
     },
-    async listItems() {
-      return ItemList.parse(await request("/items")).items;
+    async listItems(page = {}) {
+      const query = new URLSearchParams();
+      if (page.limit) query.set("limit", String(page.limit));
+      if (page.before) query.set("before", page.before);
+      return ItemList.parse(await request(`/items${query.size ? `?${query}` : ""}`));
     },
     async save(url) {
       return SaveResponse.parse(await post("/items", { url }));

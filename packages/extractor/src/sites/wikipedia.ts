@@ -16,8 +16,6 @@ const REMOVE = [
   "sup.reference",
   ".reference",
   ".mw-editsection",
-  ".thumb",
-  "figure",
   ".gallery",
   ".hatnote",
   ".toc",

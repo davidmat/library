@@ -1,9 +1,9 @@
 import { env } from "cloudflare:test";
-import { ItemContent, SaveResponse } from "@library/schema";
+import { ItemContent, ItemList, SaveResponse } from "@library/schema";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { snapshotKey } from "../src/pipeline";
+import { runStage, StageBusy, snapshotKey } from "../src/pipeline";
 import { sha256Hex } from "../src/util";
-import { ARTICLE, call, createUser, drainQueue, queued } from "./helpers";
+import { ARTICLE, call, createUser, drainQueue, queued, testEnv } from "./helpers";
 
 const save = (cookie: string, body: unknown) =>
   call("/items", { method: "POST", cookie, body: JSON.stringify(body) });
@@ -126,6 +126,114 @@ describe("saving", () => {
     });
   });
 
+  it("runs a stage once when its message is delivered to two consumers at the same time", async () => {
+    const { id: userId, cookie } = await createUser();
+    const { id } = SaveResponse.parse(
+      await (await save(cookie, { url: "https://example.com/race", html: ARTICLE })).json(),
+    );
+    queued.length = 0;
+    const fetchPage = vi.fn(async () => ARTICLE);
+    const message = { stage: "snapshot" as const, userId, itemId: id };
+    const results = await Promise.allSettled([
+      runStage(testEnv, message, { fetchPage }),
+      runStage(testEnv, message, { fetchPage }),
+    ]);
+    // One delivery took the stage; the other found it running and will be retried.
+    expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(
+      (results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason,
+    ).toBeInstanceOf(StageBusy);
+    expect(fetchPage).not.toHaveBeenCalled();
+    const snapshots = await env.DB.prepare("SELECT capture_method FROM snapshots WHERE item_id = ?")
+      .bind(id)
+      .all();
+    expect(snapshots.results.map((r) => r.capture_method)).toEqual(["client"]);
+    // The retried delivery then finds the stage done and does nothing more.
+    queued.length = 0;
+    await runStage(testEnv, message, { fetchPage });
+    await drainQueue();
+    expect(fetchPage).not.toHaveBeenCalled();
+    expect(await (await call(`/items/${id}`, { cookie })).json()).toMatchObject({
+      status: "ready",
+    });
+  });
+
+  it("logs the content identifier that is stored", async () => {
+    const { cookie } = await createUser();
+    const { id } = SaveResponse.parse(
+      await (await save(cookie, { url: "https://example.com/content-id", html: ARTICLE })).json(),
+    );
+    await drainQueue();
+    const stored = await env.DB.prepare("SELECT id FROM contents WHERE item_id = ?")
+      .bind(id)
+      .first<{ id: string }>();
+    const logged = await env.DB.prepare(
+      "SELECT DISTINCT entity_id FROM changes WHERE entity = 'content' AND fields LIKE ?",
+    )
+      .bind(`%${id}%`)
+      .all<{ entity_id: string }>();
+    expect(logged.results.map((r) => r.entity_id)).toEqual([stored?.id]);
+  });
+
+  it("does not extract again once content is stored", async () => {
+    const { id: userId, cookie } = await createUser();
+    const { id } = SaveResponse.parse(
+      await (await save(cookie, { url: "https://example.com/once", html: ARTICLE })).json(),
+    );
+    await drainQueue();
+    const before = await env.DB.prepare("SELECT updated_at FROM contents WHERE item_id = ?")
+      .bind(id)
+      .first();
+    queued.push({ stage: "extract", userId, itemId: id });
+    await drainQueue();
+    expect(
+      await env.DB.prepare("SELECT updated_at FROM contents WHERE item_id = ?").bind(id).first(),
+    ).toEqual(before);
+  });
+
+  it("retries later, without counting a failure, while another consumer holds the stage", async () => {
+    const { id: userId, cookie } = await createUser();
+    const { id } = SaveResponse.parse(
+      await (await save(cookie, { url: "https://example.com/busy", html: ARTICLE })).json(),
+    );
+    await env.DB.prepare(
+      "UPDATE jobs SET status = 'running', updated_at = ? WHERE item_id = ? AND stage = 'snapshot'",
+    )
+      .bind(Date.now(), id)
+      .run();
+    expect((await drainQueue(undefined, 6))[0]?.result).toBe("retry");
+    expect(await (await call(`/items/${id}`, { cookie })).json()).toMatchObject({
+      status: "queued",
+    });
+    // A claim older than the lease belongs to a consumer that died, so it can be taken over.
+    await env.DB.prepare("UPDATE jobs SET updated_at = 0 WHERE item_id = ? AND stage = 'snapshot'")
+      .bind(id)
+      .run();
+    queued.push({ stage: "snapshot", userId, itemId: id });
+    await drainQueue();
+    expect(await (await call(`/items/${id}`, { cookie })).json()).toMatchObject({
+      status: "ready",
+    });
+  });
+
+  it("marks the item failed when the pipeline cannot be started", async () => {
+    const { cookie } = await createUser();
+    const send = testEnv.INGEST.send;
+    testEnv.INGEST.send = async () => {
+      throw new Error("queue unavailable");
+    };
+    try {
+      const response = await save(cookie, { url: "https://example.com/no-queue", html: ARTICLE });
+      expect(response.status).toBe(503);
+      const { id } = (await response.json()) as { id: string };
+      expect(await (await call(`/items/${id}`, { cookie })).json()).toMatchObject({
+        status: "failed",
+      });
+    } finally {
+      testEnv.INGEST.send = send;
+    }
+  });
+
   it("retries a failing stage, then marks the item failed on the last attempt", async () => {
     const { cookie } = await createUser();
     const failing = { fetchPage: async () => Promise.reject(new Error("site unreachable")) };
@@ -164,6 +272,22 @@ describe("saving", () => {
       ["https://example.com/two", "queued"],
       ["https://example.com/one", "ready"],
     ]);
+  });
+
+  it("pages through the whole library", async () => {
+    const { cookie } = await createUser();
+    for (let i = 0; i < 5; i++) await save(cookie, { url: `https://example.com/p${i}` });
+    const seen: string[] = [];
+    let before: string | null = null;
+    do {
+      const query: string = before ? `&before=${encodeURIComponent(before)}` : "";
+      const page = ItemList.parse(await (await call(`/items?limit=2${query}`, { cookie })).json());
+      seen.push(...page.items.map((i) => i.url));
+      before = page.next;
+    } while (before);
+    // Every item exactly once (saves in the same millisecond may come in either order).
+    expect([...seen].sort()).toEqual([0, 1, 2, 3, 4].map((i) => `https://example.com/p${i}`));
+    expect((await call("/items?before=nonsense", { cookie })).status).toBe(400);
   });
 
   it("records a 'saved' behaviour event", async () => {

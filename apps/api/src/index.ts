@@ -41,21 +41,38 @@ api.post("/items", async (c) => {
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
   const library = new Library(c.env.DB, c.var.userId);
   const item = await library.createItem(body.data.url);
-  if (body.data.html !== undefined)
-    await c.env.SNAPSHOTS.put(incomingKey(library.userId, item.id), body.data.html, {
-      httpMetadata: { contentType: "text/html; charset=utf-8" },
-    });
-  await c.env.INGEST.send({
-    stage: "snapshot",
-    userId: library.userId,
-    itemId: item.id,
-  } satisfies PipelineMessage);
+  try {
+    if (body.data.html !== undefined)
+      await c.env.SNAPSHOTS.put(incomingKey(library.userId, item.id), body.data.html, {
+        httpMetadata: { contentType: "text/html; charset=utf-8" },
+      });
+    await c.env.INGEST.send({
+      stage: "snapshot",
+      userId: library.userId,
+      itemId: item.id,
+    } satisfies PipelineMessage);
+  } catch (error) {
+    // The item exists but will never be processed: say so on the item instead of leaving it queued.
+    const reason = `could not start processing: ${(error as Error).message}`;
+    await library.recordFailure(item.id, "snapshot", reason);
+    await c.env.SNAPSHOTS.delete(incomingKey(library.userId, item.id)).catch(() => {});
+    return c.json({ error: reason, id: item.id }, 503);
+  }
   return c.json({ id: item.id, status: item.status } satisfies SaveResponse, 202);
 });
 
 api.get("/items", async (c) => {
-  const items = await new Library(c.env.DB, c.var.userId).listItems();
-  return c.json({ items });
+  const limit = Number(c.req.query("limit") ?? "100");
+  if (!Number.isInteger(limit) || limit < 1 || limit > 500)
+    return c.json({ error: "invalid limit" }, 400);
+  try {
+    return c.json(
+      await new Library(c.env.DB, c.var.userId).listItems(limit, c.req.query("before")),
+    );
+  } catch (error) {
+    if (error instanceof RangeError) return c.json({ error: error.message }, 400);
+    throw error;
+  }
 });
 
 api.get("/items/:id", async (c) => {

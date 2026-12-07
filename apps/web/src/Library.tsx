@@ -11,20 +11,27 @@ const STATUS_LABEL: Record<Item["status"], string> = {
 
 /** How often the list refreshes while any item is still being processed. */
 export const POLL_MS = 2000;
+/** Items fetched per page. */
+export const PAGE_SIZE = 50;
 
 /** The signed-in home page: save a URL, and the list of saved items with their processing state. */
 export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: () => void }) {
   const [items, setItems] = useState<Item[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [shown, setShown] = useState(PAGE_SIZE);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      setItems(await api.listItems());
+      // Refresh everything on screen in one request, so polling keeps pages already loaded.
+      const page = await api.listItems({ limit: shown });
+      setItems(page.items);
+      setNext(page.next);
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [api]);
+  }, [api, shown]);
 
   useEffect(() => {
     void refresh();
@@ -95,6 +102,11 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
             </li>
           ))}
         </ul>
+      )}
+      {next && (
+        <button type="button" onClick={() => setShown((n) => n + PAGE_SIZE)}>
+          Show more
+        </button>
       )}
     </section>
   );

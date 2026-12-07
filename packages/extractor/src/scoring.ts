@@ -163,10 +163,14 @@ function match(expected: Unit[], output: Unit[]) {
   // Units split across several output blocks: accept when the pieces together cover the text.
   expected.forEach((unit, i) => {
     if (expectedFound[i] || unit.norm.length < 40) return;
-    let covered = 0;
-    for (const out of outputNorms)
-      if (out.length >= 20 && unit.norm.includes(out)) covered += out.length;
-    if (covered >= unit.norm.length * 0.9) expectedFound[i] = true;
+    // Count each character of the unit once, however many output pieces repeat it.
+    const covered = new Uint8Array(unit.norm.length);
+    for (const out of outputNorms) {
+      if (out.length < 20) continue;
+      for (let at = unit.norm.indexOf(out); at !== -1; at = unit.norm.indexOf(out, at + 1))
+        covered.fill(1, at, at + out.length);
+    }
+    if (covered.reduce((sum, v) => sum + v, 0) >= unit.norm.length * 0.9) expectedFound[i] = true;
   });
 
   return { expectedFound, outputExpected: coverage.map((value) => value >= 0.9) };

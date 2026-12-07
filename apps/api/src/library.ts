@@ -19,6 +19,9 @@ interface ItemRow {
   updated_at: number;
 }
 
+/** A running stage older than this is presumed dead (Queue consumers stop after 15 minutes). */
+const STAGE_LEASE_MS = 16 * 60 * 1000;
+
 const ITEM_COLUMNS =
   "id, url, title, author, site, language, status, error, created_at, updated_at";
 
@@ -58,14 +61,19 @@ export class Library {
     readonly userId: string,
   ) {}
 
-  async listItems(limit = 200): Promise<Item[]> {
+  /** Newest first. `before` is the `next` cursor of the previous page. */
+  async listItems(limit = 100, before?: string): Promise<{ items: Item[]; next: string | null }> {
+    const [beforeAt, beforeId] = parseCursor(before);
     const { results } = await this.db
       .prepare(
-        `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC, id LIMIT ?`,
+        `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL
+         AND (created_at < ? OR (created_at = ? AND id > ?)) ORDER BY created_at DESC, id LIMIT ?`,
       )
-      .bind(this.userId, limit)
+      .bind(this.userId, beforeAt, beforeAt, beforeId, limit + 1)
       .all<ItemRow>();
-    return results.map(toItem);
+    const items = results.slice(0, limit).map(toItem);
+    const last = items.at(-1);
+    return { items, next: results.length > limit && last ? `${last.createdAt}.${last.id}` : null };
   }
 
   async getItem(id: string): Promise<Item | null> {
@@ -189,11 +197,9 @@ export class Library {
     },
   ): Promise<void> {
     const at = now();
-    const existing = await this.db
-      .prepare("SELECT id FROM contents WHERE user_id = ? AND item_id = ?")
-      .bind(this.userId, itemId)
-      .first<{ id: string }>();
-    const id = existing?.id ?? newId();
+    // One content row per item, so the content's identifier is the item's: concurrent writers can
+    // never log an identifier other than the stored one.
+    const id = itemId;
     await this.db.batch([
       this.db
         .prepare(
@@ -267,12 +273,41 @@ export class Library {
     ]);
   }
 
-  async recordAttempt(
+  /**
+   * Takes a pipeline stage for this delivery. Only one delivery runs a stage at a time: a stage
+   * that is running is "busy" until its lease runs out (a consumer that died), and a finished one
+   * is "done".
+   */
+  async claim(itemId: string, stage: "snapshot" | "extract"): Promise<"claimed" | "done" | "busy"> {
+    const at = now();
+    const claimed = await this.db
+      .prepare(
+        `UPDATE jobs SET status = 'running', attempts = attempts + 1, updated_at = ?
+         WHERE user_id = ? AND item_id = ? AND stage = ?
+           AND (status = 'queued' OR (status = 'running' AND updated_at < ?)) RETURNING id`,
+      )
+      .bind(at, this.userId, itemId, stage, at - STAGE_LEASE_MS)
+      .first();
+    if (claimed) return "claimed";
+    const job = await this.jobStatus(itemId, stage);
+    return job === "done" ? "done" : "busy";
+  }
+
+  async jobStatus(itemId: string, stage: "snapshot" | "extract"): Promise<string | null> {
+    const row = await this.db
+      .prepare("SELECT status FROM jobs WHERE user_id = ? AND item_id = ? AND stage = ?")
+      .bind(this.userId, itemId, stage)
+      .first<{ status: string }>();
+    return row?.status ?? null;
+  }
+
+  /** Releases a claimed stage after a failed attempt, so the queue's retry can claim it again. */
+  async releaseAfterError(
     itemId: string,
     stage: "snapshot" | "extract",
-    error: string | null,
+    error: string,
   ): Promise<void> {
-    await this.jobUpdate(itemId, stage, error ? "queued" : "running", error, now(), true).run();
+    await this.jobUpdate(itemId, stage, "queued", error, now()).run();
   }
 
   private itemUpdate(
@@ -305,14 +340,21 @@ export class Library {
     status: string,
     error: string | null,
     at: number,
-    countAttempt = false,
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        `UPDATE jobs SET status = ?, error = ?, updated_at = ?${countAttempt ? ", attempts = attempts + 1" : ""} WHERE user_id = ? AND item_id = ? AND stage = ?`,
+        "UPDATE jobs SET status = ?, error = ?, updated_at = ? WHERE user_id = ? AND item_id = ? AND stage = ?",
       )
       .bind(status, error, at, this.userId, itemId, stage);
   }
+}
+
+function parseCursor(cursor: string | undefined): [number, string] {
+  if (!cursor) return [Number.MAX_SAFE_INTEGER, ""];
+  const dot = cursor.indexOf(".");
+  const at = Number(cursor.slice(0, dot));
+  if (dot < 1 || !Number.isSafeInteger(at)) throw new RangeError("invalid cursor");
+  return [at, cursor.slice(dot + 1)];
 }
 
 /** The host a URL belongs to, without "www.". */

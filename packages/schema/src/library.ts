@@ -30,7 +30,8 @@ export type SaveRequest = z.infer<typeof SaveRequest>;
 export const SaveResponse = z.object({ id: z.string(), status: ItemStatus });
 export type SaveResponse = z.infer<typeof SaveResponse>;
 
-export const ItemList = z.object({ items: z.array(Item) });
+/** Body of `GET /items?limit=N&before=CURSOR`, newest first. Pass `next` as `before` for the next page. */
+export const ItemList = z.object({ items: z.array(Item), next: z.string().nullable() });
 export type ItemList = z.infer<typeof ItemList>;
 
 /** Body of `GET /items/:id/content`: the canonical content. */

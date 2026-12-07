@@ -34,14 +34,19 @@ export function defaultDeps(env: Env): StageDeps {
   return { fetchPage: (url) => fetchPage(env, url), repair: gatewayRepair(env) };
 }
 
+/** Another delivery is running this stage; the message is retried later without counting a failure. */
+export class StageBusy extends Error {}
+
 export async function runStage(env: Env, message: PipelineMessage, deps: StageDeps): Promise<void> {
   const library = new Library(env.DB, message.userId);
   const item = await library.getItem(message.itemId);
-  if (!item) return; // deleted since it was queued
-  await library.recordAttempt(item.id, message.stage, null);
+  if (!item) return; // deleted since it was queued, or not this user's
+
+  const claim = await library.claim(item.id, message.stage);
+  if (claim === "busy") throw new StageBusy(`${message.stage} is already running for ${item.id}`);
 
   if (message.stage === "snapshot") {
-    if (!(await library.getSnapshot(item.id))) {
+    if (claim === "claimed") {
       const incoming = await env.SNAPSHOTS.get(incomingKey(library.userId, item.id));
       const captureMethod = incoming ? "client" : "server";
       const html = incoming ? await incoming.text() : await deps.fetchPage(item.url);
@@ -60,7 +65,10 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
         size: bytes.byteLength,
       });
       if (incoming) await env.SNAPSHOTS.delete(incomingKey(library.userId, item.id));
+    } else if ((await library.jobStatus(item.id, "extract")) !== "queued") {
+      return; // a duplicate delivery after extraction was already queued and taken
     }
+    // Sent again by a duplicate delivery in case the first one stopped before sending it.
     await env.INGEST.send({
       stage: "extract",
       userId: library.userId,
@@ -69,6 +77,7 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
     return;
   }
 
+  if (claim === "done") return; // content already stored: do not extract (or pay for repair) again
   const snapshot = await library.getSnapshot(item.id);
   if (!snapshot) throw new Error("no snapshot to extract from");
   const object = await env.SNAPSHOTS.get(snapshot.key);
@@ -95,13 +104,17 @@ export async function handleBatch(
       await runStage(env, message.body, deps);
       message.ack();
     } catch (error) {
+      if (error instanceof StageBusy) {
+        message.retry({ delaySeconds: 60 });
+        continue;
+      }
       const reason = error instanceof Error ? error.message : String(error);
       const library = new Library(env.DB, message.body.userId);
       if (message.attempts >= MAX_ATTEMPTS) {
         await library.recordFailure(message.body.itemId, message.body.stage, reason);
         message.ack();
       } else {
-        await library.recordAttempt(message.body.itemId, message.body.stage, reason);
+        await library.releaseAfterError(message.body.itemId, message.body.stage, reason);
         message.retry({ delaySeconds: 10 * 2 ** (message.attempts - 1) });
       }
     }
@@ -128,16 +141,19 @@ export async function fetchPage(
     // Fall through to Browser Rendering.
   }
   if (visibleTextLength(html) >= MIN_FETCHED_TEXT) return html;
-  const rendered = await env.BROWSER.quickAction("content", {
-    url,
-    gotoOptions: { waitUntil: "networkidle2" },
-  });
-  const body = (await rendered.json()) as { success: boolean; result?: string; errors?: unknown };
-  if (!rendered.ok || !body.success || !body.result) {
-    if (html) return html;
-    throw new Error(`could not fetch ${url}: Browser Rendering returned ${rendered.status}`);
+  try {
+    const rendered = await env.BROWSER.quickAction("content", {
+      url,
+      gotoOptions: { waitUntil: "networkidle2" },
+    });
+    const body = (await rendered.json()) as { success: boolean; result?: string };
+    if (rendered.ok && body.success && body.result) return body.result;
+    if (!html) throw new Error(`Browser Rendering returned ${rendered.status}`);
+  } catch (error) {
+    if (!html) throw new Error(`could not fetch ${url}: ${(error as Error).message}`);
   }
-  return body.result;
+  // Rendering failed, but the plain response had something: keep that.
+  return html;
 }
 
 export function visibleTextLength(html: string): number {

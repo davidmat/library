@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { Home } from "./Home";
-import { Library, POLL_MS } from "./Library";
+import { Library, PAGE_SIZE, POLL_MS } from "./Library";
 import { inviteToken } from "./Register";
 
 const item = (over: Partial<Item>): Item => ({
@@ -23,7 +23,7 @@ const item = (over: Partial<Item>): Item => ({
 function fakeApi(over: Partial<Api> = {}): Api {
   return {
     me: vi.fn(async () => null),
-    listItems: vi.fn(async () => []),
+    listItems: vi.fn(async () => ({ items: [], next: null })),
     save: vi.fn(async () => ({ id: "new", status: "queued" as const })),
     register: vi.fn(),
     signIn: vi.fn(async () => ({ id: "u", name: "David" })),
@@ -40,12 +40,15 @@ afterEach(() => {
 describe("Library", () => {
   it("lists saved items with their processing state", async () => {
     const api = fakeApi({
-      listItems: vi.fn(async () => [
-        item({ id: "1", status: "queued" }),
-        item({ id: "2", status: "extracting", url: "https://example.com/b" }),
-        item({ id: "3", status: "ready", title: "A good read" }),
-        item({ id: "4", status: "failed", error: "site unreachable" }),
-      ]),
+      listItems: vi.fn(async () => ({
+        items: [
+          item({ id: "1", status: "queued" }),
+          item({ id: "2", status: "extracting", url: "https://example.com/b" }),
+          item({ id: "3", status: "ready", title: "A good read" }),
+          item({ id: "4", status: "failed", error: "site unreachable" }),
+        ],
+        next: null,
+      })),
     });
     render(<Library api={api} me={{ id: "u", name: "David" }} onSignOut={() => {}} />);
     const list = await screen.findByRole("list", { name: "Saved items" });
@@ -63,7 +66,7 @@ describe("Library", () => {
   it("saves a URL and refreshes until processing finishes", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let status: Item["status"] = "queued";
-    const listItems = vi.fn(async () => [item({ status })]);
+    const listItems = vi.fn(async () => ({ items: [item({ status })], next: null }));
     const api = fakeApi({ listItems });
     render(<Library api={api} me={{ id: "u", name: "David" }} onSignOut={() => {}} />);
     fireEvent.change(await screen.findByLabelText("Address to save"), {
@@ -86,6 +89,27 @@ describe("Library", () => {
       await vi.advanceTimersByTimeAsync(POLL_MS * 3);
     });
     expect(listItems.mock.calls.length).toBe(calls); // stops polling once nothing is processing
+  });
+});
+
+describe("Library paging", () => {
+  it("shows more items on request", async () => {
+    const all = Array.from({ length: PAGE_SIZE + 3 }, (_, i) =>
+      item({ id: String(i), status: "ready", title: `Item ${i}` }),
+    );
+    const listItems = vi.fn(async ({ limit = PAGE_SIZE }: { limit?: number } = {}) => ({
+      items: all.slice(0, limit),
+      next: limit < all.length ? "cursor" : null,
+    }));
+    render(
+      <Library api={fakeApi({ listItems })} me={{ id: "u", name: "David" }} onSignOut={() => {}} />,
+    );
+    expect(await screen.findAllByRole("listitem")).toHaveLength(PAGE_SIZE);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Show more" }));
+    });
+    expect(await screen.findAllByRole("listitem")).toHaveLength(PAGE_SIZE + 3);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 });
 

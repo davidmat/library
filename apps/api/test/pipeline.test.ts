@@ -47,6 +47,31 @@ describe("server fetch", () => {
   });
 });
 
+describe("server fetch when Browser Rendering is unavailable", () => {
+  it("keeps a short plain response when rendering throws", async () => {
+    const short = "<html><body><p>A short note.</p></body></html>";
+    const browser = { quickAction: vi.fn(async () => Promise.reject(new Error("rate limited"))) };
+    expect(
+      await fetchPage(
+        { BROWSER: browser as never },
+        "https://example.com/",
+        async () => new Response(short),
+      ),
+    ).toBe(short);
+  });
+
+  it("fails when neither works", async () => {
+    const browser = { quickAction: vi.fn(async () => new Response("not json", { status: 500 })) };
+    await expect(
+      fetchPage(
+        { BROWSER: browser as never },
+        "https://example.com/",
+        async () => new Response("", { status: 404 }),
+      ),
+    ).rejects.toThrow(/could not fetch/);
+  });
+});
+
 describe("model repair through AI Gateway", () => {
   it("calls the repair route by its workload alias on the configured gateway", async () => {
     const run = vi.fn(async () => recorded);

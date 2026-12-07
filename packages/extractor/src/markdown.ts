@@ -12,7 +12,34 @@ export function markdownToBlocks(markdown: string): Block[] {
     extensions: [gfm(), math()],
     mdastExtensions: [gfmFromMarkdown(), mathFromMarkdown()],
   });
+  resolveReferences(tree);
   return tree.children.flatMap(toBlocks);
+}
+
+/** Turns reference-style links (`[text][id]` with an `[id]: url` definition) into plain links. */
+function resolveReferences(tree: Nodes): void {
+  const urls = new Map<string, string>();
+  const collect = (node: Nodes) => {
+    if (node.type === "definition") urls.set(node.identifier, node.url);
+    if ("children" in node) for (const child of node.children) collect(child);
+  };
+  collect(tree);
+  const rewrite = (node: Nodes) => {
+    if (!("children" in node)) return;
+    const children: Nodes[] = [];
+    for (const child of node.children as Nodes[]) {
+      if (child.type !== "linkReference") children.push(child);
+      else {
+        const url = urls.get(child.identifier);
+        // An undefined reference keeps its text without a link.
+        if (url === undefined) children.push(...(child.children as Nodes[]));
+        else children.push({ type: "link", url, children: child.children });
+      }
+    }
+    (node as { children: Nodes[] }).children = children;
+    for (const child of children) rewrite(child);
+  };
+  rewrite(tree);
 }
 
 function toBlocks(node: RootContent): Block[] {
