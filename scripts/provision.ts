@@ -11,7 +11,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { applyEdits, modify, parse } from "jsonc-parser";
 
-/** Decision 70: the index is created before the embedding model is chosen (milestone 5). */
+/** Decision 80: the index is created before the embedding model is chosen (milestone 5). */
 export const VECTORIZE_DIMENSIONS = 1024;
 export const VECTORIZE_METRIC = "cosine";
 
