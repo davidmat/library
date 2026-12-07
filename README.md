@@ -25,6 +25,7 @@ These need the owner's accounts and cannot be done by an agent.
 - [ ] GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 - [ ] Model access in AI Gateway: unified billing credits, or Anthropic and Google keys stored in the gateway
 - [ ] DNS for `library.davidmat.com`, `api.library.davidmat.com` and their `staging.` equivalents
-- [ ] GitHub environment `production` with required approval by the owner
+- [x] GitHub environment `production`, deploys from `main` only (decision 69)
+- [x] `main` protected: pull request required (milestone 1 adds its CI check as required)
 - [ ] Twenty to thirty URLs that current tools parse badly, to seed the extraction corpus
 - [ ] Apple Developer membership (needed only from milestone 11)
