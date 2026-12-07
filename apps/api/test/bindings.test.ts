@@ -10,6 +10,7 @@ describe("bindings", () => {
       "0001_init.sql",
       "0002_accounts_and_items.sql",
       "0003_reading_and_highlights.sql",
+      "0004_item_types_and_collections.sql",
     ]);
   });
 

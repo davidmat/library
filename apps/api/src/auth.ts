@@ -244,13 +244,27 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   await next();
 };
 
+/** Origins allowed to change the library: the web app, and the Chrome extension (decision 114). */
+export function allowedOrigins(env: Pick<Env, "WEB_ORIGIN" | "EXTENSION_ORIGINS">): Set<string> {
+  const extensions = env.EXTENSION_ORIGINS.split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+  return new Set([env.WEB_ORIGIN, ...extensions]);
+}
+
 /**
  * Browsers send Origin on cross-origin and state-changing requests. A request from any other site
- * is refused even if the browser attached the session cookie.
+ * is refused even if the browser attached the session cookie. The extension's requests carry its
+ * own chrome-extension:// origin.
  */
 export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
   const origin = c.req.header("Origin");
-  if (c.req.method !== "GET" && c.req.method !== "HEAD" && origin && origin !== c.env.WEB_ORIGIN)
+  if (
+    c.req.method !== "GET" &&
+    c.req.method !== "HEAD" &&
+    origin &&
+    !allowedOrigins(c.env).has(origin)
+  )
     return c.json({ error: "origin not allowed" }, 403);
   await next();
 };

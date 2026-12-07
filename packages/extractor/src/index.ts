@@ -1,4 +1,4 @@
-import { type Block, type ExtractorInfo, inlineText } from "@library/schema";
+import { type Block, type ExtractorInfo, type ItemType, inlineText } from "@library/schema";
 import { Readability } from "@mozilla/readability";
 import Defuddle from "defuddle";
 import { codeLanguage, codeText, htmlToBlocks } from "./blocks";
@@ -12,7 +12,7 @@ export { flattenShadowRoots, parseDocument, parseFragment } from "./dom";
 export { blocksToMarkdown, markdownToBlocks } from "./markdown";
 export { assessQuality, blockWords } from "./quality";
 export { siteExtractors } from "./sites";
-export type { SiteExtractor } from "./sites/types";
+export type { SiteExtractor, SiteResult } from "./sites/types";
 
 /** Installed versions, recorded with every extraction. A test keeps them in step with package.json. */
 export const DEFUDDLE_VERSION = "0.19.13";
@@ -34,6 +34,8 @@ import { type ExtractInput, type Extraction, STAGES, type Stage, type StageOutco
 interface Candidate {
   blocks: Block[];
   title: string | null;
+  type?: ItemType | undefined;
+  author?: string | undefined;
   extractor: ExtractorInfo;
   quality: number;
 }
@@ -71,8 +73,9 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   const finish = (candidate: Candidate): Extraction => ({
     blocks: ensureTitle(candidate.blocks, meta.heading),
     title: candidate.title ?? meta.heading ?? meta.title,
-    author: meta.author,
+    author: candidate.author ?? meta.author,
     language: meta.language,
+    type: candidate.type ?? null,
     extractor: candidate.extractor,
     quality: candidate.quality,
     trace,
@@ -87,7 +90,18 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
       try {
         const result = site.extract(parseDocument(input.html), url);
         if (!result) trace.push({ stage: "site", extractor: info, outcome: "no-match" });
-        else if (consider("site", info, result.blocks, result.title ?? null) && best)
+        else if (result.final) {
+          const quality = assessQuality(result.blocks, words).score;
+          trace.push({ stage: "site", extractor: info, outcome: "accepted", quality });
+          return finish({
+            blocks: result.blocks,
+            title: result.title ?? null,
+            type: result.type,
+            author: result.author,
+            extractor: info,
+            quality,
+          });
+        } else if (consider("site", info, result.blocks, result.title ?? null) && best)
           return finish(best);
       } catch (error) {
         trace.push({ stage: "site", extractor: info, outcome: "failed", error: String(error) });

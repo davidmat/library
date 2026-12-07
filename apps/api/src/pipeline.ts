@@ -91,6 +91,7 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
     title: result.title,
     author: result.author,
     language: result.language,
+    type: result.type,
   });
 }
 

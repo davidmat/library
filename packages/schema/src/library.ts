@@ -9,8 +9,22 @@ export type ItemStatus = z.infer<typeof ItemStatus>;
 export const Progress = z.enum(["unread", "in_progress", "done"]);
 export type Progress = z.infer<typeof Progress>;
 
+/** What kind of thing an item is (docs/product-spec.md, "The item model"). */
+export const ItemType = z.enum([
+  "article",
+  "video",
+  "audio",
+  "tweet",
+  "pdf",
+  "epub",
+  "repo",
+  "tool",
+]);
+export type ItemType = z.infer<typeof ItemType>;
+
 export const Item = z.object({
   id: z.string(),
+  type: ItemType,
   url: z.string(),
   title: z.string().nullable(),
   author: z.string().nullable(),
@@ -36,7 +50,7 @@ export const SaveRequest = z.object({
 });
 export type SaveRequest = z.infer<typeof SaveRequest>;
 
-export const SaveResponse = z.object({ id: z.string(), status: ItemStatus });
+export const SaveResponse = z.object({ id: z.string(), type: ItemType, status: ItemStatus });
 export type SaveResponse = z.infer<typeof SaveResponse>;
 
 /** Body of `GET /items?limit=N&before=CURSOR`, newest first. Pass `next` as `before` for the next page. */
@@ -132,8 +146,38 @@ export type UpdateNote = z.infer<typeof UpdateNote>;
 export const ItemHighlights = z.object({ highlights: z.array(Highlight), notes: z.array(Note) });
 export type ItemHighlights = z.infer<typeof ItemHighlights>;
 
+/** A manual grouping of items, many-to-many (docs/product-spec.md, "Collection"). */
+export const Collection = z.object({
+  id: z.string(),
+  name: z.string(),
+  notForPublication: z.boolean(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type Collection = z.infer<typeof Collection>;
+
+/** Body of `GET /collections`: most recently used first, so clients can offer them as chips. */
+export const CollectionList = z.object({ collections: z.array(Collection) });
+export type CollectionList = z.infer<typeof CollectionList>;
+
+/** Body of `POST /collections`. */
+export const CreateCollection = z.object({ name: z.string().trim().min(1).max(100) });
+export type CreateCollection = z.infer<typeof CreateCollection>;
+
+/** Body of `PUT /items/:id/collections`: the complete set of Collections the item is in. */
+export const ItemCollections = z.object({ collectionIds: z.array(z.string()).max(100) });
+export type ItemCollections = z.infer<typeof ItemCollections>;
+
 /** Entities whose mutations are recorded in the change log. */
-export const SyncedEntity = z.enum(["item", "snapshot", "content", "highlight", "note"]);
+export const SyncedEntity = z.enum([
+  "item",
+  "snapshot",
+  "content",
+  "highlight",
+  "note",
+  "collection",
+  "collection_item",
+]);
 export type SyncedEntity = z.infer<typeof SyncedEntity>;
 
 /**

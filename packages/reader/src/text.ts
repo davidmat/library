@@ -172,3 +172,48 @@ export function reanchor(text: string, selector: Selector): Selector {
   const found = anchor(text, selector);
   return found ? describe(text, found) : { ...selector, position: null };
 }
+
+/** A string with its whitespace removed, and where each remaining character came from. */
+export interface Squeezed {
+  text: string;
+  /** `at[i]` is the index in the original string of `text[i]`. */
+  at: number[];
+}
+
+const WHITESPACE = /\s/;
+
+/** Removes every whitespace character, remembering where the others were. */
+export function squeeze(text: string): Squeezed {
+  let out = "";
+  const at: number[] = [];
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i] as string;
+    if (WHITESPACE.test(char)) continue;
+    out += char;
+    at.push(i);
+  }
+  return { text: out, at };
+}
+
+/**
+ * Finds a selector's passage while ignoring whitespace. A selection on a live web page and the
+ * same passage in the text model differ in whitespace (the page's own line breaks and spacing
+ * between elements against the model's "\n" between blocks), never in the other characters.
+ * `text` may be given already squeezed when many selectors are found in one text.
+ */
+export function anchorIgnoringWhitespace(
+  text: string | Squeezed,
+  selector: Selector,
+): Position | null {
+  const squeezed = typeof text === "string" ? squeeze(text) : text;
+  const found = anchor(squeezed.text, {
+    quote: squeeze(selector.quote).text,
+    prefix: squeeze(selector.prefix).text,
+    suffix: squeeze(selector.suffix).text,
+    position: null,
+  });
+  if (!found) return null;
+  const start = squeezed.at[found.start];
+  const last = squeezed.at[found.end - 1];
+  return start === undefined || last === undefined ? null : { start, end: last + 1 };
+}

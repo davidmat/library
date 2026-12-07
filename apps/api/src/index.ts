@@ -1,8 +1,11 @@
-import { anchor, contentText, describe } from "@library/reader/text";
+import { anchor, anchorIgnoringWhitespace, contentText, describe } from "@library/reader/text";
 import {
+  type CollectionList,
+  CreateCollection,
   CreateHighlight,
   CreateNote,
   type Health,
+  ItemCollections,
   type ItemHighlights,
   Me,
   ProgressUpdate,
@@ -14,6 +17,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { changesSince } from "./changes";
+import { Collections } from "./collections";
 import { Highlights } from "./highlights";
 import { Library } from "./library";
 import { handleBatch, incomingKey, type PipelineMessage } from "./pipeline";
@@ -70,7 +74,7 @@ api.post("/items", async (c) => {
     await c.env.SNAPSHOTS.delete(incomingKey(library.userId, item.id)).catch(() => {});
     return c.json({ error: reason, id: item.id }, 503);
   }
-  return c.json({ id: item.id, status: item.status } satisfies SaveResponse, 202);
+  return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
 });
 
 api.get("/items", async (c) => {
@@ -132,19 +136,26 @@ api.post("/items/:id/highlights", async (c) => {
   const body = CreateHighlight.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
   const itemId = c.req.param("id");
-  const content = await new Library(c.env.DB, c.var.userId).getContent(itemId);
-  if (!content) return c.json({ error: "not found" }, 404);
+  const library = new Library(c.env.DB, c.var.userId);
+  const content = await library.getContent(itemId);
+  if (!content) {
+    const item = await library.getItem(itemId);
+    if (!item) return c.json({ error: "not found" }, 404);
+    return c.json({ error: "the item is still being processed", status: item.status }, 409);
+  }
   const text = contentText(content.blocks);
   const { quote, prefix, suffix, position, note } = body.data;
+  const selector = { quote, prefix, suffix, position: position ?? null };
+  // A selection on the live page differs from the content in whitespace only, so a quote that
+  // is not found as written is looked for again ignoring whitespace (decision 121).
   const found =
     position && text.slice(position.start, position.end) === quote
       ? position
-      : anchor(text, { quote, prefix, suffix, position: position ?? null });
+      : (anchor(text, selector) ?? anchorIgnoringWhitespace(text, selector));
   if (!found) return c.json({ error: "quote not found in the item's content" }, 422);
-  const selector = describe(text, found);
   const created = await new Highlights(c.env.DB, c.var.userId).create(
     itemId,
-    { ...selector, position: found },
+    { ...describe(text, found), position: found },
     note,
   );
   return c.json(created, 201);
@@ -183,6 +194,47 @@ api.patch("/notes/:id", async (c) => {
 api.delete("/notes/:id", async (c) => {
   const removed = await new Highlights(c.env.DB, c.var.userId).removeNote(c.req.param("id"));
   return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
+});
+
+/** Collections, most recently used first (the save confirmation offers them as chips). */
+api.get("/collections", async (c) => {
+  const body: CollectionList = {
+    collections: await new Collections(c.env.DB, c.var.userId).list(),
+  };
+  return c.json(body);
+});
+
+/** Creates a Collection; a name that exists already (in any letter case) returns that one. */
+api.post("/collections", async (c) => {
+  const body = CreateCollection.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const { collection, created } = await new Collections(c.env.DB, c.var.userId).create(
+    body.data.name,
+  );
+  return c.json(collection, created ? 201 : 200);
+});
+
+api.get("/items/:id/collections", async (c) => {
+  const id = c.req.param("id");
+  if (!(await new Library(c.env.DB, c.var.userId).getItem(id)))
+    return c.json({ error: "not found" }, 404);
+  const collectionIds = await new Collections(c.env.DB, c.var.userId).ofItem(id);
+  return c.json({ collectionIds } satisfies ItemCollections);
+});
+
+/** Puts an item in exactly the given Collections. */
+api.put("/items/:id/collections", async (c) => {
+  const body = ItemCollections.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const id = c.req.param("id");
+  if (!(await new Library(c.env.DB, c.var.userId).getItem(id)))
+    return c.json({ error: "not found" }, 404);
+  const collectionIds = await new Collections(c.env.DB, c.var.userId).setForItem(
+    id,
+    body.data.collectionIds,
+  );
+  if (!collectionIds) return c.json({ error: "collection not found" }, 404);
+  return c.json({ collectionIds } satisfies ItemCollections);
 });
 
 /** Sync pull: every change after `cursor`, oldest first. */

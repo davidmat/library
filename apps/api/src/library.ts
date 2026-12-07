@@ -3,14 +3,16 @@
  * user's Library cannot reach another user's rows (docs/data-model.md, "Scoping").
  */
 import { contentText } from "@library/reader/text";
-import type {
-  Block,
-  ExtractorInfo,
-  Item,
-  ItemContent,
-  ItemStatus,
-  Progress,
-  ProgressUpdate,
+import {
+  type Block,
+  type ExtractorInfo,
+  type Item,
+  type ItemContent,
+  type ItemStatus,
+  type ItemType,
+  itemTypeForUrl,
+  type Progress,
+  type ProgressUpdate,
 } from "@library/schema";
 import { changeRow } from "./changes";
 import { Highlights } from "./highlights";
@@ -18,6 +20,7 @@ import { newId, now } from "./util";
 
 interface ItemRow {
   id: string;
+  type: ItemType;
   url: string;
   title: string | null;
   author: string | null;
@@ -36,7 +39,7 @@ interface ItemRow {
 const STAGE_LEASE_MS = 16 * 60 * 1000;
 
 const ITEM_COLUMNS =
-  "id, url, title, author, site, language, status, error, progress, reading_offset, reading_fraction, created_at, updated_at";
+  "id, type, url, title, author, site, language, status, error, progress, reading_offset, reading_fraction, created_at, updated_at";
 
 /** Reading this share of an item or more marks it done. */
 export const DONE_FRACTION = 0.97;
@@ -45,6 +48,7 @@ const PROGRESS_ORDER: Progress[] = ["unread", "in_progress", "done"];
 function toItem(row: ItemRow): Item {
   return {
     id: row.id,
+    type: row.type,
     url: row.url,
     title: row.title,
     author: row.author,
@@ -114,6 +118,7 @@ export class Library {
     const at = now();
     const item: Item = {
       id: newId(),
+      type: itemTypeForUrl(url),
       url,
       title: null,
       author: null,
@@ -130,9 +135,9 @@ export class Library {
     await this.db.batch([
       this.db
         .prepare(
-          "INSERT INTO items (id, user_id, url, site, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO items (id, user_id, type, url, site, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(item.id, this.userId, url, item.site, item.status, at, at),
+        .bind(item.id, this.userId, item.type, url, item.site, item.status, at, at),
       changeRow(this.db, this.userId, "item", item.id, itemFields(item)),
       this.jobRow(item.id, "snapshot", "queued", at),
       this.db
@@ -217,6 +222,8 @@ export class Library {
       title: string | null;
       author: string | null;
       language: string | null;
+      /** Set when the extractor decided the item's type (a site extractor). */
+      type?: ItemType | null;
     },
   ): Promise<void> {
     const at = now();
@@ -265,6 +272,7 @@ export class Library {
           title: content.title,
           author: content.author,
           language: content.language,
+          ...(content.type ? { type: content.type } : {}),
         },
         at,
       ),
@@ -401,6 +409,7 @@ export class Library {
     fields: Partial<
       Pick<
         Item,
+        | "type"
         | "status"
         | "error"
         | "title"

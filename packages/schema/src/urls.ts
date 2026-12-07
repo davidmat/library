@@ -1,0 +1,64 @@
+/**
+ * URL rules shared by the API and every client: the item type a URL implies at save time, and the
+ * key that says two URLs are the same page (the extension uses it to find a page's item).
+ */
+import type { ItemType } from "./library";
+
+const YOUTUBE_HOSTS = new Set(["youtube.com", "m.youtube.com", "music.youtube.com"]);
+const X_HOSTS = new Set(["x.com", "twitter.com", "mobile.twitter.com", "mobile.x.com"]);
+
+function host(url: URL): string {
+  return url.hostname.toLowerCase().replace(/^www\./, "");
+}
+
+/** The YouTube video a URL plays, if any. */
+export function youtubeVideoId(url: URL): string | null {
+  const h = host(url);
+  if (h === "youtu.be") return url.pathname.slice(1).split("/")[0] || null;
+  if (!YOUTUBE_HOSTS.has(h)) return null;
+  if (url.pathname === "/watch") return url.searchParams.get("v");
+  const match = url.pathname.match(/^\/(?:shorts|live|embed)\/([\w-]+)/);
+  return match?.[1] ?? null;
+}
+
+/** The X post a URL shows, if any: its author's handle and the post's ID. */
+export function xPost(url: URL): { handle: string; id: string } | null {
+  if (!X_HOSTS.has(host(url))) return null;
+  const match = url.pathname.match(/^\/(\w{1,15})\/status(?:es)?\/(\d+)/);
+  return match?.[1] && match[2] ? { handle: match[1], id: match[2] } : null;
+}
+
+/** The item type a saved URL implies. Everything else starts as an article. */
+export function itemTypeForUrl(input: string): ItemType {
+  const url = new URL(input);
+  if (youtubeVideoId(url)) return "video";
+  if (xPost(url)) return "tweet";
+  if (host(url) === "github.com" && /^\/[\w.-]+\/[\w.-]+\/?$/.test(url.pathname)) return "repo";
+  return "article";
+}
+
+/** Query parameters that only track where a visitor came from. */
+const TRACKING = /^(utm_\w+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|ref_src|ref_url|igshid|si)$/i;
+
+/**
+ * The key two URLs of the same page share: no fragment, no tracking parameters, no "www.", no
+ * trailing slash, sorted query. A YouTube video and an X post are keyed by their IDs.
+ */
+export function pageKey(input: string): string {
+  let url: URL;
+  try {
+    url = new URL(input);
+  } catch {
+    return input;
+  }
+  const video = youtubeVideoId(url);
+  if (video) return `youtube:${video}`;
+  const post = xPost(url);
+  if (post) return `x:${post.id}`;
+  const params = [...url.searchParams.entries()]
+    .filter(([name]) => !TRACKING.test(name))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const query = params.length ? `?${new URLSearchParams(params).toString()}` : "";
+  const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : "";
+  return `${host(url)}${path}${query}`;
+}
