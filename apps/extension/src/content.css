@@ -1,0 +1,5 @@
+/* Highlights on live pages are drawn with the CSS Custom Highlight API: no page markup changes. */
+::highlight(library-highlight) {
+  background-color: rgb(255 214 0 / 0.45);
+  color: inherit;
+}

@@ -1,0 +1,129 @@
+/**
+ * The service worker. A click on the toolbar button (or Alt+Shift+S) saves the page: the content
+ * script captures the rendered page, the API stores it, and the page shows the confirmation. It
+ * also answers the content script's requests for a page's highlights and for changes.
+ */
+import { ApiError, api } from "./api";
+import { WEB_URL } from "./config";
+import type { Command, PageHighlights, Reply, Request } from "./messages";
+import { lookup, remember, sync } from "./page-index";
+
+/** How long the confirmation stays when the owner does not touch it. */
+const DISMISS_AFTER_MS = 5000;
+
+async function send(tabId: number, command: Command): Promise<unknown> {
+  return chrome.tabs.sendMessage(tabId, command);
+}
+
+/** Sends a command to the tab's content script, injecting it first in a tab opened before install. */
+async function sendToPage(tabId: number, command: Command): Promise<unknown> {
+  try {
+    return await send(tabId, command);
+  } catch {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] });
+    await chrome.scripting.insertCSS({ target: { tabId }, files: ["content.css"] });
+    return send(tabId, command);
+  }
+}
+
+async function capture(tabId: number): Promise<string | undefined> {
+  try {
+    const reply = (await sendToPage(tabId, { type: "capture" })) as Reply<string> | undefined;
+    return reply?.ok ? reply.value : undefined;
+  } catch {
+    // A page the extension cannot script (the Web Store, a PDF viewer): the server fetches it.
+    return undefined;
+  }
+}
+
+/** Saves a tab: one click, no questions (decision 13). */
+export async function saveTab(tab: chrome.tabs.Tab): Promise<string | null> {
+  const tabId = tab.id;
+  const url = tab.url;
+  if (tabId === undefined || !url || !/^https?:/.test(url)) return null;
+  await chrome.action.setBadgeText({ tabId, text: "…" });
+  try {
+    const html = await capture(tabId);
+    const [saved, collections] = await Promise.all([
+      api.save(url, html),
+      api.collections().catch(() => ({ collections: [] })),
+    ]);
+    await remember(url, saved.id);
+    await chrome.action.setBadgeText({ tabId, text: "✓" });
+    const stored = await chrome.storage.local.get("dismissAfterMs");
+    await sendToPage(tabId, {
+      type: "saved",
+      itemId: saved.id,
+      itemType: saved.type,
+      collections: collections.collections,
+      collectionIds: [],
+      dismissAfterMs:
+        typeof stored.dismissAfterMs === "number" ? stored.dismissAfterMs : DISMISS_AFTER_MS,
+    }).catch(() => {});
+    return saved.id;
+  } catch (error) {
+    await chrome.action.setBadgeText({ tabId, text: "!" });
+    const signIn = error instanceof ApiError && error.status === 401;
+    await sendToPage(tabId, {
+      type: "save-failed",
+      reason: signIn ? "Sign in to your Library to save." : (error as Error).message,
+      ...(signIn ? { signIn: WEB_URL } : {}),
+    }).catch(() => {});
+    return null;
+  }
+}
+
+async function pageHighlights(url: string): Promise<PageHighlights | null> {
+  const itemId = await lookup(url);
+  if (!itemId) return null;
+  const { highlights, notes } = await api.highlights(itemId);
+  return { itemId, highlights, notes };
+}
+
+async function handle(request: Request): Promise<unknown> {
+  switch (request.type) {
+    case "page-highlights":
+      return pageHighlights(request.url);
+    case "create-highlight":
+      return api.createHighlight(request.itemId, request);
+    case "create-collection":
+      return api.createCollection(request.name);
+    case "set-collections":
+      return api.setItemCollections(request.itemId, request.collectionIds);
+    case "add-note":
+      return api.addNote(request.itemId, request.body);
+  }
+}
+
+chrome.runtime.onMessage.addListener((request: Request, _sender, respond) => {
+  handle(request).then(
+    (value) => respond({ ok: true, value } satisfies Reply<unknown>),
+    (error: unknown) =>
+      respond({
+        ok: false,
+        error: (error as Error).message,
+        ...(error instanceof ApiError ? { status: error.status } : {}),
+      } satisfies Reply<unknown>),
+  );
+  return true; // the reply is sent asynchronously
+});
+
+chrome.action.onClicked.addListener((tab) => {
+  void saveTab(tab);
+});
+
+/** Marks saved pages on the toolbar button. */
+chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
+  if (change.status !== "complete" || !tab.url || !/^https?:/.test(tab.url)) return;
+  lookup(tab.url)
+    .then((itemId) => chrome.action.setBadgeText({ tabId, text: itemId ? "✓" : "" }))
+    .catch(() => {});
+});
+
+chrome.runtime.onInstalled.addListener(() => {
+  void chrome.action.setBadgeBackgroundColor({ color: "#3d6b4f" });
+  sync().catch(() => {});
+});
+
+/** For tests, which cannot click the toolbar button: the same code path as a click. */
+Object.assign(globalThis, { library: { saveTab, sync } });

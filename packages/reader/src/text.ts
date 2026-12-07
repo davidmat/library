@@ -10,7 +10,8 @@
  * - "\n" between blocks, between list items and between the blocks inside a list item or quote;
  * - "\t" between table cells and "\n" between table rows.
  */
-import { type Block, type Inline, inlineText } from "@library/schema";
+import type { Block, Inline } from "@library/schema";
+import { inlineText } from "@library/schema/inline";
 import search from "approx-string-match";
 
 export function inlinesText(content: Inline[]): string {

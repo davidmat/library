@@ -36,3 +36,5 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - Biome does not touch Markdown; keep docs formatted by hand.
 - `pnpm --filter @library/extractor corpus:report` prints per-page corpus scores (see `docs/test-corpus.md`).
 - The API Worker imports the extractor from `@library/extractor/server`; add any new export there too (`src/server.d.ts`).
+- The extension's content script must not import `@library/schema` values (they pull in zod); use `@library/schema/urls` and `@library/schema/inline`, and types.
+- Extension tests need Playwright's Chromium (`pnpm --filter @library/extension exec playwright install chromium`); with another Chromium, set `PLAYWRIGHT_CHROMIUM_PATH`.

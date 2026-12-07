@@ -1,0 +1,270 @@
+/**
+ * The extension's interface on the page, in a shadow root so the page's styles cannot reach it:
+ * the save confirmation, the highlight button and the list of highlights not found on the page.
+ */
+import type { Collection } from "@library/schema";
+
+const STYLE = `
+:host { all: initial; }
+* { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.card {
+  position: fixed; top: 16px; right: 16px; z-index: 2147483647; width: 320px;
+  background: #fffdf8; color: #1f1d1a; border: 1px solid #d9d3c7; border-radius: 10px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); padding: 12px 14px; font-size: 14px; line-height: 1.4;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.card.leaving { opacity: 0; transform: translateY(-6px); }
+.title { font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.title .tick { color: #3d6b4f; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+button.chip {
+  border: 1px solid #cfc7b8; background: #fff; color: #1f1d1a; border-radius: 999px;
+  padding: 3px 10px; font-size: 13px; cursor: pointer;
+}
+button.chip[aria-pressed="true"] { background: #3d6b4f; border-color: #3d6b4f; color: #fff; }
+input.new-collection { border: 1px dashed #cfc7b8; border-radius: 999px; padding: 3px 10px; font-size: 13px; width: 130px; }
+textarea {
+  width: 100%; min-height: 54px; resize: vertical; border: 1px solid #d9d3c7; border-radius: 6px;
+  padding: 6px 8px; font-size: 13px; color: inherit; background: #fff;
+}
+.status { font-size: 12px; color: #6b655b; margin-top: 4px; min-height: 1em; }
+a { color: #3d6b4f; }
+button.highlight {
+  position: absolute; z-index: 2147483647; border: none; border-radius: 6px; padding: 5px 10px;
+  background: #1f1d1a; color: #fff; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+}
+.lost { position: fixed; bottom: 16px; right: 16px; top: auto; }
+.lost ul { margin: 6px 0 0; padding-left: 18px; max-height: 40vh; overflow: auto; }
+.lost li { margin-bottom: 6px; }
+.lost blockquote { margin: 0; font-style: italic; }
+.lost .note { font-size: 12px; color: #6b655b; }
+.close { float: right; border: none; background: none; font-size: 16px; cursor: pointer; color: #6b655b; }
+`;
+
+export const UI_TAG = "library-extension-ui";
+
+export class PageUi {
+  readonly host: HTMLElement;
+  private readonly root: ShadowRoot;
+  private confirmation: HTMLElement | null = null;
+  private highlightButton: HTMLButtonElement | null = null;
+  private lostPanel: HTMLElement | null = null;
+
+  constructor(document: Document) {
+    this.host = document.createElement(UI_TAG);
+    this.root = this.host.attachShadow({ mode: "open" });
+    const style = document.createElement("style");
+    style.textContent = STYLE;
+    this.root.append(style);
+  }
+
+  private mount(): void {
+    if (!this.host.isConnected) this.host.ownerDocument.documentElement.append(this.host);
+  }
+
+  private el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    props: Partial<HTMLElementTagNameMap[K]> = {},
+    ...children: (Node | string)[]
+  ): HTMLElementTagNameMap[K] {
+    const node = Object.assign(this.host.ownerDocument.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
+  /**
+   * The post-save confirmation: optional Collection chips and a note, then it goes away by itself
+   * (decision 13). Touching it keeps it open; leaving it lets it go.
+   */
+  showConfirmation(options: {
+    title: string;
+    collections: Collection[];
+    selected: string[];
+    dismissAfterMs: number;
+    onCollections: (ids: string[]) => Promise<void>;
+    onCreateCollection: (name: string) => Promise<Collection>;
+    onNote: (body: string) => Promise<void>;
+  }): void {
+    this.mount();
+    this.confirmation?.remove();
+    const selected = new Set(options.selected);
+    const status = this.el("div", { className: "status" });
+    const chips = this.el("div", { className: "chips", role: "group" });
+    chips.setAttribute("aria-label", "Collections");
+    const report = (promise: Promise<unknown>, done: string) => {
+      status.textContent = "Saving…";
+      promise.then(
+        () => {
+          status.textContent = done;
+        },
+        (error: Error) => {
+          status.textContent = `Could not save: ${error.message}`;
+        },
+      );
+    };
+    const chip = (collection: Collection) => {
+      const button = this.el("button", { className: "chip", type: "button" }, collection.name);
+      button.setAttribute("aria-pressed", String(selected.has(collection.id)));
+      button.addEventListener("click", () => {
+        if (selected.has(collection.id)) selected.delete(collection.id);
+        else selected.add(collection.id);
+        button.setAttribute("aria-pressed", String(selected.has(collection.id)));
+        report(options.onCollections([...selected]), "Collections saved.");
+      });
+      return button;
+    };
+    for (const collection of options.collections.slice(0, 8)) chips.append(chip(collection));
+    const create = this.el("input", {
+      className: "new-collection",
+      placeholder: "+ New Collection",
+      type: "text",
+    });
+    create.setAttribute("aria-label", "New Collection");
+    create.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || !create.value.trim()) return;
+      event.preventDefault();
+      const name = create.value.trim();
+      create.value = "";
+      report(
+        options.onCreateCollection(name).then((collection) => {
+          selected.add(collection.id);
+          chips.insertBefore(chip(collection), create);
+          return options.onCollections([...selected]);
+        }),
+        "Collections saved.",
+      );
+    });
+    chips.append(create);
+
+    const note = this.el("textarea", { placeholder: "Add a note" });
+    note.setAttribute("aria-label", "Note");
+    let noteSaved = "";
+    const saveNote = () => {
+      const body = note.value.trim();
+      if (!body || body === noteSaved) return;
+      noteSaved = body;
+      report(options.onNote(body), "Note saved.");
+    };
+    note.addEventListener("blur", saveNote);
+    note.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) saveNote();
+    });
+
+    const card = this.el(
+      "section",
+      { className: "card confirmation" },
+      this.el(
+        "div",
+        { className: "title" },
+        this.el("span", { className: "tick" }, "✓"),
+        options.title,
+      ),
+      chips,
+      note,
+      status,
+    );
+    card.setAttribute("role", "status");
+    this.root.append(card);
+    this.confirmation = card;
+
+    // Dismissal: a timer that stops while the pointer or focus is inside.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pointerInside = false;
+    const dismiss = () => {
+      if (pointerInside || card.contains(this.root.activeElement)) return;
+      saveNote();
+      card.classList.add("leaving");
+      setTimeout(() => card.remove(), 200);
+      if (this.confirmation === card) this.confirmation = null;
+    };
+    const arm = (ms: number) => {
+      clearTimeout(timer);
+      timer = setTimeout(dismiss, ms);
+    };
+    card.addEventListener("pointerenter", () => {
+      pointerInside = true;
+      clearTimeout(timer);
+    });
+    card.addEventListener("pointerleave", () => {
+      pointerInside = false;
+      arm(Math.min(options.dismissAfterMs, 2500));
+    });
+    card.addEventListener("focusin", () => clearTimeout(timer));
+    card.addEventListener("focusout", () => arm(Math.min(options.dismissAfterMs, 2500)));
+    arm(options.dismissAfterMs);
+  }
+
+  /** A short message in the same place as the confirmation (a failed save, a sign-in link). */
+  showMessage(text: string, link?: { href: string; label: string }, ms = 6000): void {
+    this.mount();
+    this.confirmation?.remove();
+    const card = this.el("section", { className: "card message" }, text);
+    card.setAttribute("role", "status");
+    if (link) card.append(" ", this.el("a", { href: link.href, target: "_blank" }, link.label));
+    this.root.append(card);
+    this.confirmation = card;
+    setTimeout(() => card.remove(), ms);
+  }
+
+  /** The button that turns the current selection into a highlight. */
+  showHighlightButton(rect: DOMRect, onClick: () => void): void {
+    this.mount();
+    this.hideHighlightButton();
+    const button = this.el("button", { className: "highlight", type: "button" }, "Highlight");
+    const doc = this.host.ownerDocument;
+    const view = doc.defaultView;
+    button.style.top = `${rect.bottom + (view?.scrollY ?? 0) + 6}px`;
+    button.style.left = `${Math.max(4, rect.left + (view?.scrollX ?? 0))}px`;
+    // Keep the selection: a mousedown on the button would otherwise clear it.
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    button.addEventListener("click", () => {
+      this.hideHighlightButton();
+      onClick();
+    });
+    this.root.append(button);
+    this.highlightButton = button;
+  }
+
+  hideHighlightButton(): void {
+    this.highlightButton?.remove();
+    this.highlightButton = null;
+  }
+
+  /** Lists the highlights that could not be found on the page as it is now. */
+  showLost(lost: { quote: string; note?: string | undefined }[]): void {
+    this.lostPanel?.remove();
+    this.lostPanel = null;
+    if (lost.length === 0) return;
+    this.mount();
+    const close = this.el("button", { className: "close", type: "button", title: "Close" }, "×");
+    const list = this.el(
+      "ul",
+      {},
+      ...lost.map((highlight) =>
+        this.el(
+          "li",
+          {},
+          this.el("blockquote", {}, highlight.quote),
+          ...(highlight.note ? [this.el("div", { className: "note" }, highlight.note)] : []),
+        ),
+      ),
+    );
+    const count = lost.length === 1 ? "1 highlight is" : `${lost.length} highlights are`;
+    const panel = this.el(
+      "section",
+      { className: "card lost" },
+      close,
+      this.el("div", { className: "title" }, `${count} no longer on this page`),
+      this.el("div", { className: "status" }, "They are kept in your Library."),
+      list,
+    );
+    panel.setAttribute("aria-label", "Highlights not found on this page");
+    close.addEventListener("click", () => panel.remove());
+    this.root.append(panel);
+    this.lostPanel = panel;
+  }
+
+  contains(node: Node | null): boolean {
+    return node !== null && (node === this.host || this.host.contains(node));
+  }
+}

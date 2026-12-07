@@ -12,7 +12,8 @@
  * of X's current page structures: the signed-in app (`data-testid` attributes) and the signed-out
  * one (no test IDs; post text in a `div[lang]`).
  */
-import { type Block, type Inline, xPost } from "@library/schema";
+import type { Block, Inline } from "@library/schema";
+import { xPost } from "@library/schema/urls";
 import type { SiteExtractor } from "./types";
 
 /** A run of post text; `href` when it is a link. Line breaks are "\n" inside text. */

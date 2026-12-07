@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>The quiet economics of maintenance | The Ledger</title></head>
+<body>
+<!-- A paywalled article as a signed-in member sees it: the story is rendered by script from data
+     the page loads for members only, so a server fetch of the same URL gets the teaser. -->
+<header><nav><a href="/">The Ledger</a> <a href="/account">My account (member)</a></nav></header>
+<main><article id="story"><h1>The quiet economics of maintenance</h1><p class="teaser">Why the bridges that never make the news cost the least.</p></article></main>
+<script type="application/json" id="member-story">{"paragraphs":[
+"Maintenance budgets are the first to be cut and the last to be noticed. Engineers who keep a bridge standing rarely see their work reported, because the story only begins when the work stops.",
+"The members-only paragraph: a city that spends one euro on inspection saves seven on emergency repair, according to the figures the transport ministry published last spring.",
+"Deferred maintenance compounds like debt. Every winter that a crack is left open, water gets in, freezes, and widens it."
+]}</script>
+<script>
+  // The site's own rendering, after load: members get the whole story.
+  addEventListener("DOMContentLoaded", () => {
+    const story = JSON.parse(document.getElementById("member-story").textContent);
+    const article = document.getElementById("story");
+    for (const text of story.paragraphs) {
+      const p = document.createElement("p");
+      p.textContent = text;
+      article.append(p);
+    }
+    article.dataset.rendered = "true";
+  });
+</script>
+</body>
+</html>
