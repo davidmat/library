@@ -39,9 +39,11 @@ For each page compare the extractor's output with `expected.md`. The targets are
 - **Content recall:** share of expected text blocks present. Target 0.98 or higher.
 - **Boilerplate leakage:** share of output blocks that are not in the expected content. Target 0.03 or lower.
 - **Code fidelity:** every expected code block present with identical text, line breaks and indentation, and a language label where the source had one. Target: all of them.
-- **Structure:** headings, lists and tables preserved in order.
+- **Structure:** headings, lists and tables preserved in order. Target 0.95 or higher (decision 93).
 
 CI fails when the corpus-wide average for any measure falls below its target, or when any page that previously passed now fails.
+
+The suite is `packages/extractor/test/corpus.test.ts`. Pages that pass on every measure are listed in `corpus/baseline.json`. To see every page's scores, run `pnpm --filter @library/extractor corpus:report`; add `CORPUS_ARGS="--verbose <slug>"` to list what was missed or leaked, or `CORPUS_ARGS=--write-baseline` to record the pages that pass now. Write the baseline only when the list grows.
 
 ## Adding a page
 

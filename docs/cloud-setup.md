@@ -54,6 +54,18 @@ and update the "Current milestone" line in docs/roadmap.md.
 
 Review the pull request and merge it when you want it live. The merge deploys staging, runs a smoke test, then deploys production.
 
-## 5. Milestones 11 and 12
+## 5. Accounts
+
+Accounts are invite-only (decision 86). To create one:
+
+1. In GitHub, open Actions, choose **Create invite**, then **Run workflow**. Pick staging or production.
+2. Open the finished run. Its summary holds a one-time link that expires after 7 days.
+3. Open the link in the browser you want to use, enter your name and create a passkey.
+
+Sign in later from the web app's home page with **Sign in with a passkey**.
+
+Model repair needs a dynamic route named `repair` in the `library` AI Gateway (decision 97). Point it at a small generative model.
+
+## 6. Milestones 11 and 12
 
 Run Claude Code locally on your Mac in a clone of this repository. The cloud environment cannot build or run Apple apps.
