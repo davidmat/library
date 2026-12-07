@@ -3,5 +3,27 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Reading view and highlighter, used by the web app, the extension and the native web view."
+  "description": "Reading view and highlighter, used by the web app, the extension and the native web view.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./text": "./src/text.ts",
+    "./reader.css": "./src/reader.css"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@library/schema": "workspace:*",
+    "approx-string-match": "^2.0.3",
+    "highlight.js": "^11.12.0",
+    "katex": "^0.19.1"
+  },
+  "devDependencies": {
+    "@library/extractor": "workspace:*",
+    "@types/node": "^22.20.7",
+    "jsdom": "^31.0.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
 }

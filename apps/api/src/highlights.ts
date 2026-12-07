@@ -1,0 +1,334 @@
+/**
+ * Highlights and notes for one user's library. Every query filters on the user, and every write
+ * is in a D1 batch with its change-log row (docs/data-model.md, "Rules").
+ */
+import { reanchor, type Selector } from "@library/reader/text";
+import type { Highlight, Note, NoteTarget, Position } from "@library/schema";
+import { changeRow } from "./changes";
+import { newId, now } from "./util";
+
+interface HighlightRow {
+  id: string;
+  item_id: string;
+  quote: string;
+  prefix: string;
+  suffix: string;
+  start_offset: number | null;
+  end_offset: number | null;
+  created_at: number;
+  updated_at: number;
+}
+
+interface NoteRow {
+  id: string;
+  item_id: string;
+  target_type: NoteTarget;
+  target_id: string;
+  body: string;
+  created_at: number;
+  updated_at: number;
+}
+
+const HIGHLIGHT_COLUMNS =
+  "id, item_id, quote, prefix, suffix, start_offset, end_offset, created_at, updated_at";
+const NOTE_COLUMNS = "id, item_id, target_type, target_id, body, created_at, updated_at";
+
+function toHighlight(row: HighlightRow): Highlight {
+  return {
+    id: row.id,
+    itemId: row.item_id,
+    quote: row.quote,
+    prefix: row.prefix,
+    suffix: row.suffix,
+    position:
+      row.start_offset === null || row.end_offset === null
+        ? null
+        : { start: row.start_offset, end: row.end_offset },
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function toNote(row: NoteRow): Note {
+  return {
+    id: row.id,
+    itemId: row.item_id,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    body: row.body,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function fields<T extends { id: string }>(entity: T): Record<string, unknown> {
+  const { id: _id, ...rest } = entity;
+  return rest;
+}
+
+export class Highlights {
+  constructor(
+    private readonly db: D1Database,
+    readonly userId: string,
+  ) {}
+
+  /** An item's highlights in reading order (those that could not be re-anchored last). */
+  async list(itemId: string): Promise<Highlight[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${HIGHLIGHT_COLUMNS} FROM highlights WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL
+         ORDER BY start_offset IS NULL, start_offset, created_at`,
+      )
+      .bind(this.userId, itemId)
+      .all<HighlightRow>();
+    return results.map(toHighlight);
+  }
+
+  async get(id: string): Promise<Highlight | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT ${HIGHLIGHT_COLUMNS} FROM highlights WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+      )
+      .bind(this.userId, id)
+      .first<HighlightRow>();
+    return row ? toHighlight(row) : null;
+  }
+
+  /** Creates a highlight at a selector already found in the content, with an optional note. */
+  async create(
+    itemId: string,
+    selector: Selector & { position: Position },
+    noteBody?: string,
+  ): Promise<{ highlight: Highlight; note: Note | null }> {
+    const at = now();
+    const highlight: Highlight = {
+      id: newId(),
+      itemId,
+      quote: selector.quote,
+      prefix: selector.prefix,
+      suffix: selector.suffix,
+      position: selector.position,
+      createdAt: at,
+      updatedAt: at,
+    };
+    const note: Note | null = noteBody
+      ? {
+          id: newId(),
+          itemId,
+          targetType: "highlight",
+          targetId: highlight.id,
+          body: noteBody,
+          createdAt: at,
+          updatedAt: at,
+        }
+      : null;
+    await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO highlights (id, user_id, item_id, quote, prefix, suffix, start_offset, end_offset, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          highlight.id,
+          this.userId,
+          itemId,
+          highlight.quote,
+          highlight.prefix,
+          highlight.suffix,
+          selector.position.start,
+          selector.position.end,
+          at,
+          at,
+        ),
+      changeRow(this.db, this.userId, "highlight", highlight.id, fields(highlight)),
+      ...(note ? this.noteInsert(note) : []),
+      this.db
+        .prepare(
+          "INSERT INTO events (id, user_id, kind, target_type, target_id, created_at) VALUES (?, ?, 'highlighted', 'highlight', ?, ?)",
+        )
+        .bind(newId(), this.userId, highlight.id, at),
+    ]);
+    return { highlight, note };
+  }
+
+  /** Removes a highlight and its note (soft delete). False if there is no such highlight. */
+  async remove(id: string): Promise<boolean> {
+    const highlight = await this.get(id);
+    if (!highlight) return false;
+    const note = await this.noteOn("highlight", id);
+    const at = now();
+    await this.db.batch([
+      this.db
+        .prepare(
+          "UPDATE highlights SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+        )
+        .bind(at, at, this.userId, id),
+      changeRow(this.db, this.userId, "highlight", id, {}, "delete"),
+      ...(note ? this.noteDelete(note.id, at) : []),
+    ]);
+    return true;
+  }
+
+  /**
+   * Statements that move an item's highlights onto regenerated content, given its new text
+   * model. Highlights whose passage is gone keep their quote and lose their position.
+   */
+  async reanchorStatements(itemId: string, text: string, at: number) {
+    const statements: D1PreparedStatement[] = [];
+    for (const highlight of await this.list(itemId)) {
+      const moved = reanchor(text, highlight);
+      const same =
+        moved.quote === highlight.quote &&
+        moved.prefix === highlight.prefix &&
+        moved.suffix === highlight.suffix &&
+        moved.position?.start === highlight.position?.start &&
+        moved.position?.end === highlight.position?.end;
+      if (same) continue;
+      statements.push(
+        this.db
+          .prepare(
+            `UPDATE highlights SET quote = ?, prefix = ?, suffix = ?, start_offset = ?, end_offset = ?, updated_at = ?
+             WHERE user_id = ? AND id = ?`,
+          )
+          .bind(
+            moved.quote,
+            moved.prefix,
+            moved.suffix,
+            moved.position?.start ?? null,
+            moved.position?.end ?? null,
+            at,
+            this.userId,
+            highlight.id,
+          ),
+        changeRow(this.db, this.userId, "highlight", highlight.id, {
+          quote: moved.quote,
+          prefix: moved.prefix,
+          suffix: moved.suffix,
+          position: moved.position,
+          updatedAt: at,
+        }),
+      );
+    }
+    return statements;
+  }
+
+  /** Every note on an item or on one of its highlights. */
+  async notes(itemId: string): Promise<Note[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${NOTE_COLUMNS} FROM notes WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL ORDER BY created_at`,
+      )
+      .bind(this.userId, itemId)
+      .all<NoteRow>();
+    return results.map(toNote);
+  }
+
+  async getNote(id: string): Promise<Note | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT ${NOTE_COLUMNS} FROM notes WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+      )
+      .bind(this.userId, id)
+      .first<NoteRow>();
+    return row ? toNote(row) : null;
+  }
+
+  private async noteOn(targetType: NoteTarget, targetId: string): Promise<Note | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT ${NOTE_COLUMNS} FROM notes WHERE user_id = ? AND target_type = ? AND target_id = ? AND deleted_at IS NULL`,
+      )
+      .bind(this.userId, targetType, targetId)
+      .first<NoteRow>();
+    return row ? toNote(row) : null;
+  }
+
+  /**
+   * Adds a note to an item or highlight of this user. "missing" if the target is not found,
+   * "exists" if the highlight already has a note.
+   */
+  async addNote(
+    targetType: NoteTarget,
+    targetId: string,
+    body: string,
+    itemExists: (id: string) => Promise<boolean>,
+  ): Promise<Note | "missing" | "exists"> {
+    let itemId: string;
+    if (targetType === "highlight") {
+      const highlight = await this.get(targetId);
+      if (!highlight) return "missing";
+      if (await this.noteOn("highlight", targetId)) return "exists";
+      itemId = highlight.itemId;
+    } else {
+      if (!(await itemExists(targetId))) return "missing";
+      itemId = targetId;
+    }
+    const at = now();
+    const note: Note = {
+      id: newId(),
+      itemId,
+      targetType,
+      targetId,
+      body,
+      createdAt: at,
+      updatedAt: at,
+    };
+    try {
+      await this.db.batch(this.noteInsert(note));
+    } catch (error) {
+      // A concurrent request added the highlight's note first (unique index).
+      if (/UNIQUE/i.test((error as Error).message)) return "exists";
+      throw error;
+    }
+    return note;
+  }
+
+  async editNote(id: string, body: string): Promise<Note | null> {
+    const note = await this.getNote(id);
+    if (!note) return null;
+    const at = now();
+    await this.db.batch([
+      this.db
+        .prepare("UPDATE notes SET body = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(body, at, this.userId, id),
+      changeRow(this.db, this.userId, "note", id, { body, updatedAt: at }),
+    ]);
+    return { ...note, body, updatedAt: at };
+  }
+
+  async removeNote(id: string): Promise<boolean> {
+    if (!(await this.getNote(id))) return false;
+    await this.db.batch(this.noteDelete(id, now()));
+    return true;
+  }
+
+  private noteInsert(note: Note): D1PreparedStatement[] {
+    return [
+      this.db
+        .prepare(
+          `INSERT INTO notes (id, user_id, item_id, target_type, target_id, body, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          note.id,
+          this.userId,
+          note.itemId,
+          note.targetType,
+          note.targetId,
+          note.body,
+          note.createdAt,
+          note.updatedAt,
+        ),
+      changeRow(this.db, this.userId, "note", note.id, fields(note)),
+    ];
+  }
+
+  private noteDelete(id: string, at: number): D1PreparedStatement[] {
+    return [
+      this.db
+        .prepare("UPDATE notes SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, at, this.userId, id),
+      changeRow(this.db, this.userId, "note", id, {}, "delete"),
+    ];
+  }
+}

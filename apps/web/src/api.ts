@@ -1,5 +1,18 @@
 /** Calls to the Library API. The session is an HttpOnly cookie, so every request includes credentials. */
-import { type Item, ItemList, Me, SaveResponse } from "@library/schema";
+import {
+  type CreateHighlight,
+  type CreateNote,
+  type Highlight,
+  HighlightCreated,
+  Item,
+  ItemContent,
+  ItemHighlights,
+  ItemList,
+  Me,
+  Note,
+  type ProgressUpdate,
+  SaveResponse,
+} from "@library/schema";
 import {
   type AuthenticationResponseJSON,
   type PublicKeyCredentialCreationOptionsJSON,
@@ -25,6 +38,20 @@ export interface Api {
     before?: string;
   }): Promise<{ items: Item[]; next: string | null }>;
   save(url: string): Promise<SaveResponse>;
+  getItem(id: string): Promise<Item>;
+  getContent(id: string): Promise<ItemContent>;
+  /** `keepalive` lets the request finish while the page unloads. */
+  saveProgress(id: string, update: ProgressUpdate, keepalive?: boolean): Promise<Item>;
+  opened(id: string): Promise<void>;
+  listHighlights(itemId: string): Promise<ItemHighlights>;
+  createHighlight(
+    itemId: string,
+    highlight: CreateHighlight,
+  ): Promise<{ highlight: Highlight; note: Note | null }>;
+  deleteHighlight(id: string): Promise<void>;
+  addNote(note: CreateNote): Promise<Note>;
+  editNote(id: string, body: string): Promise<Note>;
+  deleteNote(id: string): Promise<void>;
   register(inviteToken: string, name: string): Promise<Me>;
   signIn(): Promise<Me>;
   signOut(): Promise<void>;
@@ -67,6 +94,49 @@ export function createApi(
     },
     async save(url) {
       return SaveResponse.parse(await post("/items", { url }));
+    },
+    async getItem(id) {
+      return Item.parse(await request(`/items/${encodeURIComponent(id)}`));
+    },
+    async getContent(id) {
+      return ItemContent.parse(await request(`/items/${encodeURIComponent(id)}/content`));
+    },
+    async saveProgress(id, update, keepalive = false) {
+      return Item.parse(
+        await request(`/items/${encodeURIComponent(id)}/progress`, {
+          method: "PUT",
+          body: JSON.stringify(update),
+          keepalive,
+        }),
+      );
+    },
+    async opened(id) {
+      await post(`/items/${encodeURIComponent(id)}/opened`);
+    },
+    async listHighlights(itemId) {
+      return ItemHighlights.parse(await request(`/items/${encodeURIComponent(itemId)}/highlights`));
+    },
+    async createHighlight(itemId, highlight) {
+      return HighlightCreated.parse(
+        await post(`/items/${encodeURIComponent(itemId)}/highlights`, highlight),
+      );
+    },
+    async deleteHighlight(id) {
+      await request(`/highlights/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    async addNote(note) {
+      return Note.parse(await post("/notes", note));
+    },
+    async editNote(id, body) {
+      return Note.parse(
+        await request(`/notes/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify({ body }),
+        }),
+      );
+    },
+    async deleteNote(id) {
+      await request(`/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
     },
     async register(token, name) {
       const { challengeId, options } = await post<{

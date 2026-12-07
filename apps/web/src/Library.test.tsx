@@ -15,6 +15,9 @@ const item = (over: Partial<Item>): Item => ({
   language: null,
   status: "queued",
   error: null,
+  progress: "unread",
+  readingOffset: null,
+  readingFraction: 0,
   createdAt: 1,
   updatedAt: 1,
   ...over,
@@ -28,6 +31,16 @@ function fakeApi(over: Partial<Api> = {}): Api {
     register: vi.fn(),
     signIn: vi.fn(async () => ({ id: "u", name: "David" })),
     signOut: vi.fn(async () => {}),
+    getItem: vi.fn(),
+    getContent: vi.fn(),
+    saveProgress: vi.fn(),
+    opened: vi.fn(async () => {}),
+    listHighlights: vi.fn(async () => ({ highlights: [], notes: [] })),
+    createHighlight: vi.fn(),
+    deleteHighlight: vi.fn(async () => {}),
+    addNote: vi.fn(),
+    editNote: vi.fn(),
+    deleteNote: vi.fn(async () => {}),
     ...over,
   };
 }
@@ -59,7 +72,9 @@ describe("Library", () => {
       "Ready",
       "Failed",
     ]);
-    expect(within(rows[2] as HTMLElement).getByRole("link").textContent).toBe("A good read");
+    const link = within(rows[2] as HTMLElement).getByRole("link", { name: "A good read" });
+    expect(link.getAttribute("href")).toBe("/items/3"); // opens the reading view
+    expect(within(rows[2] as HTMLElement).getByRole("link", { name: "example.com" })).toBeTruthy();
     expect(rows[3]?.textContent).toContain("site unreachable");
   });
 

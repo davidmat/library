@@ -1,0 +1,174 @@
+/**
+ * The text model of canonical content, and anchoring highlights to it. DOM-free, so the API
+ * Worker uses the same code to re-anchor highlights when content is regenerated.
+ *
+ * The text model is the content as one string. Positions in it are what highlights and reading
+ * progress store. Rules (the renderer in render.ts produces exactly this text, in order):
+ * - inline text as written, inline math as its LaTeX source;
+ * - a code block's text exactly, a math block's LaTeX, an image's caption (an image without one
+ *   adds nothing);
+ * - "\n" between blocks, between list items and between the blocks inside a list item or quote;
+ * - "\t" between table cells and "\n" between table rows.
+ */
+import { type Block, type Inline, inlineText } from "@library/schema";
+import search from "approx-string-match";
+
+export function inlinesText(content: Inline[]): string {
+  return inlineText(content);
+}
+
+export function blockText(block: Block): string {
+  switch (block.type) {
+    case "paragraph":
+    case "heading":
+      return inlinesText(block.content);
+    case "code":
+      return block.text;
+    case "math":
+      return block.latex;
+    case "image":
+      return block.caption ? inlinesText(block.caption) : "";
+    case "list":
+      return block.items.map((item) => contentText(item)).join("\n");
+    case "quote":
+      return contentText(block.blocks);
+    case "table":
+      return block.rows
+        .map((row) => row.cells.map((cell) => inlinesText(cell.content)).join("\t"))
+        .join("\n");
+  }
+}
+
+/** The text model of a list of blocks. */
+export function contentText(blocks: Block[]): string {
+  return blocks.map(blockText).join("\n");
+}
+
+/** A span of the text model, end exclusive. */
+export interface Position {
+  start: number;
+  end: number;
+}
+
+/** What a highlight stores to find its passage again: the quote, its context and its position. */
+export interface Selector {
+  quote: string;
+  prefix: string;
+  suffix: string;
+  position: Position | null;
+}
+
+/** Characters of context stored on each side of a quote. */
+export const CONTEXT_LENGTH = 32;
+
+/** The selector for a span of the text model. */
+export function describe(text: string, position: Position): Selector {
+  return {
+    quote: text.slice(position.start, position.end),
+    prefix: text.slice(Math.max(0, position.start - CONTEXT_LENGTH), position.start),
+    suffix: text.slice(position.end, position.end + CONTEXT_LENGTH),
+    position: { start: position.start, end: position.end },
+  };
+}
+
+function commonSuffixLength(a: string, b: string): number {
+  let n = 0;
+  while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++;
+  return n;
+}
+
+function commonPrefixLength(a: string, b: string): number {
+  let n = 0;
+  while (n < a.length && n < b.length && a[n] === b[n]) n++;
+  return n;
+}
+
+/** 0 to 2: how much of the stored prefix and suffix surround this span. */
+function contextScore(text: string, selector: Selector, start: number, end: number): number {
+  const { prefix, suffix } = selector;
+  const before = text.slice(Math.max(0, start - prefix.length), start);
+  const after = text.slice(end, end + suffix.length);
+  const p = prefix.length ? commonSuffixLength(before, prefix) / prefix.length : 1;
+  const s = suffix.length ? commonPrefixLength(after, suffix) / suffix.length : 1;
+  return p + s;
+}
+
+/** 0 to 1: how close a span is to where the highlight used to be. */
+function positionScore(text: string, selector: Selector, start: number): number {
+  if (!selector.position) return 0;
+  return 1 - Math.min(1, Math.abs(start - selector.position.start) / Math.max(1, text.length));
+}
+
+interface Candidate extends Position {
+  errors: number;
+}
+
+// Weights as in the W3C Web Annotation "quote and context" approach: the quote matters most,
+// then its context, and the old position only breaks ties.
+function score(text: string, selector: Selector, candidate: Candidate): number {
+  const quoteScore = 1 - candidate.errors / Math.max(1, selector.quote.length);
+  return (
+    50 * quoteScore +
+    20 * contextScore(text, selector, candidate.start, candidate.end) +
+    2 * positionScore(text, selector, candidate.start)
+  );
+}
+
+function best(text: string, selector: Selector, candidates: Candidate[]): Candidate | null {
+  let top: Candidate | null = null;
+  let topScore = Number.NEGATIVE_INFINITY;
+  for (const candidate of candidates) {
+    const value = score(text, selector, candidate);
+    if (value > topScore) {
+      top = candidate;
+      topScore = value;
+    }
+  }
+  return top;
+}
+
+/** Fuzzy matches may differ from the quote in at most this share of its characters. */
+export const MAX_ERROR_RATE = 0.25;
+/** Fuzzy matches of quotes shorter than this need their full context to be accepted. */
+const SHORT_QUOTE = 16;
+
+/**
+ * Finds a selector's passage in a text model: at its old position if the quote and context are
+ * still there, else the best exact occurrence of the quote, else the best approximate one.
+ * Returns null when the passage is gone.
+ */
+export function anchor(text: string, selector: Selector): Position | null {
+  const { quote, position } = selector;
+  if (!quote) return null;
+
+  if (
+    position &&
+    text.slice(position.start, position.end) === quote &&
+    contextScore(text, selector, position.start, position.end) === 2
+  )
+    return { start: position.start, end: position.end };
+
+  const exact: Candidate[] = [];
+  for (let at = text.indexOf(quote); at !== -1; at = text.indexOf(quote, at + 1))
+    exact.push({ start: at, end: at + quote.length, errors: 0 });
+  const exactBest = best(text, selector, exact);
+  if (exactBest) return { start: exactBest.start, end: exactBest.end };
+
+  const maxErrors = Math.floor(quote.length * MAX_ERROR_RATE);
+  if (maxErrors === 0) return null;
+  const fuzzy = search(text, quote, maxErrors).filter(
+    (match) =>
+      quote.length >= SHORT_QUOTE || contextScore(text, selector, match.start, match.end) === 2,
+  );
+  const fuzzyBest = best(text, selector, fuzzy);
+  return fuzzyBest ? { start: fuzzyBest.start, end: fuzzyBest.end } : null;
+}
+
+/**
+ * Re-anchors a selector to a new text model. Returns the selector for where the passage is now
+ * (quote and context taken from the new text), or one with a null position when it is gone.
+ */
+export function reanchor(text: string, selector: Selector): Selector {
+  const found = anchor(text, selector);
+  return found ? describe(text, found) : { ...selector, position: null };
+}

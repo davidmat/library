@@ -93,10 +93,22 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
           {items.map((item) => (
             <li key={item.id} style={{ padding: "0.5rem 0", borderBottom: "1px solid #ddd" }}>
               <div>
-                <a href={item.url}>{item.title ?? item.url}</a>
+                <a href={`/items/${encodeURIComponent(item.id)}`}>{item.title ?? item.url}</a>
               </div>
               <small>
-                {item.site} · <span data-testid="status">{STATUS_LABEL[item.status]}</span>
+                <a href={item.url} rel="noopener noreferrer">
+                  {item.site}
+                </a>{" "}
+                · <span data-testid="status">{STATUS_LABEL[item.status]}</span>
+                {item.status === "ready" && item.progress !== "unread" && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    {item.progress === "done"
+                      ? "Done"
+                      : `${Math.round(item.readingFraction * 100)}% read`}
+                  </>
+                )}
                 {item.status === "failed" && item.error ? ` (${item.error})` : ""}
               </small>
             </li>

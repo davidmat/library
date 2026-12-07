@@ -92,7 +92,7 @@ describe("change log", () => {
 
   it("writes a change row in the same transaction as every mutation of a synced table", async () => {
     // Guard against new write paths that skip the log: each statement that changes items,
-    // snapshots or contents must sit in a batch with a changeRow().
+    // snapshots, contents, highlights or notes must sit in a batch with a changeRow().
     const sources: Record<string, string> = import.meta.glob("../src/**/*.ts", {
       query: "?raw",
       import: "default",
@@ -100,9 +100,10 @@ describe("change log", () => {
     });
     expect(Object.keys(sources).length).toBeGreaterThan(3);
     for (const [file, text] of Object.entries(sources)) {
-      const writes = text.match(/(INSERT INTO|UPDATE) (items|snapshots|contents)\b/g) ?? [];
+      const writes =
+        text.match(/(INSERT INTO|UPDATE) (items|snapshots|contents|highlights|notes)\b/g) ?? [];
       if (writes.length === 0) continue;
-      expect(file).toMatch(/library\.ts$/);
+      expect(file).toMatch(/(library|highlights)\.ts$/);
       expect(text.match(/changeRow\(/g)?.length ?? 0).toBeGreaterThanOrEqual(writes.length);
     }
   });

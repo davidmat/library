@@ -1,0 +1,229 @@
+/**
+ * Maps between DOM positions in rendered content and positions in its text model, and paints
+ * highlights. See render.ts for the leaf and atom conventions.
+ */
+import type { Position } from "./text";
+
+const TEXT_NODE = 3;
+const ELEMENT_NODE = 1;
+
+export const HIGHLIGHT_CLASS = "reader-highlight";
+
+function isElement(node: Node): node is HTMLElement {
+  return node.nodeType === ELEMENT_NODE;
+}
+
+function isAtom(node: Node): boolean {
+  return isElement(node) && node.dataset.l !== undefined;
+}
+
+/** Model characters a node stands for. */
+function nodeLength(node: Node): number {
+  if (node.nodeType === TEXT_NODE) return (node as Text).data.length;
+  if (!isElement(node)) return 0;
+  if (isAtom(node)) return Number(node.dataset.l);
+  let n = 0;
+  for (const child of Array.from(node.childNodes)) n += nodeLength(child);
+  return n;
+}
+
+/** Leaves of rendered content, in document order. */
+export function leaves(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>("[data-o]"));
+}
+
+function leafStart(leaf: HTMLElement): number {
+  return Number(leaf.dataset.o);
+}
+
+export function leafLength(leaf: HTMLElement): number {
+  return nodeLength(leaf);
+}
+
+function closestLeaf(node: Node, root: HTMLElement): HTMLElement | null {
+  for (let n: Node | null = node; n && n !== root; n = n.parentNode)
+    if (isElement(n) && n.dataset.o !== undefined) return n;
+  return null;
+}
+
+/** Model characters inside `leaf` before the DOM point (container, offset). */
+function lengthBefore(leaf: HTMLElement, container: Node, offset: number): number {
+  let count = 0;
+  const walk = (node: Node): boolean => {
+    if (node === container) {
+      if (node.nodeType === TEXT_NODE) count += offset;
+      else
+        for (const child of Array.from(node.childNodes).slice(0, offset))
+          count += nodeLength(child);
+      return true;
+    }
+    if (node !== leaf && (node.nodeType === TEXT_NODE || isAtom(node))) {
+      count += nodeLength(node);
+      return false;
+    }
+    for (const child of Array.from(node.childNodes)) if (walk(child)) return true;
+    return false;
+  };
+  walk(leaf);
+  return count;
+}
+
+/** Model characters inside `leaf` before `node` starts. */
+function lengthBeforeNode(leaf: HTMLElement, node: Node): number {
+  const parent = node.parentNode as Node;
+  return lengthBefore(leaf, parent, Array.from(parent.childNodes).indexOf(node as ChildNode));
+}
+
+/**
+ * The text-model offset of a DOM point. `bias` says which way to go when the point is not inside
+ * content text (between blocks, on a copy button) or inside an atom: a selection's start moves
+ * forward to the next text, its end back to the previous.
+ */
+export function pointToOffset(
+  root: HTMLElement,
+  container: Node,
+  offset: number,
+  bias: "start" | "end",
+): number {
+  const leaf = closestLeaf(container, root);
+  if (leaf) {
+    let atom: HTMLElement | null = null;
+    for (let n: Node | null = container; n && n !== leaf.parentNode; n = n.parentNode)
+      if (isAtom(n)) atom = n as HTMLElement;
+    if (atom) {
+      const before = atom === leaf ? 0 : lengthBeforeNode(leaf, atom);
+      return leafStart(leaf) + (bias === "start" ? before : before + nodeLength(atom));
+    }
+    return leafStart(leaf) + lengthBefore(leaf, container, offset);
+  }
+  const point = root.ownerDocument.createRange();
+  point.setStart(container, offset);
+  point.collapse(true);
+  const all = leaves(root);
+  if (bias === "start") {
+    for (const l of all) if (point.comparePoint(l, 0) >= 0) return leafStart(l);
+    const last = all.at(-1);
+    return last ? leafStart(last) + leafLength(last) : 0;
+  }
+  for (let i = all.length - 1; i >= 0; i--) {
+    const l = all[i] as HTMLElement;
+    if (point.comparePoint(l, l.childNodes.length) <= 0) return leafStart(l) + leafLength(l);
+  }
+  return 0;
+}
+
+/** The text-model span of a DOM range, clipped to the content. Null when it covers no text. */
+export function rangeToPosition(root: HTMLElement, range: Range): Position | null {
+  const bounds = root.ownerDocument.createRange();
+  bounds.selectNodeContents(root);
+  if (
+    range.compareBoundaryPoints(Range.END_TO_START, bounds) > 0 ||
+    range.compareBoundaryPoints(Range.START_TO_END, bounds) < 0
+  )
+    return null; // entirely outside
+  const startsInside = range.compareBoundaryPoints(Range.START_TO_START, bounds) >= 0;
+  const endsInside = range.compareBoundaryPoints(Range.END_TO_END, bounds) <= 0;
+  const start = startsInside
+    ? pointToOffset(root, range.startContainer, range.startOffset, "start")
+    : pointToOffset(root, root, 0, "start");
+  const end = endsInside
+    ? pointToOffset(root, range.endContainer, range.endOffset, "end")
+    : pointToOffset(root, root, root.childNodes.length, "end");
+  return end > start ? { start, end } : null;
+}
+
+type Piece = { node: Node; start: number; end: number; atom: boolean };
+
+function pieces(leaf: HTMLElement): Piece[] {
+  const out: Piece[] = [];
+  let pos = leafStart(leaf);
+  const walk = (node: Node) => {
+    if (node.nodeType === TEXT_NODE || isAtom(node)) {
+      const length = nodeLength(node);
+      out.push({ node, start: pos, end: pos + length, atom: node.nodeType !== TEXT_NODE });
+      pos += length;
+      return;
+    }
+    for (const child of Array.from(node.childNodes)) walk(child);
+  };
+  if (isAtom(leaf)) walk(leaf);
+  else for (const child of Array.from(leaf.childNodes)) walk(child);
+  return out;
+}
+
+/** Wraps the content in a text-model span in `<mark>` elements carrying the highlight's ID. */
+export function paint(
+  root: HTMLElement,
+  id: string,
+  position: Position,
+  classes: string[] = [],
+): HTMLElement[] {
+  const doc = root.ownerDocument;
+  const marks: HTMLElement[] = [];
+  const wrap = (node: Node) => {
+    const mark = doc.createElement("mark");
+    mark.className = [HIGHLIGHT_CLASS, ...classes].join(" ");
+    mark.dataset.highlight = id;
+    node.parentNode?.insertBefore(mark, node);
+    mark.appendChild(node);
+    marks.push(mark);
+  };
+  const todo: Piece[] = [];
+  for (const leaf of leaves(root)) {
+    const start = leafStart(leaf);
+    if (start >= position.end) break;
+    if (start + leafLength(leaf) <= position.start) continue;
+    for (const piece of pieces(leaf))
+      if (piece.end > position.start && piece.start < position.end && piece.end > piece.start)
+        todo.push(piece);
+  }
+  for (const piece of todo) {
+    if (piece.atom) {
+      wrap(piece.node);
+      continue;
+    }
+    let text = piece.node as Text;
+    const from = Math.max(position.start, piece.start) - piece.start;
+    const to = Math.min(position.end, piece.end) - piece.start;
+    if (from > 0) text = text.splitText(from);
+    if (to - from < text.data.length) text.splitText(to - from);
+    wrap(text);
+  }
+  return marks;
+}
+
+/** Removes a highlight's marks, leaving the content as it was. */
+export function unpaint(root: HTMLElement, id: string): void {
+  for (const mark of Array.from(root.querySelectorAll<HTMLElement>(`mark[data-highlight]`))) {
+    if (mark.dataset.highlight !== id) continue;
+    const parent = mark.parentNode as Node;
+    while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+    parent.removeChild(mark);
+    parent.normalize();
+  }
+}
+
+/** The leaf holding a text-model offset (the last one starting at or before it). */
+export function leafAt(root: HTMLElement, offset: number): HTMLElement | null {
+  let found: HTMLElement | null = null;
+  for (const leaf of leaves(root)) {
+    if (leafStart(leaf) > offset) break;
+    found = leaf;
+  }
+  return found;
+}
+
+/** Text-model offset of the first content visible below `top` pixels of the viewport. */
+export function offsetAtTop(root: HTMLElement, top = 0): number {
+  for (const leaf of leaves(root))
+    if (leaf.getBoundingClientRect().bottom > top) return leafStart(leaf);
+  return 0;
+}
+
+/** Scrolls so the content at a text-model offset is at the top. False if there is none. */
+export function scrollToOffset(root: HTMLElement, offset: number): boolean {
+  const leaf = leafAt(root, offset);
+  if (!leaf) return false;
+  leaf.scrollIntoView({ block: "start" });
+  return true;
+}

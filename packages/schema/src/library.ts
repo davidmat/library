@@ -5,6 +5,10 @@ import { Block, ExtractorInfo } from "./content";
 export const ItemStatus = z.enum(["queued", "extracting", "ready", "failed"]);
 export type ItemStatus = z.infer<typeof ItemStatus>;
 
+/** How far the owner is through an item (docs/product-spec.md, "The item model"). */
+export const Progress = z.enum(["unread", "in_progress", "done"]);
+export type Progress = z.infer<typeof Progress>;
+
 export const Item = z.object({
   id: z.string(),
   url: z.string(),
@@ -15,6 +19,11 @@ export const Item = z.object({
   status: ItemStatus,
   /** Why processing failed, when status is "failed". */
   error: z.string().nullable(),
+  progress: Progress,
+  /** Where the owner stopped reading: an offset in the content's text model (packages/reader). */
+  readingOffset: z.number().int().nonnegative().nullable(),
+  /** Share of the item read, from 0 to 1. */
+  readingFraction: z.number().min(0).max(1),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
@@ -43,8 +52,88 @@ export const ItemContent = z.object({
 });
 export type ItemContent = z.infer<typeof ItemContent>;
 
+/** Body of `PUT /items/:id/progress`. Without `progress`, it follows `fraction` and never goes back. */
+export const ProgressUpdate = z.object({
+  offset: z.number().int().nonnegative(),
+  fraction: z.number().min(0).max(1),
+  progress: Progress.optional(),
+});
+export type ProgressUpdate = z.infer<typeof ProgressUpdate>;
+
+/** A span of the content's text model, end exclusive. */
+export const Position = z
+  .object({ start: z.number().int().nonnegative(), end: z.number().int().positive() })
+  .refine((p) => p.end > p.start, "end must be after start");
+export type Position = z.infer<typeof Position>;
+
+/**
+ * A marked passage. `quote` is the exact text from the canonical content (code keeps its line
+ * breaks and indentation); `prefix` and `suffix` are the text around it. `position` is null when
+ * regenerated content no longer contains the passage: the highlight is kept and listed.
+ */
+export const Highlight = z.object({
+  id: z.string(),
+  itemId: z.string(),
+  quote: z.string().min(1),
+  prefix: z.string(),
+  suffix: z.string(),
+  position: Position.nullable(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type Highlight = z.infer<typeof Highlight>;
+
+/** Body of `POST /items/:id/highlights`. Without a position, the server finds the quote. */
+export const CreateHighlight = z.object({
+  quote: z.string().min(1).max(100_000),
+  prefix: z.string().max(1000).default(""),
+  suffix: z.string().max(1000).default(""),
+  position: Position.optional(),
+  note: z.string().trim().min(1).max(50_000).optional(),
+});
+export type CreateHighlight = z.input<typeof CreateHighlight>;
+
+/** Response of `POST /items/:id/highlights`. */
+export const HighlightCreated = z.object({
+  highlight: Highlight,
+  note: z.lazy(() => Note).nullable(),
+});
+export type HighlightCreated = z.infer<typeof HighlightCreated>;
+
+/** What a note is attached to. Concept pages join in milestone 5. */
+export const NoteTarget = z.enum(["item", "highlight"]);
+export type NoteTarget = z.infer<typeof NoteTarget>;
+
+/** The owner's writing on a highlight (at most one each) or an item. */
+export const Note = z.object({
+  id: z.string(),
+  itemId: z.string(),
+  targetType: NoteTarget,
+  targetId: z.string(),
+  body: z.string(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type Note = z.infer<typeof Note>;
+
+/** Body of `POST /notes`. */
+export const CreateNote = z.object({
+  targetType: NoteTarget,
+  targetId: z.string().min(1),
+  body: z.string().trim().min(1).max(50_000),
+});
+export type CreateNote = z.infer<typeof CreateNote>;
+
+/** Body of `PATCH /notes/:id`. */
+export const UpdateNote = z.object({ body: z.string().trim().min(1).max(50_000) });
+export type UpdateNote = z.infer<typeof UpdateNote>;
+
+/** Body of `GET /items/:id/highlights`: every highlight of an item and every note on it or them. */
+export const ItemHighlights = z.object({ highlights: z.array(Highlight), notes: z.array(Note) });
+export type ItemHighlights = z.infer<typeof ItemHighlights>;
+
 /** Entities whose mutations are recorded in the change log. */
-export const SyncedEntity = z.enum(["item", "snapshot", "content"]);
+export const SyncedEntity = z.enum(["item", "snapshot", "content", "highlight", "note"]);
 export type SyncedEntity = z.infer<typeof SyncedEntity>;
 
 /**

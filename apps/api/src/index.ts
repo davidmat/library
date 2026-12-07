@@ -1,8 +1,20 @@
-import { type Health, Me, SaveRequest, type SaveResponse } from "@library/schema";
+import { anchor, contentText, describe } from "@library/reader/text";
+import {
+  CreateHighlight,
+  CreateNote,
+  type Health,
+  type ItemHighlights,
+  Me,
+  ProgressUpdate,
+  SaveRequest,
+  type SaveResponse,
+  UpdateNote,
+} from "@library/schema";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { changesSince } from "./changes";
+import { Highlights } from "./highlights";
 import { Library } from "./library";
 import { handleBatch, incomingKey, type PipelineMessage } from "./pipeline";
 
@@ -83,6 +95,94 @@ api.get("/items/:id", async (c) => {
 api.get("/items/:id/content", async (c) => {
   const content = await new Library(c.env.DB, c.var.userId).getContent(c.req.param("id"));
   return content ? c.json(content) : c.json({ error: "not found" }, 404);
+});
+
+/** Saves the reading position (and progress) of an item. */
+api.put("/items/:id/progress", async (c) => {
+  const body = ProgressUpdate.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const item = await new Library(c.env.DB, c.var.userId).saveProgress(c.req.param("id"), body.data);
+  return item ? c.json(item) : c.json({ error: "not found" }, 404);
+});
+
+/** Records that the owner opened an item in the reader (a behaviour event). */
+api.post("/items/:id/opened", async (c) => {
+  const found = await new Library(c.env.DB, c.var.userId).recordOpened(c.req.param("id"));
+  return found ? c.body(null, 204) : c.json({ error: "not found" }, 404);
+});
+
+/** All of an item's highlights and notes, together. */
+api.get("/items/:id/highlights", async (c) => {
+  const id = c.req.param("id");
+  if (!(await new Library(c.env.DB, c.var.userId).getItem(id)))
+    return c.json({ error: "not found" }, 404);
+  const highlights = new Highlights(c.env.DB, c.var.userId);
+  const body: ItemHighlights = {
+    highlights: await highlights.list(id),
+    notes: await highlights.notes(id),
+  };
+  return c.json(body);
+});
+
+/**
+ * Creates a highlight. The quote must be in the item's canonical content: at the given position,
+ * or found by quote and context when there is none (a client without the text model).
+ */
+api.post("/items/:id/highlights", async (c) => {
+  const body = CreateHighlight.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const itemId = c.req.param("id");
+  const content = await new Library(c.env.DB, c.var.userId).getContent(itemId);
+  if (!content) return c.json({ error: "not found" }, 404);
+  const text = contentText(content.blocks);
+  const { quote, prefix, suffix, position, note } = body.data;
+  const found =
+    position && text.slice(position.start, position.end) === quote
+      ? position
+      : anchor(text, { quote, prefix, suffix, position: position ?? null });
+  if (!found) return c.json({ error: "quote not found in the item's content" }, 422);
+  const selector = describe(text, found);
+  const created = await new Highlights(c.env.DB, c.var.userId).create(
+    itemId,
+    { ...selector, position: found },
+    note,
+  );
+  return c.json(created, 201);
+});
+
+api.delete("/highlights/:id", async (c) => {
+  const removed = await new Highlights(c.env.DB, c.var.userId).remove(c.req.param("id"));
+  return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
+});
+
+api.post("/notes", async (c) => {
+  const body = CreateNote.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const library = new Library(c.env.DB, c.var.userId);
+  const note = await new Highlights(c.env.DB, c.var.userId).addNote(
+    body.data.targetType,
+    body.data.targetId,
+    body.data.body,
+    async (id) => (await library.getItem(id)) !== null,
+  );
+  if (note === "missing") return c.json({ error: "not found" }, 404);
+  if (note === "exists") return c.json({ error: "this highlight already has a note" }, 409);
+  return c.json(note, 201);
+});
+
+api.patch("/notes/:id", async (c) => {
+  const body = UpdateNote.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const note = await new Highlights(c.env.DB, c.var.userId).editNote(
+    c.req.param("id"),
+    body.data.body,
+  );
+  return note ? c.json(note) : c.json({ error: "not found" }, 404);
+});
+
+api.delete("/notes/:id", async (c) => {
+  const removed = await new Highlights(c.env.DB, c.var.userId).removeNote(c.req.param("id"));
+  return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
 });
 
 /** Sync pull: every change after `cursor`, oldest first. */

@@ -2,8 +2,18 @@
  * Data access for one user's library. Every query filters on the user, so a caller holding one
  * user's Library cannot reach another user's rows (docs/data-model.md, "Scoping").
  */
-import type { Block, ExtractorInfo, Item, ItemContent, ItemStatus } from "@library/schema";
+import { contentText } from "@library/reader/text";
+import type {
+  Block,
+  ExtractorInfo,
+  Item,
+  ItemContent,
+  ItemStatus,
+  Progress,
+  ProgressUpdate,
+} from "@library/schema";
 import { changeRow } from "./changes";
+import { Highlights } from "./highlights";
 import { newId, now } from "./util";
 
 interface ItemRow {
@@ -15,6 +25,9 @@ interface ItemRow {
   language: string | null;
   status: ItemStatus;
   error: string | null;
+  progress: Progress;
+  reading_offset: number | null;
+  reading_fraction: number;
   created_at: number;
   updated_at: number;
 }
@@ -23,7 +36,11 @@ interface ItemRow {
 const STAGE_LEASE_MS = 16 * 60 * 1000;
 
 const ITEM_COLUMNS =
-  "id, url, title, author, site, language, status, error, created_at, updated_at";
+  "id, url, title, author, site, language, status, error, progress, reading_offset, reading_fraction, created_at, updated_at";
+
+/** Reading this share of an item or more marks it done. */
+export const DONE_FRACTION = 0.97;
+const PROGRESS_ORDER: Progress[] = ["unread", "in_progress", "done"];
 
 function toItem(row: ItemRow): Item {
   return {
@@ -35,6 +52,9 @@ function toItem(row: ItemRow): Item {
     language: row.language,
     status: row.status,
     error: row.error,
+    progress: row.progress,
+    readingOffset: row.reading_offset,
+    readingFraction: row.reading_fraction,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -101,6 +121,9 @@ export class Library {
       language: null,
       status: "queued",
       error: null,
+      progress: "unread",
+      readingOffset: null,
+      readingFraction: 0,
       createdAt: at,
       updatedAt: at,
     };
@@ -200,6 +223,12 @@ export class Library {
     // One content row per item, so the content's identifier is the item's: concurrent writers can
     // never log an identifier other than the stored one.
     const id = itemId;
+    // Highlights made on earlier content move to the same passage in the new content.
+    const reanchored = await new Highlights(this.db, this.userId).reanchorStatements(
+      itemId,
+      contentText(content.blocks),
+      at,
+    );
     await this.db.batch([
       this.db
         .prepare(
@@ -240,7 +269,64 @@ export class Library {
         at,
       ),
       this.jobUpdate(itemId, "extract", "done", null, at),
+      ...reanchored,
     ]);
+  }
+
+  /**
+   * Saves where the owner is in an item. Progress follows the fraction read and never goes back
+   * on its own; an explicit `progress` sets it either way.
+   */
+  async saveProgress(itemId: string, update: ProgressUpdate): Promise<Item | null> {
+    const item = await this.getItem(itemId);
+    if (!item) return null;
+    const read: Progress =
+      update.fraction >= DONE_FRACTION
+        ? "done"
+        : update.fraction > 0 || update.offset > 0
+          ? "in_progress"
+          : "unread";
+    const progress =
+      update.progress ??
+      (PROGRESS_ORDER.indexOf(read) > PROGRESS_ORDER.indexOf(item.progress) ? read : item.progress);
+    const at = now();
+    const statements = this.itemUpdate(
+      itemId,
+      { progress, readingOffset: update.offset, readingFraction: update.fraction },
+      at,
+    );
+    if (progress !== item.progress)
+      statements.push(this.event("progress", itemId, at, { from: item.progress, to: progress }));
+    await this.db.batch(statements);
+    return {
+      ...item,
+      progress,
+      readingOffset: update.offset,
+      readingFraction: update.fraction,
+      updatedAt: at,
+    };
+  }
+
+  /** Records that the owner opened an item. */
+  async recordOpened(itemId: string): Promise<boolean> {
+    if (!(await this.getItem(itemId))) return false;
+    await this.event("opened", itemId, now()).run();
+    return true;
+  }
+
+  private event(kind: string, itemId: string, at: number, data?: unknown): D1PreparedStatement {
+    return this.db
+      .prepare(
+        "INSERT INTO events (id, user_id, kind, target_type, target_id, data, created_at) VALUES (?, ?, ?, 'item', ?, ?, ?)",
+      )
+      .bind(
+        newId(),
+        this.userId,
+        kind,
+        itemId,
+        data === undefined ? null : JSON.stringify(data),
+        at,
+      );
   }
 
   async getContent(itemId: string): Promise<ItemContent | null> {
@@ -312,10 +398,24 @@ export class Library {
 
   private itemUpdate(
     itemId: string,
-    fields: Partial<Pick<Item, "status" | "error" | "title" | "author" | "language">>,
+    fields: Partial<
+      Pick<
+        Item,
+        | "status"
+        | "error"
+        | "title"
+        | "author"
+        | "language"
+        | "progress"
+        | "readingOffset"
+        | "readingFraction"
+      >
+    >,
     at: number,
   ): D1PreparedStatement[] {
-    const columns = Object.keys(fields);
+    const columns = Object.keys(fields).map((name) =>
+      name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`),
+    );
     const assignments = columns.map((name) => `${name} = ?`).join(", ");
     return [
       this.db

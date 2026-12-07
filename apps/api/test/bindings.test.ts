@@ -9,6 +9,7 @@ describe("bindings", () => {
     expect(results.map((row) => row.name)).toEqual([
       "0001_init.sql",
       "0002_accounts_and_items.sql",
+      "0003_reading_and_highlights.sql",
     ]);
   });
 

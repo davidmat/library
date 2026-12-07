@@ -1,0 +1,119 @@
+import { describe, expect, it, vi } from "vitest";
+import { ALL_BLOCKS, CODE } from "./fixtures";
+import { findText, mount, rangeBetween, select } from "./helpers";
+
+describe("highlighter", () => {
+  it("turns a selection into a selector with quote and context", () => {
+    const view = mount(ALL_BLOCKS);
+    select(rangeBetween(view.root, "bold", "linked"));
+    const selector = view.currentSelection();
+    expect(selector?.quote).toBe("bold and linked");
+    expect(selector?.prefix.endsWith("A heading\nPlain, ")).toBe(true);
+    expect(selector?.suffix.startsWith(" code, then ")).toBe(true);
+    const { start, end } = selector?.position ?? { start: 0, end: 0 };
+    expect(view.text.slice(start, end)).toBe("bold and linked");
+  });
+
+  it("keeps exact text, line breaks and indentation inside code blocks", () => {
+    const view = mount(ALL_BLOCKS);
+    const range = rangeBetween(view.root, "if (!name)", "return `hello");
+    const selector = view.selectorFor(range);
+    const expected = 'if (!name) {\n    return "hello";\n  }\n\treturn `hello';
+    expect(selector?.quote).toBe(expected);
+    expect(CODE).toContain(expected);
+
+    // Shown on screen, the marks hold the same characters, and the code is otherwise unchanged.
+    const code = view.root.querySelector("pre code") as HTMLElement;
+    const marks = view.show({ id: "h1", position: selector?.position ?? { start: 0, end: 0 } });
+    expect(marks.length).toBeGreaterThan(1); // spans several highlighted tokens
+    expect(marks.map((m) => m.textContent).join("")).toBe(expected);
+    expect(code.textContent).toBe(CODE);
+    view.hide("h1");
+    expect(code.querySelector("mark")).toBeNull();
+    expect(code.textContent).toBe(CODE);
+  });
+
+  it("selects from the middle of an indented line across a line break", () => {
+    const view = mount(ALL_BLOCKS);
+    const [node, at] = findText(view.root, "indented");
+    const [start, startAt] = findText(view.root, "plain text");
+    const range = document.createRange();
+    range.setStart(start, startAt + 6); // "text"
+    range.setEnd(node, at + 3);
+    expect(view.selectorFor(range)?.quote).toBe("text\n  ind");
+  });
+
+  it("highlights across blocks, and removes the highlight without a trace", () => {
+    const view = mount(ALL_BLOCKS);
+    const before = view.root.innerHTML;
+    const selector = view.selectorFor(rangeBetween(view.root, "First", "Second"));
+    expect(selector?.quote).toBe("First item\nSecond");
+    const marks = view.show({ id: "x", position: selector?.position ?? { start: 0, end: 0 } });
+    expect(marks.map((m) => m.textContent)).toEqual(["First item", "Second"]);
+    view.hide("x");
+    expect(view.root.innerHTML).toBe(before);
+  });
+
+  it("snaps a selection edge inside math to the whole formula", () => {
+    const view = mount(ALL_BLOCKS);
+    const math = view.root.querySelector(".reader-math") as HTMLElement;
+    const inside = math.querySelector(".katex-html")?.firstChild as Node;
+    const [then, thenAt] = findText(view.root, "then");
+    const range = document.createRange();
+    range.setStart(then, thenAt);
+    range.setEnd(inside, 0);
+    expect(view.selectorFor(range)?.quote).toBe("then e^{i\\pi}+1=0");
+    const marks = view.show({
+      id: "m",
+      position: view.selectorFor(range)?.position ?? { start: 0, end: 0 },
+    });
+    expect(marks.some((mark) => mark.contains(math))).toBe(true);
+  });
+
+  it("ignores the copy button and clips selections that start outside the content", () => {
+    const view = mount(ALL_BLOCKS);
+    const outside = document.createElement("h1");
+    outside.textContent = "Title";
+    document.body.prepend(outside);
+    const button = view.root.querySelector(".reader-copy") as HTMLElement;
+    const range = document.createRange();
+    range.setStart(outside.firstChild as Node, 0);
+    range.setEnd(button.firstChild as Node, 2);
+    const selector = view.selectorFor(range);
+    expect(selector?.quote.startsWith("A heading\nPlain")).toBe(true);
+    expect(selector?.quote.endsWith("line break.")).toBe(true);
+  });
+
+  it("returns nothing for a selection with no content text", () => {
+    const view = mount(ALL_BLOCKS);
+    const button = view.root.querySelector(".reader-copy") as HTMLElement;
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    expect(view.selectorFor(range)).toBeNull();
+  });
+
+  it("reports clicks on highlights and marks those with notes", () => {
+    const onHighlightClick = vi.fn();
+    const view = mount(ALL_BLOCKS, { onHighlightClick });
+    const selector = view.selectorFor(rangeBetween(view.root, "A quoted", "line"));
+    view.show({ id: "q", position: selector?.position ?? { start: 0, end: 0 }, hasNote: true });
+    const mark = view.markOf("q") as HTMLElement;
+    expect(mark.classList.contains("has-note")).toBe(true);
+    mark.click();
+    expect(onHighlightClick).toHaveBeenCalledWith("q", mark);
+  });
+
+  it("shows overlapping highlights", () => {
+    const view = mount(ALL_BLOCKS);
+    const a = view.selectorFor(rangeBetween(view.root, "Plain", "bold"))?.position;
+    const b = view.selectorFor(rangeBetween(view.root, "bold", "and"))?.position;
+    view.setHighlights([
+      { id: "a", position: a ?? { start: 0, end: 0 } },
+      { id: "b", position: b ?? { start: 0, end: 0 } },
+    ]);
+    expect(view.markOf("a")).not.toBeNull();
+    expect(view.markOf("b")).not.toBeNull();
+    view.setHighlights([]);
+    expect(view.root.querySelector("mark")).toBeNull();
+  });
+});

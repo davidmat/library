@@ -1,0 +1,263 @@
+@import "katex/dist/katex.min.css";
+
+/* Reading view, with KaTeX's stylesheet for math. */
+
+.reader {
+  --reader-text: #1f2328;
+  --reader-muted: #59636e;
+  --reader-rule: #d1d9e0;
+  --reader-code-bg: #f6f8fa;
+  --reader-highlight: rgba(255, 212, 0, 0.42);
+  --reader-highlight-note: rgba(255, 179, 0, 0.55);
+  color: var(--reader-text);
+  font-family: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+  font-size: 1.1875rem;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+@media (prefers-color-scheme: dark) {
+  .reader {
+    --reader-text: #e6edf3;
+    --reader-muted: #9198a1;
+    --reader-rule: #3d444d;
+    --reader-code-bg: #151b23;
+    --reader-highlight: rgba(255, 212, 0, 0.3);
+    --reader-highlight-note: rgba(255, 179, 0, 0.45);
+  }
+}
+
+.reader h1,
+.reader h2,
+.reader h3,
+.reader h4,
+.reader h5,
+.reader h6 {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.25;
+  margin: 2rem 0 0.75rem;
+}
+
+.reader p,
+.reader ul,
+.reader ol,
+.reader blockquote,
+.reader figure {
+  margin: 0 0 1.1rem;
+}
+
+.reader blockquote {
+  border-left: 3px solid var(--reader-rule);
+  color: var(--reader-muted);
+  padding-left: 1rem;
+}
+
+.reader img {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+.reader figcaption {
+  color: var(--reader-muted);
+  font-size: 0.875rem;
+  margin-top: 0.4rem;
+  text-align: center;
+}
+
+.reader code {
+  background: var(--reader-code-bg);
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.1em 0.3em;
+}
+
+.reader .reader-table {
+  margin: 0 0 1.1rem;
+  overflow-x: auto;
+}
+
+.reader table {
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.reader th,
+.reader td {
+  border: 1px solid var(--reader-rule);
+  padding: 0.35rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+.reader .reader-math-block {
+  overflow-x: auto;
+  margin: 0 0 1.1rem;
+}
+
+/* Code blocks: exact text, horizontal scrolling, copy button. */
+
+.reader .reader-code {
+  background: var(--reader-code-bg);
+  border: 1px solid var(--reader-rule);
+  border-radius: 6px;
+}
+
+.reader .reader-code-bar {
+  align-items: center;
+  border-bottom: 1px solid var(--reader-rule);
+  color: var(--reader-muted);
+  display: flex;
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  justify-content: space-between;
+  padding: 0.25rem 0.5rem 0.25rem 0.75rem;
+  user-select: none;
+}
+
+.reader .reader-copy {
+  background: none;
+  border: 1px solid var(--reader-rule);
+  border-radius: 4px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0.1rem 0.5rem;
+}
+
+.reader pre {
+  margin: 0;
+  overflow-x: auto;
+  padding: 0.75rem;
+  tab-size: 4;
+  white-space: pre;
+}
+
+.reader pre code {
+  background: none;
+  display: block;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  padding: 0;
+  width: max-content;
+}
+
+/* Highlights. One style; a highlight with a note is a shade darker. */
+
+.reader mark.reader-highlight {
+  background: var(--reader-highlight);
+  border-radius: 2px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.reader mark.reader-highlight.has-note {
+  background: var(--reader-highlight-note);
+}
+
+/* Syntax colours (highlight.js classes). */
+
+.reader .hljs-comment,
+.reader .hljs-quote {
+  color: #6e7781;
+  font-style: italic;
+}
+.reader .hljs-keyword,
+.reader .hljs-selector-tag,
+.reader .hljs-meta .hljs-keyword,
+.reader .hljs-doctag {
+  color: #cf222e;
+}
+.reader .hljs-string,
+.reader .hljs-regexp,
+.reader .hljs-meta .hljs-string {
+  color: #0a3069;
+}
+.reader .hljs-number,
+.reader .hljs-literal,
+.reader .hljs-variable,
+.reader .hljs-template-variable,
+.reader .hljs-attr,
+.reader .hljs-attribute,
+.reader .hljs-selector-attr,
+.reader .hljs-selector-class,
+.reader .hljs-selector-id {
+  color: #0550ae;
+}
+.reader .hljs-title,
+.reader .hljs-title.function_,
+.reader .hljs-section {
+  color: #6639ba;
+}
+.reader .hljs-type,
+.reader .hljs-built_in,
+.reader .hljs-title.class_,
+.reader .hljs-symbol {
+  color: #953800;
+}
+.reader .hljs-name,
+.reader .hljs-tag {
+  color: #116329;
+}
+.reader .hljs-addition {
+  background: #dafbe1;
+  color: #116329;
+}
+.reader .hljs-deletion {
+  background: #ffebe9;
+  color: #82071e;
+}
+
+@media (prefers-color-scheme: dark) {
+  .reader .hljs-comment,
+  .reader .hljs-quote {
+    color: #9198a1;
+  }
+  .reader .hljs-keyword,
+  .reader .hljs-selector-tag,
+  .reader .hljs-meta .hljs-keyword,
+  .reader .hljs-doctag {
+    color: #ff7b72;
+  }
+  .reader .hljs-string,
+  .reader .hljs-regexp,
+  .reader .hljs-meta .hljs-string {
+    color: #a5d6ff;
+  }
+  .reader .hljs-number,
+  .reader .hljs-literal,
+  .reader .hljs-variable,
+  .reader .hljs-template-variable,
+  .reader .hljs-attr,
+  .reader .hljs-attribute,
+  .reader .hljs-selector-attr,
+  .reader .hljs-selector-class,
+  .reader .hljs-selector-id {
+    color: #79c0ff;
+  }
+  .reader .hljs-title,
+  .reader .hljs-title.function_,
+  .reader .hljs-section {
+    color: #d2a8ff;
+  }
+  .reader .hljs-type,
+  .reader .hljs-built_in,
+  .reader .hljs-title.class_,
+  .reader .hljs-symbol {
+    color: #ffa657;
+  }
+  .reader .hljs-name,
+  .reader .hljs-tag {
+    color: #7ee787;
+  }
+  .reader .hljs-addition {
+    background: #033a16;
+    color: #aff5b4;
+  }
+  .reader .hljs-deletion {
+    background: #67060c;
+    color: #ffdcd7;
+  }
+}
