@@ -23,7 +23,7 @@ Acceptance criteria:
 - Each framework and tool choice has an entry in `docs/decisions.md`.
 - One command installs, one runs everything locally, one runs all tests, one lints and type-checks. They are listed in the root `package.json`.
 - CI runs lint, type-check and tests on every pull request and builds only what changed.
-- Merging to `main` deploys API and web app to staging. A production deploy job exists and waits for approval.
+- Merging to `main` deploys API and web app to staging. A production deploy job runs after the staging deploy, only from `main`, and only if a smoke test against staging passes.
 - `GET /health` on the staging API returns the deployed commit. The staging web app loads and shows it.
 - D1, R2, Queues and Vectorize bindings exist per environment, with a migration mechanism and one empty migration applied.
 - `corpus/` exists with the layout from `docs/test-corpus.md` and at least five pages.

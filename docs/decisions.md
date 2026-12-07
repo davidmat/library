@@ -103,9 +103,10 @@ Every settled design choice, with its reason. Add new entries at the end with th
 | 63 | The change log is written from milestone 2 even though only later clients sync | Makes sync additive |
 | 64 | Native SwiftUI apps; the article body renders in a web view with the shared reader; everything around it is native | One reader to maintain; must be indistinguishable from native or it is replaced |
 | 65 | Invite-only accounts with passkeys and Sign in with Apple; the same service is the OAuth server for MCP | One identity system for every client |
-| 66 | Staging deploys on merge; production deploys on the owner's approval; agents hold no Cloudflare credentials | The owner's real library lives in production |
+| 66 | ~~Staging deploys on merge; production deploys on the owner's approval~~ (superseded by 69); agents hold no Cloudflare credentials | The owner's real library lives in production |
 | 67 | Addresses: `library.davidmat.com`, `api.library.davidmat.com`, `staging.` prefix; Apple bundle `com.davidmat.library` | Owner's domain |
 | 68 | The web app, extension, pipeline, agent roles and MCP server are built with Claude Code in the cloud; the Apple apps are built with Claude Code on the owner's Mac | The cloud environment cannot compile or run Apple apps |
+| 69 | Merging to `main` deploys to staging, runs a smoke test against it, then deploys to production automatically if the smoke test passes. The owner's merge is the approval. `main` is protected: changes arrive only by pull request with passing CI, and only the owner merges. The `production` environment accepts deploys from `main` only | GitHub environment required reviewers need GitHub Enterprise in private repositories (Free, Pro and Team: public only). Alternative considered: a manually triggered production workflow; the owner chose deploy on merge (2026-12-07) |
 
 ## Milestone 1: foundation
 

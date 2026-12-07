@@ -29,7 +29,7 @@ Keep Cloudflare deployment credentials out of the environment. They live only in
 
 - Install the Claude GitHub app on `davidmat/library` if prompted when selecting the repository.
 - Add Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-- Create a GitHub environment named `production` with yourself as required reviewer.
+- Create a GitHub environment named `production` that accepts deploys from `main` only.
 - Protect `main`: require a pull request and passing checks.
 
 ## 3. First session
@@ -52,7 +52,7 @@ Open one pull request whose description shows how each acceptance criterion is m
 and update the "Current milestone" line in docs/roadmap.md.
 ```
 
-Review the pull request, merge, check staging, then approve the production deploy when you want it live.
+Review the pull request and merge it when you want it live. The merge deploys staging, runs a smoke test, then deploys production.
 
 ## 5. Milestones 11 and 12
 
