@@ -259,6 +259,29 @@ class InlineBuilder {
   }
 }
 
+/** Two consecutive line breaks (`<br><br>`) separate paragraphs on many hand-written pages. */
+function splitOnBlankLines(content: Inline[]): Inline[][] {
+  const paragraphs: Inline[][] = [[]];
+  let breaks = 0;
+  for (const part of content) {
+    const isBreak = "text" in part && part.text === "\n";
+    if (isBreak) {
+      breaks++;
+      continue;
+    }
+    const current = paragraphs.at(-1) ?? [];
+    if (breaks >= 2 && current.length) paragraphs.push([]);
+    else if (breaks === 1) (paragraphs.at(-1) ?? []).push({ text: "\n" });
+    breaks = 0;
+    (paragraphs.at(-1) ?? []).push(part);
+  }
+  return paragraphs.map((paragraph) => {
+    const first = paragraph[0];
+    if (first && "text" in first) paragraph[0] = { ...first, text: first.text.replace(/^ /, "") };
+    return paragraph;
+  });
+}
+
 function sameMarks(a: Mark[], b: Mark[]): boolean {
   return a.length === b.length && a.every((mark, i) => mark === b[i]);
 }
@@ -298,8 +321,8 @@ class Converter {
   constructor(private readonly baseUrl: string | undefined) {}
 
   flush() {
-    const content = this.inline.finish();
-    if (hasText(content)) this.blocks.push({ type: "paragraph", content });
+    for (const content of splitOnBlankLines(this.inline.finish()))
+      if (hasText(content)) this.blocks.push({ type: "paragraph", content });
     this.inline = new InlineBuilder();
     this.blocks.push(...this.trailingImages);
     this.trailingImages = [];

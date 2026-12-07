@@ -213,7 +213,12 @@ function metadata(html: string, url: string) {
     Array.from(document.querySelectorAll("h1"))
       .map((h1) => (h1.textContent ?? "").replace(/\s+/g, " ").trim())
       .filter((text) => text.length > 0 && pageTitle.toLowerCase().includes(text.toLowerCase()))
-      .sort((a, b) => b.length - a.length)[0] ?? null;
+      .sort((a, b) => b.length - a.length)[0] ??
+    // Some pages show their title as an image: its alt text is the title.
+    Array.from(document.querySelectorAll("img[alt]"))
+      .map((img) => (img.getAttribute("alt") ?? "").trim())
+      .find((alt) => alt.length > 0 && alt.toLowerCase() === pageTitle.toLowerCase()) ??
+    null;
   try {
     const result = new Defuddle(document, { url, useAsync: false }).parse();
     return {

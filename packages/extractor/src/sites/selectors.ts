@@ -1,0 +1,44 @@
+import { htmlToBlocks } from "../blocks";
+import type { SiteExtractor } from "./types";
+
+interface SelectorSite {
+  name: string;
+  hosts: RegExp;
+  /** Element holding the article. */
+  content: string;
+  /** Element holding the title, if it sits outside the content. */
+  title?: string;
+  remove?: string[];
+}
+
+/** A site extractor described by selectors: where the article is and what to drop from it. */
+export function selectorSite(site: SelectorSite): SiteExtractor {
+  return {
+    name: `site-${site.name}`,
+    version: "1",
+    matches: (url) => site.hosts.test(url.hostname),
+    extract(document, url) {
+      const root = document.querySelector(site.content);
+      if (!root) return null;
+      for (const selector of site.remove ?? [])
+        for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
+      const title = site.title
+        ? document.querySelector(site.title)?.textContent?.replace(/\s+/g, " ").trim()
+        : undefined;
+      const blocks = htmlToBlocks(root, { baseUrl: url.toString() });
+      if (title) blocks.unshift({ type: "heading", level: 1, content: [{ text: title }] });
+      return title ? { blocks, title } : { blocks };
+    },
+  };
+}
+
+export const selectorSites: SiteExtractor[] = [
+  selectorSite({
+    name: "postgresql",
+    hosts: /^www\.postgresql\.org$/,
+    content: "#docContent .sect1, #docContent .chapter, #docContent .sect2",
+    remove: ["a.id_link"],
+  }),
+  selectorSite({ name: "nos", hosts: /^nos\.nl$/, content: "[class$='_storyTell']", title: "main h1" }),
+  selectorSite({ name: "stilldrinking", hosts: /stilldrinking\.org$/, content: ".essay .entry" , title: ".essay h1" }),
+];
