@@ -1,0 +1,96 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { markdownToBlocks } from "@library/extractor";
+import type { Block } from "@library/schema";
+import { describe, expect, it, vi } from "vitest";
+import { contentText } from "../src/index";
+import { ALL_BLOCKS, CODE } from "./fixtures";
+import { leafModelText, leaves, mount } from "./helpers";
+
+/** Every leaf shows exactly its slice of the text model, in order, without overlaps. */
+function expectLeavesMatchModel(blocks: Block[]) {
+  const view = mount(blocks);
+  const text = contentText(blocks);
+  expect(view.text).toBe(text);
+  let covered = 0;
+  let previousEnd = 0;
+  for (const leaf of leaves(view.root)) {
+    const start = Number(leaf.dataset.o);
+    const shown = leafModelText(leaf, text);
+    expect(start).toBeGreaterThanOrEqual(previousEnd);
+    expect(shown).toBe(text.slice(start, start + shown.length));
+    if (leaf.dataset.l !== undefined) expect(leaf.title).toBe(shown); // math atoms: their LaTeX
+    covered += shown.length;
+    previousEnd = start + shown.length;
+  }
+  // Everything else in the model is a separator.
+  const separators = text.length - covered;
+  expect(separators).toBeGreaterThanOrEqual(0);
+  expect(previousEnd).toBeLessThanOrEqual(text.length);
+  return view;
+}
+
+describe("reading view", () => {
+  it("renders every block type", () => {
+    const { root } = expectLeavesMatchModel(ALL_BLOCKS);
+    expect(root.querySelector("h2")?.textContent).toBe("A heading");
+    expect(root.querySelector("p strong")?.textContent).toBe("bold");
+    const link = root.querySelector("a") as HTMLAnchorElement;
+    expect(link.href).toBe("https://example.com/");
+    expect(link.querySelector("code")?.textContent).toBe("linked code");
+    expect(root.querySelector("p br")).not.toBeNull();
+    expect(root.querySelectorAll(".reader-math .katex")).toHaveLength(1);
+    expect(root.querySelector(".reader-math-block .katex-display")).not.toBeNull();
+    const ol = root.querySelector("ol") as HTMLOListElement;
+    expect(ol.start).toBe(3);
+    expect(ol.querySelectorAll(":scope > li")).toHaveLength(2);
+    expect(ol.querySelector("ul li")?.textContent).toBe("Nested");
+    expect(root.querySelector("blockquote")?.textContent).toBe("A quoted line.");
+    const images = root.querySelectorAll("img");
+    expect([...images].map((img) => img.alt)).toEqual(["A picture", "No caption"]);
+    expect(root.querySelector("figure.reader-image figcaption")?.textContent).toBe("Its caption");
+    expect([...root.querySelectorAll("th")].map((th) => th.textContent)).toEqual(["Name", "Value"]);
+    expect([...root.querySelectorAll("td")].map((td) => td.textContent)).toEqual(["x", "42"]);
+    expect(root.querySelectorAll("pre")).toHaveLength(2);
+  });
+
+  it("syntax-highlights code and keeps its text exactly", () => {
+    const { root } = mount(ALL_BLOCKS);
+    const [js, plain] = [...root.querySelectorAll("pre code")] as HTMLElement[];
+    expect(js?.textContent).toBe(CODE);
+    expect(js?.querySelector(".hljs-keyword")?.textContent).toBe("function");
+    expect(js?.querySelector(".hljs-string")).not.toBeNull();
+    expect(js?.className).toContain("language-js");
+    expect(plain?.textContent).toBe("plain text\n  indented");
+    expect(plain?.children).toHaveLength(0);
+  });
+
+  it("makes code blocks horizontally scrollable", () => {
+    const { root } = mount(ALL_BLOCKS);
+    for (const pre of root.querySelectorAll("pre")) {
+      expect(pre.style.overflowX).toBe("auto");
+      expect(pre.style.whiteSpace).toBe("pre");
+      expect(pre.tabIndex).toBe(0);
+    }
+  });
+
+  it("copies a code block's exact text", async () => {
+    const copy = vi.fn(async () => {});
+    const { root } = mount(ALL_BLOCKS, { copy });
+    const button = root.querySelector<HTMLButtonElement>(".reader-copy") as HTMLButtonElement;
+    expect(button.getAttribute("aria-label")).toBe("Copy js code");
+    button.click();
+    await vi.waitFor(() => expect(button.textContent).toBe("Copied"));
+    expect(copy).toHaveBeenCalledWith(CODE);
+  });
+
+  it("maps every corpus page's rendered text to its text model", () => {
+    const corpus = join(process.cwd(), "../../corpus");
+    const pages = readdirSync(corpus).filter((name) => statSync(join(corpus, name)).isDirectory());
+    expect(pages.length).toBeGreaterThanOrEqual(40);
+    for (const slug of pages) {
+      const blocks = markdownToBlocks(readFileSync(join(corpus, slug, "expected.md"), "utf8"));
+      expectLeavesMatchModel(blocks);
+    }
+  });
+});

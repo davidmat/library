@@ -1,0 +1,304 @@
+import type { Block, Highlight, Item, ItemContent, Note } from "@library/schema";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Api } from "./api";
+import { ItemPage, PROGRESS_SAVE_MS } from "./ItemPage";
+
+const CODE =
+  "def total(items):\n    result = 0\n    for item in items:\n        result += item\n    return result";
+
+const BLOCKS: Block[] = [
+  { type: "heading", level: 2, content: [{ text: "Why sums matter" }] },
+  { type: "paragraph", content: [{ text: "Adding numbers is the oldest program there is." }] },
+  { type: "code", language: "python", text: CODE },
+  { type: "paragraph", content: [{ text: "Every language has a way to do it." }] },
+];
+
+const ITEM: Item = {
+  id: "item1",
+  url: "https://example.com/sums",
+  title: "On sums",
+  author: "Ada",
+  site: "example.com",
+  language: "en",
+  status: "ready",
+  error: null,
+  progress: "unread",
+  readingOffset: null,
+  readingFraction: 0,
+  createdAt: 1,
+  updatedAt: 1,
+};
+
+const CONTENT: ItemContent = {
+  itemId: "item1",
+  blocks: BLOCKS,
+  extractor: { name: "test", version: "1" },
+  quality: 1,
+};
+
+const highlight = (over: Partial<Highlight>): Highlight => ({
+  id: "h1",
+  itemId: "item1",
+  quote: "oldest program",
+  prefix: "",
+  suffix: "",
+  position: null,
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
+const note = (over: Partial<Note>): Note => ({
+  id: "n1",
+  itemId: "item1",
+  targetType: "highlight",
+  targetId: "h1",
+  body: "A note",
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
+function fakeApi(over: Partial<Api> = {}): Api {
+  return {
+    me: vi.fn(),
+    listItems: vi.fn(),
+    save: vi.fn(),
+    register: vi.fn(),
+    signIn: vi.fn(),
+    signOut: vi.fn(),
+    getItem: vi.fn(async () => ITEM),
+    getContent: vi.fn(async () => CONTENT),
+    saveProgress: vi.fn(async (_id, update) => ({
+      ...ITEM,
+      readingOffset: update.offset,
+      readingFraction: update.fraction,
+      progress: update.progress ?? "in_progress",
+    })),
+    opened: vi.fn(async () => {}),
+    listHighlights: vi.fn(async () => ({ highlights: [], notes: [] })),
+    createHighlight: vi.fn(async (itemId, body) => ({
+      highlight: highlight({
+        id: "new",
+        itemId,
+        quote: body.quote,
+        position: body.position ?? null,
+      }),
+      note: null,
+    })),
+    deleteHighlight: vi.fn(async () => {}),
+    addNote: vi.fn(async (body) => note({ id: "added", ...body })),
+    editNote: vi.fn(async (id, body) => note({ id, body })),
+    deleteNote: vi.fn(async () => {}),
+    ...over,
+  };
+}
+
+/** Selects from the start of `from` to the end of the next `to` in the reader's text. */
+function selectText(root: HTMLElement, from: string, to: string) {
+  const nodes: Text[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
+  const all = nodes.map((n) => n.data).join("");
+  const start = all.indexOf(from);
+  const end = all.indexOf(to, start) + to.length;
+  const point = (offset: number, preferNext: boolean): [Text, number] => {
+    let pos = 0;
+    for (const n of nodes) {
+      const next = pos + n.data.length;
+      if (offset < next || (offset === next && !preferNext)) return [n, offset - pos];
+      pos = next;
+    }
+    throw new Error("out of range");
+  };
+  const range = document.createRange();
+  range.setStart(...point(start, true));
+  range.setEnd(...point(end, false));
+  const selection = document.getSelection() as Selection;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  act(() => {
+    document.dispatchEvent(new Event("selectionchange"));
+  });
+}
+
+const scrolledTo: Element[] = [];
+beforeEach(() => {
+  scrolledTo.length = 0;
+  Element.prototype.scrollIntoView = function (this: Element) {
+    scrolledTo.push(this);
+  };
+});
+afterEach(() => {
+  cleanup();
+  document.getSelection()?.removeAllRanges();
+});
+
+async function open(api: Api) {
+  render(<ItemPage api={api} itemId="item1" />);
+  const reader = await screen.findByTestId("reader");
+  await vi.waitFor(() => expect(reader.querySelector("pre")).not.toBeNull());
+  return reader;
+}
+
+describe("item page", () => {
+  it("renders the reading view with highlighted, copyable code", async () => {
+    const api = fakeApi();
+    const reader = await open(api);
+    expect(screen.getByRole("heading", { level: 1, name: "On sums" })).toBeTruthy();
+    expect(reader.querySelector("h2")?.textContent).toBe("Why sums matter");
+    expect(reader.querySelector("pre code")?.textContent).toBe(CODE);
+    expect(reader.querySelector("pre .hljs-keyword")?.textContent).toBe("def");
+    expect(within(reader).getByRole("button", { name: "Copy python code" })).toBeTruthy();
+    expect(api.opened).toHaveBeenCalledWith("item1");
+  });
+
+  it("restores the reading position", async () => {
+    const offset = "Why sums matter\nAdding numbers is the oldest program there is.\n".length + 5;
+    const reader = await open(
+      fakeApi({ getItem: vi.fn(async () => ({ ...ITEM, readingOffset: offset })) }),
+    );
+    expect(scrolledTo).toEqual([reader.querySelector("pre code")]);
+  });
+
+  it("saves the reading position after scrolling", async () => {
+    const api = fakeApi();
+    await open(api);
+    vi.useFakeTimers();
+    try {
+      fireEvent.scroll(window);
+      expect(api.saveProgress).not.toHaveBeenCalled();
+      await act(async () => {
+        vi.advanceTimersByTime(PROGRESS_SAVE_MS);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(api.saveProgress).toHaveBeenCalledWith(
+      "item1",
+      { offset: expect.any(Number), fraction: expect.any(Number) },
+      false,
+    );
+    await vi.waitFor(() => expect(screen.getByTestId("progress").textContent).toBe("In progress"));
+  });
+
+  it("creates a highlight from a selection in a code block, keeping its exact text", async () => {
+    const api = fakeApi();
+    const reader = await open(api);
+    selectText(reader, "result = 0", "result += item");
+    fireEvent.click(screen.getByRole("button", { name: "Highlight" }));
+    const quote = "result = 0\n    for item in items:\n        result += item";
+    await vi.waitFor(() =>
+      expect(api.createHighlight).toHaveBeenCalledWith("item1", expect.objectContaining({ quote })),
+    );
+    await vi.waitFor(() => expect(reader.querySelectorAll("mark").length).toBeGreaterThan(0));
+    const marked = [...reader.querySelectorAll("mark")].map((m) => m.textContent).join("");
+    expect(marked).toBe(quote);
+    expect(reader.querySelector("pre code")?.textContent).toBe(CODE);
+  });
+
+  it("adds, edits and removes a note on a highlight", async () => {
+    const api = fakeApi({
+      editNote: vi.fn(async (id: string, body: string) => note({ id, body, targetId: "new" })),
+    });
+    const reader = await open(api);
+    selectText(reader, "oldest", "program");
+    fireEvent.click(screen.getByRole("button", { name: "Highlight and add note" }));
+    const dialog = await screen.findByRole("dialog", { name: "Highlight" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add note" }));
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Note" }), {
+      target: { value: "The very first one" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save note" }));
+    await vi.waitFor(() =>
+      expect(api.addNote).toHaveBeenCalledWith({
+        targetType: "highlight",
+        targetId: "new",
+        body: "The very first one",
+      }),
+    );
+    await within(dialog).findByText("The very first one");
+    await vi.waitFor(() => expect(reader.querySelector("mark.has-note")).not.toBeNull());
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Edit note" }));
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Note" }), {
+      target: { value: "Edited" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save note" }));
+    await vi.waitFor(() => expect(api.editNote).toHaveBeenCalledWith("added", "Edited"));
+    await within(dialog).findByText("Edited");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove note" }));
+    await vi.waitFor(() => expect(api.deleteNote).toHaveBeenCalledWith("added"));
+    await vi.waitFor(() => expect(within(dialog).queryByText("Edited")).toBeNull());
+    await vi.waitFor(() => expect(reader.querySelector("mark.has-note")).toBeNull());
+  });
+
+  it("opens a highlight by clicking it, and deletes it", async () => {
+    const text = "Why sums matter\nAdding numbers is the ";
+    const api = fakeApi({
+      listHighlights: vi.fn(async () => ({
+        highlights: [highlight({ position: { start: text.length, end: text.length + 14 } })],
+        notes: [],
+      })),
+    });
+    const reader = await open(api);
+    await vi.waitFor(() =>
+      expect(reader.querySelector("mark")?.textContent).toBe("oldest program"),
+    );
+    fireEvent.click(reader.querySelector("mark") as Element);
+    const dialog = await screen.findByRole("dialog", { name: "Highlight" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete highlight" }));
+    await vi.waitFor(() => expect(api.deleteHighlight).toHaveBeenCalledWith("h1"));
+    await vi.waitFor(() => expect(reader.querySelector("mark")).toBeNull());
+  });
+
+  it("shows all of the item's highlights and notes together", async () => {
+    const text = "Why sums matter\nAdding numbers is the ";
+    const api = fakeApi({
+      listHighlights: vi.fn(async () => ({
+        highlights: [
+          highlight({ id: "h1", position: { start: text.length, end: text.length + 14 } }),
+          highlight({ id: "h2", quote: CODE.slice(0, 30), position: { start: 64, end: 94 } }),
+          highlight({ id: "h3", quote: "a passage that was removed", position: null }),
+        ],
+        notes: [
+          note({ id: "n1", targetId: "h1", body: "First program ever" }),
+          note({ id: "n2", targetType: "item", targetId: "item1", body: "Read this again" }),
+        ],
+      })),
+    });
+    await open(api);
+    const section = screen.getByRole("region", { name: "Highlights and notes" });
+    const items = within(within(section).getByRole("list", { name: "Highlights" })).getAllByRole(
+      "listitem",
+    );
+    expect(items.map((li) => li.querySelector("blockquote")?.textContent)).toEqual([
+      "oldest program",
+      CODE.slice(0, 30),
+      "a passage that was removed",
+    ]);
+    expect(within(items[0] as HTMLElement).getByText("First program ever")).toBeTruthy();
+    expect(within(items[2] as HTMLElement).getByText(/Not found in the current text/)).toBeTruthy();
+    // The code highlight keeps its line breaks and indentation on the page.
+    expect(items[1]?.querySelector("blockquote")?.textContent).toContain("\n    result =");
+    const itemNotes = within(section).getByRole("list", { name: "Item notes" });
+    expect(within(itemNotes).getByText("Read this again")).toBeTruthy();
+
+    // An item note can be added from the same place.
+    fireEvent.click(within(section).getByRole("button", { name: "Add a note to this item" }));
+    fireEvent.change(within(section).getByRole("textbox", { name: "Note" }), {
+      target: { value: "Also see the follow-up" },
+    });
+    fireEvent.click(within(section).getByRole("button", { name: "Save note" }));
+    await vi.waitFor(() =>
+      expect(api.addNote).toHaveBeenCalledWith({
+        targetType: "item",
+        targetId: "item1",
+        body: "Also see the follow-up",
+      }),
+    );
+    await within(itemNotes).findByText("Also see the follow-up");
+  });
+});
