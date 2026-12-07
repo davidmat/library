@@ -1,0 +1,533 @@
+import type { Block, Inline, Mark, TableRow } from "@library/schema";
+
+/**
+ * Converts cleaned article HTML into canonical blocks.
+ * Works on any DOM implementation (the browser, linkedom on the server).
+ */
+
+const SKIP = new Set([
+  "script",
+  "style",
+  "noscript",
+  "template",
+  "svg",
+  "button",
+  "input",
+  "select",
+  "textarea",
+  "iframe",
+  "object",
+  "canvas",
+  "video",
+  "audio",
+  "form",
+  "nav",
+  "head",
+  "link",
+  "meta",
+]);
+
+const BLOCK_TAGS = new Set([
+  "p",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "pre",
+  "ul",
+  "ol",
+  "blockquote",
+  "figure",
+  "table",
+  "dl",
+  "dt",
+  "dd",
+  "div",
+  "section",
+  "article",
+  "main",
+  "header",
+  "footer",
+  "aside",
+  "details",
+  "summary",
+  "hr",
+  "li",
+  "figcaption",
+  "center",
+  "address",
+  "body",
+  "html",
+  "tbody",
+  "thead",
+  "tr",
+]);
+
+const MARKS: Record<string, Mark> = {
+  strong: "bold",
+  b: "bold",
+  em: "italic",
+  i: "italic",
+  cite: "italic",
+  code: "code",
+  kbd: "code",
+  samp: "code",
+  tt: "code",
+  var: "italic",
+  s: "strike",
+  del: "strike",
+  strike: "strike",
+  sub: "sub",
+  sup: "sup",
+};
+
+const ELEMENT_NODE = 1;
+const TEXT_NODE = 3;
+
+function tag(el: Element): string {
+  return el.tagName.toLowerCase();
+}
+
+function isBlockElement(el: Element): boolean {
+  const name = tag(el);
+  if (BLOCK_TAGS.has(name)) return true;
+  if (name === "img") return true;
+  if (name === "math") return isDisplayMath(el);
+  return false;
+}
+
+function containsBlock(el: Element): boolean {
+  for (const child of Array.from(el.children)) {
+    if (SKIP.has(tag(child))) continue;
+    if (isBlockElement(child) || containsBlock(child)) return true;
+  }
+  return false;
+}
+
+/** LaTeX for a MathML element: Defuddle's data-latex, a TeX annotation, alttext, or its text. */
+export function mathLatex(el: Element): string {
+  const latex =
+    el.getAttribute("data-latex") ??
+    wikiMath(el)?.latex ??
+    el.querySelector('annotation[encoding="application/x-tex"]')?.textContent ??
+    el.getAttribute("alttext") ??
+    el.textContent ??
+    "";
+  return stripDisplayStyle(latex.trim());
+}
+
+/** MediaWiki keeps the TeX source in `data-mw`. */
+function wikiMath(el: Element): { latex: string; display: boolean } | null {
+  const raw = el.getAttribute("data-mw");
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw) as { attrs?: { display?: string }; body?: { extsrc?: string } };
+    if (typeof data.body?.extsrc !== "string") return null;
+    return { latex: data.body.extsrc, display: data.attrs?.display === "block" };
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a math element is display math rather than inline. */
+export function isDisplayMath(el: Element): boolean {
+  return (
+    el.getAttribute("display") === "block" ||
+    wikiMath(el)?.display === true ||
+    /(?:^|\s)mwe-math-element-block(?:\s|$)/.test(el.getAttribute("class") ?? "")
+  );
+}
+
+/** `{\displaystyle x}` only sets the rendering style; the formula is `x`. */
+function stripDisplayStyle(latex: string): string {
+  const match = /^\{\\(?:displaystyle|textstyle)\s*([\s\S]*)\}$/.exec(latex);
+  return (match?.[1] ?? latex).trim();
+}
+
+/** Language label of a code block, from the usual class and attribute conventions. */
+export function codeLanguage(pre: Element): string | null {
+  const candidates: Element[] = [pre];
+  const code = pre.querySelector("code");
+  if (code) candidates.push(code);
+  if (pre.parentElement) candidates.push(pre.parentElement);
+  for (const el of candidates) {
+    const data = el.getAttribute("data-lang") ?? el.getAttribute("data-language");
+    if (data) return normaliseLanguage(data);
+    const cls = el.getAttribute("class") ?? "";
+    const match = /(?:^|\s)(?:language|lang|highlight-source|highlight-text|mw-highlight-lang)-([\w+#.-]+)/.exec(cls);
+    if (match?.[1]) return normaliseLanguage(match[1]);
+  }
+  return null;
+}
+
+function normaliseLanguage(value: string): string | null {
+  const lang = value.trim().toLowerCase();
+  if (!lang || lang === "none" || lang === "plaintext" || lang === "nohighlight") return null;
+  return lang;
+}
+
+/** Text of a code block with line breaks and indentation kept exactly. */
+export function codeText(pre: Element): string {
+  let out = "";
+  const walk = (node: Node) => {
+    if (node.nodeType === TEXT_NODE) {
+      out += node.textContent ?? "";
+      return;
+    }
+    if (node.nodeType !== ELEMENT_NODE) return;
+    const el = node as Element;
+    const name = tag(el);
+    if (name === "br") {
+      out += "\n";
+      return;
+    }
+    if (name === "button" || name === "style" || name === "script") return;
+    for (const child of Array.from(el.childNodes)) walk(child);
+  };
+  walk(pre);
+  return out.replace(/\r\n?/g, "\n").replace(/^\n/, "").replace(/\s+$/, "");
+}
+
+class InlineBuilder {
+  parts: Inline[] = [];
+
+  text(value: string, marks: Mark[], href: string | undefined) {
+    if (!value) return;
+    const last = this.parts.at(-1);
+    if (
+      last &&
+      "text" in last &&
+      sameMarks(last.marks ?? [], marks) &&
+      last.href === href &&
+      !value.startsWith("\n") &&
+      !last.text.endsWith("\n")
+    ) {
+      last.text += value;
+      return;
+    }
+    const part: Inline = { text: value };
+    if (marks.length) part.marks = [...marks];
+    if (href) part.href = href;
+    this.parts.push(part);
+  }
+
+  math(latex: string) {
+    if (latex) this.parts.push({ math: latex });
+  }
+
+  /** Collapses whitespace as a browser renders it, except inside code marks. */
+  finish(): Inline[] {
+    const result: Inline[] = [];
+    let previousEndsWithSpace = true;
+    for (const part of this.parts) {
+      if ("math" in part) {
+        result.push(part);
+        previousEndsWithSpace = false;
+        continue;
+      }
+      let text = part.text;
+      if (text === "\n") {
+        result.push(part);
+        previousEndsWithSpace = true;
+        continue;
+      }
+      text = text.replace(/[ \t\n\r\f]+/g, " ");
+      if (previousEndsWithSpace) text = text.replace(/^ /, "");
+      if (!text) continue;
+      previousEndsWithSpace = text.endsWith(" ");
+      result.push({ ...part, text });
+    }
+    // Trim the end.
+    while (result.length) {
+      const last = result.at(-1);
+      if (!last || "math" in last) break;
+      const trimmed = last.text === "\n" ? "" : last.text.replace(/ $/, "");
+      if (trimmed) {
+        result[result.length - 1] = { ...last, text: trimmed };
+        break;
+      }
+      result.pop();
+    }
+    return result;
+  }
+}
+
+function sameMarks(a: Mark[], b: Mark[]): boolean {
+  return a.length === b.length && a.every((mark, i) => mark === b[i]);
+}
+
+function hasText(content: Inline[]): boolean {
+  return content.some((part) => ("math" in part ? part.math.length > 0 : part.text.trim() !== ""));
+}
+
+function absoluteUrl(value: string | null, base: string | undefined): string | undefined {
+  if (!value) return undefined;
+  if (value.startsWith("#") || value.startsWith("javascript:")) return undefined;
+  try {
+    return new URL(value, base).toString();
+  } catch {
+    return undefined;
+  }
+}
+
+export interface ConvertOptions {
+  /** Page URL, used to resolve relative links and image sources. */
+  baseUrl?: string | undefined;
+}
+
+/** Converts the children of `root` to blocks. */
+export function htmlToBlocks(root: Element, options: ConvertOptions = {}): Block[] {
+  const converter = new Converter(options.baseUrl);
+  converter.children(root);
+  converter.flush();
+  return converter.blocks;
+}
+
+class Converter {
+  blocks: Block[] = [];
+  private inline = new InlineBuilder();
+  private trailingImages: Block[] = [];
+
+  constructor(private readonly baseUrl: string | undefined) {}
+
+  flush() {
+    const content = this.inline.finish();
+    if (hasText(content)) this.blocks.push({ type: "paragraph", content });
+    this.inline = new InlineBuilder();
+    this.blocks.push(...this.trailingImages);
+    this.trailingImages = [];
+  }
+
+  children(el: Element) {
+    for (const child of Array.from(el.childNodes)) this.node(child, [], undefined);
+  }
+
+  private node(node: Node, marks: Mark[], href: string | undefined) {
+    if (node.nodeType === TEXT_NODE) {
+      this.inline.text(node.textContent ?? "", marks, href);
+      return;
+    }
+    if (node.nodeType !== ELEMENT_NODE) return;
+    const el = node as Element;
+    const name = tag(el);
+    if (SKIP.has(name)) return;
+    if (el.getAttribute("hidden") !== null || el.getAttribute("aria-hidden") === "true") {
+      if (name !== "math" && !el.querySelector("math")) return;
+    }
+
+    if (name === "br") {
+      this.inline.text("\n", marks, href);
+      return;
+    }
+    if (name === "math") {
+      if (isDisplayMath(el)) {
+        this.flush();
+        const latex = mathLatex(el);
+        if (latex) this.blocks.push({ type: "math", latex });
+      } else {
+        this.inline.math(mathLatex(el));
+      }
+      return;
+    }
+    if (name === "img") {
+      const image = this.image(el);
+      if (image) this.trailingImages.push(image);
+      return;
+    }
+    if (name === "picture") {
+      const img = el.querySelector("img");
+      if (img) this.node(img, marks, href);
+      return;
+    }
+
+    if (!isBlockElement(el) && !(name === "span" || name === "a" || MARKS[name]) && containsBlock(el)) {
+      // Unknown wrapper that holds blocks: treat it as a container.
+      this.flush();
+      this.children(el);
+      this.flush();
+      return;
+    }
+
+    if (!isBlockElement(el)) {
+      if ((name === "a" || name === "span" || MARKS[name]) && containsBlock(el)) {
+        this.flush();
+        this.children(el);
+        this.flush();
+        return;
+      }
+      const mark = MARKS[name];
+      const nextMarks = mark && !marks.includes(mark) ? [...marks, mark] : marks;
+      const nextHref = name === "a" ? (absoluteUrl(el.getAttribute("href"), this.baseUrl) ?? href) : href;
+      for (const child of Array.from(el.childNodes)) this.node(child, nextMarks, nextHref);
+      return;
+    }
+
+    this.flush();
+    this.block(el, name);
+  }
+
+  private block(el: Element, name: string) {
+    switch (name) {
+      case "h1":
+      case "h2":
+      case "h3":
+      case "h4":
+      case "h5":
+      case "h6": {
+        const content = inlineContent(el, this.baseUrl);
+        if (hasText(content)) {
+          const level = Number(name[1]) as 1 | 2 | 3 | 4 | 5 | 6;
+          this.blocks.push({ type: "heading", level, content });
+        }
+        return;
+      }
+      case "pre": {
+        const text = codeText(el);
+        if (text.trim()) this.blocks.push({ type: "code", language: codeLanguage(el), text });
+        return;
+      }
+      case "ul":
+      case "ol": {
+        const items: Block[][] = [];
+        for (const li of Array.from(el.children)) {
+          if (tag(li) !== "li") {
+            if (tag(li) === "ul" || tag(li) === "ol") {
+              const nested = htmlToBlocks(wrap(li), { baseUrl: this.baseUrl });
+              const last = items.at(-1);
+              if (last) last.push(...nested);
+              else items.push(nested);
+            }
+            continue;
+          }
+          const blocks = htmlToBlocks(li, { baseUrl: this.baseUrl });
+          if (blocks.length) items.push(blocks);
+        }
+        if (items.length) {
+          const list: Block = { type: "list", ordered: name === "ol", items };
+          const start = Number(el.getAttribute("start"));
+          if (name === "ol" && Number.isInteger(start) && start !== 1 && el.getAttribute("start"))
+            list.start = start;
+          this.blocks.push(list);
+        }
+        return;
+      }
+      case "blockquote": {
+        const blocks = htmlToBlocks(el, { baseUrl: this.baseUrl });
+        if (blocks.length) this.blocks.push({ type: "quote", blocks });
+        return;
+      }
+      case "figure": {
+        const img = el.querySelector("img");
+        const hasOther = el.querySelector("pre, table, math, p, ul, ol, blockquote");
+        if (img && !hasOther) {
+          const image = this.image(img);
+          const caption = el.querySelector("figcaption");
+          if (image && image.type === "image") {
+            if (caption) {
+              const content = inlineContent(caption, this.baseUrl);
+              if (hasText(content)) image.caption = content;
+            }
+            this.blocks.push(image);
+          }
+          return;
+        }
+        this.children(el);
+        this.flush();
+        return;
+      }
+      case "table": {
+        const table = this.table(el);
+        if (table) this.blocks.push(table);
+        return;
+      }
+      case "dt": {
+        const content = inlineContent(el, this.baseUrl);
+        if (hasText(content)) {
+          this.blocks.push({
+            type: "paragraph",
+            content: content.map((part) =>
+              "math" in part
+                ? part
+                : { ...part, marks: [...new Set<Mark>(["bold", ...(part.marks ?? [])])] },
+            ),
+          });
+        }
+        return;
+      }
+      case "hr":
+        return;
+      default:
+        this.children(el);
+        this.flush();
+    }
+  }
+
+  private image(el: Element): Block | null {
+    const src =
+      el.getAttribute("src") ?? el.getAttribute("data-src") ?? el.getAttribute("srcset")?.split(" ")[0];
+    const url = absoluteUrl(src ?? null, this.baseUrl);
+    if (!url || url.startsWith("data:")) return null;
+    return { type: "image", src: url, alt: (el.getAttribute("alt") ?? "").trim() };
+  }
+
+  private table(el: Element): Block | null {
+    const rows: TableRow[] = [];
+    for (const tr of Array.from(el.querySelectorAll("tr"))) {
+      if (tr.closest("table") !== el) continue;
+      const cells = Array.from(tr.children)
+        .filter((cell) => tag(cell) === "td" || tag(cell) === "th")
+        .map((cell) => ({
+          header: tag(cell) === "th",
+          content: inlineContent(cell, this.baseUrl, true),
+        }));
+      if (cells.some((cell) => hasText(cell.content))) rows.push({ cells });
+    }
+    if (!rows.length) return null;
+    // A one-cell layout table is not a table.
+    if (rows.every((row) => row.cells.length === 1)) {
+      const blocks = htmlToBlocks(el, { baseUrl: this.baseUrl });
+      this.blocks.push(...blocks);
+      return null;
+    }
+    return { type: "table", rows };
+  }
+}
+
+function wrap(el: Element): Element {
+  const holder = el.ownerDocument.createElement("div");
+  holder.appendChild(el.cloneNode(true));
+  return holder;
+}
+
+/** Inline content of an element, flattening any blocks inside it to text with line breaks. */
+export function inlineContent(el: Element, baseUrl?: string, flattenBlocks = false): Inline[] {
+  const builder = new InlineBuilder();
+  const walk = (node: Node, marks: Mark[], href: string | undefined) => {
+    if (node.nodeType === TEXT_NODE) {
+      builder.text(node.textContent ?? "", marks, href);
+      return;
+    }
+    if (node.nodeType !== ELEMENT_NODE) return;
+    const child = node as Element;
+    const name = tag(child);
+    if (SKIP.has(name)) return;
+    if (name === "br") return builder.text("\n", marks, href);
+    if (name === "math") return builder.math(mathLatex(child));
+    if (name === "img") return;
+    if (name === "pre") {
+      builder.text(codeText(child), [...marks, "code"], href);
+      return;
+    }
+    const mark = MARKS[name];
+    const nextMarks = mark && !marks.includes(mark) ? [...marks, mark] : marks;
+    const nextHref = name === "a" ? (absoluteUrl(child.getAttribute("href"), baseUrl) ?? href) : href;
+    const isBlock = flattenBlocks && isBlockElement(child) && name !== "span";
+    if (isBlock) builder.text(" ", marks, href);
+    for (const grandchild of Array.from(child.childNodes)) walk(grandchild, nextMarks, nextHref);
+    if (isBlock) builder.text(" ", marks, href);
+  };
+  for (const child of Array.from(el.childNodes)) walk(child, [], undefined);
+  return builder.finish();
+}

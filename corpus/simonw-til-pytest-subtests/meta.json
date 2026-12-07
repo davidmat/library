@@ -1,0 +1,7 @@
+{
+  "url": "https://til.simonwillison.net/pytest/subtests",
+  "capturedAt": "2026-12-07T21:52:22Z",
+  "captureMethod": "client",
+  "category": "engineering-blog",
+  "capturedWith": "Chrome (desktop), rendered DOM serialised after load, open shadow roots as declarative templates"
+}

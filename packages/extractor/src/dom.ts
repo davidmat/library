@@ -1,0 +1,47 @@
+import { parseHTML } from "linkedom";
+
+/** Parses an HTML document with linkedom, which runs in Workers, Node and the browser. */
+export function parseDocument(html: string): Document {
+  const { document } = parseHTML(html);
+  flattenShadowRoots(document);
+  return document as unknown as Document;
+}
+
+/**
+ * Captured pages keep open shadow roots as declarative `<template shadowrootmode>` (MDN puts its
+ * code examples there). Extractors only see the light DOM, so the shadow content is put in place
+ * of the host's children, with slots filled by the host's light children.
+ */
+export function flattenShadowRoots(document: Document): void {
+  for (;;) {
+    const template = document.querySelector("template[shadowrootmode], template[shadowroot]");
+    if (!template) return;
+    const host = template.parentElement;
+    const shadow = template.ownerDocument.createElement("div");
+    const content = (template as HTMLTemplateElement).content;
+    const source: ParentNode = content && content.childNodes.length ? content : template;
+    for (const child of Array.from(source.childNodes)) shadow.appendChild(child);
+    template.remove();
+    if (!host) continue;
+    const light = Array.from(host.childNodes);
+    for (const slot of Array.from(shadow.querySelectorAll("slot"))) {
+      const name = slot.getAttribute("name");
+      const assigned = light.filter((node) => {
+        const slotName = node.nodeType === 1 ? (node as Element).getAttribute("slot") : null;
+        return name ? slotName === name : !slotName;
+      });
+      if (assigned.length) slot.replaceWith(...assigned);
+      else slot.replaceWith(...Array.from(slot.childNodes));
+    }
+    for (const node of Array.from(host.childNodes)) node.remove();
+    for (const node of Array.from(shadow.childNodes)) host.appendChild(node);
+  }
+}
+
+/** Parses an HTML fragment and returns a container element holding it. */
+export function parseFragment(html: string): Element {
+  const document = parseDocument(`<!DOCTYPE html><html><body><div id="__root">${html}</div></body></html>`);
+  const root = document.getElementById("__root");
+  if (!root) throw new Error("Could not parse fragment");
+  return root;
+}

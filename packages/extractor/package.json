@@ -3,5 +3,30 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Content extraction, run in the extension and on the server."
+  "description": "Content extraction, run in the extension and on the server.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./scoring": "./src/scoring.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@library/schema": "workspace:*",
+    "@mozilla/readability": "^0.6.0",
+    "defuddle": "^0.19.13",
+    "linkedom": "^0.18.15",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-math": "^3.0.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "micromark-extension-math": "^3.1.0"
+  },
+  "devDependencies": {
+    "@types/mdast": "^4.0.4",
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
 }
