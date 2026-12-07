@@ -1,0 +1,149 @@
+# Architecture
+
+Last updated: 07/12/2026
+
+## Principles
+
+- **Twelve-factor.** Stateless Workers, configuration from environment bindings, backing services attached by binding, strict separation of build, release and run.
+- **Decoupled responsibilities.** Capture, extraction, enrichment, agent roles, sync and MCP are separate deployable units that communicate through queues and one internal API.
+- **One API.** The web app, the extension, the native apps, the MCP server and the agent roles all use the same API contract. It is defined once and generates the TypeScript and Swift clients.
+- **Deterministic core, agentic edge.** Saving, snapshotting, extracting and enriching an item are plain jobs. The Librarian and Publicist sit on top and never block a save.
+- **Everything reversible.** Agent actions are logged with undo data. Deletion is soft; permanent deletion is an owner-only action.
+- **Keep the raw material.** Store the original snapshot beside every derived form so that extraction and enrichment can be re-run as they improve.
+
+## Platform
+
+Everything runs on Cloudflare.
+
+| Need | Service |
+|---|---|
+| API and web app hosting | Workers |
+| Relational data and keyword search | D1 |
+| Embeddings | Vectorize |
+| Snapshots, uploads, renditions | R2 |
+| Pipeline stages | Queues |
+| Agent roles, per-user coordination | Durable Objects |
+| Pages that need a real browser | Browser Rendering |
+| All model calls | AI Gateway |
+
+Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyperdrive) is the documented escape route if D1 limits are reached. Do not adopt it without a decision record.
+
+## Environments
+
+- **Local:** the Workers runtime on the developer machine with local D1, R2 and Queues.
+- **Staging:** `staging.library.davidmat.com`. Deployed automatically on merge to `main`.
+- **Production:** `library.davidmat.com` and `api.library.davidmat.com`. Deployed by GitHub Actions after the owner approves.
+
+Coding agents never hold Cloudflare credentials. Deployment happens only in GitHub Actions.
+
+## Repository layout
+
+A workspace monorepo.
+
+```
+apps/
+  api/          Workers API, queue consumers, Durable Objects
+  web/          Web app
+  extension/    Chrome extension
+  apple/        SwiftUI app for iOS and macOS (milestone 11 onward)
+packages/
+  schema/       Data schema, validation, API contract
+  api-client/   Generated TypeScript client
+  extractor/    Content extraction (runs in the extension and on the server)
+  reader/       Reading view and highlighter (used by web, extension and the native web view)
+  ai/           Workload definitions, prompts, decision cascade, evaluation sets
+  sources/      Source connector framework and the feed connector
+corpus/         Saved pages and expected output for extraction tests
+docs/
+```
+
+Framework choices inside this layout are made in milestone 1 and recorded in `docs/decisions.md`.
+
+## Capture and ingestion flow
+
+1. **Capture.** A client calls the save endpoint with a URL and, where available, the rendered page content. The API creates the item immediately and returns. Nothing else is on the request path.
+2. **Snapshot.** A queue consumer stores the original content in R2. If the client sent no content, it fetches the page, using Browser Rendering when plain fetch returns too little.
+3. **Extract.** The extractor produces the canonical content. Order: site-specific extractor if one matches, then Defuddle, then Readability if the result is thin, then model repair if both fail the quality check.
+4. **Enrich.** Summary, key points, "why this matters to you", tags, Topics, embedding, queue default, triage score.
+5. **Connect.** Candidate related items and highlights are retrieved by embedding; typed links are decided by the cascade described below.
+6. **Notify.** The item's Durable Object is told so the Librarian can react.
+
+Each stage is idempotent and retryable. A failed stage leaves the item usable with whatever earlier stages produced.
+
+## Extraction
+
+- **Core:** Defuddle, because it normalises code blocks, footnotes and math and runs both in the browser and on the server.
+- **Fallback:** Mozilla Readability.
+- **Site-specific extractors:** X threads, YouTube, GitHub repos, Hacker News, Reddit, arXiv, documentation sites. Add them as the corpus shows a need.
+- **Model repair:** a small model converts raw HTML to clean Markdown when both generic extractors fail a quality check.
+- **Canonical content format:** structured blocks (paragraph, heading, code with language, list, quote, image, table, math) so the reader, highlighter and enrichment all read the same form.
+- **Regression:** the corpus in `corpus/` runs in CI. See `docs/test-corpus.md`.
+
+## Media
+
+- **Video and audio:** fetch a transcript where the platform provides one; otherwise transcribe. Public YouTube links can be passed to Gemini directly for a visual pass. The visual pass runs automatically for queued videos and on demand for others.
+- **PDF:** store the file, render pages client-side, extract text with positions so highlights map to page coordinates.
+- **EPUB:** convert to canonical content blocks.
+
+## Models
+
+All model calls go through AI Gateway. Application code names a **workload alias**; the gateway maps it to a model.
+
+| Alias | Purpose | Class of model |
+|---|---|---|
+| `decide` | Bounded choices: item type, queue default, tag and Topic selection, triage, extraction quality, related-or-not, relation type | Decision model |
+| `repair` | HTML to Markdown repair | Small generative |
+| `summarise` | Summaries, key points, "why this matters" | Mid-tier generative |
+| `relate` | Low-confidence relation decisions, explanations, evidence quotes, concept pages | Top-tier generative |
+| `watch` | Video and audio understanding | Gemini multimodal |
+| `embed` | Embeddings | Multilingual embedding model |
+| `agent` | Librarian and Publicist reasoning | Top-tier generative |
+
+**Decision cascade.** For any bounded choice, call `decide` first. Accept the result when its confidence clears the threshold for that workload; otherwise escalate to the generative alias. Thresholds are set per workload from the evaluation sets.
+
+**Evaluation sets.** Each workload has a small golden set in `packages/ai`. Use it to choose the model behind each alias (for `decide`, compare Gemini Decision 1 and Jev) and to catch regressions when a model changes.
+
+**Budget.** Every call is metered per user into a ledger. The monthly cap and its 80% and 100% behaviours are enforced in one place, before the call is made.
+
+## Agent roles
+
+- **Runtime:** Pi Durable hosted in a Durable Object through Cloudflare's PiHarness, one object per user. Both are pre-release; pin versions and read the current documentation at https://developers.cloudflare.com/agents/harnesses/pi/ before building.
+- **Isolation:** the runtime sits behind an internal interface (`AgentRuntime`) so it can be replaced.
+- **Roles:** Librarian and Publicist are two sets of instructions and tools on the same runtime.
+- **Triggers:** events (item saved, highlight added, Bulletin reply) and schedules (daily queue review, periodic upkeep, Periodicals reading, pitch generation).
+- **Tools:** the same API the MCP server exposes, plus owner-level actions (archive, dismiss, merge) and web search. Every tool call that changes the library writes an activity record with undo data.
+- **Cross-check:** before a Publicist pitch is shown, the Librarian verifies each claim against the cited highlight or source.
+- **Context:** Membership settings, the Notes to the Librarian, and the learned interest profile are loaded on every run.
+
+## Sources
+
+A connector implements three operations: check for new entries, map them to the common entry format, and report a cursor for the next check. The feed connector (RSS, Atom, JSON Feed) is the only one in version one. Connector settings and credentials appear as a section in Membership.
+
+## Search
+
+Hybrid: keyword search in D1 full-text indexes and meaning-based search in Vectorize, merged and re-ranked. Indexed content: items, highlights, notes, transcripts, concept pages. Vector entries are namespaced per user.
+
+## Sync
+
+- Every mutation writes a row to a per-user change log with a monotonically increasing cursor. This exists from milestone 2, before any client syncs.
+- The web app and extension talk to the API directly in version one.
+- Native apps keep a local SQLite copy of metadata. They push a queue of small mutations and pull "everything since my cursor". Conflicts resolve by last write per field.
+- Article bodies, snapshots and files download on demand and are cached.
+- Enrichment and agent work stay server-side.
+
+## Identity
+
+- Invite-only accounts.
+- Passkeys on the web from milestone 2. Sign in with Apple arrives with the native apps.
+- The same identity service is the OAuth authorisation server for MCP clients.
+- Every table carries the owning user; every query is scoped to it.
+
+## MCP
+
+A remote MCP server on Workers, authorised with OAuth. Tools: search, read item, read highlights, save, tag, highlight, annotate, add to Collection. No archive, dismiss or delete tools. Follow the current MCP specification at build time.
+
+## Native apps
+
+SwiftUI, one codebase for iOS and macOS. Navigation, lists, gestures, menus, selection and settings are native. The article body renders in a web view using `packages/reader`. Acceptance: the owner cannot tell where the web view starts; if that fails on a device, the body gets a native renderer.
+
+The share extension captures the page content from Safari where the system allows; for apps that pass only a URL, an in-app browser view with persistent logins captures the rendered page.

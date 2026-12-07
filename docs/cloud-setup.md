@@ -1,0 +1,59 @@
+# Claude Code cloud setup
+
+Last updated: 07/12/2026
+
+For the owner. These steps happen in the owner's Claude and GitHub accounts.
+
+## 1. Environment
+
+Create a cloud environment named `library` at claude.ai/code with these settings.
+
+| Setting | Value |
+|---|---|
+| Network access | Limited, with "Allow package managers" checked |
+| Allowed domains | `developers.cloudflare.com`, `gateway.ai.cloudflare.com`, `github.com`, `raw.githubusercontent.com` |
+| Setup script | `bash scripts/cloud-setup.sh` |
+| Environment variables | none |
+| Network secrets | none until milestone 5 (see below) |
+
+Tests run offline from saved fixtures, so Limited access is enough for normal milestone work.
+
+Two cases need more:
+
+- **Adding pages to the extraction corpus.** Switch the environment to Full network access for that session, then switch back.
+- **Scoring models from milestone 5.** Add an AI Gateway token for the staging gateway as a network secret. Give that token a low spending limit.
+
+Keep Cloudflare deployment credentials out of the environment. They live only in GitHub Actions secrets.
+
+## 2. GitHub
+
+- Install the Claude GitHub app on `davidmat/library` if prompted when selecting the repository.
+- Add Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+- Create a GitHub environment named `production` with yourself as required reviewer.
+- Protect `main`: require a pull request and passing checks.
+
+## 3. First session
+
+Start a cloud session on `davidmat/library` with the `library` environment and this prompt:
+
+```
+Read CLAUDE.md and docs/roadmap.md, then implement milestone 1.
+Before writing code, list the framework and tool choices you intend to make
+with a one-line reason each, and wait for my approval.
+Then build the milestone on one branch and open one pull request whose
+description shows how each acceptance criterion is met.
+```
+
+## 4. Every later session
+
+```
+Read CLAUDE.md and docs/roadmap.md, then implement the current milestone.
+Open one pull request whose description shows how each acceptance criterion is met,
+and update the "Current milestone" line in docs/roadmap.md.
+```
+
+Review the pull request, merge, check staging, then approve the production deploy when you want it live.
+
+## 5. Milestones 11 and 12
+
+Run Claude Code locally on your Mac in a clone of this repository. The cloud environment cannot build or run Apple apps.
