@@ -6,6 +6,8 @@ export default defineConfig(async () => {
   return {
     plugins: [
       cloudflareTest({
+        // Tests run offline: AI and Browser Rendering are not reached (repair is injected).
+        remoteBindings: false,
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: { bindings: { TEST_MIGRATIONS: migrations } },
       }),

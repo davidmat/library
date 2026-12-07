@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import { SoftwareAuthenticator } from "./authenticator";
+import { call, cookieFrom, createInvite, createUser, WEB_ORIGIN } from "./helpers";
+
+const post = (path: string, body: unknown, cookie?: string) =>
+  call(path, { method: "POST", body: JSON.stringify(body), ...(cookie ? { cookie } : {}) });
+
+async function register(authenticator: SoftwareAuthenticator, token: string, name = "David") {
+  const start = await post("/auth/register/options", { token, name });
+  if (start.status !== 200) return start;
+  const { challengeId, options } = (await start.json()) as {
+    challengeId: string;
+    options: { challenge: string; user: { id: string }; rp: { id: string } };
+  };
+  expect(options.rp.id).toBe(new URL(WEB_ORIGIN).hostname);
+  const response = await authenticator.register(options);
+  return post("/auth/register/verify", { challengeId, response, name });
+}
+
+async function signIn(authenticator: SoftwareAuthenticator) {
+  const start = await post("/auth/sign-in/options", {});
+  const { challengeId, options } = (await start.json()) as {
+    challengeId: string;
+    options: { challenge: string };
+  };
+  return post("/auth/sign-in/verify", {
+    challengeId,
+    response: await authenticator.signIn(options),
+  });
+}
+
+describe("passkeys", () => {
+  it("lets an invited person register a passkey, then sign in with it", async () => {
+    const authenticator = new SoftwareAuthenticator(WEB_ORIGIN);
+    const registered = await register(authenticator, await createInvite());
+    expect(registered.status).toBe(200);
+    const me = await call("/me", { cookie: cookieFrom(registered) });
+    expect(await me.json()).toMatchObject({ name: "David" });
+
+    const signedIn = await signIn(authenticator);
+    expect(signedIn.status).toBe(200);
+    const cookie = cookieFrom(signedIn);
+    expect(signedIn.headers.get("Set-Cookie")).toMatch(/HttpOnly/i);
+    expect(signedIn.headers.get("Set-Cookie")).toMatch(/SameSite=Lax/i);
+    expect((await call("/items", { cookie })).status).toBe(200);
+
+    const signedOut = await call("/auth/sign-out", { method: "POST", cookie });
+    expect(signedOut.status).toBe(204);
+    expect((await call("/items", { cookie })).status).toBe(401);
+  });
+
+  it("refuses registration without a valid invite", async () => {
+    const authenticator = new SoftwareAuthenticator(WEB_ORIGIN);
+    expect((await register(authenticator, "not-an-invite")).status).toBe(403);
+    expect((await post("/auth/register/options", { name: "Mallory" })).status).toBe(400);
+    expect((await register(authenticator, await createInvite(-1000))).status).toBe(403); // expired
+  });
+
+  it("accepts each invite once", async () => {
+    const token = await createInvite();
+    expect((await register(new SoftwareAuthenticator(WEB_ORIGIN), token)).status).toBe(200);
+    expect((await register(new SoftwareAuthenticator(WEB_ORIGIN), token, "Second")).status).toBe(
+      403,
+    );
+  });
+
+  it("refuses an invite that is used between the two registration steps", async () => {
+    const token = await createInvite();
+    const first = new SoftwareAuthenticator(WEB_ORIGIN);
+    const second = new SoftwareAuthenticator(WEB_ORIGIN);
+    const startA = (await (await post("/auth/register/options", { token, name: "A" })).json()) as {
+      challengeId: string;
+      options: { challenge: string; user: { id: string } };
+    };
+    const startB = (await (
+      await post("/auth/register/options", { token, name: "B" })
+    ).json()) as typeof startA;
+    const a = await post("/auth/register/verify", {
+      challengeId: startA.challengeId,
+      response: await first.register(startA.options),
+      name: "A",
+    });
+    const b = await post("/auth/register/verify", {
+      challengeId: startB.challengeId,
+      response: await second.register(startB.options),
+      name: "B",
+    });
+    expect([a.status, b.status]).toEqual([200, 403]);
+  });
+
+  it("refuses sign-in with a passkey that was never registered", async () => {
+    const stranger = new SoftwareAuthenticator(WEB_ORIGIN);
+    await stranger.register({ challenge: "x", user: { id: "nobody" } }); // made a key, never sent it
+    expect((await signIn(stranger)).status).toBe(401);
+  });
+
+  it("refuses a passkey made for another site", async () => {
+    const phishing = new SoftwareAuthenticator("https://library.example.net");
+    expect((await register(phishing, await createInvite())).status).toBe(400);
+  });
+
+  it("refuses a challenge used twice", async () => {
+    const authenticator = new SoftwareAuthenticator(WEB_ORIGIN);
+    await register(authenticator, await createInvite());
+    const start = await post("/auth/sign-in/options", {});
+    const { challengeId, options } = (await start.json()) as {
+      challengeId: string;
+      options: { challenge: string };
+    };
+    expect(
+      (
+        await post("/auth/sign-in/verify", {
+          challengeId,
+          response: await authenticator.signIn(options),
+        })
+      ).status,
+    ).toBe(200);
+    expect(
+      (
+        await post("/auth/sign-in/verify", {
+          challengeId,
+          response: await authenticator.signIn(options),
+        })
+      ).status,
+    ).toBe(400);
+  });
+
+  it("requires a session for library data", async () => {
+    expect((await call("/items")).status).toBe(401);
+    expect((await call("/items", { cookie: "library_session=forged" })).status).toBe(401);
+    expect((await call("/changes?cursor=0")).status).toBe(401);
+  });
+
+  it("refuses state changes from other sites, even with a session cookie", async () => {
+    const { cookie } = await createUser();
+    const save = (origin: string) =>
+      call("/items", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ url: "https://example.com/" }),
+        headers: { Origin: origin },
+      });
+    expect((await save("https://evil.example")).status).toBe(403);
+    expect((await save(WEB_ORIGIN)).status).toBe(202);
+  });
+});

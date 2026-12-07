@@ -1,0 +1,43 @@
+name: Create invite
+
+# Makes a one-time invite link for a new account and writes it to this run's summary
+# (decision 86). Cloudflare credentials stay in Actions.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where the account is created
+        type: choice
+        options: [staging, production]
+        default: production
+      days:
+        description: Days until the link expires
+        type: number
+        default: 7
+
+concurrency:
+  group: invite-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  invite:
+    name: Create an invite for ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Idempotent; here it only looks up the D1 database ID and writes it into the workspace config.
+      - name: Find the environment's database
+        run: node scripts/provision.ts ${{ inputs.environment }} apps/api/wrangler.jsonc
+      - name: Create the invite
+        working-directory: apps/api
+        run: node ../../scripts/create-invite.ts ${{ inputs.environment }} wrangler.jsonc ${{ inputs.days }}

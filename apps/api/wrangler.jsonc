@@ -8,7 +8,14 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
-  "vars": { "ENVIRONMENT": "local", "COMMIT": "local", "WEB_ORIGIN": "http://localhost:5173" },
+  "vars": {
+    "ENVIRONMENT": "local",
+    "COMMIT": "local",
+    "WEB_ORIGIN": "http://localhost:5173",
+    "AI_GATEWAY_ID": "library"
+  },
+  "ai": { "binding": "AI" },
+  "browser": { "binding": "BROWSER" },
   "d1_databases": [
     {
       "binding": "DB",
@@ -31,8 +38,11 @@
       "vars": {
         "ENVIRONMENT": "staging",
         "COMMIT": "unknown",
-        "WEB_ORIGIN": "https://library.stage.davidmat.com"
+        "WEB_ORIGIN": "https://library.stage.davidmat.com",
+        "AI_GATEWAY_ID": "library"
       },
+      "ai": { "binding": "AI" },
+      "browser": { "binding": "BROWSER" },
       "d1_databases": [
         {
           "binding": "DB",
@@ -55,8 +65,11 @@
       "vars": {
         "ENVIRONMENT": "production",
         "COMMIT": "unknown",
-        "WEB_ORIGIN": "https://library.davidmat.com"
+        "WEB_ORIGIN": "https://library.davidmat.com",
+        "AI_GATEWAY_ID": "library"
       },
+      "ai": { "binding": "AI" },
+      "browser": { "binding": "BROWSER" },
       "d1_databases": [
         {
           "binding": "DB",

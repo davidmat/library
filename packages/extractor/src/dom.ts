@@ -1,0 +1,107 @@
+import { parseHTML } from "linkedom";
+import { codeLanguage, codeText } from "./blocks";
+
+/** Parses an HTML document with linkedom, which runs in Workers, Node and the browser. */
+export function parseDocument(html: string): Document {
+  const { document } = parseHTML(html);
+  flattenShadowRoots(document);
+  return document as unknown as Document;
+}
+
+/**
+ * Captured pages keep open shadow roots as declarative `<template shadowrootmode>` (MDN puts its
+ * code examples there). Extractors only see the light DOM, so the shadow content is put in place
+ * of the host's children, with slots filled by the host's light children.
+ */
+export function flattenShadowRoots(document: Document): void {
+  for (;;) {
+    const template = document.querySelector("template[shadowrootmode], template[shadowroot]");
+    if (!template) return;
+    const host = template.parentElement;
+    const shadow = template.ownerDocument.createElement("div");
+    const content = (template as HTMLTemplateElement).content;
+    const source: ParentNode = content?.childNodes.length ? content : template;
+    for (const child of Array.from(source.childNodes)) shadow.appendChild(child);
+    template.remove();
+    if (!host) continue;
+    const light = Array.from(host.childNodes);
+    for (const slot of Array.from(shadow.querySelectorAll("slot"))) {
+      const name = slot.getAttribute("name");
+      const assigned = light.filter((node) => {
+        const slotName = node.nodeType === 1 ? (node as Element).getAttribute("slot") : null;
+        return name ? slotName === name : !slotName;
+      });
+      if (assigned.length) slot.replaceWith(...assigned);
+      else slot.replaceWith(...Array.from(slot.childNodes));
+    }
+    for (const node of Array.from(host.childNodes)) node.remove();
+    for (const node of Array.from(shadow.childNodes)) host.appendChild(node);
+  }
+}
+
+/** Parses an HTML fragment and returns a container element holding it. */
+export function parseFragment(html: string): Element {
+  const document = parseDocument(
+    `<!DOCTYPE html><html><body><div id="__root">${html}</div></body></html>`,
+  );
+  const root = document.getElementById("__root");
+  if (!root) throw new Error("Could not parse fragment");
+  return root;
+}
+
+/**
+ * Replaces every code block's markup with its plain text and an explicit language class, so that
+ * no extractor can drop highlighted tokens or re-guess the language.
+ */
+export function normaliseCodeBlocks(document: Document): void {
+  // CodeMirror editors (interactive examples) hold code as one element per line.
+  for (const content of Array.from(document.querySelectorAll(".cm-content"))) {
+    const lines = Array.from(content.querySelectorAll(".cm-line")).map(
+      (line) => line.textContent ?? "",
+    );
+    const pre = document.createElement("pre");
+    pre.textContent = lines.join("\n");
+    const language =
+      content.getAttribute("data-language") ??
+      content.closest("[language]")?.getAttribute("language");
+    if (language) pre.setAttribute("data-lang", language === "javascript" ? "js" : language);
+    (content.closest(".cm-editor") ?? content).replaceWith(pre);
+  }
+  for (const pre of Array.from(document.querySelectorAll("pre"))) {
+    if (pre.parentElement?.closest("pre")) continue;
+    const language = codeLanguage(pre);
+    const text = codeText(pre);
+    const code = document.createElement("code");
+    code.textContent = text;
+    if (language) code.setAttribute("class", `language-${language}`);
+    const clean = document.createElement("pre");
+    if (language) clean.setAttribute("data-lang", language);
+    clean.appendChild(code);
+    pre.replaceWith(clean);
+  }
+}
+
+/**
+ * Turns interactive page furniture into plain content before a generic extractor sees it:
+ * every tab panel is shown (readers want all variants, such as each language of an example),
+ * tab buttons are removed, and note callouts become ordinary divisions so they are not dropped
+ * as sidebars.
+ */
+export function normaliseWidgets(document: Document): void {
+  for (const panel of Array.from(document.querySelectorAll('[role="tabpanel"]'))) {
+    panel.removeAttribute("hidden");
+    panel.removeAttribute("aria-hidden");
+  }
+  for (const list of Array.from(document.querySelectorAll('[role="tablist"]'))) list.remove();
+  for (const aside of Array.from(document.querySelectorAll('aside[role="note"]'))) {
+    const div = document.createElement("div");
+    for (const child of Array.from(aside.childNodes)) div.appendChild(child);
+    aside.replaceWith(div);
+  }
+}
+
+/** Every normalisation a generic extractor's input gets. */
+export function prepareForExtraction(document: Document): void {
+  normaliseWidgets(document);
+  normaliseCodeBlocks(document);
+}

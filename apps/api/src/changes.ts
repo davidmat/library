@@ -1,0 +1,57 @@
+/**
+ * The sync change log (docs/architecture.md, "Sync"). Every mutation of a synced entity is written
+ * together with its change row in one D1 batch, which D1 runs as a single transaction, so a client
+ * that replays the log from cursor zero rebuilds exactly the server's state.
+ */
+import type { ChangePage, SyncedEntity } from "@library/schema";
+import { now } from "./util";
+
+/** A statement that records one mutation in the change log. */
+export function changeRow(
+  db: D1Database,
+  userId: string,
+  entity: SyncedEntity,
+  entityId: string,
+  fields: Record<string, unknown>,
+  op: "upsert" | "delete" = "upsert",
+): D1PreparedStatement {
+  return db
+    .prepare(
+      "INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .bind(userId, entity, entityId, op, JSON.stringify(fields), now());
+}
+
+export async function changesSince(
+  db: D1Database,
+  userId: string,
+  cursor: number,
+  limit: number,
+): Promise<ChangePage> {
+  const { results } = await db
+    .prepare(
+      "SELECT cursor, entity, entity_id, op, fields, created_at FROM changes WHERE user_id = ? AND cursor > ? ORDER BY cursor LIMIT ?",
+    )
+    .bind(userId, cursor, limit + 1)
+    .all<{
+      cursor: number;
+      entity: SyncedEntity;
+      entity_id: string;
+      op: "upsert" | "delete";
+      fields: string;
+      created_at: number;
+    }>();
+  const page = results.slice(0, limit);
+  return {
+    changes: page.map((row) => ({
+      cursor: row.cursor,
+      entity: row.entity,
+      id: row.entity_id,
+      op: row.op,
+      fields: JSON.parse(row.fields) as Record<string, unknown>,
+      at: row.created_at,
+    })),
+    cursor: page.at(-1)?.cursor ?? cursor,
+    more: results.length > limit,
+  };
+}

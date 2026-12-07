@@ -1,0 +1,121 @@
+import { env } from "cloudflare:test";
+import { app } from "../src/index";
+import { handleBatch, type PipelineMessage, type StageDeps } from "../src/pipeline";
+import { newId, randomToken, sha256Hex } from "../src/util";
+
+export const API = "https://api.test";
+export const WEB_ORIGIN = env.WEB_ORIGIN;
+
+/** Queue messages the API sent, held so a test decides when the pipeline runs. */
+export const queued: PipelineMessage[] = [];
+
+export const testEnv: Env = {
+  ...env,
+  INGEST: {
+    async send(body: PipelineMessage) {
+      queued.push(body);
+    },
+    async sendBatch(messages: Iterable<{ body: PipelineMessage }>) {
+      for (const message of messages) queued.push(message.body);
+    },
+  } as unknown as Queue,
+};
+
+const ctx = {
+  waitUntil() {},
+  passThroughOnException() {},
+  props: {},
+} as unknown as ExecutionContext;
+
+/** Calls the API Worker in-process. */
+export async function call(path: string, init: RequestInit & { cookie?: string } = {}) {
+  const headers = new Headers(init.headers);
+  if (init.cookie) headers.set("Cookie", init.cookie);
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  if (init.method && init.method !== "GET" && !headers.has("Origin"))
+    headers.set("Origin", WEB_ORIGIN);
+  return app.fetch(new Request(new URL(path, API), { ...init, headers }), testEnv, ctx);
+}
+
+export async function createInvite(expiresInMs = 7 * 24 * 3600_000): Promise<string> {
+  const token = randomToken();
+  await env.DB.prepare(
+    "INSERT INTO invites (id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?)",
+  )
+    .bind(newId(), await sha256Hex(token), Date.now(), Date.now() + expiresInMs)
+    .run();
+  return token;
+}
+
+/** A signed-in user created directly in the database, for tests that are not about sign-in. */
+export async function createUser(name = "Test user"): Promise<{ id: string; cookie: string }> {
+  const id = newId();
+  const inviteId = newId();
+  const token = randomToken();
+  const at = Date.now();
+  await env.DB.batch([
+    env.DB.prepare(
+      "INSERT INTO invites (id, token_hash, created_at, expires_at, used_at, used_by) VALUES (?, ?, ?, ?, ?, ?)",
+    ).bind(inviteId, await sha256Hex(randomToken()), at, at + 1, at, id),
+    env.DB.prepare(
+      "INSERT INTO users (id, name, invite_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+    ).bind(id, name, inviteId, at, at),
+    env.DB.prepare(
+      "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+    ).bind(await sha256Hex(token), id, at, at + 3600_000),
+  ]);
+  return { id, cookie: `library_session=${token}` };
+}
+
+export const noFetch: StageDeps = {
+  fetchPage: async (url) => {
+    throw new Error(`unexpected server fetch of ${url}`);
+  },
+};
+
+/** Runs every queued pipeline message (and those they queue) until the queue is empty. */
+export async function drainQueue(deps: StageDeps = noFetch, attempts = 1) {
+  const outcomes: { body: PipelineMessage; result: "ack" | "retry" }[] = [];
+  while (queued.length) {
+    const body = queued.shift() as PipelineMessage;
+    let result: "ack" | "retry" = "ack";
+    const message = {
+      id: newId(),
+      timestamp: new Date(),
+      body,
+      attempts,
+      ack() {
+        result = "ack";
+      },
+      retry() {
+        result = "retry";
+      },
+    };
+    await handleBatch(
+      {
+        queue: "test",
+        messages: [message],
+        ackAll() {},
+        retryAll() {},
+      } as unknown as MessageBatch<PipelineMessage>,
+      testEnv,
+      deps,
+    );
+    outcomes.push({ body, result });
+  }
+  return outcomes;
+}
+
+export function cookieFrom(response: Response): string {
+  const header = response.headers.get("Set-Cookie") ?? "";
+  const value = /library_session=([^;]+)/.exec(header)?.[1];
+  if (!value) throw new Error("no session cookie");
+  return `library_session=${value}`;
+}
+
+export const ARTICLE = `<!doctype html><html lang="en"><head><title>On saving things</title></head><body>
+<nav><a href="/">Home</a></nav>
+<article><h1>On saving things</h1>
+${Array.from({ length: 6 }, (_, i) => `<p>Paragraph ${i} of an article the reader saved from their browser, long enough to pass the quality check.</p>`).join("\n")}
+<pre><code class="language-ts">const saved = await library.save(url);\nconsole.log(saved.id);</code></pre>
+</article></body></html>`;

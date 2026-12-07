@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Using uvx in GitHub Actions in a cache-friendly way | Simon Willison’s TILs</title>
+<script defer="" data-domain="til.simonwillison.net" src="https://plausible.io/js/plausible.js"></script>
+<link rel="alternate" type="application/atom+xml" title="Atom" href="/tils/feed.atom">
+
+<link rel="stylesheet" href="https://til.simonwillison.net/static/github-light.css">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@simonw">
+<meta name="twitter:title" content="Using uvx in GitHub Actions in a cache-friendly way">
+<meta name="twitter:description" content="I often find myself wanting to run a quick Python tool inside of GitHub Actions using uvx name-of-tool - but I don't want that to result in a network request to PyPI every time the workflow runs. I want the tool to be fetched the first time and then reused from the GitHub Actions cache for subsequent runs.">
+<meta name="twitter:image" content="https://s3.amazonaws.com/til.simonwillison.net/c1c4c861327b5b6eb25b0f69904989e4.jpg">
+<meta name="twitter:image:alt" content="Screenshot: Using uvx in GitHub Actions in a cache-friendly way - I often find myself wanting to run a quick Python tool inside of GitHub Actions using uvx name-of-tool - but I don't want that to result in a network request to PyPI every time the workflow runs. I want the tool to be fetched the first time and then reused from the GitHub Actions cache for subsequent runs.">
+<meta property="og:url" content="https://til.simonwillison.net/github-actions/uvx-github-actions-cache">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Using uvx in GitHub Actions in a cache-friendly way">
+<meta property="og:description" content="I often find myself wanting to run a quick Python tool inside of GitHub Actions using uvx name-of-tool - but I don't want that to result in a network request to PyPI every time the workflow runs. I want the tool to be fetched the first time and then reused from the GitHub Actions cache for subsequent runs.">
+<meta property="og:image" content="https://s3.amazonaws.com/til.simonwillison.net/c1c4c861327b5b6eb25b0f69904989e4.jpg">
+<meta property="og:image:alt" content="Screenshot: Using uvx in GitHub Actions in a cache-friendly way - I often find myself wanting to run a quick Python tool inside of GitHub Actions using uvx name-of-tool - but I don't want that to result in a network request to PyPI every time the workflow runs. I want the tool to be fetched the first time and then reused from the GitHub Actions cache for subsequent runs.">
+<meta property="og:image:width" content="800">
+<meta property="og:image:height" content="400">
+<script>
+// Fix broken images if data-canonical-src is available
+function handleImageError(event) {
+  if (event.target.tagName === 'IMG') {
+    const canonicalSrc = event.target.getAttribute('data-canonical-src');
+    if (canonicalSrc) {
+      event.target.src = canonicalSrc;
+    }
+  }
+}
+document.addEventListener('DOMContentLoaded', () => {
+  document.body.addEventListener('error', handleImageError, true);
+});
+</script>
+
+<style>
+body {
+    font-family: "Helvetica Neue", helvetica, sans-serif;
+    line-height: 1.4;
+    margin: 0;
+    padding: 0;
+}
+h1 {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+}
+.created {
+    border-top: 1px solid #ccc;
+    padding-top: 1em;
+    font-size: 0.8em;
+}
+.topic {
+    background-color: #ccc;
+    padding: 3px;
+    border: 1px solid #777;
+    font-size: 0.65em;
+    position: relative;
+    top: -1px;
+}
+.topic a {
+    text-decoration: none;
+    color: black;
+}
+pre {
+    white-space: pre-wrap;
+}
+pre[lang=wide] {
+    white-space: pre;
+    overflow: auto;
+}
+nav {
+    text-align: left;
+    background: linear-gradient(to bottom, rgb(154, 103, 175) 0%, rgb(96, 72, 129) 49%, rgb(100, 67, 130) 100%);
+    color: white;
+}
+nav p {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 4px 2em;
+}
+nav a:link,
+nav a:visited,
+nav a:hover,
+nav a:focus,
+nav a:active {
+    color: white;
+    text-decoration: none;
+}
+section.body {
+    padding: 0.5em 2em;
+    max-width: 800px;
+}
+@media (max-width: 600px) {
+    section.body {
+        padding: 0em 1em;
+    }
+    nav p {
+        padding: 4px 1em;
+    }
+}
+a, pre, code {
+    overflow-wrap: break-word;
+}
+table {
+    border-collapse: collapse;
+}
+th, td {
+    padding: 0.3em;
+    border: 1px solid #D3D3D3;
+    word-wrap: anywhere;
+}
+th {
+    background-color: #eee;
+}
+ul.related {
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+}
+ul.related li {
+    margin-bottom: 0.3em;
+}
+blockquote {
+    margin: 1em 0;
+    border-left: 0.75em solid #9e6bb52e;
+    padding-left: 0.75em;
+}
+</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20transform%3D%22translate(-.5%20-.5)%22%20fill%3D%22%23C6613F%22%20d%3D%22M2%201.5%2014.2%206.6a.7.7%200%200%201-.06%201.32L9.2%209.4a.7.7%200%200%200-.46.46l-1.5%204.9a.7.7%200%200%201-1.32.05z%22%2F%3E%3C%2Fsvg%3E"></head>
+<body>
+<nav>
+    <p><a href="/">Simon Willison's TILs</a> <a href="https://simonwillison.net/">My blog</a></p>
+</nav>
+<section class="body">
+
+<h1>Using uvx in GitHub Actions in a cache-friendly way</h1>
+
+<p>I often find myself wanting to run a quick Python tool inside of GitHub Actions using <code>uvx name-of-tool</code> - but I don't want that to result in a network request to PyPI every time the workflow runs. I want the tool to be fetched the first time and then reused from the GitHub Actions cache for subsequent runs.</p>
+<p>I've tried unsuccessfully to find patterns I like for this in the past, especially given the standard pattern in GitHub Actions of using the hashed contents of a file - often <code>pyproject.toml</code> or <code>requirements.txt</code> - as a key for the cache.</p>
+<p>This is usually a good pattern, but for simple scripts I don't want to have to maintain an additional file just to get the cache to work correctly.</p>
+<p>Today (with the <a href="https://chatgpt.com/share/6a5586a8-68d0-83e8-a78a-f01ec2472c58" rel="nofollow">help of GPT-5.6 Sol</a>) I finally found a pattern I like.</p>
+<p>My goal was to be able to drop <code>uvx name-of-tool</code> into a GitHub Actions workflow anywhere I like, while still trusting that the tool would be cached between builds - and could be cache-invalidated if I needed to.</p>
+<p>The key turned out to be the <a href="https://docs.astral.sh/uv/reference/environment/#uv_exclude_newer" rel="nofollow">UV_EXCLUDE_NEWER</a> environment variable. This works the same as <code>uvx --exclude-newer DATE</code>, allowing you to tell <code>uv</code> to install the most recent package as-of a specific date.</p>
+<p>That date can then also be used as part of the cache key for GitHub Actions! This means you can set the date in the script once and get a repeatable set of installed versions for all of the tools. Then any time you want to bust the cache you can increment the date in that one place:</p>
+<div class="highlight highlight-source-yaml"><pre><span class="pl-ent">name</span>: <span class="pl-s">Run tools</span>
+
+<span class="pl-ent">on</span>:
+  <span class="pl-ent">workflow_dispatch</span>:
+
+<span class="pl-ent">env</span>:
+  <span class="pl-c"><span class="pl-c">#</span> Bump this date to allow newer package releases and a fresh cache:</span>
+  <span class="pl-ent">UV_EXCLUDE_NEWER</span>: <span class="pl-s"><span class="pl-pds">"</span>2026-07-12<span class="pl-pds">"</span></span>
+
+<span class="pl-ent">jobs</span>:
+  <span class="pl-ent">test</span>:
+    <span class="pl-ent">runs-on</span>: <span class="pl-s">ubuntu-latest</span>
+
+    <span class="pl-ent">steps</span>:
+      - <span class="pl-ent">name</span>: <span class="pl-s">Install uv and restore cache</span>
+        <span class="pl-ent">id</span>: <span class="pl-s">setup-uv</span>
+        <span class="pl-ent">uses</span>: <span class="pl-s">astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 </span><span class="pl-c"><span class="pl-c">#</span> v8.3.2</span>
+        <span class="pl-ent">with</span>:
+          <span class="pl-ent">enable-cache</span>: <span class="pl-c1">true</span>
+          <span class="pl-ent">cache-dependency-glob</span>: <span class="pl-s"><span class="pl-pds">"</span><span class="pl-pds">"</span></span>
+          <span class="pl-ent">cache-suffix</span>: <span class="pl-s"><span class="pl-pds">"</span>tools-${{ env.UV_EXCLUDE_NEWER }}<span class="pl-pds">"</span></span>
+          <span class="pl-ent">prune-cache</span>: <span class="pl-c1">false</span>
+    
+      - <span class="pl-ent">name</span>: <span class="pl-s">Require cache-only uv on cache hits</span>
+        <span class="pl-ent">if</span>: <span class="pl-s">steps.setup-uv.outputs.cache-hit == 'true'</span>
+        <span class="pl-ent">run</span>: <span class="pl-s">echo "UV_OFFLINE=1" &gt;&gt; "$GITHUB_ENV"</span>
+    
+      - <span class="pl-ent">name</span>: <span class="pl-s">Run sqlite-utils</span>
+        <span class="pl-ent">run</span>: <span class="pl-s">uvx sqlite-utils --version</span>
+    
+      - <span class="pl-ent">name</span>: <span class="pl-s">Run datasette</span>
+        <span class="pl-ent">run</span>: <span class="pl-s">uvx --pre datasette --version</span>
+    
+      - <span class="pl-ent">name</span>: <span class="pl-s">Run LLM</span>
+        <span class="pl-ent">run</span>: <span class="pl-s">uvx llm --version</span></pre></div>
+<p><a href="https://github.com/astral-sh/setup-uv">astral-sh/setup-uv</a> is Astral's official Action for getting <code>uv</code>. I'm annoyed that it appears to hit Astral's own <code>releases.astral.sh</code> site every time it runs but if that's how they want it to work I guess that's on them.</p>
+<p>Those settings:</p>
+<ul>
+<li>
+<code>enable-cache: true</code> turns on GitHub Actions caching</li>
+<li>
+<code>cache-dependency-glob: ""</code> disables the feature where it looks for <code>pyproject.toml</code> or similar to use as a cache key</li>
+<li>
+<code>cache-suffix: "tools-${{ env.UV_EXCLUDE_NEWER }}"</code> is the bit that uses our single <code>UV_EXCLUDE_NEWER</code> value for the cache key</li>
+<li>
+<code>prune-cache: false</code> is necessary because Astral default to deliberately pruning your cache of any downloaded wheels, the exact opposite of what I want!</li>
+</ul>
+<p>I should note that my preferences here go directly against <a href="https://docs.astral.sh/uv/concepts/cache/#caching-in-continuous-integration" rel="nofollow">what uv advises</a>:</p>
+<blockquote>
+<p>However, in continuous integration environments, persisting pre-built wheels may be undesirable. With uv, it turns out that it's often faster to&nbsp;<em>omit</em>&nbsp;pre-built wheels from the cache (and instead re-download them from the registry on each run).</p>
+</blockquote>
+<p>Personally I'd rather suffer from very slightly slower CI builds (presumably because GitHub's cache restore operations are slower than fresh installations from PyPI?) than optimize my builds by hitting the PyPI CDN for every tool execution.</p>
+<p>This block here enforces that the cache is used correctly:</p>
+<pre><code>      - name: Require cache-only uv on cache hits
+        if: steps.setup-uv.outputs.cache-hit == 'true'
+        run: echo "UV_OFFLINE=1" &gt;&gt; "$GITHUB_ENV"
+</code></pre>
+<p>Setting that <code>UV_OFFLINE=1</code> environment variable causes <code>uvx tool-name</code> to fail if the tool has not been previously installed. We only run that if we got a cache hit from the GitHub Actions cache.</p>
+<p>This means that if you add a new tool to the workflow without also bumping the <code>UV_EXCLUDE_NEWER</code> date you'll get an error.</p>
+
+
+
+
+
+<p class="created">Created 2026-07-13T17:56:20-07:00, updated 2026-07-13T20:50:11-07:00 · <a href="https://github.com/simonw/til/commits/main/github-actions/uvx-github-actions-cache.md">History</a> · <a href="https://github.com/simonw/til/blob/main/github-actions/uvx-github-actions-cache.md">Edit</a></p>
+
+<script>
+// Add visible # links to all h2+ headings
+document.querySelectorAll('h2,h3,h4,h5,h6').forEach(el => {
+  let id = el.id || null;
+
+  // Case 1: link nested inside the heading (".heading-link")
+  const inner = el.querySelector('.heading-link');
+  if (inner) {
+    id = id || (inner.getAttribute('href') || '').replace(/^#/, '') || el.id;
+    el.textContent = inner.textContent; // keep just the text
+    inner.remove();
+  }
+
+  // Case 2: GitHub-style sibling <a class="anchor"> next to the heading
+  if (!id) {
+    const sib = el.nextElementSibling;
+    if (sib && sib.matches('a.anchor')) {
+      // Prefer the href target (e.g. "#uv-test") over the sibling's id ("user-content-uv-test")
+      const href = sib.getAttribute('href') || '';
+      const hrefId = href.startsWith('#') ? href.slice(1) : null;
+      id = hrefId || sib.id || null;
+      sib.remove();
+    }
+  }
+
+  if (!id) return; // nothing to do if we couldn't determine an id
+
+  el.id = id;
+
+  const hashLink = document.createElement('a');
+  hashLink.href = '#' + id;
+  hashLink.textContent = '#';
+  hashLink.style.textDecoration = 'none';
+  hashLink.style.color = '#b7b3b3';
+  hashLink.style.fontSize = '0.8em';
+
+  el.appendChild(document.createTextNode(' '));
+  el.appendChild(hashLink);
+});
+
+// Add an audio player after any .wav or .mp3 links
+// Get all anchor tags on the page
+document.querySelectorAll('a[href$=".wav"],a[href$=".mp3"],a[href$=".m4a"]').forEach(function(link) {
+  var href = link.getAttribute('href');
+  var audio = document.createElement('audio');
+  audio.controls = true;  // Show controls
+  audio.src = href;
+  var paragraph = document.createElement('p');
+  paragraph.appendChild(audio);
+  link.insertAdjacentElement('afterend', paragraph);
+});
+</script>
+
+</section>
+
+<div></div></body></html>

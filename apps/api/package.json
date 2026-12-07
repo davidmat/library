@@ -12,8 +12,11 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
+    "@library/extractor": "workspace:*",
     "@library/schema": "workspace:*",
-    "hono": "^4.13.23"
+    "@simplewebauthn/server": "^14.1.0",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.4",

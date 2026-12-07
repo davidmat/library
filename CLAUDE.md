@@ -34,3 +34,5 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - `apps/api/wrangler.jsonc` holds `PROVISIONED_IN_CI` for staging and production D1 IDs on purpose: the deploy job fills them in. Never commit real IDs.
 - Scripts in `scripts/` are TypeScript run directly by Node (type stripping), so they may only use erasable syntax and must import with `.ts` extensions.
 - Biome does not touch Markdown; keep docs formatted by hand.
+- `pnpm --filter @library/extractor corpus:report` prints per-page corpus scores (see `docs/test-corpus.md`).
+- The API Worker imports the extractor from `@library/extractor/server`; add any new export there too (`src/server.d.ts`).

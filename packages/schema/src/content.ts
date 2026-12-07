@@ -1,0 +1,94 @@
+import { z } from "zod";
+
+/**
+ * Canonical content: structured blocks (docs/architecture.md, "Extraction").
+ * The reader, the highlighter and enrichment all read this form.
+ */
+
+export const Mark = z.enum(["bold", "italic", "code", "strike", "sub", "sup"]);
+export type Mark = z.infer<typeof Mark>;
+
+/** A run of text with formatting, or inline math. Line breaks are "\n" inside text. */
+export const Inline = z.union([
+  z.object({
+    text: z.string(),
+    marks: z.array(Mark).optional(),
+    href: z.string().optional(),
+  }),
+  z.object({ math: z.string() }),
+]);
+export type Inline = z.infer<typeof Inline>;
+
+export type Block =
+  | { type: "paragraph"; content: Inline[] }
+  | { type: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; content: Inline[] }
+  | { type: "code"; language: string | null; text: string }
+  | { type: "list"; ordered: boolean; start?: number; items: Block[][] }
+  | { type: "quote"; blocks: Block[] }
+  | { type: "image"; src: string; alt: string; caption?: Inline[] }
+  | { type: "table"; rows: TableRow[] }
+  | { type: "math"; latex: string };
+
+export type TableRow = { cells: { header: boolean; content: Inline[] }[] };
+
+export const BlockType = z.enum([
+  "paragraph",
+  "heading",
+  "code",
+  "list",
+  "quote",
+  "image",
+  "table",
+  "math",
+]);
+export type BlockType = z.infer<typeof BlockType>;
+
+const TableRowSchema = z.object({
+  cells: z.array(z.object({ header: z.boolean(), content: z.array(Inline) })),
+});
+
+export const Block: z.ZodType<Block> = z.lazy(() =>
+  z.discriminatedUnion("type", [
+    z.object({ type: z.literal("paragraph"), content: z.array(Inline) }),
+    z.object({
+      type: z.literal("heading"),
+      level: z.union([
+        z.literal(1),
+        z.literal(2),
+        z.literal(3),
+        z.literal(4),
+        z.literal(5),
+        z.literal(6),
+      ]),
+      content: z.array(Inline),
+    }),
+    z.object({ type: z.literal("code"), language: z.string().nullable(), text: z.string() }),
+    z.object({
+      type: z.literal("list"),
+      ordered: z.boolean(),
+      start: z.number().int().optional(),
+      items: z.array(z.array(Block)),
+    }),
+    z.object({ type: z.literal("quote"), blocks: z.array(Block) }),
+    z.object({
+      type: z.literal("image"),
+      src: z.string(),
+      alt: z.string(),
+      caption: z.array(Inline).optional(),
+    }),
+    z.object({ type: z.literal("table"), rows: z.array(TableRowSchema) }),
+    z.object({ type: z.literal("math"), latex: z.string() }),
+  ]),
+) as z.ZodType<Block>;
+
+/** Which extractor produced the canonical content. Stored with it so extraction can be re-run. */
+export const ExtractorInfo = z.object({
+  name: z.string().min(1),
+  version: z.string().min(1),
+});
+export type ExtractorInfo = z.infer<typeof ExtractorInfo>;
+
+/** Plain text of a run of inlines, as a reader would select it. */
+export function inlineText(content: Inline[]): string {
+  return content.map((part) => ("math" in part ? part.math : part.text)).join("");
+}
