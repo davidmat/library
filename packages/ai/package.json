@@ -1,0 +1,7 @@
+{
+  "name": "@library/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Workload definitions, prompts, decision cascade and evaluation sets."
+}

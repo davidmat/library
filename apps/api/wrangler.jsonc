@@ -1,0 +1,76 @@
+// API Worker. Bindings are repeated per environment because Wrangler does not inherit them.
+// Staging and production resource IDs are not committed: scripts/provision.mjs creates the
+// resources in GitHub Actions and writes their IDs into this file in the CI workspace only.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "library-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  "vars": { "ENVIRONMENT": "local", "COMMIT": "local", "WEB_ORIGIN": "http://localhost:5173" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "library-local",
+      "database_id": "local",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-local-snapshots" }],
+  "queues": {
+    "producers": [{ "binding": "INGEST", "queue": "library-local-ingest" }],
+    "consumers": [{ "queue": "library-local-ingest", "max_retries": 5 }]
+  },
+  "vectorize": [{ "binding": "VECTORS", "index_name": "library-local-items" }],
+  "env": {
+    "staging": {
+      "name": "library-api-staging",
+      "workers_dev": false,
+      "routes": [{ "pattern": "api.library.stage.davidmat.com", "custom_domain": true }],
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "COMMIT": "unknown",
+        "WEB_ORIGIN": "https://library.stage.davidmat.com"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "library-staging",
+          "database_id": "PROVISIONED_IN_CI",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-staging-snapshots" }],
+      "queues": {
+        "producers": [{ "binding": "INGEST", "queue": "library-staging-ingest" }],
+        "consumers": [{ "queue": "library-staging-ingest", "max_retries": 5 }]
+      },
+      "vectorize": [{ "binding": "VECTORS", "index_name": "library-staging-items" }]
+    },
+    "production": {
+      "name": "library-api-production",
+      "workers_dev": false,
+      "routes": [{ "pattern": "api.library.davidmat.com", "custom_domain": true }],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "COMMIT": "unknown",
+        "WEB_ORIGIN": "https://library.davidmat.com"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "library-production",
+          "database_id": "PROVISIONED_IN_CI",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-production-snapshots" }],
+      "queues": {
+        "producers": [{ "binding": "INGEST", "queue": "library-production-ingest" }],
+        "consumers": [{ "queue": "library-production-ingest", "max_retries": 5 }]
+      },
+      "vectorize": [{ "binding": "VECTORS", "index_name": "library-production-items" }]
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "@library/sources",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Source connector framework and the feed connector."
+}
