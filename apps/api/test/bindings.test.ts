@@ -1,0 +1,24 @@
+import { env } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+
+describe("bindings", () => {
+  it("has D1 with migration 0001 applied", async () => {
+    const { results } = await env.DB.prepare("SELECT name FROM d1_migrations ORDER BY id").all<{
+      name: string;
+    }>();
+    expect(results.map((row) => row.name)).toEqual(["0001_init.sql"]);
+  });
+
+  it("has an R2 bucket for snapshots", async () => {
+    await env.SNAPSHOTS.put("probe", "ok");
+    expect(await (await env.SNAPSHOTS.get("probe"))?.text()).toBe("ok");
+  });
+
+  it("has a queue producer for the ingestion pipeline", async () => {
+    await env.INGEST.send({ probe: true });
+  });
+
+  it("has a Vectorize binding", () => {
+    expect(env.VECTORS).toBeDefined();
+  });
+});

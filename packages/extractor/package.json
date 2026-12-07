@@ -1,0 +1,7 @@
+{
+  "name": "@library/extractor",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Content extraction, run in the extension and on the server."
+}

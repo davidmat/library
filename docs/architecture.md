@@ -31,7 +31,7 @@ Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyper
 ## Environments
 
 - **Local:** the Workers runtime on the developer machine with local D1, R2 and Queues.
-- **Staging:** `staging.library.davidmat.com`. Deployed automatically on merge to `main`.
+- **Staging:** `library.stage.davidmat.com` and `api.library.stage.davidmat.com` (decision 80). Deployed automatically on merge to `main`.
 - **Production:** `library.davidmat.com` and `api.library.davidmat.com`. Deployed by GitHub Actions after the owner approves.
 
 Coding agents never hold Cloudflare credentials. Deployment happens only in GitHub Actions.

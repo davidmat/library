@@ -1,0 +1,7 @@
+{
+  "name": "@library/extension",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Chrome extension: one-click save with page capture and live-page highlighting."
+}

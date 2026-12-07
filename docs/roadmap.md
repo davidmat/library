@@ -4,7 +4,7 @@ Last updated: 07/12/2026
 
 ## Current milestone
 
-**Milestone 1.** Update this line in the pull request that completes a milestone.
+**Milestone 2.** Update this line in the pull request that completes a milestone.
 
 ## Rules
 

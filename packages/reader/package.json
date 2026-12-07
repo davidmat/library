@@ -1,0 +1,7 @@
+{
+  "name": "@library/reader",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reading view and highlighter, used by the web app, the extension and the native web view."
+}

@@ -28,3 +28,9 @@ The design was settled in a long decision session. Treat `docs/` as the source o
 ## Commands
 
 Milestone 1 creates the workspace scripts. Find them in the root `package.json`; update this section only with what a reader could not learn from that file.
+
+- `pnpm bootstrap` installs, `pnpm dev` runs the API (port 8787, local D1 migrated first) and web app (port 5173), `pnpm test` tests, `pnpm check` lints and type-checks.
+- After changing `apps/api/wrangler.jsonc`, run `pnpm --filter @library/api typegen` and commit the regenerated `worker-configuration.d.ts`.
+- `apps/api/wrangler.jsonc` holds `PROVISIONED_IN_CI` for staging and production D1 IDs on purpose: the deploy job fills them in. Never commit real IDs.
+- Scripts in `scripts/` are TypeScript run directly by Node (type stripping), so they may only use erasable syntax and must import with `.ts` extensions.
+- Biome does not touch Markdown; keep docs formatted by hand.

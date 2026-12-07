@@ -1,0 +1,29 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  staging:
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: staging
+      api-url: https://api.library.stage.davidmat.com
+      web-url: https://library.stage.davidmat.com
+    secrets: inherit
+
+  # Runs only when staging deployed and its /health check reported this commit.
+  production:
+    needs: staging
+    uses: ./.github/workflows/deploy-environment.yml
+    with:
+      environment: production
+      api-url: https://api.library.davidmat.com
+      web-url: https://library.davidmat.com
+    secrets: inherit

@@ -2,7 +2,7 @@
 
 A personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `library.davidmat.com`.
 
-Status: design complete, implementation not started. See `docs/roadmap.md`.
+Status: milestone 1 (foundation) in place. See `docs/roadmap.md`.
 
 ## Documents
 
@@ -24,7 +24,7 @@ These need the owner's accounts and cannot be done by an agent.
 - [ ] Cloudflare account with Workers, D1, R2, Queues, Vectorize, Durable Objects and AI Gateway enabled
 - [ ] GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 - [ ] Model access in AI Gateway: unified billing credits, or Anthropic and Google keys stored in the gateway
-- [ ] DNS for `library.davidmat.com`, `api.library.davidmat.com` and their `staging.` equivalents
+- [ ] `davidmat.com` as a Cloudflare zone, so Workers custom domains can serve `library.davidmat.com`, `api.library.davidmat.com`, `library.stage.davidmat.com` and `api.library.stage.davidmat.com`
 - [ ] GitHub environment `production` with required approval by the owner
 - [ ] Twenty to thirty URLs that current tools parse badly, to seed the extraction corpus
 - [ ] Apple Developer membership (needed only from milestone 11)

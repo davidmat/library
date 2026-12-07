@@ -1,0 +1,19 @@
+// Web app: a static single-page app served as Workers static assets.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "library-web",
+  "compatibility_date": "2026-12-01",
+  "assets": { "not_found_handling": "single-page-application" },
+  "env": {
+    "staging": {
+      "name": "library-web-staging",
+      "workers_dev": false,
+      "routes": [{ "pattern": "library.stage.davidmat.com", "custom_domain": true }]
+    },
+    "production": {
+      "name": "library-web-production",
+      "workers_dev": false,
+      "routes": [{ "pattern": "library.davidmat.com", "custom_domain": true }]
+    }
+  }
+}

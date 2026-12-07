@@ -1,0 +1,20 @@
+{
+  "name": "library",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "bootstrap": "pnpm install",
+    "dev": "turbo run dev",
+    "test": "turbo run test",
+    "check": "biome check . && turbo run typecheck",
+    "build": "turbo run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "turbo": "^2.11.14",
+    "typescript": "^5.9.3"
+  }
+}
