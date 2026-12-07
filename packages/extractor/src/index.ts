@@ -2,7 +2,7 @@ import { type Block, type ExtractorInfo, inlineText } from "@library/schema";
 import { Readability } from "@mozilla/readability";
 import Defuddle from "defuddle";
 import { codeLanguage, codeText, htmlToBlocks } from "./blocks";
-import { normaliseCodeBlocks, parseDocument, parseFragment } from "./dom";
+import { parseDocument, parseFragment, prepareForExtraction } from "./dom";
 import { markdownToBlocks } from "./markdown";
 import { assessQuality, pageWords } from "./quality";
 import { siteExtractors } from "./sites";
@@ -74,11 +74,21 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   const words = pageWords(parseDocument(input.html));
   let best: Candidate | null = null;
 
-  const consider = (stage: Stage, extractor: ExtractorInfo, blocks: Block[], title: string | null) => {
+  const consider = (
+    stage: Stage,
+    extractor: ExtractorInfo,
+    blocks: Block[],
+    title: string | null,
+  ) => {
     const quality = assessQuality(blocks, words);
     const candidate = { blocks, title, extractor, quality: quality.score };
     if (!best || candidate.quality > best.quality) best = candidate;
-    trace.push({ stage, extractor, outcome: quality.thin ? "thin" : "accepted", quality: quality.score });
+    trace.push({
+      stage,
+      extractor,
+      outcome: quality.thin ? "thin" : "accepted",
+      quality: quality.score,
+    });
     return !quality.thin;
   };
 
@@ -114,7 +124,7 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
     const info = { name: "defuddle", version: DEFUDDLE_VERSION };
     try {
       const page = parseDocument(input.html);
-      normaliseCodeBlocks(page);
+      prepareForExtraction(page);
       const result = new Defuddle(page, {
         url: input.url,
         useAsync: false,
@@ -134,7 +144,7 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
     const info = { name: "readability", version: READABILITY_VERSION };
     try {
       const page = parseDocument(input.html);
-      normaliseCodeBlocks(page);
+      prepareForExtraction(page);
       const article = new Readability<Node>(page, {
         serializer: (node) => node,
       }).parse();
@@ -142,10 +152,16 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
       if (!content) trace.push({ stage: "readability", extractor: info, outcome: "failed" });
       else {
         const blocks = htmlToBlocks(content as Element, { baseUrl: input.url });
-        if (consider("readability", info, blocks, article.title ?? null) && best) return finish(best);
+        if (consider("readability", info, blocks, article.title ?? null) && best)
+          return finish(best);
       }
     } catch (error) {
-      trace.push({ stage: "readability", extractor: info, outcome: "failed", error: String(error) });
+      trace.push({
+        stage: "readability",
+        extractor: info,
+        outcome: "failed",
+        error: String(error),
+      });
     }
   } else trace.push({ stage: "readability", outcome: "skipped" });
 
@@ -179,7 +195,7 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
 function withSourceCode(blocks: Block[], html: string): Block[] {
   const source = new Map<string, { text: string; language: string | null }>();
   const page = parseDocument(html);
-  normaliseCodeBlocks(page);
+  prepareForExtraction(page);
   for (const pre of Array.from(page.querySelectorAll("pre"))) {
     const text = codeText(pre);
     source.set(codeKey(text), { text, language: codeLanguage(pre) });
@@ -207,7 +223,9 @@ function codeKey(text: string): string {
 /** The page's own metadata, independent of which extractor wins. */
 function metadata(html: string, url: string) {
   const document = parseDocument(html);
-  const pageTitle = (document.querySelector("title")?.textContent ?? "").replace(/\s+/g, " ").trim();
+  const pageTitle = (document.querySelector("title")?.textContent ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
   // The visible article title: the first <h1> whose text the document title contains.
   const heading =
     Array.from(document.querySelectorAll("h1"))
@@ -239,7 +257,9 @@ function metadata(html: string, url: string) {
 function ensureTitle(blocks: Block[], title: string | null): Block[] {
   if (!title) return blocks;
   const first = blocks.find((block) => block.type === "heading");
-  const same = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase() === title.trim().replace(/\s+/g, " ").toLowerCase();
+  const same = (text: string) =>
+    text.trim().replace(/\s+/g, " ").toLowerCase() ===
+    title.trim().replace(/\s+/g, " ").toLowerCase();
   if (first?.type === "heading" && same(inlineText(first.content))) return blocks;
   return [{ type: "heading", level: 1, content: [{ text: title }] }, ...blocks];
 }
@@ -253,7 +273,8 @@ export function repairInput(html: string, limit = 200_000): string {
     el.remove();
   for (const el of Array.from(document.querySelectorAll("*")))
     for (const attr of Array.from(el.attributes))
-      if (!["href", "src", "alt", "class", "lang"].includes(attr.name)) el.removeAttribute(attr.name);
+      if (!["href", "src", "alt", "class", "lang"].includes(attr.name))
+        el.removeAttribute(attr.name);
   const body = document.body?.innerHTML ?? html;
   return body.replace(/\s+/g, " ").slice(0, limit);
 }

@@ -1,4 +1,4 @@
-/** Checks the corpus layout from docs/test-corpus.md. Scoring arrives with the extractor (milestone 2). */
+/** Checks the corpus layout from docs/test-corpus.md. Scoring is in packages/extractor/test/corpus.test.ts. */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -7,8 +7,8 @@ const corpus = new URL("../corpus/", import.meta.url).pathname;
 const pages = readdirSync(corpus).filter((name) => statSync(join(corpus, name)).isDirectory());
 
 describe("corpus", () => {
-  it("has at least five pages", () => {
-    expect(pages.length).toBeGreaterThanOrEqual(5);
+  it("has at least 40 pages", () => {
+    expect(pages.length).toBeGreaterThanOrEqual(40);
   });
 
   describe.each(pages)("%s", (slug) => {

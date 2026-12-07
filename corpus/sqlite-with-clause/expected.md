@@ -284,14 +284,14 @@ The following query computes an approximation of the Mandelbrot Set and outputs 
 >   m(iter, cx, cy, x, y) AS (
 >     SELECT 0, x, y, 0.0, 0.0 FROM xaxis, yaxis
 >     UNION ALL
->     SELECT iter+1, cx, cy, x*x-y*y + cx, 2.0*x*y + cy FROM m
+>     SELECT iter+1, cx, cy, x*x-y*y + cx, 2.0*x*y + cy FROM m 
 >      WHERE (x*x + y*y) < 4.0 AND iter<28
 >   ),
 >   m2(iter, cx, cy) AS (
 >     SELECT max(iter), cx, cy FROM m GROUP BY cx, cy
 >   ),
 >   a(t) AS (
->     SELECT group_concat( substr(' .+*#', 1+min(iter/7,4), 1), '')
+>     SELECT group_concat( substr(' .+*#', 1+min(iter/7,4), 1), '') 
 >     FROM m2 GROUP BY cy
 >   )
 > SELECT group_concat(rtrim(t),x'0a') FROM a;

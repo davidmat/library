@@ -20,7 +20,7 @@ export function flattenShadowRoots(document: Document): void {
     const host = template.parentElement;
     const shadow = template.ownerDocument.createElement("div");
     const content = (template as HTMLTemplateElement).content;
-    const source: ParentNode = content && content.childNodes.length ? content : template;
+    const source: ParentNode = content?.childNodes.length ? content : template;
     for (const child of Array.from(source.childNodes)) shadow.appendChild(child);
     template.remove();
     if (!host) continue;
@@ -41,7 +41,9 @@ export function flattenShadowRoots(document: Document): void {
 
 /** Parses an HTML fragment and returns a container element holding it. */
 export function parseFragment(html: string): Element {
-  const document = parseDocument(`<!DOCTYPE html><html><body><div id="__root">${html}</div></body></html>`);
+  const document = parseDocument(
+    `<!DOCTYPE html><html><body><div id="__root">${html}</div></body></html>`,
+  );
   const root = document.getElementById("__root");
   if (!root) throw new Error("Could not parse fragment");
   return root;
@@ -54,11 +56,14 @@ export function parseFragment(html: string): Element {
 export function normaliseCodeBlocks(document: Document): void {
   // CodeMirror editors (interactive examples) hold code as one element per line.
   for (const content of Array.from(document.querySelectorAll(".cm-content"))) {
-    const lines = Array.from(content.querySelectorAll(".cm-line")).map((line) => line.textContent ?? "");
+    const lines = Array.from(content.querySelectorAll(".cm-line")).map(
+      (line) => line.textContent ?? "",
+    );
     const pre = document.createElement("pre");
     pre.textContent = lines.join("\n");
     const language =
-      content.getAttribute("data-language") ?? content.closest("[language]")?.getAttribute("language");
+      content.getAttribute("data-language") ??
+      content.closest("[language]")?.getAttribute("language");
     if (language) pre.setAttribute("data-lang", language === "javascript" ? "js" : language);
     (content.closest(".cm-editor") ?? content).replaceWith(pre);
   }
@@ -74,4 +79,29 @@ export function normaliseCodeBlocks(document: Document): void {
     clean.appendChild(code);
     pre.replaceWith(clean);
   }
+}
+
+/**
+ * Turns interactive page furniture into plain content before a generic extractor sees it:
+ * every tab panel is shown (readers want all variants, such as each language of an example),
+ * tab buttons are removed, and note callouts become ordinary divisions so they are not dropped
+ * as sidebars.
+ */
+export function normaliseWidgets(document: Document): void {
+  for (const panel of Array.from(document.querySelectorAll('[role="tabpanel"]'))) {
+    panel.removeAttribute("hidden");
+    panel.removeAttribute("aria-hidden");
+  }
+  for (const list of Array.from(document.querySelectorAll('[role="tablist"]'))) list.remove();
+  for (const aside of Array.from(document.querySelectorAll('aside[role="note"]'))) {
+    const div = document.createElement("div");
+    for (const child of Array.from(aside.childNodes)) div.appendChild(child);
+    aside.replaceWith(div);
+  }
+}
+
+/** Every normalisation a generic extractor's input gets. */
+export function prepareForExtraction(document: Document): void {
+  normaliseWidgets(document);
+  normaliseCodeBlocks(document);
 }

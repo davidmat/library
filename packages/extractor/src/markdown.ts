@@ -31,7 +31,9 @@ function toBlocks(node: RootContent): Block[] {
     case "heading":
       return [{ type: "heading", level: node.depth, content: phrasing(node.children) }];
     case "code":
-      return [{ type: "code", language: node.lang ? node.lang.toLowerCase() : null, text: node.value }];
+      return [
+        { type: "code", language: node.lang ? node.lang.toLowerCase() : null, text: node.value },
+      ];
     case "math":
       return [{ type: "math", latex: node.value.trim() }];
     case "blockquote":
@@ -42,17 +44,23 @@ function toBlocks(node: RootContent): Block[] {
         ordered: node.ordered === true,
         items: node.children.map((item) => item.children.flatMap(toBlocks)),
       };
-      if (node.ordered && typeof node.start === "number" && node.start !== 1) list.start = node.start;
+      if (node.ordered && typeof node.start === "number" && node.start !== 1)
+        list.start = node.start;
       return [list];
     }
     case "table": {
       const rows: TableRow[] = node.children.map((row, index) => ({
-        cells: row.children.map((cell) => ({ header: index === 0, content: phrasing(cell.children) })),
+        cells: row.children.map((cell) => ({
+          header: index === 0,
+          content: phrasing(cell.children),
+        })),
       }));
       return [{ type: "table", rows }];
     }
     case "html":
-      return node.value.trim() ? [{ type: "paragraph", content: [{ text: node.value.trim() }] }] : [];
+      return node.value.trim()
+        ? [{ type: "paragraph", content: [{ text: node.value.trim() }] }]
+        : [];
     default:
       return [];
   }
@@ -135,7 +143,10 @@ function blockToMarkdown(block: Block): string {
           const marker = block.ordered ? `${(block.start ?? 1) + index}.` : "-";
           const body = blocksToMarkdown(item).trimEnd();
           const indent = " ".repeat(marker.length + 1);
-          return `${marker} ${body.split("\n").join(`\n${indent}`).replace(/\n\s+\n/g, "\n\n")}`;
+          return `${marker} ${body
+            .split("\n")
+            .join(`\n${indent}`)
+            .replace(/\n\s+\n/g, "\n\n")}`;
         })
         .join(block.items.some((item) => item.length > 1) ? "\n\n" : "\n");
     case "image":
@@ -145,7 +156,11 @@ function blockToMarkdown(block: Block): string {
       const line = (cells: string[]) =>
         `| ${Array.from({ length: width }, (_, i) => cells[i] ?? "").join(" | ")} |`;
       const rows = block.rows.map((row) =>
-        line(row.cells.map((cell) => inlineMarkdown(cell.content).replace(/\n/g, " ").replace(/\|/g, "\\|"))),
+        line(
+          row.cells.map((cell) =>
+            inlineMarkdown(cell.content).replace(/\n/g, " ").replace(/\|/g, "\\|"),
+          ),
+        ),
       );
       const [head, ...rest] = rows;
       return [head, `|${"---|".repeat(width)}`, ...rest].join("\n");

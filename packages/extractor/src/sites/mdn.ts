@@ -32,9 +32,11 @@ export const mdn: SiteExtractor = {
     const root = document.querySelector("main#content");
     if (!root) return null;
     normaliseCodeBlocks(document);
-    for (const selector of REMOVE) for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
+    for (const selector of REMOVE)
+      for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
     // Live-sample "Play" links sit beside each example.
-    for (const el of Array.from(root.querySelectorAll("a, p"))) if ((el.textContent ?? "").trim() === "Play") el.remove();
+    for (const el of Array.from(root.querySelectorAll("a, p")))
+      if ((el.textContent ?? "").trim() === "Play") el.remove();
     const title = root.querySelector("h1")?.textContent?.trim();
     const blocks = htmlToBlocks(root, { baseUrl: url.toString() });
     return title ? { blocks, title } : { blocks };

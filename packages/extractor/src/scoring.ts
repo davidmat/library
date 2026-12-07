@@ -99,7 +99,12 @@ function trigrams(text: string): Map<string, number> {
   return grams;
 }
 
-function dice(a: Map<string, number>, b: Map<string, number>, sizeA: number, sizeB: number): number {
+function dice(
+  a: Map<string, number>,
+  b: Map<string, number>,
+  sizeA: number,
+  sizeB: number,
+): number {
   if (!sizeA || !sizeB) return 0;
   let overlap = 0;
   for (const [gram, count] of a) overlap += Math.min(count, b.get(gram) ?? 0);
@@ -159,7 +164,8 @@ function match(expected: Unit[], output: Unit[]) {
   expected.forEach((unit, i) => {
     if (expectedFound[i] || unit.norm.length < 40) return;
     let covered = 0;
-    for (const out of outputNorms) if (out.length >= 20 && unit.norm.includes(out)) covered += out.length;
+    for (const out of outputNorms)
+      if (out.length >= 20 && unit.norm.includes(out)) covered += out.length;
     if (covered >= unit.norm.length * 0.9) expectedFound[i] = true;
   });
 
@@ -192,7 +198,10 @@ const ALIASES: Record<string, string> = {
   psql: "sql",
 };
 
-export function sameLanguage(expected: string | null | undefined, actual: string | null | undefined) {
+export function sameLanguage(
+  expected: string | null | undefined,
+  actual: string | null | undefined,
+) {
   if (!expected) return true;
   if (!actual) return false;
   const a = ALIASES[expected] ?? expected;

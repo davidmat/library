@@ -16,33 +16,47 @@ import {
 } from "./corpus-pages";
 
 const log = (...parts: unknown[]) =>
-  process.stdout.write(`${parts.map((p) => (typeof p === "string" ? p : JSON.stringify(p, null, 1))).join(" ")}\n`);
+  process.stdout.write(
+    `${parts.map((p) => (typeof p === "string" ? p : JSON.stringify(p, null, 1))).join(" ")}\n`,
+  );
 const args = (process.env.CORPUS_REPORT ?? "").split(" ");
 
-it.runIf(process.env.CORPUS_REPORT !== undefined)("corpus report", { timeout: 600_000 }, async () => {
-const verbose = args.includes("--verbose") ? args[args.indexOf("--verbose") + 1] : undefined;
-const results: PageResult[] = [];
-for (const slug of corpusPages()) {
-  const result = await scoreCorpusPage(slug);
-  results.push(result);
-  const f = (n: number) => n.toFixed(3);
-  log(
-    `${result.passed ? "pass" : "FAIL"}  ${slug.padEnd(38)} recall ${f(result.recall)}  leak ${f(result.leakage)}  code ${f(result.codeFidelity)}  struct ${f(result.structure)}  ${result.extractor}`,
-  );
-  if (verbose?.split(",").includes(slug)) {
-    log("  missing:", result.missing.map((t) => t.slice(0, 120)));
-    log("  leaked:", result.leaked.map((t) => t.slice(0, 120)));
-    log("  code:", result.codeMismatches);
-  }
-}
-const avg = averages(results);
-log("\naverages", avg, "targets", TARGETS);
-log(`passing ${results.filter((r) => r.passed).length} of ${results.length}`);
-const regressed = readBaseline().filter((slug) => !results.find((r) => r.slug === slug)?.passed);
-if (regressed.length) log("regressed from baseline:", regressed);
-if (args.includes("--write-baseline")) {
-  const passing = results.filter((r) => r.passed).map((r) => r.slug);
-  writeFileSync(baselinePath, `${JSON.stringify({ passing }, null, 2)}\n`);
-  log(`wrote ${baselinePath}`);
-}
-});
+it.runIf(process.env.CORPUS_REPORT !== undefined)(
+  "corpus report",
+  { timeout: 600_000 },
+  async () => {
+    const verbose = args.includes("--verbose") ? args[args.indexOf("--verbose") + 1] : undefined;
+    const results: PageResult[] = [];
+    for (const slug of corpusPages()) {
+      const result = await scoreCorpusPage(slug);
+      results.push(result);
+      const f = (n: number) => n.toFixed(3);
+      log(
+        `${result.passed ? "pass" : "FAIL"}  ${slug.padEnd(38)} recall ${f(result.recall)}  leak ${f(result.leakage)}  code ${f(result.codeFidelity)}  struct ${f(result.structure)}  ${result.extractor}`,
+      );
+      if (verbose?.split(",").includes(slug)) {
+        log(
+          "  missing:",
+          result.missing.map((t) => t.slice(0, 120)),
+        );
+        log(
+          "  leaked:",
+          result.leaked.map((t) => t.slice(0, 120)),
+        );
+        log("  code:", result.codeMismatches);
+      }
+    }
+    const avg = averages(results);
+    log("\naverages", avg, "targets", TARGETS);
+    log(`passing ${results.filter((r) => r.passed).length} of ${results.length}`);
+    const regressed = readBaseline().filter(
+      (slug) => !results.find((r) => r.slug === slug)?.passed,
+    );
+    if (regressed.length) log("regressed from baseline:", regressed);
+    if (args.includes("--write-baseline")) {
+      const passing = results.filter((r) => r.passed).map((r) => r.slug);
+      writeFileSync(baselinePath, `${JSON.stringify({ passing }, null, 2)}\n`);
+      log(`wrote ${baselinePath}`);
+    }
+  },
+);

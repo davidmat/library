@@ -39,6 +39,16 @@ export const selectorSites: SiteExtractor[] = [
     content: "#docContent .sect1, #docContent .chapter, #docContent .sect2",
     remove: ["a.id_link"],
   }),
-  selectorSite({ name: "nos", hosts: /^nos\.nl$/, content: "[class$='_storyTell']", title: "main h1" }),
-  selectorSite({ name: "stilldrinking", hosts: /stilldrinking\.org$/, content: ".essay .entry" , title: ".essay h1" }),
+  selectorSite({
+    name: "nos",
+    hosts: /^nos\.nl$/,
+    content: "[class$='_storyTell']",
+    title: "main h1",
+  }),
+  selectorSite({
+    name: "stilldrinking",
+    hosts: /stilldrinking\.org$/,
+    content: ".essay .entry",
+    title: ".essay h1",
+  }),
 ];

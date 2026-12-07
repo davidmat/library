@@ -16,7 +16,8 @@ export const arxiv: SiteExtractor = {
     if (!title) return null;
     const blocks: Block[] = [{ type: "heading", level: 1, content: [{ text: title }] }];
     const authors = abs.querySelector(".authors");
-    if (authors) blocks.push({ type: "paragraph", content: inlineContent(authors, url.toString()) });
+    if (authors)
+      blocks.push({ type: "paragraph", content: inlineContent(authors, url.toString()) });
     const abstract = abs.querySelector("blockquote.abstract");
     if (abstract) blocks.push(...htmlToBlocks(abstract, { baseUrl: url.toString() }));
     return { blocks, title };

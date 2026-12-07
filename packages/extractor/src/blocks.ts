@@ -168,7 +168,8 @@ export function codeLanguage(pre: Element): string | null {
 function normaliseLanguage(value: string): string | null {
   const lang = value.trim().toLowerCase();
   if (!lang || lang === "none" || lang === "plaintext" || lang === "nohighlight") return null;
-  return lang;
+  // GitHub's grammar scopes name a dialect after the language ("html-basic").
+  return lang.replace(/-basic$/, "");
 }
 
 /** Text of a code block with line breaks and indentation kept exactly. */
@@ -370,7 +371,11 @@ class Converter {
       return;
     }
 
-    if (!isBlockElement(el) && !(name === "span" || name === "a" || MARKS[name]) && containsBlock(el)) {
+    if (
+      !isBlockElement(el) &&
+      !(name === "span" || name === "a" || MARKS[name]) &&
+      containsBlock(el)
+    ) {
       // Unknown wrapper that holds blocks: treat it as a container.
       this.flush();
       this.children(el);
@@ -387,7 +392,8 @@ class Converter {
       }
       const mark = MARKS[name];
       const nextMarks = mark && !marks.includes(mark) ? [...marks, mark] : marks;
-      const nextHref = name === "a" ? (absoluteUrl(el.getAttribute("href"), this.baseUrl) ?? href) : href;
+      const nextHref =
+        name === "a" ? (absoluteUrl(el.getAttribute("href"), this.baseUrl) ?? href) : href;
       for (const child of Array.from(el.childNodes)) this.node(child, nextMarks, nextHref);
       return;
     }
@@ -494,7 +500,9 @@ class Converter {
 
   private image(el: Element): Block | null {
     const src =
-      el.getAttribute("src") ?? el.getAttribute("data-src") ?? el.getAttribute("srcset")?.split(" ")[0];
+      el.getAttribute("src") ??
+      el.getAttribute("data-src") ??
+      el.getAttribute("srcset")?.split(" ")[0];
     const url = absoluteUrl(src ?? null, this.baseUrl);
     if (!url || url.startsWith("data:")) return null;
     return { type: "image", src: url, alt: (el.getAttribute("alt") ?? "").trim() };
@@ -550,7 +558,8 @@ export function inlineContent(el: Element, baseUrl?: string, flattenBlocks = fal
     }
     const mark = MARKS[name];
     const nextMarks = mark && !marks.includes(mark) ? [...marks, mark] : marks;
-    const nextHref = name === "a" ? (absoluteUrl(child.getAttribute("href"), baseUrl) ?? href) : href;
+    const nextHref =
+      name === "a" ? (absoluteUrl(child.getAttribute("href"), baseUrl) ?? href) : href;
     const isBlock = flattenBlocks && isBlockElement(child) && name !== "span";
     if (isBlock) builder.text(" ", marks, href);
     for (const grandchild of Array.from(child.childNodes)) walk(grandchild, nextMarks, nextHref);

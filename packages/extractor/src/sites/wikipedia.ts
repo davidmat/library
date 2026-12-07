@@ -56,7 +56,8 @@ export const wikipedia: SiteExtractor = {
   extract(document, url) {
     const root = document.querySelector("#mw-content-text .mw-parser-output");
     if (!root) return null;
-    for (const selector of REMOVE) for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
+    for (const selector of REMOVE)
+      for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
     // Definition boxes are one-cell tables holding paragraphs: keep the paragraphs.
     for (const table of Array.from(root.querySelectorAll("table"))) {
       const cells = table.querySelectorAll("td, th");
@@ -81,6 +82,8 @@ export const wikipedia: SiteExtractor = {
     }
     const title = document.querySelector("#firstHeading")?.textContent?.trim();
     const blocks = htmlToBlocks(root, { baseUrl: url.toString() });
-    return title ? { blocks: [{ type: "heading", level: 1, content: [{ text: title }] }, ...blocks], title } : { blocks };
+    return title
+      ? { blocks: [{ type: "heading", level: 1, content: [{ text: title }] }, ...blocks], title }
+      : { blocks };
   },
 };
