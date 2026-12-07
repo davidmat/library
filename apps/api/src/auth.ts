@@ -1,0 +1,256 @@
+/**
+ * Invite-only accounts with passkeys (docs/architecture.md, "Identity").
+ *
+ * Registration needs an unused, unexpired invite token. The relying party is the web app's host,
+ * taken from WEB_ORIGIN, so a passkey made on the staging web app works only there. Sessions are
+ * opaque random tokens in an HttpOnly cookie; only their SHA-256 is stored.
+ */
+import {
+  type AuthenticationResponseJSON,
+  type AuthenticatorTransport,
+  generateAuthenticationOptions,
+  generateRegistrationOptions,
+  type RegistrationResponseJSON,
+  verifyAuthenticationResponse,
+  verifyRegistrationResponse,
+} from "@simplewebauthn/server";
+import type { Context, MiddlewareHandler } from "hono";
+import { Hono } from "hono";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { z } from "zod";
+import { base64url, fromBase64url, newId, now, randomToken, sha256Hex } from "./util";
+
+export const SESSION_COOKIE = "library_session";
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const CHALLENGE_TTL_MS = 5 * 60 * 1000;
+
+export type AppEnv = { Bindings: Env; Variables: { userId: string } };
+
+function relyingParty(env: Env) {
+  const origin = new URL(env.WEB_ORIGIN);
+  return { rpID: origin.hostname, origin: origin.origin };
+}
+
+const RegisterOptionsBody = z.object({
+  token: z.string().min(1),
+  name: z.string().trim().min(1).max(100),
+});
+const VerifyBody = z.object({
+  challengeId: z.string(),
+  response: z.record(z.string(), z.unknown()),
+});
+
+/** Looks up an invite that can still be used. */
+async function usableInvite(db: D1Database, token: string) {
+  return db
+    .prepare("SELECT id FROM invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?")
+    .bind(await sha256Hex(token), now())
+    .first<{ id: string }>();
+}
+
+async function takeChallenge(db: D1Database, id: string, purpose: "register" | "sign-in") {
+  const row = await db
+    .prepare(
+      "DELETE FROM auth_challenges WHERE id = ? AND purpose = ? RETURNING challenge, invite_id, user_id, expires_at",
+    )
+    .bind(id, purpose)
+    .first<{
+      challenge: string;
+      invite_id: string | null;
+      user_id: string | null;
+      expires_at: number;
+    }>();
+  return row && row.expires_at > now() ? row : null;
+}
+
+async function startSession(c: Context<AppEnv>, userId: string) {
+  const token = randomToken();
+  const at = now();
+  await c.env.DB.prepare(
+    "INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+  )
+    .bind(await sha256Hex(token), userId, at, at + SESSION_TTL_MS)
+    .run();
+  setCookie(c, SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "Lax",
+    path: "/",
+    maxAge: SESSION_TTL_MS / 1000,
+  });
+}
+
+export const auth = new Hono<AppEnv>();
+
+auth.post("/register/options", async (c) => {
+  const body = RegisterOptionsBody.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request" }, 400);
+  const invite = await usableInvite(c.env.DB, body.data.token);
+  if (!invite)
+    return c.json({ error: "This invite is not valid. Ask the owner for a new one." }, 403);
+  const { rpID } = relyingParty(c.env);
+  const userId = newId();
+  const options = await generateRegistrationOptions({
+    rpName: "Library",
+    rpID,
+    userName: body.data.name,
+    userID: new Uint8Array(new TextEncoder().encode(userId)),
+    attestationType: "none",
+    authenticatorSelection: { residentKey: "required", userVerification: "preferred" },
+  });
+  const challengeId = newId();
+  await c.env.DB.prepare(
+    "INSERT INTO auth_challenges (id, challenge, purpose, invite_id, user_id, expires_at) VALUES (?, ?, 'register', ?, ?, ?)",
+  )
+    .bind(challengeId, options.challenge, invite.id, userId, now() + CHALLENGE_TTL_MS)
+    .run();
+  return c.json({ challengeId, options, name: body.data.name });
+});
+
+auth.post("/register/verify", async (c) => {
+  const body = VerifyBody.extend({ name: z.string().trim().min(1).max(100) }).safeParse(
+    await c.req.json().catch(() => null),
+  );
+  if (!body.success) return c.json({ error: "invalid request" }, 400);
+  const challenge = await takeChallenge(c.env.DB, body.data.challengeId, "register");
+  if (!challenge?.invite_id || !challenge.user_id)
+    return c.json({ error: "challenge expired" }, 400);
+  const { rpID, origin } = relyingParty(c.env);
+  let verification: Awaited<ReturnType<typeof verifyRegistrationResponse>>;
+  try {
+    verification = await verifyRegistrationResponse({
+      response: body.data.response as unknown as RegistrationResponseJSON,
+      expectedChallenge: challenge.challenge,
+      expectedOrigin: origin,
+      expectedRPID: rpID,
+      requireUserVerification: false,
+    });
+  } catch (error) {
+    return c.json({ error: `passkey not accepted: ${(error as Error).message}` }, 400);
+  }
+  if (!verification.verified || !verification.registrationInfo)
+    return c.json({ error: "passkey not accepted" }, 400);
+  const { credential, credentialDeviceType, credentialBackedUp } = verification.registrationInfo;
+  const at = now();
+  // Claim the invite first: the conditional update makes a second use of the same invite fail.
+  const claim = await c.env.DB.prepare(
+    "UPDATE invites SET used_at = ?, used_by = ? WHERE id = ? AND used_at IS NULL AND expires_at > ?",
+  )
+    .bind(at, challenge.user_id, challenge.invite_id, at)
+    .run();
+  if (claim.meta.changes !== 1) return c.json({ error: "This invite has already been used." }, 403);
+  await c.env.DB.batch([
+    c.env.DB.prepare(
+      "INSERT INTO users (id, name, invite_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+    ).bind(challenge.user_id, body.data.name, challenge.invite_id, at, at),
+    c.env.DB.prepare(
+      "INSERT INTO credentials (id, user_id, public_key, counter, transports, device_type, backed_up, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(
+      credential.id,
+      challenge.user_id,
+      base64url(credential.publicKey),
+      credential.counter,
+      JSON.stringify(credential.transports ?? []),
+      credentialDeviceType,
+      credentialBackedUp ? 1 : 0,
+      at,
+    ),
+  ]);
+  await startSession(c, challenge.user_id);
+  return c.json({ id: challenge.user_id, name: body.data.name });
+});
+
+auth.post("/sign-in/options", async (c) => {
+  const { rpID } = relyingParty(c.env);
+  const options = await generateAuthenticationOptions({ rpID, userVerification: "preferred" });
+  const challengeId = newId();
+  await c.env.DB.prepare(
+    "INSERT INTO auth_challenges (id, challenge, purpose, expires_at) VALUES (?, ?, 'sign-in', ?)",
+  )
+    .bind(challengeId, options.challenge, now() + CHALLENGE_TTL_MS)
+    .run();
+  return c.json({ challengeId, options });
+});
+
+auth.post("/sign-in/verify", async (c) => {
+  const body = VerifyBody.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request" }, 400);
+  const challenge = await takeChallenge(c.env.DB, body.data.challengeId, "sign-in");
+  if (!challenge) return c.json({ error: "challenge expired" }, 400);
+  const response = body.data.response as unknown as AuthenticationResponseJSON;
+  const stored = await c.env.DB.prepare(
+    `SELECT c.id, c.user_id, c.public_key, c.counter, c.transports, u.name FROM credentials c
+     JOIN users u ON u.id = c.user_id AND u.deleted_at IS NULL WHERE c.id = ?`,
+  )
+    .bind(String(response.id))
+    .first<{
+      id: string;
+      user_id: string;
+      public_key: string;
+      counter: number;
+      transports: string | null;
+      name: string;
+    }>();
+  if (!stored) return c.json({ error: "This passkey is not registered." }, 401);
+  const { rpID, origin } = relyingParty(c.env);
+  let verification: Awaited<ReturnType<typeof verifyAuthenticationResponse>>;
+  try {
+    verification = await verifyAuthenticationResponse({
+      response,
+      expectedChallenge: challenge.challenge,
+      expectedOrigin: origin,
+      expectedRPID: rpID,
+      requireUserVerification: false,
+      credential: {
+        id: stored.id,
+        publicKey: fromBase64url(stored.public_key),
+        counter: stored.counter,
+        transports: JSON.parse(stored.transports ?? "[]") as AuthenticatorTransport[],
+      },
+    });
+  } catch (error) {
+    return c.json({ error: `passkey not accepted: ${(error as Error).message}` }, 401);
+  }
+  if (!verification.verified) return c.json({ error: "passkey not accepted" }, 401);
+  await c.env.DB.prepare("UPDATE credentials SET counter = ?, last_used_at = ? WHERE id = ?")
+    .bind(verification.authenticationInfo.newCounter, now(), stored.id)
+    .run();
+  await startSession(c, stored.user_id);
+  return c.json({ id: stored.user_id, name: stored.name });
+});
+
+auth.post("/sign-out", async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  if (token)
+    await c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?")
+      .bind(await sha256Hex(token))
+      .run();
+  deleteCookie(c, SESSION_COOKIE, { path: "/", secure: true });
+  return c.body(null, 204);
+});
+
+/** Rejects requests without a valid session; sets `userId` for the handlers that follow. */
+export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  if (!token) return c.json({ error: "sign in first" }, 401);
+  const session = await c.env.DB.prepare(
+    `SELECT s.user_id FROM sessions s JOIN users u ON u.id = s.user_id AND u.deleted_at IS NULL
+     WHERE s.token_hash = ? AND s.expires_at > ?`,
+  )
+    .bind(await sha256Hex(token), now())
+    .first<{ user_id: string }>();
+  if (!session) return c.json({ error: "sign in first" }, 401);
+  c.set("userId", session.user_id);
+  await next();
+};
+
+/**
+ * Browsers send Origin on cross-origin and state-changing requests. A request from any other site
+ * is refused even if the browser attached the session cookie.
+ */
+export const sameOrigin: MiddlewareHandler<AppEnv> = async (c, next) => {
+  const origin = c.req.header("Origin");
+  if (c.req.method !== "GET" && c.req.method !== "HEAD" && origin && origin !== c.env.WEB_ORIGIN)
+    return c.json({ error: "origin not allowed" }, 403);
+  await next();
+};

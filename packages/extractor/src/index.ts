@@ -20,40 +20,16 @@ export const READABILITY_VERSION = "0.6.0";
 /** Version of the block conversion and model repair prompt in this package. */
 export const EXTRACTOR_VERSION = "1";
 
-/** The stages, in the order they run (docs/architecture.md, "Capture and ingestion flow"). */
-export const STAGES = ["site", "defuddle", "readability", "repair"] as const;
-export type Stage = (typeof STAGES)[number];
+export {
+  type ExtractInput,
+  type Extraction,
+  type Repair,
+  STAGES,
+  type Stage,
+  type StageOutcome,
+} from "./types";
 
-/** Converts raw page HTML to Markdown with a model. Supplied by the caller (the `repair` workload). */
-export type Repair = (input: { html: string; url: string }) => Promise<string>;
-
-export interface ExtractInput {
-  html: string;
-  url: string;
-  /** Model repair, used only when every other stage produced a thin result. */
-  repair?: Repair;
-  /** Limits which stages may run (for tests). */
-  stages?: readonly Stage[];
-}
-
-export interface StageOutcome {
-  stage: Stage;
-  extractor?: ExtractorInfo;
-  outcome: "skipped" | "no-match" | "thin" | "accepted" | "failed";
-  quality?: number;
-  error?: string;
-}
-
-export interface Extraction {
-  blocks: Block[];
-  title: string | null;
-  author: string | null;
-  language: string | null;
-  extractor: ExtractorInfo;
-  quality: number;
-  /** What each stage did, in order. */
-  trace: StageOutcome[];
-}
+import { type ExtractInput, type Extraction, STAGES, type Stage, type StageOutcome } from "./types";
 
 interface Candidate {
   blocks: Block[];

@@ -6,6 +6,10 @@
   "description": "Content extraction, run in the extension and on the server.",
   "exports": {
     ".": "./src/index.ts",
+    "./server": {
+      "types": "./src/server.d.ts",
+      "default": "./src/index.ts"
+    },
     "./scoring": "./src/scoring.ts"
   },
   "scripts": {

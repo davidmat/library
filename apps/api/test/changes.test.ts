@@ -1,0 +1,109 @@
+import { type Change, ChangePage, type Item, SaveResponse } from "@library/schema";
+import { describe, expect, it } from "vitest";
+import { ARTICLE, call, createUser, drainQueue, queued } from "./helpers";
+
+/** What a syncing client does: pull pages from cursor zero and apply each change per field. */
+async function replay(cookie: string, pageSize: number) {
+  const state = new Map<string, Record<string, unknown>>();
+  let cursor = 0;
+  const seen: Change[] = [];
+  for (;;) {
+    const page = ChangePage.parse(
+      await (await call(`/changes?cursor=${cursor}&limit=${pageSize}`, { cookie })).json(),
+    );
+    for (const change of page.changes) {
+      seen.push(change);
+      const key = `${change.entity}:${change.id}`;
+      if (change.op === "delete") state.delete(key);
+      else state.set(key, { ...state.get(key), ...change.fields });
+    }
+    cursor = page.cursor;
+    if (!page.more) break;
+  }
+  return { state, seen, cursor };
+}
+
+describe("change log", () => {
+  it("lets a client rebuild every item from cursor zero", async () => {
+    const { cookie } = await createUser();
+    queued.length = 0;
+    for (const path of ["a", "b", "c"]) {
+      await call("/items", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ url: `https://example.com/${path}`, html: ARTICLE }),
+      });
+    }
+    await drainQueue();
+    // One more item that is still waiting for its snapshot.
+    const pending = SaveResponse.parse(
+      await (
+        await call("/items", {
+          method: "POST",
+          cookie,
+          body: JSON.stringify({ url: "https://example.com/d" }),
+        })
+      ).json(),
+    );
+
+    const { state, seen } = await replay(cookie, 2); // small pages exercise paging
+    const cursors = seen.map((c) => c.cursor);
+    expect(cursors).toEqual([...cursors].sort((a, b) => a - b));
+    expect(new Set(cursors).size).toBe(cursors.length);
+
+    const { items } = (await (await call("/items", { cookie })).json()) as { items: Item[] };
+    expect(items).toHaveLength(4);
+    for (const item of items) {
+      const { id, ...fields } = item;
+      expect(state.get(`item:${id}`), item.url).toEqual(fields);
+    }
+    expect(state.get(`item:${pending.id}`)).toMatchObject({ status: "queued" });
+
+    // Every snapshot and content row also arrived through the log.
+    const kinds = [...state.keys()].map((key) => key.split(":")[0]);
+    expect(kinds.filter((k) => k === "snapshot")).toHaveLength(3);
+    expect(kinds.filter((k) => k === "content")).toHaveLength(3);
+    for (const [key, fields] of state) {
+      if (key.startsWith("content:"))
+        expect(fields).toMatchObject({ extractor: { name: "defuddle" } });
+    }
+  });
+
+  it("returns only changes after the cursor", async () => {
+    const { cookie } = await createUser();
+    queued.length = 0;
+    await call("/items", {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ url: "https://example.com/first" }),
+    });
+    const { cursor } = await replay(cookie, 100);
+    await call("/items", {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ url: "https://example.com/second" }),
+    });
+    const page = ChangePage.parse(
+      await (await call(`/changes?cursor=${cursor}`, { cookie })).json(),
+    );
+    expect(page.changes).toHaveLength(1);
+    expect(page.changes[0]?.fields).toMatchObject({ url: "https://example.com/second" });
+  });
+
+  it("writes a change row in the same transaction as every mutation of a synced table", async () => {
+    // Guard against new write paths that skip the log: each statement that changes items,
+    // snapshots or contents must sit in a batch with a changeRow().
+    const sources: Record<string, string> = import.meta.glob("../src/**/*.ts", {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    });
+    expect(Object.keys(sources).length).toBeGreaterThan(3);
+    for (const [file, text] of Object.entries(sources)) {
+      const writes = text.match(/(INSERT INTO|UPDATE) (items|snapshots|contents)\b/g) ?? [];
+      if (writes.length === 0) continue;
+      expect(file).toMatch(/library\.ts$/);
+      expect(text.match(/changeRow\(/g)?.length ?? 0).toBeGreaterThanOrEqual(writes.length);
+    }
+  });
+});

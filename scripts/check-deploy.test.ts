@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { check } from "./check-deploy.ts";
+import { ATTEMPTS, check, RETRY_DELAY_MS } from "./check-deploy.ts";
 
 function site(apiCommit: string, webCommit: string) {
   return async (input: string | URL | Request) => {
@@ -26,5 +26,12 @@ describe("check", () => {
     await expect(
       check("https://api.test", "https://web.test", "abc", site("abc", "old")),
     ).rejects.toThrow(/serves commit old/);
+  });
+});
+
+describe("retry window", () => {
+  it("waits at least five minutes for new certificates", () => {
+    // The first production deploy saw TLS fail for about two minutes after the custom domain was added.
+    expect((ATTEMPTS - 1) * RETRY_DELAY_MS).toBeGreaterThanOrEqual(5 * 60_000);
   });
 });

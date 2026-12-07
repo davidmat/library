@@ -1,12 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { BuildInfo } from "../BuildInfo";
-import { config } from "../config";
+import { api, config } from "../config";
+import { Home } from "../Home";
 
 export const Route = createFileRoute("/")({
   component: () => (
     <>
       <h1>Library</h1>
-      <BuildInfo apiUrl={config.apiUrl} webCommit={config.commit} />
+      <Home api={api} />
+      <footer style={{ marginTop: "3rem", color: "#666", fontSize: "0.8rem" }}>
+        <BuildInfo apiUrl={config.apiUrl} webCommit={config.commit} />
+      </footer>
     </>
   ),
 });

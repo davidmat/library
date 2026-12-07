@@ -2,11 +2,14 @@ import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 describe("bindings", () => {
-  it("has D1 with migration 0001 applied", async () => {
+  it("has D1 with every migration applied", async () => {
     const { results } = await env.DB.prepare("SELECT name FROM d1_migrations ORDER BY id").all<{
       name: string;
     }>();
-    expect(results.map((row) => row.name)).toEqual(["0001_init.sql"]);
+    expect(results.map((row) => row.name)).toEqual([
+      "0001_init.sql",
+      "0002_accounts_and_items.sql",
+    ]);
   });
 
   it("has an R2 bucket for snapshots", async () => {
