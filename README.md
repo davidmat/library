@@ -1,1 +1,30 @@
-# library
+# Library
+
+A personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `library.davidmat.com`.
+
+Status: design complete, implementation not started. See `docs/roadmap.md`.
+
+## Documents
+
+| File | Contents |
+|---|---|
+| `CLAUDE.md` | Standing instructions for coding agents |
+| `docs/product-spec.md` | What the product does, vocabulary, scope |
+| `docs/architecture.md` | Services, data flow, platform choices |
+| `docs/data-model.md` | Entities and relationships |
+| `docs/decisions.md` | Every settled decision and its reason |
+| `docs/roadmap.md` | Milestones with acceptance criteria |
+| `docs/test-corpus.md` | Extraction test corpus rules |
+| `docs/cloud-setup.md` | Claude Code cloud environment settings and session prompts |
+
+## Owner setup checklist
+
+These need the owner's accounts and cannot be done by an agent.
+
+- [ ] Cloudflare account with Workers, D1, R2, Queues, Vectorize, Durable Objects and AI Gateway enabled
+- [ ] GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
+- [ ] Model access in AI Gateway: unified billing credits, or Anthropic and Google keys stored in the gateway
+- [ ] DNS for `library.davidmat.com`, `api.library.davidmat.com` and their `staging.` equivalents
+- [ ] GitHub environment `production` with required approval by the owner
+- [ ] Twenty to thirty URLs that current tools parse badly, to seed the extraction corpus
+- [ ] Apple Developer membership (needed only from milestone 11)

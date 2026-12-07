@@ -1,0 +1,30 @@
+# Library
+
+A personal library for everything the owner wants to come back to: articles, videos, tweets, PDFs, repos and tools. It has a reader, highlights, and two agent roles (the Librarian and the Publicist) that maintain the library and encourage writing from it.
+
+The design was settled in a long decision session. Treat `docs/` as the source of truth and build to it.
+
+## Where to look
+
+- `docs/roadmap.md`: read first in every session. It names the current milestone, its scope and its acceptance criteria.
+- `docs/product-spec.md`: read when a milestone touches user-facing behaviour, naming, or what is in or out of scope.
+- `docs/architecture.md`: read before adding a service, a queue, a storage binding, a model call, or anything that crosses a service boundary.
+- `docs/data-model.md`: read before creating or changing a table, an API resource, or a sync payload.
+- `docs/decisions.md`: read before choosing a dependency or revisiting a design choice. Every settled choice and its reason is there.
+- `docs/test-corpus.md`: read when working on extraction, the reader, or enrichment tests.
+
+## How to work
+
+- One milestone per branch and pull request. A milestone is done when every acceptance criterion in the roadmap passes in CI.
+- Build to the vocabulary in `docs/product-spec.md`. Use those names in code, API and UI.
+- When the docs are ambiguous or contradict each other, stop and ask the owner. Record the answer in `docs/decisions.md`.
+- Each new dependency or external service gets an entry in `docs/decisions.md` in the same pull request, with the reason and the alternative considered.
+- Several dependencies here are young and change fast (Pi Durable, PiHarness, decision models, Defuddle, AI Gateway features). Read their current documentation before using them; prefer what the docs say today over what you remember.
+- Reference models only through workload aliases defined in gateway configuration. Model identifiers live in configuration, never in application code.
+- Tests run offline: extraction tests use saved pages from the corpus, and model-dependent tests use recorded responses.
+- Every action an agent role takes on the library is written to the activity log with its reason and enough data to undo it.
+- Configuration comes from environment bindings and variables. Staging deploys on merge; production deploys only on the owner's approval.
+
+## Commands
+
+Milestone 1 creates the workspace scripts. Find them in the root `package.json`; update this section only with what a reader could not learn from that file.
