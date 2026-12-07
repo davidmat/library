@@ -34,9 +34,7 @@ We create a *grid container* by declaring `display: grid` or `display: inline-gr
 
 In this example, we have a containing div with a class of `wrapper`. Nested inside are five child elements.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div>One</div>
   <div>Two</div>
@@ -48,40 +46,13 @@ html  Play
 
 We make the `.wrapper` a grid container using `display: grid;`.
 
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 All the direct children are now grid items. In a web browser, you won't see any difference to how these items are displayed before turning them into a grid, as grid has created a single column grid for the items. If you inspect the grid in your browsers developer tools, you may see a small icon next to the value `grid`. Click this and, in most browsers, the grid on this element will be overlaid in the browser window.
-
-![Using the grid highlighter in Firefox DevTools to view a grid](/en-US/docs/Web/CSS/Guides/Grid_layout/Basic_concepts/1-grid-inspector.png)
 
 As you learn and then work with the CSS grid layout, your browser tools will give you a better idea of what is happening with your grids visually.
 
@@ -91,8 +62,6 @@ If we want to start making this more grid-like we need to add column tracks.
 
 We define rows and columns on our grid with the `grid-template-rows` and `grid-template-columns` properties. These define grid tracks. A *grid track* is the space between any two adjacent lines on the grid. The image below shows a highlighted track – this is the first-row track in our grid.
 
-![A box with 3 grid items. Above the three items is a solid light green area which is the track.](/en-US/docs/Web/CSS/Guides/Grid_layout/Basic_concepts/1_grid_track.png)
-
 Grid tracks are defined in the explicit grid by using the `grid-template-columns` and `grid-template-rows` properties or the shorthand `grid` or `grid-template` properties. Tracks are also created in the implicit grid by positioning a grid item outside of the tracks created in the explicit grid.
 
 ### Basic example
@@ -101,9 +70,7 @@ We can add column tracks to our earlier example by adding the `grid-template-col
 
 We have now created a grid with three 200-pixel-wide column tracks. The child items will be laid out on this grid one in each grid cell.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div>One</div>
   <div>Two</div>
@@ -112,45 +79,18 @@ html  Play
   <div>Five</div>
 </div>
 ```
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: 200px 200px 200px;
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 ### The fr unit
 
 Tracks can be defined using any length unit. Grid also introduces an additional length unit to help us create flexible grid tracks. The `fr` unit represents a fraction of the available space in the grid container. The next grid definition would create three equal width tracks that grow and shrink according to the available space.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div>One</div>
   <div>Two</div>
@@ -159,45 +99,18 @@ html  Play
   <div>Five</div>
 </div>
 ```
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 ### Unequal sizes
 
 In this example, we create a definition with a `2fr` track then two `1fr` tracks. The available space is split into four. Two parts are given to the first track and one part each to the next two tracks.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div>One</div>
   <div>Two</div>
@@ -206,45 +119,18 @@ html  Play
   <div>Five</div>
 </div>
 ```
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr;
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 ### Mixing flexible and absolute sizes
 
 In this final example, we mix absolute sized tracks with `fr` units. The first track is `500px`, so the fixed width is taken away from the available space. The remaining space is divided into three and assigned in proportion to the two flexible tracks.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div>One</div>
   <div>Two</div>
@@ -253,45 +139,18 @@ html  Play
   <div>Five</div>
 </div>
 ```
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: 500px 1fr 2fr;
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 ### Track listings with repeat() notation
 
 Large grids with many tracks can use the `repeat()` notation, to repeat all or a section of the list of grid tracks. For example the grid definition:
 
-css
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
@@ -300,9 +159,7 @@ css
 
 Can also be written as:
 
-css
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -311,9 +168,7 @@ css
 
 Repeat notation can be used for a part of the list of tracks. In this example, we create an 8-column grid; the initial track is `20px`, then a repeating section of 6 `1fr` tracks, and a final `20px` track.
 
-css
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: 20px repeat(6, 1fr) 20px;
@@ -322,9 +177,7 @@ css
 
 Repeat notation (`repeat()`) uses the track listing to create a repeating pattern of tracks. In this example, the grid will have 10 tracks; a `1fr` track is followed by a `2fr` track, with this pattern being repeated five times.
 
-css
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(5, 1fr 2fr);
@@ -343,9 +196,7 @@ You can also define a set size for tracks created in the implicit grid with the 
 
 In this example, we set `grid-auto-rows: 200px`, ensuring the tracks created in this implicit grid are `200px` tall.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div>One</div>
   <div>Two</div>
@@ -354,38 +205,13 @@ html  Play
   <div>Five</div>
 </div>
 ```
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-auto-rows: 200px;
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 ### Track sizing and minmax
 
@@ -393,59 +219,17 @@ When setting up an explicit grid or defining the sizing for automatically create
 
 In this example, we use `minmax()` within the `grid-auto-rows` property value. By setting `grid-auto-rows: minmax(100px, auto);`, automatically created rows will be a minimum of `100px` tall, and have a maximum of `auto`. Setting `auto` as the maximum value allows the track to grow to accommodate its content (up to its `max-content` size) while also sharing any available free space within the grid container.
 
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-auto-rows: minmax(100px, auto);
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-html  Play
-
-```
-<div class="wrapper">
-  <div>One</div>
-  <div>
-    Two
-    <p>We have some more content.</p>
-    <p>This makes me taller than 100 pixels.</p>
-  </div>
-  <div>Three</div>
-  <div>Four</div>
-  <div>Five</div>
-</div>
-```
-
-Play
 
 ## Grid lines
 
 It should be noted that when we define a grid we define the grid tracks, not the lines. Grid then gives us numbered lines to use when positioning items. In our three column, two row grid we have four column lines.
-
-![Diagram showing numbered grid lines.](/en-US/docs/Web/CSS/Guides/Grid_layout/Basic_concepts/1_diagram_numbered_grid_lines.png)
 
 Lines are numbered according to the writing mode of the document. In a left-to-right language, line 1 is on the left-hand side of the grid. In a right-to-left language, it is on the right-hand side of the grid. Lines can also be named, which is discussed in the grid layout using named grid lines guide.
 
@@ -457,9 +241,7 @@ In this example, the first two items on our three column track grid are placed u
 
 The second item starts on grid column line 1, and spans one track. This is the default, so we do not need to specify the end line. It also spans two row tracks from row line 3 to row line 5. The other items will place themselves into empty spaces on the grid.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div class="box1">One</div>
   <div class="box2">Two</div>
@@ -468,9 +250,7 @@ html  Play
   <div class="box5">Five</div>
 </div>
 ```
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -490,29 +270,6 @@ css  Play
   grid-row-end: 5;
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 Use the grid inspector in your developer tools to see how the items are positioned against the lines of the grid.
 
@@ -522,9 +279,7 @@ The longhand values used above can be compressed onto one line for columns with 
 
 You can omit the end value if the area only spans one track.
 
-css
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -546,21 +301,15 @@ css
 
 A *grid cell* is the smallest unit on a grid. Conceptually it is like a table cell. As we saw in our earlier examples, once a grid is defined as a parent the child items will lay themselves out in one cell each of the defined grid. In the below image, the first cell of the grid is highlighted.
 
-![The first cell of the grid highlighted](/en-US/docs/Web/CSS/Guides/Grid_layout/Basic_concepts/1_grid_cell.png)
-
 ## Grid areas
 
 Items can span one or more cells both by row or by column, and this creates a *grid area*. Grid areas must be rectangular – it isn't possible to create an L-shaped area for example. The highlighted grid area spans two row and two column tracks.
-
-![A grid area](/en-US/docs/Web/CSS/Guides/Grid_layout/Basic_concepts/1_grid_area.png)
 
 ## Gutters
 
 *Gutters* or *alleys* between grid cells can be created using the `column-gap` and `row-gap` properties, or the shorthand `gap`. In the below example, we add a 10-pixel gap between columns and a `1em` gap between rows.
 
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -568,9 +317,7 @@ css  Play
   row-gap: 1em;
 }
 ```
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div>One</div>
   <div>Two</div>
@@ -579,31 +326,6 @@ html  Play
   <div>Five</div>
 </div>
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  column-gap: 10px;
-  row-gap: 1em;
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.wrapper > div {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 Any space used by gaps will be accounted for before space is assigned to the flexible length `fr` tracks, and gaps act for sizing purposes like a regular grid track, however you cannot place anything into a gap. In terms of line-based positioning, the gap acts like a thick, transparent line.
 
@@ -617,9 +339,7 @@ A grid item can become a grid container. In the following example, we extend the
 
 If we set `box1` to `display: grid`, we can give it a track definition and it too will become a grid. The items then lay out on this new grid.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div class="box box1">
     <div class="nested">a</div>
@@ -632,9 +352,7 @@ html  Play
   <div class="box box5">Five</div>
 </div>
 ```
-css  Play
-
-```
+```css
 * {
   box-sizing: border-box;
 }
@@ -673,8 +391,6 @@ css  Play
 }
 ```
 
-Play
-
 In this case the nested grid has no relationship to the parent. As you can see in the example it has not inherited the `gap` of the parent and the lines in the nested grid do not align to the lines in the parent grid.
 
 ### Subgrid
@@ -683,9 +399,7 @@ In addition to regular grids, we can create *subgrid*. The `subgrid` value lets 
 
 To use them, we edit the above nested grid example to change the track definition of `grid-template-columns: repeat(3, 1fr)`, to `grid-template-columns: subgrid`. The nested grid then uses the parent grid tracks to lay out items.
 
-css
-
-```
+```css
 .box1 {
   grid-column-start: 1;
   grid-column-end: 4;
@@ -704,9 +418,7 @@ Grid items can occupy the same cell, and in this case we can use the `z-index` p
 
 If we return to our example with items positioned by line number, we can change this to make two items overlap.
 
-html  Play
-
-```
+```html
 <div class="wrapper">
   <div class="box box1">One</div>
   <div class="box box2">Two</div>
@@ -715,9 +427,7 @@ html  Play
   <div class="box box5">Five</div>
 </div>
 ```
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -737,29 +447,6 @@ css  Play
   grid-row-end: 4;
 }
 ```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.box {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 The item `box2` is now overlapping `box1`, it displays on top as it comes later in the source order.
 
@@ -767,9 +454,7 @@ The item `box2` is now overlapping `box1`, it displays on top as it comes later 
 
 We can control the order in which items stack up by using the `z-index` property - just like positioned items. If we give `box2` a lower `z-index` than `box1` it will display below `box1` in the stack.
 
-css  Play
-
-```
+```css
 .wrapper {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -791,40 +476,6 @@ css  Play
   z-index: 1;
 }
 ```
-html  Play
-
-```
-<div class="wrapper">
-  <div class="box box1">One</div>
-  <div class="box box2">Two</div>
-  <div class="box box3">Three</div>
-  <div class="box box4">Four</div>
-  <div class="box box5">Five</div>
-</div>
-```
-css  Play
-
-```
-* {
-  box-sizing: border-box;
-}
-
-.wrapper {
-  border: 2px solid #f76707;
-  border-radius: 5px;
-  background-color: #fff4e6;
-}
-
-.box {
-  border: 2px solid #ffa94d;
-  border-radius: 5px;
-  background-color: #ffd8a8;
-  padding: 1em;
-  color: #d9480f;
-}
-```
-
-Play
 
 ## Next steps
 

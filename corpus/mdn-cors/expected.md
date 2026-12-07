@@ -6,8 +6,6 @@ An example of a cross-origin request: the front-end JavaScript code served from 
 
 For security reasons, browsers restrict cross-origin HTTP requests initiated from scripts. For example, `fetch()` and `XMLHttpRequest` follow the same-origin policy. This means that a web application using those APIs can only request resources from the same origin the application was loaded from unless the response from other origins includes the right CORS headers.
 
-![Diagrammatic representation of CORS mechanism](https://mdn.github.io/shared-assets/images/diagrams/http/cors/fetching-page-cors.svg)
-
 The CORS mechanism supports secure cross-origin requests and data transfers between browsers and servers. Browsers use CORS in APIs such as `fetch()` or `XMLHttpRequest` to mitigate the risks of cross-origin HTTP requests.
 
 ## What requests use CORS?
@@ -80,9 +78,7 @@ No other browsers implement these extra restrictions because they're not part of
 
 For example, suppose web content at `https://foo.example` wishes to fetch JSON content from domain `https://bar.other`. Code of this sort might be used in JavaScript deployed on `foo.example`:
 
-js
-
-```
+```js
 const fetchPromise = fetch("https://bar.other");
 
 fetchPromise
@@ -94,13 +90,9 @@ fetchPromise
 
 This operation performs a simple exchange between the client and the server, using CORS headers to handle the privileges:
 
-![Diagram of simple CORS GET request](https://mdn.github.io/shared-assets/images/diagrams/http/cors/simple-request.svg)
-
 Let's look at what the browser will send to the server in this case:
 
-http
-
-```
+```http
 GET /resources/public-data/ HTTP/1.1
 Host: bar.other
 User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:71.0) Gecko/20100101 Firefox/71.0
@@ -115,9 +107,7 @@ The request header of note is `Origin`, which shows that the invocation is comin
 
 Now let's see how the server responds:
 
-http
-
-```
+```http
 HTTP/1.1 200 OK
 Date: Mon, 01 Dec 2008 00:23:53 GMT
 Server: Apache/2
@@ -132,17 +122,13 @@ Content-Type: application/xml
 
 In response, the server returns an `Access-Control-Allow-Origin` header with `Access-Control-Allow-Origin: *`, which means that the resource can be accessed by **any** origin.
 
-http
-
-```
+```http
 Access-Control-Allow-Origin: *
 ```
 
 This pattern of the `Origin` and `Access-Control-Allow-Origin` headers is the simplest use of the access control protocol. If the resource owners at `https://bar.other` wished to restrict access to the resource to requests *only* from `https://foo.example` (i.e., no domain other than `https://foo.example` can access the resource in a cross-origin manner), they would send:
 
-http
-
-```
+```http
 Access-Control-Allow-Origin: https://foo.example
 ```
 
@@ -154,9 +140,7 @@ Unlike *simple requests*, for "preflighted" requests the browser first sends an 
 
 The following is an example of a request that will be preflighted:
 
-js
-
-```
+```js
 const fetchPromise = fetch("https://bar.other/doc", {
   method: "POST",
   mode: "cors",
@@ -174,15 +158,11 @@ fetchPromise.then((response) => {
 
 The example above creates an XML body to send with the `POST` request. Also, a non-standard HTTP `X-PINGOTHER` request header is set. Such headers are not part of HTTP/1.1, but are generally useful to web applications. Since the request uses a `Content-Type` of `text/xml`, and since a custom header is set, this request is preflighted.
 
-![Diagram of a request that is preflighted](https://mdn.github.io/shared-assets/images/diagrams/http/cors/preflight-correct.svg)
-
 **Note:** As described below, the actual `POST` request does not include the `Access-Control-Request-*` headers; they are needed only for the `OPTIONS` request.
 
 Let's look at the full exchange between client and server. The first exchange is the *preflight request/response*:
 
-http
-
-```
+```http
 OPTIONS /doc HTTP/1.1
 Host: bar.other
 User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:71.0) Gecko/20100101 Firefox/71.0
@@ -208,9 +188,7 @@ Connection: Keep-Alive
 
 The first block above represents the preflight request with the `OPTIONS` method. The browser determines that it needs to send this based on the request parameters that the JavaScript code snippet above was using, so that the server can respond whether it is acceptable to send the request with the actual request parameters. OPTIONS is an HTTP/1.1 method that is used to determine further information from servers, and is a safe method, meaning that it can't be used to change the resource. Note that along with the OPTIONS request, two other request headers are sent:
 
-http
-
-```
+```http
 Access-Control-Request-Method: POST
 Access-Control-Request-Headers: content-type,x-pingother
 ```
@@ -219,9 +197,7 @@ The `Access-Control-Request-Method` header notifies the server as part of a pref
 
 The second block above is the response that the server returns, which indicate that the request method (`POST`) and request headers (`X-PINGOTHER`) are acceptable. Let's have a closer look at the following lines:
 
-http
-
-```
+```http
 Access-Control-Allow-Origin: https://foo.example
 Access-Control-Allow-Methods: POST, GET, OPTIONS
 Access-Control-Allow-Headers: X-PINGOTHER, Content-Type
@@ -236,9 +212,7 @@ Finally, `Access-Control-Max-Age` gives the value in seconds for how long the re
 
 Once the preflight request is complete, the real request is sent:
 
-http
-
-```
+```http
 POST /doc HTTP/1.1
 Host: bar.other
 User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:71.0) Gecko/20100101 Firefox/71.0
@@ -302,9 +276,7 @@ To ask for an `XMLHttpRequest` request to include credentials, set the `XMLHttpR
 
 In this example, content originally loaded from `https://foo.example` makes a GET request to a resource on `https://bar.other` which sets Cookies. Content on foo.example might contain JavaScript like this:
 
-js
-
-```
+```js
 const url = "https://bar.other/resources/credentialed-content/";
 
 const request = new Request(url, { credentials: "include" });
@@ -315,13 +287,9 @@ fetchPromise.then((response) => console.log(response));
 
 This code creates a `Request` object, setting the `credentials` option to `"include"` in the constructor, then passes this request into `fetch()`. Since this is a simple `GET` request, it is not preflighted but the browser will **reject** any response that does not have the `Access-Control-Allow-Credentials` header set to `true`, and **not** make the response available to the invoking web content.
 
-![Diagram of a GET request with Access-Control-Allow-Credentials](https://mdn.github.io/shared-assets/images/diagrams/http/cors/include-credentials.svg)
-
 Here is a sample exchange between client and server:
 
-http
-
-```
+```http
 GET /resources/credentialed-content/ HTTP/1.1
 Host: bar.other
 User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10.14; rv:71.0) Gecko/20100101 Firefox/71.0
@@ -394,9 +362,7 @@ This section lists the HTTP response headers that servers return for access cont
 
 A returned resource may have one `Access-Control-Allow-Origin` header with the following syntax:
 
-http
-
-```
+```http
 Access-Control-Allow-Origin: <origin> | *
 ```
 
@@ -404,9 +370,7 @@ Access-Control-Allow-Origin: <origin> | *
 
 For example, to allow code from the origin `https://mozilla.org` to access the resource, you can specify:
 
-http
-
-```
+```http
 Access-Control-Allow-Origin: https://mozilla.org
 Vary: Origin
 ```
@@ -417,17 +381,13 @@ If the server specifies a single origin (that may dynamically change based on th
 
 The `Access-Control-Expose-Headers` header adds the specified headers to the allowlist that JavaScript (such as `Response.headers`) in browsers is allowed to access.
 
-http
-
-```
+```http
 Access-Control-Expose-Headers: <header-name>[, <header-name>]*
 ```
 
 For example, the following would allow the `X-My-Custom-Header` and `X-Another-Custom-Header` headers to be exposed to the browser:
 
-http
-
-```
+```http
 Access-Control-Expose-Headers: X-My-Custom-Header, X-Another-Custom-Header
 ```
 
@@ -435,9 +395,7 @@ Access-Control-Expose-Headers: X-My-Custom-Header, X-Another-Custom-Header
 
 The `Access-Control-Max-Age` header indicates how long the results of a preflight request can be cached. For an example of a preflight request, see the above examples.
 
-http
-
-```
+```http
 Access-Control-Max-Age: <delta-seconds>
 ```
 
@@ -447,9 +405,7 @@ The `delta-seconds` parameter indicates the number of seconds the results can be
 
 The `Access-Control-Allow-Credentials` header indicates whether or not the response to the request can be exposed when the `credentials` flag is true. When used as part of a response to a preflight request, this indicates whether or not the actual request can be made using credentials. Note that simple `GET` requests are not preflighted, and so if a request is made for a resource with credentials, if this header is not returned with the resource, the response is ignored by the browser and not returned to web content.
 
-http
-
-```
+```http
 Access-Control-Allow-Credentials: true
 ```
 
@@ -459,9 +415,7 @@ Credentialed requests are discussed above.
 
 The `Access-Control-Allow-Methods` header specifies the method or methods allowed when accessing the resource. This is used in response to a preflight request. The conditions under which a request is preflighted are discussed above.
 
-http
-
-```
+```http
 Access-Control-Allow-Methods: <method>[, <method>]*
 ```
 
@@ -471,9 +425,7 @@ An example of a preflight request is given above, including an example which sen
 
 The `Access-Control-Allow-Headers` header is used in response to a preflight request to indicate which HTTP headers can be used when making the actual request. This header is the server side response to the browser's `Access-Control-Request-Headers` header.
 
-http
-
-```
+```http
 Access-Control-Allow-Headers: <header-name>[, <header-name>]*
 ```
 
@@ -485,9 +437,7 @@ This section lists headers that clients may use when issuing HTTP requests in or
 
 The `Origin` header indicates the origin of the cross-origin access request or preflight request.
 
-http
-
-```
+```http
 Origin: <origin>
 ```
 
@@ -501,9 +451,7 @@ Note that in any access control request, the `Origin` header is **always** sent.
 
 The `Access-Control-Request-Method` is used when issuing a preflight request to let the server know what HTTP method will be used when the actual request is made.
 
-http
-
-```
+```http
 Access-Control-Request-Method: <method>
 ```
 
@@ -513,9 +461,7 @@ Examples of this usage can be found above.
 
 The `Access-Control-Request-Headers` header is used when issuing a preflight request to let the server know what HTTP headers will be used when the actual request is made (for example, by passing them as the `headers` option). This browser-side header will be answered by the complementary server-side header of `Access-Control-Allow-Headers`.
 
-http
-
-```
+```http
 Access-Control-Request-Headers: <field-name>[,<field-name>]*
 ```
 

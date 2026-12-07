@@ -78,5 +78,3 @@ This block here enforces that the cache is used correctly:
 Setting that `UV_OFFLINE=1` environment variable causes `uvx tool-name` to fail if the tool has not been previously installed. We only run that if we got a cache hit from the GitHub Actions cache.
 
 This means that if you add a new tool to the workflow without also bumping the `UV_EXCLUDE_NEWER` date you'll get an error.
-
-Created 2026-07-13T17:56:20-07:00, updated 2026-07-13T20:50:11-07:00 · History · Edit

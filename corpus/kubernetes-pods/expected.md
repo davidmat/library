@@ -30,7 +30,7 @@ Pods in a Kubernetes cluster are used in two main ways:
 
 The following is an example of a Pod which consists of a container running the image `nginx:1.14.2`.
 
-`pods/simple-pod.yaml` ![](/images/copycode.svg "Copy pods/simple-pod.yaml to clipboard")
+`pods/simple-pod.yaml` 
 
 ```yaml
 apiVersion: v1
@@ -323,10 +323,3 @@ To understand the context for why Kubernetes wraps a common Pod API in other res
 -   Omega
 -   Tupperware.
 
-## Feedback
-
-Was this page helpful?
-
-Thanks for the feedback. If you have a specific, answerable question about how to use Kubernetes, ask it on Stack Overflow. Open an issue in the GitHub Repository if you want to report a problem or suggest an improvement.
-
-Last modified October 11, 2026 at 10:36 PM PST: Replace "this field" with "the .spec.os.name field" for clarity (e62e01c8f7)

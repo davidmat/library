@@ -2,6 +2,21 @@
 
 To interact with your D1 database from your Worker, you need to access it through the environment bindings provided to the Worker (`env`).
 
+```js
+async fetch(request, env) {
+	// D1 database is 'env.DB', where "DB" is the binding name from the Wrangler configuration file.
+}
+```
+
+```py
+from workers import WorkerEntrypoint
+
+class Default(WorkerEntrypoint):
+    async def fetch(self, request):
+        # D1 database is 'self.env.DB', where "DB" is the binding name from the Wrangler configuration file.
+        pass
+```
+
 A D1 binding has the type `D1Database`, and supports a number of methods, as listed below.
 
 Timeouts and cancellation
@@ -13,6 +28,16 @@ The D1 binding does not accept a per-query timeout or `AbortSignal`. For guidanc
 ### `prepare()`
 
 Creates a prepared statement without executing it. D1 rejects SQL transaction control statements when you execute the statement, not when you call `prepare()`.
+
+```js
+const someVariable = `Bs Beverages`;
+const stmt = env.DB.prepare("SELECT * FROM Customers WHERE CompanyName = ?").bind(someVariable);
+```
+
+```py
+some_variable = "Bs Beverages"
+stmt = self.env.DB.prepare("SELECT * FROM Customers WHERE CompanyName = ?").bind(some_variable)
+```
 
 #### Parameters
 
@@ -30,7 +55,26 @@ You can use the `bind` method to dynamically bind a value into the query stateme
 
 -   Example of a static statement without using `bind`:
 
+    ```js
+    const stmt = db
+    	.prepare("SELECT * FROM Customers WHERE CompanyName = 'Alfreds Futterkiste' AND CustomerId = 1")
+    ```
+
+    ```py
+    stmt = db.prepare("SELECT * FROM Customers WHERE CompanyName = 'Alfreds Futterkiste' AND CustomerId = 1")
+    ```
+
 -   Example of an ordered statement using `bind`:
+
+    ```js
+    const stmt = db
+    	.prepare("SELECT * FROM Customers WHERE CompanyName = ? AND CustomerId = ?")
+    	.bind("Alfreds Futterkiste", 1);
+    ```
+
+    ```py
+    stmt = db.prepare("SELECT * FROM Customers WHERE CompanyName = ? AND CustomerId = ?").bind("Alfreds Futterkiste", 1)
+    ```
 
 Refer to the `bind` method documentation for more information.
 
@@ -41,6 +85,26 @@ Sends multiple SQL statements in one call to D1, reducing network round trips. D
 D1 manages the transaction for you. Do not include SQL transaction control statements in a batch.
 
 To send batch statements, provide `D1Database::batch` a list of prepared statements and get the results in the same order.
+
+```js
+const companyName1 = `Bs Beverages`;
+const companyName2 = `Around the Horn`;
+const stmt = env.DB.prepare(`SELECT * FROM Customers WHERE CompanyName = ?`);
+const batchResult = await env.DB.batch([
+	stmt.bind(companyName1),
+	stmt.bind(companyName2)
+]);
+```
+
+```py
+company_name1 = "Bs Beverages"
+company_name2 = "Around the Horn"
+stmt = self.env.DB.prepare("SELECT * FROM Customers WHERE CompanyName = ?")
+batch_result = await self.env.DB.batch([
+    stmt.bind(company_name1),
+    stmt.bind(company_name2),
+])
+```
 
 #### Parameters
 
@@ -55,9 +119,123 @@ To send batch statements, provide `D1Database::batch` a list of prepared stateme
 
 Example of return values
 
+```js
+const companyName1 = `Bs Beverages`;
+const companyName2 = `Around the Horn`;
+const stmt = await env.DB.batch([
+	env.DB.prepare(`SELECT * FROM Customers WHERE CompanyName = ?`).bind(companyName1),
+	env.DB.prepare(`SELECT * FROM Customers WHERE CompanyName = ?`).bind(companyName2)
+]);
+return Response.json(stmt)
+```
+
+```py
+from workers import Response
+
+company_name1 = "Bs Beverages"
+company_name2 = "Around the Horn"
+stmt = await self.env.DB.batch([
+    self.env.DB.prepare("SELECT * FROM Customers WHERE CompanyName = ?").bind(company_name1),
+    self.env.DB.prepare("SELECT * FROM Customers WHERE CompanyName = ?").bind(company_name2),
+])
+return Response.json(stmt)
+```
+
+```json
+[
+  {
+    "success": true,
+    "meta": {
+      "served_by": "miniflare.db",
+      "duration": 0,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 8192,
+      "rows_read": 4,
+      "rows_written": 0
+    },
+    "results": [
+      {
+        "CustomerId": 11,
+        "CompanyName": "Bs Beverages",
+        "ContactName": "Victoria Ashworth"
+      },
+      {
+        "CustomerId": 13,
+        "CompanyName": "Bs Beverages",
+        "ContactName": "Random Name"
+      }
+    ]
+  },
+  {
+    "success": true,
+    "meta": {
+      "served_by": "miniflare.db",
+      "duration": 0,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 8192,
+      "rows_read": 4,
+      "rows_written": 0
+    },
+    "results": [
+      {
+        "CustomerId": 4,
+        "CompanyName": "Around the Horn",
+        "ContactName": "Thomas Hardy"
+      }
+    ]
+  }
+]
+```
+
+```js
+console.log(stmt[1].results);
+```
+
+```py
+print(stmt[1].results.to_py())
+```
+
+```json
+[
+  {
+    "CustomerId": 4,
+    "CompanyName": "Around the Horn",
+    "ContactName": "Thomas Hardy"
+  }
+]
+```
+
 #### Guidance
 
 -   You can construct batches reusing the same prepared statement:
+
+    ```js
+    const companyName1 = `Bs Beverages`;
+    const companyName2 = `Around the Horn`;
+    const stmt = env.DB.prepare(`SELECT * FROM Customers WHERE CompanyName = ?`);
+    const batchResult = await env.DB.batch([
+    	stmt.bind(companyName1),
+    	stmt.bind(companyName2)
+    ]);
+    return Response.json(batchResult);
+    ```
+
+    ```py
+    from workers import Response
+
+    company_name1 = "Bs Beverages"
+    company_name2 = "Around the Horn"
+    stmt = self.env.DB.prepare("SELECT * FROM Customers WHERE CompanyName = ?")
+    batch_result = await self.env.DB.batch([
+        stmt.bind(company_name1),
+        stmt.bind(company_name2),
+    ])
+    return Response.json(batch_result)
+    ```
 
 #### Multi-write atomic `batch()`
 
@@ -65,11 +243,78 @@ Use `env.DB.batch([...])` when multiple dependent writes must commit or roll bac
 
 This example inserts an order, writes a ledger entry, and debits an account in one `batch()` call. It uses whole credits and assumes `orders.account_id` references `accounts(id)` and `accounts.balance` uses `INTEGER NOT NULL CHECK (balance >= 0)`. If the account does not exist or the debit would make its balance negative, a constraint fails and D1 rolls back the batch.
 
+```js
+async function placeOrder(env, orderId, accountId, amount) {
+	if (!Number.isSafeInteger(amount) || amount <= 0) {
+		return Response.json(
+			{ error: "Amount must be a positive safe integer" },
+			{ status: 400 },
+		);
+	}
+
+	const results = await env.DB.batch([
+		env.DB.prepare(
+			"INSERT INTO orders (id, account_id, amount) VALUES (?, ?, ?)",
+		).bind(orderId, accountId, amount),
+		env.DB.prepare(
+			"INSERT INTO ledger (order_id, account_id, delta) VALUES (?, ?, ?)",
+		).bind(orderId, accountId, -amount),
+		env.DB.prepare(
+			"UPDATE accounts SET balance = balance - ? WHERE id = ?",
+		).bind(amount, accountId),
+	]);
+
+	return Response.json({ ok: true, results });
+}
+```
+
+```ts
+export interface Env {
+	DB: D1Database;
+}
+
+async function placeOrder(
+	env: Env,
+	orderId: string,
+	accountId: string,
+	amount: number,
+): Promise<Response> {
+	if (!Number.isSafeInteger(amount) || amount <= 0) {
+		return Response.json(
+			{ error: "Amount must be a positive safe integer" },
+			{ status: 400 },
+		);
+	}
+
+	const results = await env.DB.batch([
+		env.DB.prepare(
+			"INSERT INTO orders (id, account_id, amount) VALUES (?, ?, ?)",
+		).bind(orderId, accountId, amount),
+		env.DB.prepare(
+			"INSERT INTO ledger (order_id, account_id, delta) VALUES (?, ?, ?)",
+		).bind(orderId, accountId, -amount),
+		env.DB.prepare(
+			"UPDATE accounts SET balance = balance - ? WHERE id = ?",
+		).bind(amount, accountId),
+	]);
+
+	return Response.json({ ok: true, results });
+}
+```
+
 An `UPDATE` whose `WHERE` clause matches no rows still succeeds. It does not cause D1 to roll back the batch. To check a condition and update a row in one statement, refer to Conditional atomic updates.
 
 ### `exec()`
 
 Executes one or more queries directly without prepared statements or parameter bindings.
+
+```js
+const returnValue = await env.DB.exec(`SELECT * FROM Customers WHERE CompanyName = "Bs Beverages"`);
+```
+
+```py
+return_value = await self.env.DB.exec('SELECT * FROM Customers WHERE CompanyName = "Bs Beverages"')
+```
 
 #### Parameters
 
@@ -84,6 +329,25 @@ Executes one or more queries directly without prepared statements or parameter b
         -   Refer to `D1ExecResult` for more information.
 
 Example of return values
+
+```js
+const returnValue = await env.DB.exec(`SELECT * FROM Customers WHERE CompanyName = "Bs Beverages"`);
+return Response.json(returnValue);
+```
+
+```py
+from workers import Response
+
+return_value = await self.env.DB.exec('SELECT * FROM Customers WHERE CompanyName = "Bs Beverages"')
+return Response.json(return_value)
+```
+
+```json
+{
+  "count": 1,
+  "duration": 1
+}
+```
 
 #### Guidance
 
@@ -101,6 +365,23 @@ This API only works on databases created during D1's alpha period. Check which v
 
 Dumps the entire D1 database to an SQLite compatible file inside an ArrayBuffer.
 
+```js
+const dump = await db.dump();
+return new Response(dump, {
+	status: 200,
+	headers: {
+		"Content-Type": "application/octet-stream",
+	},
+});
+```
+
+```py
+from workers import Response
+
+dump = await db.dump()
+return Response(dump, status=200, headers={"Content-Type": "application/octet-stream"})
+```
+
 #### Parameters
 
 -   None.
@@ -112,6 +393,14 @@ Dumps the entire D1 database to an SQLite compatible file inside an ArrayBuffer.
 ### `withSession()`
 
 Starts a D1 session which maintains sequential consistency among queries executed on the returned `D1DatabaseSession` object.
+
+```js
+const session = env.DB.withSession("<parameter>");
+```
+
+```py
+session = self.env.DB.withSession("<parameter>")
+```
 
 #### Parameters
 
@@ -146,6 +435,24 @@ Starts a D1 session which maintains sequential consistency among queries execute
 
 Retrieves the latest `bookmark` from the D1 Session.
 
+```js
+const session = env.DB.withSession("first-primary");
+const result = await session
+	.prepare(`SELECT * FROM Customers WHERE CompanyName = 'Bs Beverages'`)
+	.run()
+const { bookmark } = session.getBookmark();
+	return bookmark;
+```
+
+```py
+session = self.env.DB.withSession("first-primary")
+result = await session.prepare(
+    "SELECT * FROM Customers WHERE CompanyName = 'Bs Beverages'"
+).run()
+
+bookmark = session.getBookmark()
+```
+
 #### Parameters
 
 -   None
@@ -163,5 +470,3 @@ This method is equivalent to `D1Database::prepare`.
 ### `batch()`
 
 This method is equivalent to `D1Database::batch`.
-
-Was this helpful?

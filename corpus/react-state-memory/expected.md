@@ -1,7 +1,3 @@
-Learn React
-
-Adding Interactivity
-
 # State: A Component's Memory
 
 Components often need to change what’s on the screen as a result of an interaction. Typing into the form should update the input field, clicking “next” on an image carousel should change which image is displayed, clicking “buy” should put a product in the shopping cart. Components need to “remember” things: the current input value, the current image, the shopping cart. In React, this kind of component-specific memory is called *state*.
@@ -17,131 +13,40 @@ Components often need to change what’s on the screen as a result of an interac
 
 Here’s a component that renders a sculpture image. Clicking the “Next” button should show the next sculpture by changing the `index` to `1`, then `2`, and so on. However, this **won’t work** (you can try it!):
 
-99
-
-1
-
-2
-
-3
-
-4
-
-5
-
-6
-
-7
-
-8
-
-9
-
-10
-
-11
-
-12
-
-13
-
-14
-
-15
-
-16
-
-17
-
-18
-
-19
-
-20
-
-21
-
-22
-
-23
-
-24
-
-25
-
-26
-
-27
-
-28
-
-29
-
-30
-
-31
-
-32
-
-33
-
+```
 import { sculptureList } from './data.js';
 
 export default function Gallery() {
+  let index = 0;
 
-let index = 0;
+  function handleClick() {
+    index = index + 1;
+  }
 
-function handleClick() {
-
-index = index + 1;
-
+  let sculpture = sculptureList[index];
+  return (
+    <>
+      <button onClick={handleClick}>
+        Next
+      </button>
+      <h2>
+        <i>{sculpture.name} </i>
+        by {sculpture.artist}
+      </h2>
+      <h3>
+        ({index + 1} of {sculptureList.length})
+      </h3>
+      <img
+        src={sculpture.url}
+        alt={sculpture.alt}
+      />
+      <p>
+        {sculpture.description}
+      </p>
+    </>
+  );
 }
-
-let sculpture = sculptureList\[index\];
-
-return (
-
-<\>
-
-<button onClick\={handleClick}\>
-
-Next
-
-</button\>
-
-<h2\>
-
-<i\>{sculpture.name} </i\>
-
-by {sculpture.artist}
-
-</h2\>
-
-<h3\>
-
-({index + 1} of {sculptureList.length})
-
-</h3\>
-
-<img
-
-src\={sculpture.url}
-
-alt\={sculpture.alt}
-
-/>
-
-<p\>
-
-{sculpture.description}
-
-</p\>
-
-</\>
-
-);
-
-}
+```
 
 The `handleClick` event handler is updating a local variable, `index`. But two things prevent that change from being visible:
 
@@ -588,7 +493,3 @@ export default function Gallery() {
   );
 }
 ```
-
-PreviousResponding to Events
-
-NextRender and Commit

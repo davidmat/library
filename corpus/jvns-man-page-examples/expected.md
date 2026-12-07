@@ -1,7 +1,5 @@
 # Examples for the tcpdump and dig man pages
 
-March 10, 2026
-
 Hello! My big takeaway from last month’s musings about man pages was that examples in man pages are really great, so I worked on adding (or improving) examples to two of my favourite tools’ man pages.
 
 Here they are:
@@ -41,5 +39,3 @@ I went on a whole rabbit hole learning about the history of `roff`, how it’s e
 In general it seems like there’s a technical and cultural divide in how documentation works on BSD and on Linux that I still haven’t really understood, but I have been feeling curious about what’s going on in the BSD world.
 
 The comments section is here.
-
-Notes on clarifying man pages Testing Vue components in the browser

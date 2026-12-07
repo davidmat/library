@@ -1,93 +1,8 @@
-![SQLite](images/sqlite370_banner.svg)
-
-Small. Fast. Reliable.
-Choose any three.
-
--   Home
--   Menu
--   About
--   Documentation
--   Download
--   License
--   Support
--   Purchase
--   Search
-
--   About
--   Documentation
--   Download
--   Support
--   Purchase
-
-The WITH Clause
-
-Table Of Contents
-
-1\. Overview
-
-2\. Ordinary Common Table Expressions
-
-3\. Recursive Common Table Expressions
-
-3.1. Recursive Query Examples
-
-3.2. Hierarchical Query Examples
-
-3.3. Queries Against A Graph
-
-3.4. Controlling Depth-First Versus Breadth-First Search Of a Tree Using ORDER BY
-
-3.5. Outlandish Recursive Query Examples
-
-4\. Materialization Hints
-
-5\. Limitations And Caveats
+# The WITH Clause
 
 # 1\. Overview
 
 **with-clause:**
-
-**cte-table-name:**
-
-**select-stmt:**
-
-**common-table-expression:**
-
-**compound-operator:**
-
-**expr:**
-
-**filter-clause:**
-
-**function-arguments:**
-
-**literal-value:**
-
-**over-clause:**
-
-**frame-spec:**
-
-**raise-function:**
-
-**type-name:**
-
-**signed-number:**
-
-**join-clause:**
-
-**join-constraint:**
-
-**join-operator:**
-
-**ordering-term:**
-
-**result-column:**
-
-**table-or-subquery:**
-
-**window-defn:**
-
-**frame-spec:**
 
 Common Table Expressions or CTEs act like temporary views that exist only for the duration of a single SQL statement. There are two kinds of common table expressions: "ordinary" and "recursive". Ordinary common table expressions are helpful for making queries easier to understand by factoring subqueries out of the main SQL statement. Recursive common table expressions provide the ability to do hierarchical or recursive queries of trees and graphs, a capability that is not otherwise available in the SQL language.
 
@@ -113,8 +28,6 @@ A recursive common table expression can be used to write a query that walks a tr
 To put it another way, a recursive common table expression must look something like the following:
 
 **recursive-cte:**
-
-**cte-table-name:**
 
 In the diagram above, initial-select means one or more non-recursive SELECT statements and recursive-select means one or more recursive SELECT statements. The most common case is for there to be exactly one initial-select and exactly one recursive-select but more than one of each is allowed.
 
@@ -419,7 +332,16 @@ This next query solves a Sudoku puzzle. The state of the puzzle is defined by an
 
 Corresponds to a puzzle like this:
 
-> <table border="1" cellpadding="5"><tbody><tr><td>5</td><td>3</td><td></td><td></td><td>7</td><td></td><td></td><td></td><td></td></tr><tr><td>6</td><td></td><td></td><td>1</td><td>9</td><td>5</td><td></td><td></td><td></td></tr><tr><td></td><td>9</td><td>8</td><td></td><td></td><td></td><td></td><td>6</td><td></td></tr><tr><td>8</td><td></td><td></td><td></td><td>6</td><td></td><td></td><td></td><td>3</td></tr><tr><td>4</td><td></td><td></td><td>8</td><td></td><td>3</td><td></td><td></td><td>1</td></tr><tr><td>7</td><td></td><td></td><td></td><td>2</td><td></td><td></td><td></td><td>6</td></tr><tr><td></td><td>6</td><td></td><td></td><td></td><td></td><td>2</td><td>8</td><td></td></tr><tr><td></td><td></td><td></td><td>4</td><td>1</td><td>9</td><td></td><td></td><td>5</td></tr><tr><td></td><td></td><td></td><td></td><td>8</td><td></td><td></td><td>7</td><td>9</td></tr></tbody></table>
+> | 5 | 3 |  |  | 7 |  |  |  |  |
+> |---|---|---|---|---|---|---|---|---|
+> | 6 |  |  | 1 | 9 | 5 |  |  |  |
+> |  | 9 | 8 |  |  |  |  | 6 |  |
+> | 8 |  |  |  | 6 |  |  |  | 3 |
+> | 4 |  |  | 8 |  | 3 |  |  | 1 |
+> | 7 |  |  |  | 2 |  |  |  | 6 |
+> |  | 6 |  |  |  |  | 2 | 8 |  |
+> |  |  |  | 4 | 1 | 9 |  |  | 5 |
+> |  |  |  |  | 8 |  |  | 7 | 9 |
 
 This is the query that solves the puzzle:
 
@@ -484,4 +406,3 @@ The MATERIALIZED and NOT MATERIALIZED hints are only available in SQLite version
 
 -   The SQL:1999 spec requires that the RECURSIVE keyword follow WITH in any WITH clause that includes a recursive common table expression. However, for compatibility with SqlServer and Oracle, SQLite does not enforce this rule.
 
-*This page was last updated on 2025-05-12 11:56:41Z*

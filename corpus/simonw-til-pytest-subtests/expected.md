@@ -88,5 +88,3 @@ tests/test_docs.py::test_signed_cookie_actor PASSED                             
 The last line shows how many subtests passed in addition to how many tests.
 
 It looks to me like subtests run substantially faster than the eqpuivalent parameterized tests. I'm more interested in the fact that subtests can now be programatically generated at runtime based on test setup code.
-
-Created 2025-12-04T21:44:04-08:00 · Edit

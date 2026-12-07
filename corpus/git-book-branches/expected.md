@@ -23,21 +23,15 @@ When you create the commit by running `git commit`, Git checksums each subdirect
 
 Your Git repository now contains five objects: three *blobs* (each representing the contents of one of the three files), one *tree* that lists the contents of the directory and specifies which file names are stored as which blobs, and one *commit* with the pointer to that root tree and all the commit metadata.
 
-![A commit and its tree](/book/en/v2/images/commit-and-tree.png)
-
 Figure 9. A commit and its tree
 
 If you make some changes and commit again, the next commit stores a pointer to the commit that came immediately before it.
-
-![Commits and their parents](/book/en/v2/images/commits-and-parents.png)
 
 Figure 10. Commits and their parents
 
 A branch in Git is simply a lightweight movable pointer to one of these commits. The default branch name in Git is `master`. As you start making commits, you’re given a `master` branch that points to the last commit you made. Every time you commit, the `master` branch pointer moves forward automatically.
 
-<table><tbody><tr><td class="icon"><div class="title">Note</div></td><td class="content"><div class="paragraph"><p>The “master” branch in Git is not a special branch. It is exactly like any other branch. The only reason nearly every repository has one is that the <code>git init</code> command creates it by default and most people don’t bother to change it.</p></div></td></tr></tbody></table>
-
-![A branch and its commit history](/book/en/v2/images/branch-and-history.png)
+The “master” branch in Git is not a special branch. It is exactly like any other branch. The only reason nearly every repository has one is that the `git init` command creates it by default and most people don’t bother to change it.
 
 Figure 11. A branch and its commit history
 
@@ -51,13 +45,9 @@ $ git branch testing
 
 This creates a new pointer to the same commit you’re currently on.
 
-![Two branches pointing into the same series of commits](/book/en/v2/images/two-branches.png)
-
 Figure 12. Two branches pointing into the same series of commits
 
 How does Git know what branch you’re currently on? It keeps a special pointer called `HEAD`. Note that this is a lot different than the concept of `HEAD` in other VCSs you may be used to, such as Subversion or CVS. In Git, this is a pointer to the local branch you’re currently on. In this case, you’re still on `master`. The `git branch` command only *created* a new branch — it didn’t switch to that branch.
-
-![HEAD pointing to a branch](/book/en/v2/images/head-to-master.png)
 
 Figure 13. HEAD pointing to a branch
 
@@ -82,8 +72,6 @@ $ git checkout testing
 
 This moves `HEAD` to point to the `testing` branch.
 
-![HEAD points to the current branch](/book/en/v2/images/head-to-testing.png)
-
 Figure 14. HEAD points to the current branch
 
 What is the significance of that? Well, let’s do another commit:
@@ -93,7 +81,6 @@ $ vim test.rb
 $ git commit -a -m 'Make a change'
 ```
 
-![The HEAD branch moves forward when a commit is made](/book/en/v2/images/advance-testing.png)
 
 Figure 15. The HEAD branch moves forward when a commit is made
 
@@ -103,15 +90,21 @@ This is interesting, because now your `testing` branch has moved forward, but yo
 $ git checkout master
 ```
 
-<table><tbody><tr><td class="icon"><div class="title">Note</div></td><td class="content"><div class="title"><code>git log</code> doesn’t show <em>all</em> the branches <em>all</em> the time</div><div class="paragraph"><p>If you were to run <code>git log</code> right now, you might wonder where the "testing" branch you just created went, as it would not appear in the output.</p></div><div class="paragraph"><p>The branch hasn’t disappeared; Git just doesn’t know that you’re interested in that branch and it is trying to show you what it thinks you’re interested in. In other words, by default, <code>git log</code> will only show commit history below the branch you’ve checked out.</p></div><div class="paragraph"><p>To show commit history for the desired branch you have to explicitly specify it: <code>git log testing</code>. To show all of the branches, add <code>--all</code> to your <code>git log</code> command.</p></div></td></tr></tbody></table>
+`git log` doesn’t show *all* the branches *all* the time
 
-![HEAD moves when you checkout](/book/en/v2/images/checkout-master.png)
+If you were to run `git log` right now, you might wonder where the "testing" branch you just created went, as it would not appear in the output.
+
+The branch hasn’t disappeared; Git just doesn’t know that you’re interested in that branch and it is trying to show you what it thinks you’re interested in. In other words, by default, `git log` will only show commit history below the branch you’ve checked out.
+
+To show commit history for the desired branch you have to explicitly specify it: `git log testing`. To show all of the branches, add `--all` to your `git log` command.
 
 Figure 16. HEAD moves when you checkout
 
 That command did two things. It moved the HEAD pointer back to point to the `master` branch, and it reverted the files in your working directory back to the snapshot that `master` points to. This also means the changes you make from this point forward will diverge from an older version of the project. It essentially rewinds the work you’ve done in your `testing` branch so you can go in a different direction.
 
-<table><tbody><tr><td class="icon"><div class="title">Note</div></td><td class="content"><div class="title">Switching branches changes files in your working directory</div><div class="paragraph"><p>It’s important to note that when you switch branches in Git, files in your working directory will change. If you switch to an older branch, your working directory will be reverted to look like it did the last time you committed on that branch. If Git cannot do it cleanly, it will not let you switch at all.</p></div></td></tr></tbody></table>
+Switching branches changes files in your working directory
+
+It’s important to note that when you switch branches in Git, files in your working directory will change. If you switch to an older branch, your working directory will be reverted to look like it did the last time you committed on that branch. If Git cannot do it cleanly, it will not let you switch at all.
 
 Let’s make a few changes and commit again:
 
@@ -121,8 +114,6 @@ $ git commit -a -m 'Make other changes'
 ```
 
 Now your project history has diverged (see Divergent history). You created and switched to a branch, did some work on it, and then switched back to your main branch and did other work. Both of those changes are isolated in separate branches: you can switch back and forth between the branches and merge them together when you’re ready. And you did all that with simple `branch`, `checkout`, and `commit` commands.
-
-![Divergent history](/book/en/v2/images/advance-master.png)
 
 Figure 17. Divergent history
 
@@ -144,8 +135,14 @@ This is in sharp contrast to the way most older VCS tools branch, which involves
 
 Let’s see why you should do so.
 
-<table><tbody><tr><td class="icon"><div class="title">Note</div></td><td class="content"><div class="title">Creating a new branch and switching to it at the same time</div><div class="paragraph"><p>It’s typical to create a new branch and want to switch to that new branch at the same time — this can be done in one operation with <code>git checkout -b &lt;newbranchname&gt;</code>.</p></div></td></tr></tbody></table>
+Creating a new branch and switching to it at the same time
 
-<table><tbody><tr><td class="icon"><div class="title">Note</div></td><td class="content"><div class="paragraph"><p>From Git version 2.23 onwards you can use <code>git switch</code> instead of <code>git checkout</code> to:</p></div><div class="ulist"><ul><li><p>Switch to an existing branch: <code>git switch testing-branch</code>.</p></li><li><p>Create a new branch and switch to it: <code>git switch -c new-branch</code>. The <code>-c</code> flag stands for create, you can also use the full flag: <code>--create</code>.</p></li><li><p>Return to your previously checked out branch: <code>git switch -</code>.</p></li></ul></div></td></tr></tbody></table>
+It’s typical to create a new branch and want to switch to that new branch at the same time — this can be done in one operation with `git checkout -b <newbranchname>`.
 
-prev | next
+From Git version 2.23 onwards you can use `git switch` instead of `git checkout` to:
+
+-   Switch to an existing branch: `git switch testing-branch`.
+
+-   Create a new branch and switch to it: `git switch -c new-branch`. The `-c` flag stands for create, you can also use the full flag: `--create`.
+
+-   Return to your previously checked out branch: `git switch -`.

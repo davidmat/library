@@ -156,7 +156,10 @@ export function codeLanguage(pre: Element): string | null {
     const data = el.getAttribute("data-lang") ?? el.getAttribute("data-language");
     if (data) return normaliseLanguage(data);
     const cls = el.getAttribute("class") ?? "";
-    const match = /(?:^|\s)(?:language|lang|highlight-source|highlight-text|mw-highlight-lang)-([\w+#.-]+)/.exec(cls);
+    const match =
+      /(?:^|\s)(?:(?:language|lang|highlight-source|highlight-text|mw-highlight-lang)-|brush:\s*)([\w+#.-]+)/.exec(
+        cls,
+      );
     if (match?.[1]) return normaliseLanguage(match[1]);
   }
   return null;
@@ -184,6 +187,8 @@ export function codeText(pre: Element): string {
       return;
     }
     if (name === "button" || name === "style" || name === "script") return;
+    // mdBook hides "boring" setup lines of runnable examples.
+    if (/(?:^|\s)boring(?:\s|$)/.test(el.getAttribute("class") ?? "")) return;
     for (const child of Array.from(el.childNodes)) walk(child);
   };
   walk(pre);

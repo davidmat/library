@@ -10,7 +10,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "corpus:report": "CORPUS_REPORT=\"${CORPUS_ARGS:-}\" vitest run test/corpus-report.test.ts"
   },
   "dependencies": {
     "@library/schema": "workspace:*",

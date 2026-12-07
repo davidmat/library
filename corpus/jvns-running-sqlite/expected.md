@@ -1,9 +1,5 @@
 # Learning a few things about running SQLite
 
-• sqlite •
-
-July 17, 2026
-
 Hello! I’ve been working on a Django site recently, and I decided to use SQLite as the database. When I was getting started with using SQLite as database for a website I read a bunch of blog posts about how it is totally fine to use SQLite in production for a small site and I think it *is* totally fine, but what I did not fully appreciate is that SQLite is still a database, databases are complicated, and I do not know a lot about operating databases.
 
 So here are a couple of small things I’ve been learning about running SQLite. This is the 4th website I’ve used SQLite for, and I think this one is harder because with the power of the Django ORM I’ve been making the database do more work than I was previously without Django.
@@ -87,5 +83,3 @@ Some blog posts I’ve looked at, other than the official docs:
 
 -   The definitive guide to using Django with SQLite in production
 -   a gist on sqlite performance tuning
-
-Moving away from Tailwind, and learning to structure my CSS Some more things about Django I've been enjoying

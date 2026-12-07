@@ -1,5 +1,3 @@
-Was this page helpful?
-
 # Generics
 
 A major part of software engineering is building components that not only have well-defined and consistent APIs, but are also reusable. Components that are capable of working on the data of today as well as the data of tomorrow will give you the most flexible capabilities for building up large software systems.
@@ -287,35 +285,3 @@ However, variance annotations are allowed to be stricter (e.g. `in out` is valid
 Lastly, if you’re trying to maximize your typechecking performance, *and* have run a profiler, *and* have identified a specific type that’s slow, *and* have identified variance inference specifically is slow, *and* have carefully validated the variance annotation you want to write, you *may* see a small performance benefit in extraordinarily complex types by adding variance annotations.
 
 > Don’t try to use variance annotations to change typechecking behavior; this is not what they are for
-
-Previous
-
-### Creating Types from Types
-
-An overview of the ways in which you can create more types from existing types.
-
-Next
-
-### Keyof Type Operator
-
-Using the keyof operator in type contexts.
-
-The TypeScript docs are an open source project. Help us improve these pages by sending a Pull Request ❤
-
-Contributors to this page:
-
-OT![Orta Therox  (26)](https://avatars.githubusercontent.com/u/49038?s=100&u=0b9ac5bf42a8ea2543a05191e150e0213456744e&v=4)
-
-NK![Navneet Karnani  (2)](https://gravatar.com/avatar/0b697a0312ce289ae410387f99206a1b6cd5d1a58a99a63a3b794a64ea9959da?s=32&&d=blank)
-
-DGM![Dr. Galambos Máté  (1)](https://gravatar.com/avatar/f446b49616e35108eac10efe6b5bf8a43415e59353f9c33a528dc9bffe986e91?s=32&&d=blank)
-
-SP![Santiago Palladino  (1)](https://gravatar.com/avatar/82b03e2999216673fab521886007f660d24275bb331ce9acb747698a0f875f44?s=32&&d=blank)
-
-P![PanosMagic32  (1)](https://gravatar.com/avatar/2a170eb792b176610cde87a80f9c4b0b8cf026789ef6d5fb89239e5baaf2523c?s=32&&d=blank)
-
-12+
-
-Last updated: Dec 07, 2026
-
-This page loaded in 0.308 seconds.

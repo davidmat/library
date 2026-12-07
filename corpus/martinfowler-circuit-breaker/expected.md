@@ -1,20 +1,8 @@
 # Circuit Breaker
 
-6 March 2014
-
-![](/mf.jpg "Photo of Martin Fowler")
-
-Martin Fowler
-
-continuous delivery
-
-application architecture
-
 It's common for software systems to make remote calls to software running in different processes, probably on different machines across a network. One of the big differences between in-memory calls and remote calls is that remote calls can fail, or hang without a response until some timeout limit is reached. What's worse if you have many callers on a unresponsive supplier, then you can run out of critical resources leading to cascading failures across multiple systems. In his excellent book Release It, Michael Nygard popularized the Circuit Breaker pattern to prevent this kind of catastrophic cascade.
 
 The basic idea behind the circuit breaker is very simple. You wrap a protected function call in a circuit breaker object, which monitors for failures. Once the failures reach a certain threshold, the circuit breaker trips, and all further calls to the circuit breaker return with an error, without the protected call being made at all. Usually you'll also want some kind of monitor alert if the circuit breaker trips.
-
-![](images/circuitBreaker/sketch.png)
 
 Here's a simple example of this behavior in Ruby, protecting against timeouts.
 
@@ -97,8 +85,6 @@ class CircuitBreaker...
 ```
 
 This simple circuit breaker avoids making the protected call when the circuit is open, but would need an external intervention to reset it when things are well again. This is a reasonable approach with electrical circuit breakers in buildings, but for software circuit breakers we can have the breaker itself detect if the underlying calls are working again. We can implement this self-resetting behavior by trying the protected call again after a suitable interval, and resetting the breaker should it succeed.
-
-![](images/circuitBreaker/state.png)
 
 Creating this kind of breaker means adding a threshold for trying the reset and setting up a variable to hold the time of the last error.
 

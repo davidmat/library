@@ -1,4 +1,4 @@
-## 3.5. Window Functions #
+## 3.5. Window Functions
 
 A *window function* performs a calculation across a set of table rows that are somehow related to the current row. This is comparable to the type of calculation that can be done with an aggregate function. However, window functions do not cause rows to become grouped into a single output row like non-window aggregate calls would. Instead, the rows retain their separate identities. Behind the scenes, the window function is able to access more than just the current row of the query result.
 
@@ -129,7 +129,5 @@ SELECT sum(salary) OVER w, avg(salary) OVER w
 ```
 
 More details about window functions can be found in Section 4.2.8, Section 9.23, Section 7.2.5, and the SELECT reference page.
-
-* * *
 
  There are options to define the window frame in other ways, but this tutorial does not cover them. See Section 4.2.8 for details.

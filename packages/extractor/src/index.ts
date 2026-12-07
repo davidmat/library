@@ -1,8 +1,8 @@
-import type { Block, ExtractorInfo } from "@library/schema";
+import { type Block, type ExtractorInfo, inlineText } from "@library/schema";
 import { Readability } from "@mozilla/readability";
 import Defuddle from "defuddle";
-import { htmlToBlocks } from "./blocks";
-import { parseDocument, parseFragment } from "./dom";
+import { codeLanguage, codeText, htmlToBlocks } from "./blocks";
+import { normaliseCodeBlocks, parseDocument, parseFragment } from "./dom";
 import { markdownToBlocks } from "./markdown";
 import { assessQuality, pageWords } from "./quality";
 import { siteExtractors } from "./sites";
@@ -83,8 +83,8 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   };
 
   const finish = (candidate: Candidate): Extraction => ({
-    blocks: stripTitle(candidate.blocks, candidate.title ?? meta.title),
-    title: candidate.title ?? meta.title,
+    blocks: ensureTitle(candidate.blocks, meta.heading),
+    title: candidate.title ?? meta.heading ?? meta.title,
     author: meta.author,
     language: meta.language,
     extractor: candidate.extractor,
@@ -113,11 +113,16 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   if (allowed.has("defuddle")) {
     const info = { name: "defuddle", version: DEFUDDLE_VERSION };
     try {
-      const result = new Defuddle(parseDocument(input.html), {
+      const page = parseDocument(input.html);
+      normaliseCodeBlocks(page);
+      const result = new Defuddle(page, {
         url: input.url,
         useAsync: false,
       }).parse();
-      const blocks = htmlToBlocks(parseFragment(result.content), { baseUrl: input.url });
+      const blocks = withSourceCode(
+        htmlToBlocks(parseFragment(result.content), { baseUrl: input.url }),
+        input.html,
+      );
       if (consider("defuddle", info, blocks, result.title || null) && best) return finish(best);
     } catch (error) {
       trace.push({ stage: "defuddle", extractor: info, outcome: "failed", error: String(error) });
@@ -128,7 +133,9 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   if (allowed.has("readability")) {
     const info = { name: "readability", version: READABILITY_VERSION };
     try {
-      const article = new Readability<Node>(parseDocument(input.html), {
+      const page = parseDocument(input.html);
+      normaliseCodeBlocks(page);
+      const article = new Readability<Node>(page, {
         serializer: (node) => node,
       }).parse();
       const content = article?.content;
@@ -164,24 +171,72 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   return finish(fallback);
 }
 
+/**
+ * Defuddle re-derives code languages (sometimes wrongly: Go labelled "markdown") and trims code
+ * text, which loses the first line's indentation. The page's own code block wins when its text
+ * matches.
+ */
+function withSourceCode(blocks: Block[], html: string): Block[] {
+  const source = new Map<string, { text: string; language: string | null }>();
+  const page = parseDocument(html);
+  normaliseCodeBlocks(page);
+  for (const pre of Array.from(page.querySelectorAll("pre"))) {
+    const text = codeText(pre);
+    source.set(codeKey(text), { text, language: codeLanguage(pre) });
+  }
+  const visit = (list: Block[]): Block[] =>
+    list.map((block) => {
+      if (block.type === "code") {
+        const original = source.get(codeKey(block.text));
+        return original
+          ? { ...block, text: original.text, language: original.language ?? block.language }
+          : block;
+      }
+      if (block.type === "list") return { ...block, items: block.items.map(visit) };
+      if (block.type === "quote") return { ...block, blocks: visit(block.blocks) };
+      return block;
+    });
+  return visit(blocks);
+}
+
+/** Code compared without whitespace, since extractors only ever change whitespace in code. */
+function codeKey(text: string): string {
+  return text.replace(/\s+/g, "");
+}
+
 /** The page's own metadata, independent of which extractor wins. */
 function metadata(html: string, url: string) {
+  const document = parseDocument(html);
+  const pageTitle = (document.querySelector("title")?.textContent ?? "").replace(/\s+/g, " ").trim();
+  // The visible article title: the first <h1> whose text the document title contains.
+  const heading =
+    Array.from(document.querySelectorAll("h1"))
+      .map((h1) => (h1.textContent ?? "").replace(/\s+/g, " ").trim())
+      .filter((text) => text.length > 0 && pageTitle.toLowerCase().includes(text.toLowerCase()))
+      .sort((a, b) => b.length - a.length)[0] ?? null;
   try {
-    const result = new Defuddle(parseDocument(html), { url, useAsync: false }).parse();
+    const result = new Defuddle(document, { url, useAsync: false }).parse();
     return {
+      heading,
       title: result.title || null,
       author: result.author || null,
       language: result.language || null,
     };
   } catch {
-    return { title: null, author: null, language: null };
+    return { heading, title: pageTitle || null, author: null, language: null };
   }
 }
 
-/** Removes a leading heading that repeats the title, since the reader shows the title itself. */
-function stripTitle(blocks: Block[], title: string | null): Block[] {
-  void title;
-  return blocks;
+/**
+ * Canonical content starts with the article's title as a heading. Defuddle removes a first heading
+ * that repeats the title, and some pages show the title only in <title>, so it is put back here.
+ */
+function ensureTitle(blocks: Block[], title: string | null): Block[] {
+  if (!title) return blocks;
+  const first = blocks.find((block) => block.type === "heading");
+  const same = (text: string) => text.trim().replace(/\s+/g, " ").toLowerCase() === title.trim().replace(/\s+/g, " ").toLowerCase();
+  if (first?.type === "heading" && same(inlineText(first.content))) return blocks;
+  return [{ type: "heading", level: 1, content: [{ text: title }] }, ...blocks];
 }
 
 /** Strips scripts, styles and attributes so the page fits the repair model's input. */

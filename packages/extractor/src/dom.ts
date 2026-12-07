@@ -1,4 +1,5 @@
 import { parseHTML } from "linkedom";
+import { codeLanguage, codeText } from "./blocks";
 
 /** Parses an HTML document with linkedom, which runs in Workers, Node and the browser. */
 export function parseDocument(html: string): Document {
@@ -44,4 +45,33 @@ export function parseFragment(html: string): Element {
   const root = document.getElementById("__root");
   if (!root) throw new Error("Could not parse fragment");
   return root;
+}
+
+/**
+ * Replaces every code block's markup with its plain text and an explicit language class, so that
+ * no extractor can drop highlighted tokens or re-guess the language.
+ */
+export function normaliseCodeBlocks(document: Document): void {
+  // CodeMirror editors (interactive examples) hold code as one element per line.
+  for (const content of Array.from(document.querySelectorAll(".cm-content"))) {
+    const lines = Array.from(content.querySelectorAll(".cm-line")).map((line) => line.textContent ?? "");
+    const pre = document.createElement("pre");
+    pre.textContent = lines.join("\n");
+    const language =
+      content.getAttribute("data-language") ?? content.closest("[language]")?.getAttribute("language");
+    if (language) pre.setAttribute("data-lang", language === "javascript" ? "js" : language);
+    (content.closest(".cm-editor") ?? content).replaceWith(pre);
+  }
+  for (const pre of Array.from(document.querySelectorAll("pre"))) {
+    if (pre.parentElement?.closest("pre")) continue;
+    const language = codeLanguage(pre);
+    const text = codeText(pre);
+    const code = document.createElement("code");
+    code.textContent = text;
+    if (language) code.setAttribute("class", `language-${language}`);
+    const clean = document.createElement("pre");
+    if (language) clean.setAttribute("data-lang", language);
+    clean.appendChild(code);
+    pre.replaceWith(clean);
+  }
 }

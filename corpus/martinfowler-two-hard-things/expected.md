@@ -1,13 +1,5 @@
 # Two Hard Things
 
-14 July 2009
-
-![](/mf.jpg "Photo of Martin Fowler")
-
-Martin Fowler
-
-API design
-
 > There are only two hard things in Computer Science: cache invalidation and naming things.
 >
 > \-- Phil Karlton
