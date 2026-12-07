@@ -10,7 +10,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Deploys only ever come from main, including manual runs (decision 69: the merge is the approval).
+  check:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
   staging:
+    needs: check
     uses: ./.github/workflows/deploy-environment.yml
     with:
       environment: staging

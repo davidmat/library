@@ -1,8 +1,13 @@
 /**
- * Post-deploy check: the API's /health reports the expected commit, and the web app's page carries
- * the same commit in its library-commit meta tag. Retries while new custom domains and certificates come up.
+ * Post-deploy check, run by the deploy job for each environment:
+ * 1. the API's /health reports the expected commit;
+ * 2. the web app's page carries the same commit in its library-commit meta tag;
+ * 3. in a real browser, the web app loads and renders the API's commit, which proves the
+ *    JavaScript loads and the browser can call the API (CORS included).
+ * Retries while new custom domains and certificates come up.
  * Usage: node scripts/check-deploy.ts <api-url> <web-url> <commit>
  */
+import { chromium } from "playwright";
 
 export async function check(apiUrl: string, webUrl: string, commit: string, fetchImpl = fetch) {
   const health = (await (await fetchImpl(new URL("/health", apiUrl))).json()) as {
@@ -18,6 +23,28 @@ export async function check(apiUrl: string, webUrl: string, commit: string, fetc
   if (served !== commit) throw new Error(`Web app serves commit ${served}, expected ${commit}`);
 }
 
+/** Loads the web app in Chromium and waits until it shows the API's commit. */
+export async function checkInBrowser(webUrl: string, commit: string) {
+  const browser = await chromium.launch(
+    process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
+  );
+  try {
+    const page = await browser.newPage();
+    await page.goto(webUrl);
+    const apiCommit = page.getByTestId("api-commit");
+    await apiCommit
+      .filter({ hasText: commit })
+      .waitFor({ timeout: 15_000 })
+      .catch(async () => {
+        throw new Error(
+          `Web app shows API commit "${await apiCommit.textContent()}", expected ${commit}`,
+        );
+      });
+  } finally {
+    await browser.close();
+  }
+}
+
 async function main() {
   const [apiUrl, webUrl, commit] = process.argv.slice(2);
   if (!apiUrl || !webUrl || !commit)
@@ -25,7 +52,8 @@ async function main() {
   for (let attempt = 1; ; attempt++) {
     try {
       await check(apiUrl, webUrl, commit);
-      console.log(`API and web app at ${commit}`);
+      await checkInBrowser(webUrl, commit);
+      console.log(`API and web app at ${commit}; the web app renders the API commit`);
       return;
     } catch (error) {
       if (attempt >= 12) throw error;

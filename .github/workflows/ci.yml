@@ -2,12 +2,12 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # deploy.yml calls this workflow so that a commit deploys only after it passes these checks.
+  workflow_call:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -26,6 +26,7 @@ jobs:
       - name: Lint and format (Biome, whole repository)
         run: pnpm exec biome ci .
       # On pull requests --affected limits work to packages changed since the base branch and
-      # their dependents. On main every package runs, so a deploy never follows a partial check.
+      # their dependents. When deploy.yml calls this on main, every package runs, so a deploy
+      # never follows a partial check.
       - name: Type-check, test and build what changed
         run: pnpm exec turbo run typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}

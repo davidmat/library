@@ -50,5 +50,8 @@ jobs:
           pnpm exec vite build
           pnpm exec wrangler deploy
 
-      - name: Check the deployed API reports this commit
+      - name: Install Chromium for the browser check
+        run: pnpm --filter @library/scripts exec playwright install --with-deps chromium
+
+      - name: Check the API and the web app in a browser report this commit
         run: node scripts/check-deploy.ts "${{ inputs.api-url }}" "${{ inputs.web-url }}" "${COMMIT}"

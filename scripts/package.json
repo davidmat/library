@@ -9,7 +9,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "jsonc-parser": "^3.3.1"
+    "jsonc-parser": "^3.3.1",
+    "playwright": "^1.65.2"
   },
   "devDependencies": {
     "@library/api": "workspace:*",

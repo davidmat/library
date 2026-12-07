@@ -104,7 +104,7 @@ The most noteworthy property of cosine similarity is that it reflects a relative
 
 Cosine similarity is related to Euclidean distance as follows. Denote Euclidean distance by the usual $\|A - B\|$, and observe that
 
-$\|A - B\|^2 = (A - B) \cdot (A - B) = \|A\|^2 + \|B\|^2 - 2 (A \cdot B)\$ (polarization identity)
+$\|A - B\|^2 = (A - B) \cdot (A - B) = \|A\|^2 + \|B\|^2 - 2 (A \cdot B)$ (polarization identity)
 
 by expansion. When A and B are normalized to unit length, $\|A\|^2 = \|B\|^2 = 1$ so this expression is equal to
 
