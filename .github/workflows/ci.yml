@@ -23,6 +23,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The extension's tests run the built extension in headless Chromium (decision 122).
+      - name: Install Chromium for the extension tests
+        run: pnpm --filter @library/extension exec playwright install --with-deps chromium
       - name: Lint and format (Biome, whole repository)
         run: pnpm exec biome ci .
       # On pull requests --affected limits work to packages changed since the base branch and

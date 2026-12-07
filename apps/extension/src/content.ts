@@ -1,0 +1,168 @@
+/**
+ * The content script, on every web page. It captures the page when the owner saves it, shows the
+ * confirmation, draws the page's existing highlights, and turns selections into new highlights.
+ */
+import type { Collection, Highlight, HighlightCreated, Note } from "@library/schema";
+import { capturePage } from "./capture";
+import { findOnPage, paint, readPageText, selectorForRange } from "./live-text";
+import type { Command, PageHighlights, Reply, Request } from "./messages";
+import { PageUi } from "./ui";
+
+// The script can be injected again into a page that already has it (see background.ts).
+const marker = "__libraryExtension";
+const scope = globalThis as unknown as Record<string, boolean>;
+if (!scope[marker]) {
+  scope[marker] = true;
+  start();
+}
+
+async function request<T>(message: Request): Promise<T> {
+  const reply = (await chrome.runtime.sendMessage(message)) as Reply<T> | undefined;
+  if (!reply) throw new Error("no reply from the extension");
+  if (!reply.ok) throw Object.assign(new Error(reply.error), { status: reply.status });
+  return reply.value;
+}
+
+function start(): void {
+  const ui = new PageUi(document);
+  let itemId: string | null = null;
+  let highlights: Highlight[] = [];
+  let notes: Note[] = [];
+
+  const noteFor = (highlight: Highlight) =>
+    notes.find((note) => note.targetType === "highlight" && note.targetId === highlight.id)?.body;
+
+  /** Finds every highlight on the page as it is now, draws those found and lists the rest. */
+  const draw = () => {
+    if (!itemId) return;
+    const page = readPageText(document.body, ui.host);
+    const { found, lost } = findOnPage(page, highlights);
+    paint(found.map((entry) => entry.range));
+    ui.showLost(lost.map((highlight) => ({ quote: highlight.quote, note: noteFor(highlight) })));
+  };
+
+  let loading = false;
+  const load = async () => {
+    if (loading) return;
+    loading = true;
+    try {
+      const result = await request<PageHighlights | null>({
+        type: "page-highlights",
+        url: location.href,
+      });
+      itemId = result?.itemId ?? null;
+      highlights = result?.highlights ?? [];
+      notes = result?.notes ?? [];
+      draw();
+    } catch {
+      // Signed out or offline: the page simply shows no highlights.
+    } finally {
+      loading = false;
+    }
+  };
+
+  // Pages that render late or change as they are read: draw again when they settle.
+  let redraw: ReturnType<typeof setTimeout> | undefined;
+  let redraws = 0;
+  new MutationObserver((mutations) => {
+    if (!itemId || highlights.length === 0 || redraws > 20) return;
+    if (mutations.every((mutation) => ui.contains(mutation.target))) return;
+    clearTimeout(redraw);
+    redraw = setTimeout(() => {
+      redraws++;
+      draw();
+    }, 800);
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
+
+  // Highlights made in the reader appear when the owner comes back to the page.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void load();
+  });
+
+  // Selecting text on a saved page offers the highlight button.
+  document.addEventListener("mouseup", (event) => {
+    if (ui.contains(event.target as Node)) return;
+    setTimeout(() => {
+      const selection = document.getSelection();
+      if (!itemId || !selection || selection.isCollapsed || selection.rangeCount === 0) {
+        ui.hideHighlightButton();
+        return;
+      }
+      const range = selection.getRangeAt(0);
+      if (ui.contains(range.commonAncestorContainer)) return;
+      ui.showHighlightButton(range.getBoundingClientRect(), () => void highlight(range));
+    }, 0);
+  });
+
+  const highlight = async (range: Range) => {
+    const current = itemId;
+    if (!current) return;
+    const selector = selectorForRange(readPageText(document.body, ui.host), range);
+    if (!selector) return;
+    try {
+      const created = await request<HighlightCreated>({
+        type: "create-highlight",
+        itemId: current,
+        ...selector,
+      });
+      highlights = [...highlights, created.highlight];
+      document.getSelection()?.removeAllRanges();
+      draw();
+    } catch (error) {
+      const status = (error as { status?: number }).status;
+      ui.showMessage(
+        status === 409
+          ? "This page is still being processed. Try again in a moment."
+          : status === 422
+            ? "That passage is not in the saved copy of this page."
+            : `Could not highlight: ${(error as Error).message}`,
+      );
+    }
+  };
+
+  chrome.runtime.onMessage.addListener((command: Command, _sender, respond) => {
+    switch (command.type) {
+      case "capture":
+        capturePage(ui.host).then(
+          (html) => respond({ ok: true, value: html } satisfies Reply<string>),
+          (error: Error) => respond({ ok: false, error: error.message } satisfies Reply<string>),
+        );
+        return true;
+      case "saved": {
+        itemId = command.itemId;
+        const saved = command.itemId;
+        ui.showConfirmation({
+          title:
+            command.itemType === "video"
+              ? "Video saved to Library"
+              : command.itemType === "tweet"
+                ? "Thread saved to Library"
+                : "Saved to Library",
+          collections: command.collections,
+          selected: command.collectionIds,
+          dismissAfterMs: command.dismissAfterMs,
+          onCollections: async (collectionIds) => {
+            await request({ type: "set-collections", itemId: saved, collectionIds });
+          },
+          onCreateCollection: (name) => request<Collection>({ type: "create-collection", name }),
+          onNote: async (body) => {
+            await request({ type: "add-note", itemId: saved, body });
+          },
+        });
+        void load();
+        return false;
+      }
+      case "save-failed":
+        ui.showMessage(
+          command.reason,
+          command.signIn ? { href: command.signIn, label: "Sign in" } : undefined,
+        );
+        return false;
+      case "refresh-highlights":
+        void load();
+        return false;
+    }
+  });
+
+  void load();
+}

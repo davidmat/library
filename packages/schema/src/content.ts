@@ -88,7 +88,4 @@ export const ExtractorInfo = z.object({
 });
 export type ExtractorInfo = z.infer<typeof ExtractorInfo>;
 
-/** Plain text of a run of inlines, as a reader would select it. */
-export function inlineText(content: Inline[]): string {
-  return content.map((part) => ("math" in part ? part.math : part.text)).join("");
-}
+export { inlineText } from "./inline";

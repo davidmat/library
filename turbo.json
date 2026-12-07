@@ -23,6 +23,11 @@
         "$TURBO_ROOT$/corpus/**",
         "$TURBO_ROOT$/apps/api/wrangler.jsonc"
       ]
+    },
+    "@library/extension#test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/api/wrangler.jsonc"],
+      "passThroughEnv": ["PLAYWRIGHT_CHROMIUM_PATH"]
     }
   }
 }

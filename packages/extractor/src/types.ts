@@ -1,4 +1,4 @@
-import type { Block, ExtractorInfo } from "@library/schema";
+import type { Block, ExtractorInfo, ItemType } from "@library/schema";
 
 /** The stages, in the order they run (docs/architecture.md, "Capture and ingestion flow"). */
 export const STAGES = ["site", "defuddle", "readability", "repair"] as const;
@@ -29,6 +29,8 @@ export interface Extraction {
   title: string | null;
   author: string | null;
   language: string | null;
+  /** The item type the page turned out to be, when a site extractor decided it. */
+  type: ItemType | null;
   extractor: ExtractorInfo;
   quality: number;
   /** What each stage did, in order. */

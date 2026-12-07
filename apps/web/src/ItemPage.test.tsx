@@ -16,6 +16,7 @@ const BLOCKS: Block[] = [
 
 const ITEM: Item = {
   id: "item1",
+  type: "article",
   url: "https://example.com/sums",
   title: "On sums",
   author: "Ada",

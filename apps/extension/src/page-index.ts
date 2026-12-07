@@ -1,0 +1,78 @@
+/**
+ * Which pages are in the library: a map from page key (packages/schema, urls.ts) to item, kept in
+ * extension storage and brought up to date from the API's change log. The extension can then tell
+ * whether a page is saved without sending the address of every page the owner visits to the API
+ * (decision 119).
+ */
+import { pageKey } from "@library/schema";
+import { api } from "./api";
+
+interface IndexState {
+  cursor: number;
+  /** Page key to item ID. */
+  pages: Record<string, string>;
+  /** Item ID to page key, to forget a page when its item is deleted. */
+  items: Record<string, string>;
+  syncedAt: number;
+}
+
+const KEY = "pageIndex";
+/** How stale the index may be before a lookup pulls the change log again. */
+const MAX_AGE_MS = 30_000;
+
+async function load(): Promise<IndexState> {
+  const stored = (await chrome.storage.local.get(KEY))[KEY] as IndexState | undefined;
+  return stored ?? { cursor: 0, pages: {}, items: {}, syncedAt: 0 };
+}
+
+async function store(state: IndexState): Promise<void> {
+  await chrome.storage.local.set({ [KEY]: state });
+}
+
+let syncing: Promise<IndexState> | null = null;
+
+/** Pulls every change since the stored cursor. */
+export function sync(): Promise<IndexState> {
+  syncing ??= (async () => {
+    const state = await load();
+    for (;;) {
+      const page = await api.changes(state.cursor);
+      for (const change of page.changes) {
+        if (change.entity !== "item") continue;
+        if (change.op === "delete") {
+          const key = state.items[change.id];
+          if (key) delete state.pages[key];
+          delete state.items[change.id];
+        } else if (typeof change.fields.url === "string") {
+          const key = pageKey(change.fields.url);
+          state.pages[key] = change.id;
+          state.items[change.id] = key;
+        }
+      }
+      state.cursor = page.cursor;
+      if (!page.more) break;
+    }
+    state.syncedAt = Date.now();
+    await store(state);
+    return state;
+  })().finally(() => {
+    syncing = null;
+  });
+  return syncing;
+}
+
+/** The item saved from this page, if any. */
+export async function lookup(url: string): Promise<string | null> {
+  let state = await load();
+  if (Date.now() - state.syncedAt > MAX_AGE_MS) state = await sync();
+  return state.pages[pageKey(url)] ?? null;
+}
+
+/** Records a save at once, before the change log is pulled again. */
+export async function remember(url: string, itemId: string): Promise<void> {
+  const state = await load();
+  const key = pageKey(url);
+  state.pages[key] = itemId;
+  state.items[itemId] = key;
+  await store(state);
+}

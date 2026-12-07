@@ -1,0 +1,496 @@
+/**
+ * X (Twitter) threads. A save captures the author's whole thread, quoted posts and media as one
+ * item (decision 14).
+ *
+ * X renders a conversation as a virtualised list: only the posts near the viewport exist in the
+ * DOM. The extension therefore scrolls the conversation, reads posts with `readXPosts` as they
+ * appear, and sends a capture document made by `renderXCapture`, which holds the thread both as
+ * readable HTML (the snapshot) and as JSON. The server-side extractor reads the JSON when it is
+ * there and reads the page itself otherwise (a server fetch or an older capture).
+ *
+ * Plain DOM code with no dependencies, so it runs in the browser and on linkedom. It reads both
+ * of X's current page structures: the signed-in app (`data-testid` attributes) and the signed-out
+ * one (no test IDs; post text in a `div[lang]`).
+ */
+import type { Block, Inline } from "@library/schema";
+import { xPost } from "@library/schema/urls";
+import type { SiteExtractor } from "./types";
+
+/** A run of post text; `href` when it is a link. Line breaks are "\n" inside text. */
+export interface XRun {
+  text: string;
+  href?: string;
+}
+
+export interface XMedia {
+  kind: "image" | "video";
+  /** The image, or the video's poster frame. */
+  src: string;
+  alt: string;
+}
+
+export interface XPostData {
+  id: string;
+  url: string;
+  handle: string;
+  name: string | null;
+  /** ISO 8601, when the page shows it. */
+  time: string | null;
+  /** Paragraphs of runs. */
+  text: XRun[][];
+  media: XMedia[];
+  /** A link card (an article the post links to). */
+  card: { url: string; title: string | null } | null;
+  quoted: Omit<XPostData, "quoted"> | null;
+}
+
+const ORIGIN = "https://x.com";
+const STATUS_PATH = /^\/(\w{1,15})\/status\/(\d+)(?:\/|$)/;
+const PROFILE_PATH = /^\/(\w{1,15})\/?$/;
+const TEXT = '[data-testid="tweetText"], div[lang]';
+const MEDIA_IMAGE =
+  /pbs\.twimg\.com\/(media|amplify_video_thumb|ext_tw_video_thumb|tweet_video_thumb)\//;
+/** Pages on x.com that look like profiles but are not. */
+const NOT_PROFILES = new Set([
+  "home",
+  "explore",
+  "notifications",
+  "messages",
+  "search",
+  "i",
+  "settings",
+  "compose",
+  "login",
+  "signup",
+  "tos",
+  "privacy",
+]);
+
+function pathOf(href: string | null): string | null {
+  if (!href) return null;
+  try {
+    const url = new URL(href, ORIGIN);
+    return /(^|\.)(x|twitter)\.com$/.test(url.hostname) ? url.pathname : null;
+  } catch {
+    return null;
+  }
+}
+
+function absolute(href: string): string {
+  try {
+    return new URL(href, ORIGIN).toString();
+  } catch {
+    return href;
+  }
+}
+
+/**
+ * The part of a post that belongs to a quoted post: a nested article (signed out) or the
+ * clickable box X draws around it (signed in).
+ */
+function quoteBoxes(post: Element): Element[] {
+  const boxes: Element[] = [];
+  for (const el of Array.from(post.querySelectorAll('article, div[role="link"]'))) {
+    if (boxes.some((box) => box.contains(el))) continue;
+    const hasText = el.querySelector(TEXT) !== null || el.matches(TEXT);
+    const hasAuthor =
+      el.querySelector('[data-testid="User-Name"]') !== null || el.tagName === "ARTICLE";
+    if (hasText || hasAuthor) boxes.push(el);
+  }
+  return boxes;
+}
+
+function outside(el: Element, boxes: Element[]): boolean {
+  return !boxes.some((box) => box.contains(el));
+}
+
+/** Text elements that are not inside another text element. */
+function textElements(root: Element): Element[] {
+  const all = Array.from(root.querySelectorAll(TEXT));
+  return all.filter((el) => !all.some((other) => other !== el && other.contains(el)));
+}
+
+/** A post's text as paragraphs of runs: emoji images become their text, links keep their target. */
+export function postText(el: Element): XRun[][] {
+  const runs: XRun[] = [];
+  const push = (text: string, href?: string) => {
+    if (!text) return;
+    const last = runs.at(-1);
+    if (last && !href && !last.href) last.text += text;
+    else runs.push(href ? { text, href } : { text });
+  };
+  const walk = (node: Node) => {
+    if (node.nodeType === 3) return push(node.textContent ?? "");
+    if (node.nodeType !== 1) return;
+    const element = node as Element;
+    const tag = element.tagName;
+    if (tag === "BR") return push("\n");
+    if (tag === "IMG") return push(element.getAttribute("alt") ?? "");
+    if (tag === "SCRIPT" || tag === "STYLE" || tag === "SVG") return;
+    if (tag === "A" && element.getAttribute("href")) {
+      const text = (element.textContent ?? "").replace(/…$/, "");
+      return push(text, absolute(element.getAttribute("href") as string));
+    }
+    for (const child of Array.from(element.childNodes)) walk(child);
+  };
+  walk(el);
+  // Paragraphs are separated by blank lines; single line breaks stay inside a paragraph.
+  const paragraphs: XRun[][] = [[]];
+  for (const run of runs) {
+    const pieces = run.href ? [run.text] : run.text.split(/\n[ \t]*\n+/);
+    pieces.forEach((piece, i) => {
+      if (i > 0) paragraphs.push([]);
+      if (piece)
+        (paragraphs.at(-1) as XRun[]).push(run.href ? { ...run, text: piece } : { text: piece });
+    });
+  }
+  return paragraphs
+    .map((paragraph) => trimRuns(paragraph))
+    .filter((paragraph) => paragraph.length > 0);
+}
+
+function trimRuns(runs: XRun[]): XRun[] {
+  const out = runs.map((run) => ({ ...run }));
+  const first = out[0];
+  if (first && !first.href) first.text = first.text.replace(/^\s+/, "");
+  const last = out.at(-1);
+  if (last && !last.href) last.text = last.text.replace(/\s+$/, "");
+  return out.filter((run) => run.text.length > 0);
+}
+
+function media(root: Element, boxes: Element[]): XMedia[] {
+  const found: XMedia[] = [];
+  const seen = new Set<string>();
+  for (const el of Array.from(root.querySelectorAll("img, video"))) {
+    if (!outside(el, boxes)) continue;
+    if (el.tagName === "VIDEO") {
+      const poster = el.getAttribute("poster");
+      if (poster && !seen.has(poster)) {
+        seen.add(poster);
+        found.push({ kind: "video", src: poster, alt: el.getAttribute("aria-label") ?? "Video" });
+      }
+      continue;
+    }
+    const src = el.getAttribute("src") ?? "";
+    if (!MEDIA_IMAGE.test(src) || seen.has(src)) continue;
+    // A video's poster also appears as an <img> in some layouts: one entry per poster.
+    seen.add(src);
+    const video = /video_thumb\//.test(src);
+    found.push({
+      kind: video ? "video" : "image",
+      src,
+      alt: el.getAttribute("alt") || (video ? "Video" : "Image"),
+    });
+  }
+  return found;
+}
+
+function card(root: Element, boxes: Element[]): XPostData["card"] {
+  const wrapper = Array.from(root.querySelectorAll('[data-testid="card.wrapper"]')).find((el) =>
+    outside(el, boxes),
+  );
+  const link = wrapper?.querySelector("a[href]");
+  if (!wrapper || !link) return null;
+  const title =
+    wrapper.querySelector(
+      '[data-testid="card.layoutLarge.detail"] span, [data-testid="card.layoutSmall.detail"] span',
+    )?.textContent ??
+    link.getAttribute("aria-label") ??
+    null;
+  return { url: absolute(link.getAttribute("href") as string), title: title?.trim() || null };
+}
+
+/** Reads one post (or a quoted post's box) from the page. */
+function readPost(
+  root: Element,
+  boxes: Element[],
+  fallbackUrl?: string,
+): Omit<XPostData, "quoted"> | null {
+  const links = Array.from(root.querySelectorAll("a[href]")).filter((a) => outside(a, boxes));
+  // The permalink: the status link around the post's time, else the first status link.
+  const statusLinks = links.filter((a) => STATUS_PATH.test(pathOf(a.getAttribute("href")) ?? ""));
+  const permalink = statusLinks.find((a) => a.querySelector("time")) ?? statusLinks[0];
+  const statusPath =
+    pathOf(permalink?.getAttribute("href") ?? null) ?? (fallbackUrl ? pathOf(fallbackUrl) : null);
+  const status = statusPath?.match(STATUS_PATH);
+
+  const userName = Array.from(root.querySelectorAll('[data-testid="User-Name"]')).find((el) =>
+    outside(el, boxes),
+  );
+  const profileLinks = (userName ? Array.from(userName.querySelectorAll("a[href]")) : links).filter(
+    (a) => {
+      const match = (pathOf(a.getAttribute("href")) ?? "").match(PROFILE_PATH);
+      return match?.[1] !== undefined && !NOT_PROFILES.has(match[1].toLowerCase());
+    },
+  );
+  const handle =
+    status?.[1] ??
+    (pathOf(profileLinks[0]?.getAttribute("href") ?? null) ?? "").match(PROFILE_PATH)?.[1];
+  if (!status?.[2] || !handle) return null;
+  const name =
+    profileLinks
+      .map((a) => (a.textContent ?? "").replace(/\s+/g, " ").trim())
+      .find((text) => text.length > 0 && !text.startsWith("@")) ?? null;
+
+  const textEl = textElements(root).find((el) => outside(el, boxes));
+  const time = Array.from(root.querySelectorAll("time[datetime]")).find((el) => outside(el, boxes));
+  return {
+    id: status[2],
+    url: `${ORIGIN}/${handle}/status/${status[2]}`,
+    handle,
+    name,
+    time: time?.getAttribute("datetime") ?? null,
+    text: textEl ? postText(textEl) : [],
+    media: media(root, boxes),
+    card: card(root, boxes),
+  };
+}
+
+/** Every post on an X page, in page order, with its quoted post. */
+export function readXPosts(document: Document): XPostData[] {
+  const posts: XPostData[] = [];
+  const seen = new Set<string>();
+  const articles = Array.from(document.querySelectorAll("article")).filter(
+    (article) => !article.parentElement?.closest("article"),
+  );
+  for (const article of articles) {
+    const boxes = quoteBoxes(article);
+    const post = readPost(article, boxes);
+    if (!post || seen.has(post.id)) continue;
+    seen.add(post.id);
+    let quoted: XPostData["quoted"] = null;
+    const box = boxes[0];
+    if (box) {
+      const inner = quoteBoxes(box).filter((el) => el !== box);
+      quoted = readPost(box, inner) ?? readQuoteWithoutLink(box, inner);
+    }
+    posts.push({ ...post, quoted });
+  }
+  return posts;
+}
+
+/** Signed in, X draws a quoted post without a link to it: keep its author and text. */
+function readQuoteWithoutLink(box: Element, inner: Element[]): XPostData["quoted"] {
+  const textEl = textElements(box).find((el) => outside(el, inner));
+  const userName = box.querySelector('[data-testid="User-Name"]');
+  const handleText = Array.from(userName?.querySelectorAll("span") ?? [])
+    .map((span) => span.textContent?.trim() ?? "")
+    .find((text) => /^@\w{1,15}$/.test(text));
+  if (!textEl && !handleText) return null;
+  const name =
+    Array.from(userName?.querySelectorAll("span") ?? [])
+      .map((span) => span.textContent?.replace(/\s+/g, " ").trim() ?? "")
+      .find((text) => text.length > 0 && !text.startsWith("@") && text !== "·") ?? null;
+  return {
+    id: "",
+    url: "",
+    handle: handleText?.slice(1) ?? "",
+    name,
+    time: box.querySelector("time[datetime]")?.getAttribute("datetime") ?? null,
+    text: textEl ? postText(textEl) : [],
+    media: media(box, inner),
+    card: null,
+  };
+}
+
+/**
+ * Merges posts read at different scroll positions into one list in conversation order. A post
+ * seen for the first time goes after the post that preceded it in the reading where it appeared.
+ */
+export function mergeXPosts(known: XPostData[], reading: XPostData[]): XPostData[] {
+  const merged = [...known];
+  const index = new Map(merged.map((post, i) => [post.id, i]));
+  let previous = -1;
+  for (const post of reading) {
+    const at = index.get(post.id);
+    if (at !== undefined) {
+      previous = at;
+      continue;
+    }
+    merged.splice(previous + 1, 0, post);
+    previous += 1;
+    index.clear();
+    for (const [i, p] of merged.entries()) index.set(p.id, i);
+  }
+  return merged;
+}
+
+/**
+ * The thread a URL points at: the unbroken run of posts by the focal post's author that contains
+ * the focal post. Replies by others end it.
+ */
+export function selectThread(posts: XPostData[], url: string): XPostData[] {
+  const target = xPost(new URL(url));
+  const focal = posts.findIndex((post) => post.id === target?.id);
+  const start =
+    focal >= 0
+      ? focal
+      : posts.findIndex((post) => post.handle.toLowerCase() === target?.handle.toLowerCase());
+  if (start < 0) return [];
+  const author = (posts[start] as XPostData).handle.toLowerCase();
+  let first = start;
+  while (first > 0 && (posts[first - 1] as XPostData).handle.toLowerCase() === author) first--;
+  let last = start;
+  while (last < posts.length - 1 && (posts[last + 1] as XPostData).handle.toLowerCase() === author)
+    last++;
+  return posts.slice(first, last + 1);
+}
+
+/** Whether reading further down the page can still add to the thread. */
+export function threadEnded(posts: XPostData[], url: string): boolean {
+  const thread = selectThread(posts, url);
+  const last = thread.at(-1);
+  if (!last) return false;
+  return posts.findIndex((post) => post.id === last.id) < posts.length - 1;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function runsHtml(runs: XRun[]): string {
+  return runs
+    .map((run) => {
+      const text = escapeHtml(run.text).replace(/\n/g, "<br>");
+      return run.href ? `<a href="${escapeHtml(run.href)}">${text}</a>` : text;
+    })
+    .join("");
+}
+
+function postHtml(post: Omit<XPostData, "quoted">): string {
+  const who = `${escapeHtml(post.name ?? post.handle)} <span>@${escapeHtml(post.handle)}</span>`;
+  const time = post.time
+    ? ` <time datetime="${escapeHtml(post.time)}">${escapeHtml(post.time)}</time>`
+    : "";
+  const header = post.url
+    ? `<header><a href="${escapeHtml(post.url)}">${who}</a>${time}</header>`
+    : `<header>${who}${time}</header>`;
+  const text = post.text.map((p) => `<p>${runsHtml(p)}</p>`).join("");
+  const media = post.media
+    .map(
+      (m) =>
+        `<figure data-kind="${m.kind}"><img src="${escapeHtml(m.src)}" alt="${escapeHtml(m.alt)}"></figure>`,
+    )
+    .join("");
+  const card = post.card
+    ? `<p><a href="${escapeHtml(post.card.url)}">${escapeHtml(post.card.title ?? post.card.url)}</a></p>`
+    : "";
+  return header + text + media + card;
+}
+
+export function xTitle(thread: XPostData[]): string {
+  const first = thread[0];
+  if (!first) return "Post on X";
+  const line = (first.text[0] ?? [])
+    .map((run) => run.text)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+  const short = line.length > 100 ? `${line.slice(0, 99).trimEnd()}…` : line;
+  return short
+    ? `${first.name ?? first.handle} on X: "${short}"`
+    : `${first.name ?? first.handle} on X`;
+}
+
+/** The capture document the extension sends for an X thread. */
+export function renderXCapture(thread: XPostData[], url: string): string {
+  const json = JSON.stringify({ url, posts: thread }).replace(/</g, "\\u003c");
+  const sections = thread
+    .map((post) => {
+      const quoted = post.quoted ? `<blockquote>${postHtml(post.quoted)}</blockquote>` : "";
+      return `<section data-post="${escapeHtml(post.id)}">${postHtml(post)}${quoted}</section>`;
+    })
+    .join("\n");
+  return `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>${escapeHtml(xTitle(thread))}</title>
+<meta name="library-capture" content="x-thread"><link rel="canonical" href="${escapeHtml(url)}"></head>
+<body><main><article>
+${sections}
+</article></main>
+<script type="application/json" id="library-x-thread">${json}</script>
+</body></html>`;
+}
+
+function inlines(runs: XRun[]): Inline[] {
+  return runs.map((run) => (run.href ? { text: run.text, href: run.href } : { text: run.text }));
+}
+
+function postBlocks(post: Omit<XPostData, "quoted">): Block[] {
+  const blocks: Block[] = post.text.map((runs) => ({ type: "paragraph", content: inlines(runs) }));
+  for (const item of post.media)
+    blocks.push(
+      item.kind === "video"
+        ? {
+            type: "image",
+            src: item.src,
+            alt: item.alt,
+            caption: [{ text: "Video", href: post.url || ORIGIN }],
+          }
+        : { type: "image", src: item.src, alt: item.alt },
+    );
+  if (post.card)
+    blocks.push({
+      type: "paragraph",
+      content: [{ text: post.card.title ?? post.card.url, href: post.card.url }],
+    });
+  return blocks;
+}
+
+/** Canonical content for a thread: every post's text and media, quoted posts as quotes. */
+export function threadBlocks(thread: XPostData[]): Block[] {
+  const blocks: Block[] = [{ type: "heading", level: 1, content: [{ text: xTitle(thread) }] }];
+  for (const post of thread) {
+    blocks.push(...postBlocks(post));
+    if (post.quoted) {
+      const by = `${post.quoted.name ?? post.quoted.handle}${post.quoted.handle ? ` (@${post.quoted.handle})` : ""}`;
+      blocks.push({
+        type: "quote",
+        blocks: [
+          {
+            type: "paragraph",
+            content: [
+              post.quoted.url
+                ? { text: by, marks: ["bold"], href: post.quoted.url }
+                : { text: by, marks: ["bold"] },
+            ],
+          },
+          ...postBlocks(post.quoted),
+        ],
+      });
+    }
+  }
+  return blocks;
+}
+
+function capturedThread(document: Document): XPostData[] | null {
+  const script = document.querySelector("script#library-x-thread");
+  if (!script) return null;
+  try {
+    const data = JSON.parse(script.textContent ?? "") as { posts?: unknown };
+    return Array.isArray(data.posts) ? (data.posts as XPostData[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export const xThread: SiteExtractor = {
+  name: "site-x",
+  version: "1",
+  matches: (url) => xPost(url) !== null,
+  extract(document, url) {
+    const thread = capturedThread(document) ?? selectThread(readXPosts(document), url.toString());
+    const first = thread[0];
+    if (!first) return null;
+    return {
+      blocks: threadBlocks(thread),
+      title: xTitle(thread),
+      type: "tweet",
+      author: first.name ? `${first.name} (@${first.handle})` : `@${first.handle}`,
+      final: true,
+    };
+  },
+};

@@ -1,0 +1,32 @@
+/** Messages between the content script and the service worker. */
+import type { Collection, Highlight, ItemType, Note } from "@library/schema";
+
+export interface PageHighlights {
+  itemId: string;
+  highlights: Highlight[];
+  notes: Note[];
+}
+
+/** Content script to service worker. */
+export type Request =
+  | { type: "page-highlights"; url: string }
+  | { type: "create-highlight"; itemId: string; quote: string; prefix: string; suffix: string }
+  | { type: "create-collection"; name: string }
+  | { type: "set-collections"; itemId: string; collectionIds: string[] }
+  | { type: "add-note"; itemId: string; body: string };
+
+/** Service worker to content script. */
+export type Command =
+  | { type: "capture" }
+  | {
+      type: "saved";
+      itemId: string;
+      itemType: ItemType;
+      collections: Collection[];
+      collectionIds: string[];
+      dismissAfterMs: number;
+    }
+  | { type: "save-failed"; reason: string; signIn?: string }
+  | { type: "refresh-highlights" };
+
+export type Reply<T> = { ok: true; value: T } | { ok: false; error: string; status?: number };

@@ -4,10 +4,14 @@ import { mdn } from "./mdn";
 import { selectorSites } from "./selectors";
 import type { SiteExtractor } from "./types";
 import { wikipedia } from "./wikipedia";
+import { xThread } from "./x";
+import { youtube } from "./youtube";
 
 /** Site-specific extractors, added as the corpus shows a need (docs/architecture.md). */
 export const siteExtractors: SiteExtractor[] = [
   wikipedia,
+  xThread,
+  youtube,
   mdn,
   hackerNews,
   arxiv,

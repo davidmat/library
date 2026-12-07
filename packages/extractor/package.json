@@ -10,7 +10,8 @@
       "types": "./src/server.d.ts",
       "default": "./src/index.ts"
     },
-    "./scoring": "./src/scoring.ts"
+    "./scoring": "./src/scoring.ts",
+    "./x": "./src/sites/x.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

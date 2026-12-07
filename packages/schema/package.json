@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./urls": "./src/urls.ts",
+    "./inline": "./src/inline.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

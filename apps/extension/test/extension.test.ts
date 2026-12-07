@@ -1,0 +1,305 @@
+/**
+ * Milestone 4 acceptance tests for the Chrome extension, in headless Chromium.
+ */
+import type { Page } from "playwright";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  clickSave,
+  configuredExtensionOrigin,
+  drawnHighlights,
+  extractorFixture,
+  fixture,
+  launch,
+  type Session,
+  serve,
+  squash,
+} from "./browser.ts";
+
+let session: Session;
+
+beforeAll(async () => {
+  session = await launch();
+  // Short enough to watch the confirmation go away within a test.
+  await session.worker.evaluate(() => chrome.storage.local.set({ dismissAfterMs: 1500 }));
+  session.api.addCollection("Reading group");
+  session.api.addCollection("Work");
+});
+
+afterAll(async () => {
+  await session?.close();
+});
+
+const ui = (page: Page) => page.locator("library-extension-ui");
+
+describe("saving", () => {
+  const STORY = "https://news.paywall.test/2026/12/quiet-economics";
+
+  it("saves the rendered page, including a signed-in paywalled page, with one click", async () => {
+    await serve(session.context, STORY, async (cookie) =>
+      cookie.includes("member=1")
+        ? fixture("paywall-member.html")
+        : fixture("paywall-visitor.html"),
+    );
+    // Without the member's cookie, which is what a server fetch would see, the story is not there.
+    const page = await session.context.newPage();
+    await page.goto(STORY);
+    expect(await page.locator("body").textContent()).toContain("Subscribe to continue reading.");
+
+    await session.context.addCookies([
+      { name: "member", value: "1", domain: "news.paywall.test", path: "/", secure: true },
+    ]);
+    await page.goto(STORY);
+    await page.locator('#story[data-rendered="true"]').waitFor();
+
+    const itemId = await clickSave(session, page);
+    expect(itemId).toBeTruthy();
+    const [save] = session.api.extensionRequests("POST", /^\/items$/);
+    const body = save?.body as { url: string; html: string };
+    expect(body.url).toBe(STORY);
+    expect(body.html).toContain("The members-only paragraph: a city that spends one euro");
+    expect(body.html).not.toContain("Subscribe to continue reading.");
+    // The extension's requests carry the origin the API is configured to accept.
+    expect(save?.origin).toBe(await configuredExtensionOrigin());
+    // The extension's own interface is not part of the capture.
+    expect(body.html).not.toContain("library-extension-ui");
+    // What the API extracts from the capture is the member's story.
+    const item = session.api.items.get(itemId as string);
+    expect(item?.type).toBe("article");
+    expect(JSON.stringify(item?.blocks)).toContain("Deferred maintenance compounds like debt.");
+    await page.close();
+  });
+
+  it("confirms the save with Collection chips and a note field, then dismisses itself", async () => {
+    const url = "https://blog.example.test/posts/confirmation";
+    await serve(session.context, url, await fixture("article-v1.html"));
+    const page = await session.context.newPage();
+    await page.goto(url);
+    const itemId = await clickSave(session, page);
+
+    const card = ui(page).locator(".confirmation");
+    await expect.poll(() => card.isVisible()).toBe(true);
+    await expect.poll(() => card.textContent()).toContain("Saved to Library");
+    const chips = card.locator("button.chip");
+    expect(await chips.allTextContents()).toEqual(["Reading group", "Work"]);
+
+    // Picking a chip, making a new Collection and writing a note keep the card open.
+    await chips.filter({ hasText: "Work" }).click();
+    await expect
+      .poll(() => chips.filter({ hasText: "Work" }).getAttribute("aria-pressed"))
+      .toBe("true");
+    await card.locator("input.new-collection").fill("Bridges");
+    await card.locator("input.new-collection").press("Enter");
+    await card.locator("textarea").fill("Read with the maintenance story.");
+    await page.waitForTimeout(2000); // longer than the dismissal delay
+    expect(await card.isVisible()).toBe(true);
+
+    // Leaving it saves the note and lets it go.
+    await page.mouse.move(5, 700);
+    await page.locator("h1").click();
+    await expect.poll(() => card.count(), { timeout: 8000 }).toBe(0);
+
+    const bridges = session.api.collections.find((c) => c.name === "Bridges");
+    const work = session.api.collections.find((c) => c.name === "Work");
+    expect(session.api.memberships.get(itemId as string)?.sort()).toEqual(
+      [bridges?.id, work?.id].sort(),
+    );
+    expect(session.api.notes.map((note) => [note.targetId, note.body])).toContainEqual([
+      itemId,
+      "Read with the maintenance story.",
+    ]);
+    await page.close();
+  });
+
+  it("dismisses the confirmation on its own when it is not touched", async () => {
+    const url = "https://blog.example.test/posts/untouched";
+    await serve(session.context, url, await fixture("article-v1.html"));
+    const page = await session.context.newPage();
+    await page.goto(url);
+    await page.mouse.move(5, 700);
+    await clickSave(session, page);
+    const card = ui(page).locator(".confirmation");
+    await expect.poll(() => card.count()).toBe(1);
+    await expect.poll(() => card.count(), { timeout: 5000 }).toBe(0);
+    await page.close();
+  });
+});
+
+describe("X threads", () => {
+  const THREAD = "https://x.com/adalovelace/status/1900000000000000001";
+
+  /**
+   * The saved X page, made to behave like X: only the posts near the viewport are in the DOM, so
+   * the extension has to scroll to read the whole thread.
+   */
+  async function virtualisedThread(): Promise<string> {
+    const page = await extractorFixture("x/signed-in-thread.html");
+    const script = `<script>
+      const cells = [...document.querySelectorAll('[data-testid="cellInnerDiv"]')];
+      const list = cells[0].parentElement;
+      const HEIGHT = 600;
+      list.style.position = "relative";
+      list.style.height = cells.length * HEIGHT + 400 + "px";
+      for (const cell of cells) cell.remove();
+      let most = 0;
+      function render() {
+        const top = scrollY - 100, bottom = scrollY + innerHeight + 100;
+        cells.forEach((cell, i) => {
+          const visible = i * HEIGHT < bottom && (i + 1) * HEIGHT > top;
+          if (visible && !cell.isConnected) {
+            cell.style.cssText = "position:absolute;left:0;right:0;height:" + HEIGHT + "px;top:" + i * HEIGHT + "px";
+            list.append(cell);
+          } else if (!visible && cell.isConnected) cell.remove();
+        });
+        most = Math.max(most, document.querySelectorAll("article").length);
+        document.documentElement.dataset.mostPosts = String(most);
+      }
+      addEventListener("scroll", render);
+      render();
+    </script>`;
+    return page.replace("</body>", `${script}</body>`);
+  }
+
+  it("captures the whole thread, quoted posts and media as one item", async () => {
+    await serve(session.context, THREAD, await virtualisedThread());
+    const page = await session.context.newPage();
+    await page.goto(THREAD);
+    await page.locator("article").first().waitFor();
+    expect(await page.locator("article").count()).toBeLessThan(5);
+
+    const itemId = await clickSave(session, page);
+    const item = session.api.items.get(itemId as string);
+    expect(item?.type).toBe("tweet");
+    expect(item?.extractor.name).toBe("site-x");
+    // The page never held every post at once: the thread was read while scrolling.
+    expect(
+      Number(await page.evaluate(() => document.documentElement.dataset.mostPosts)),
+    ).toBeLessThan(5);
+
+    const captured = JSON.parse(
+      /<script type="application\/json" id="library-x-thread">([\s\S]*?)<\/script>/.exec(
+        item?.html ?? "",
+      )?.[1] ?? "null",
+    ) as { posts: { id: string }[] };
+    expect(captured.posts.map((post) => post.id.slice(-2))).toEqual(["01", "02", "03", "04"]);
+
+    const content = JSON.stringify(item?.blocks);
+    expect(content).toContain("First: it works.");
+    expect(content).toContain("Ask before you delete it.");
+    expect(content).toContain("we've always done it this way.");
+    expect(content).toContain("https://pbs.twimg.com/media/DIAGRAM1");
+    expect(content).toContain("https://pbs.twimg.com/media/QUOTEDIMG");
+    expect(content).toContain("amplify_video_thumb");
+    expect(content).not.toContain("test before you touch");
+    await expect
+      .poll(() => ui(page).locator(".confirmation").textContent())
+      .toContain("Thread saved");
+    await page.close();
+  });
+});
+
+describe("YouTube", () => {
+  it("creates a video item", async () => {
+    const url = "https://www.youtube.com/watch?v=zyx98765432";
+    await serve(
+      session.context,
+      url,
+      await extractorFixture("youtube/watch-rendered-after-navigation.html"),
+    );
+    const page = await session.context.newPage();
+    await page.goto(url);
+    const itemId = await clickSave(session, page);
+    const item = session.api.items.get(itemId as string);
+    expect(item?.type).toBe("video");
+    expect(item?.title).toBe("Designing Data-Intensive Applications, a review");
+    await expect
+      .poll(() => ui(page).locator(".confirmation").textContent())
+      .toContain("Video saved");
+    await page.close();
+  });
+});
+
+describe("highlights on the live page", () => {
+  const URL = "https://blog.example.test/posts/live";
+  const READER_QUOTE = "appear where the passage was first read";
+  const CHANGED_QUOTE = "a highlight made here cannot be found again";
+  let itemId: string;
+  let page: Page;
+
+  const openReader = async () => {
+    const reader = await session.context.newPage();
+    await reader.goto(`${session.api.url}/reader?item=${itemId}`);
+    await reader.locator('body[data-ready="true"]').waitFor();
+    return reader;
+  };
+
+  beforeAll(async () => {
+    await serve(session.context, URL, await fixture("article-v1.html"));
+    page = await session.context.newPage();
+    await page.goto(URL);
+    itemId = (await clickSave(session, page)) as string;
+  });
+
+  it("shows highlights made in the reader on the live page", async () => {
+    const reader = await openReader();
+    await reader.evaluate(
+      (quote) =>
+        (
+          window as never as { harness: { highlight(q: string): Promise<unknown> } }
+        ).harness.highlight(quote),
+      READER_QUOTE,
+    );
+    await reader.evaluate(
+      (quote) =>
+        (
+          window as never as { harness: { highlight(q: string): Promise<unknown> } }
+        ).harness.highlight(quote),
+      CHANGED_QUOTE,
+    );
+    await reader.close();
+
+    await page.reload();
+    await expect.poll(() => drawnHighlights(page)).toEqual([READER_QUOTE, CHANGED_QUOTE]);
+  });
+
+  it("shows a highlight made on the live page in the reader", async () => {
+    // Select from inside the second paragraph's emphasis to the end of the paragraph.
+    await page.evaluate(() => {
+      const em = document.querySelector("article em") as HTMLElement;
+      const paragraph = em.parentElement as HTMLElement;
+      const range = document.createRange();
+      range.setStart(em.firstChild as Text, 0);
+      range.setEnd(paragraph.lastChild as Text, (paragraph.lastChild as Text).length);
+      const selection = document.getSelection() as Selection;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    });
+    await ui(page).locator("button.highlight").click();
+    await expect.poll(async () => (await drawnHighlights(page)).length).toBe(3);
+
+    const created = session.api.highlights.at(-1);
+    expect(created?.quote.startsWith("second paragraph has inline formatting")).toBe(true);
+    expect(created?.quote.endsWith("crosses several elements before it ends.")).toBe(true);
+
+    const reader = await openReader();
+    const shown = await reader.evaluate(() =>
+      (window as never as { harness: { shown(): Record<string, string> } }).harness.shown(),
+    );
+    expect(squash(shown[created?.id as string] ?? "")).toBe(squash(created?.quote ?? ""));
+    await reader.close();
+  });
+
+  it("lists highlights that can no longer be found when the page has changed", async () => {
+    await session.context.unroute(URL);
+    await serve(session.context, URL, await fixture("article-v2.html"));
+    await page.reload();
+    await expect.poll(async () => (await drawnHighlights(page)).length).toBe(2);
+    const lost = ui(page).locator(".lost");
+    await expect.poll(() => lost.isVisible()).toBe(true);
+    expect(await lost.textContent()).toContain("1 highlight is no longer on this page");
+    expect(await lost.locator("blockquote").allTextContents()).toEqual([CHANGED_QUOTE]);
+    // Nothing is lost: the highlight is still in the library.
+    expect(session.api.highlights.map((h) => h.quote)).toContain(CHANGED_QUOTE);
+    await page.close();
+  });
+});

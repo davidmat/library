@@ -9,6 +9,17 @@ const STATUS_LABEL: Record<Item["status"], string> = {
   failed: "Failed",
 };
 
+const TYPE_LABEL: Record<Item["type"], string> = {
+  article: "Article",
+  video: "Video",
+  audio: "Audio",
+  tweet: "Thread",
+  pdf: "PDF",
+  epub: "EPUB",
+  repo: "Repository",
+  tool: "Tool",
+};
+
 /** How often the list refreshes while any item is still being processed. */
 export const POLL_MS = 2000;
 /** Items fetched per page. */
@@ -99,6 +110,12 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
                 <a href={item.url} rel="noopener noreferrer">
                   {item.site}
                 </a>{" "}
+                {item.type !== "article" && (
+                  <>
+                    {" "}
+                    · <span data-testid="type">{TYPE_LABEL[item.type]}</span>
+                  </>
+                )}{" "}
                 · <span data-testid="status">{STATUS_LABEL[item.status]}</span>
                 {item.status === "ready" && item.progress !== "unread" && (
                   <>

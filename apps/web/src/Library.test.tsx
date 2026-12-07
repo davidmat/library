@@ -8,6 +8,7 @@ import { inviteToken } from "./Register";
 
 const item = (over: Partial<Item>): Item => ({
   id: "1",
+  type: "article",
   url: "https://example.com/a",
   title: null,
   author: null,
@@ -27,7 +28,7 @@ function fakeApi(over: Partial<Api> = {}): Api {
   return {
     me: vi.fn(async () => null),
     listItems: vi.fn(async () => ({ items: [], next: null })),
-    save: vi.fn(async () => ({ id: "new", status: "queued" as const })),
+    save: vi.fn(async () => ({ id: "new", type: "article" as const, status: "queued" as const })),
     register: vi.fn(),
     signIn: vi.fn(async () => ({ id: "u", name: "David" })),
     signOut: vi.fn(async () => {}),
@@ -76,6 +77,28 @@ describe("Library", () => {
     expect(link.getAttribute("href")).toBe("/items/3"); // opens the reading view
     expect(within(rows[2] as HTMLElement).getByRole("link", { name: "example.com" })).toBeTruthy();
     expect(rows[3]?.textContent).toContain("site unreachable");
+  });
+
+  it("names the type of items that are not articles", async () => {
+    const api = fakeApi({
+      listItems: vi.fn(async () => ({
+        items: [
+          item({ id: "1", type: "video", status: "ready" }),
+          item({ id: "2", type: "tweet", status: "ready" }),
+          item({ id: "3", status: "ready" }),
+        ],
+        next: null,
+      })),
+    });
+    render(<Library api={api} me={{ id: "u", name: "David" }} onSignOut={() => {}} />);
+    const rows = within(await screen.findByRole("list", { name: "Saved items" })).getAllByRole(
+      "listitem",
+    );
+    expect(rows.map((row) => within(row).queryByTestId("type")?.textContent ?? null)).toEqual([
+      "Video",
+      "Thread",
+      null,
+    ]);
   });
 
   it("saves a URL and refreshes until processing finishes", async () => {
