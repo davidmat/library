@@ -83,14 +83,19 @@ describe("reading view", () => {
     await vi.waitFor(() => expect(button.textContent).toBe("Copied"));
     expect(copy).toHaveBeenCalledWith(CODE);
   });
+});
 
-  it("maps every corpus page's rendered text to its text model", () => {
-    const corpus = join(process.cwd(), "../../corpus");
-    const pages = readdirSync(corpus).filter((name) => statSync(join(corpus, name)).isDirectory());
+// One test per page: each renders a whole page (highlighting and math included) in jsdom.
+describe("corpus pages", () => {
+  const corpus = join(process.cwd(), "../../corpus");
+  const pages = readdirSync(corpus).filter((name) => statSync(join(corpus, name)).isDirectory());
+
+  it("include at least 40 pages", () => {
     expect(pages.length).toBeGreaterThanOrEqual(40);
-    for (const slug of pages) {
-      const blocks = markdownToBlocks(readFileSync(join(corpus, slug, "expected.md"), "utf8"));
-      expectLeavesMatchModel(blocks);
-    }
+  });
+
+  it.each(pages)("%s: rendered text maps to its text model", (slug) => {
+    const blocks = markdownToBlocks(readFileSync(join(corpus, slug, "expected.md"), "utf8"));
+    expectLeavesMatchModel(blocks);
   });
 });
