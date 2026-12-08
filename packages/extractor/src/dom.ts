@@ -186,6 +186,18 @@ export function normaliseWidgets(document: Document): void {
     for (const child of Array.from(figure.children))
       if (child.classList.contains("not-prose") && !child.querySelector("pre")) child.remove();
   }
+  // "Other posts in this series": a heading over a list made only of links to other posts.
+  for (const heading of Array.from(document.querySelectorAll("h2, h3, h4"))) {
+    const text = (heading.textContent ?? "").trim();
+    if (!/^(other|more|related) (posts|articles)\b/i.test(text)) continue;
+    const list = heading.nextElementSibling;
+    if (!list || !/^(UL|OL)$/.test(list.tagName)) continue;
+    const items = Array.from(list.querySelectorAll("li"));
+    if (items.every((li) => li.textContent?.trim() === li.querySelector("a")?.textContent?.trim())) {
+      list.remove();
+      heading.remove();
+    }
+  }
   // Sphinx's permalink marks ("¶") after headings and API entries.
   for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
   // mdBook repeats the book's name in its menu bar as an <h1>.
