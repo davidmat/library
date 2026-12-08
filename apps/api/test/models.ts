@@ -62,7 +62,14 @@ export class FakeGateway {
     if (workload === "watch") return this.watch(b);
     if (workload === "transcribe") return this.transcribe(b);
     if (workload === "websearch") return this.webResults;
-    return this.chat(workload, b.messages as { role: string; content: string }[]);
+    // Anthropic models called by name take the system prompt apart from the messages.
+    const messages = b.messages as { role: string; content: string }[];
+    return this.chat(
+      workload,
+      typeof b.system === "string"
+        ? [{ role: "system", content: b.system }, ...messages]
+        : messages,
+    );
   };
 
   /** A Workers AI binding for code that calls `env.AI.run` directly. */
