@@ -40,14 +40,12 @@ increment-on-call long-form https://increment.com/on-call/when-the-pager-goes-of
 cloudflare-workers-kv documentation https://developers.cloudflare.com/kv/concepts/how-kv-works/
 cloudflare-queues-batching documentation https://developers.cloudflare.com/queues/configuration/batching-retries/
 cloudflare-vectorize-overview documentation https://developers.cloudflare.com/vectorize/
-stripe-docs-webhooks documentation https://docs.stripe.com/webhooks
 mdn-fetch documentation https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch
 mdn-promise documentation https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise
 mdn-flexbox documentation https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Flexbox
 mdn-service-worker documentation https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers
 react-use-effect documentation https://react.dev/reference/react/useEffect
 react-thinking documentation https://react.dev/learn/thinking-in-react
-vue-reactivity documentation https://vuejs.org/guide/essentials/reactivity-fundamentals.html
 svelte-runes documentation https://svelte.dev/docs/svelte/what-are-runes
 nextjs-app-router documentation https://nextjs.org/docs/app/getting-started/layouts-and-pages
 tailwind-utility-first documentation https://tailwindcss.com/docs/styling-with-utility-classes
@@ -108,7 +106,6 @@ arxiv-bert-abstract paper https://arxiv.org/abs/1810.04805
 arxiv-rag-abstract paper https://arxiv.org/abs/2005.11401
 # discussions
 hn-sqlite-production discussion https://news.ycombinator.com/item?id=31152490
-hn-ask-reading-list discussion https://news.ycombinator.com/item?id=22394187
 stackoverflow-git-undo discussion https://stackoverflow.com/questions/927358/how-do-i-undo-the-most-recent-local-commits-in-git
 stackoverflow-regex-html discussion https://stackoverflow.com/questions/1732348/regex-match-open-tags-except-xhtml-self-contained-tags
 # newsletters on the web
