@@ -5,6 +5,7 @@
  */
 import type { Runner } from "@library/ai";
 import repairReply from "./fixtures/repair-response.json";
+import websearchReply from "./fixtures/websearch-response.json";
 
 export type RawAnswer = Record<string, unknown>;
 
@@ -60,6 +61,7 @@ export class FakeGateway {
     if (workload === "repair") return repairReply;
     if (workload === "watch") return this.watch(b);
     if (workload === "transcribe") return this.transcribe(b);
+    if (workload === "websearch") return this.webResults;
     return this.chat(workload, b.messages as { role: string; content: string }[]);
   };
 
@@ -70,7 +72,24 @@ export class FakeGateway {
       body: unknown,
       options?: { gateway?: { metadata?: { workload?: string } } },
     ) => this.runner(model, body, (options?.gateway?.metadata?.workload ?? "summarise") as never),
+    /** AI Gateway's Web Search API: the provider in place of a model, a `Response` back. */
+    websearch: async (request: { query: string; provider?: string; limit?: number }) => {
+      const { query, limit } = request;
+      const reply = await this.runner(request.provider ?? "ceramic", { query, limit }, "websearch");
+      if (this.webSearchStatus !== 200)
+        return new Response(JSON.stringify({ error: "provider error" }), {
+          status: this.webSearchStatus,
+        });
+      return Response.json(reply);
+    },
   };
+
+  /**
+   * What a web search returns: a recorded reply in the Web Search API's shape (its documented
+   * fields), and the status the gateway answers with.
+   */
+  webResults: unknown = websearchReply;
+  webSearchStatus = 200;
 
   callsFor(workload: string): Call[] {
     return this.calls.filter((c) => c.workload === workload);

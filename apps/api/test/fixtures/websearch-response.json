@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "url": "https://queues.example/backpressure-in-practice",
+      "title": "Backpressure in practice: keeping queues healthy",
+      "description": "How to size consumers, when to shed load, and the three metrics that warn you before a queue backs up.",
+      "lastModifiedDate": "2026-11-20T09:12:00"
+    },
+    {
+      "url": "https://blog.example/delivery",
+      "title": "Notes on delivery",
+      "description": "Duplicate deliveries are normal, so consumers must be idempotent."
+    },
+    {
+      "url": "https://news.example/top-10-queue-tools",
+      "title": "Top 10 queue tools in 2026",
+      "description": "A roundup of message brokers."
+    },
+    {
+      "url": "ftp://files.example/queues.txt",
+      "title": "Not a web page"
+    }
+  ],
+  "metadata": {
+    "query": "message queue backpressure",
+    "requestId": "ws_01JEXAMPLE",
+    "latencyMs": 812
+  }
+}

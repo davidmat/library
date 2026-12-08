@@ -38,6 +38,9 @@
       // shape; transcribe is speech to text, priced per million seconds of audio.
       "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
       "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+      // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
+      // priced per million searches.
+      "websearch": { "model": "exa", "limit": 8 },
       // Chat workloads, called by model name through the gateway (decision 179).
       "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
       "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
@@ -51,6 +54,7 @@
         "relate": { "input": 3, "output": 15 },
         "watch": { "input": 0.5, "output": 3 },
         "transcribe": { "input": 8.55, "output": 0 },
+        "websearch": { "input": 7000, "output": 0 },
         "agent": { "input": 3, "output": 15 }
       }
     }
@@ -103,6 +107,9 @@
           // shape; transcribe is speech to text, priced per million seconds of audio.
           "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+          // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
+          // priced per million searches.
+          "websearch": { "model": "exa", "limit": 8 },
           // Chat workloads, called by model name through the gateway (decision 179).
           "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
           "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
@@ -116,6 +123,7 @@
             "relate": { "input": 3, "output": 15 },
             "watch": { "input": 0.5, "output": 3 },
             "transcribe": { "input": 8.55, "output": 0 },
+            "websearch": { "input": 7000, "output": 0 },
             "agent": { "input": 3, "output": 15 }
           }
         }
@@ -166,6 +174,9 @@
           // shape; transcribe is speech to text, priced per million seconds of audio.
           "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+          // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
+          // priced per million searches.
+          "websearch": { "model": "exa", "limit": 8 },
           // Chat workloads, called by model name through the gateway (decision 179).
           "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
           "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
@@ -179,6 +190,7 @@
             "relate": { "input": 3, "output": 15 },
             "watch": { "input": 0.5, "output": 3 },
             "transcribe": { "input": 8.55, "output": 0 },
+            "websearch": { "input": 7000, "output": 0 },
             "agent": { "input": 3, "output": 15 }
           }
         }

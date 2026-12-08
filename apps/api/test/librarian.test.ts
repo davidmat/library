@@ -23,14 +23,14 @@ import { beforeEach, describe, expect, it } from "vitest";
 import pkg from "../package.json";
 import { Activities } from "../src/activity";
 import { agentRuntime } from "../src/agent/runtime";
-import { librarianSchedule } from "../src/agent/schedule";
-import { librarianTools } from "../src/agent/tools";
+import { isoWeek, librarianSchedule } from "../src/agent/schedule";
+import { librarianTools, SEARCHES_PER_RUN } from "../src/agent/tools";
 import { LibrarianActions } from "../src/librarian";
 import { Periodicals } from "../src/periodicals";
 import { STACKS_AFTER_MS } from "../src/review";
 import { newId } from "../src/util";
 import { faux, type RecordedTurn, replay } from "./agent";
-import { call, createUser, drainQueue, queued, resetModels, testEnv } from "./helpers";
+import { call, createUser, drainQueue, gateway, queued, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
 
 const DAY = 24 * 3600_000;
@@ -691,6 +691,166 @@ describe("Acquisitions", () => {
     const runs = (await librarian(userId).runs()).length;
     await highlightPassage(cookie, itemId, "dead letter queue");
     expect((await librarian(userId).runs()).length).toBe(runs);
+  });
+});
+
+/** A Topic holding the given items, stored directly. */
+async function addTopic(userId: string, name: string, itemIds: string[]): Promise<string> {
+  const id = newId();
+  const at = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO topics (id, user_id, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+  )
+    .bind(id, userId, name, at, at)
+    .run();
+  for (const itemId of itemIds)
+    await env.DB.prepare(
+      "INSERT INTO item_topics (id, user_id, item_id, topic_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+      .bind(newId(), userId, itemId, id, at, at)
+      .run();
+  return id;
+}
+
+describe("web search", () => {
+  it("searches the web on the owner's Topics once a week and suggests what it finds", async () => {
+    const { id: userId, cookie } = await createUser();
+    const saved = await addItem(userId, "Notes on delivery", {
+      url: "https://blog.example/delivery",
+    });
+    const other = await addItem(userId, "Retry budgets");
+    await addTopic(userId, "Message queues", [saved, other]);
+    await addTopic(userId, "Celebrity gossip", [other]);
+    await env.DB.prepare(
+      "INSERT INTO interests (id, user_id, kind, key, learned, correction, created_at, updated_at) VALUES (?, ?, 'topic', 'Celebrity gossip', 0, -1, ?, ?)",
+    )
+      .bind(newId(), userId, Date.now(), Date.now())
+      .run();
+    const requests = await recorded([
+      { tools: [{ name: "search_web", arguments: { query: "message queue backpressure" } }] },
+      {
+        tools: [
+          {
+            name: "propose_acquisition",
+            arguments: {
+              url: "https://queues.example/backpressure-in-practice",
+              title: "Backpressure in practice: keeping queues healthy",
+              reason: "A practical piece for your Message queues Topic: when to shed load.",
+            },
+          },
+        ],
+      },
+      { text: "Suggested one article." },
+    ]);
+    const receipt = await runtime.run(userId, { kind: "discover" }, "discover:2026-W50");
+    expect(receipt.status).toBe("submitted");
+    await settleAll(userId);
+
+    // The run names the Topics to search on, never one the owner avoids.
+    expect(requests[0]).toMatch(/Topic: Message queues/);
+    expect(requests[0]).not.toMatch(/Topic: Celebrity gossip/);
+    // The search went to the gateway's Web Search API with the configured provider.
+    const [search] = gateway.callsFor("websearch");
+    expect(search).toMatchObject({
+      model: "exa",
+      body: { query: "message queue backpressure", limit: 8 },
+    });
+    // The model saw which results the library already holds; addresses that are not web pages
+    // are left out.
+    expect(requests[1]).toMatch(/blog\.example\/delivery[^}]*in the library/);
+    expect(requests[1]).not.toMatch(/ftp:\/\//);
+
+    const [acquisition] = (await json("/acquisitions", cookie, AcquisitionList)).acquisitions;
+    expect(acquisition).toMatchObject({
+      url: "https://queues.example/backpressure-in-practice",
+      origin: "web_search",
+      state: "pending",
+    });
+    // Each search is metered like a model call, at the configured price per search.
+    const usage = await env.DB.prepare(
+      "SELECT priority, input_units, cost_micro_eur FROM usage WHERE user_id = ? AND workload = 'websearch'",
+    )
+      .bind(userId)
+      .all<{ priority: string; input_units: number; cost_micro_eur: number }>();
+    expect(usage.results).toEqual([{ priority: "optional", input_units: 1, cost_micro_eur: 6020 }]);
+
+    // The same week is the same run.
+    expect((await runtime.run(userId, { kind: "discover" }, "discover:2026-W50")).reason).toBe(
+      "already submitted",
+    );
+  });
+
+  it("searches only in discovery runs, a few times a run, and not past 80% of the budget", async () => {
+    const { id: userId } = await createUser();
+    const tools = (kind: string) =>
+      librarianTools({
+        env: () => testEnv,
+        userId: () => userId,
+        run: () => ({ id: `run-${kind}`, kind: kind as never, highlightId: null }),
+      });
+    const search = (kind: string) => {
+      const tool = tools(kind).find((t) => t.name === "search_web");
+      if (!tool) throw new Error("no search_web tool");
+      return tool;
+    };
+    const execute = (tool: ReturnType<typeof search>, query: string) =>
+      tool.execute({ query } as never, { conversationId: "c" } as never, {} as never) as Promise<{
+        output: { text: string }[];
+        isError?: boolean;
+      }>;
+
+    // Answering a question relies on the library only.
+    const asked = await execute(search("ask"), "anything");
+    expect(asked).toMatchObject({ isError: true });
+    expect(asked.output[0]?.text).toMatch(/only for discovery/);
+
+    const discovery = search("discover");
+    for (let i = 0; i < SEARCHES_PER_RUN; i++)
+      expect((await execute(discovery, `query ${i}`)).isError).toBeUndefined();
+    expect((await execute(discovery, "one more")).output[0]?.text).toMatch(
+      new RegExp(`at most ${SEARCHES_PER_RUN} searches`),
+    );
+
+    // A provider error is told to the model, not thrown.
+    gateway.webSearchStatus = 400;
+    const failed = await execute(search("discover"), "provider down");
+    expect(failed.output[0]?.text).toMatch(/search failed \(web search failed \(400\)/);
+
+    gateway.webSearchStatus = 200;
+    await setSpent(userId, 0.85);
+    const refused = await execute(search("discover"), "too late");
+    expect(refused.output[0]?.text).toMatch(/budget no longer allows discovery/);
+    expect((await runtime.run(userId, { kind: "discover" }, "discover:budget")).reason).toMatch(
+      /budget/,
+    );
+  });
+
+  it("is started by the schedule with one operation a week, and skipped with nothing to search on", async () => {
+    const { id: userId } = await createUser();
+    expect(isoWeek(Date.parse("2026-12-08T12:00:00Z"))).toBe("2026-W50");
+    expect(isoWeek(Date.parse("2027-01-01T12:00:00Z"))).toBe("2026-W53");
+    expect(isoWeek(Date.parse("2027-01-04T00:00:00Z"))).toBe("2027-W01");
+    const started: { userId: string; kind: string; operationId: string | undefined }[] = [];
+    const watching = {
+      ...runtime,
+      run: async (id: string, task: { kind: string }, operationId?: string) => {
+        started.push({ userId: id, kind: task.kind, operationId });
+        return { runId: "", status: "skipped" as const };
+      },
+    };
+    const at = Date.parse("2026-12-08T06:00:00Z");
+    await librarianSchedule(testEnv, watching as never, at);
+    expect(started.filter((s) => s.userId === userId)).toEqual([
+      { userId, kind: "review", operationId: "review:2026-12-08" },
+      { userId, kind: "discover", operationId: "discover:2026-W50" },
+    ]);
+    // A library with no Topics and no interests in Membership has nothing to search on.
+    expect(await runtime.run(userId, { kind: "discover" }, "discover:empty")).toEqual({
+      runId: "",
+      status: "skipped",
+      reason: "no Topics or interests to search on yet",
+    });
+    expect(gateway.callsFor("websearch")).toEqual([]);
   });
 });
 

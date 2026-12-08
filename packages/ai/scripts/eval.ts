@@ -106,6 +106,7 @@ export function evalModels(
     },
     watch: { model, protocol: "gemini" },
     transcribe: { model, chunkBytes: 1_048_576 },
+    websearch: { model, limit: 8 },
   };
   return new Models(config, runner, openGate, { [workload]: model });
 }

@@ -87,12 +87,31 @@ export async function effectiveConfig(
   return applySettings(base, settingsCache.settings);
 }
 
-/** Sends requests through the gateway named in `AI_GATEWAY_ID`, tagged with user and workload. */
+/**
+ * Sends requests through the gateway named in `AI_GATEWAY_ID`, tagged with user and workload. Web
+ * searches go to the gateway's Web Search API, with the provider as the "model"; the provider's key
+ * is the one stored in the gateway under the alias `default`, or else gateway credits pay.
+ */
 export function gatewayRunner(env: Pick<Env, "AI" | "AI_GATEWAY_ID">, userId: string): Runner {
-  return (model, body, workload) =>
-    env.AI.run(model as Parameters<Ai["run"]>[0], body as never, {
+  return async (model, body, workload) => {
+    if (workload === "websearch") {
+      const { query, limit } = body as { query: string; limit?: number };
+      const response = await env.AI.websearch({
+        gatewayId: env.AI_GATEWAY_ID,
+        provider: model,
+        query,
+        ...(limit ? { limit } : {}),
+      });
+      if (!response.ok)
+        throw new Error(
+          `web search failed (${response.status}): ${(await response.text()).slice(0, 300)}`,
+        );
+      return response.json();
+    }
+    return env.AI.run(model as Parameters<Ai["run"]>[0], body as never, {
       gateway: { id: env.AI_GATEWAY_ID, metadata: { userId, workload } },
     }) as Promise<unknown>;
+  };
 }
 
 export async function modelsFor(

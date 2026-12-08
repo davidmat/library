@@ -54,6 +54,15 @@ export interface SpeechResult {
   language: string | null;
 }
 
+/** One web search result: an address and what the provider says about it. */
+export interface WebResult {
+  url: string;
+  title: string;
+  description: string | null;
+  /** When the page last changed, if the provider knows (ISO 8601, no time zone). */
+  modified: string | null;
+}
+
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 export type Question =
@@ -270,6 +279,41 @@ export class Models {
         },
         usage: { input: Math.ceil(duration), output: 0 },
       };
+    });
+  }
+
+  /**
+   * The `websearch` workload: searches the web through AI Gateway with the configured provider and
+   * returns its results, at most `limit` (and at most the configured limit). Metered per search.
+   */
+  webSearch(
+    query: string,
+    priority: Priority,
+    options: { limit?: number } = {},
+  ): Promise<WebResult[]> {
+    const { model, limit } = this.config.websearch;
+    return this.call("websearch", priority, async () => {
+      const body = { query, limit: Math.min(options.limit ?? limit, limit) };
+      const reply = (await this.run(model, body, "websearch")) as {
+        items?: {
+          url?: unknown;
+          title?: unknown;
+          description?: unknown;
+          lastModifiedDate?: unknown;
+        }[];
+      };
+      if (!Array.isArray(reply?.items)) throw new Error("websearch returned no results list");
+      const results: WebResult[] = [];
+      for (const item of reply.items) {
+        if (typeof item?.url !== "string" || !/^https?:\/\//.test(item.url)) continue;
+        results.push({
+          url: item.url,
+          title: typeof item.title === "string" ? item.title : item.url,
+          description: typeof item.description === "string" ? item.description : null,
+          modified: typeof item.lastModifiedDate === "string" ? item.lastModifiedDate : null,
+        });
+      }
+      return { result: results, usage: { input: 1, output: 0 } };
     });
   }
 

@@ -11,6 +11,8 @@ export type AgentTask =
   | { kind: "review" }
   /** Read new Periodicals entries and promote picks to Acquisitions. */
   | { kind: "periodicals" }
+  /** Search the web on the owner's Topics and suggest what is worth it (decision 186). */
+  | { kind: "discover" }
   /** Follow the references cited in a new highlight. */
   | { kind: "references"; highlightId: string }
   /** The owner replied to a Bulletin entry. */

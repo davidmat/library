@@ -13,13 +13,17 @@ export const AI_WORKLOADS = [
   "repair",
   "transcribe",
   "watch",
+  "websearch",
 ] as const;
 export type AiWorkload = (typeof AI_WORKLOADS)[number];
 
-export const AiModelKind = z.enum(["chat", "decision", "embedding", "video", "speech"]);
+export const AiModelKind = z.enum(["chat", "decision", "embedding", "video", "speech", "search"]);
 export type AiModelKind = z.infer<typeof AiModelKind>;
 
-/** US dollars per million tokens in and out (per million seconds of audio for speech). */
+/**
+ * US dollars per million tokens in and out (per million seconds of audio for speech, per million
+ * searches for search).
+ */
 export const AiPrice = z.object({
   input: z.number().nonnegative().max(10_000),
   output: z.number().nonnegative().max(10_000),
@@ -62,6 +66,13 @@ export const AiSetting = z.discriminatedUnion("kind", [
     chunkBytes: z.number().int().positive().max(25_000_000),
     price: AiPrice,
   }),
+  z.object({
+    kind: z.literal("search"),
+    /** The web search provider AI Gateway calls: `exa`, `linkup` or `ceramic`. */
+    model: modelName,
+    limit: z.number().int().min(1).max(10),
+    price: AiPrice,
+  }),
 ]);
 export type AiSetting = z.infer<typeof AiSetting>;
 
@@ -78,6 +89,7 @@ export const AiCatalogueModel = z.object({
   dimensions: z.number().int().positive().optional(),
   minSimilarity: z.number().optional(),
   chunkBytes: z.number().int().positive().optional(),
+  limit: z.number().int().min(1).max(10).optional(),
 });
 export type AiCatalogueModel = z.infer<typeof AiCatalogueModel>;
 

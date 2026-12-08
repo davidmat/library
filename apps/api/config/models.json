@@ -1,5 +1,5 @@
 {
-  "comment": "The models the admin page offers for each kind of workload, with list prices in US dollars per million tokens (per million seconds of audio for speech). Scores are from the Evaluate models runs (decision 137). Any other model can still be entered by name on the page. Prices checked 08/12/2026.",
+  "comment": "The models the admin page offers for each kind of workload, with list prices in US dollars per million tokens (per million seconds of audio for speech, per million searches for web search). Scores are from the Evaluate models runs (decision 137). Any other model can still be entered by name on the page. Prices checked 08/12/2026.",
   "models": [
     {
       "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
@@ -131,6 +131,33 @@
       "kind": "speech",
       "chunkBytes": 1048576,
       "price": { "input": 8.33, "output": 0 }
+    },
+    {
+      "model": "exa",
+      "label": "Exa",
+      "provider": "Web search (AI Gateway)",
+      "kind": "search",
+      "limit": 8,
+      "price": { "input": 7000, "output": 0 },
+      "note": "$7 per 1,000 searches. Uses the Exa key stored in the gateway under the alias default, else gateway credits"
+    },
+    {
+      "model": "linkup",
+      "label": "Linkup",
+      "provider": "Web search (AI Gateway)",
+      "kind": "search",
+      "limit": 8,
+      "price": { "input": 5000, "output": 0 },
+      "note": "$5 per 1,000 searches. Uses a Linkup key stored in the gateway under the alias default, else gateway credits"
+    },
+    {
+      "model": "ceramic",
+      "label": "Ceramic",
+      "provider": "Web search (AI Gateway)",
+      "kind": "search",
+      "limit": 8,
+      "price": { "input": 250, "output": 0 },
+      "note": "$0.25 per 1,000 searches. Uses a Ceramic key stored in the gateway under the alias default, else gateway credits"
     }
   ]
 }

@@ -61,7 +61,17 @@ describe("admin page for AI settings", () => {
     const view = await settings(cookie);
     const base = workloadConfig(env);
     expect(view.workloads.map((w) => w.workload).sort()).toEqual(
-      ["agent", "decide", "embed", "relate", "repair", "summarise", "transcribe", "watch"].sort(),
+      [
+        "agent",
+        "decide",
+        "embed",
+        "relate",
+        "repair",
+        "summarise",
+        "transcribe",
+        "watch",
+        "websearch",
+      ].sort(),
     );
     const decide = view.workloads.find((w) => w.workload === "decide");
     expect(decide).toMatchObject({
@@ -70,13 +80,34 @@ describe("admin page for AI settings", () => {
       changed: null,
     });
     expect(decide?.current).toEqual(decide?.default);
-    for (const kind of ["chat", "decision", "embedding", "video", "speech"])
+    for (const kind of ["chat", "decision", "embedding", "video", "speech", "search"])
       expect(
         view.catalogue.some((m) => m.kind === kind),
         kind,
       ).toBe(true);
     expect(view.embedDimensions).toBe(1024);
     expect(view.reembed).toBeNull();
+    // Web search is set here too: the provider and how many results a search returns.
+    expect(view.workloads.find((w) => w.workload === "websearch")?.current).toEqual({
+      kind: "search",
+      model: base.websearch.model,
+      limit: base.websearch.limit,
+      price: base.prices.websearch,
+    });
+  });
+
+  it("switches the web search provider, and refuses a setting of another kind", async () => {
+    const { cookie } = await createAdmin();
+    const linkup = { kind: "search", model: "linkup", limit: 5, price: { input: 5000, output: 0 } };
+    const response = await put(cookie, "websearch", linkup);
+    expect(response.status).toBe(200);
+    const view = AiSettings.parse(await response.json());
+    expect(view.workloads.find((w) => w.workload === "websearch")?.current).toEqual(linkup);
+    expect(
+      (await put(cookie, "websearch", { kind: "chat", model: "x", price: CHAT_PRICE })).status,
+    ).toBe(400);
+    expect((await put(cookie, "websearch", { ...linkup, limit: 11 })).status).toBe(400);
+    expect((await call("/admin/ai/websearch", { cookie, method: "DELETE" })).status).toBe(200);
   });
 
   it("switches a feature's model for every account, meters at its price, and resets to the default", async () => {
