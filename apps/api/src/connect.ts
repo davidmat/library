@@ -212,7 +212,8 @@ export async function activeRelationTypes(
   const { results } = await db
     .prepare(
       `SELECT id, key, name, definition FROM relation_types
-       WHERE (user_id IS NULL OR user_id = ?) AND status = 'active' ORDER BY created_at, key`,
+       WHERE (user_id IS NULL OR user_id = ?) AND status = 'active' AND key <> 'links_to'
+       ORDER BY created_at, key`,
     )
     .bind(userId)
     .all<RelationType & { id: string }>();
