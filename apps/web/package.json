@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "5.3.0",
+    "@fontsource/spectral": "5.3.0",
     "@library/reader": "workspace:*",
     "@library/schema": "workspace:*",
     "@simplewebauthn/browser": "^14.0.0",

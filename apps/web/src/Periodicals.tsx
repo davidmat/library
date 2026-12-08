@@ -145,9 +145,9 @@ export function PeriodicalsPage({ api }: { api: Api }) {
       ) : sources.length === 0 ? (
         <p>No subscriptions yet.</p>
       ) : (
-        <ul aria-label="Subscriptions" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Subscriptions" className="cards">
           {sources.map((source) => (
-            <li key={source.id} style={{ padding: "0.4rem 0", borderBottom: "1px solid #ddd" }}>
+            <li key={source.id}>
               <strong>{sourceName(source)}</strong>
               <br />
               <small data-testid="source-status">{statusLine(source)}</small>
@@ -189,11 +189,11 @@ export function PeriodicalsPage({ api }: { api: Api }) {
           No entries. New ones arrive as subscriptions are checked; unread ones leave after 30 days.
         </p>
       ) : (
-        <ul aria-label="Entries" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Entries" className="cards">
           {entries.map((entry) => {
             const source = byId.get(entry.sourceId);
             return (
-              <li key={entry.id} style={{ padding: "0.5rem 0", borderBottom: "1px solid #ddd" }}>
+              <li key={entry.id}>
                 <a href={entry.url} target="_blank" rel="noopener noreferrer">
                   {entry.title ?? entry.url}
                 </a>

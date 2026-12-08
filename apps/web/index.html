@@ -4,7 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="library-commit" content="%VITE_COMMIT%" />
+    <meta name="color-scheme" content="light dark" />
     <title>Library</title>
+    <script>
+      // Appearance (decision 195): follow the system unless Membership forced light or dark.
+      try {
+        const a = localStorage.getItem("library-appearance");
+        if (a === "light" || a === "dark") document.documentElement.dataset.theme = a;
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

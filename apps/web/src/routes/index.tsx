@@ -8,7 +8,7 @@ export const Route = createFileRoute("/")({
     <>
       <h1>Library</h1>
       <Home api={api} />
-      <footer style={{ marginTop: "3rem", color: "#666", fontSize: "0.8rem" }}>
+      <footer>
         <BuildInfo apiUrl={config.apiUrl} webCommit={config.commit} />
       </footer>
     </>
