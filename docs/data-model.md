@@ -2,6 +2,8 @@
 
 Last updated: 08/12/2026
 
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). The parts that changed with it (shelves, the Encyclopedia, Chat and Bulletin cards, media captures, the generated API client, WebMCP) are built in milestones 11 to 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
+
 This describes entities and relationships, not final column lists. Milestones define the exact schema in `packages/schema`. Every entity belongs to one user, carries created and updated timestamps, and is soft-deleted.
 
 ## Core

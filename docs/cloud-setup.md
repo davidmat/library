@@ -47,16 +47,16 @@ description shows how each acceptance criterion is met.
 ## 4. Every later session
 
 ```
-Read CLAUDE.md and docs/roadmap.md, then implement the current milestone.
-Open one pull request whose description shows how each acceptance criterion is met,
-and update the "Current milestone" line in docs/roadmap.md.
+Read CLAUDE.md and docs/roadmap.md, then implement the current milestone from its GitHub issue.
+Open one pull request whose description shows how each acceptance criterion is met
+and that closes the issue.
 ```
 
 Review the pull request and merge it when you want it live. The merge deploys staging, runs a smoke test, then deploys production.
 
 ## 5. Accounts
 
-Accounts are invite-only (decision 239). An admin makes invites on the web app's admin page: **Create invite** shows a one-time link once, to copy and send. The list below it shows which invites were used, by whom, and lets you withdraw an unused one.
+Accounts are invite-only (decision 241). An admin makes invites on the web app's admin page: **Create invite** shows a one-time link once, to copy and send. The list below it shows which invites were used, by whom, and lets you withdraw an unused one.
 
 The first account of an environment becomes its admin. To make that first invite, while the environment has no account:
 

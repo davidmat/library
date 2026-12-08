@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SoftwareAuthenticator } from "./authenticator";
 import { call, cookieFrom, createUser, WEB_ORIGIN } from "./helpers";
 
-/** Invites made on the admin page (decision 239). */
+/** Invites made on the admin page (decision 241). */
 
 const post = (path: string, body: unknown, cookie?: string) =>
   call(path, { method: "POST", body: JSON.stringify(body), ...(cookie ? { cookie } : {}) });

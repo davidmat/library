@@ -1,6 +1,6 @@
 name: Create first invite
 
-# The first invite of an environment that has no account yet (decision 239); every later invite is
+# The first invite of an environment that has no account yet (decision 241); every later invite is
 # made on the admin page. Run `node scripts/create-invite.ts token <environment>` on your own
 # computer first: it prints the link to keep and the hash to paste here. Only the hash passes
 # through Actions, so nothing in this run's output can be used to register.

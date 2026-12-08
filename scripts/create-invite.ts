@@ -1,5 +1,5 @@
 /**
- * The first invite of a new environment, before it has an admin (decision 239). Every later
+ * The first invite of a new environment, before it has an admin (decision 241). Every later
  * invite is made on the admin page. The link must never appear in Actions output, which may be
  * public, so the token is made on the owner's own computer and only its SHA-256 goes to Actions:
  *

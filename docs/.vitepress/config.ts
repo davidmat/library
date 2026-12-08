@@ -1,0 +1,38 @@
+import { defineConfig } from "vitepress";
+
+// The docs site is this folder, published as it is (decision 240).
+// A page is added here when a file is added to docs/.
+const pages = [
+  { text: "Product spec", link: "/product-spec" },
+  { text: "Architecture", link: "/architecture" },
+  { text: "Data model", link: "/data-model" },
+  { text: "Design system", link: "/design-system" },
+  { text: "Decisions", link: "/decisions" },
+  { text: "Roadmap", link: "/roadmap" },
+  { text: "Test corpus", link: "/test-corpus" },
+  { text: "Cloud setup", link: "/cloud-setup" },
+];
+
+export default defineConfig({
+  title: "Library docs",
+  description: "What the Library does, how it is built and why.",
+  outDir: "./dist",
+  cleanUrls: true,
+  // The page footer shows when the file last changed on main, from git.
+  lastUpdated: true,
+  markdown: {
+    // The docs are plain Markdown: text such as <env> is text, not a tag.
+    html: false,
+  },
+  themeConfig: {
+    nav: [
+      { text: "Product spec", link: "/product-spec" },
+      { text: "Architecture", link: "/architecture" },
+      { text: "Decisions", link: "/decisions" },
+      { text: "Roadmap", link: "https://github.com/davidmat/library/issues?q=label%3Aroadmap" },
+    ],
+    sidebar: [{ text: "Documents", items: pages }],
+    outline: { level: [2, 3] },
+    search: { provider: "local" },
+  },
+});

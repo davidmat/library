@@ -562,7 +562,7 @@ function inviteState(invite: Invite, at: number): string {
 }
 
 /**
- * Invites (decision 239): an admin makes a one-time link for a new account. The link is shown
+ * Invites (decision 241): an admin makes a one-time link for a new account. The link is shown
  * once, right after it is made; only its hash is stored.
  */
 export function Invites({ api }: { api: Api }) {

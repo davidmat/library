@@ -2,6 +2,8 @@
 
 Last updated: 08/12/2026
 
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). The parts that changed with it (shelves, the Encyclopedia, Chat and Bulletin cards, media captures, the generated API client, WebMCP) are built in milestones 11 to 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
+
 ## Principles
 
 - **Twelve-factor.** Stateless Workers, configuration from environment bindings, backing services attached by binding, strict separation of build, release and run.
@@ -168,7 +170,7 @@ Where the browser exposes WebMCP (`document.modelContext`, a W3C community group
 
 ## Native apps
 
-In the backlog, without a milestone: nothing starts before the web app has been through every milestone of `docs/roadmap.md`, up to scaling (decision 235).
+In the backlog, without a milestone: nothing starts before the web app has been through every milestone of the roadmap, up to scaling (decision 235).
 
 SwiftUI, one codebase for iOS and macOS. Navigation, lists, gestures, menus, selection and settings are native. The article body renders in a web view using `packages/reader`. Acceptance: the owner cannot tell where the web view starts; if that fails on a device, the body gets a native renderer.
 

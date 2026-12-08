@@ -157,7 +157,7 @@ auth.post("/register/verify", async (c) => {
       credentialBackedUp ? 1 : 0,
       at,
     ),
-    // The first account of an environment is its admin, who invites everyone else (decision 239).
+    // The first account of an environment is its admin, who invites everyone else (decision 241).
     c.env.DB.prepare(
       "UPDATE users SET admin = 1 WHERE id = ? AND NOT EXISTS (SELECT 1 FROM users WHERE admin = 1 AND deleted_at IS NULL)",
     ).bind(challenge.user_id),

@@ -140,7 +140,7 @@ export const AiSettings = z.object({
 export type AiSettings = z.infer<typeof AiSettings>;
 
 /**
- * An invite, as the admin page lists it (decision 239). The token is never stored, so a link can
+ * An invite, as the admin page lists it (decision 241). The token is never stored, so a link can
  * be shown only once, in the answer to `POST /admin/invites`.
  */
 export const Invite = z.object({

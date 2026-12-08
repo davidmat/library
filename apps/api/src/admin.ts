@@ -2,7 +2,7 @@
  * The admin page's API (decision 179): the model behind every workload alias. Only admins reach
  * it. Settings apply to every account, are stored in D1 over the Worker's `WORKLOADS` defaults,
  * and are in use everywhere within `SETTINGS_TTL_MS`. Changing the embedding model re-embeds
- * every library. Admins also invite people (decision 239).
+ * every library. Admins also invite people (decision 241).
  */
 import { settingOf, WORKLOAD_KIND, type Workload, WorkloadSetting } from "@library/ai";
 import {
