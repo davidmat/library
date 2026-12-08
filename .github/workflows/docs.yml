@@ -1,0 +1,61 @@
+name: Docs
+
+# Publishes the docs site to GitHub Pages (decisions 240 and 242): docs/ built with VitePress,
+# on every merge to main that touches it, and by hand. The site is public, at
+# https://davidmat.github.io/library/. Pull requests only build the site, in ci.yml.
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/**
+      - pnpm-lock.yaml
+      - .github/workflows/docs.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One publish at a time. A run in progress finishes, so the site is never half replaced.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the docs site
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # each page shows when its file last changed, read from git
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Fails with a clear message while Pages is off in the repository settings.
+      - id: pages
+        uses: actions/configure-pages@v4
+      - name: Build
+        run: pnpm --filter @library/docs build
+        env:
+          DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/dist
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

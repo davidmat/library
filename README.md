@@ -18,7 +18,7 @@ Status: milestones 1 to 10 are built and live. The roadmap is on GitHub, one iss
 | `docs/test-corpus.md` | Extraction test corpus rules |
 | `docs/cloud-setup.md` | Claude Code cloud environment settings and session prompts |
 
-`docs/` is also built as a site with VitePress: `pnpm --filter @library/docs dev` previews it.
+`docs/` is also published as a site, https://davidmat.github.io/library/, rebuilt on every merge that changes it. `pnpm --filter @library/docs dev` previews it.
 
 ## Owner setup checklist
 
