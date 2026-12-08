@@ -3,11 +3,22 @@
  * queue message, is idempotent, and is retried by the queue. When a stage has failed on its last
  * attempt the item is marked failed and keeps whatever earlier stages produced.
  */
-import { extract, REPAIR_PROMPT, type Repair } from "@library/extractor/server";
+import { type Models, REPAIR_PROMPT, type Runner } from "@library/ai";
+import { extract, type Repair } from "@library/extractor/server";
+import { gatewayRunner, modelsFor } from "./ai";
+import { connectHighlight, indexNote } from "./connect";
+import { enrichItem } from "./enrichment";
 import { Library } from "./library";
 import { sha256Hex } from "./util";
 
-export type PipelineMessage = { stage: "snapshot" | "extract"; userId: string; itemId: string };
+/**
+ * A pipeline queue message. Item stages carry the item; connect carries the new highlight; index
+ * (re)embeds a note for search and has no job row, since an upsert is idempotent.
+ */
+export type PipelineMessage =
+  | { stage: "snapshot" | "extract" | "enrich"; userId: string; itemId: string }
+  | { stage: "connect"; userId: string; itemId: string; highlightId: string }
+  | { stage: "index"; userId: string; noteId: string };
 
 /** Must match max_retries of the queue consumer in wrangler.jsonc. */
 export const MAX_ATTEMPTS = 6;
@@ -28,10 +39,19 @@ export interface StageDeps {
   /** Fetches a page from the internet (only when the client sent no content). */
   fetchPage: (url: string) => Promise<string>;
   repair?: Repair;
+  /** Sends model requests for a user; tests replace the gateway with recorded replies. */
+  runner?: (userId: string) => Runner;
 }
 
 export function defaultDeps(env: Env): StageDeps {
-  return { fetchPage: (url) => fetchPage(env, url), repair: gatewayRepair(env) };
+  return {
+    fetchPage: (url) => fetchPage(env, url),
+    runner: (userId) => gatewayRunner(env, userId),
+  };
+}
+
+function messageUser(message: PipelineMessage): string {
+  return message.userId;
 }
 
 /** Another delivery is running this stage; the message is retried later without counting a failure. */
@@ -39,11 +59,28 @@ export class StageBusy extends Error {}
 
 export async function runStage(env: Env, message: PipelineMessage, deps: StageDeps): Promise<void> {
   const library = new Library(env.DB, message.userId);
+  const runner = (deps.runner ?? ((userId: string) => gatewayRunner(env, userId)))(message.userId);
+  const models = modelsFor(env, message.userId, runner);
+  if (message.stage === "index") {
+    await indexNote(env.DB, env.VECTORS, models, message.userId, message.noteId);
+    return;
+  }
   const item = await library.getItem(message.itemId);
   if (!item) return; // deleted since it was queued, or not this user's
 
-  const claim = await library.claim(item.id, message.stage);
+  const target = message.stage === "connect" ? message.highlightId : "";
+  const claim = await library.claim(item.id, message.stage, target);
   if (claim === "busy") throw new StageBusy(`${message.stage} is already running for ${item.id}`);
+
+  if (message.stage === "enrich") {
+    if (claim === "claimed") await enrichItem(env.DB, env.VECTORS, library, models, item.id);
+    return;
+  }
+  if (message.stage === "connect") {
+    if (claim === "claimed")
+      await connectHighlight(env.DB, env.VECTORS, library, models, item.id, message.highlightId);
+    return;
+  }
 
   if (message.stage === "snapshot") {
     if (claim === "claimed") {
@@ -82,8 +119,11 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   if (!snapshot) throw new Error("no snapshot to extract from");
   const object = await env.SNAPSHOTS.get(snapshot.key);
   if (!object) throw new Error(`snapshot ${snapshot.key} is missing from R2`);
-  const result = await extract({ html: await object.text(), url: item.url, repair: deps.repair });
-  await library.recordContent(item.id, {
+  // Repair is a model call: it goes through the metered workload unless a test injects one, and
+  // never runs for an item marked "do not process" (decision 33).
+  const repair = item.doNotProcess ? undefined : (deps.repair ?? meteredRepair(models));
+  const result = await extract({ html: await object.text(), url: item.url, repair });
+  const { enrich } = await library.recordContent(item.id, {
     blocks: result.blocks,
     extractor: result.extractor,
     quality: result.quality,
@@ -93,6 +133,12 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
     language: result.language,
     type: result.type,
   });
+  if (enrich)
+    await env.INGEST.send({
+      stage: "enrich",
+      userId: library.userId,
+      itemId: item.id,
+    } satisfies PipelineMessage);
 }
 
 export async function handleBatch(
@@ -110,12 +156,19 @@ export async function handleBatch(
         continue;
       }
       const reason = error instanceof Error ? error.message : String(error);
-      const library = new Library(env.DB, message.body.userId);
+      const body = message.body;
+      if (body.stage === "index") {
+        if (message.attempts >= MAX_ATTEMPTS) message.ack();
+        else message.retry({ delaySeconds: 10 * 2 ** (message.attempts - 1) });
+        continue;
+      }
+      const library = new Library(env.DB, messageUser(body));
+      const target = body.stage === "connect" ? body.highlightId : "";
       if (message.attempts >= MAX_ATTEMPTS) {
-        await library.recordFailure(message.body.itemId, message.body.stage, reason);
+        await library.recordFailure(body.itemId, body.stage, reason, target);
         message.ack();
       } else {
-        await library.releaseAfterError(message.body.itemId, message.body.stage, reason);
+        await library.releaseAfterError(body.itemId, body.stage, reason, target);
         message.retry({ delaySeconds: 10 * 2 ** (message.attempts - 1) });
       }
     }
@@ -165,27 +218,26 @@ export function visibleTextLength(html: string): number {
     .trim().length;
 }
 
-/** Model repair through AI Gateway's `repair` route (a workload alias; the model is in the gateway). */
-export function gatewayRepair(env: Pick<Env, "AI" | "AI_GATEWAY_ID">): Repair {
-  return async ({ html, url }) => {
-    const result = (await env.AI.run(
-      "dynamic/repair" as Parameters<Ai["run"]>[0],
-      {
-        messages: [
+/**
+ * Model repair through the `repair` workload (decision 97): an essential call, since the item
+ * would otherwise be unreadable, metered like every other model call.
+ */
+export function meteredRepair(models: Models): Repair {
+  return async ({ html, url }) =>
+    repairText(
+      await models.chat(
+        "repair",
+        [
           { role: "system", content: REPAIR_PROMPT },
           { role: "user", content: `URL: ${url}\n\n${html}` },
         ],
-      } as never,
-      { gateway: { id: env.AI_GATEWAY_ID } },
-    )) as unknown;
-    return repairText(result);
-  };
+        "essential",
+      ),
+    );
 }
 
-/** Reads the Markdown out of a gateway reply (OpenAI chat completion shape, or Workers AI's). */
-export function repairText(result: unknown): string {
-  const reply = result as { choices?: { message?: { content?: unknown } }[]; response?: unknown };
-  const text = reply.choices?.[0]?.message?.content ?? reply.response;
-  if (typeof text !== "string" || !text.trim()) throw new Error("repair returned no text");
+/** Reads the Markdown out of a repair reply, without a code fence around it. */
+export function repairText(text: string): string {
+  if (!text.trim()) throw new Error("repair returned no text");
   return text.replace(/^```(?:markdown|md)?\n([\s\S]*)\n```\s*$/, "$1");
 }

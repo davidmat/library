@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "jobs-stanford-2005",
+      "url": "https://www.youtube.com/watch?v=UF8uR6Z6KLc",
+      "mentions": ["Reed College", "connect", "Apple", "Pixar", "death", "Stay hungry"]
+    },
+    {
+      "id": "pausch-last-lecture",
+      "url": "https://www.youtube.com/watch?v=ji5_MqicxSo",
+      "mentions": ["childhood dreams", "brick wall", "Carnegie Mellon", "Disney"]
+    },
+    {
+      "id": "rosling-best-stats",
+      "url": "https://www.youtube.com/watch?v=hVimVzgtD6w",
+      "mentions": ["child mortality", "Gapminder", "Sweden", "bubbles"]
+    }
+  ]
+}

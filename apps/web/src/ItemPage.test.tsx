@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { ItemPage, PROGRESS_SAVE_MS } from "./ItemPage";
+import { emptyApi } from "./testing";
 
 const CODE =
   "def total(items):\n    result = 0\n    for item in items:\n        result += item\n    return result";
@@ -27,6 +28,11 @@ const ITEM: Item = {
   progress: "unread",
   readingOffset: null,
   readingFraction: 0,
+  queued: true,
+  triageScore: null,
+  notForPublication: false,
+  doNotProcess: false,
+  enrichment: "done",
   createdAt: 1,
   updatedAt: 1,
 };
@@ -63,6 +69,7 @@ const note = (over: Partial<Note>): Note => ({
 
 function fakeApi(over: Partial<Api> = {}): Api {
   return {
+    ...emptyApi(),
     me: vi.fn(),
     listItems: vi.fn(),
     save: vi.fn(),

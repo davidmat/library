@@ -1,12 +1,12 @@
 /**
- * Collections: manual, many-to-many groupings of items (docs/product-spec.md). Milestone 4 builds
- * what the save confirmation needs: list, create, and set the Collections an item is in. Browsing,
- * the "not for publication" switch and the rest follow in milestone 5 (decision 120).
+ * Collections: manual, many-to-many groupings of items (docs/product-spec.md): create, rename,
+ * mark "not for publication", remove, add and remove items, and browse (decisions 120 and 131).
  *
  * Every query filters on the user, and every write is in a D1 batch with its change-log row.
  */
-import type { Collection } from "@library/schema";
+import type { Collection, CollectionUpdate, Item } from "@library/schema";
 import { changeRow } from "./changes";
+import { ITEM_COLUMNS, type ItemRow, toItem } from "./library";
 import { newId, now } from "./util";
 
 interface CollectionRow {
@@ -140,5 +140,116 @@ export class Collections {
       );
     if (statements.length) await this.db.batch(statements);
     return wanted;
+  }
+
+  async get(id: string): Promise<Collection | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT id, name, not_for_publication, created_at, updated_at FROM collections
+         WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+      )
+      .bind(this.userId, id)
+      .first<CollectionRow>();
+    return row ? toCollection(row) : null;
+  }
+
+  /**
+   * Renames a Collection or sets its "not for publication" flag. "missing" if there is no such
+   * Collection, "taken" if another one already has the name.
+   */
+  async update(id: string, update: CollectionUpdate): Promise<Collection | "missing" | "taken"> {
+    const collection = await this.get(id);
+    if (!collection) return "missing";
+    if (update.name !== undefined) {
+      const other = await this.db
+        .prepare(
+          "SELECT id FROM collections WHERE user_id = ? AND name = ? COLLATE NOCASE AND id <> ? AND deleted_at IS NULL",
+        )
+        .bind(this.userId, update.name, id)
+        .first();
+      if (other) return "taken";
+    }
+    const at = now();
+    const next: Collection = {
+      ...collection,
+      name: update.name ?? collection.name,
+      notForPublication: update.notForPublication ?? collection.notForPublication,
+      updatedAt: at,
+    };
+    await this.db.batch([
+      this.db
+        .prepare(
+          "UPDATE collections SET name = ?, not_for_publication = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+        )
+        .bind(next.name, next.notForPublication ? 1 : 0, at, this.userId, id),
+      changeRow(this.db, this.userId, "collection", id, {
+        name: next.name,
+        notForPublication: next.notForPublication,
+        updatedAt: at,
+      }),
+    ]);
+    return next;
+  }
+
+  /** Removes a Collection (softly) and its memberships. Its items stay in the library. */
+  async remove(id: string): Promise<boolean> {
+    if (!(await this.get(id))) return false;
+    const at = now();
+    const { results } = await this.db
+      .prepare(
+        "SELECT id FROM collection_items WHERE user_id = ? AND collection_id = ? AND deleted_at IS NULL",
+      )
+      .bind(this.userId, id)
+      .all<{ id: string }>();
+    await this.db.batch([
+      this.db
+        .prepare(
+          "UPDATE collections SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+        )
+        .bind(at, at, this.userId, id),
+      changeRow(this.db, this.userId, "collection", id, {}, "delete"),
+      ...results.flatMap((row) => [
+        this.db
+          .prepare(
+            "UPDATE collection_items SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+          )
+          .bind(at, at, this.userId, row.id),
+        changeRow(this.db, this.userId, "collection_item", row.id, {}, "delete"),
+      ]),
+    ]);
+    return true;
+  }
+
+  /** The items in a Collection, most recently added first. */
+  async items(id: string): Promise<Item[]> {
+    const columns = ITEM_COLUMNS.split(", ")
+      .map((c) => `i.${c}`)
+      .join(", ");
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${columns} FROM collection_items ci JOIN items i ON i.id = ci.item_id
+         WHERE ci.user_id = ? AND ci.collection_id = ? AND ci.deleted_at IS NULL AND i.deleted_at IS NULL
+         ORDER BY ci.created_at DESC, i.id`,
+      )
+      .bind(this.userId, id)
+      .all<ItemRow>();
+    return results.map(toItem);
+  }
+
+  /** Adds an item to a Collection; adding it again changes nothing. */
+  async addItem(id: string, itemId: string): Promise<void> {
+    const current = await this.ofItem(itemId);
+    if (!current.includes(id)) await this.setForItem(itemId, [...current, id]);
+  }
+
+  /** Takes an item out of a Collection. False if it was not in it. */
+  async removeItem(id: string, itemId: string): Promise<boolean> {
+    const current = await this.ofItem(itemId);
+    if (!current.includes(id)) return false;
+    await this.setForItem(
+      itemId,
+      current.filter((c) => c !== id),
+    );
+    return true;
   }
 }

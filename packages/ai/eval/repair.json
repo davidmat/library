@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "slug": "mdn-array-reduce"
+    },
+    {
+      "slug": "sqlite-with-clause"
+    },
+    {
+      "slug": "postgres-window-functions"
+    },
+    {
+      "slug": "hn-dropbox-launch"
+    },
+    {
+      "slug": "github-hono-readme"
+    },
+    {
+      "slug": "kubernetes-pods"
+    },
+    {
+      "slug": "python-tutorial-classes"
+    },
+    {
+      "slug": "wikipedia-fast-inverse-sqrt"
+    }
+  ]
+}

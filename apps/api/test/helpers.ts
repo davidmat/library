@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { app } from "../src/index";
 import { handleBatch, type PipelineMessage, type StageDeps } from "../src/pipeline";
 import { newId, randomToken, sha256Hex } from "../src/util";
+import { FakeGateway, FakeVectors } from "./models";
 
 export const API = "https://api.test";
 export const WEB_ORIGIN = env.WEB_ORIGIN;
@@ -9,8 +10,21 @@ export const WEB_ORIGIN = env.WEB_ORIGIN;
 /** Queue messages the API sent, held so a test decides when the pipeline runs. */
 export const queued: PipelineMessage[] = [];
 
+/** The model stand-in and vector index every test shares; reset with `resetModels()`. */
+export let gateway = new FakeGateway();
+export const vectors = new FakeVectors();
+
+export function resetModels(): FakeGateway {
+  gateway = new FakeGateway();
+  testEnv.AI = gateway.binding as unknown as Ai;
+  vectors.vectors.clear();
+  return gateway;
+}
+
 export const testEnv: Env = {
   ...env,
+  AI: gateway.binding as unknown as Ai,
+  VECTORS: vectors as unknown as VectorizeIndex,
   INGEST: {
     async send(body: PipelineMessage) {
       queued.push(body);
@@ -71,6 +85,7 @@ export const noFetch: StageDeps = {
   fetchPage: async (url) => {
     throw new Error(`unexpected server fetch of ${url}`);
   },
+  runner: () => (model, body, workload) => gateway.runner(model, body, workload),
 };
 
 /** Runs every queued pipeline message (and those they queue) until the queue is empty. */

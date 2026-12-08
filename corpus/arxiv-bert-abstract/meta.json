@@ -1,0 +1,7 @@
+{
+  "url": "https://arxiv.org/abs/1810.04805",
+  "capturedAt": "2026-12-08T00:57:32Z",
+  "captureMethod": "client",
+  "category": "paper",
+  "capturedWith": "Chromium (Playwright, headless, GitHub Actions), rendered DOM serialised after load and a scroll to the end, open shadow roots as declarative templates"
+}

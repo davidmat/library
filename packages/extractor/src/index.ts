@@ -268,12 +268,3 @@ export function repairInput(html: string, limit = 200_000): string {
   const body = document.body?.innerHTML ?? html;
   return body.replace(/\s+/g, " ").slice(0, limit);
 }
-
-/** The system prompt for the `repair` workload. */
-export const REPAIR_PROMPT = [
-  "Convert the main content of this web page to clean Markdown.",
-  "Keep the article's text, headings, lists, tables, quotes, math (as $...$ and $$...$$) and",
-  "code blocks exactly, with their language label. Leave out navigation, ads, comments, related",
-  "links, cookie banners and footers. Do not summarise, translate or add anything.",
-  "Reply with the Markdown only.",
-].join(" ");

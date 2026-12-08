@@ -8,7 +8,5 @@ export * from "./types";
 import type { ExtractInput, Extraction } from "./types";
 
 export declare function extract(input: ExtractInput): Promise<Extraction>;
-/** The system prompt for the `repair` workload. */
-export declare const REPAIR_PROMPT: string;
 export declare const DEFUDDLE_VERSION: string;
 export declare const READABILITY_VERSION: string;

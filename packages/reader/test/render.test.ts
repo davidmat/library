@@ -94,8 +94,13 @@ describe("corpus pages", () => {
     expect(pages.length).toBeGreaterThanOrEqual(40);
   });
 
-  it.each(pages)("%s: rendered text maps to its text model", (slug) => {
-    const blocks = markdownToBlocks(readFileSync(join(corpus, slug, "expected.md"), "utf8"));
-    expectLeavesMatchModel(blocks);
-  });
+  // The longest pages (awesome lists, reference docs) take several seconds to render in jsdom.
+  it.each(pages)(
+    "%s: rendered text maps to its text model",
+    (slug) => {
+      const blocks = markdownToBlocks(readFileSync(join(corpus, slug, "expected.md"), "utf8"));
+      expectLeavesMatchModel(blocks);
+    },
+    30_000,
+  );
 });

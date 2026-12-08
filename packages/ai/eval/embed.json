@@ -1,0 +1,354 @@
+{
+  "documents": [
+    {
+      "id": "arxiv-attention-abstract",
+      "text": "# Attention Is All You Need\n\nAshish Vaswani, Noam Shazeer, Niki Parmar, Jakob Uszkoreit, Llion Jones, Aidan N. Gomez, Lukasz Kaiser, Illia Polosukhin\n\nThe dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data."
+    },
+    {
+      "id": "cloudflare-blog-pq-still-safe",
+      "text": "# Post-quantum cryptography is still safe\n\n*Dec. 3, 2026: Based on our own risk analysis and the NSA’s joint statement, we have accelerated our timeline to be fully post-quantum from 2029 to 2027. The results we discuss below are still accurate.*\n\nOn November 30, Anthropic published four math papers about lattice-based cryptography, along with their Lean formalization. The main paper uncovers new strategies that may help tackle the lattice-based math problems that underpin widely used post-quantum cryptography algorithms, ML-DSA and ML-KEM. This research is purely theoretical, and does not impact the security of deployed cryptosystems. Your encrypted data and Internet connections are still safe, and so is your infrastructure protected by Cloudflare.\n\nWe remain committed to swiftly upgrading the Internet to post-quantum cryptography: we began our migration in 2019, enabled post-quantum encryption for all websites and APIs in 2022, and as of the date of this post, 73% of human traffic to Cloudflare is post-quantum encrypted.\n\nAnthropic’s research comes amidst a flurry of rumors around the reliability of virtually all cryptography we depend on, from RSA to elliptic curve cryptography to lattices. However, nothing indicates a practical threat. Anthropic's cryptanalysis work is part of a longstanding tradition of research that strengthens confidence in cryptographic systems.\n\nAI-assisted research accelerates the rate at which we find attacks. New, AI-assisted methods in cryptograp"
+    },
+    {
+      "id": "cloudflare-d1-database-api",
+      "text": "# D1 Database\n\nTo interact with your D1 database from your Worker, you need to access it through the environment bindings provided to the Worker (`env`).\n\nA D1 binding has the type `D1Database`, and supports a number of methods, as listed below.\n\nTimeouts and cancellation\n\nThe D1 binding does not accept a per-query timeout or `AbortSignal`. For guidance on retrying writes, refer to Timeouts, aborts, and idempotent writes.\n\n## Methods\n\n### `prepare()`\n\nCreates a prepared statement without executing it. D1 rejects SQL transaction control statements when you execute the statement, not when you call `prepare()`.\n\n#### Parameters\n\n-   `query`: `String` Required\n    -   The SQL query you wish to execute on the database.\n\n#### Return values\n\n-   `D1PreparedStatement`: `Object`\n    -   An object which only contains methods. Refer to Prepared statement methods.\n\n#### Guidance\n\nYou can use the `bind` method to dynamically bind a value into the query statement, as shown below.\n\n-   Example of a static statement without using `bind`:\n\n    \n\n    \n\n-   Example of an ordered statement using `bind`:\n\n    \n\n    \n\nRefer to the `bind` method documentation for more information.\n\n### `batch()`\n\nSends multiple SQL statements in one call to D1, reducing network round trips. D1 runs the statements in order in one SQLite transaction ↗︎ and commits them together. If a statement fails or D1 cannot commit the transaction, none of the changes in the batch take effect.\n\nD1 manages the transaction for you."
+    },
+    {
+      "id": "danluu-bug-blindness",
+      "text": "I used to wonder why I see so many more bugs than most people. I easily observe hundreds to thousands of bugs per week and nothing seems to work, but most people I talk to don't see anything like this. For a long time, I thought this had something to do with how I use computers but, over time, I've realized that it's mostly that people are hitting the same bugs and don't notice.\n\nIf you're not a programmer, that's probably a better way to see the world, but I think curing quality/bug blindness is helpful for programmers. I've done this with a lot of friends and acquaintances (just by pointing out bugs). After a few weeks, people who are so inclined tend to start noticing bugs as well.\n\nBecause I notice these kinds of things, I've had multiple jobs where directors/VPs/execs/etc. sometimes ask me to evaluate something when they want an actual opinion from someone who is relatively likely to notice issues (and fix them or drive fixes for them if necessary). Sometimes I won't find any issues (there are likely issues that just aren't the kind I notice). More often, I find issues that fall somewhere from \"mild\" to \"moderate\". And, sometimes, the issues are severe, to the point where one might even say the thing actually doesn't work.\n\nI find this last category a bit mysterious, as when I look up discussions on how the thing got into this state, there's usually a stream of internal comments indicating that the thing is great, it works well, etc., but when I open up the thing and try"
+    },
+    {
+      "id": "git-book-branches",
+      "text": "# 3.1 Git Branching - Branches in a Nutshell\n\nNearly every VCS has some form of branching support. Branching means you diverge from the main line of development and continue to do work without messing with that main line. In many VCS tools, this is a somewhat expensive process, often requiring you to create a new copy of your source code directory, which can take a long time for large projects.\n\nSome people refer to Git’s branching model as its “killer feature,” and it certainly sets Git apart in the VCS community. Why is it so special? The way Git branches is incredibly lightweight, making branching operations nearly instantaneous, and switching back and forth between branches generally just as fast. Unlike many other VCSs, Git encourages workflows that branch and merge often, even multiple times in a day. Understanding and mastering this feature gives you a powerful and unique tool and can entirely change the way that you develop.\n\n## Branches in a Nutshell\n\nTo really understand the way Git does branching, we need to take a step back and examine how Git stores its data.\n\nAs you may remember from What is Git?, Git doesn’t store data as a series of changesets or differences, but instead as a series of *snapshots*.\n\nWhen you make a commit, Git stores a commit object that contains a pointer to the snapshot of the content you staged. This object also contains the author’s name and email address, the message that you typed, and pointers to the commit or commits that directly came"
+    },
+    {
+      "id": "github-defuddle-readme",
+      "text": "> de·​fud·dle /diˈfʌdl/ *transitive verb* to remove unnecessary elements from a web page, and make it easily readable.\n\n**Beware! Defuddle is very much a work in progress!**\n\nDefuddle extracts the main content from web pages. It cleans up web pages by removing clutter like comments, sidebars, headers, footers, and other non-essential elements, leaving only the primary content.\n\n## Overview\n\nDefuddle takes a URL or HTML, finds the main content, and returns cleaned HTML or Markdown. Defuddle was created for the browser extension Obsidian Web Clipper, but it is designed to run in any environment.\n\nDefuddle can be used as a replacement for Mozilla Readability with a few differences:\n\n- More forgiving, removes fewer uncertain elements.\n- Provides a consistent output for footnotes, math, code blocks, etc.\n- Uses a page's mobile styles to guess at unnecessary elements.\n- Extracts more metadata from the page, including schema.org data.\n\n## Usage\n\n### Browser\n\n### Node.js\n\n`defuddle/node` accepts a DOM `Document` from any implementation (JSDOM, linkedom, happy-dom, etc.).\n\nOr with JSDOM:\n\n*Note: for `defuddle/node` to import properly, the module format in your `package.json` has to be set to `{ \"type\": \"module\" }`*\n\n### CLI\n\nDefuddle includes a command-line interface for parsing web pages directly from the terminal. You can run it with `npx` or install it globally. The CLI accepts a file path, a URL, or HTML piped over stdin.\n\n#### CLI Options\n\n| Option | Alias | Description |\n|---|--"
+    },
+    {
+      "id": "github-hono-readme",
+      "text": "Hono - ***means flame🔥 in Japanese*** - is a small, simple, and ultrafast web framework built on Web Standards. It works on any JavaScript runtime: Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js.\n\nFast, but not only fast.\n\n## Quick Start\n\n## Features\n\n-   **Ultrafast** 🚀 - The router `RegExpRouter` is really fast. Not using linear loops. Fast.\n-   **Lightweight** 🪶 - The `hono/tiny` preset is under 12kB. Hono has zero dependencies and uses only the Web Standard API.\n-   **Multi-runtime** 🌍 - Works on Cloudflare Workers, Fastly Compute, Deno, Bun, AWS Lambda, Lambda@Edge, or Node.js. The same code runs on all platforms.\n-   **Batteries Included** 🔋 - Hono has built-in middleware, custom middleware, and third-party middleware. Batteries included.\n-   **Delightful DX** 😃 - Super clean APIs. First-class TypeScript support. Now, we've got \"Types\".\n\n## Documentation\n\nThe documentation is available on hono.dev.\n\n## Migration\n\nThe migration guide is available on docs/MIGRATION.md.\n\n## Communication\n\nX and Discord channel are available.\n\n## Contributing\n\nContributions Welcome! You can contribute in the following ways.\n\n-   Create an Issue - Propose a new feature. Report a bug.\n-   Build middleware and libraries - Grow the Hono ecosystem.\n-   Share - Share your thoughts on the Blog, X, and others.\n-   Sponsor - Support the maintainers through GitHub Sponsors: @yusukebe and @usualoma.\n-   Make your application - Please try to use Hono.\n\nFor m"
+    },
+    {
+      "id": "github-readability-readme",
+      "text": "# Readability.js\n\nA standalone version of the readability library used for Firefox Reader View.\n\n## Installation\n\nReadability is available on npm:\n\nYou can then `require()` it, or for web-based projects, load the `Readability.js` script from your webpage.\n\n## Basic usage\n\nTo parse a document, you must create a new `Readability` object from a DOM document object, and then call the `parse()` method. Here's an example:\n\nIf you use Readability in a web browser, you will likely be able to use a `document` reference from elsewhere (e.g. fetched via XMLHttpRequest, in a same-origin `<iframe>` you have access to, etc.). In Node.js, you can use an external DOM library.\n\n## API Reference\n\n### `new Readability(document, options)`\n\nThe `options` object accepts a number of properties, all optional:\n\n-   `debug` (boolean, default `false`): whether to enable logging.\n-   `maxElemsToParse` (number, default `0` i.e. no limit): the maximum number of elements to parse.\n-   `nbTopCandidates` (number, default `5`): the number of top candidates to consider when analysing how tight the competition is among candidates.\n-   `charThreshold` (number, default `500`): the number of characters an article must have in order to return a result.\n-   `classesToPreserve` (array): a set of classes to preserve on HTML elements when the `keepClasses` options is set to `false`.\n-   `keepClasses` (boolean, default `false`): whether to preserve all classes on HTML elements. When set to `false` only classes specified"
+    },
+    {
+      "id": "go-defer-panic-recover",
+      "text": "# Defer, Panic, and Recover\n\nGo has the usual mechanisms for control flow: if, for, switch, goto. It also has the go statement to run code in a separate goroutine. Here I’d like to discuss some of the less common ones: defer, panic, and recover.\n\nA **defer statement** pushes a function call onto a list. The list of saved calls is executed after the surrounding function returns. Defer is commonly used to simplify functions that perform various clean-up actions.\n\nFor example, let’s look at a function that opens two files and copies the contents of one file to the other:\n\nThis works, but there is a bug. If the call to os.Create fails, the function will return without closing the source file. This can be easily remedied by putting a call to src.Close before the second return statement, but if the function were more complex the problem might not be so easily noticed and resolved. By introducing defer statements we can ensure that the files are always closed:\n\nDefer statements allow us to think about closing each file right after opening it, guaranteeing that, regardless of the number of return statements in the function, the files *will* be closed.\n\nThe behavior of defer statements is straightforward and predictable. There are three simple rules:\n\n1.  *A deferred function’s arguments are evaluated when the defer statement is evaluated.*\n\nIn this example, the expression “i” is evaluated when the Println call is deferred. The deferred call will print “0” after the function returns.\n"
+    },
+    {
+      "id": "go-errors-are-values",
+      "text": "# Errors are values\n\nA common point of discussion among Go programmers, especially those new to the language, is how to handle errors. The conversation often turns into a lament at the number of times the sequence\n\nshows up. We recently scanned all the open source projects we could find and discovered that this snippet occurs only once per page or two, less often than some would have you believe. Still, if the perception persists that one must type\n\nall the time, something must be wrong, and the obvious target is Go itself.\n\nThis is unfortunate, misleading, and easily corrected. Perhaps what is happening is that programmers new to Go ask, “How does one handle errors?”, learn this pattern, and stop there. In other languages, one might use a try-catch block or other such mechanism to handle errors. Therefore, the programmer thinks, when I would have used a try-catch in my old language, I will just type `if` `err` `!=` `nil` in Go. Over time the Go code collects many such snippets, and the result feels clumsy.\n\nRegardless of whether this explanation fits, it is clear that these Go programmers miss a fundamental point about errors: *Errors are values.*\n\nValues can be programmed, and since errors are values, errors can be programmed.\n\nOf course a common statement involving an error value is to test whether it is nil, but there are countless other things one can do with an error value, and application of some of those other things can make your program better, eliminating much of t"
+    },
+    {
+      "id": "go-slices-intro",
+      "text": "# Go Slices: usage and internals\n\n## Introduction\n\nGo’s slice type provides a convenient and efficient means of working with sequences of typed data. Slices are analogous to arrays in other languages, but have some unusual properties. This article will look at what slices are and how they are used.\n\n## Arrays\n\nThe slice type is an abstraction built on top of Go’s array type, and so to understand slices we must first understand arrays.\n\nAn array type definition specifies a length and an element type. For example, the type `int` represents an array of four integers. An array’s size is fixed; its length is part of its type (`int` and `int` are distinct, incompatible types). Arrays can be indexed in the usual way, so the expression `s[n]` accesses the nth element, starting from zero.\n\nArrays do not need to be initialized explicitly; the zero value of an array is a ready-to-use array whose elements are themselves zeroed:\n\nThe in-memory representation of `int` is just four integer values laid out sequentially:\n\nGo’s arrays are values. An array variable denotes the entire array; it is not a pointer to the first array element (as would be the case in C). This means that when you assign or pass around an array value you will make a copy of its contents. (To avoid the copy you could pass a *pointer* to the array, but then that’s a pointer to an array, not an array.) One way to think about arrays is as a sort of struct but with indexed rather than named fields: a fixed-size composite va"
+    },
+    {
+      "id": "hn-dropbox-launch",
+      "text": "# My YC app: Dropbox - Throw away your USB drive\n\nI have a few qualms with this app:\n\n1\\. For a Linux user, you can already build such a system yourself quite trivially by getting an FTP account, mounting it locally with curlftpfs, and then using SVN or CVS on the mounted filesystem. From Windows or Mac, this FTP account could be accessed through built-in software.\n\n2\\. It doesn't actually replace a USB drive. Most people I know e-mail files to themselves or host them somewhere online to be able to perform presentations, but they still carry a USB drive in case there are connectivity problems. This does not solve the connectivity issue.\n\n3\\. It does not seem very \"viral\" or income-generating. I know this is premature at this point, but without charging users for the service, is it reasonable to expect to make money off of this?\n\n1\\. re: the first part, many people want something plug and play. and even if they were plug and play, the problem is that the user experience (on windows at least) with online drives generally sucks, and you don't have disconnected access.\n\nwindows for sure doesn't hide latency well (CIFS is bad, webdav etc. are worse), and most apps are written as if the disk was local, and assume, for example, accessing a file only takes a few ms. if the server is 80ms away, and you do 100 accesses (e.g. the open file common dialog listing a directory and poking files for various attributes or icons) serially, suddenly your UI locks up for \\_seconds\\_ (joel spolsky"
+    },
+    {
+      "id": "joel-test",
+      "text": "# The Joel Test: 12 Steps to Better Code\n\nHave you ever heard of SEMA? It’s a fairly esoteric system for measuring how good a software team is. No, *wait! Don’t follow that link!* It will take you about six years just to *understand* that stuff. So I’ve come up with my own, highly irresponsible, sloppy test to rate the quality of a software team. The great part about it is that it takes about 3 minutes. With all the time you save, you can go to medical school.\n\nThe Joel Test\n\n1.  Do you use source control?\n2.  Can you make a build in one step?\n3.  Do you make daily builds?\n4.  Do you have a bug database?\n5.  Do you fix bugs before writing new code?\n6.  Do you have an up-to-date schedule?\n7.  Do you have a spec?\n8.  Do programmers have quiet working conditions?\n9.  Do you use the best tools money can buy?\n10.  Do you have testers?\n11.  Do new candidates write code during their interview?\n12.  Do you do hallway usability testing?\n\nThe neat thing about The Joel Test is that it’s easy to get a quick **yes** or **no** to each question. You don’t have to figure out lines-of-code-per-day or average-bugs-per-inflection-point. Give your team 1 point for each “yes” answer. The bummer about The Joel Test is that you *really shouldn’t* use it to make sure that your nuclear power plant software is safe.\n\nA score of 12 is perfect, 11 is tolerable, but 10 or lower and you’ve got serious problems. The truth is that most software organizations are running with a score of 2 or 3, and they need"
+    },
+    {
+      "id": "jvns-man-page-examples",
+      "text": "# Examples for the tcpdump and dig man pages\n\nHello! My big takeaway from last month’s musings about man pages was that examples in man pages are really great, so I worked on adding (or improving) examples to two of my favourite tools’ man pages.\n\nHere they are:\n\n-   the dig man page (now with examples)\n-   the tcpdump man page examples (this one is an update to the previous examples)\n\n### the goal: include the most basic examples\n\nThe goal here was really just to give the absolute most basic examples of how to use the tool, for people who use tcpdump or dig infrequently (or have never used it before!) and don’t remember how it works.\n\nSo far saying “hey, I want to write an examples section for beginners and infrequent users of this tools” has been working really well. It’s easy to explain, I think it makes sense from everything I’ve heard from users about what they want from a man page, and maintainers seem to find it compelling.\n\nThanks to Denis Ovsienko, Guy Harris, Ondřej Surý, and everyone else who reviewed the docs changes, it was a good experience and left me motivated to do a little more work on man pages.\n\n### why improve the man pages?\n\nI’m interested in working on tools’ official documentation right now because:\n\n-   Man pages can actually have close to 100% accurate information! Going through a review process to make sure that the information is actually true has a lot of value.\n-   Even with basic questions “what are the most commonly used tcpdump flags”, often m"
+    },
+    {
+      "id": "jvns-running-sqlite",
+      "text": "# Learning a few things about running SQLite\n\nHello! I’ve been working on a Django site recently, and I decided to use SQLite as the database. When I was getting started with using SQLite as database for a website I read a bunch of blog posts about how it is totally fine to use SQLite in production for a small site and I think it *is* totally fine, but what I did not fully appreciate is that SQLite is still a database, databases are complicated, and I do not know a lot about operating databases.\n\nSo here are a couple of small things I’ve been learning about running SQLite. This is the 4th website I’ve used SQLite for, and I think this one is harder because with the power of the Django ORM I’ve been making the database do more work than I was previously without Django.\n\nI started by turning on WAL mode like all the blog posts said to do and hoping for the best.\n\n### `ANALYZE` is apparently important\n\nToday I was running a query (using SQLite’s FTS5 for full-text search) on a table with 4000 rows and it took 5 seconds. That seemed wrong to me: computers are fast!\n\nIt turned out that what I needed to do was to run `ANALYZE`! Immediately the problem query went from taking 5 seconds to like 0.05 seconds (or some other number small enough that I didn’t care to investigate further). I still don’t know exactly what went wrong in the query plan, but my best guess is that it was some sort of accidentally quadratic thing.\n\n`ANALYZE` generates “statistics” (I guess about the number of ro"
+    },
+    {
+      "id": "kubernetes-pods",
+      "text": "# Pods\n\n*Pods* are the smallest deployable units of computing that you can create and manage in Kubernetes.\n\nA *Pod* (as in a pod of whales or pea pod) is a group of one or more containers, with shared storage and network resources, and a specification for how to run the containers. A Pod's contents are always co-located and co-scheduled, and run in a shared context. A Pod models an application-specific \"logical host\": it contains one or more application containers which are relatively tightly coupled. In non-cloud contexts, applications executed on the same physical or virtual machine are analogous to cloud applications executed on the same logical host.\n\nAs well as application containers, a Pod can contain init containers that run during Pod startup. You can also inject ephemeral containers for debugging a running Pod.\n\n## What is a Pod?\n\n#### Note:\n\nYou need to install a container runtime into each node in the cluster so that Pods can run there.\n\nThe shared context of a Pod is a set of Linux namespaces, cgroups, and potentially other facets of isolation - the same things that isolate a container. Within a Pod's context, the individual applications may have further sub-isolations applied.\n\nA Pod is similar to a set of containers with shared namespaces and shared filesystem volumes.\n\nPods in a Kubernetes cluster are used in two main ways:\n\n-   **Pods that run a single container**. The \"one-container-per-Pod\" model is the most common Kubernetes use case; in this case, you can"
+    },
+    {
+      "id": "martinfowler-circuit-breaker",
+      "text": "# Circuit Breaker\n\nIt's common for software systems to make remote calls to software running in different processes, probably on different machines across a network. One of the big differences between in-memory calls and remote calls is that remote calls can fail, or hang without a response until some timeout limit is reached. What's worse if you have many callers on a unresponsive supplier, then you can run out of critical resources leading to cascading failures across multiple systems. In his excellent book Release It, Michael Nygard popularized the Circuit Breaker pattern to prevent this kind of catastrophic cascade.\n\nThe basic idea behind the circuit breaker is very simple. You wrap a protected function call in a circuit breaker object, which monitors for failures. Once the failures reach a certain threshold, the circuit breaker trips, and all further calls to the circuit breaker return with an error, without the protected call being made at all. Usually you'll also want some kind of monitor alert if the circuit breaker trips.\n\nHere's a simple example of this behavior in Ruby, protecting against timeouts.\n\nI set up the breaker with a block (Lambda) which is the protected call.\n\nThe breaker stores the block, initializes various parameters (for thresholds, timeouts, and monitoring), and resets the breaker into its closed state.\n\nclass CircuitBreaker...\n\nCalling the circuit breaker will call the underlying block if the circuit is closed, but return an error if it's open\n\ncla"
+    },
+    {
+      "id": "martinfowler-two-hard-things",
+      "text": "# Two Hard Things\n\n> There are only two hard things in Computer Science: cache invalidation and naming things.\n>\n> \\-- Phil Karlton\n\nLong a favorite saying of mine, one for which I couldn't find a satisfactory URL.\n\nLike many good phrases, it's had a host of riffs on it. A few of them I feel are worth adding to the page\n\n> There are 2 hard problems in computer science: cache invalidation, naming things, and off-by-1 errors.\n>\n> \\-- Leon Bambrick\n\n> There are only two hard problems in distributed systems: 2. Exactly-once delivery 1. Guaranteed order of messages 2. Exactly-once delivery\n>\n> \\-- Mathias Verraes\n\n> there's two hard problems in computer science: we only have one joke and it's not funny.\n>\n> \\-- Phillip Scott Bowden\n\n> There are so many variations on the “there are only two hard problems in computer programming...” joke that I’m starting to suspect that programming isn’t actually very easy.\n>\n> \\-- Nat Pryce\n\nThe first place anyone found it on the internet was in Tim Bray's blog. Tim said that he first heard it around 1996-7\n\n## Revisions\n\n2009-07-14: original post\n\n2010-12-21: added off-by-one variation (unattributed)\n\n2015-08-14: added distributed tweet\n\n2017-03-30: added proper tweet for off-by-one and mention of Tim Bray's source\n\n2017-12-22: added the Phillip Scott Bowden tweet\n\n2021-05-24: added Nat Pryce tweet\n\n## Acknowledgements\n\nLeon Bambrick let me know about better sources."
+    },
+    {
+      "id": "mdn-array-reduce",
+      "text": "# Array.prototype.reduce()\n\nThe **`reduce()`** method of `Array` instances executes a user-supplied \"reducer\" callback function on each element of the array, in order, passing in the return value from the calculation on the preceding element. The final result of running the reducer across all elements of the array is a single value.\n\nThe first time that the callback is run there is no \"return value of the previous calculation\". If supplied, an initial value may be used in its place. Otherwise the array element at index 0 is used as the initial value and iteration starts from the next element (index 1 instead of index 0).\n\n## Try it\n\n## Syntax\n\n### Parameters\n\n**`callbackFn`**\n\nA function to execute for each element in the array. Its return value becomes the value of the `accumulator` parameter on the next invocation of `callbackFn`. For the last invocation, the return value becomes the return value of `reduce()`. The function is called with the following arguments:\n\n**`accumulator`**\n\nThe value resulting from the previous call to `callbackFn`. On the first call, its value is `initialValue` if the latter is specified; otherwise its value is `array[0]`.\n\n**`currentValue`**\n\nThe value of the current element. On the first call, its value is `array[0]` if `initialValue` is specified; otherwise its value is `array[1]`.\n\n**`currentIndex`**\n\nThe index position of `currentValue` in the array. On the first call, its value is `0` if `initialValue` is specified, otherwise `1`.\n\n**`array`"
+    },
+    {
+      "id": "mdn-cors",
+      "text": "# Cross-Origin Resource Sharing (CORS)\n\n**Cross-Origin Resource Sharing** (CORS) is an HTTP\\-header based mechanism that allows a server to indicate any origins (domain, scheme, or port) other than its own from which a browser should permit loading resources. CORS also relies on a mechanism by which browsers make a \"preflight\" request to the server hosting the cross-origin resource, in order to check that the server will permit the actual request. In that preflight, the browser sends headers that indicate the HTTP method and headers that will be used in the actual request.\n\nAn example of a cross-origin request: the front-end JavaScript code served from `https://domain-a.com` uses `fetch()` to make a request for `https://domain-b.com/data.json`.\n\nFor security reasons, browsers restrict cross-origin HTTP requests initiated from scripts. For example, `fetch()` and `XMLHttpRequest` follow the same-origin policy. This means that a web application using those APIs can only request resources from the same origin the application was loaded from unless the response from other origins includes the right CORS headers.\n\nThe CORS mechanism supports secure cross-origin requests and data transfers between browsers and servers. Browsers use CORS in APIs such as `fetch()` or `XMLHttpRequest` to mitigate the risks of cross-origin HTTP requests.\n\n## What requests use CORS?\n\nThe cross-origin sharing standard can enable cross-origin HTTP requests for cases such as:\n\n-   HTML:\n    -   Resources fe"
+    },
+    {
+      "id": "mdn-grid-basics",
+      "text": "# Basic concepts of grid layout\n\nCSS grid layout introduces a two-dimensional grid system to CSS. Grids can be used to lay out major page areas or small user interface elements. This guide introduces the CSS grid layout and the terminology that is part of the CSS grid layout specification. The features shown in this overview will then be explained in greater detail in the other guides in this series.\n\n## What is a grid?\n\nA grid is a set of intersecting horizontal and vertical lines defining rows and columns. Elements can be placed onto the grid within these column and row lines. CSS grid layout has the following features:\n\n### Fixed and flexible track sizes\n\nYou can create a grid with fixed track sizes – using pixels for example. This sets the grid to the specified pixel which fits to the layout you desire. You can also create a grid using flexible sizes with percentages or with the `fr` unit designed for this purpose.\n\n### Item placement\n\nYou can place items into a precise location on the grid using line numbers, names or by targeting an area of the grid. Grid also contains an algorithm to control the placement of items not given an explicit position on the grid.\n\n### Creation of additional tracks to hold content\n\nYou can define an explicit grid with grid layout. The features defined by the grid layout module provide the flexibility to add additional rows and columns when needed. Features such as adding \"as many columns that will fit into a container\" are included.\n\n### Alig"
+    },
+    {
+      "id": "nodejs-process-nexttick",
+      "text": "# Understanding process.nextTick()\n\nAs you try to understand the Node.js event loop, one important part of it is `process.nextTick()`. Every time the runtime calls back into JavaScript for an event, we call it a tick.\n\nWhen we pass a function to `process.nextTick()`, we schedule it to run immediately after the current call stack completes, before the event loop continues and before any other queued tasks or phases are processed:\n\nJavaScript\n\nThe event loop is busy processing the current function code. When this operation ends, the JS engine runs all the functions passed to `nextTick` calls during that operation.\n\nIt's the way we can tell the JS engine to process a function asynchronously (after the current function), but as soon as possible, not queue it.\n\nCalling `setTimeout(() => {}, 0)` schedules the callback for a future event loop iteration, much later than when using `process.nextTick()`, which executes before the event loop continues.\n\nUse `nextTick()` when you want to make sure that in the next event loop iteration that code is already executed.\n\nTo learn more about the order of execution and how the event loop works, check out the dedicated article"
+    },
+    {
+      "id": "nos-versleutelde-bestanden",
+      "text": "# Waarschuwing voor Nederlandse bedrijven: 'Versleutelde bestanden zijn straks te kraken'\n\nHet Nationaal Cyber Security Centrum (NCSC) waarschuwt Nederlandse bedrijven en instellingen dat versleutelde digitale berichten en bestanden in de toekomst gekraakt kunnen worden. Dat kan met behulp van zogeheten kwantumcomputers, die op een andere manier rekenen en daardoor veel sneller en krachtiger kunnen zijn dan normale computers.\n\nDe mededeling van het NCSC volgt op een waarschuwing van de Amerikaanse veiligheidsdienst NSA en meerdere grote techbedrijven, zoals Google, Apple en OpenAI. Zij slaan alarm en zeggen onder meer dat de beveiliging van informatie snel moet worden verbeterd, om bestand te zijn tegen toekomstige cyberaanvallen.\n\nVersleutelde bestanden die nu nog veilig zijn, kunnen in de nabije toekomst mogelijk toch gekraakt worden, waarschuwt de NSA. Daarom pleit de veiligheidsdienst voor een nieuwe vorm van versleuteling (ook wel 'encryptie'), die wél veilig blijft tegen deze kwantumcomputers.\n\n## 'Kwantumproof'\n\nOok Nederlandse bedrijven en overheden moeten alert zijn, zegt de directeur van het NCSC, Matthijs van Amelsfort. \"Elke organisatie die internet gebruikt moet zich hierop voorbereiden. De encryptie die nu gebruikt wordt, kan door nieuwe kwantumcomputers gekraakt worden. Daarmee kunnen anderen toegang krijgen tot berichten en bestanden.\"\n\nVan Amelsfort roept Nederlandse bedrijven en instellingen op om hun encryptie te updaten of verouderde systemen te vervangen."
+    },
+    {
+      "id": "paulgraham-do-things-that-dont-scale",
+      "text": "# Do Things that Don't Scale\n\nOne of the most common types of advice we give at Y Combinator is to do things that don't scale. A lot of would-be founders believe that startups either take off or don't. You build something, make it available, and if you've made a better mousetrap, people beat a path to your door as promised. Or they don't, in which case the market must not exist.\n\nActually startups take off because the founders make them take off. There may be a handful that just grew by themselves, but usually it takes some sort of push to get them going. A good metaphor would be the cranks that car engines had before they got electric starters. Once the engine was going, it would keep going, but there was a separate and laborious process to get it going.\n\n**Recruit**\n\nThe most common unscalable thing founders have to do at the start is to recruit users manually. Nearly all startups have to. You can't wait for users to come to you. You have to go out and get them.\n\nStripe is one of the most successful startups we've funded, and the problem they solved was an urgent one. If anyone could have sat back and waited for users, it was Stripe. But in fact they're famous within YC for aggressive early user acquisition.\n\nStartups building things for other startups have a big pool of potential users in the other companies we've funded, and none took better advantage of it than Stripe. At YC we use the term \"Collison installation\" for the technique they invented. More diffident founders "
+    },
+    {
+      "id": "postgres-window-functions",
+      "text": "## 3.5. Window Functions\n\nA *window function* performs a calculation across a set of table rows that are somehow related to the current row. This is comparable to the type of calculation that can be done with an aggregate function. However, window functions do not cause rows to become grouped into a single output row like non-window aggregate calls would. Instead, the rows retain their separate identities. Behind the scenes, the window function is able to access more than just the current row of the query result.\n\nHere is an example that shows how to compare each employee's salary with the average salary in his or her department:\n\nThe first three output columns come directly from the table `empsalary`, and there is one output row for each row in the table. The fourth column represents an average taken across all the table rows that have the same `depname` value as the current row. (This actually is the same function as the non-window `avg` aggregate, but the `OVER` clause causes it to be treated as a window function and computed across the window frame.)\n\nA window function call always contains an `OVER` clause directly following the window function's name and argument(s). This is what syntactically distinguishes it from a normal function or non-window aggregate. The `OVER` clause determines exactly how the rows of the query are split up for processing by the window function. The `PARTITION BY` clause within `OVER` divides the rows into groups, or partitions, that share the sa"
+    },
+    {
+      "id": "programming-sucks",
+      "text": "# Programming Sucks\n\nEvery friend I have with a job that involves picking up something heavier than a laptop more than twice a week eventually finds a way to slip something like this into conversation: “Bro,1 you don’t work hard. I just worked a 4700-hour week digging a tunnel under Mordor with a screwdriver.”\n\nThey have a point. Mordor sucks, and it’s certainly more physically taxing to dig a tunnel than poke at a keyboard unless you’re an ant. But, for the sake of the argument, can we agree that stress and insanity are bad things? Awesome. Welcome to programming.\n\n### All programming teams are constructed by and of crazy people\n\nImagine joining an engineering team. You’re excited and full of ideas, probably just out of school and a world of clean, beautiful designs, awe-inspiring in their aesthetic unity of purpose, economy, and strength. You start by meeting Mary, project leader for a bridge in a major metropolitan area. Mary introduces you to Fred, after you get through the fifteen security checks installed by Dave because Dave had his sweater stolen off his desk once and Never Again. Fred only works with wood, so you ask why he’s involved because this bridge is supposed to allow rush-hour traffic full of cars full of mortal humans to cross a 200-foot drop over rapids. Don’t worry, says Mary, Fred’s going to handle the walkways. What walkways? Well Fred made a good case for walkways and they’re going to add to the bridge’s appeal. Of course, they’ll have to be built witho"
+    },
+    {
+      "id": "python-tutorial-classes",
+      "text": "# 9\\. Classes\n\nClasses provide a means of bundling data and functionality together. Creating a new class creates a new *type* of object, allowing new *instances* of that type to be made. Each class instance can have attributes attached to it for maintaining its state. Class instances can also have methods (defined by their class) for modifying its state.\n\nCompared with other programming languages, Python’s class mechanism adds classes with a minimum of new syntax and semantics. It is a mixture of the class mechanisms found in C++ and Modula-3. Python classes provide all the standard features of Object Oriented Programming: the class inheritance mechanism allows multiple base classes, a derived class can override any methods of its base class or classes, and a method can call the method of a base class with the same name. Objects can contain arbitrary amounts and kinds of data. As is true for modules, classes partake of the dynamic nature of Python: they are created at runtime, and can be modified further after creation.\n\nIn C++ terminology, normally class members (including the data members) are *public* (except see below Private Variables), and all member functions are *virtual*. As in Modula-3, there are no shorthands for referencing the object’s members from its methods: the method function is declared with an explicit first argument representing the object, which is provided implicitly by the call. As in Smalltalk, classes themselves are objects. This provides semantics f"
+    },
+    {
+      "id": "react-state-memory",
+      "text": "# State: A Component's Memory\n\nComponents often need to change what’s on the screen as a result of an interaction. Typing into the form should update the input field, clicking “next” on an image carousel should change which image is displayed, clicking “buy” should put a product in the shopping cart. Components need to “remember” things: the current input value, the current image, the shopping cart. In React, this kind of component-specific memory is called *state*.\n\n### You will learn\n\n-   How to add a state variable with the `useState` Hook\n-   What pair of values the `useState` Hook returns\n-   How to add more than one state variable\n-   Why state is called local\n\n## When a regular variable isn’t enough\n\nHere’s a component that renders a sculpture image. Clicking the “Next” button should show the next sculpture by changing the `index` to `1`, then `2`, and so on. However, this **won’t work** (you can try it!):\n\nThe `handleClick` event handler is updating a local variable, `index`. But two things prevent that change from being visible:\n\n1.  **Local variables don’t persist between renders.** When React renders this component a second time, it renders it from scratch—it doesn’t consider any changes to the local variables.\n2.  **Changes to local variables won’t trigger renders.** React doesn’t realize it needs to render the component again with the new data.\n\nTo update a component with new data, two things need to happen:\n\n1.  **Retain** the data between renders.\n2.  **Trigger"
+    },
+    {
+      "id": "rust-book-ownership",
+      "text": "## What Is Ownership?\n\n*Ownership* is a set of rules that govern how a Rust program manages memory. All programs have to manage the way they use a computer’s memory while running. Some languages have garbage collection that regularly looks for no-longer-used memory as the program runs; in other languages, the programmer must explicitly allocate and free the memory. Rust uses a third approach: Memory is managed through a system of ownership with a set of rules that the compiler checks. If any of the rules are violated, the program won’t compile. None of the features of ownership will slow down your program while it’s running.\n\nBecause ownership is a new concept for many programmers, it does take some time to get used to. The good news is that the more experienced you become with Rust and the rules of the ownership system, the easier you’ll find it to naturally develop code that is safe and efficient. Keep at it!\n\nWhen you understand ownership, you’ll have a solid foundation for understanding the features that make Rust unique. In this chapter, you’ll learn ownership by working through some examples that focus on a very common data structure: strings.\n\n### The Stack and the Heap\n\nMany programming languages don’t require you to think about the stack and the heap very often. But in a systems programming language like Rust, whether a value is on the stack or the heap affects how the language behaves and why you have to make certain decisions. Parts of ownership will be described i"
+    },
+    {
+      "id": "simonw-til-pytest-subtests",
+      "text": "# Subtests in pytest 9.0.0+\n\npytest 9.0.0 was released on November 8th 2025. I just got around to looking at the release notes and the biggest new feature is **subtests**, previously available as the separate pytest-subtests plugin.\n\nI copied the documentation into Claude Code and told it to find a good place to try them in the Datasette test suite. It suggested tests/test\\_docs.py, which currently make heavy use of the `@pytest.mark.parametrize` mechanism. I wrote about how that works a few years ago in Documentation unit tests - here's an example test:\n\n## Understanding subtests #\n\nThe idea behind subtests is to allow a test to programatically create new subtest within itself at runtime.\n\nMy above example does the same thing using `@pytest.mark.parametrize` - but it relies on the list of settings being known at test collection time. This might not be possible for things that need to be introspected after the test has run some initial setup code.\n\nHere's the above test ported to use subtests instead:\n\n`subtests` is a new default pytest fixture - if you list that as a parameter to your test function you can use it in the body of the test.\n\nUsing `with subtests.test(...)` creates a new subtest. Here I'm doing that in a loop. The keyword arguments passed to `subtests.test()` are used to identify the subtest in the test report.\n\nThat's all it takes! Here's a commit that ported several of my parameterized tests to use subtests instead.\n\n## How subtests differ from parametrize #\n\n"
+    },
+    {
+      "id": "simonw-til-uvx-actions-cache",
+      "text": "# Using uvx in GitHub Actions in a cache-friendly way\n\nI often find myself wanting to run a quick Python tool inside of GitHub Actions using `uvx name-of-tool` - but I don't want that to result in a network request to PyPI every time the workflow runs. I want the tool to be fetched the first time and then reused from the GitHub Actions cache for subsequent runs.\n\nI've tried unsuccessfully to find patterns I like for this in the past, especially given the standard pattern in GitHub Actions of using the hashed contents of a file - often `pyproject.toml` or `requirements.txt` - as a key for the cache.\n\nThis is usually a good pattern, but for simple scripts I don't want to have to maintain an additional file just to get the cache to work correctly.\n\nToday (with the help of GPT-5.6 Sol) I finally found a pattern I like.\n\nMy goal was to be able to drop `uvx name-of-tool` into a GitHub Actions workflow anywhere I like, while still trusting that the tool would be cached between builds - and could be cache-invalidated if I needed to.\n\nThe key turned out to be the UV\\_EXCLUDE\\_NEWER environment variable. This works the same as `uvx --exclude-newer DATE`, allowing you to tell `uv` to install the most recent package as-of a specific date.\n\nThat date can then also be used as part of the cache key for GitHub Actions! This means you can set the date in the script once and get a repeatable set of installed versions for all of the tools. Then any time you want to bust the cache you can increm"
+    },
+    {
+      "id": "sqlite-with-clause",
+      "text": "# The WITH Clause\n\n# 1\\. Overview\n\n**with-clause:**\n\nCommon Table Expressions or CTEs act like temporary views that exist only for the duration of a single SQL statement. There are two kinds of common table expressions: \"ordinary\" and \"recursive\". Ordinary common table expressions are helpful for making queries easier to understand by factoring subqueries out of the main SQL statement. Recursive common table expressions provide the ability to do hierarchical or recursive queries of trees and graphs, a capability that is not otherwise available in the SQL language.\n\nAll common table expressions (ordinary and recursive) are created by prepending a WITH clause in front of a SELECT, INSERT, DELETE, or UPDATE statement. A single WITH clause can specify one or more common table expressions, some of which are ordinary and some of which are recursive.\n\n# 2\\. Ordinary Common Table Expressions\n\nAn ordinary common table expression works as if it were a view that exists for the duration of a single statement. Ordinary common table expressions are useful for factoring out subqueries and making the overall SQL statement easier to read and understand.\n\nA WITH clause can contain ordinary common table expressions even if it includes the RECURSIVE keyword. The use of RECURSIVE does not force common table expressions to be recursive.\n\n# 3\\. Recursive Common Table Expressions\n\nA recursive common table expression can be used to write a query that walks a tree or graph. A recursive common table ex"
+    },
+    {
+      "id": "typescript-handbook-generics",
+      "text": "# Generics\n\nA major part of software engineering is building components that not only have well-defined and consistent APIs, but are also reusable. Components that are capable of working on the data of today as well as the data of tomorrow will give you the most flexible capabilities for building up large software systems.\n\nIn languages like C# and Java, one of the main tools in the toolbox for creating reusable components is *generics*, that is, being able to create a component that can work over a variety of types rather than a single one. This allows users to consume these components and use their own types.\n\n## Hello World of Generics\n\nTo start off, let’s do the “hello world” of generics: the identity function. The identity function is a function that will return back whatever is passed in. You can think of this in a similar way to the `echo` command.\n\nWithout generics, we would either have to give the identity function a specific type:\n\nOr, we could describe the identity function using the `any` type:\n\nWhile using `any` is certainly generic in that it will cause the function to accept any and all types for the type of `arg`, we actually are losing the information about what that type was when the function returns. If we passed in a number, the only information we have is that any type could be returned.\n\nInstead, we need a way of capturing the type of the argument in such a way that we can also use it to denote what is being returned. Here, we will use a *type variable*,"
+    },
+    {
+      "id": "wikipedia-bloom-filter",
+      "text": "# Bloom filter\n\nIn computing, a **Bloom filter** is a space-efficient probabilistic data structure, conceived by Burton Howard Bloom in 1970, that is used to test whether an element is a member of a set. False positive matches are possible, but false negatives are not – in other words, a query returns either \"possibly in set\" or \"definitely not in set\". Elements can be added to the set, but not removed (though this can be addressed with the counting Bloom filter variant); the more items added, the larger the probability of false positives.\n\nBloom proposed the technique for applications where the amount of source data would require an impractically large amount of memory if \"conventional\" error-free hashing techniques were applied. He gave the example of a hyphenation algorithm for a dictionary of 500,000 words, out of which 90% follow simple hyphenation rules, but the remaining 10% require expensive disk accesses to retrieve specific hyphenation patterns. With sufficient memory, an error-free hash could be used to eliminate all unnecessary disk accesses; on the other hand, with limited memory, Bloom's technique uses a smaller hash area but still eliminates most unnecessary accesses. For example, a hash area only 18% of the size needed by an ideal error-free hash still eliminates 87% of the disk accesses.\n\nMore generally, fewer than 10 bits per element are required for a 1% false positive probability, independent of the size or number of elements in the set.\n\n## Algorithm desc"
+    },
+    {
+      "id": "wikipedia-cosine-similarity",
+      "text": "# Cosine similarity\n\nIn data analysis, **cosine similarity** is a measure of similarity between two non-zero vectors defined in an inner product space. Cosine similarity is the cosine of the angle between the vectors; that is, it is the dot product of the vectors divided by the product of their lengths. It follows that the cosine similarity does not depend on the magnitudes of the vectors, but only on their angle. The cosine similarity always belongs to the interval $[-1, +1].$ For example, two proportional vectors have a cosine similarity of +1, two orthogonal vectors have a similarity of 0, and two opposite vectors have a similarity of −1. In some contexts, the component values of the vectors cannot be negative, in which case the cosine similarity is bounded in $[0,1]$.\n\nFor example, in information retrieval and text mining, each word is assigned a different coordinate and a document is represented by the vector of the numbers of occurrences of each word in the document. Cosine similarity then gives a useful measure of how similar two documents are likely to be, in terms of their subject matter, and independently of the length of the documents.\n\nThe technique is also used to measure cohesion within clusters in the field of data mining.\n\nOne advantage of cosine similarity is its low complexity, especially for sparse vectors: only the non-zero coordinates need to be considered.\n\nOther names for cosine similarity include **Orchini similarity** and **Tucker coefficient of congr"
+    },
+    {
+      "id": "wikipedia-de-bubblesort",
+      "text": "# Bubblesort\n\n**Bubblesort** (auch **Sortieren durch Aufsteigen** oder **Austauschsortieren**) ist ein Algorithmus, der vergleichsbasiert eine Liste von Elementen sortiert. Man vergleicht immer eine Zahl mit ihrem rechten Nachbarn. Ist der rechte Nachbar kleiner als die Zahl, so wird sie nach links verschoben. Nach dem ersten Durchgang ist die größte Zahl immer am Ende. Dieses Sortierverfahren arbeitet in-place, sortiert stabil und hat eine Laufzeit von $\\Theta(n^2)$ im schlimmsten Fall (Worst-Case) wie auch im durchschnittlichen Fall (Average-Case). Damit ist die Laufzeit asymptotisch nicht optimal. In der Praxis wird Bubblesort kaum eingesetzt, da andere Verfahren ein besseres Laufzeitverhalten haben. Der Algorithmus spielt allerdings in der Lehre eine Rolle, da er als einfach zu erklären bzw. zu demonstrieren gilt. Des Weiteren eignet sich der Algorithmus, um Techniken wie schrittweise Optimierungen, Laufzeit- bzw. Komplexitäts\\- und Korrektheitsanalyse einzuführen.\n\n## Prinzip\n\nIn der Bubble-Phase wird die Eingabe-Liste von links nach rechts durchlaufen. Dabei wird in jedem Schritt das aktuelle Element mit dem rechten Nachbarn verglichen. Falls die beiden Elemente das Sortierkriterium verletzen, werden sie getauscht. Am Ende der Phase steht bei auf- bzw. absteigender Sortierung das größte bzw. kleinste Element der Eingabe am Ende der Liste.\n\nDie Bubble-Phase wird solange wiederholt, bis die Eingabeliste vollständig sortiert ist. Dabei muss das letzte Element des vorherige"
+    },
+    {
+      "id": "wikipedia-es-arbol-binario",
+      "text": "# Árbol binario de búsqueda\n\nUn **árbol binario de búsqueda** también llamado *BST* (acrónimo del inglés *Binary Search Tree*) es un tipo particular de árbol binario que presenta una estructura de datos en forma de árbol usada en informática.\n\n## Descripción\n\nVeamos la definición de *árbol binario de búsqueda*:\n\n**Árbol binario de búsqueda**\n\nSea *A* un árbol binario de raíz *R* e hijos izquierdo y derecho (posiblemente nulos) *H**I* y *H**D* , respectivamente.\n\nDecimos que *A* es un árbol binario de búsqueda (ABB) si y solo si se satisfacen las dos condiciones al mismo tiempo:\n\nDonde \"$\\\\land$\" es la conjunción lógica \"y\", y \"$\\\\lor$\" es la disyunción lógica \"o\".\n\nPara una fácil comprensión queda resumido en que es un árbol binario que cumple que el subárbol izquierdo de cualquier nodo (si no está vacío) contiene valores menores que el que contiene dicho nodo, y el subárbol derecho (si no está vacío) contiene valores mayores.\n\nPara estas definiciones se considera que hay una relación de orden establecida entre los elementos de los nodos. Que cierta relación esté definida, o no, depende de cada lenguaje de programación. De aquí se deduce que puede haber distintos árboles binarios de búsqueda para un mismo conjunto de elementos.\n\nLa altura h en el peor de los casos es siempre el mismo tamaño que el número de elementos disponibles. Y en el mejor de los casos viene dada por la expresión $h = \\lceil \\log_2(c+1)\\rceil$.\n\nEl interés de los árboles binarios de búsqueda (ABB) radica "
+    },
+    {
+      "id": "wikipedia-fast-inverse-sqrt",
+      "text": "# Fast inverse square root\n\n**Fast inverse square root**, sometimes referred to as **Fast InvSqrt()** or by the hexadecimal constant **0x5F3759DF**, is an algorithm that estimates $1/\\sqrt{x}$, the reciprocal (or multiplicative inverse) of the square root of a 32-bit floating-point number $x$ in IEEE 754 floating-point format. The algorithm is best known for its implementation in the 1999 video game *Quake III Arena*. With subsequent hardware advancements, especially the x86 SSE instruction `rsqrtss`, this algorithm is not generally the best choice for modern computers, though it remains an interesting historical example.\n\nThe algorithm accepts a 32-bit floating-point number as the input and stores a halved value for later use. Then, treating the bits representing the floating-point number as a 32-bit integer, a logical shift right by one bit is performed and the result subtracted from the number 0x5F3759DF, which is a floating-point representation of an approximation of $\\sqrt{2^{127}}$. This results in an initial guess of the inverse square root of the input. Treating the bits again as a floating-point number, it runs one iteration of Newton's method, yielding a more precise approximation.\n\n## History\n\nWilliam Kahan and K.C. Ng at Berkeley wrote an unpublished paper in May 1986 describing how to calculate the square root using bit fiddling techniques followed by Newton iterations. In the late 1980s, Cleve Moler at Ardent Computer learned about this technique and passed it a"
+    },
+    {
+      "id": "wikipedia-fr-levenshtein",
+      "text": "# Distance de Levenshtein\n\nLa **distance de Levenshtein** est une distance entre deux chaînes de caractères. Elle est définie comme le nombre minimal d'opérations élémentaires nécessaires pour transformer une chaîne en une autre lorsque les opérations autorisées sont l'**insertion**, la **suppression** et la **substitution** d'un symbole.\n\nElle porte le nom du mathématicien soviétique Vladimir Levenshtein, qui l'a introduite dans ses travaux de 1965 sur les codes correcteurs d'insertions et de suppressions. La distance de Levenshtein est un cas classique de **distance d'édition** (*edit distance*). Le terme « distance d'édition » peut toutefois désigner une famille plus large de mesures dans lesquelles l'ensemble des opérations autorisées ou leurs coûts diffèrent.\n\nPour deux chaînes de même longueur, la distance de Hamming est un majorant de la distance de Levenshtein, puisqu'une transformation peut toujours être réalisée en substituant chaque symbole différent.\n\n## Définition\n\nSoient deux chaînes $a=a_1a_2\\dots a_m$ et $b=b_1b_2\\dots b_n$. On note $D(i,j)$ la distance de Levenshtein entre le préfixe $a_1\\dots a_i$ et le préfixe $b_1\\dots b_j$.\n\nLes conditions initiales sont\n\n$$\nD(i,0)=i,\\qquad D(0,j)=j.\n$$\n\nPour $i>0$ et $j>0$,\n\n$$\nD(i,j)=\\min \\begin{cases} D(i-1,j)+1,\\\\ D(i,j-1)+1,\\\\ D(i-1,j-1)+\\delta(a_i,b_j), \\end{cases}\n$$\n\noù\n\n$$\n\\delta(a_i,b_j)= \\begin{cases} 0,& \\text{si } a_i=b_j,\\\\ 1,& \\text{sinon.} \\end{cases}\n$$\n\nLes trois termes correspondent respectivement à une"
+    },
+    {
+      "id": "wikipedia-fr-recherche-dichotomique",
+      "text": "# Recherche dichotomique\n\nLa **recherche dichotomique**, ou **recherche par dichotomie** (en anglais : *binary search*), est un algorithme de recherche pour trouver la position d'un élément dans un tableau trié. Le principe est le suivant : comparer l'élément avec la valeur de la case au milieu du tableau ; si les valeurs sont égales, la tâche est accomplie, sinon on recommence dans la moitié du tableau pertinente.\n\nLe nombre d'itérations de la procédure, c'est-à-dire le nombre de comparaisons, est logarithmique en la taille du tableau. Il y a de nombreuses structures spécialisées (comme les tables de hachage) qui peuvent être recherchées plus rapidement, mais la recherche dichotomique s'applique à plus de problèmes.\n\n## Exemple introductif\n\nOn peut illustrer l'intérêt de la recherche dichotomique par l'exemple du jeu suivant.\n\nA et B jouent au jeu suivant : A choisit un nombre entre 1 et 20, et ne le communique pas à B, B doit trouver ce nombre en posant des questions à A dont les réponses ne peuvent être que « Non, plus grand », « Non, plus petit » ou « Oui, trouvé ». B doit essayer de poser le moins de questions possible.\n\nUne stratégie pour B est d'essayer tous les nombres, mais il peut aller plus rapidement comme le montre le scénario suivant :\n\nA choisit 14 et attend les questions de B :\n\n-   B sait que le nombre est entre 1 et 20 ; au milieu se trouve 10 (ou 11), B demande donc : « Est-ce que le nombre est 10 ? ». A répond « Non, plus grand ».\n-   B sait maintenant que"
+    },
+    {
+      "id": "wikipedia-nl-dijkstra",
+      "text": "# Edsger Dijkstra\n\n**Edsger Wybe Dijkstra** (Rotterdam, 11 mei 1930 – Nuenen, 6 augustus 2002) was een Nederlandse wiskundige en informaticus. Zijn werk was van groot belang voor de ontwikkeling van de informatica, met name op het gebied van gestructureerd programmeren. In 1972 werd hij onderscheiden met de A.M. Turing Award en in 2002 met de daarna naar hem vernoemde Dijkstraprijs.\n\n## Biografie\n\nDijkstra studeerde na het Gymnasium Erasmianum aan de Leidse universiteit, waar hij in 1951 zijn kandidaats haalde in wiskunde en natuurkunde, en in 1956 afstudeerde in de theoretische natuurkunde.\n\nVan 1952 tot 1962 werkte Dijkstra bij het mathematisch centrum (thans Centrum Wiskunde & Informatica) te Amsterdam als wetenschappelijk programmeur, waar hij was aangenomen om de ARRA I te programmeren. Later ontwikkelde hij ook de programmatuur voor de ARMAC. In zijn tijd bij het CWI werkte hij onder meer aan een compiler voor de programmeertaal Algol-60. Tijdens dit project ontstond zijn baard: Dijkstra en zijn medeprogrammeur Jaap Zonneveld hadden afgesproken zich niet te scheren tot het werk klaar was. Hij schreef zijn proefschrift in 1958. Een jaar later ontwikkelde hij het naar hem vernoemde *kortstepad-algoritme*, de routeplanner van nagenoeg alle navigatiesystemen.\n\nVanwege de diepe indruk die hij als wetenschappelijk programmeur maakte, werd Dijkstra in 1962 benoemd tot hoogleraar aan de technische hogeschool Eindhoven, waar hij tot 1984 bleef werken. In deze tijd ging zijn aand"
+    }
+  ],
+  "queries": [
+    {
+      "text": "how do I share a computed subquery inside a SQL statement",
+      "relevant": ["sqlite-with-clause"]
+    },
+    {
+      "text": "running total over ordered rows without collapsing them",
+      "relevant": ["postgres-window-functions"]
+    },
+    {
+      "text": "probabilistic set membership with false positives",
+      "relevant": ["wikipedia-bloom-filter"]
+    },
+    {
+      "text": "angle between two embedding vectors",
+      "relevant": ["wikipedia-cosine-similarity"]
+    },
+    {
+      "text": "edit distance between two strings",
+      "relevant": ["wikipedia-fr-levenshtein"]
+    },
+    {
+      "text": "shortest path algorithm and the Dutch computer scientist behind it",
+      "relevant": ["wikipedia-nl-dijkstra"]
+    },
+    {
+      "text": "halving the search interval in a sorted array",
+      "relevant": ["wikipedia-fr-recherche-dichotomique"]
+    },
+    {
+      "text": "simple sorting by repeatedly swapping neighbours",
+      "relevant": ["wikipedia-de-bubblesort"]
+    },
+    {
+      "text": "ordered tree where left children are smaller",
+      "relevant": ["wikipedia-es-arbol-binario"]
+    },
+    {
+      "text": "magic constant 0x5F3759DF in Quake",
+      "relevant": ["wikipedia-fast-inverse-sqrt"]
+    },
+    {
+      "text": "stop calling a failing remote service for a while",
+      "relevant": ["martinfowler-circuit-breaker"]
+    },
+    {
+      "text": "cache invalidation and naming things",
+      "relevant": ["martinfowler-two-hard-things"]
+    },
+    {
+      "text": "recruit your first users by hand",
+      "relevant": ["paulgraham-do-things-that-dont-scale"]
+    },
+    {
+      "text": "checklist to rate a software team",
+      "relevant": ["joel-test"]
+    },
+    {
+      "text": "why people stop noticing bugs around them",
+      "relevant": ["danluu-bug-blindness"]
+    },
+    {
+      "text": "sceptical comment that rsync and FTP already do this",
+      "relevant": ["hn-dropbox-launch"]
+    },
+    {
+      "text": "humorous essay about how broken software engineering is",
+      "relevant": ["programming-sucks"]
+    },
+    {
+      "text": "transformer architecture based solely on attention",
+      "relevant": ["arxiv-attention-abstract"]
+    },
+    {
+      "text": "quantum computers breaking encryption",
+      "relevant": ["cloudflare-blog-pq-still-safe", "nos-versleutelde-bestanden"]
+    },
+    {
+      "text": "querying a SQLite database from a Cloudflare Worker binding",
+      "relevant": ["cloudflare-d1-database-api"]
+    },
+    {
+      "text": "SQLite in production for a Django site, backups and WAL",
+      "relevant": ["jvns-running-sqlite"]
+    },
+    {
+      "text": "how branches are just pointers to commits",
+      "relevant": ["git-book-branches"]
+    },
+    {
+      "text": "turn messy web pages into clean readable content",
+      "relevant": ["github-defuddle-readme", "github-readability-readme"]
+    },
+    {
+      "text": "small web framework built on web standards for edge runtimes",
+      "relevant": ["github-hono-readme"]
+    },
+    {
+      "text": "run cleanup code when a function returns, recover from a crash",
+      "relevant": ["go-defer-panic-recover"]
+    },
+    {
+      "text": "handling errors without repeating if err != nil",
+      "relevant": ["go-errors-are-values"]
+    },
+    {
+      "text": "dynamic arrays, length versus capacity",
+      "relevant": ["go-slices-intro"]
+    },
+    {
+      "text": "example commands should be in man pages",
+      "relevant": ["jvns-man-page-examples"]
+    },
+    {
+      "text": "smallest deployable unit of containers in a cluster",
+      "relevant": ["kubernetes-pods"]
+    },
+    {
+      "text": "fold an array into a single value with an accumulator",
+      "relevant": ["mdn-array-reduce"]
+    },
+    {
+      "text": "browser blocks requests to another origin, preflight",
+      "relevant": ["mdn-cors"]
+    },
+    {
+      "text": "two-dimensional layout with rows and columns in CSS",
+      "relevant": ["mdn-grid-basics"]
+    },
+    {
+      "text": "schedule a callback before the event loop continues",
+      "relevant": ["nodejs-process-nexttick"]
+    },
+    {
+      "text": "bundling data and functions together, inheritance in Python",
+      "relevant": ["python-tutorial-classes"]
+    },
+    {
+      "text": "why local variables do not keep values between renders",
+      "relevant": ["react-state-memory"]
+    },
+    {
+      "text": "each value has a single owner and is dropped when it goes out of scope",
+      "relevant": ["rust-book-ownership"]
+    },
+    {
+      "text": "parametrised test cases that report separately",
+      "relevant": ["simonw-til-pytest-subtests"]
+    },
+    {
+      "text": "caching Python tools in CI workflows",
+      "relevant": ["simonw-til-uvx-actions-cache"]
+    },
+    {
+      "text": "type parameters to write reusable functions",
+      "relevant": ["typescript-handbook-generics"]
+    },
+    {
+      "text": "algoritmo de búsqueda binaria en un arreglo ordenado",
+      "relevant": ["wikipedia-fr-recherche-dichotomique"]
+    },
+    {
+      "text": "Sortieralgorithmus mit vertauschten Nachbarelementen",
+      "relevant": ["wikipedia-de-bubblesort"]
+    },
+    {
+      "text": "kortste pad in een graaf",
+      "relevant": ["wikipedia-nl-dijkstra"]
+    },
+    {
+      "text": "Waarschuwing over kwantumcomputers en encryptie",
+      "relevant": ["nos-versleutelde-bestanden", "cloudflare-blog-pq-still-safe"]
+    },
+    {
+      "text": "distance entre deux mots, nombre minimal de modifications",
+      "relevant": ["wikipedia-fr-levenshtein"]
+    },
+    {
+      "text": "similitud entre vectores en análisis de datos",
+      "relevant": ["wikipedia-cosine-similarity"]
+    },
+    {
+      "text": "Fehlerbehandlung in Go ohne Ausnahmen",
+      "relevant": ["go-errors-are-values", "go-defer-panic-recover"]
+    }
+  ]
+}

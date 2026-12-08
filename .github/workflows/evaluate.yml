@@ -1,0 +1,68 @@
+name: Evaluate models
+
+# Scores candidate models on the workloads' evaluation sets (decision 31) through AI Gateway, with
+# the same Cloudflare credentials the deploy uses. Runs by hand, or on a pull request labelled
+# `evaluate`. Each run uploads its score and its recorded replies, which tests can replay offline.
+on:
+  workflow_dispatch:
+    inputs:
+      workload:
+        description: Only this workload (empty for every run in packages/ai/eval/candidates.json)
+        required: false
+  pull_request:
+    types: [labeled, synchronize]
+
+jobs:
+  plan:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'evaluate') ||
+      (github.event.action == 'synchronize' && contains(github.event.pull_request.labels.*.name, 'evaluate'))
+    runs-on: ubuntu-latest
+    outputs:
+      runs: ${{ steps.plan.outputs.runs }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        env:
+          WORKLOAD: ${{ github.event.inputs.workload }}
+        run: |
+          echo "runs=$(jq -c --arg w "$WORKLOAD" '[.runs[] | select($w == "" or .workload == $w)]' packages/ai/eval/candidates.json)" >> "$GITHUB_OUTPUT"
+
+  evaluate:
+    needs: plan
+    name: ${{ matrix.run.workload }} on ${{ matrix.run.model }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        run: ${{ fromJson(needs.plan.outputs.runs) }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Score
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WORKLOAD: ${{ matrix.run.workload }}
+          MODEL: ${{ matrix.run.model }}
+          ARGS: ${{ matrix.run.args }}
+        run: |
+          slug=$(echo "$WORKLOAD-$MODEL" | tr -c 'A-Za-z0-9.-' '-')
+          echo "SLUG=$slug" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/eval"
+          # shellcheck disable=SC2086 # ARGS holds several options
+          pnpm --filter @library/ai eval "$WORKLOAD" --model "$MODEL" $ARGS \
+            --out "$RUNNER_TEMP/eval/$slug.score.json" --record "$RUNNER_TEMP/eval/$slug.replies.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-${{ env.SLUG }}
+          path: ${{ runner.temp }}/eval
+          if-no-files-found: ignore

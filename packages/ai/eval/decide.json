@@ -1,0 +1,743 @@
+{
+  "description": "Golden set for the decide workload: bounded choices from enrichment (type, queue, tags, Topics), linking (related or not, relation type) and concept filing. Each case stores the inputs production code turns into questions (packages/ai/src/eval/index.ts, decideCase). Triage has no golden answer and is not scored.",
+  "cases": [
+    {
+      "id": "article-go-errors",
+      "kind": "enrichment",
+      "item": {
+        "title": "Errors are values",
+        "url": "https://go.dev/blog/errors-are-values",
+        "type": "article",
+        "typeSettled": false,
+        "text": "A common point of discussion among Go programmers, especially those new to the language, is how to handle errors. The conversation often turns into a lament at the number of times the sequence if err != nil { return err } shows up. Errors are values. Values can be programmed, and since errors are values, errors can be programmed. Consider the Scanner type from the bufio package: its Scan method does the underlying I/O, which can of course lead to an error, yet the Scan method does not expose an error at all."
+      },
+      "summary": "Rob Pike argues that Go errors are ordinary values that can be programmed with, not just checked, and shows patterns that remove repetitive error checks.",
+      "keyPoints": [
+        "Errors in Go are values",
+        "bufio.Scanner defers errors to the end",
+        "An errWriter wrapper removes repetition"
+      ],
+      "tags": ["go", "error-handling", "kubernetes"],
+      "topics": ["Programming Languages", "Cooking"],
+      "expected": {
+        "type": "article",
+        "queue": true,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": false,
+        "topic_0": true,
+        "topic_1": false
+      }
+    },
+    {
+      "id": "tool-excalidraw",
+      "kind": "enrichment",
+      "item": {
+        "title": "Excalidraw | Hand-drawn look & feel • Collaborative • Secure",
+        "url": "https://excalidraw.com/",
+        "type": "article",
+        "typeSettled": false,
+        "text": "Excalidraw. Virtual whiteboard for sketching hand-drawn like diagrams. Start drawing. Library. Export image. Live collaboration. Sign up for Excalidraw+. Shortcuts & help. Your drawings are end-to-end encrypted."
+      },
+      "summary": "Excalidraw is a virtual whiteboard for sketching hand-drawn style diagrams with live collaboration and end-to-end encryption.",
+      "keyPoints": ["Free online whiteboard", "Hand-drawn style", "Collaborative and encrypted"],
+      "tags": ["diagrams", "whiteboard", "encryption"],
+      "topics": ["Tools", "Programming Languages"],
+      "expected": {
+        "type": "tool",
+        "queue": false,
+        "tag_0": true,
+        "tag_1": true,
+        "topic_0": true,
+        "topic_1": false
+      }
+    },
+    {
+      "id": "repo-hono",
+      "kind": "enrichment",
+      "item": {
+        "title": "GitHub - honojs/hono: Web framework built on Web Standards",
+        "url": "https://github.com/honojs/hono",
+        "type": "repo",
+        "typeSettled": true,
+        "text": "Hono - means flame in Japanese - is a small, simple, and ultrafast web framework built on Web Standards. It works on any JavaScript runtime: Cloudflare Workers, Fastly Compute, Deno, Bun, Vercel, AWS Lambda, Lambda@Edge, and Node.js. Quick Start: npm create hono@latest. Features: Ultrafast, Lightweight, Multi-runtime, Batteries Included, Delightful DX."
+      },
+      "summary": "Hono is a small, fast web framework built on Web Standards that runs on Cloudflare Workers, Deno, Bun and Node.js.",
+      "keyPoints": [
+        "Runs on many JavaScript runtimes",
+        "Tiny and fast router",
+        "Middleware included"
+      ],
+      "tags": ["web-framework", "cloudflare-workers", "typescript"],
+      "topics": ["Web Development"],
+      "expected": {
+        "queue": false,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": true,
+        "topic_0": true
+      }
+    },
+    {
+      "id": "essay-pg-scale",
+      "kind": "enrichment",
+      "item": {
+        "title": "Do Things that Don't Scale",
+        "url": "https://paulgraham.com/ds.html",
+        "type": "article",
+        "typeSettled": false,
+        "text": "One of the most common types of advice we give at Y Combinator is to do things that don't scale. A lot of would-be founders believe that startups either take off or don't. You build something, make it available, and if you've made a better mousetrap, people beat a path to your door as promised. Or they don't, in which case the market must not exist. Actually startups take off because the founders make them take off."
+      },
+      "summary": "Paul Graham argues that startups grow because founders do unscalable things early, such as recruiting users by hand and giving them extraordinary attention.",
+      "keyPoints": [
+        "Recruit users manually",
+        "Delight early users",
+        "Unscalable effort makes startups take off"
+      ],
+      "tags": ["startups", "growth", "rust"],
+      "topics": ["Startups", "Systems Programming"],
+      "expected": {
+        "type": "article",
+        "queue": true,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": false,
+        "topic_0": true,
+        "topic_1": false
+      }
+    },
+    {
+      "id": "docs-mdn-reduce",
+      "kind": "enrichment",
+      "item": {
+        "title": "Array.prototype.reduce() - JavaScript | MDN",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/reduce",
+        "type": "article",
+        "typeSettled": false,
+        "text": "The reduce() method of Array instances executes a user-supplied reducer callback function on each element of the array, in order, passing in the return value from the calculation on the preceding element. The final result of running the reducer across all elements of the array is a single value. Syntax: reduce(callbackFn) reduce(callbackFn, initialValue). Parameters. Return value. Exceptions. TypeError: Thrown if the array contains no elements and initialValue is not provided."
+      },
+      "summary": "Reference for JavaScript's Array.prototype.reduce(), which folds an array into a single value with a reducer callback.",
+      "keyPoints": [
+        "Runs a reducer over each element",
+        "Optional initial value",
+        "Throws on an empty array without one"
+      ],
+      "tags": ["javascript", "arrays", "reduce"],
+      "topics": ["Web Development", "Startups"],
+      "expected": {
+        "type": "article",
+        "queue": false,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": true,
+        "topic_0": true,
+        "topic_1": false
+      }
+    },
+    {
+      "id": "video-talk",
+      "kind": "enrichment",
+      "item": {
+        "title": "The Mess We're In - Joe Armstrong",
+        "url": "https://www.youtube.com/watch?v=lKXe3HUG2l4",
+        "type": "video",
+        "typeSettled": true,
+        "text": "Joe Armstrong, one of the creators of Erlang, gives a keynote at Strange Loop about why software has become so complicated, the entropy of computing systems, and how we might reverse it."
+      },
+      "summary": "Joe Armstrong's Strange Loop keynote on why software is a mess and how to make it less complex.",
+      "keyPoints": ["Complexity keeps growing", "Entropy in software", "Ideas for reversing it"],
+      "tags": ["erlang", "complexity", "software-engineering"],
+      "topics": ["Software Engineering", "Cooking"],
+      "expected": {
+        "queue": true,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": true,
+        "topic_0": true,
+        "topic_1": false
+      }
+    },
+    {
+      "id": "nl-news",
+      "kind": "enrichment",
+      "item": {
+        "title": "Versleutelde bestanden van overheid jarenlang onleesbaar door fout",
+        "url": "https://nos.nl/artikel/versleutelde-bestanden",
+        "type": "article",
+        "typeSettled": false,
+        "text": "Door een fout in de software waren versleutelde bestanden van verschillende ministeries jarenlang niet te openen. Dat blijkt uit onderzoek. De sleutels waarmee de bestanden konden worden ontsleuteld, werden niet goed bewaard. Volgens deskundigen had het probleem eerder ontdekt kunnen worden als er regelmatig was getest of back-ups konden worden teruggezet."
+      },
+      "summary": "Door een softwarefout waren versleutelde overheidsbestanden jarenlang onleesbaar, omdat de sleutels niet goed werden bewaard.",
+      "keyPoints": [
+        "Sleutels niet goed bewaard",
+        "Bestanden jarenlang onleesbaar",
+        "Back-ups werden niet getest"
+      ],
+      "tags": ["encryption", "backups", "government"],
+      "topics": ["Security", "Programming Languages"],
+      "expected": {
+        "type": "article",
+        "queue": true,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": true,
+        "topic_0": true,
+        "topic_1": false
+      }
+    },
+    {
+      "id": "tool-linear",
+      "kind": "enrichment",
+      "item": {
+        "title": "Linear – Plan and build products",
+        "url": "https://linear.app/",
+        "type": "article",
+        "typeSettled": false,
+        "text": "Linear is a purpose-built tool for planning and building products. Meet the system for modern software development. Streamline issues, projects, and product roadmaps. Get started. Contact sales. Trusted by 15,000+ teams."
+      },
+      "summary": "Linear is an issue tracking and product planning tool for software teams.",
+      "keyPoints": ["Issue tracking", "Roadmaps", "Built for software teams"],
+      "tags": ["issue-tracking", "project-management"],
+      "topics": ["Tools"],
+      "expected": {
+        "type": "tool",
+        "queue": false,
+        "tag_0": true,
+        "tag_1": true,
+        "topic_0": true
+      }
+    },
+    {
+      "id": "paper-attention",
+      "kind": "enrichment",
+      "item": {
+        "title": "[1706.03762] Attention Is All You Need",
+        "url": "https://arxiv.org/abs/1706.03762",
+        "type": "article",
+        "typeSettled": false,
+        "text": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable."
+      },
+      "summary": "The paper introduces the Transformer, a sequence model based only on attention that outperforms recurrent models on translation.",
+      "keyPoints": [
+        "Attention replaces recurrence",
+        "More parallelizable",
+        "State of the art on translation"
+      ],
+      "tags": ["transformers", "attention", "javascript"],
+      "topics": ["Machine Learning", "Web Development"],
+      "expected": {
+        "type": "article",
+        "queue": true,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": false,
+        "topic_0": true,
+        "topic_1": false
+      },
+      "ownerTopics": ["Machine Learning"]
+    },
+    {
+      "id": "index-awesome",
+      "kind": "enrichment",
+      "item": {
+        "title": "Awesome Go: A curated list of awesome Go frameworks, libraries and software",
+        "url": "https://awesome-go.com/",
+        "type": "article",
+        "typeSettled": false,
+        "text": "Awesome Go. A curated list of awesome Go frameworks, libraries and software. Contents: Actor Model, Artificial Intelligence, Audio and Music, Authentication and Authorization, Blockchain, Bot Building, Build Automation, Command Line, Configuration, Continuous Integration, CSS Preprocessors, Data Integration Frameworks, Data Structures and Algorithms, Database."
+      },
+      "summary": "A curated index of Go frameworks, libraries and software, grouped by category.",
+      "keyPoints": ["Curated list", "Grouped by category", "Covers the Go ecosystem"],
+      "tags": ["go", "libraries"],
+      "topics": ["Programming Languages"],
+      "expected": {
+        "type": "article",
+        "queue": false,
+        "tag_0": true,
+        "tag_1": true,
+        "topic_0": true
+      }
+    },
+    {
+      "id": "thread-x",
+      "kind": "enrichment",
+      "item": {
+        "title": "Thread by @simonw on prompt injection",
+        "url": "https://x.com/simonw/status/1800000000000000000",
+        "type": "tweet",
+        "typeSettled": true,
+        "text": "Prompt injection is still unsolved. Any time you mix untrusted text with an LLM that can take actions, you have a security hole. 1/ The lethal trifecta: access to private data, exposure to untrusted content, and the ability to communicate externally. 2/ If your agent has all three, an attacker can steal your data."
+      },
+      "summary": "Simon Willison explains why prompt injection remains unsolved and describes the lethal trifecta for AI agents.",
+      "keyPoints": [
+        "Prompt injection is unsolved",
+        "The lethal trifecta",
+        "Agents with all three are exploitable"
+      ],
+      "tags": ["prompt-injection", "llm-security", "cooking"],
+      "topics": ["Security", "Machine Learning"],
+      "expected": {
+        "queue": true,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": false,
+        "topic_0": true,
+        "topic_1": true
+      }
+    },
+    {
+      "id": "docs-d1",
+      "kind": "enrichment",
+      "item": {
+        "title": "Cloudflare D1 · Workers API",
+        "url": "https://developers.cloudflare.com/d1/worker-api/",
+        "type": "article",
+        "typeSettled": false,
+        "text": "You can execute SQL queries on your D1 database from a Worker using the Worker Binding API. To do so, you can perform the following steps: Bind the D1 Database. Prepare a statement. Run the prepared statement. Analyze the return object (if necessary). Type conversion: D1 automatically converts supported JavaScript types to SQLite types."
+      },
+      "summary": "Reference for querying a D1 database from a Cloudflare Worker with prepared statements and batch.",
+      "keyPoints": ["Bind the database", "Prepare and run statements", "Type conversion rules"],
+      "tags": ["d1", "sqlite", "cloudflare-workers"],
+      "topics": ["Web Development", "Databases"],
+      "expected": {
+        "type": "article",
+        "queue": false,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": true,
+        "topic_0": true,
+        "topic_1": true
+      }
+    },
+    {
+      "id": "blog-danluu",
+      "kind": "enrichment",
+      "item": {
+        "title": "Bug blindness",
+        "url": "https://danluu.com/bug-blindness/",
+        "type": "article",
+        "typeSettled": false,
+        "text": "It's common to see people hit by bugs and not notice them, or notice them and route around them without thinking of them as bugs. When I've talked to people about bugs they hit regularly, they often say they've never seen a bug in the software they use. Then, while we're talking, they hit three bugs in a few minutes."
+      },
+      "summary": "Dan Luu describes how people routinely run into software bugs without registering them as bugs.",
+      "keyPoints": [
+        "People route around bugs",
+        "They rarely notice them",
+        "Quality is lower than it seems"
+      ],
+      "tags": ["software-quality", "bugs", "postgres"],
+      "topics": ["Software Engineering"],
+      "expected": {
+        "type": "article",
+        "queue": true,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": false,
+        "topic_0": true
+      }
+    },
+    {
+      "id": "pricing-page",
+      "kind": "enrichment",
+      "item": {
+        "title": "Pricing · Plans for every developer · GitHub",
+        "url": "https://github.com/pricing",
+        "type": "article",
+        "typeSettled": false,
+        "text": "Pricing. Free: The basics for individuals and organizations. Team: Advanced collaboration for individuals and organizations. Enterprise: Security, compliance, and flexible deployment. Compare all features. Frequently asked questions."
+      },
+      "summary": "GitHub's pricing page comparing the Free, Team and Enterprise plans.",
+      "keyPoints": ["Free plan", "Team plan", "Enterprise plan"],
+      "tags": ["github", "pricing"],
+      "topics": ["Tools", "Machine Learning"],
+      "expected": {
+        "type": "tool",
+        "queue": false,
+        "tag_0": true,
+        "tag_1": true,
+        "topic_0": true,
+        "topic_1": false
+      }
+    },
+    {
+      "id": "fr-levenshtein",
+      "kind": "enrichment",
+      "item": {
+        "title": "Distance de Levenshtein — Wikipédia",
+        "url": "https://fr.wikipedia.org/wiki/Distance_de_Levenshtein",
+        "type": "article",
+        "typeSettled": false,
+        "text": "La distance de Levenshtein est une distance, au sens mathématique du terme, donnant une mesure de la différence entre deux chaînes de caractères. Elle est égale au nombre minimal de caractères qu'il faut supprimer, insérer ou remplacer pour passer d'une chaîne à l'autre."
+      },
+      "summary": "La distance de Levenshtein mesure la différence entre deux chaînes par le nombre minimal d'éditions.",
+      "keyPoints": [
+        "Suppressions, insertions, remplacements",
+        "Distance mathématique",
+        "Programmation dynamique"
+      ],
+      "tags": ["algorithms", "string-distance", "startups"],
+      "topics": ["Algorithms", "Startups"],
+      "expected": {
+        "type": "article",
+        "queue": true,
+        "tag_0": true,
+        "tag_1": true,
+        "tag_2": false,
+        "topic_0": true,
+        "topic_1": false
+      }
+    },
+    {
+      "id": "supports-linkrot",
+      "kind": "links",
+      "source": {
+        "quote": "Half of the links cited in Supreme Court opinions no longer work.",
+        "note": null,
+        "itemTitle": "Link rot in law"
+      },
+      "candidates": [
+        {
+          "kind": "highlight",
+          "id": "h1",
+          "title": "Personal archives",
+          "text": "Saving a permanent snapshot of every page you keep is the only defence against link rot."
+        },
+        {
+          "kind": "highlight",
+          "id": "h2",
+          "title": "Tomatoes",
+          "text": "Tomatoes ripen faster when kept next to bananas."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "supports",
+        "related_1": false
+      }
+    },
+    {
+      "id": "contradicts-exceptions",
+      "kind": "links",
+      "source": {
+        "quote": "Exceptions make control flow invisible; errors should be returned as values.",
+        "note": null,
+        "itemTitle": "Errors are values"
+      },
+      "candidates": [
+        {
+          "kind": "highlight",
+          "id": "h3",
+          "title": "Exceptions in practice",
+          "text": "Checked exceptions keep error handling out of the main path, which makes code easier to read."
+        },
+        {
+          "kind": "highlight",
+          "id": "h4",
+          "title": "Go slices",
+          "text": "A slice is a descriptor of an array segment: a pointer, a length and a capacity."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "contradicts",
+        "related_1": false
+      }
+    },
+    {
+      "id": "example-bloom",
+      "kind": "links",
+      "source": {
+        "quote": "Chrome used a Bloom filter to check URLs against a list of malicious sites before asking the server.",
+        "note": null,
+        "itemTitle": "Bloom filters in the wild"
+      },
+      "candidates": [
+        {
+          "kind": "highlight",
+          "id": "h5",
+          "title": "Bloom filter",
+          "text": "A Bloom filter is a space-efficient probabilistic data structure that tests whether an element is a member of a set, allowing false positives but not false negatives."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "example_of"
+      }
+    },
+    {
+      "id": "implements-circuit",
+      "kind": "links",
+      "source": {
+        "quote": "class CircuitBreaker { constructor(threshold) { this.failures = 0; this.state = 'closed'; } }",
+        "note": null,
+        "itemTitle": "Resilience code"
+      },
+      "candidates": [
+        {
+          "kind": "highlight",
+          "id": "h6",
+          "title": "Circuit breaker",
+          "text": "You wrap a protected function call in a circuit breaker object, which monitors for failures; once the failures reach a threshold, the circuit breaker trips."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "implements"
+      }
+    },
+    {
+      "id": "extends-cache",
+      "kind": "links",
+      "source": {
+        "quote": "Cache invalidation is hard because every cache entry is a copy that can silently go stale while the source changes.",
+        "note": null,
+        "itemTitle": "Caching"
+      },
+      "candidates": [
+        {
+          "kind": "highlight",
+          "id": "h7",
+          "title": "Two hard things",
+          "text": "There are only two hard things in Computer Science: cache invalidation and naming things."
+        },
+        {
+          "kind": "highlight",
+          "id": "h8",
+          "title": "SQLite WITH",
+          "text": "A common table expression acts like a temporary view that exists only for one statement."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "extends",
+        "related_1": false
+      }
+    },
+    {
+      "id": "unrelated-shared-topic",
+      "kind": "links",
+      "source": {
+        "quote": "Rust moves a value when it is assigned, so the old variable can no longer be used.",
+        "note": null,
+        "itemTitle": "Ownership"
+      },
+      "candidates": [
+        {
+          "kind": "highlight",
+          "id": "h9",
+          "title": "Go defer",
+          "text": "A deferred function call runs when the surrounding function returns, in last-in-first-out order."
+        }
+      ],
+      "expected": {
+        "related_0": false
+      }
+    },
+    {
+      "id": "supports-scale",
+      "kind": "links",
+      "source": {
+        "quote": "We recruited our first hundred users one by one, at their desks.",
+        "note": null,
+        "itemTitle": "Founder notes"
+      },
+      "candidates": [
+        {
+          "kind": "highlight",
+          "id": "h10",
+          "title": "Do things that don't scale",
+          "text": "The most common unscalable thing founders have to do at the start is to recruit users manually."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "example_of"
+      }
+    },
+    {
+      "id": "contradicts-microservices",
+      "kind": "links",
+      "source": {
+        "quote": "A monolith is the right starting point; split services only once boundaries are proven.",
+        "note": null,
+        "itemTitle": "Monolith first"
+      },
+      "candidates": [
+        {
+          "kind": "highlight",
+          "id": "h11",
+          "title": "Microservices from day one",
+          "text": "Starting with microservices from the first day forces clean boundaries early and avoids a painful split later."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "contradicts"
+      }
+    },
+    {
+      "id": "item-target",
+      "kind": "links",
+      "source": {
+        "quote": "The reducer receives the accumulator and the current element and returns the new accumulator.",
+        "note": null,
+        "itemTitle": "reduce()"
+      },
+      "candidates": [
+        {
+          "kind": "item",
+          "id": "i1",
+          "title": "Fold (higher-order function)",
+          "text": "In functional programming, fold refers to a family of higher-order functions that analyze a recursive data structure and, through use of a given combining operation, recombine the results to build a return value."
+        },
+        {
+          "kind": "item",
+          "id": "i2",
+          "title": "CORS",
+          "text": "Cross-Origin Resource Sharing is an HTTP-header based mechanism that allows a server to indicate any origins other than its own from which a browser should permit loading resources."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "example_of",
+        "related_1": false
+      }
+    },
+    {
+      "id": "concept-target",
+      "kind": "links",
+      "source": {
+        "quote": "Using a write-ahead log, SQLite lets readers continue while a writer appends changes.",
+        "note": null,
+        "itemTitle": "Running SQLite"
+      },
+      "candidates": [
+        {
+          "kind": "concept_page",
+          "id": "c1",
+          "title": "Write-Ahead Logging",
+          "text": "Write-ahead logging records changes in a log before applying them, so a database can recover after a crash and readers need not block writers."
+        }
+      ],
+      "expected": {
+        "related_0": true,
+        "relation_0": "example_of"
+      }
+    },
+    {
+      "id": "concept-linkrot",
+      "kind": "concepts",
+      "passage": {
+        "quote": "Half of the links cited in Supreme Court opinions no longer work.",
+        "note": null,
+        "itemTitle": "Link rot in law"
+      },
+      "concepts": [
+        {
+          "title": "Link Rot",
+          "description": "Web links that stop pointing to the content they once did"
+        },
+        {
+          "title": "Error Handling",
+          "description": "Ways programs detect and recover from failures"
+        }
+      ],
+      "expected": {
+        "concept_0": true,
+        "concept_1": false
+      }
+    },
+    {
+      "id": "concept-errors",
+      "kind": "concepts",
+      "passage": {
+        "quote": "Values can be programmed, and since errors are values, errors can be programmed.",
+        "note": null,
+        "itemTitle": "Errors are values"
+      },
+      "concepts": [
+        {
+          "title": "Error Handling",
+          "description": "Ways programs detect and recover from failures"
+        },
+        {
+          "title": "Startup Growth",
+          "description": "How early companies find their first users"
+        }
+      ],
+      "expected": {
+        "concept_0": true,
+        "concept_1": false
+      }
+    },
+    {
+      "id": "concept-none",
+      "kind": "concepts",
+      "passage": {
+        "quote": "Tomatoes ripen faster when kept next to bananas.",
+        "note": null,
+        "itemTitle": "Kitchen notes"
+      },
+      "concepts": [
+        {
+          "title": "Caching",
+          "description": "Keeping copies of data close to where it is used"
+        },
+        {
+          "title": "Link Rot",
+          "description": "Web links that stop pointing to the content they once did"
+        }
+      ],
+      "expected": {
+        "concept_0": false,
+        "concept_1": false
+      }
+    },
+    {
+      "id": "concept-cache",
+      "kind": "concepts",
+      "passage": {
+        "quote": "Every cache entry is a copy that can silently go stale while the source changes.",
+        "note": null,
+        "itemTitle": "Caching"
+      },
+      "concepts": [
+        {
+          "title": "Caching",
+          "description": "Keeping copies of data close to where it is used"
+        },
+        {
+          "title": "Data Consistency",
+          "description": "Keeping copies of data in agreement"
+        }
+      ],
+      "expected": {
+        "concept_0": true,
+        "concept_1": true
+      }
+    },
+    {
+      "id": "concept-nl",
+      "kind": "concepts",
+      "passage": {
+        "quote": "De sleutels waarmee de bestanden konden worden ontsleuteld, werden niet goed bewaard.",
+        "note": null,
+        "itemTitle": "Versleutelde bestanden"
+      },
+      "concepts": [
+        {
+          "title": "Key Management",
+          "description": "Generating, storing and rotating cryptographic keys"
+        },
+        {
+          "title": "Startup Growth",
+          "description": "How early companies find their first users"
+        }
+      ],
+      "expected": {
+        "concept_0": true,
+        "concept_1": false
+      }
+    }
+  ]
+}

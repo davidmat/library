@@ -1,0 +1,38 @@
+name: Capture corpus pages
+
+# Captures the pages listed in corpus/capture.txt that are not in the corpus yet and commits them
+# to the pull request's branch. Add the `capture` label to a pull request to run it.
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    if: github.event.label.name == 'capture' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @library/scripts exec playwright install --with-deps chromium
+      - run: node scripts/capture-corpus.ts
+      - name: Commit the captured pages
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git add corpus
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Capture corpus pages"
+          # Commits may have landed on the branch while the pages were being captured.
+          git pull --rebase origin "$HEAD_REF"
+          git push origin "HEAD:$HEAD_REF"

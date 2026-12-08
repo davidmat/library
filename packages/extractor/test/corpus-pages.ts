@@ -40,6 +40,13 @@ export async function scoreCorpusPage(slug: string): Promise<PageResult> {
   };
 }
 
+/** Pages left out of the corpus-wide averages until the extractor passes them (decision 136). */
+export function readPending(): string[] {
+  const path = join(corpusDir, "pending.json");
+  if (!existsSync(path)) return [];
+  return (JSON.parse(readFileSync(path, "utf8")) as { pending: string[] }).pending;
+}
+
 export function readBaseline(): string[] {
   if (!existsSync(baselinePath)) return [];
   return (JSON.parse(readFileSync(baselinePath, "utf8")) as { passing: string[] }).passing;

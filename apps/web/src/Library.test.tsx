@@ -5,6 +5,7 @@ import type { Api } from "./api";
 import { Home } from "./Home";
 import { Library, PAGE_SIZE, POLL_MS } from "./Library";
 import { inviteToken } from "./Register";
+import { emptyApi } from "./testing";
 
 const item = (over: Partial<Item>): Item => ({
   id: "1",
@@ -19,6 +20,11 @@ const item = (over: Partial<Item>): Item => ({
   progress: "unread",
   readingOffset: null,
   readingFraction: 0,
+  queued: true,
+  triageScore: null,
+  notForPublication: false,
+  doNotProcess: false,
+  enrichment: "done",
   createdAt: 1,
   updatedAt: 1,
   ...over,
@@ -26,6 +32,7 @@ const item = (over: Partial<Item>): Item => ({
 
 function fakeApi(over: Partial<Api> = {}): Api {
   return {
+    ...emptyApi(),
     me: vi.fn(async () => null),
     listItems: vi.fn(async () => ({ items: [], next: null })),
     save: vi.fn(async () => ({ id: "new", type: "article" as const, status: "queued" as const })),

@@ -12,6 +12,7 @@
     "db:migrate:local": "wrangler d1 migrations apply DB --local"
   },
   "dependencies": {
+    "@library/ai": "workspace:*",
     "@library/extractor": "workspace:*",
     "@library/reader": "workspace:*",
     "@library/schema": "workspace:*",

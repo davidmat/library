@@ -1,0 +1,7 @@
+{
+  "url": "https://de.wikipedia.org/wiki/Hashtabelle",
+  "capturedAt": "2026-12-08T00:58:13Z",
+  "captureMethod": "client",
+  "category": "non-english",
+  "capturedWith": "Chromium (Playwright, headless, GitHub Actions), rendered DOM serialised after load and a scroll to the end, open shadow roots as declarative templates"
+}

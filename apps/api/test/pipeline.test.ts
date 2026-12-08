@@ -1,6 +1,9 @@
+import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
-import { fetchPage, gatewayRepair, repairText, visibleTextLength } from "../src/pipeline";
+import { gatewayRunner, modelsFor } from "../src/ai";
+import { fetchPage, meteredRepair, repairText, visibleTextLength } from "../src/pipeline";
 import recorded from "./fixtures/repair-response.json";
+import { createUser } from "./helpers";
 
 const longPage = `<html><body><article>${"<p>Readable server-rendered text. </p>".repeat(40)}</article></body></html>`;
 const shell = `<html><body><div id="root"></div><script>${"x".repeat(5000)}</script></body></html>`;
@@ -73,9 +76,11 @@ describe("server fetch when Browser Rendering is unavailable", () => {
 });
 
 describe("model repair through AI Gateway", () => {
-  it("calls the repair route by its workload alias on the configured gateway", async () => {
+  it("calls the repair route by its workload alias on the configured gateway, metered", async () => {
     const run = vi.fn(async () => recorded);
-    const repair = gatewayRepair({ AI: { run } as never, AI_GATEWAY_ID: "library" });
+    const user = await createUser();
+    const ai = { AI: { run } as never, AI_GATEWAY_ID: "library" as const };
+    const repair = meteredRepair(modelsFor(env, user.id, gatewayRunner(ai, user.id)));
     const markdown = await repair({
       html: "<ul><li>First link</li></ul>",
       url: "https://example.com/",
@@ -90,11 +95,17 @@ describe("model repair through AI Gateway", () => {
     ];
     expect(model).toBe("dynamic/repair");
     expect(input.messages.map((m) => m.role)).toEqual(["system", "user"]);
-    expect(options).toEqual({ gateway: { id: "library" } });
+    expect(options).toEqual({
+      gateway: { id: "library", metadata: { userId: user.id, workload: "repair" } },
+    });
+    const usage = await env.DB.prepare("SELECT workload, priority FROM usage WHERE user_id = ?")
+      .bind(user.id)
+      .all();
+    expect(usage.results).toEqual([{ workload: "repair", priority: "essential" }]);
   });
 
-  it("reads Workers AI replies and rejects empty ones", () => {
-    expect(repairText({ response: "# Title" })).toBe("# Title");
-    expect(() => repairText({ choices: [{ message: { content: "" } }] })).toThrow();
+  it("strips a code fence and rejects empty replies", () => {
+    expect(repairText("# Title")).toBe("# Title");
+    expect(() => repairText("  ")).toThrow();
   });
 });

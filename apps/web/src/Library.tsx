@@ -9,7 +9,7 @@ const STATUS_LABEL: Record<Item["status"], string> = {
   failed: "Failed",
 };
 
-const TYPE_LABEL: Record<Item["type"], string> = {
+export const TYPE_LABEL: Record<Item["type"], string> = {
   article: "Article",
   video: "Video",
   audio: "Audio",

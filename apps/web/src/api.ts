@@ -1,17 +1,32 @@
 /** Calls to the Library API. The session is an HttpOnly cookie, so every request includes credentials. */
 import {
+  Collection,
+  CollectionDetail,
+  CollectionList,
+  type CollectionUpdate,
+  ConceptPage,
+  ConceptPageList,
   type CreateHighlight,
   type CreateNote,
   type Highlight,
   HighlightCreated,
   Item,
+  ItemCollections,
   ItemContent,
+  ItemEnrichment,
   ItemHighlights,
   ItemList,
+  ItemsOfTopic,
+  type ItemUpdate,
+  LinkList,
   Me,
   Note,
   type ProgressUpdate,
   SaveResponse,
+  type SearchQuery,
+  SearchResponse,
+  TopicList,
+  UsageSummary,
 } from "@library/schema";
 import {
   type AuthenticationResponseJSON,
@@ -52,6 +67,24 @@ export interface Api {
   addNote(note: CreateNote): Promise<Note>;
   editNote(id: string, body: string): Promise<Note>;
   deleteNote(id: string): Promise<void>;
+  updateItem(id: string, update: ItemUpdate): Promise<Item>;
+  getEnrichment(id: string): Promise<ItemEnrichment>;
+  itemLinks(id: string): Promise<LinkList>;
+  dismissLink(id: string): Promise<void>;
+  listCollections(): Promise<CollectionList>;
+  createCollection(name: string): Promise<Collection>;
+  getCollection(id: string): Promise<CollectionDetail>;
+  updateCollection(id: string, update: CollectionUpdate): Promise<Collection>;
+  deleteCollection(id: string): Promise<void>;
+  itemCollections(itemId: string): Promise<string[]>;
+  setItemCollections(itemId: string, collectionIds: string[]): Promise<string[]>;
+  removeFromCollection(collectionId: string, itemId: string): Promise<void>;
+  search(query: SearchQuery): Promise<SearchResponse>;
+  topics(): Promise<TopicList>;
+  topic(id: string): Promise<ItemsOfTopic>;
+  concepts(): Promise<ConceptPageList>;
+  concept(id: string): Promise<ConceptPage>;
+  usage(): Promise<UsageSummary>;
   register(inviteToken: string, name: string): Promise<Me>;
   signIn(): Promise<Me>;
   signOut(): Promise<void>;
@@ -137,6 +170,86 @@ export function createApi(
     },
     async deleteNote(id) {
       await request(`/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    async updateItem(id, update) {
+      return Item.parse(
+        await request(`/items/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(update),
+        }),
+      );
+    },
+    async getEnrichment(id) {
+      return ItemEnrichment.parse(await request(`/items/${encodeURIComponent(id)}/enrichment`));
+    },
+    async itemLinks(id) {
+      return LinkList.parse(await request(`/items/${encodeURIComponent(id)}/links`));
+    },
+    async dismissLink(id) {
+      await request(`/links/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ dismissed: true }),
+      });
+    },
+    async listCollections() {
+      return CollectionList.parse(await request("/collections"));
+    },
+    async createCollection(name) {
+      return Collection.parse(await post("/collections", { name }));
+    },
+    async getCollection(id) {
+      return CollectionDetail.parse(await request(`/collections/${encodeURIComponent(id)}`));
+    },
+    async updateCollection(id, update) {
+      return Collection.parse(
+        await request(`/collections/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(update),
+        }),
+      );
+    },
+    async deleteCollection(id) {
+      await request(`/collections/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    async itemCollections(itemId) {
+      return ItemCollections.parse(
+        await request(`/items/${encodeURIComponent(itemId)}/collections`),
+      ).collectionIds;
+    },
+    async setItemCollections(itemId, collectionIds) {
+      return ItemCollections.parse(
+        await request(`/items/${encodeURIComponent(itemId)}/collections`, {
+          method: "PUT",
+          body: JSON.stringify({ collectionIds }),
+        }),
+      ).collectionIds;
+    },
+    async removeFromCollection(collectionId, itemId) {
+      await request(
+        `/collections/${encodeURIComponent(collectionId)}/items/${encodeURIComponent(itemId)}`,
+        { method: "DELETE" },
+      );
+    },
+    async search(query) {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(query))
+        if (value !== undefined && value !== "") params.set(key, String(value));
+      return SearchResponse.parse(await request(`/search?${params}`));
+    },
+    async topics() {
+      return TopicList.parse(await request("/topics"));
+    },
+    async topic(id) {
+      return ItemsOfTopic.parse(await request(`/topics/${encodeURIComponent(id)}`));
+    },
+    async concepts() {
+      return ConceptPageList.parse(await request("/concepts"));
+    },
+    async concept(id) {
+      return ConceptPage.parse(await request(`/concepts/${encodeURIComponent(id)}`));
+    },
+    async usage() {
+      return UsageSummary.parse(await request("/usage"));
     },
     async register(token, name) {
       const { challengeId, options } = await post<{
