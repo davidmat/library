@@ -185,11 +185,19 @@ export function ItemDetails({
               return (
                 <li key={link.id} style={{ marginBottom: "0.75rem" }}>
                   <div>
-                    <em>{link.relation.name}</em> <a href={href}>{other.title ?? "Untitled"}</a>
+                    <em>
+                      {other === link.source && link.relation.key === "links_to"
+                        ? "linked from"
+                        : link.relation.name}
+                    </em>{" "}
+                    <a href={href}>{other.title ?? "Untitled"}</a>
                   </div>
                   <div>{link.explanation}</div>
                   <small>
-                    “{link.evidence.source}” · “{link.evidence.target}”
+                    {[link.evidence.source, link.evidence.target]
+                      .filter(Boolean)
+                      .map((quote) => `“${quote}”`)
+                      .join(" · ")}
                   </small>{" "}
                   <button type="button" onClick={() => void dismiss(link)}>
                     Dismiss
