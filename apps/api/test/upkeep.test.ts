@@ -1,0 +1,139 @@
+/** The Librarian's upkeep of the library itself: merging duplicates and growing the link catalogue (decision 200). */
+import { env } from "cloudflare:test";
+import { Activity, ItemHighlights, RelationType } from "@library/schema";
+import { beforeEach, describe, expect, it } from "vitest";
+import { duplicateGroups, sameAddress } from "../src/agent/tools";
+import { activeRelationTypes } from "../src/connect";
+import { LibrarianActions } from "../src/librarian";
+import { call, createUser, resetModels } from "./helpers";
+import { article, clearQueue, highlightPassage, saveAndProcess } from "./intelligence";
+
+beforeEach(() => {
+  resetModels();
+  clearQueue();
+});
+
+const PAGE = article("Backpressure", [
+  "Backpressure lets a slow consumer tell a fast producer to wait instead of dropping messages.",
+  "Without it, queues grow until memory runs out and the whole system falls over at once.",
+]);
+
+const undo = async (cookie: string, id: string) => {
+  const response = await call(`/activity/${id}/undo`, { method: "POST", cookie });
+  expect(response.status).toBe(200);
+  return Activity.parse(await response.json());
+};
+const highlightsOf = async (cookie: string, itemId: string) =>
+  ItemHighlights.parse(await (await call(`/items/${itemId}/highlights`, { cookie })).json());
+
+describe("merging duplicate items", () => {
+  it("finds an article saved twice and merges its highlights, notes and Collections, undoably", async () => {
+    const { id: userId, cookie } = await createUser();
+    const kept = await saveAndProcess(cookie, "https://www.example.com/backpressure/", PAGE);
+    const dup = await saveAndProcess(
+      cookie,
+      "https://example.com/backpressure?utm_source=feed#top",
+      PAGE,
+    );
+    expect(sameAddress("https://www.example.com/backpressure/")).toBe(
+      sameAddress("https://example.com/backpressure?utm_source=feed#top"),
+    );
+    const groups = await duplicateGroups(env.DB, userId);
+    expect(groups.map((g) => g.map((i) => i.id))).toContainEqual([kept, dup]);
+
+    const { highlight, note } = await highlightPassage(
+      cookie,
+      dup,
+      "tell a fast producer to wait",
+      "The core idea",
+    );
+    const collection = (await (
+      await call("/collections", {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ name: "Systems" }),
+      })
+    ).json()) as { id: string };
+    await call(`/collections/${collection.id}/items`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ itemId: dup }),
+    });
+
+    const actions = new LibrarianActions(env.DB, userId);
+    const merged = await actions.mergeItems(dup, kept, "The same article saved twice.");
+    if (!("ok" in merged)) throw new Error(merged.error);
+    expect((await call(`/items/${dup}`, { cookie })).status).toBe(404);
+    const after = await highlightsOf(cookie, kept);
+    expect(after.highlights.map((h) => [h.id, h.quote, h.position !== null])).toEqual([
+      [highlight.id, "tell a fast producer to wait", true],
+    ]);
+    expect(after.notes.map((n) => n.id)).toEqual([note?.id]);
+    const members = async (itemId: string) =>
+      (
+        (await (await call(`/items/${itemId}/collections`, { cookie })).json()) as {
+          collectionIds: string[];
+        }
+      ).collectionIds;
+    expect(await members(kept)).toEqual([collection.id]);
+
+    await undo(cookie, merged.activityId);
+    expect((await call(`/items/${dup}`, { cookie })).status).toBe(200);
+    expect((await highlightsOf(cookie, dup)).highlights.map((h) => h.id)).toEqual([highlight.id]);
+    expect((await highlightsOf(cookie, kept)).highlights).toEqual([]);
+    expect(await members(kept)).toEqual([]);
+  });
+
+  it("refuses when a highlight is not in the kept item", async () => {
+    const { id: userId, cookie } = await createUser();
+    const kept = await saveAndProcess(
+      cookie,
+      "https://example.com/other",
+      article("Other", ["A different article about tomatoes and gardens."]),
+    );
+    const dup = await saveAndProcess(cookie, "https://example.com/backpressure", PAGE);
+    await highlightPassage(cookie, dup, "tell a fast producer to wait");
+    const result = await new LibrarianActions(env.DB, userId).mergeItems(dup, kept, "Looks alike.");
+    expect(result).toMatchObject({ error: expect.stringContaining("is not in the kept item") });
+    expect((await call(`/items/${dup}`, { cookie })).status).toBe(200);
+  });
+});
+
+describe("the link catalogue", () => {
+  it("gains a type the Librarian adds, used by new links, and undo retires it", async () => {
+    const { id: userId, cookie } = await createUser();
+    const actions = new LibrarianActions(env.DB, userId);
+    const added = await actions.addRelationType(
+      "refines",
+      "refines",
+      "A narrows or sharpens B's claim without contradicting it",
+      "Many recent links explain one passage as a narrower version of another.",
+    );
+    if (!("ok" in added)) throw new Error(added.error);
+    expect((await activeRelationTypes(env.DB, userId)).map((t) => t.key)).toContain("refines");
+    const listed = (await (await call("/relation-types", { cookie })).json()) as {
+      relationTypes: unknown[];
+    };
+    const types = listed.relationTypes.map((t) => RelationType.parse(t));
+    expect(types.find((t) => t.key === "refines")).toMatchObject({
+      addedBy: "librarian",
+      status: "active",
+    });
+    // Another user's catalogue is unchanged; the same name cannot be added twice.
+    const other = await createUser();
+    expect((await activeRelationTypes(env.DB, other.id)).map((t) => t.key)).not.toContain(
+      "refines",
+    );
+    expect(
+      await actions.addRelationType("sharpens", "Refines", "A sharpens B, again", "Dup."),
+    ).toMatchObject({
+      error: expect.any(String),
+    });
+    expect(await actions.addRelationType("Bad Key", "bad", "A is bad for B", "No.")).toMatchObject({
+      error: expect.any(String),
+    });
+
+    await undo(cookie, added.activityId);
+    expect((await activeRelationTypes(env.DB, userId)).map((t) => t.key)).not.toContain("refines");
+  });
+});

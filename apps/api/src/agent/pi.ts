@@ -385,7 +385,7 @@ export class Librarian extends DurableObject<Env> {
       `insights:${operationId}`,
       `Daily upkeep. The queue was just reviewed: ${result.ranked} items re-ranked${
         moved ? `, and these moved to the Stacks after 90 days untouched:\n${moved}` : "."
-      }\n\nLook at what the owner saved and highlighted recently (search the library). Tidy tags and Topics where they are clearly wrong or duplicated, and post at most two Bulletin entries with insights or connections worth the owner's attention. If nothing is worth saying, say nothing.`,
+      }\n\nLook at what the owner saved and highlighted recently (search the library). Tidy tags and Topics where they are clearly wrong or duplicated. Check find_duplicates and merge items that are truly the same thing saved twice into the older one. Check link_catalogue: if the recent links keep describing one relationship that no type names, add it with add_relation_type (rarely: only for a clear, recurring pattern). Post at most two Bulletin entries with insights or connections worth the owner's attention. If nothing is worth saying, say nothing.`,
     );
     return { runId, status: "submitted" };
   }

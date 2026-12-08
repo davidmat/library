@@ -325,6 +325,7 @@ export const SyncedEntity = z.enum([
   "topic",
   "item_topic",
   "link",
+  "relation_type",
   "concept_page",
   "source",
   "entry",

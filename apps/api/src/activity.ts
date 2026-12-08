@@ -33,6 +33,7 @@ const UNDO_TABLES = {
   notes: "note",
   collections: "collection",
   collection_items: "collection_item",
+  relation_types: "relation_type",
 } as const satisfies Record<string, SyncedEntity>;
 export type UndoTable = keyof typeof UNDO_TABLES;
 
