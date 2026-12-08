@@ -123,7 +123,8 @@ export interface Api {
   getEnrichment(id: string): Promise<ItemEnrichment>;
   itemLinks(id: string): Promise<LinkList>;
   dismissLink(id: string): Promise<void>;
-  listCollections(): Promise<CollectionList>;
+  /** Collections, most recently used first; for an item, with up to three that fit it. */
+  listCollections(forItem?: string): Promise<{ collections: Collection[]; suggested?: string[] }>;
   createCollection(name: string): Promise<Collection>;
   getCollection(id: string): Promise<CollectionDetail>;
   updateCollection(id: string, update: CollectionUpdate): Promise<Collection>;
@@ -335,8 +336,9 @@ export function createApi(
         body: JSON.stringify({ dismissed: true }),
       });
     },
-    async listCollections() {
-      return CollectionList.parse(await request("/collections"));
+    async listCollections(forItem) {
+      const query = forItem ? `?for=${encodeURIComponent(forItem)}` : "";
+      return CollectionList.parse(await request(`/collections${query}`));
     },
     async createCollection(name) {
       return Collection.parse(await post("/collections", { name }));

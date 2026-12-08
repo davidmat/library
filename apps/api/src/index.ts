@@ -390,8 +390,13 @@ api.delete("/notes/:id", async (c) => {
 
 /** Collections, most recently used first (the save confirmation offers them as chips). */
 api.get("/collections", async (c) => {
+  const collections = new Collections(c.env.DB, c.var.userId);
+  const item = c.req.query("for");
   const body: CollectionList = {
-    collections: await new Collections(c.env.DB, c.var.userId).list(),
+    collections: await collections.list(),
+    suggested: item
+      ? await collections.suggest(item, (c.req.query("title") ?? "").slice(0, 300))
+      : [],
   };
   return c.json(body);
 });

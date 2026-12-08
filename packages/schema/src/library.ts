@@ -277,8 +277,14 @@ export const Collection = z.object({
 });
 export type Collection = z.infer<typeof Collection>;
 
-/** Body of `GET /collections`: most recently used first, so clients can offer them as chips. */
-export const CollectionList = z.object({ collections: z.array(Collection) });
+/**
+ * Body of `GET /collections`: most recently used first, so clients can offer them as chips. With
+ * `?for=<item>`, `suggested` names up to three that fit the item, best first (decision 200).
+ */
+export const CollectionList = z.object({
+  collections: z.array(Collection),
+  suggested: z.array(z.string()).default([]),
+});
 export type CollectionList = z.infer<typeof CollectionList>;
 
 /** Body of `POST /collections`. */
@@ -319,6 +325,7 @@ export const SyncedEntity = z.enum([
   "topic",
   "item_topic",
   "link",
+  "relation_type",
   "concept_page",
   "source",
   "entry",

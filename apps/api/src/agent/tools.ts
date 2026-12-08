@@ -272,6 +272,90 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
     },
   };
 
+  const findDuplicates: ToolRegistration = {
+    name: "find_duplicates",
+    description:
+      "Groups of items that look like the same thing saved twice: the same address once tracking parameters, 'www.', a trailing slash and fragments are ignored, or the same long title.",
+    parameters: NoArgs,
+    replay: "safe",
+    async execute() {
+      return text(await duplicateGroups(db(), host.userId()));
+    },
+  };
+
+  const MergeItemsArgs = obj({
+    fromItemId: str({ description: "The duplicate, which is removed" }),
+    intoItemId: str({ description: "The item that is kept" }),
+    reason: reasonField,
+  });
+  const mergeItems: ToolRegistration<typeof MergeItemsArgs> = {
+    name: "merge_items",
+    description:
+      "Merge a duplicate into the item it duplicates: its highlights, notes and Collections move to the kept item and the duplicate is removed. Refused when a highlight is not in the kept item.",
+    parameters: MergeItemsArgs,
+    async execute({ fromItemId, intoItemId, reason }, api) {
+      return acted(await actions(api.conversationId).mergeItems(fromItemId, intoItemId, reason));
+    },
+  };
+
+  const linkCatalogue: ToolRegistration = {
+    name: "link_catalogue",
+    description:
+      "The types links can have, and the 40 most recent links between highlights with their explanations, to spot a relationship that keeps recurring without a type of its own.",
+    parameters: NoArgs,
+    replay: "safe",
+    async execute() {
+      const [types, links] = await Promise.all([
+        db()
+          .prepare(
+            `SELECT key, name, definition, added_by FROM relation_types
+             WHERE (user_id IS NULL OR user_id = ?) AND status = 'active' AND key <> 'links_to' ORDER BY created_at, key`,
+          )
+          .bind(host.userId())
+          .all(),
+        db()
+          .prepare(
+            `SELECT r.key AS type, l.explanation FROM links l JOIN relation_types r ON r.id = l.relation_type_id
+             WHERE l.user_id = ? AND l.deleted_at IS NULL AND l.dismissed_at IS NULL AND l.decided_by <> 'capture'
+             ORDER BY l.created_at DESC LIMIT 40`,
+          )
+          .bind(host.userId())
+          .all(),
+      ]);
+      return text({ types: types.results, recentLinks: links.results });
+    },
+  };
+
+  const RelationArgs = obj({
+    key: str({
+      description: "lowercase_with_underscores, e.g. 'refines'",
+      minLength: 3,
+      maxLength: 40,
+    }),
+    name: str({
+      description: "As shown to the owner, e.g. 'refines'",
+      minLength: 3,
+      maxLength: 40,
+    }),
+    definition: str({
+      description: "One sentence: 'A … B', as the starter types are defined",
+      minLength: 10,
+      maxLength: 200,
+    }),
+    reason: reasonField,
+  });
+  const addRelationType: ToolRegistration<typeof RelationArgs> = {
+    name: "add_relation_type",
+    description:
+      "Add a link type to the catalogue when the same relationship keeps recurring in links and none of the types names it. New links can use it from then on.",
+    parameters: RelationArgs,
+    async execute({ key, name, definition, reason }, api) {
+      return acted(
+        await actions(api.conversationId).addRelationType(key, name, definition, reason),
+      );
+    },
+  };
+
   const RenameArgs = obj({
     topicId: str(),
     name: str({ minLength: 1, maxLength: 80 }),
@@ -417,9 +501,62 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
     groupAction("topic"),
     mergeTopics,
     renameTopic,
+    findDuplicates,
+    mergeItems,
+    linkCatalogue,
+    addRelationType,
     searchWeb,
     proposeAcquisition,
     adjustInterest,
     postBulletin,
   ] as ToolRegistration[];
+}
+
+/** Query parameters that only track where a click came from. */
+const TRACKING = /^(utm_\w+|fbclid|gclid|mc_cid|mc_eid|ref|ref_src|s)$/i;
+
+/** An address with the parts that do not change what it points to taken off. */
+export function sameAddress(url: string): string {
+  try {
+    const u = new URL(url);
+    u.hash = "";
+    for (const key of [...u.searchParams.keys()])
+      if (TRACKING.test(key)) u.searchParams.delete(key);
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    const path = u.pathname.replace(/\/+$/, "") || "/";
+    return `${host}${path}${u.searchParams.size ? `?${u.searchParams}` : ""}`;
+  } catch {
+    return url;
+  }
+}
+
+/** Items that look like the same thing saved twice, oldest first in each group (decision 201). */
+export async function duplicateGroups(
+  db: D1Database,
+  userId: string,
+): Promise<{ id: string; title: string | null; url: string; savedAt: number }[][]> {
+  const { results } = await db
+    .prepare(
+      "SELECT id, title, url, created_at FROM items WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at LIMIT 5000",
+    )
+    .bind(userId)
+    .all<{ id: string; title: string | null; url: string; created_at: number }>();
+  const groups = new Map<string, typeof results>();
+  for (const item of results) {
+    const keys = [`url:${sameAddress(item.url)}`];
+    const title = item.title?.trim().toLowerCase();
+    if (title && title.length >= 20) keys.push(`title:${title}`);
+    for (const key of keys) groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  const seen = new Set<string>();
+  const out: { id: string; title: string | null; url: string; savedAt: number }[][] = [];
+  for (const group of groups.values()) {
+    if (group.length < 2) continue;
+    const signature = group.map((i) => i.id).join(",");
+    if (seen.has(signature)) continue;
+    seen.add(signature);
+    out.push(group.map((i) => ({ id: i.id, title: i.title, url: i.url, savedAt: i.created_at })));
+    if (out.length >= 20) break;
+  }
+  return out;
 }

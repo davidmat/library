@@ -4,41 +4,58 @@
  */
 import type { Collection } from "@library/schema";
 
+/** The Riso look (decision 194, docs/design/riso-tokens.json), light and dark with the system. */
 const STYLE = `
-:host { all: initial; }
-* { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+:host {
+  all: initial;
+  --paper: #f7f3ea; --raised: #ffffff; --ink: #1f3fb0; --muted: #3a55b8; --line: #1f3fb0;
+  --pink: #ff7fb6; --on-pink: #1f3fb0; --success: #1d7a55; --danger: #c4271f; --focus: #d6337a;
+}
+@media (prefers-color-scheme: dark) {
+  :host {
+    --paper: #10163a; --raised: #18205a; --ink: #f7f3ea; --muted: #c9c6e8; --line: #8fa2ff;
+    --on-pink: #10163a; --success: #6fdcab; --danger: #ff8a7a; --focus: #ff9cc8;
+  }
+}
+* { box-sizing: border-box; font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif; }
 .card {
   position: fixed; top: 16px; right: 16px; z-index: 2147483647; width: 320px;
-  background: #fffdf8; color: #1f1d1a; border: 1px solid #d9d3c7; border-radius: 10px;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18); padding: 12px 14px; font-size: 14px; line-height: 1.4;
+  background: var(--paper); color: var(--ink); border: 2px solid var(--line); border-radius: 14px;
+  box-shadow: 3px 3px 0 var(--line); padding: 12px 14px; font-size: 14px; line-height: 1.4;
   transition: opacity 160ms ease, transform 160ms ease;
 }
 .card.leaving { opacity: 0; transform: translateY(-6px); }
-.title { font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
-.title .tick { color: #3d6b4f; }
+.title { font-weight: 700; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.title .tick { color: var(--success); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 button.chip {
-  border: 1px solid #cfc7b8; background: #fff; color: #1f1d1a; border-radius: 999px;
-  padding: 3px 10px; font-size: 13px; cursor: pointer;
+  border: 2px solid var(--line); background: var(--raised); color: var(--ink); border-radius: 999px;
+  padding: 3px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
 }
-button.chip[aria-pressed="true"] { background: #3d6b4f; border-color: #3d6b4f; color: #fff; }
-input.new-collection { border: 1px dashed #cfc7b8; border-radius: 999px; padding: 3px 10px; font-size: 13px; width: 130px; }
+button.chip.suggested { border-style: dashed; }
+button.chip[aria-pressed="true"] { background: var(--pink); border-color: var(--line); color: var(--on-pink); }
+input.new-collection {
+  border: 2px dashed var(--line); border-radius: 999px; padding: 3px 10px; font-size: 13px; width: 130px;
+  background: transparent; color: var(--ink);
+}
 textarea {
-  width: 100%; min-height: 54px; resize: vertical; border: 1px solid #d9d3c7; border-radius: 6px;
-  padding: 6px 8px; font-size: 13px; color: inherit; background: #fff;
+  width: 100%; min-height: 54px; resize: vertical; border: 2px solid var(--line); border-radius: 10px;
+  padding: 6px 8px; font-size: 13px; color: var(--ink); background: var(--raised);
 }
-.status { font-size: 12px; color: #6b655b; margin-top: 4px; min-height: 1em; }
-a { color: #3d6b4f; }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.status { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 1em; }
+a { color: var(--ink); }
 button.highlight {
-  position: absolute; z-index: 2147483647; border: none; border-radius: 6px; padding: 5px 10px;
-  background: #1f1d1a; color: #fff; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgb(0 0 0 / 0.25);
+  position: absolute; z-index: 2147483647; border: 2px solid var(--line); border-radius: 999px; padding: 5px 12px;
+  background: var(--pink); color: var(--on-pink); font-size: 13px; font-weight: 600; cursor: pointer;
+  box-shadow: 3px 3px 0 var(--line);
 }
 .lost { position: fixed; bottom: 16px; right: 16px; top: auto; }
 .lost ul { margin: 6px 0 0; padding-left: 18px; max-height: 40vh; overflow: auto; }
 .lost li { margin-bottom: 6px; }
-.lost blockquote { margin: 0; font-style: italic; }
-.lost .note { font-size: 12px; color: #6b655b; }
-.close { float: right; border: none; background: none; font-size: 16px; cursor: pointer; color: #6b655b; }
+.lost blockquote { margin: 0; font-style: italic; font-family: Spectral, Georgia, serif; }
+.lost .note { font-size: 12px; color: var(--muted); }
+.close { float: right; border: none; background: none; font-size: 16px; cursor: pointer; color: var(--muted); }
 `;
 
 export const UI_TAG = "library-extension-ui";
@@ -79,6 +96,8 @@ export class PageUi {
   showConfirmation(options: {
     title: string;
     collections: Collection[];
+    /** Shown first and marked, but not selected: the owner decides (decision 200). */
+    suggested?: string[];
     selected: string[];
     dismissAfterMs: number;
     onCollections: (ids: string[]) => Promise<void>;
@@ -102,8 +121,15 @@ export class PageUi {
         },
       );
     };
+    const suggested = options.suggested ?? [];
     const chip = (collection: Collection) => {
-      const button = this.el("button", { className: "chip", type: "button" }, collection.name);
+      const isSuggested = suggested.includes(collection.id);
+      const button = this.el(
+        "button",
+        { className: isSuggested ? "chip suggested" : "chip", type: "button" },
+        collection.name,
+      );
+      if (isSuggested) button.title = "Suggested";
       button.setAttribute("aria-pressed", String(selected.has(collection.id)));
       button.addEventListener("click", () => {
         if (selected.has(collection.id)) selected.delete(collection.id);
@@ -113,7 +139,11 @@ export class PageUi {
       });
       return button;
     };
-    for (const collection of options.collections.slice(0, 8)) chips.append(chip(collection));
+    const ordered = [
+      ...suggested.flatMap((id) => options.collections.filter((c) => c.id === id)),
+      ...options.collections.filter((c) => !suggested.includes(c.id)),
+    ];
+    for (const collection of ordered.slice(0, 8)) chips.append(chip(collection));
     const create = this.el("input", {
       className: "new-collection",
       placeholder: "+ New Collection",

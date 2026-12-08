@@ -1,3 +1,4 @@
+import { env } from "cloudflare:test";
 import {
   Collection,
   CollectionDetail,
@@ -139,5 +140,47 @@ describe("Collections end to end", () => {
       (await call(`/collections/${collection.id}`, { method: "DELETE", cookie: bob.cookie }))
         .status,
     ).toBe(404);
+  });
+});
+
+describe("suggested Collections (decision 200)", () => {
+  const add = (cookie: string, collectionId: string, itemId: string) =>
+    call(`/collections/${collectionId}/items`, { method: "POST", cookie, ...json({ itemId }) });
+
+  it("suggest by shared Topics, by site and by name, never one holding the item", async () => {
+    const { id: userId, cookie } = await createUser();
+    const rustBook = await create(cookie, "Rust reading");
+    for (const path of ["ch1", "ch2"])
+      await add(cookie, rustBook.id, await save(cookie, `https://doc.rust-lang.org/book/${path}`));
+    const ownership = await create(cookie, "Ownership essays");
+    const memory = await create(cookie, "Memory");
+    const tagged = await save(cookie, "https://example.org/gc");
+    await add(cookie, memory.id, tagged);
+    await create(cookie, "Gardening");
+
+    const item = await save(cookie, "https://doc.rust-lang.org/book/ch4");
+    // The new item and the Memory Collection's item share a Topic.
+    const at = Date.now();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO topics (id, user_id, name, created_at, updated_at) VALUES (?, ?, 'Memory management', ?, ?)",
+      ).bind(`t-${userId}`, userId, at, at),
+      ...[item, tagged].map((itemId) =>
+        env.DB.prepare(
+          "INSERT INTO item_topics (id, user_id, item_id, topic_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+        ).bind(`it-${itemId}`, userId, itemId, `t-${userId}`, at, at),
+      ),
+    ]);
+
+    const ask = async (query: string) =>
+      CollectionList.parse(await (await call(`/collections?${query}`, { cookie })).json());
+    const title = encodeURIComponent("Understanding Ownership");
+    const list = await ask(`for=${item}&title=${title}`);
+    expect(list.suggested).toEqual([ownership.id, memory.id, rustBook.id]);
+    expect(list.collections).toHaveLength(4);
+    // Without an item there are no suggestions; once the item is in one, that one is not offered.
+    expect((await ask("")).suggested).toEqual([]);
+    await add(cookie, ownership.id, item);
+    expect((await ask(`for=${item}&title=${title}`)).suggested).toEqual([memory.id, rustBook.id]);
   });
 });

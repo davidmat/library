@@ -157,23 +157,85 @@
   background: var(--reader-highlight-note);
 }
 
-/* Syntax colours (highlight.js classes). */
+/*
+ * Syntax colours (highlight.js classes), as variables so a page can force light or dark: they
+ * follow the system unless an ancestor carries data-theme="light" or data-theme="dark".
+ */
+
+.reader {
+  --syntax-comment: #6e7781;
+  --syntax-keyword: #cf222e;
+  --syntax-string: #0a3069;
+  --syntax-number: #0550ae;
+  --syntax-title: #6639ba;
+  --syntax-type: #953800;
+  --syntax-tag: #116329;
+  --syntax-addition-bg: #dafbe1;
+  --syntax-addition: #116329;
+  --syntax-deletion-bg: #ffebe9;
+  --syntax-deletion: #82071e;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* A forced theme below wins: its selector is more specific. */
+  .reader {
+    --syntax-comment: #9198a1;
+    --syntax-keyword: #ff7b72;
+    --syntax-string: #a5d6ff;
+    --syntax-number: #79c0ff;
+    --syntax-title: #d2a8ff;
+    --syntax-type: #ffa657;
+    --syntax-tag: #7ee787;
+    --syntax-addition-bg: #033a16;
+    --syntax-addition: #aff5b4;
+    --syntax-deletion-bg: #67060c;
+    --syntax-deletion: #ffdcd7;
+  }
+}
+
+[data-theme="light"] .reader {
+  --syntax-comment: #6e7781;
+  --syntax-keyword: #cf222e;
+  --syntax-string: #0a3069;
+  --syntax-number: #0550ae;
+  --syntax-title: #6639ba;
+  --syntax-type: #953800;
+  --syntax-tag: #116329;
+  --syntax-addition-bg: #dafbe1;
+  --syntax-addition: #116329;
+  --syntax-deletion-bg: #ffebe9;
+  --syntax-deletion: #82071e;
+}
+
+[data-theme="dark"] .reader {
+  --syntax-comment: #9198a1;
+  --syntax-keyword: #ff7b72;
+  --syntax-string: #a5d6ff;
+  --syntax-number: #79c0ff;
+  --syntax-title: #d2a8ff;
+  --syntax-type: #ffa657;
+  --syntax-tag: #7ee787;
+  --syntax-addition-bg: #033a16;
+  --syntax-addition: #aff5b4;
+  --syntax-deletion-bg: #67060c;
+  --syntax-deletion: #ffdcd7;
+}
 
 .reader .hljs-comment,
 .reader .hljs-quote {
-  color: #6e7781;
+  color: var(--syntax-comment);
   font-style: italic;
 }
 .reader .hljs-keyword,
 .reader .hljs-selector-tag,
 .reader .hljs-meta .hljs-keyword,
 .reader .hljs-doctag {
-  color: #cf222e;
+  color: var(--syntax-keyword);
 }
 .reader .hljs-string,
 .reader .hljs-regexp,
 .reader .hljs-meta .hljs-string {
-  color: #0a3069;
+  color: var(--syntax-string);
 }
 .reader .hljs-number,
 .reader .hljs-literal,
@@ -184,82 +246,30 @@
 .reader .hljs-selector-attr,
 .reader .hljs-selector-class,
 .reader .hljs-selector-id {
-  color: #0550ae;
+  color: var(--syntax-number);
 }
 .reader .hljs-title,
 .reader .hljs-title.function_,
 .reader .hljs-section {
-  color: #6639ba;
+  color: var(--syntax-title);
 }
 .reader .hljs-type,
 .reader .hljs-built_in,
 .reader .hljs-title.class_,
 .reader .hljs-symbol {
-  color: #953800;
+  color: var(--syntax-type);
 }
 .reader .hljs-name,
 .reader .hljs-tag {
-  color: #116329;
+  color: var(--syntax-tag);
 }
 .reader .hljs-addition {
-  background: #dafbe1;
-  color: #116329;
+  background: var(--syntax-addition-bg);
+  color: var(--syntax-addition);
 }
 .reader .hljs-deletion {
-  background: #ffebe9;
-  color: #82071e;
-}
-
-@media (prefers-color-scheme: dark) {
-  .reader .hljs-comment,
-  .reader .hljs-quote {
-    color: #9198a1;
-  }
-  .reader .hljs-keyword,
-  .reader .hljs-selector-tag,
-  .reader .hljs-meta .hljs-keyword,
-  .reader .hljs-doctag {
-    color: #ff7b72;
-  }
-  .reader .hljs-string,
-  .reader .hljs-regexp,
-  .reader .hljs-meta .hljs-string {
-    color: #a5d6ff;
-  }
-  .reader .hljs-number,
-  .reader .hljs-literal,
-  .reader .hljs-variable,
-  .reader .hljs-template-variable,
-  .reader .hljs-attr,
-  .reader .hljs-attribute,
-  .reader .hljs-selector-attr,
-  .reader .hljs-selector-class,
-  .reader .hljs-selector-id {
-    color: #79c0ff;
-  }
-  .reader .hljs-title,
-  .reader .hljs-title.function_,
-  .reader .hljs-section {
-    color: #d2a8ff;
-  }
-  .reader .hljs-type,
-  .reader .hljs-built_in,
-  .reader .hljs-title.class_,
-  .reader .hljs-symbol {
-    color: #ffa657;
-  }
-  .reader .hljs-name,
-  .reader .hljs-tag {
-    color: #7ee787;
-  }
-  .reader .hljs-addition {
-    background: #033a16;
-    color: #aff5b4;
-  }
-  .reader .hljs-deletion {
-    background: #67060c;
-    color: #ffdcd7;
-  }
+  background: var(--syntax-deletion-bg);
+  color: var(--syntax-deletion);
 }
 
 /* Transcripts: each passage shows its time in the margin and plays from there when clicked. */

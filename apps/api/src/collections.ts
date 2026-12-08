@@ -45,6 +45,73 @@ export class Collections {
     return results.map(toCollection);
   }
 
+  /**
+   * Collections that fit an item, best first, at most three (decision 200). A Collection scores
+   * two points for each Topic its items share with the item, one for each of its items from the
+   * same site (at most three), and three when a word of its name is in the item's title. Those
+   * scoring under two, and those holding the item already, are left out. No model is asked: this
+   * runs on every save, before the item is extracted, when only its address and the page's title
+   * are known.
+   */
+  async suggest(itemId: string, pageTitle = ""): Promise<string[]> {
+    const item = await this.db
+      .prepare("SELECT site, title FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
+      .bind(this.userId, itemId)
+      .first<{ site: string | null; title: string | null }>();
+    if (!item) return [];
+    const [collections, bySite, byTopic, member] = await Promise.all([
+      this.list(),
+      this.db
+        .prepare(
+          `SELECT ci.collection_id AS id, COUNT(*) AS n FROM collection_items ci
+           JOIN items i ON i.id = ci.item_id AND i.deleted_at IS NULL
+           WHERE ci.user_id = ? AND ci.deleted_at IS NULL AND i.site = ? AND i.id <> ?
+           GROUP BY ci.collection_id`,
+        )
+        .bind(this.userId, item.site ?? "", itemId)
+        .all<{ id: string; n: number }>(),
+      this.db
+        .prepare(
+          `SELECT ci.collection_id AS id, COUNT(DISTINCT t.topic_id) AS n FROM collection_items ci
+           JOIN items i ON i.id = ci.item_id AND i.deleted_at IS NULL
+           JOIN item_topics t ON t.item_id = ci.item_id AND t.deleted_at IS NULL
+           WHERE ci.user_id = ? AND ci.deleted_at IS NULL AND ci.item_id <> ?
+             AND t.topic_id IN (SELECT topic_id FROM item_topics WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL)
+           GROUP BY ci.collection_id`,
+        )
+        .bind(this.userId, itemId, this.userId, itemId)
+        .all<{ id: string; n: number }>(),
+      this.db
+        .prepare(
+          "SELECT collection_id AS id FROM collection_items WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL",
+        )
+        .bind(this.userId, itemId)
+        .all<{ id: string }>(),
+    ]);
+    const words = (text: string) =>
+      new Set(
+        (text.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? []).map((w) => w.replace(/s$/, "")),
+      );
+    const title = words(`${item.title ?? ""} ${pageTitle}`);
+    const site = new Map(bySite.results.map((r) => [r.id, Math.min(r.n, 3)]));
+    const topics = new Map(byTopic.results.map((r) => [r.id, r.n]));
+    const already = new Set(member.results.map((r) => r.id));
+    return collections
+      .filter((c) => !already.has(c.id))
+      .map((c, order) => {
+        const named = [...words(c.name)].some((w) => title.has(w)) ? 3 : 0;
+        return {
+          id: c.id,
+          order,
+          score: 2 * (topics.get(c.id) ?? 0) + (site.get(c.id) ?? 0) + named,
+        };
+      })
+      .filter((c) => c.score >= 2)
+      .sort((a, b) => b.score - a.score || a.order - b.order)
+      .slice(0, 3)
+      .map((c) => c.id);
+  }
+
   /** Creates a Collection, or returns the existing one with the same name (any letter case). */
   async create(name: string): Promise<{ collection: Collection; created: boolean }> {
     const existing = await this.db

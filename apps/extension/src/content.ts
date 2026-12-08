@@ -139,6 +139,7 @@ function start(): void {
                 ? "Thread saved to Library"
                 : "Saved to Library",
           collections: command.collections,
+          suggested: command.suggested ?? [],
           selected: command.collectionIds,
           dismissAfterMs: command.dismissAfterMs,
           onCollections: async (collectionIds) => {

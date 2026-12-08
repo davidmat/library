@@ -163,10 +163,12 @@ describe("admin page", () => {
     const model = within(section).getByLabelText("Model");
 
     fireEvent.change(model, { target: { value: "embed-small" } });
-    expect(within(section).getByRole("alert").textContent).toMatch(/768 dimensions/);
+    expect((await within(section).findByRole("alert")).textContent).toMatch(/768 dimensions/);
 
     fireEvent.change(model, { target: { value: "embed-b" } });
-    expect(within(section).getByRole("note").textContent).toMatch(/re-embeds every library/);
+    expect((await within(section).findByRole("note")).textContent).toMatch(
+      /re-embeds every library/,
+    );
     fireEvent.click(within(section).getByRole("button", { name: "Save and re-embed the library" }));
     await waitFor(() => expect(setAiSetting).toHaveBeenCalled());
     expect((await screen.findByRole("status", { name: "Re-embedding" })).textContent).toMatch(

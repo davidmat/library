@@ -39,6 +39,8 @@ export class FakeApi {
   readonly highlights: Highlight[] = [];
   readonly notes: Note[] = [];
   readonly collections: Collection[] = [];
+  /** What `GET /collections?for=` suggests. */
+  suggested: string[] = [];
   readonly memberships = new Map<string, string[]>();
   /** Static files served under /static/ (the reader harness). */
   readonly files = new Map<string, { type: string; body: string }>();
@@ -141,7 +143,10 @@ export class FakeApi {
       return send(res, 200, { changes, cursor: changes.at(-1)?.cursor ?? cursor, more: false });
     }
     if (method === "GET" && path === "/collections") {
-      return send(res, 200, { collections: this.collections });
+      return send(res, 200, {
+        collections: this.collections,
+        suggested: url.searchParams.has("for") ? this.suggested : [],
+      });
     }
     if (method === "POST" && path === "/collections") {
       const name = String((body as { name: string }).name);

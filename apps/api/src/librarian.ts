@@ -4,6 +4,8 @@
  * undo it, in the same transaction as the change. Nothing here deletes a row: removing means
  * setting `deleted_at`, which undo clears again (decision 35).
  */
+
+import { contentText, reanchor, timeAt } from "@library/reader/text";
 import type {
   AcquisitionOrigin,
   ActivityOrigin,
@@ -14,6 +16,8 @@ import type {
 } from "@library/schema";
 import { Activities, type UndoStep } from "./activity";
 import { changeRow } from "./changes";
+import { Highlights } from "./highlights";
+import { Library } from "./library";
 import { Members } from "./membership";
 import { newId, now } from "./util";
 
@@ -179,6 +183,222 @@ export class LibrarianActions {
             },
           },
         ],
+      },
+      at,
+    );
+  }
+
+  /**
+   * Merges a duplicate into the item it duplicates (decision 201): the duplicate's highlights,
+   * notes and Collections move over and the duplicate is removed (soft-deleted, so undo brings it
+   * back). Refused when a highlight cannot be found in the kept item's content, so nothing the
+   * owner marked is lost, and for PDFs, whose highlights are drawn on pages.
+   */
+  async mergeItems(
+    fromId: string,
+    intoId: string,
+    reason: string,
+    at = now(),
+  ): Promise<ActionResult> {
+    if (fromId === intoId) return { error: "an item cannot be merged into itself" };
+    const [from, into] = await Promise.all([this.item(fromId), this.item(intoId)]);
+    if (!from || !into) return { error: "no such item" };
+    const types = await this.db
+      .prepare("SELECT id, type, progress FROM items WHERE user_id = ? AND id IN (?, ?)")
+      .bind(this.userId, fromId, intoId)
+      .all<{ id: string; type: string; progress: string }>();
+    if (types.results.some((r) => r.type === "pdf"))
+      return { error: "PDFs are not merged: their highlights are drawn on the pages" };
+    const library = new Library(this.db, this.userId);
+    const highlights = new Highlights(this.db, this.userId);
+    const content = await library.getContent(intoId);
+    const moving = await highlights.list(fromId);
+    if (moving.length && !content)
+      return { error: "the kept item has no content yet, so highlights cannot move to it" };
+    const text = content ? contentText(content.blocks) : "";
+    const statements: D1PreparedStatement[] = [];
+    const undo: UndoStep[] = [];
+    for (const highlight of moving) {
+      const moved = reanchor(text, highlight);
+      if (!moved.position)
+        return { error: `the highlight “${highlight.quote.slice(0, 60)}” is not in the kept item` };
+      const time = content ? timeAt(content.blocks, moved.position) : null;
+      statements.push(
+        this.db
+          .prepare(
+            `UPDATE highlights SET item_id = ?, quote = ?, prefix = ?, suffix = ?, start_offset = ?, end_offset = ?,
+               time_start = ?, time_end = ?, rects = NULL, updated_at = ? WHERE user_id = ? AND id = ?`,
+          )
+          .bind(
+            intoId,
+            moved.quote,
+            moved.prefix,
+            moved.suffix,
+            moved.position.start,
+            moved.position.end,
+            time?.start ?? null,
+            time?.end ?? null,
+            at,
+            this.userId,
+            highlight.id,
+          ),
+        this.db
+          .prepare(
+            "UPDATE search_index SET item_id = ? WHERE user_id = ? AND kind = 'highlight' AND target_id = ?",
+          )
+          .bind(intoId, this.userId, highlight.id),
+        changeRow(this.db, this.userId, "highlight", highlight.id, {
+          itemId: intoId,
+          quote: moved.quote,
+          prefix: moved.prefix,
+          suffix: moved.suffix,
+          position: moved.position,
+          time,
+          rects: null,
+          updatedAt: at,
+        }),
+      );
+      undo.push({
+        op: "set",
+        table: "highlights",
+        id: highlight.id,
+        values: {
+          item_id: fromId,
+          quote: highlight.quote,
+          prefix: highlight.prefix,
+          suffix: highlight.suffix,
+          start_offset: highlight.position?.start ?? null,
+          end_offset: highlight.position?.end ?? null,
+          time_start: highlight.time?.start ?? null,
+          time_end: highlight.time?.end ?? null,
+          rects: highlight.rects?.length ? JSON.stringify(highlight.rects) : null,
+        },
+      });
+    }
+    for (const note of await highlights.notes(fromId)) {
+      const onItem = note.targetType === "item";
+      statements.push(
+        this.db
+          .prepare(
+            "UPDATE notes SET item_id = ?, target_id = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+          )
+          .bind(intoId, onItem ? intoId : note.targetId, at, this.userId, note.id),
+        changeRow(this.db, this.userId, "note", note.id, {
+          itemId: intoId,
+          targetId: onItem ? intoId : note.targetId,
+          updatedAt: at,
+        }),
+      );
+      undo.push({
+        op: "set",
+        table: "notes",
+        id: note.id,
+        values: { item_id: fromId, target_id: note.targetId },
+      });
+    }
+    const { results: memberships } = await this.db
+      .prepare(
+        `SELECT collection_id FROM collection_items WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL
+         AND collection_id NOT IN (SELECT collection_id FROM collection_items WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL)`,
+      )
+      .bind(this.userId, fromId, this.userId, intoId)
+      .all<{ collection_id: string }>();
+    for (const { collection_id } of memberships) {
+      const id = newId();
+      statements.push(
+        this.db
+          .prepare(
+            "INSERT INTO collection_items (id, user_id, collection_id, item_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          )
+          .bind(id, this.userId, collection_id, intoId, at, at),
+        changeRow(this.db, this.userId, "collection_item", id, {
+          collectionId: collection_id,
+          itemId: intoId,
+          createdAt: at,
+          updatedAt: at,
+        }),
+      );
+      undo.push({ op: "remove", table: "collection_items", id });
+    }
+    // The kept item is as far along as the further of the two.
+    const order = ["unread", "in_progress", "done"];
+    const progress = (id: string) => types.results.find((r) => r.id === id)?.progress ?? "unread";
+    if (order.indexOf(progress(fromId)) > order.indexOf(progress(intoId))) {
+      statements.push(
+        this.db
+          .prepare("UPDATE items SET progress = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+          .bind(progress(fromId), at, this.userId, intoId),
+        this.itemChange(intoId, { progress: progress(fromId) }, at),
+      );
+      undo.push({ op: "set", table: "items", id: intoId, values: { progress: progress(intoId) } });
+    }
+    statements.push(
+      this.db
+        .prepare("UPDATE items SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, at, this.userId, fromId),
+      changeRow(this.db, this.userId, "item", fromId, {}, "delete"),
+    );
+    undo.push({ op: "restore", table: "items", id: fromId });
+    return this.commit(
+      statements,
+      {
+        action: "merge_items",
+        targetType: "item",
+        targetId: intoId,
+        summary: `Merged “${itemLabel(from)}” into “${itemLabel(into)}” (${moving.length} highlights)`,
+        reason,
+        undo,
+      },
+      at,
+    );
+  }
+
+  /**
+   * Adds a relationship type to the owner's catalogue when a pattern recurs (decision 201). New
+   * links can use it from then on; undo retires it.
+   */
+  async addRelationType(
+    key: string,
+    name: string,
+    definition: string,
+    reason: string,
+    at = now(),
+  ): Promise<ActionResult> {
+    if (!/^[a-z][a-z_]{2,39}$/.test(key))
+      return { error: "the key is 3 to 40 lowercase letters and underscores" };
+    const taken = await this.db
+      .prepare(
+        "SELECT status FROM relation_types WHERE (user_id IS NULL OR user_id = ?) AND (key = ? OR name = ? COLLATE NOCASE)",
+      )
+      .bind(this.userId, key, name)
+      .first<{ status: string }>();
+    if (taken) return { error: "the catalogue already has a type with this key or name" };
+    const id = newId();
+    return this.commit(
+      [
+        this.db
+          .prepare(
+            `INSERT INTO relation_types (id, user_id, key, name, definition, added_by, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, 'librarian', ?, ?)`,
+          )
+          .bind(id, this.userId, key, name, definition, at, at),
+        changeRow(this.db, this.userId, "relation_type", id, {
+          key,
+          name,
+          definition,
+          addedBy: "librarian",
+          status: "active",
+          createdAt: at,
+          updatedAt: at,
+        }),
+      ],
+      {
+        action: "add_relation_type",
+        targetType: "relation_type",
+        targetId: id,
+        summary: `Added the link type “${name}”`,
+        reason,
+        undo: [{ op: "set", table: "relation_types", id, values: { status: "retired" } }],
       },
       at,
     );
