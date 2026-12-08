@@ -99,7 +99,7 @@ How an item changes shelf:
 
 An item in progress never ages, and neither does a Reference item. Nothing is deleted or dismissed for age.
 
-Each shelf is a signal to the Librarian. Done is the strongest: the item's key points join the owner's highlights and notes in the Encyclopedia. Archive is a clear "not now". Aging is a weak "interesting at a glance, not enough to read", and the Librarian may resurface such an item when the owner finishes or highlights something closely related.
+Each shelf is a signal to the Librarian. Every item is evidence for the Encyclopedia from the moment it is saved, at low weight while it is unread or in the Stacks. Done is the strongest signal: it raises the item's key points to full weight, beside the owner's highlights and notes. Archive is a clear "not now". Aging is a weak "interesting at a glance, not enough to read", and the Librarian may resurface such an item when the owner finishes or highlights something closely related.
 
 ## Capture
 
@@ -161,7 +161,9 @@ The main output of the system: pages the Librarian compiles and keeps current fr
 - **Ownership:** the Librarian decides which pages exist, what kind each is, how they link, and when to split, merge or retire them. The owner steers by commenting and through Chat and does not edit pages. The owner's notes on a page sit in their own section and are never rewritten.
 - **Page kinds:** a catalogue the Librarian maintains, starting with source (one per item), Topic, concept, technology (a product, service, tool or standard), organisation, person and answer (a saved Chat answer). A page appears only when the material supports it: a person page needs several sources about that person, not an author's byline.
 - **Structure:** a graph, not a tree. A page can sit under several others through typed links (a service is part of a platform, made by a company, an example of a concept).
-- **Evidence:** highlights and notes first, then key points, then summaries, transcripts and scene descriptions. Every sentence of a generated page cites the highlight, note, capture or item it rests on. A page built only from summaries says so.
+- **Evidence:** highlights and notes first, then the key points, summaries, transcripts and scene descriptions of finished items, then those of unread items and of anything in the Stacks. Every source counts, and reading it raises its weight. Every sentence of a generated page cites the highlight, note, capture or item it rests on. A page built only from unread sources says so.
+- **Deleting a source:** its source page is retired, its citations are removed and the Librarian revises the pages that cited it, reported in one changes card. Restore reverses this. On a source page the item's own actions are offered; elsewhere the owner comments, and the Librarian's reply offers Delete, which stays the owner's action.
+- **Live pages:** a snapshot is the page as saved. The library does not re-check live pages; it learns of a change from the owner's note, comment or new save.
 - **Media:** pages embed captures as figures with their citation. A video moment opens the player at that time.
 - **Comments:** the owner comments on a passage, a page or a Topic: a correction, a suggestion, a mark ("key point", "I doubt this") or a question. The Librarian answers with a new revision and a reply, and the thread closes; a reply from the owner reopens it.
 - **Revisions:** every change to a page keeps the previous revision and can be undone.

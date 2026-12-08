@@ -205,7 +205,8 @@ Scope: pages and their kinds, the compile and upkeep runs, comments, the Encyclo
 Acceptance criteria:
 
 - Pages are one entity with a kind from a catalogue seeded with source, Topic, concept, technology, organisation, person and answer; the catalogue is data and the Librarian can add to it. Existing concept pages and Topics migrate with their versions and the owner's notes (tested).
-- Every item gets a source page at save. A new highlight, note or Done updates the pages that draw on the item.
+- Every item gets a source page at save and counts as evidence from then on, at low weight while unread or in the Stacks and at full weight once Done (tested). A new highlight, note or Done updates the pages that draw on the item.
+- Deleting an item retires its source page, removes its citations and has the pages that cited it revised, reported in one changes card; Restore reverses it (tested). A source page offers the item's own actions, and the Librarian's reply to a comment can offer Delete but never performs it.
 - The compile run starts once activity has settled, and rewrites only the pages and sections the new material touches (tested).
 - Every sentence of a generated page carries a citation that resolves to a highlight, note or item; a page with an uncited sentence is refused (tested). Highlights and notes rank above key points, and key points above summaries, as evidence.
 - Pages link to pages with typed links; the relation catalogue is seeded with `part_of` and `made_by`; a page can have several parents.
