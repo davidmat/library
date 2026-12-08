@@ -191,3 +191,69 @@ describe("admin page", () => {
     await waitFor(() => expect(within(section).queryByText(/changed/)).toBeNull());
   });
 });
+
+describe("trying web search", () => {
+  const search: AiSetting = {
+    kind: "search",
+    model: "exa",
+    limit: 8,
+    price: { input: 7000, output: 0 },
+  };
+  const withSearch = () =>
+    settings({
+      workloads: [
+        { workload: "websearch", kind: "search", current: search, default: search, changed: null },
+      ],
+      catalogue: [
+        {
+          model: "exa",
+          label: "Exa",
+          provider: "Web search (AI Gateway)",
+          kind: "search",
+          limit: 8,
+          price: { input: 7000, output: 0 },
+        },
+      ],
+    });
+
+  it("runs one search and shows what the provider answered, or why it failed", async () => {
+    const tryWebSearch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        provider: "exa",
+        query: "queues",
+        ok: true,
+        results: [{ url: "https://a.example/one", title: "Queues, explained" }],
+        error: null,
+      })
+      .mockResolvedValueOnce({
+        provider: "exa",
+        query: "queues",
+        ok: false,
+        results: [],
+        error: "web search failed (400): no key",
+      });
+    render(
+      <AdminPage
+        api={{ ...emptyApi(), aiSettings: vi.fn(async () => withSearch()), tryWebSearch }}
+      />,
+    );
+    const section = await screen.findByRole("region", { name: "Web search" });
+    expect(within(section).getByText("Exa", { selector: "strong" })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Try a search"), { target: { value: "queues" } });
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    const result = await screen.findByRole("status", { name: "Search result" });
+    expect(tryWebSearch).toHaveBeenCalledWith("queues");
+    expect(within(result).getByText("exa answered with 1 result:")).toBeTruthy();
+    expect(within(result).getByRole("link", { name: "Queues, explained" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Search" }));
+    await waitFor(() =>
+      expect(
+        within(screen.getByRole("status", { name: "Search result" })).getByText(
+          "exa failed: web search failed (400): no key",
+        ),
+      ).toBeTruthy(),
+    );
+  });
+});
