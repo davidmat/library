@@ -132,10 +132,14 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
   const [drawer, setDrawer] = useState(false);
 
   useEffect(() => {
-    api
-      .me()
-      .then((m) => setMe(m ?? null))
-      .catch(() => setMe(null));
+    const load = () =>
+      api
+        .me()
+        .then((m) => setMe(m ?? null))
+        .catch(() => setMe(null));
+    void load();
+    window.addEventListener("library:signed-in", load);
+    return () => window.removeEventListener("library:signed-in", load);
   }, [api]);
 
   // Collections are listed most recently used first; reload when the page changes.
