@@ -10,8 +10,8 @@ interface SelectorSite {
   /** Element holding the title, if it sits outside the content. */
   title?: string;
   remove?: string[];
-  /** Further clean-up of the content element, after `remove`. */
-  clean?: (root: Element) => void;
+  /** Further clean-up of the content element, after `remove`; the document is the whole page. */
+  clean?: (root: Element, document: Document) => void;
 }
 
 /** A site extractor described by selectors: where the article is and what to drop from it. */
@@ -28,7 +28,7 @@ export function selectorSite(site: SelectorSite): SiteExtractor {
         : undefined;
       for (const selector of site.remove ?? [])
         for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
-      site.clean?.(root);
+      site.clean?.(root, document);
       normaliseCodeBlocks(document);
       const blocks = htmlToBlocks(root, { baseUrl: url.toString() });
       if (title) blocks.unshift({ type: "heading", level: 1, content: [{ text: title }] });
@@ -108,6 +108,14 @@ export const selectorSites: SiteExtractor[] = [
     hosts: /stilldrinking\.org$/,
     content: ".essay .entry",
     title: ".essay h1",
+    clean: (root, document) => {
+      // The "Future »" and "« Past" links the page's script adds under the essay.
+      for (const div of Array.from(root.querySelectorAll("div")))
+        if (/^future\s*»\s*«\s*past$/i.test((div.textContent ?? "").trim())) div.remove();
+      // The essay's closing illustration sits outside it, captioned with the author's line.
+      const pip = document.querySelector("p.pip");
+      if (pip?.textContent?.trim()) root.append(pip.cloneNode(true));
+    },
   }),
   selectorSite({
     // Generic extractors drop the book's sidebar boxes ("Logarithmic Scalability") and keep the
