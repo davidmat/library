@@ -1,0 +1,392 @@
+/**
+ * The enrich stage (docs/architecture.md, "Capture and ingestion flow", step 4): renditions,
+ * tags, Topics, an embedding, the queue default and the triage score for one item. The model work
+ * is in `@library/ai`; this file reads the library and writes the results, each change with its
+ * change-log row in one batch.
+ */
+import {
+  BudgetRefused,
+  decideEnrichment,
+  type EnrichInput,
+  itemEmbeddingText,
+  type Models,
+  type OwnerContext,
+  Renditions,
+  summariseMessages,
+} from "@library/ai";
+import { contentText } from "@library/reader/text";
+import type { ItemEnrichment, ItemType, Tag, Topic } from "@library/schema";
+import { changeRow } from "./changes";
+import type { Library } from "./library";
+import { appendToItemIndex } from "./search";
+import { newId, now } from "./util";
+import { upsertVector } from "./vectors";
+
+/** Generator label of renditions written by this code: workload alias and prompt version. */
+export const SUMMARISE_GENERATOR = "summarise@1";
+/** Existing Topics put to the decision model for one item, at most. */
+const TOPIC_CANDIDATES = 20;
+/** New Topics one item may create when it fits none of the existing ones. */
+const NEW_TOPICS_PER_ITEM = 2;
+
+export async function enrichItem(
+  db: D1Database,
+  vectors: VectorizeIndex,
+  library: Library,
+  models: Models,
+  itemId: string,
+): Promise<void> {
+  const userId = library.userId;
+  const item = await library.getItem(itemId);
+  if (!item) return;
+  const content = await library.getContent(itemId);
+  if (!content) throw new Error("no content to enrich");
+  const settled = await db
+    .prepare("SELECT type_settled FROM items WHERE user_id = ? AND id = ?")
+    .bind(userId, itemId)
+    .first<{ type_settled: number }>();
+  const input: EnrichInput = {
+    url: item.url,
+    title: item.title,
+    site: item.site,
+    type: item.type,
+    typeSettled: settled?.type_settled === 1,
+    language: item.language,
+    text: contentText(content.blocks),
+  };
+  const owner = await ownerContext(db, userId);
+
+  // Renditions are standard work: at 100% of the budget they are skipped and the essential
+  // decisions below still run on what extraction produced.
+  let renditions: Renditions | null = null;
+  try {
+    renditions = Renditions.parse(
+      await models.chatJson("summarise", summariseMessages(input, owner), "standard", {
+        maxTokens: 1_200,
+      }),
+    );
+  } catch (error) {
+    if (!(error instanceof BudgetRefused)) throw error;
+  }
+
+  const allTopics = await topicsByUse(db, userId);
+  const proposed = renditions?.topics ?? [];
+  const candidates = pickTopicCandidates(allTopics, proposed, input.text);
+  const decision = await decideEnrichment(
+    models,
+    input,
+    renditions ?? {
+      summary: input.title ?? "",
+      keyPoints: [],
+      whyItMatters: "",
+      language: input.language ?? "und",
+      tags: [],
+      topics: [],
+    },
+    candidates.map((t) => t.name),
+    owner,
+  );
+
+  // Topics: those the cascade chose, plus proposed names that already exist; new Topics only when
+  // the item fits none of the existing ones.
+  const chosen = new Map<string, string>();
+  for (const name of decision.topics) chosen.set(name.toLowerCase(), name);
+  for (const name of proposed) {
+    const existing = allTopics.find((t) => t.name.toLowerCase() === name.toLowerCase());
+    if (existing) chosen.set(existing.name.toLowerCase(), existing.name);
+  }
+  if (!chosen.size)
+    for (const name of proposed.slice(0, NEW_TOPICS_PER_ITEM)) chosen.set(name.toLowerCase(), name);
+
+  const [vector] = await models.embed(
+    [itemEmbeddingText(input, renditions?.summary ?? null)],
+    "essential",
+  );
+  if (vector) await upsertVector(vectors, userId, "item", itemId, vector, { type: item.type });
+
+  const at = now();
+  const statements: D1PreparedStatement[] = [];
+  if (renditions) {
+    statements.push(
+      ...renditionStatements(db, userId, itemId, "summary", renditions.summary, at),
+      ...renditionStatements(db, userId, itemId, "key_points", renditions.keyPoints, at),
+      ...renditionStatements(db, userId, itemId, "why_it_matters", renditions.whyItMatters, at),
+    );
+    if (!item.language && renditions.language)
+      statements.push(...library.itemUpdate(itemId, { language: renditions.language }, at));
+  }
+  const tags = await ensureNamed(db, userId, "tags", "tag", decision.tags, at, statements);
+  const topics = await ensureNamed(
+    db,
+    userId,
+    "topics",
+    "topic",
+    [...chosen.values()],
+    at,
+    statements,
+  );
+  statements.push(
+    ...(await membershipStatements(
+      db,
+      userId,
+      "item_tags",
+      "tag_id",
+      "item_tag",
+      itemId,
+      tags,
+      at,
+    )),
+    ...(await membershipStatements(
+      db,
+      userId,
+      "item_topics",
+      "topic_id",
+      "item_topic",
+      itemId,
+      topics,
+      at,
+    )),
+  );
+  const type =
+    decision.type && decision.type !== item.type ? (decision.type as ItemType) : undefined;
+  statements.push(
+    ...(await library.enrichmentUpdate(
+      itemId,
+      {
+        ...(type ? { type } : {}),
+        queued: decision.queued,
+        triageScore: Number(decision.triage.toFixed(3)),
+        enrichment: "done",
+      },
+      at,
+    )),
+    appendToItemIndex(
+      db,
+      userId,
+      itemId,
+      [
+        renditions?.summary ?? "",
+        ...(renditions?.keyPoints ?? []),
+        tags.map((t) => t.name).join(" "),
+        topics.map((t) => t.name).join(" "),
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    ),
+    library.jobDone(itemId, "enrich", at),
+  );
+  await db.batch(statements);
+}
+
+/** The owner's largest Topics and recent highlights, for "why this matters to you" and triage. */
+async function ownerContext(db: D1Database, userId: string): Promise<OwnerContext> {
+  const topics = (await topicsByUse(db, userId)).slice(0, 12).map((t) => t.name);
+  const { results } = await db
+    .prepare(
+      `SELECT h.quote, n.body AS note FROM highlights h
+       LEFT JOIN notes n ON n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL
+       WHERE h.user_id = ? AND h.deleted_at IS NULL ORDER BY h.created_at DESC LIMIT 8`,
+    )
+    .bind(userId)
+    .all<{ quote: string; note: string | null }>();
+  return {
+    topics,
+    recent: results.map(
+      (r) => `${r.quote.slice(0, 280)}${r.note ? ` (note: ${r.note.slice(0, 200)})` : ""}`,
+    ),
+  };
+}
+
+async function topicsByUse(db: D1Database, userId: string): Promise<(Topic & { items: number })[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.id, t.name, t.description, COUNT(it.id) AS items FROM topics t
+       LEFT JOIN item_topics it ON it.topic_id = t.id AND it.deleted_at IS NULL
+       WHERE t.user_id = ? AND t.deleted_at IS NULL GROUP BY t.id ORDER BY items DESC, t.name`,
+    )
+    .bind(userId)
+    .all<Topic & { items: number }>();
+  return results;
+}
+
+/**
+ * The existing Topics worth asking about: those whose names the summary proposed or the text
+ * mentions first, then the largest, up to the limit.
+ */
+export function pickTopicCandidates<T extends { name: string }>(
+  topics: T[],
+  proposed: string[],
+  text: string,
+): T[] {
+  const lowerText = text.slice(0, 50_000).toLowerCase();
+  const lowerProposed = proposed.map((p) => p.toLowerCase());
+  const score = (t: T) =>
+    (lowerProposed.includes(t.name.toLowerCase()) ? 2 : 0) +
+    (lowerText.includes(t.name.toLowerCase()) ? 1 : 0);
+  return [...topics]
+    .map((t, i) => ({ t, i, s: score(t) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
+    .slice(0, TOPIC_CANDIDATES)
+    .map(({ t }) => t);
+}
+
+function renditionStatements(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+  kind: string,
+  data: unknown,
+  at: number,
+): D1PreparedStatement[] {
+  // One rendition per item and kind, so its identifier is derived from them.
+  const id = `${itemId}:${kind}`;
+  const json = JSON.stringify(data);
+  return [
+    db
+      .prepare(
+        `INSERT INTO renditions (id, user_id, item_id, kind, generator, status, data, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'ready', ?, ?, ?)
+         ON CONFLICT (item_id, kind) DO UPDATE SET generator = excluded.generator, status = 'ready',
+           data = excluded.data, updated_at = excluded.updated_at, deleted_at = NULL`,
+      )
+      .bind(id, userId, itemId, kind, SUMMARISE_GENERATOR, json, at, at),
+    changeRow(db, userId, "rendition", id, {
+      itemId,
+      kind,
+      generator: SUMMARISE_GENERATOR,
+      status: "ready",
+      data,
+      updatedAt: at,
+    }),
+  ];
+}
+
+/** Finds or creates tags or Topics by name; creation statements are appended to `statements`. */
+async function ensureNamed(
+  db: D1Database,
+  userId: string,
+  table: "tags" | "topics",
+  entity: "tag" | "topic",
+  names: string[],
+  at: number,
+  statements: D1PreparedStatement[],
+): Promise<Tag[]> {
+  const found: Tag[] = [];
+  const seen = new Set<string>();
+  for (const name of names) {
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const existing = await db
+      .prepare(
+        `SELECT id, name FROM ${table} WHERE user_id = ? AND name = ? COLLATE NOCASE AND deleted_at IS NULL`,
+      )
+      .bind(userId, name)
+      .first<Tag>();
+    if (existing) {
+      found.push(existing);
+      continue;
+    }
+    const id = newId();
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO ${table} (id, user_id, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+        )
+        .bind(id, userId, name, at, at),
+      changeRow(db, userId, entity, id, { name, createdAt: at, updatedAt: at }),
+    );
+    found.push({ id, name });
+  }
+  return found;
+}
+
+/** Makes an item's tags or Topics exactly `wanted`: adds missing memberships, removes others. */
+async function membershipStatements(
+  db: D1Database,
+  userId: string,
+  table: "item_tags" | "item_topics",
+  column: "tag_id" | "topic_id",
+  entity: "item_tag" | "item_topic",
+  itemId: string,
+  wanted: { id: string }[],
+  at: number,
+): Promise<D1PreparedStatement[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, ${column} AS target FROM ${table} WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL`,
+    )
+    .bind(userId, itemId)
+    .all<{ id: string; target: string }>();
+  const have = new Set(results.map((r) => r.target));
+  const wantedIds = new Set(wanted.map((w) => w.id));
+  const statements: D1PreparedStatement[] = [];
+  for (const { id: targetId } of wanted) {
+    if (have.has(targetId)) continue;
+    const id = newId();
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO ${table} (id, user_id, item_id, ${column}, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(id, userId, itemId, targetId, at, at),
+      changeRow(db, userId, entity, id, {
+        itemId,
+        [column === "tag_id" ? "tagId" : "topicId"]: targetId,
+        createdAt: at,
+        updatedAt: at,
+      }),
+    );
+  }
+  for (const row of results.filter((r) => !wantedIds.has(r.target)))
+    statements.push(
+      db
+        .prepare(`UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?`)
+        .bind(at, at, userId, row.id),
+      changeRow(db, userId, entity, row.id, {}, "delete"),
+    );
+  return statements;
+}
+
+/** What enrichment produced for an item, for the item page. */
+export async function itemEnrichment(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+): Promise<ItemEnrichment> {
+  const [renditions, tags, topics] = await Promise.all([
+    db
+      .prepare(
+        "SELECT kind, data FROM renditions WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL",
+      )
+      .bind(userId, itemId)
+      .all<{ kind: string; data: string }>(),
+    db
+      .prepare(
+        `SELECT t.id, t.name FROM item_tags it JOIN tags t ON t.id = it.tag_id
+         WHERE it.user_id = ? AND it.item_id = ? AND it.deleted_at IS NULL ORDER BY t.name`,
+      )
+      .bind(userId, itemId)
+      .all<Tag>(),
+    db
+      .prepare(
+        `SELECT t.id, t.name, t.description FROM item_topics it JOIN topics t ON t.id = it.topic_id
+         WHERE it.user_id = ? AND it.item_id = ? AND it.deleted_at IS NULL ORDER BY t.name`,
+      )
+      .bind(userId, itemId)
+      .all<Topic>(),
+  ]);
+  const data = (kind: string): unknown => {
+    const row = renditions.results.find((r) => r.kind === kind);
+    return row ? JSON.parse(row.data) : null;
+  };
+  const keyPoints = data("key_points");
+  return {
+    itemId,
+    summary: (data("summary") as string | null) ?? null,
+    keyPoints: Array.isArray(keyPoints) ? (keyPoints as string[]) : [],
+    whyItMatters: (data("why_it_matters") as string | null) ?? null,
+    tags: tags.results,
+    topics: topics.results,
+  };
+}

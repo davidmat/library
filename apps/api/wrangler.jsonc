@@ -14,7 +14,24 @@
     "WEB_ORIGIN": "http://localhost:5173",
     // The Chrome extension's ID is fixed by the public key in apps/extension/manifest.json.
     "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
-    "AI_GATEWAY_ID": "library"
+    "AI_GATEWAY_ID": "library",
+    // Workload aliases (decision 124): the models behind decide and embed, and every alias's
+    // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
+    // dynamic routes of the same name; keep their prices in step with the route's model.
+    "WORKLOADS": {
+      "eurPerUsd": 0.86,
+      "decide": { "model": "google/gemini-decision-1", "caseField": "input" },
+      "embed": { "model": "@cf/baai/bge-m3", "protocol": "workers-ai", "dimensions": 1024 },
+      "prices": {
+        "decide": { "input": 0.1, "output": 0 },
+        "embed": { "input": 0.012, "output": 0 },
+        "repair": { "input": 1, "output": 5 },
+        "summarise": { "input": 1, "output": 5 },
+        "relate": { "input": 3, "output": 15 },
+        "watch": { "input": 0.5, "output": 3 },
+        "agent": { "input": 3, "output": 15 }
+      }
+    }
   },
   "ai": { "binding": "AI" },
   "browser": { "binding": "BROWSER" },
@@ -42,7 +59,24 @@
         "COMMIT": "unknown",
         "WEB_ORIGIN": "https://library.stage.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
-        "AI_GATEWAY_ID": "library"
+        "AI_GATEWAY_ID": "library",
+        // Workload aliases (decision 124): the models behind decide and embed, and every alias's
+        // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
+        // dynamic routes of the same name; keep their prices in step with the route's model.
+        "WORKLOADS": {
+          "eurPerUsd": 0.86,
+          "decide": { "model": "google/gemini-decision-1", "caseField": "input" },
+          "embed": { "model": "@cf/baai/bge-m3", "protocol": "workers-ai", "dimensions": 1024 },
+          "prices": {
+            "decide": { "input": 0.1, "output": 0 },
+            "embed": { "input": 0.012, "output": 0 },
+            "repair": { "input": 1, "output": 5 },
+            "summarise": { "input": 1, "output": 5 },
+            "relate": { "input": 3, "output": 15 },
+            "watch": { "input": 0.5, "output": 3 },
+            "agent": { "input": 3, "output": 15 }
+          }
+        }
       },
       "ai": { "binding": "AI" },
       "browser": { "binding": "BROWSER" },
@@ -70,7 +104,24 @@
         "COMMIT": "unknown",
         "WEB_ORIGIN": "https://library.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
-        "AI_GATEWAY_ID": "library"
+        "AI_GATEWAY_ID": "library",
+        // Workload aliases (decision 124): the models behind decide and embed, and every alias's
+        // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
+        // dynamic routes of the same name; keep their prices in step with the route's model.
+        "WORKLOADS": {
+          "eurPerUsd": 0.86,
+          "decide": { "model": "google/gemini-decision-1", "caseField": "input" },
+          "embed": { "model": "@cf/baai/bge-m3", "protocol": "workers-ai", "dimensions": 1024 },
+          "prices": {
+            "decide": { "input": 0.1, "output": 0 },
+            "embed": { "input": 0.012, "output": 0 },
+            "repair": { "input": 1, "output": 5 },
+            "summarise": { "input": 1, "output": 5 },
+            "relate": { "input": 3, "output": 15 },
+            "watch": { "input": 0.5, "output": 3 },
+            "agent": { "input": 3, "output": 15 }
+          }
+        }
       },
       "ai": { "binding": "AI" },
       "browser": { "binding": "BROWSER" },

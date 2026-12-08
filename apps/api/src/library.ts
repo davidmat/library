@@ -5,20 +5,23 @@
 import { contentText } from "@library/reader/text";
 import {
   type Block,
+  type EnrichmentStatus,
   type ExtractorInfo,
   type Item,
   type ItemContent,
   type ItemStatus,
   type ItemType,
+  type ItemUpdate,
   itemTypeForUrl,
   type Progress,
   type ProgressUpdate,
 } from "@library/schema";
 import { changeRow } from "./changes";
 import { Highlights } from "./highlights";
+import { indexStatements } from "./search";
 import { newId, now } from "./util";
 
-interface ItemRow {
+export interface ItemRow {
   id: string;
   type: ItemType;
   url: string;
@@ -31,21 +34,29 @@ interface ItemRow {
   progress: Progress;
   reading_offset: number | null;
   reading_fraction: number;
+  queued: number;
+  triage_score: number | null;
+  not_for_publication: number;
+  do_not_process: number;
+  enrichment: EnrichmentStatus;
   created_at: number;
   updated_at: number;
 }
 
+/** Pipeline stages with a job row (docs/architecture.md, "Capture and ingestion flow"). */
+export type Stage = "snapshot" | "extract" | "enrich" | "connect";
+
 /** A running stage older than this is presumed dead (Queue consumers stop after 15 minutes). */
 const STAGE_LEASE_MS = 16 * 60 * 1000;
 
-const ITEM_COLUMNS =
-  "id, type, url, title, author, site, language, status, error, progress, reading_offset, reading_fraction, created_at, updated_at";
+export const ITEM_COLUMNS =
+  "id, type, url, title, author, site, language, status, error, progress, reading_offset, reading_fraction, queued, triage_score, not_for_publication, do_not_process, enrichment, created_at, updated_at";
 
 /** Reading this share of an item or more marks it done. */
 export const DONE_FRACTION = 0.97;
 const PROGRESS_ORDER: Progress[] = ["unread", "in_progress", "done"];
 
-function toItem(row: ItemRow): Item {
+export function toItem(row: ItemRow): Item {
   return {
     id: row.id,
     type: row.type,
@@ -59,6 +70,11 @@ function toItem(row: ItemRow): Item {
     progress: row.progress,
     readingOffset: row.reading_offset,
     readingFraction: row.reading_fraction,
+    queued: row.queued === 1,
+    triageScore: row.triage_score,
+    notForPublication: row.not_for_publication === 1,
+    doNotProcess: row.do_not_process === 1,
+    enrichment: row.enrichment,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -116,9 +132,10 @@ export class Library {
    */
   async createItem(url: string): Promise<Item> {
     const at = now();
+    const type = itemTypeForUrl(url);
     const item: Item = {
       id: newId(),
-      type: itemTypeForUrl(url),
+      type,
       url,
       title: null,
       author: null,
@@ -129,15 +146,32 @@ export class Library {
       progress: "unread",
       readingOffset: null,
       readingFraction: 0,
+      queued: queuedByDefault(type),
+      triageScore: null,
+      notForPublication: false,
+      doNotProcess: false,
+      enrichment: "pending",
       createdAt: at,
       updatedAt: at,
     };
     await this.db.batch([
       this.db
         .prepare(
-          "INSERT INTO items (id, user_id, type, url, site, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO items (id, user_id, type, url, site, status, queued, type_settled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
-        .bind(item.id, this.userId, item.type, url, item.site, item.status, at, at),
+        .bind(
+          item.id,
+          this.userId,
+          item.type,
+          url,
+          item.site,
+          item.status,
+          item.queued ? 1 : 0,
+          type === "article" ? 0 : 1,
+          at,
+          at,
+        ),
+      ...indexStatements(this.db, this.userId, "item", item.id, item.id, "", url),
       changeRow(this.db, this.userId, "item", item.id, itemFields(item)),
       this.jobRow(item.id, "snapshot", "queued", at),
       this.db
@@ -225,18 +259,42 @@ export class Library {
       /** Set when the extractor decided the item's type (a site extractor). */
       type?: ItemType | null;
     },
-  ): Promise<void> {
+  ): Promise<{ enrich: boolean }> {
     const at = now();
+    const state = await this.db
+      .prepare(
+        "SELECT queued_by, do_not_process, enrichment FROM items WHERE user_id = ? AND id = ?",
+      )
+      .bind(this.userId, itemId)
+      .first<{ queued_by: string; do_not_process: number; enrichment: EnrichmentStatus }>();
+    const text = contentText(content.blocks);
+    // Enrichment runs once per item; an item marked "do not process" is never sent to a model.
+    const enrichment: EnrichmentStatus | null =
+      state?.do_not_process === 1
+        ? "skipped"
+        : state?.enrichment === "pending" || state?.enrichment === "failed"
+          ? "pending"
+          : null;
+    const settled = content.type
+      ? [
+          this.db
+            .prepare("UPDATE items SET type_settled = 1 WHERE user_id = ? AND id = ?")
+            .bind(this.userId, itemId),
+        ]
+      : [];
     // One content row per item, so the content's identifier is the item's: concurrent writers can
     // never log an identifier other than the stored one.
     const id = itemId;
     // Highlights made on earlier content move to the same passage in the new content.
     const reanchored = await new Highlights(this.db, this.userId).reanchorStatements(
       itemId,
-      contentText(content.blocks),
+      text,
       at,
     );
     await this.db.batch([
+      ...settled,
+      ...indexStatements(this.db, this.userId, "item", itemId, itemId, content.title ?? "", text),
+      ...(enrichment === "pending" ? [this.jobRow(itemId, "enrich", "queued", at)] : []),
       this.db
         .prepare(
           `INSERT INTO contents (id, user_id, item_id, blocks, extractor_name, extractor_version, quality, trace, created_at, updated_at)
@@ -273,12 +331,59 @@ export class Library {
           author: content.author,
           language: content.language,
           ...(content.type ? { type: content.type } : {}),
+          ...(content.type && state?.queued_by === "system"
+            ? { queued: queuedByDefault(content.type) }
+            : {}),
+          ...(enrichment ? { enrichment } : {}),
         },
         at,
       ),
       this.jobUpdate(itemId, "extract", "done", null, at),
       ...reanchored,
     ]);
+    return { enrich: enrichment === "pending" };
+  }
+
+  /** Sets properties the owner controls. Setting `queued` stops enrichment from changing it. */
+  async update(itemId: string, update: ItemUpdate): Promise<Item | null> {
+    const item = await this.getItem(itemId);
+    if (!item) return null;
+    const at = now();
+    const fields = Object.fromEntries(
+      Object.entries(update).filter(([, value]) => value !== undefined),
+    ) as { queued?: boolean; notForPublication?: boolean; doNotProcess?: boolean };
+    const statements = this.itemUpdate(itemId, fields, at);
+    if (update.queued !== undefined)
+      statements.push(
+        this.db
+          .prepare("UPDATE items SET queued_by = 'owner' WHERE user_id = ? AND id = ?")
+          .bind(this.userId, itemId),
+      );
+    await this.db.batch(statements);
+    return { ...item, ...fields, updatedAt: at };
+  }
+
+  /** Statements that write enrichment's item fields; `queued` only while the system owns it. */
+  async enrichmentUpdate(
+    itemId: string,
+    fields: {
+      type?: ItemType;
+      queued?: boolean;
+      triageScore?: number | null;
+      enrichment: EnrichmentStatus;
+    },
+    at: number,
+  ): Promise<D1PreparedStatement[]> {
+    const row = await this.db
+      .prepare("SELECT queued_by FROM items WHERE user_id = ? AND id = ?")
+      .bind(this.userId, itemId)
+      .first<{ queued_by: string }>();
+    const { queued, ...rest } = fields;
+    return this.itemUpdate(
+      itemId,
+      { ...rest, ...(queued !== undefined && row?.queued_by === "system" ? { queued } : {}) },
+      at,
+    );
   }
 
   /**
@@ -358,13 +463,20 @@ export class Library {
     };
   }
 
-  /** Marks a stage as failed for good. The item stays usable with what earlier stages produced. */
-  async recordFailure(itemId: string, stage: "snapshot" | "extract", error: string): Promise<void> {
+  /**
+   * Marks a stage as failed for good. The item stays usable with what earlier stages produced: a
+   * failed snapshot or extraction fails the item, a failed enrichment only its enrichment, and a
+   * failed connect stage only its job.
+   */
+  async recordFailure(itemId: string, stage: Stage, error: string, target = ""): Promise<void> {
     const at = now();
-    await this.db.batch([
-      ...this.itemUpdate(itemId, { status: "failed", error }, at),
-      this.jobUpdate(itemId, stage, "failed", error, at),
-    ]);
+    const item =
+      stage === "snapshot" || stage === "extract"
+        ? this.itemUpdate(itemId, { status: "failed", error }, at)
+        : stage === "enrich"
+          ? this.itemUpdate(itemId, { enrichment: "failed" }, at)
+          : [];
+    await this.db.batch([...item, this.jobUpdate(itemId, stage, "failed", error, at, target)]);
   }
 
   /**
@@ -372,39 +484,42 @@ export class Library {
    * that is running is "busy" until its lease runs out (a consumer that died), and a finished one
    * is "done".
    */
-  async claim(itemId: string, stage: "snapshot" | "extract"): Promise<"claimed" | "done" | "busy"> {
+  async claim(itemId: string, stage: Stage, target = ""): Promise<"claimed" | "done" | "busy"> {
     const at = now();
     const claimed = await this.db
       .prepare(
         `UPDATE jobs SET status = 'running', attempts = attempts + 1, updated_at = ?
-         WHERE user_id = ? AND item_id = ? AND stage = ?
+         WHERE user_id = ? AND item_id = ? AND stage = ? AND target_id = ?
            AND (status = 'queued' OR (status = 'running' AND updated_at < ?)) RETURNING id`,
       )
-      .bind(at, this.userId, itemId, stage, at - STAGE_LEASE_MS)
+      .bind(at, this.userId, itemId, stage, target, at - STAGE_LEASE_MS)
       .first();
     if (claimed) return "claimed";
-    const job = await this.jobStatus(itemId, stage);
-    return job === "done" ? "done" : "busy";
+    const job = await this.jobStatus(itemId, stage, target);
+    return job === "done" || job === "failed" || job === null ? "done" : "busy";
   }
 
-  async jobStatus(itemId: string, stage: "snapshot" | "extract"): Promise<string | null> {
+  async jobStatus(itemId: string, stage: Stage, target = ""): Promise<string | null> {
     const row = await this.db
-      .prepare("SELECT status FROM jobs WHERE user_id = ? AND item_id = ? AND stage = ?")
-      .bind(this.userId, itemId, stage)
+      .prepare(
+        "SELECT status FROM jobs WHERE user_id = ? AND item_id = ? AND stage = ? AND target_id = ?",
+      )
+      .bind(this.userId, itemId, stage, target)
       .first<{ status: string }>();
     return row?.status ?? null;
   }
 
   /** Releases a claimed stage after a failed attempt, so the queue's retry can claim it again. */
-  async releaseAfterError(
-    itemId: string,
-    stage: "snapshot" | "extract",
-    error: string,
-  ): Promise<void> {
-    await this.jobUpdate(itemId, stage, "queued", error, now()).run();
+  async releaseAfterError(itemId: string, stage: Stage, error: string, target = ""): Promise<void> {
+    await this.jobUpdate(itemId, stage, "queued", error, now(), target).run();
   }
 
-  private itemUpdate(
+  /** Marks a claimed stage done. */
+  jobDone(itemId: string, stage: Stage, at: number, target = ""): D1PreparedStatement {
+    return this.jobUpdate(itemId, stage, "done", null, at, target);
+  }
+
+  itemUpdate(
     itemId: string,
     fields: Partial<
       Pick<
@@ -418,6 +533,11 @@ export class Library {
         | "progress"
         | "readingOffset"
         | "readingFraction"
+        | "queued"
+        | "triageScore"
+        | "notForPublication"
+        | "doNotProcess"
+        | "enrichment"
       >
     >,
     at: number,
@@ -426,35 +546,45 @@ export class Library {
       name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`),
     );
     const assignments = columns.map((name) => `${name} = ?`).join(", ");
+    const values = Object.values(fields).map((value) =>
+      typeof value === "boolean" ? (value ? 1 : 0) : value,
+    );
     return [
       this.db
         .prepare(`UPDATE items SET ${assignments}, updated_at = ? WHERE user_id = ? AND id = ?`)
-        .bind(...Object.values(fields), at, this.userId, itemId),
+        .bind(...values, at, this.userId, itemId),
       changeRow(this.db, this.userId, "item", itemId, { ...fields, updatedAt: at }),
     ];
   }
 
-  private jobRow(itemId: string, stage: string, status: string, at: number): D1PreparedStatement {
+  jobRow(
+    itemId: string,
+    stage: Stage,
+    status: string,
+    at: number,
+    target = "",
+  ): D1PreparedStatement {
     return this.db
       .prepare(
-        `INSERT INTO jobs (id, user_id, item_id, stage, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (item_id, stage) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`,
+        `INSERT INTO jobs (id, user_id, item_id, stage, target_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (item_id, stage, target_id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`,
       )
-      .bind(newId(), this.userId, itemId, stage, status, at, at);
+      .bind(newId(), this.userId, itemId, stage, target, status, at, at);
   }
 
   private jobUpdate(
     itemId: string,
-    stage: string,
+    stage: Stage,
     status: string,
     error: string | null,
     at: number,
+    target = "",
   ): D1PreparedStatement {
     return this.db
       .prepare(
-        "UPDATE jobs SET status = ?, error = ?, updated_at = ? WHERE user_id = ? AND item_id = ? AND stage = ?",
+        "UPDATE jobs SET status = ?, error = ?, updated_at = ? WHERE user_id = ? AND item_id = ? AND stage = ? AND target_id = ?",
       )
-      .bind(status, error, at, this.userId, itemId, stage);
+      .bind(status, error, at, this.userId, itemId, stage, target);
   }
 }
 
@@ -464,6 +594,11 @@ function parseCursor(cursor: string | undefined): [number, string] {
   const at = Number(cursor.slice(0, dot));
   if (dot < 1 || !Number.isSafeInteger(at)) throw new RangeError("invalid cursor");
   return [at, cursor.slice(dot + 1)];
+}
+
+/** The system's queue default before enrichment: repositories and tools are kept, not queued. */
+export function queuedByDefault(type: ItemType): boolean {
+  return type !== "repo" && type !== "tool";
 }
 
 /** The host a URL belongs to, without "www.". */

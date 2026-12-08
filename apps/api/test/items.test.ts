@@ -46,6 +46,7 @@ describe("saving", () => {
     expect(outcomes.map((o) => [o.body.stage, o.result])).toEqual([
       ["snapshot", "ack"],
       ["extract", "ack"],
+      ["enrich", "ack"],
     ]);
     expect(fetchPage).not.toHaveBeenCalled();
     expect(globalFetch).not.toHaveBeenCalled();

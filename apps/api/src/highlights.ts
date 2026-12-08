@@ -5,6 +5,7 @@
 import { reanchor, type Selector } from "@library/reader/text";
 import type { Highlight, Note, NoteTarget, Position } from "@library/schema";
 import { changeRow } from "./changes";
+import { indexStatements, unindexStatement } from "./search";
 import { newId, now } from "./util";
 
 interface HighlightRow {
@@ -21,7 +22,7 @@ interface HighlightRow {
 
 interface NoteRow {
   id: string;
-  item_id: string;
+  item_id: string | null;
   target_type: NoteTarget;
   target_id: string;
   body: string;
@@ -141,6 +142,22 @@ export class Highlights {
           at,
         ),
       changeRow(this.db, this.userId, "highlight", highlight.id, fields(highlight)),
+      ...indexStatements(
+        this.db,
+        this.userId,
+        "highlight",
+        highlight.id,
+        itemId,
+        "",
+        highlight.quote,
+      ),
+      // The connect stage links the highlight and files it under concept pages.
+      this.db
+        .prepare(
+          `INSERT INTO jobs (id, user_id, item_id, stage, target_id, status, created_at, updated_at)
+           VALUES (?, ?, ?, 'connect', ?, 'queued', ?, ?)`,
+        )
+        .bind(newId(), this.userId, itemId, highlight.id, at, at),
       ...(note ? this.noteInsert(note) : []),
       this.db
         .prepare(
@@ -164,6 +181,7 @@ export class Highlights {
         )
         .bind(at, at, this.userId, id),
       changeRow(this.db, this.userId, "highlight", id, {}, "delete"),
+      unindexStatement(this.db, this.userId, "highlight", id),
       ...(note ? this.noteDelete(note.id, at) : []),
     ]);
     return true;
@@ -200,6 +218,15 @@ export class Highlights {
             this.userId,
             highlight.id,
           ),
+        ...indexStatements(
+          this.db,
+          this.userId,
+          "highlight",
+          highlight.id,
+          itemId,
+          "",
+          moved.quote,
+        ),
         changeRow(this.db, this.userId, "highlight", highlight.id, {
           quote: moved.quote,
           prefix: moved.prefix,
@@ -253,12 +280,19 @@ export class Highlights {
     body: string,
     itemExists: (id: string) => Promise<boolean>,
   ): Promise<Note | "missing" | "exists"> {
-    let itemId: string;
+    let itemId: string | null;
     if (targetType === "highlight") {
       const highlight = await this.get(targetId);
       if (!highlight) return "missing";
       if (await this.noteOn("highlight", targetId)) return "exists";
       itemId = highlight.itemId;
+    } else if (targetType === "concept_page") {
+      const page = await this.db
+        .prepare("SELECT id FROM concept_pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
+        .bind(this.userId, targetId)
+        .first();
+      if (!page) return "missing";
+      itemId = null;
     } else {
       if (!(await itemExists(targetId))) return "missing";
       itemId = targetId;
@@ -292,6 +326,7 @@ export class Highlights {
         .prepare("UPDATE notes SET body = ?, updated_at = ? WHERE user_id = ? AND id = ?")
         .bind(body, at, this.userId, id),
       changeRow(this.db, this.userId, "note", id, { body, updatedAt: at }),
+      ...indexStatements(this.db, this.userId, "note", id, note.itemId, "", body),
     ]);
     return { ...note, body, updatedAt: at };
   }
@@ -320,6 +355,7 @@ export class Highlights {
           note.updatedAt,
         ),
       changeRow(this.db, this.userId, "note", note.id, fields(note)),
+      ...indexStatements(this.db, this.userId, "note", note.id, note.itemId, "", note.body),
     ];
   }
 
@@ -329,6 +365,18 @@ export class Highlights {
         .prepare("UPDATE notes SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?")
         .bind(at, at, this.userId, id),
       changeRow(this.db, this.userId, "note", id, {}, "delete"),
+      unindexStatement(this.db, this.userId, "note", id),
     ];
+  }
+
+  /** Notes on a concept page, oldest first. */
+  async conceptNotes(pageId: string): Promise<Note[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${NOTE_COLUMNS} FROM notes WHERE user_id = ? AND target_type = 'concept_page' AND target_id = ? AND deleted_at IS NULL ORDER BY created_at`,
+      )
+      .bind(this.userId, pageId)
+      .all<NoteRow>();
+    return results.map(toNote);
   }
 }

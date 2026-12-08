@@ -91,8 +91,8 @@ describe("change log", () => {
   });
 
   it("writes a change row in the same transaction as every mutation of a synced table", async () => {
-    // Guard against new write paths that skip the log: each statement that changes items,
-    // snapshots, contents, highlights or notes must sit in a batch with a changeRow().
+    // Guard against new write paths that skip the log: each statement that changes a synced table
+    // must sit in a batch with a changeRow().
     const sources: Record<string, string> = import.meta.glob("../src/**/*.ts", {
       query: "?raw",
       import: "default",
@@ -101,10 +101,20 @@ describe("change log", () => {
     expect(Object.keys(sources).length).toBeGreaterThan(3);
     for (const [file, text] of Object.entries(sources)) {
       const writes =
-        text.match(/(INSERT INTO|UPDATE) (items|snapshots|contents|highlights|notes)\b/g) ?? [];
+        text.match(
+          /(INSERT INTO|UPDATE) (items|snapshots|contents|highlights|notes|collections|collection_items|renditions|tags|item_tags|topics|item_topics|links|concept_pages)\b/g,
+        ) ?? [];
+      // Server-side columns no client syncs: the Collection chips' order and who set an item's
+      // queue flag and type.
+      const serverOnly =
+        text.match(
+          /UPDATE (items|collections) SET (used_at|type_settled|queued_by) = [^,]*? WHERE/g,
+        ) ?? [];
       if (writes.length === 0) continue;
-      expect(file).toMatch(/(library|highlights)\.ts$/);
-      expect(text.match(/changeRow\(/g)?.length ?? 0).toBeGreaterThanOrEqual(writes.length);
+      expect(file).toMatch(/(library|highlights|collections|enrichment|connect|knowledge)\.ts$/);
+      expect(text.match(/changeRow\(/g)?.length ?? 0, file).toBeGreaterThanOrEqual(
+        writes.length - serverOnly.length,
+      );
     }
   });
 });

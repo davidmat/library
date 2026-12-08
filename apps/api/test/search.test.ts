@@ -1,0 +1,120 @@
+import { SearchResponse } from "@library/schema";
+import { beforeEach, describe, expect, it } from "vitest";
+import { call, createUser, drainQueue, resetModels } from "./helpers";
+import { article, clearQueue, highlightPassage, saveAndProcess } from "./intelligence";
+import type { FakeGateway } from "./models";
+
+let gateway: FakeGateway;
+beforeEach(() => {
+  gateway = resetModels();
+  clearQueue();
+});
+
+async function find(cookie: string, query: Record<string, string>) {
+  const response = await call(`/search?${new URLSearchParams(query)}`, { cookie });
+  expect(response.status).toBe(200);
+  return SearchResponse.parse(await response.json());
+}
+
+const GO = article("Errors are values", [
+  "In Go, errors are values, and a program can program with them like any other value.",
+  "The scanner type keeps the error until the end of the loop, which removes repetition.",
+]);
+const RUST = article("Ownership", [
+  "Rust ownership rules decide when memory is freed in a programming language without a garbage collector.",
+]);
+const FRENCH = article("Recherche dichotomique", [
+  "La recherche dichotomique divise l'intervalle de recherche par deux à chaque étape.",
+]);
+
+describe("search", () => {
+  it("finds items, highlights, notes and concept pages by keyword", async () => {
+    const { cookie } = await createUser();
+    const go = await saveAndProcess(cookie, "https://go.dev/blog/errors-are-values", GO);
+    await saveAndProcess(cookie, "https://doc.rust-lang.org/book/ownership", RUST);
+    const { highlight } = await highlightPassage(
+      cookie,
+      go,
+      "The scanner type keeps the error until the end of the loop",
+      "A pattern worth stealing for parsers",
+    );
+
+    const items = await find(cookie, { q: "ownership garbage" });
+    expect(items.results[0]).toMatchObject({ kind: "item", title: "Ownership" });
+
+    const highlights = await find(cookie, { q: "scanner", kind: "highlight" });
+    expect(highlights.results.map((r) => r.id)).toEqual([highlight.id]);
+    expect(highlights.results[0]?.matchedBy).toContain("keyword");
+
+    const notes = await find(cookie, { q: "stealing parsers" });
+    expect(notes.results.map((r) => r.kind)).toContain("note");
+
+    // Prefix matching on the last word, so search works while typing.
+    const typing = await find(cookie, { q: "garb" });
+    expect(typing.results[0]?.title).toBe("Ownership");
+  });
+
+  it("finds by meaning when no keyword matches, across languages", async () => {
+    const { cookie } = await createUser();
+    // The stand-in embedding treats these words as the same meaning.
+    gateway.synonyms = { binary: "dichotomique", search: "recherche" };
+    const id = await saveAndProcess(
+      cookie,
+      "https://fr.wikipedia.org/wiki/Recherche_dichotomique",
+      FRENCH,
+    );
+    const { results, meaning } = await find(cookie, { q: "binary search" });
+    expect(meaning).toBe(true);
+    const hit = results.find((r) => r.id === id);
+    expect(hit?.matchedBy).toEqual(["meaning"]);
+  });
+
+  it("filters by type, Topic and Collection", async () => {
+    const { cookie } = await createUser();
+    const go = await saveAndProcess(cookie, "https://go.dev/blog/errors-are-values", GO);
+    gateway.renditions = { ...gateway.renditions, topics: ["Systems Programming"] };
+    gateway.answers.topic_ = { noul: 0.01 };
+    const rust = await saveAndProcess(cookie, "https://github.com/rust-lang/book", RUST);
+
+    // Type: the Rust page was saved from a repository URL.
+    expect((await find(cookie, { q: "program", type: "repo" })).results.map((r) => r.id)).toEqual([
+      rust,
+    ]);
+
+    const topics = (await (await call("/topics", { cookie })).json()) as {
+      topics: { id: string; name: string }[];
+    };
+    const systems = topics.topics.find((t) => t.name === "Systems Programming");
+    if (!systems) throw new Error("no Topic");
+    const byTopic = await find(cookie, { q: "ownership", topic: systems.id });
+    expect(byTopic.results.map((r) => r.id)).toEqual([rust]);
+    expect((await find(cookie, { q: "errors", topic: systems.id })).results).toEqual([]);
+
+    const created = (await (
+      await call("/collections", { method: "POST", cookie, body: JSON.stringify({ name: "Go" }) })
+    ).json()) as { id: string };
+    await call(`/collections/${created.id}/items`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ itemId: go }),
+    });
+    expect((await find(cookie, { q: "program" })).results.map((r) => r.id).sort()).toEqual(
+      [go, rust].sort(),
+    );
+    const byCollection = await find(cookie, { q: "program", collection: created.id });
+    expect(byCollection.results.map((r) => r.id)).toEqual([go]);
+  });
+
+  it("never returns another user's things", async () => {
+    const alice = await createUser("Alice");
+    const bob = await createUser("Bob");
+    await saveAndProcess(alice.cookie, "https://go.dev/blog/errors-are-values", GO);
+    await drainQueue();
+    expect((await find(bob.cookie, { q: "errors values" })).results).toEqual([]);
+  });
+
+  it("rejects an empty query", async () => {
+    const { cookie } = await createUser();
+    expect((await call("/search?q=", { cookie })).status).toBe(400);
+  });
+});

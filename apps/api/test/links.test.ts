@@ -1,0 +1,214 @@
+import { env } from "cloudflare:test";
+import { ConceptPage, ConceptPageList, LinkList, Note, RelationType } from "@library/schema";
+import { beforeEach, describe, expect, it } from "vitest";
+import { call, createUser, drainQueue, queued, resetModels } from "./helpers";
+import { article, clearQueue, highlightPassage, saveAndProcess } from "./intelligence";
+import type { FakeGateway } from "./models";
+
+const FIRST = article("Link rot", [
+  "Half of the links cited in court opinions no longer work, which is why archiving a snapshot of every saved page matters.",
+  "Other material in this article is about something else entirely, namely gardening and tomatoes.",
+]);
+const SECOND = article("Web archives", [
+  "Archiving a snapshot of every saved page is the only reliable defence against link rot in a personal library.",
+  "A second paragraph that talks about bicycles, which have nothing to do with archives.",
+]);
+const THIRD = article("Preservation", [
+  "Every saved page snapshot archiving effort fails when nobody checks that the archive can be read again.",
+]);
+
+const Q1 =
+  "Half of the links cited in court opinions no longer work, which is why archiving a snapshot of every saved page matters.";
+const Q2 =
+  "Archiving a snapshot of every saved page is the only reliable defence against link rot in a personal library.";
+const Q3 =
+  "Every saved page snapshot archiving effort fails when nobody checks that the archive can be read again.";
+
+let gateway: FakeGateway;
+beforeEach(() => {
+  gateway = resetModels();
+  clearQueue();
+});
+
+async function linksOf(cookie: string, highlightId: string) {
+  return LinkList.parse(await (await call(`/highlights/${highlightId}/links`, { cookie })).json())
+    .links;
+}
+
+describe("the relationship catalogue", () => {
+  it("is data, seeded with the five starter types", async () => {
+    const { cookie } = await createUser();
+    const body = (await (await call("/relation-types", { cookie })).json()) as {
+      relationTypes: unknown[];
+    };
+    const types = body.relationTypes.map((t) => RelationType.parse(t));
+    expect(types.map((t) => t.key)).toEqual([
+      "contradicts",
+      "example_of",
+      "extends",
+      "implements",
+      "supports",
+    ]);
+    expect(types.every((t) => t.addedBy === "seed" && t.status === "active" && t.definition)).toBe(
+      true,
+    );
+    const { results } = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM relation_types WHERE added_by = 'seed'",
+    ).all<{ n: number }>();
+    expect(results[0]?.n).toBe(5);
+  });
+});
+
+describe("typed links", () => {
+  it("links a new highlight to a related one with a type, an explanation and evidence quotes", async () => {
+    const { cookie } = await createUser();
+    const first = await saveAndProcess(cookie, "https://example.com/link-rot", FIRST);
+    const second = await saveAndProcess(cookie, "https://example.com/archives", SECOND);
+    await highlightPassage(cookie, first, Q1);
+    gateway.answers.relation_ = {
+      choice: "supports",
+      confidence: 0.92,
+      probabilities: { supports: 0.92 },
+    };
+    const { highlight } = await highlightPassage(cookie, second, Q2);
+
+    const links = await linksOf(cookie, highlight.id);
+    const toHighlight = links.find((l) => l.target.type === "highlight");
+    expect(toHighlight).toMatchObject({
+      source: { type: "highlight", id: highlight.id, itemId: second },
+      target: { type: "highlight", itemId: first, quote: Q1 },
+      relation: { key: "supports", name: "supports" },
+      decidedBy: "decision",
+      dismissed: false,
+    });
+    expect(toHighlight?.explanation).toMatch(/^[^.]+\.$/); // one sentence
+    // Evidence quotes are real excerpts of both passages.
+    expect(Q2).toContain(toHighlight?.evidence.source);
+    expect(Q1).toContain(toHighlight?.evidence.target);
+    // The decision model made the call: nothing escalated to the generative alias.
+    expect(
+      gateway
+        .callsFor("relate")
+        .filter((c) => JSON.stringify(c.body).includes("bounded questions")),
+    ).toHaveLength(0);
+  });
+
+  it("escalates an uncertain relation decision to the relate alias", async () => {
+    const { cookie } = await createUser();
+    const first = await saveAndProcess(cookie, "https://example.com/link-rot", FIRST);
+    const second = await saveAndProcess(cookie, "https://example.com/archives", SECOND);
+    await highlightPassage(cookie, first, Q1);
+    gateway.answers.related_ = { noul: 0.6 }; // below the threshold
+    const { highlight } = await highlightPassage(cookie, second, Q2);
+    const escalations = gateway
+      .callsFor("relate")
+      .filter((c) => JSON.stringify(c.body).includes("bounded questions"));
+    expect(escalations.length).toBeGreaterThan(0);
+    const links = await linksOf(cookie, highlight.id);
+    expect(links.length).toBeGreaterThan(0);
+    expect(links.every((l) => l.decidedBy === "generative")).toBe(true);
+  });
+
+  it("creates no link when the cascade says the passages are unrelated", async () => {
+    const { cookie } = await createUser();
+    const first = await saveAndProcess(cookie, "https://example.com/link-rot", FIRST);
+    const second = await saveAndProcess(cookie, "https://example.com/archives", SECOND);
+    await highlightPassage(cookie, first, Q1);
+    gateway.answers.related_ = { noul: 0.02 };
+    const { highlight } = await highlightPassage(cookie, second, Q2);
+    expect(await linksOf(cookie, highlight.id)).toEqual([]);
+  });
+
+  it("lets the owner dismiss a link, which is then not proposed again", async () => {
+    const { id: userId, cookie } = await createUser();
+    const first = await saveAndProcess(cookie, "https://example.com/link-rot", FIRST);
+    const second = await saveAndProcess(cookie, "https://example.com/archives", SECOND);
+    await highlightPassage(cookie, first, Q1);
+    const { highlight } = await highlightPassage(cookie, second, Q2);
+    const [link] = await linksOf(cookie, highlight.id);
+    if (!link) throw new Error("no link");
+
+    const dismissed = await call(`/links/${link.id}`, {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ dismissed: true }),
+    });
+    expect(dismissed.status).toBe(204);
+    expect((await linksOf(cookie, highlight.id)).map((l) => l.id)).not.toContain(link.id);
+    const itemLinks = LinkList.parse(
+      await (await call(`/items/${second}/links`, { cookie })).json(),
+    );
+    expect(itemLinks.links.map((l) => l.id)).not.toContain(link.id);
+
+    // Running the connect stage again does not bring the dismissed link back.
+    await env.DB.prepare(
+      "UPDATE jobs SET status = 'queued' WHERE stage = 'connect' AND target_id = ?",
+    )
+      .bind(highlight.id)
+      .run();
+    queued.push({ stage: "connect", userId, itemId: second, highlightId: highlight.id });
+    await drainQueue();
+    const { results } = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM links WHERE source_id = ? AND target_type = ? AND target_id = ?",
+    )
+      .bind(highlight.id, link.target.type, link.target.id)
+      .all<{ n: number }>();
+    expect(results[0]?.n).toBe(1);
+  });
+});
+
+describe("concept pages", () => {
+  it("are generated from linked highlights and regenerated as highlights arrive, keeping the owner's notes", async () => {
+    const { cookie } = await createUser();
+    const first = await saveAndProcess(cookie, "https://example.com/link-rot", FIRST);
+    const second = await saveAndProcess(cookie, "https://example.com/archives", SECOND);
+    const third = await saveAndProcess(cookie, "https://example.com/preservation", THIRD);
+    await highlightPassage(cookie, first, Q1);
+    await highlightPassage(cookie, second, Q2);
+    // Linked to two highlights and filed under no page yet: the passages found a concept page.
+    await highlightPassage(cookie, third, Q3);
+
+    let list = ConceptPageList.parse(await (await call("/concepts", { cookie })).json());
+    expect(list.conceptPages).toHaveLength(1);
+    const pageId = list.conceptPages[0]?.id as string;
+    let page = ConceptPage.parse(await (await call(`/concepts/${pageId}`, { cookie })).json());
+    expect(page).toMatchObject({ title: "Saving Things", version: 1 });
+    expect(page.passages).toHaveLength(3);
+    expect(page.body).toContain("Generated from 3 passages");
+
+    // The owner writes on the page.
+    const ownerNote = "My own view: archive at save time, never later.";
+    const noteResponse = await call("/notes", {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ targetType: "concept_page", targetId: pageId, body: ownerNote }),
+    });
+    expect(noteResponse.status).toBe(201);
+    const note = Note.parse(await noteResponse.json());
+    expect(note.itemId).toBeNull();
+
+    // A new highlight bears on the concept: the page is regenerated around the note.
+    const fourth = await saveAndProcess(
+      cookie,
+      "https://example.com/more",
+      article("More", [
+        "Archiving a snapshot of every saved page again, from another angle entirely.",
+      ]),
+    );
+    await highlightPassage(cookie, fourth, "Archiving a snapshot of every saved page again");
+    page = ConceptPage.parse(await (await call(`/concepts/${pageId}`, { cookie })).json());
+    expect(page.version).toBe(2);
+    expect(page.passages).toHaveLength(4);
+    expect(page.body).toContain("Generated from 4 passages");
+    expect(page.body).not.toContain(ownerNote);
+    expect(page.notes.map((n) => n.body)).toEqual([ownerNote]);
+    const versions = await env.DB.prepare(
+      "SELECT version FROM concept_page_versions WHERE concept_page_id = ? ORDER BY version",
+    )
+      .bind(pageId)
+      .all<{ version: number }>();
+    expect(versions.results.map((v) => v.version)).toEqual([1]);
+    list = ConceptPageList.parse(await (await call("/concepts", { cookie })).json());
+    expect(list.conceptPages[0]).toMatchObject({ version: 2, highlights: 4 });
+  });
+});

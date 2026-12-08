@@ -1,0 +1,302 @@
+/**
+ * Search (docs/architecture.md, "Search"; decision 24): keyword matches from the D1 full-text
+ * index and meaning-based matches from Vectorize, merged by reciprocal rank fusion, then filtered
+ * by item type, Topic and Collection. Items, highlights, notes and concept pages are indexed.
+ */
+import { BudgetRefused, type Models } from "@library/ai";
+import type { ItemType, SearchKind, SearchResponse, SearchResult } from "@library/schema";
+import { queryVectors, type VectorKind } from "./vectors";
+
+/** Index bodies longer than this are cut: the full-text index does not need whole books. */
+const MAX_BODY = 200_000;
+/** Ranks from each list are fused with this constant (the usual value for reciprocal rank fusion). */
+const RRF_K = 60;
+
+/** Statements that (re)index one thing for keyword search. */
+export function indexStatements(
+  db: D1Database,
+  userId: string,
+  kind: SearchKind,
+  targetId: string,
+  itemId: string | null,
+  title: string,
+  body: string,
+): D1PreparedStatement[] {
+  return [
+    unindexStatement(db, userId, kind, targetId),
+    db
+      .prepare(
+        "INSERT INTO search_index (title, body, user_id, kind, target_id, item_id) VALUES (?, ?, ?, ?, ?, ?)",
+      )
+      .bind(title, body.slice(0, MAX_BODY), userId, kind, targetId, itemId ?? ""),
+  ];
+}
+
+export function unindexStatement(
+  db: D1Database,
+  userId: string,
+  kind: SearchKind,
+  targetId: string,
+): D1PreparedStatement {
+  return db
+    .prepare("DELETE FROM search_index WHERE user_id = ? AND kind = ? AND target_id = ?")
+    .bind(userId, kind, targetId);
+}
+
+/** Adds text to an item's index entry (its summary, tags and Topics) without losing its body. */
+export function appendToItemIndex(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+  extra: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      "UPDATE search_index SET body = body || ? WHERE user_id = ? AND kind = 'item' AND target_id = ?",
+    )
+    .bind(`\n\n${extra}`, userId, itemId);
+}
+
+/**
+ * Turns what the owner typed into an FTS5 query: every word must match, as a prefix for the last
+ * one, so search works while typing. Quotes and operators are not passed through.
+ */
+export function ftsQuery(q: string): string | null {
+  const words = q.match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (!words.length) return null;
+  return words
+    .slice(0, 12)
+    .map((word, i, all) => `"${word}"${i === all.length - 1 ? "*" : ""}`)
+    .join(" ");
+}
+
+export interface SearchFilters {
+  type?: ItemType | undefined;
+  topic?: string | undefined;
+  collection?: string | undefined;
+  kind?: SearchKind | undefined;
+}
+
+interface Hit {
+  kind: SearchKind;
+  id: string;
+}
+
+export async function search(
+  db: D1Database,
+  vectors: VectorizeIndex,
+  models: Models | null,
+  userId: string,
+  q: string,
+  filters: SearchFilters,
+  limit: number,
+): Promise<SearchResponse> {
+  const pool = Math.max(limit * 3, 50);
+  const keyword = await keywordHits(db, userId, q, filters.kind, pool);
+  let meaning: Hit[] = [];
+  let usedMeaning = false;
+  if (models) {
+    try {
+      const [vector] = await models.embed([q], "standard");
+      if (vector) {
+        meaning = (await queryVectors(vectors, userId, vector, 50))
+          .filter((m) => m.score >= models.minSimilarity)
+          .filter((m) => !filters.kind || m.kind === filters.kind)
+          .map((m) => ({ kind: m.kind as SearchKind, id: m.id }));
+        usedMeaning = true;
+      }
+    } catch (error) {
+      // At 100% of the budget, search is reduced to keywords (decision 32).
+      if (!(error instanceof BudgetRefused)) throw error;
+    }
+  }
+
+  const fused = new Map<string, { hit: Hit; score: number; by: Set<"keyword" | "meaning"> }>();
+  const add = (hits: Hit[], by: "keyword" | "meaning") =>
+    hits.forEach((hit, rank) => {
+      const key = `${hit.kind}:${hit.id}`;
+      const entry = fused.get(key) ?? { hit, score: 0, by: new Set() };
+      entry.score += 1 / (RRF_K + rank + 1);
+      entry.by.add(by);
+      fused.set(key, entry);
+    });
+  add(keyword, "keyword");
+  add(meaning, "meaning");
+  const ranked = [...fused.values()].sort((a, b) => b.score - a.score);
+
+  const results: SearchResult[] = [];
+  for (const entry of ranked) {
+    if (results.length >= limit) break;
+    const described = await describeHit(db, userId, entry.hit, q, filters);
+    if (described)
+      results.push({
+        ...described,
+        matchedBy: [...entry.by].sort(),
+        score: Number(entry.score.toFixed(6)),
+      });
+  }
+  return { results, meaning: usedMeaning };
+}
+
+async function keywordHits(
+  db: D1Database,
+  userId: string,
+  q: string,
+  kind: SearchKind | undefined,
+  limit: number,
+): Promise<Hit[]> {
+  const match = ftsQuery(q);
+  if (!match) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT kind, target_id FROM search_index
+       WHERE search_index MATCH ? AND user_id = ? ${kind ? "AND kind = ?" : ""}
+       ORDER BY bm25(search_index, 5.0, 1.0) LIMIT ?`,
+    )
+    .bind(...[match, userId, ...(kind ? [kind] : []), limit])
+    .all<{ kind: SearchKind; target_id: string }>();
+  return results.map((row) => ({ kind: row.kind, id: row.target_id }));
+}
+
+/**
+ * Looks a hit up in D1 (so deleted things and other users' things never show) and applies the
+ * filters through the item it belongs to. Concept pages belong to no item, so an item filter
+ * leaves them out.
+ */
+async function describeHit(
+  db: D1Database,
+  userId: string,
+  hit: Hit,
+  q: string,
+  filters: SearchFilters,
+): Promise<Omit<SearchResult, "matchedBy" | "score"> | null> {
+  const itemFilter = filters.type || filters.topic || filters.collection;
+  if (hit.kind === "concept_page") {
+    if (itemFilter) return null;
+    const row = await db
+      .prepare(
+        "SELECT title, description, body FROM concept_pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+      )
+      .bind(userId, hit.id)
+      .first<{ title: string; description: string; body: string }>();
+    if (!row) return null;
+    return {
+      kind: hit.kind,
+      id: hit.id,
+      itemId: null,
+      title: row.title,
+      snippet: snippet(`${row.description}\n${row.body}`, q),
+    };
+  }
+
+  let itemId: string;
+  let text = "";
+  let fallback = "";
+  if (hit.kind === "item") {
+    itemId = hit.id;
+  } else if (hit.kind === "highlight") {
+    const row = await db
+      .prepare(
+        "SELECT item_id, quote FROM highlights WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+      )
+      .bind(userId, hit.id)
+      .first<{ item_id: string; quote: string }>();
+    if (!row) return null;
+    itemId = row.item_id;
+    text = row.quote;
+  } else {
+    const row = await db
+      .prepare(
+        "SELECT item_id, target_type, target_id, body FROM notes WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+      )
+      .bind(userId, hit.id)
+      .first<{ item_id: string | null; target_type: string; target_id: string; body: string }>();
+    if (!row) return null;
+    if (!row.item_id) {
+      if (itemFilter) return null;
+      const page = await db
+        .prepare(
+          "SELECT title FROM concept_pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+        )
+        .bind(userId, row.target_id)
+        .first<{ title: string }>();
+      if (!page) return null;
+      return {
+        kind: hit.kind,
+        id: hit.id,
+        itemId: null,
+        title: page.title,
+        snippet: snippet(row.body, q),
+      };
+    }
+    itemId = row.item_id;
+    text = row.body;
+  }
+
+  const conditions = ["i.user_id = ?", "i.id = ?", "i.deleted_at IS NULL"];
+  const params: unknown[] = [userId, itemId];
+  if (filters.type) {
+    conditions.push("i.type = ?");
+    params.push(filters.type);
+  }
+  if (filters.topic) {
+    conditions.push(
+      "EXISTS (SELECT 1 FROM item_topics t WHERE t.user_id = i.user_id AND t.item_id = i.id AND t.topic_id = ? AND t.deleted_at IS NULL)",
+    );
+    params.push(filters.topic);
+  }
+  if (filters.collection) {
+    conditions.push(
+      "EXISTS (SELECT 1 FROM collection_items c WHERE c.user_id = i.user_id AND c.item_id = i.id AND c.collection_id = ? AND c.deleted_at IS NULL)",
+    );
+    params.push(filters.collection);
+  }
+  const item = await db
+    .prepare(`SELECT i.title, i.url FROM items i WHERE ${conditions.join(" AND ")}`)
+    .bind(...params)
+    .first<{ title: string | null; url: string }>();
+  if (!item) return null;
+  if (hit.kind === "item") {
+    const summary = await db
+      .prepare(
+        "SELECT data FROM renditions WHERE user_id = ? AND item_id = ? AND kind = 'summary' AND deleted_at IS NULL",
+      )
+      .bind(userId, itemId)
+      .first<{ data: string }>();
+    const indexed = await db
+      .prepare(
+        "SELECT body FROM search_index WHERE user_id = ? AND kind = 'item' AND target_id = ?",
+      )
+      .bind(userId, itemId)
+      .first<{ body: string }>();
+    text = indexed?.body ?? "";
+    fallback = summary ? String(JSON.parse(summary.data)) : "";
+  }
+  return {
+    kind: hit.kind,
+    id: hit.id,
+    itemId,
+    title: item.title ?? item.url,
+    snippet: snippet(text, q, fallback),
+  };
+}
+
+/** About 200 characters of `text` around the first query word found, else its start or `fallback`. */
+export function snippet(text: string, q: string, fallback = ""): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  const words = (q.match(/[\p{L}\p{N}]+/gu) ?? []).map((w) => w.toLowerCase());
+  const lower = clean.toLowerCase();
+  const at = words
+    .map((w) => lower.indexOf(w))
+    .filter((i) => i >= 0)
+    .sort((a, b) => a - b)[0];
+  if (at === undefined) {
+    const base = fallback || clean;
+    return base.length > 200 ? `${base.slice(0, 200)}…` : base;
+  }
+  const start = Math.max(0, at - 80);
+  const end = Math.min(clean.length, at + 120);
+  return `${start > 0 ? "…" : ""}${clean.slice(start, end)}${end < clean.length ? "…" : ""}`;
+}
+
+export type { VectorKind };

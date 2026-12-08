@@ -22,6 +22,10 @@ export const ItemType = z.enum([
 ]);
 export type ItemType = z.infer<typeof ItemType>;
 
+/** Where an item is in enrichment (summary, tags, Topics, embedding, queue default, triage). */
+export const EnrichmentStatus = z.enum(["pending", "running", "done", "skipped", "failed"]);
+export type EnrichmentStatus = z.infer<typeof EnrichmentStatus>;
+
 export const Item = z.object({
   id: z.string(),
   type: ItemType,
@@ -38,10 +42,30 @@ export const Item = z.object({
   readingOffset: z.number().int().nonnegative().nullable(),
   /** Share of the item read, from 0 to 1. */
   readingFraction: z.number().min(0).max(1),
+  /** In the queue: a default the system sets from type and content, until the owner sets it. */
+  queued: z.boolean(),
+  /** How strongly enrichment suggests reading it soon, from 0 to 1; null until enriched. */
+  triageScore: z.number().min(0).max(1).nullable(),
+  /** Never used by the Publicist (decision 50). */
+  notForPublication: z.boolean(),
+  /** No content is sent to model providers (decision 33). */
+  doNotProcess: z.boolean(),
+  enrichment: EnrichmentStatus,
   createdAt: z.number(),
   updatedAt: z.number(),
 });
 export type Item = z.infer<typeof Item>;
+
+/** Body of `PATCH /items/:id`: properties the owner sets. */
+export const ItemUpdate = z
+  .object({
+    queued: z.boolean(),
+    notForPublication: z.boolean(),
+    doNotProcess: z.boolean(),
+  })
+  .partial()
+  .refine((u) => Object.keys(u).length > 0, "nothing to update");
+export type ItemUpdate = z.infer<typeof ItemUpdate>;
 
 /** Body of `POST /items`. `html` is the rendered page as the client saw it, when it has one. */
 export const SaveRequest = z.object({
@@ -114,14 +138,15 @@ export const HighlightCreated = z.object({
 });
 export type HighlightCreated = z.infer<typeof HighlightCreated>;
 
-/** What a note is attached to. Concept pages join in milestone 5. */
-export const NoteTarget = z.enum(["item", "highlight"]);
+/** What a note is attached to (decision 23). */
+export const NoteTarget = z.enum(["item", "highlight", "concept_page"]);
 export type NoteTarget = z.infer<typeof NoteTarget>;
 
-/** The owner's writing on a highlight (at most one each) or an item. */
+/** The owner's writing on a highlight (at most one each), an item or a concept page. */
 export const Note = z.object({
   id: z.string(),
-  itemId: z.string(),
+  /** The item the note is on or under; null for a note on a concept page. */
+  itemId: z.string().nullable(),
   targetType: NoteTarget,
   targetId: z.string(),
   body: z.string(),
@@ -164,6 +189,21 @@ export type CollectionList = z.infer<typeof CollectionList>;
 export const CreateCollection = z.object({ name: z.string().trim().min(1).max(100) });
 export type CreateCollection = z.infer<typeof CreateCollection>;
 
+/** Body of `PATCH /collections/:id`. */
+export const CollectionUpdate = z
+  .object({ name: z.string().trim().min(1).max(100), notForPublication: z.boolean() })
+  .partial()
+  .refine((u) => Object.keys(u).length > 0, "nothing to update");
+export type CollectionUpdate = z.infer<typeof CollectionUpdate>;
+
+/** Body of `GET /collections/:id`: the Collection and its items, most recently added first. */
+export const CollectionDetail = z.object({ collection: Collection, items: z.array(Item) });
+export type CollectionDetail = z.infer<typeof CollectionDetail>;
+
+/** Body of `POST /collections/:id/items`. */
+export const AddToCollection = z.object({ itemId: z.string().min(1) });
+export type AddToCollection = z.infer<typeof AddToCollection>;
+
 /** Body of `PUT /items/:id/collections`: the complete set of Collections the item is in. */
 export const ItemCollections = z.object({ collectionIds: z.array(z.string()).max(100) });
 export type ItemCollections = z.infer<typeof ItemCollections>;
@@ -177,6 +217,13 @@ export const SyncedEntity = z.enum([
   "note",
   "collection",
   "collection_item",
+  "rendition",
+  "tag",
+  "item_tag",
+  "topic",
+  "item_topic",
+  "link",
+  "concept_page",
 ]);
 export type SyncedEntity = z.infer<typeof SyncedEntity>;
 

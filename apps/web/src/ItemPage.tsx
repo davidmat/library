@@ -3,6 +3,7 @@ import "@library/reader/reader.css";
 import type { Highlight, Item, ItemContent, Note } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
+import { ItemDetails } from "./ItemDetails";
 
 /** Quiet time after scrolling before the reading position is saved. */
 export const PROGRESS_SAVE_MS = 1000;
@@ -22,7 +23,7 @@ function fractionRead(article: HTMLElement): number {
 }
 
 /** Adds, edits and removes one note. */
-function NoteEditor({
+export function NoteEditor({
   note,
   label,
   onSave,
@@ -298,6 +299,7 @@ export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
               </button>
             </p>
           </header>
+          {item.status === "ready" && <ItemDetails api={api} item={item} onItem={setItem} />}
           {item.status !== "ready" && (
             <p>
               {item.status === "failed"

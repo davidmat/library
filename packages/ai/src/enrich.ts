@@ -1,0 +1,206 @@
+/**
+ * Enrichment of a saved item (docs/product-spec.md, "Intelligence on every save"): summary, key
+ * points and "why this matters to you" from the `summarise` workload, which also proposes tags and
+ * Topics; then one cascade of bounded choices: the item's type, whether it is queued, its triage
+ * score, and which proposed tags and existing Topics fit.
+ */
+import { z } from "zod";
+import { type CascadeAnswer, cascade } from "./cascade.ts";
+import type { ChatMessage, Models, Questions } from "./models.ts";
+import thresholds from "./thresholds.json" with { type: "json" };
+
+/** Characters of the item's text sent to models. Enough for the gist of a long article. */
+export const TEXT_LIMIT = 24_000;
+/** Characters of the item's text the decision model sees beside the summary. */
+export const DECIDE_TEXT_LIMIT = 4_000;
+
+export interface EnrichInput {
+  url: string;
+  title: string | null;
+  site: string | null;
+  type: string;
+  /** Whether a site extractor or the URL settled the type, so it is not asked again. */
+  typeSettled: boolean;
+  language: string | null;
+  text: string;
+}
+
+/** What the owner's library says about them, for "why this matters to you" and triage. */
+export interface OwnerContext {
+  /** The owner's largest Topics, most items first. */
+  topics: string[];
+  /** Recent highlight quotes and notes. */
+  recent: string[];
+}
+
+export const Renditions = z.object({
+  summary: z.string().min(1),
+  keyPoints: z.array(z.string().min(1)).min(1).max(10),
+  whyItMatters: z.string().min(1),
+  language: z.string().min(2).max(12),
+  tags: z.array(z.string().min(1).max(60)).max(12),
+  topics: z.array(z.string().min(1).max(80)).max(4),
+});
+export type Renditions = z.infer<typeof Renditions>;
+
+export function summariseMessages(item: EnrichInput, owner: OwnerContext): ChatMessage[] {
+  const context = [
+    owner.topics.length ? `The owner's main Topics: ${owner.topics.join(", ")}.` : "",
+    owner.recent.length
+      ? `Passages the owner highlighted or noted recently:\n${owner.recent.map((r) => `- ${r}`).join("\n")}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return [
+    {
+      role: "system",
+      content: [
+        "You write renditions of an item saved to a personal library.",
+        "Write summary, keyPoints and whyItMatters in the item's own language (do not translate).",
+        "summary: two to four sentences. keyPoints: three to seven short points, each one sentence.",
+        'whyItMatters: one or two sentences addressed to the owner ("you") on why this item is worth their time, grounded in their Topics and highlights when given; otherwise in what the item offers.',
+        "language: the item's language as a BCP 47 code.",
+        "tags: three to eight lowercase English keywords (technologies, techniques, named concepts); topics: one to three broader English subject areas in title case.",
+        "Reply with one JSON object only with the keys summary, keyPoints, whyItMatters, language, tags, topics.",
+      ].join(" "),
+    },
+    {
+      role: "user",
+      content: `${context ? `${context}\n\n` : ""}Item: ${item.title ?? "(untitled)"} (${item.type}, ${item.site ?? item.url})\nURL: ${item.url}\n\n${item.text.slice(0, TEXT_LIMIT)}`,
+    },
+  ];
+}
+
+export function normaliseTag(tag: string): string {
+  return tag
+    .trim()
+    .toLowerCase()
+    .replace(/^#/, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/[^\p{L}\p{N}.+#-]/gu, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+/** Item types the decision model may choose between for a page no site extractor recognised. */
+export const OPEN_TYPES = {
+  article:
+    "Something to read: an essay, blog post, news story, paper, documentation page or discussion",
+  tool: "The home or product page of a tool, app, service or library someone would use, rather than read",
+  repo: "A source code repository page",
+} as const;
+
+export interface EnrichmentDecision {
+  type: string | null;
+  queued: boolean;
+  /** From 0 (skip) to 1 (read first). */
+  triage: number;
+  tags: string[];
+  /** Existing Topics that fit, by name. */
+  topics: string[];
+  answers: Record<string, CascadeAnswer>;
+  escalated: string[];
+  reduced: boolean;
+}
+
+export const TRIAGE_SCALE = [
+  "Not worth the owner's time",
+  "Marginal: only if nothing else is waiting",
+  "Reasonable: worth reading at some point",
+  "Good: clearly relevant and substantial",
+  "Read first: highly relevant to the owner's interests and unusually valuable",
+];
+
+export async function decideEnrichment(
+  models: Models,
+  item: EnrichInput,
+  renditions: Renditions,
+  existingTopics: string[],
+  owner: OwnerContext,
+): Promise<EnrichmentDecision> {
+  const tags = [...new Set(renditions.tags.map(normaliseTag).filter(Boolean))].slice(0, 8);
+  const questions: Questions = {};
+  if (!item.typeSettled)
+    questions.type = {
+      type: "choice",
+      instructions: "What kind of thing is this saved page?",
+      criteria: OPEN_TYPES,
+    };
+  questions.queue = {
+    type: "noul",
+    instructions:
+      "Should this go in the owner's reading queue, as something to read, watch or listen to, rather than be kept only as a reference (a tool, a repository, a page to come back to when needed)?",
+    criteria: {
+      true: "It is an article, essay, paper, video or thread meant to be consumed from start to end",
+      false: "It is a tool, product, repository, reference or index page kept for later use",
+    },
+  };
+  questions.triage = {
+    type: "score",
+    instructions: `How much should the owner prioritise reading this?${owner.topics.length ? ` Their main Topics: ${owner.topics.join(", ")}.` : ""}`,
+    criteria: TRIAGE_SCALE,
+  };
+  tags.forEach((tag, i) => {
+    questions[`tag_${i}`] = {
+      type: "noul",
+      instructions: `Is "${tag}" a fitting keyword tag for this item: something it substantially discusses, not a passing mention?`,
+    };
+  });
+  existingTopics.forEach((topic, i) => {
+    questions[`topic_${i}`] = {
+      type: "noul",
+      instructions: `Does this item belong in the owner's Topic "${topic}"?`,
+    };
+  });
+
+  const state = [
+    `Title: ${item.title ?? "(untitled)"}`,
+    `URL: ${item.url}`,
+    `Type so far: ${item.type}`,
+    `Summary: ${renditions.summary}`,
+    `Key points:\n${renditions.keyPoints.map((p) => `- ${p}`).join("\n")}`,
+    `Beginning of the text:\n${item.text.slice(0, DECIDE_TEXT_LIMIT)}`,
+  ].join("\n\n");
+
+  const result = await cascade(models, {
+    state,
+    questions,
+    thresholds: enrichmentThresholds(questions),
+    escalateTo: "summarise",
+    priority: "essential",
+    escalationPriority: "optional",
+  });
+  const { answers } = result;
+  const chosenType = answers.type?.value;
+  return {
+    type: typeof chosenType === "string" && chosenType in OPEN_TYPES ? chosenType : null,
+    queued: answers.queue ? answers.queue.value === true : true,
+    triage:
+      typeof answers.triage?.value === "number"
+        ? answers.triage.value / (TRIAGE_SCALE.length - 1)
+        : 0.5,
+    tags: tags.filter((_, i) => answers[`tag_${i}`]?.value === true),
+    topics: existingTopics.filter((_, i) => answers[`topic_${i}`]?.value === true),
+    answers,
+    escalated: result.escalated,
+    reduced: result.reduced,
+  };
+}
+
+function enrichmentThresholds(questions: Questions): { default: number } & Record<string, number> {
+  const map: { default: number } & Record<string, number> = { default: thresholds.default };
+  for (const name of Object.keys(questions)) {
+    const kind = name.replace(/_\d+$/, "") as keyof typeof thresholds;
+    map[name] = thresholds[kind] ?? thresholds.default;
+  }
+  return map;
+}
+
+/** The text an item's vector is made from: what it is about, not all of it. */
+export function itemEmbeddingText(
+  item: Pick<EnrichInput, "title" | "text">,
+  summary: string | null,
+): string {
+  return [item.title ?? "", summary ?? "", item.text.slice(0, 2_000)].filter(Boolean).join("\n\n");
+}
