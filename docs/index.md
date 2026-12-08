@@ -2,7 +2,7 @@
 
 A personal library for everything the owner wants to come back to: articles, videos, tweets, PDFs, repos and tools. It has a reader, highlights, and two agent roles, the Librarian and the Publicist, that maintain the library and encourage writing from it.
 
-These pages are the repository's `docs/` folder, rebuilt on every merge to `main`. They describe the app as it is on `main`, and say so where something is planned and not yet built.
+These pages are the `docs/` folder of [davidmat/library](https://github.com/davidmat/library), rebuilt on every merge to `main`. They describe the app as it is on `main`, and say so where something is planned and not yet built.
 
 | Document | What it holds |
 |---|---|

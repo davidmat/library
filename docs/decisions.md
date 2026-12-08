@@ -391,3 +391,9 @@ Agreed with the owner in the "Align on app concept and architecture" thread. The
 | # | Date | Decision | Reason | Alternative considered |
 |---|---|---|---|---|
 | 241 | 08/12/2026 | Replaces decision 86. Invites are made on the admin page: an admin creates a one-time link (optionally noting who it is for, valid 1 to 30 days, 7 by default), sees it once, and can list and withdraw invites. Only the token's SHA-256 is stored, with who made it. The first account of an environment becomes its admin. That first invite comes from the "Create first invite" workflow, which takes only a hash made on the owner's computer (`scripts/create-invite.ts token`) and does nothing once the environment has an account | The owner may make the repository public, and the old workflow wrote a usable link into the run summary, which anyone can read on a public repository. Multi-user support needs invites in the app anyway | An encrypted link in the workflow summary; keeping the workflow and not using it once public |
+
+## Docs site, 08/12/2026
+
+| # | Date | Decision | Reason | Alternative considered |
+|---|---|---|---|---|
+| 242 | 08/12/2026 | Settles where decision 240's site is published: publicly on GitHub Pages, at https://davidmat.github.io/library/. A "Docs" workflow builds `docs/` and publishes it on every merge to `main` that touches it, and can be run by hand; pull requests only build the site. Pages is switched on by the owner in the repository settings with GitHub Actions as the source, because a session cannot reach that setting | The owner's choice, made together with his choice to make the repository public: the docs hold no secrets, and a public site is what GitHub Pages offers a personal account | A private site on Cloudflare behind a sign-in; publishing the product docs only and keeping architecture, decisions and setup in the repository |

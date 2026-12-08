@@ -17,6 +17,8 @@ export default defineConfig({
   title: "Library docs",
   description: "What the Library does, how it is built and why.",
   outDir: "./dist",
+  // GitHub Pages serves the site under /library/; the Docs workflow passes that in.
+  base: process.env.DOCS_BASE ?? "/",
   cleanUrls: true,
   // The page footer shows when the file last changed on main, from git.
   lastUpdated: true,
