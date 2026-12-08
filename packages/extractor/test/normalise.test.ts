@@ -4,7 +4,7 @@
  * on real pages; these tests pin each rule on a small page.
  */
 import { describe, expect, it } from "vitest";
-import { codeLanguage, codeText } from "../src/blocks";
+import { codeLanguage, codeText, htmlToBlocks } from "../src/blocks";
 import { parseDocument, prepareForExtraction } from "../src/dom";
 import { mathmlToLatex } from "../src/mathml";
 
@@ -25,6 +25,24 @@ describe("code block text", () => {
   it("keeps blank lines from the page's own line breaks", () => {
     const document = parseDocument("<pre><code>a\n\n\nb\n</code></pre>");
     expect(codeText(document.querySelector("pre") as Element)).toBe("a\n\n\nb");
+  });
+
+  it("reads a newline between inline elements as a space, and a <br> as a line break", () => {
+    const document = parseDocument(
+      '<html><body><p><br>runs <code>nginx</code>\n<a href="/h">Docker Hub</a> image<br>next</p></body></html>',
+    );
+    expect(htmlToBlocks(document.body)).toEqual([
+      {
+        type: "paragraph",
+        content: [
+          { text: "runs " },
+          { text: "nginx", marks: ["code"] },
+          { text: " Docker Hub image" },
+          { text: "\n" },
+          { text: "next" },
+        ],
+      },
+    ]);
   });
 
   it("reads the language from GitHub's grammar class without the dialect", () => {
@@ -92,6 +110,41 @@ describe("page clean-up", () => {
       `<figure><span class="file-name">Filename: src/lib.rs</span><pre><code>fn a() {}</code></pre></figure>`,
     );
     expect(document.querySelector("figure > p")?.textContent).toBe("Filename: src/lib.rs");
+  });
+
+  it("turns Kotlin Playground's CodeMirror lines into one code block without its bar", () => {
+    const document = prepared(
+      `<div class="code-block"><code mode="kotlin" style="display: none;">fun main() {}</code><div class="CodeMirror"><div class="CodeMirror-measure"><pre class="CodeMirror-line-like">xxxxxxxxxx</pre></div><div class="CodeMirror-code"><pre class=" CodeMirror-line ">fun main() {</pre><pre class=" CodeMirror-line "><span cm-text="">\u200b</span></pre><pre class=" CodeMirror-line ">}</pre></div></div><div class="compiler-info"><a>Open in Playground →</a><span>Target: JVM</span></div></div>`,
+    );
+    const pre = document.querySelector(".code-block > pre");
+    expect(pre?.textContent).toBe("fun main() {\n\n}");
+    expect(pre?.getAttribute("data-lang")).toBe("kotlin");
+    expect(document.body.textContent).not.toContain("Target");
+  });
+
+  it("turns an embedded gist's line table into one code block", () => {
+    const document = prepared(
+      `<table class="js-file-line-container" data-tagsearch-path="gistfile1.sql"><tr><td class="blob-num" data-line-number="1"></td><td class="blob-code">SELECT 1</td></tr><tr><td class="blob-num" data-line-number="2"></td><td class="blob-code">  FROM t;</td></tr></table>`,
+    );
+    expect(document.querySelector("table")).toBeNull();
+    expect(document.querySelector("pre code")?.textContent).toBe("SELECT 1\n  FROM t;");
+    expect(document.querySelector("pre")?.getAttribute("data-lang")).toBe("sql");
+  });
+
+  it("puts a Kubernetes sample's file name before its box", () => {
+    const document = prepared(
+      `<div class="highlight code-sample"><div class="copy-code-icon"><a download="a.yaml"><code>a.yaml</code></a><img></div><div class="includecode"><pre><code>kind: Pod</code></pre></div></div>`,
+    );
+    expect(document.querySelector("p + .code-sample")).not.toBeNull();
+    expect(document.querySelector("p")?.textContent).toBe("a.yaml");
+    expect(document.querySelector(".copy-code-icon")).toBeNull();
+  });
+
+  it("removes screen-reader-only labels and lists of other posts in a series", () => {
+    const document = prepared(
+      `<h3 class="a11y-title">note</h3><p>Text</p><h2>Other Posts In This Series</h2><ul><li><a href="/a">A</a></li><li><a href="/b">B</a></li></ul>`,
+    );
+    expect(document.body.textContent?.trim()).toBe("Text");
   });
 });
 

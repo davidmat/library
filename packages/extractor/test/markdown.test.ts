@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markdownToBlocks } from "../src/markdown";
+import { blocksToMarkdown, markdownToBlocks } from "../src/markdown";
 import { scorePage } from "../src/scoring";
 
 describe("markdownToBlocks", () => {
@@ -18,6 +18,34 @@ describe("markdownToBlocks", () => {
         ],
       },
     ]);
+  });
+});
+
+describe("blocksToMarkdown", () => {
+  it("escapes markup characters and wraps a bold run once", () => {
+    expect(
+      blocksToMarkdown([
+        {
+          type: "paragraph",
+          content: [
+            { text: "f(", marks: ["bold"] },
+            { text: "a", marks: ["bold", "italic"] },
+            { text: ", ", marks: ["bold"] },
+            { text: "**kw", marks: ["bold", "italic"] },
+            { text: ")", marks: ["bold"] },
+            { text: " sets `_x` in snake_case" },
+          ],
+        },
+      ]).trim(),
+    ).toBe("**f(*a*, *\\*\\*kw*)** sets \\`\\_x\\` in snake_case");
+  });
+
+  it("writes an image's caption as a paragraph", () => {
+    expect(
+      blocksToMarkdown([
+        { type: "image", src: "a.png", alt: "", caption: [{ text: "Fig. 1" }] },
+      ]).trim(),
+    ).toBe("Fig. 1");
   });
 });
 

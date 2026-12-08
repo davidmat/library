@@ -177,7 +177,8 @@ function blockToMarkdown(block: Block): string {
         })
         .join(block.items.some((item) => item.length > 1) ? "\n\n" : "\n");
     case "image":
-      return "";
+      // Expected files hold an image's caption as a paragraph (decision 187).
+      return block.caption ? inlineMarkdown(block.caption) : "";
     case "table": {
       const width = Math.max(...block.rows.map((row) => row.cells.length));
       const line = (cells: string[]) =>
@@ -196,6 +197,35 @@ function blockToMarkdown(block: Block): string {
 }
 
 function inlineMarkdown(content: Inline[]): string {
+  // A run of bold parts (a definition term) is wrapped once, so its italic parts and the spaces
+  // between them stay inside the bold.
+  const isBold = (part: Inline) =>
+    !("math" in part) && part.text !== "\n" && (part.marks ?? []).includes("bold");
+  if (content.some(isBold) && !content.every(isBold)) {
+    let out = "";
+    for (let i = 0; i < content.length; ) {
+      let j = i;
+      const bold = isBold(content[i] as Inline);
+      while (j < content.length && isBold(content[j] as Inline) === bold) j++;
+      out += bold ? inlineMarkdown(content.slice(i, j)) : inlineParts(content.slice(i, j));
+      i = j;
+    }
+    return out;
+  }
+  if (content.length > 1 && content.every(isBold)) {
+    const inner = inlineParts(
+      content.map((part) =>
+        "math" in part ? part : { ...part, marks: (part.marks ?? []).filter((m) => m !== "bold") },
+      ),
+    );
+    const lead = /^\s*/.exec(inner)?.[0] ?? "";
+    const trail = /\s*$/.exec(inner)?.[0] ?? "";
+    return `${lead}**${inner.trim()}**${trail}`;
+  }
+  return inlineParts(content);
+}
+
+function inlineParts(content: Inline[]): string {
   let out = "";
   for (const part of content) {
     if ("math" in part) {
@@ -211,6 +241,11 @@ function inlineMarkdown(content: Inline[]): string {
     if (marks.includes("code")) {
       const tick = text.includes("`") ? "``" : "`";
       text = `${tick}${text}${tick}`;
+    } else {
+      // Asterisks, backticks and word-edge underscores in the text are characters, not markup.
+      text = text
+        .replace(/[\\*`]/g, "\\$&")
+        .replace(/(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])/gu, "\\_");
     }
     const lead = /^\s*/.exec(text)?.[0] ?? "";
     const trail = /\s*$/.exec(text)?.[0] ?? "";
