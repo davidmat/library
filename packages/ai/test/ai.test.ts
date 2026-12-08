@@ -395,6 +395,30 @@ describe("media workloads", () => {
     expect(recorded).toEqual([{ workload: "watch", priority: "essential", cost: 5200 }]);
   });
 
+  it("keeps a transcript when a few segments are malformed, and reads clock times", async () => {
+    const runner: Runner = async () =>
+      chatReply({
+        language: "en",
+        segments: [
+          { start: 0, end: 4, text: "Kept." },
+          { start: 4, end: "NaN", text: "End falls back to the start." },
+          { start: "1:02", end: "1:05.5", text: "Clock times." },
+          { start: null, end: 9, text: "No start: dropped." },
+          { start: 10, end: 12 },
+        ],
+      });
+    const transcript = await watchTranscript(
+      new Models(config, runner, gate().gate),
+      "https://youtu.be/abc",
+      "essential",
+    );
+    expect(transcript.cues).toEqual([
+      { start: 0, end: 4, text: "Kept." },
+      { start: 4, end: 4, text: "End falls back to the start." },
+      { start: 62, end: 65.5, text: "Clock times." },
+    ]);
+  });
+
   it("the visual pass returns timed scenes", async () => {
     const runner: Runner = async () =>
       chatReply({ scenes: [{ start: 12, end: 30, text: "A slide titled Queues" }] });
