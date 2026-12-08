@@ -1,5 +1,5 @@
 import type { Item } from "@library/schema";
-import { TYPE_LABEL } from "./Library";
+import { ProgressBar, SHELF_LABEL, TYPE_LABEL } from "./Library";
 
 /**
  * An item in a list: its title, linking to the reader, with its site and type. `link` false shows
@@ -18,8 +18,9 @@ export function ItemRow({ item, link = true }: { item: Item; link?: boolean }) {
       <small className="meta">
         {item.site}
         {item.type !== "article" ? ` · ${TYPE_LABEL[item.type]}` : ""}
-        {item.queued ? "" : " · Not queued"}
+        {` · ${SHELF_LABEL[item.shelf]}`}
       </small>
+      <ProgressBar item={item} />
     </div>
   );
 }

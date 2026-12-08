@@ -408,7 +408,12 @@ export function visualIndexText(scenes: VisualScene[]): string {
 
 /** Whether the visual pass should run on its own for this item: a queued YouTube video. */
 export function visualPassAutomatic(item: Item): boolean {
-  return item.type === "video" && item.queued && !item.doNotProcess && youtubeUrl(item) !== null;
+  return (
+    item.type === "video" &&
+    item.shelf === "reading" &&
+    !item.doNotProcess &&
+    youtubeUrl(item) !== null
+  );
 }
 
 function stageStatus(job: { status: string } | null, ready: boolean): MediaStageStatus {

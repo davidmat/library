@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { api } from "../config";
-import { ShelfPage } from "../Librarian";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** The Queue page is gone (decision 208): its address opens the Library's Reading view. */
 export const Route = createFileRoute("/queue")({
-  component: () => <ShelfPage api={api} view="queue" />,
+  beforeLoad: () => {
+    throw redirect({ href: "/", replace: true });
+  },
 });

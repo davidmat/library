@@ -5,9 +5,20 @@ import { Block, ExtractorInfo, TimeRange } from "./content";
 export const ItemStatus = z.enum(["queued", "extracting", "ready", "failed"]);
 export type ItemStatus = z.infer<typeof ItemStatus>;
 
-/** How far the owner is through an item (docs/product-spec.md, "The item model"). */
-export const Progress = z.enum(["unread", "in_progress", "done"]);
+/**
+ * How far the owner is through an item: a measure only, which never changes its shelf (decision
+ * 206). "finished" means the end was reached; the owner still decides whether it is Done.
+ */
+export const Progress = z.enum(["unread", "in_progress", "finished"]);
 export type Progress = z.infer<typeof Progress>;
+
+/** Where an item sits: every item is on exactly one shelf (decision 205). */
+export const Shelf = z.enum(["reading", "reference", "done", "stacks"]);
+export type Shelf = z.infer<typeof Shelf>;
+
+/** Who last moved an item between shelves: the owner, the system at save, or the Librarian. */
+export const ShelfMover = z.enum(["owner", "system", "librarian"]);
+export type ShelfMover = z.infer<typeof ShelfMover>;
 
 /** What kind of thing an item is (docs/product-spec.md, "The item model"). */
 export const ItemType = z.enum([
@@ -37,13 +48,26 @@ export const Item = z.object({
   status: ItemStatus,
   /** Why processing failed, when status is "failed". */
   error: z.string().nullable(),
+  /** The shelf the item is on, and when and by whom it was put there. */
+  shelf: Shelf,
+  shelfChangedAt: z.number(),
+  shelfChangedBy: ShelfMover,
+  /**
+   * The last time the owner touched the item: saved, opened, read further, highlighted, noted,
+   * added to a Collection or moved it. A Reading item untouched for 30 days ages into the Stacks.
+   */
+  touchedAt: z.number(),
+  /** A Stacks item the Librarian brought back to Up next; opening it returns it to Reading. */
+  resurfaced: z.boolean(),
   progress: Progress,
   /** Where the owner stopped reading: an offset in the content's text model (packages/reader). */
   readingOffset: z.number().int().nonnegative().nullable(),
-  /** Share of the item read, from 0 to 1. */
+  /** Share of the item read, watched or listened to, from 0 to 1. */
   readingFraction: z.number().min(0).max(1),
-  /** In the queue: a default the system sets from type and content, until the owner sets it. */
-  queued: z.boolean(),
+  /** In a video or audio item: the playback position, in seconds. */
+  mediaPosition: z.number().nonnegative().nullable(),
+  /** In a PDF: the page the owner was on, from 0. */
+  page: z.number().int().nonnegative().nullable(),
   /** How strongly enrichment suggests reading it soon, from 0 to 1; null until enriched. */
   triageScore: z.number().min(0).max(1).nullable(),
   /** Never used by the Publicist (decision 50). */
@@ -51,10 +75,6 @@ export const Item = z.object({
   /** No content is sent to model providers (decision 33). */
   doNotProcess: z.boolean(),
   enrichment: EnrichmentStatus,
-  /** Place in the queue from the Librarian's daily review, 1 first; null until ranked. */
-  queueRank: z.number().int().positive().nullable(),
-  /** Dismissed rather than kept (the item model). It stays in the library and in search. */
-  dismissed: z.boolean(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
@@ -63,10 +83,8 @@ export type Item = z.infer<typeof Item>;
 /** Body of `PATCH /items/:id`: properties the owner sets. */
 export const ItemUpdate = z
   .object({
-    queued: z.boolean(),
     notForPublication: z.boolean(),
     doNotProcess: z.boolean(),
-    dismissed: z.boolean(),
   })
   .partial()
   .refine((u) => Object.keys(u).length > 0, "nothing to update");
@@ -169,13 +187,57 @@ export const ItemContent = z.object({
 });
 export type ItemContent = z.infer<typeof ItemContent>;
 
-/** Body of `PUT /items/:id/progress`. Without `progress`, it follows `fraction` and never goes back. */
+/**
+ * Body of `PUT /items/:id/progress`: the scroll offset in the text model, the playback position of
+ * video and audio, or the page of a PDF, with the share done. Without `progress`, progress follows
+ * `fraction` and never goes back. Progress never changes the item's shelf (decision 206).
+ */
 export const ProgressUpdate = z.object({
-  offset: z.number().int().nonnegative(),
+  offset: z.number().int().nonnegative().optional(),
+  position: z.number().nonnegative().optional(),
+  page: z.number().int().nonnegative().optional(),
   fraction: z.number().min(0).max(1),
   progress: Progress.optional(),
 });
 export type ProgressUpdate = z.infer<typeof ProgressUpdate>;
+
+/**
+ * Body of `PUT /items/:id/shelf`: the owner moves an item. Done, Archive (to the Stacks), Keep as
+ * reference and Back to Reading are all this one move; moving back undoes it.
+ */
+export const ShelfMove = z.object({ shelf: Shelf });
+export type ShelfMove = z.infer<typeof ShelfMove>;
+
+/** Query of `GET /items`: a shelf, Deleted, or every shelf (All) without either. */
+export const ItemQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(500).optional(),
+  before: z.string().optional(),
+  shelf: Shelf.optional(),
+  view: z.literal("deleted").optional(),
+});
+export type ItemQuery = z.infer<typeof ItemQuery>;
+
+/** Body of `GET /shelves`: how many items each Library view holds. All includes Done. */
+export const ShelfCounts = z.object({
+  reading: z.number().int().nonnegative(),
+  reference: z.number().int().nonnegative(),
+  stacks: z.number().int().nonnegative(),
+  done: z.number().int().nonnegative(),
+  all: z.number().int().nonnegative(),
+});
+export type ShelfCounts = z.infer<typeof ShelfCounts>;
+
+/** One place in Up next: the item and a one-line reason (decision 208). */
+export const UpNextEntry = z.object({
+  rank: z.number().int().positive(),
+  reason: z.string(),
+  item: Item,
+});
+export type UpNextEntry = z.infer<typeof UpNextEntry>;
+
+/** Body of `GET /up-next`: the five highest-ranked Reading items, ranked when asked. */
+export const UpNext = z.object({ entries: z.array(UpNextEntry) });
+export type UpNext = z.infer<typeof UpNext>;
 
 /** A span of the content's text model, end exclusive. */
 export const Position = z

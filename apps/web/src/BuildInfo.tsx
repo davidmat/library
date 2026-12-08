@@ -1,18 +1,25 @@
-import { Health } from "@library/schema";
+import type { Health } from "@library/schema";
 import { useEffect, useState } from "react";
+import type { Api } from "./api";
 
 type ApiState = { kind: "loading" } | { kind: "ok"; health: Health } | { kind: "error" };
 
 /** Shows the web app's own commit and the commit the API reports on `GET /health`. */
-export function BuildInfo({ apiUrl, webCommit }: { apiUrl: string; webCommit: string }) {
+export function BuildInfo({
+  api: client,
+  webCommit,
+}: {
+  api: Pick<Api, "health">;
+  webCommit: string;
+}) {
   const [api, setApi] = useState<ApiState>({ kind: "loading" });
 
   useEffect(() => {
     let cancelled = false;
-    fetch(new URL("/health", apiUrl))
-      .then((response) => response.json())
-      .then((json) => {
-        if (!cancelled) setApi({ kind: "ok", health: Health.parse(json) });
+    client
+      .health()
+      .then((health) => {
+        if (!cancelled) setApi({ kind: "ok", health });
       })
       .catch(() => {
         if (!cancelled) setApi({ kind: "error" });
@@ -20,7 +27,7 @@ export function BuildInfo({ apiUrl, webCommit }: { apiUrl: string; webCommit: st
     return () => {
       cancelled = true;
     };
-  }, [apiUrl]);
+  }, [client]);
 
   return (
     <dl>

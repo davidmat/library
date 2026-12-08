@@ -35,8 +35,16 @@ export const testEnv: Env = {
   } as unknown as Queue,
 };
 
+/** Work the API handed to `waitUntil`; `await settleBackground()` waits for it. */
+const background: Promise<unknown>[] = [];
+export async function settleBackground(): Promise<void> {
+  while (background.length) await Promise.allSettled(background.splice(0));
+}
+
 const ctx = {
-  waitUntil() {},
+  waitUntil(promise: Promise<unknown>) {
+    background.push(promise);
+  },
   passThroughOnException() {},
   props: {},
 } as unknown as ExecutionContext;

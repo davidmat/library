@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { Home } from "./Home";
-import { Library, PAGE_SIZE, POLL_MS } from "./Library";
+import { Library, PAGE_SIZE, POLL_MS, viewFrom } from "./Library";
 import { inviteToken } from "./Register";
 import { emptyApi } from "./testing";
 
@@ -20,9 +20,13 @@ const item = (over: Partial<Item>): Item => ({
   progress: "unread",
   readingOffset: null,
   readingFraction: 0,
-  queued: true,
-  queueRank: null,
-  dismissed: false,
+  shelf: "reading",
+  shelfChangedAt: 1,
+  shelfChangedBy: "system",
+  touchedAt: 1,
+  resurfaced: false,
+  mediaPosition: null,
+  page: null,
   triageScore: null,
   notForPublication: false,
   doNotProcess: false,
@@ -44,7 +48,7 @@ function fakeApi(over: Partial<Api> = {}): Api {
     getItem: vi.fn(),
     getContent: vi.fn(),
     saveProgress: vi.fn(),
-    opened: vi.fn(async () => {}),
+    opened: vi.fn(async (id: string) => item({ id })),
     listHighlights: vi.fn(async () => ({ highlights: [], notes: [] })),
     createHighlight: vi.fn(),
     deleteHighlight: vi.fn(async () => {}),
@@ -78,10 +82,10 @@ describe("Library", () => {
     );
     const list = await screen.findByRole("list", { name: "Saved items" });
     const rows = within(list).getAllByRole("listitem");
-    expect(rows.map((row) => within(row).getByTestId("status").textContent)).toEqual([
+    expect(rows.map((row) => within(row).queryByTestId("status")?.textContent ?? null)).toEqual([
       "Saving…",
       "Extracting…",
-      "Ready",
+      null,
       "Failed",
     ]);
     const link = within(rows[2] as HTMLElement).getByRole("link", { name: "A good read" });
@@ -114,7 +118,7 @@ describe("Library", () => {
     ]);
   });
 
-  it("saves a URL and refreshes until processing finishes", async () => {
+  it("refreshes until processing finishes, and after a save elsewhere", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let status: Item["status"] = "queued";
     const listItems = vi.fn(async () => ({ items: [item({ status })], next: null }));
@@ -122,26 +126,174 @@ describe("Library", () => {
     render(
       <Library api={api} me={{ id: "u", name: "David", admin: false }} onSignOut={() => {}} />,
     );
-    fireEvent.change(await screen.findByLabelText("Address to save"), {
-      target: { value: "https://example.com/a" },
-    });
-    await act(async () => {
-      fireEvent.submit(
-        screen.getByRole("button", { name: "Save" }).closest("form") as HTMLFormElement,
-      );
-    });
-    expect(api.save).toHaveBeenCalledWith("https://example.com/a");
     expect((await screen.findByTestId("status")).textContent).toBe("Saving…");
     status = "ready";
     await act(async () => {
       await vi.advanceTimersByTimeAsync(POLL_MS);
     });
-    expect(screen.getByTestId("status").textContent).toBe("Ready");
+    expect(screen.queryByTestId("status")).toBeNull();
     const calls = listItems.mock.calls.length;
     await act(async () => {
       await vi.advanceTimersByTimeAsync(POLL_MS * 3);
     });
     expect(listItems.mock.calls.length).toBe(calls); // stops polling once nothing is processing
+    await act(async () => {
+      window.dispatchEvent(new Event("library:saved"));
+    });
+    expect(listItems.mock.calls.length).toBe(calls + 1);
+  });
+});
+
+describe("Library views", () => {
+  const me = { id: "u", name: "David", admin: false };
+
+  it("reads the view from the address, Reading by default", () => {
+    expect(viewFrom("")).toBe("reading");
+    expect(viewFrom("?shelf=stacks")).toBe("stacks");
+    expect(viewFrom("?shelf=done")).toBe("reading"); // Done has no tab: it is in All
+    expect(viewFrom("?shelf=nonsense")).toBe("reading");
+  });
+
+  it("shows Reading, Reference, Stacks and All as tabs with counts", async () => {
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    const api = fakeApi({
+      listItems,
+      shelves: vi.fn(async () => ({ reading: 3, reference: 2, done: 4, stacks: 1, all: 10 })),
+    });
+    render(<Library api={api} me={me} view="reference" />);
+    const tabs = screen.getByRole("navigation", { name: "Library views" });
+    await within(tabs).findByText("2");
+    const links = within(tabs).getAllByRole("link");
+    expect(links.map((a) => a.textContent)).toEqual([
+      "Reading 3",
+      "Reference 2",
+      "Stacks 1",
+      "All 10",
+    ]);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([
+      "/",
+      "/?shelf=reference",
+      "/?shelf=stacks",
+      "/?shelf=all",
+    ]);
+    expect(within(tabs).getByRole("link", { current: "page" }).textContent).toBe("Reference 2");
+    expect(listItems).toHaveBeenCalledWith({ limit: PAGE_SIZE, shelf: "reference" });
+  });
+
+  it("lists every shelf in All, with the shelf named on each row", async () => {
+    const listItems = vi.fn(async () => ({
+      items: [item({ id: "1", shelf: "done", title: "Finished one" })],
+      next: null,
+    }));
+    render(<Library api={fakeApi({ listItems })} me={me} view="all" />);
+    const row = await screen.findByRole("listitem");
+    expect(within(row).getByTestId("shelf").textContent).toBe("Done");
+    expect(listItems).toHaveBeenCalledWith({ limit: PAGE_SIZE });
+  });
+
+  it("shows Up next with a reason each beside Reading", async () => {
+    const upNext = vi.fn(async () => ({
+      entries: [
+        {
+          rank: 1,
+          reason: "You are 40% through it.",
+          item: item({ id: "9", title: "Half read", status: "ready", readingFraction: 0.4 }),
+        },
+      ],
+    }));
+    render(<Library api={fakeApi({ upNext })} me={me} view="reading" />);
+    const block = await screen.findByRole("region", { name: "Up next" });
+    expect(within(block).getByRole("link", { name: "Half read" })).toBeTruthy();
+    expect(within(block).getByText("You are 40% through it.")).toBeTruthy();
+    expect(within(block).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("40");
+    cleanup();
+    upNext.mockClear();
+    render(<Library api={fakeApi({ upNext })} me={me} view="stacks" />);
+    await screen.findByText("Nothing in the Stacks.");
+    expect(upNext).not.toHaveBeenCalled();
+  });
+
+  it("marks an item Done from its row, then undoes it, and re-ranks Up next", async () => {
+    let items = [item({ id: "1", title: "Read me", status: "ready" })];
+    const moveToShelf = vi.fn(async (id: string, shelf: Item["shelf"]) => {
+      items = shelf === "reading" ? [item({ id, title: "Read me", status: "ready" })] : [];
+      return item({ id, shelf });
+    });
+    const upNext = vi.fn(async () => ({ entries: [] }));
+    render(
+      <Library
+        api={fakeApi({
+          listItems: vi.fn(async () => ({ items, next: null })),
+          moveToShelf,
+          upNext,
+        })}
+        me={me}
+        view="reading"
+      />,
+    );
+    const row = await screen.findByRole("listitem");
+    expect(
+      within(row)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Done", "Archive", "Keep as reference"]); // no Delete outside the Stacks
+    const before = upNext.mock.calls.length;
+    await act(async () => {
+      fireEvent.click(within(row).getByRole("button", { name: "Done: Read me" }));
+    });
+    expect(moveToShelf).toHaveBeenCalledWith("1", "done");
+    expect(screen.getByRole("status").textContent).toContain("Marked “Read me” Done.");
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(upNext.mock.calls.length).toBeGreaterThan(before);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    });
+    expect(moveToShelf).toHaveBeenLastCalledWith("1", "reading");
+    expect(await screen.findByRole("link", { name: "Read me" })).toBeTruthy();
+  });
+
+  it("archives to the Stacks, where rows offer Move to Reading and Delete", async () => {
+    const listItems = vi.fn(async () => ({
+      items: [item({ id: "1", title: "Old", shelf: "stacks", status: "ready" })],
+      next: null,
+    }));
+    render(<Library api={fakeApi({ listItems })} me={me} view="stacks" />);
+    const row = await screen.findByRole("listitem");
+    expect(
+      within(row)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Move to Reading", "Delete"]);
+  });
+
+  it("shows progress on rows and asks whether a finished item is Done", async () => {
+    const listItems = vi.fn(async () => ({
+      items: [
+        item({
+          id: "1",
+          title: "Read through",
+          status: "ready",
+          readingFraction: 1,
+          progress: "finished",
+        }),
+        item({
+          id: "2",
+          title: "Video half",
+          type: "video",
+          status: "ready",
+          readingFraction: 0.5,
+        }),
+      ],
+      next: null,
+    }));
+    render(<Library api={fakeApi({ listItems })} me={me} view="reading" />);
+    const [first, second] = (await screen.findAllByRole("listitem")) as HTMLElement[];
+    expect(within(first as HTMLElement).getByText("Finished?")).toBeTruthy();
+    expect(
+      within(second as HTMLElement)
+        .getByRole("progressbar")
+        .getAttribute("aria-valuenow"),
+    ).toBe("50");
   });
 });
 
@@ -179,7 +331,7 @@ describe("Home", () => {
       fireEvent.click(button);
     });
     expect(api.signIn).toHaveBeenCalled();
-    expect(await screen.findByLabelText("Address to save")).toBeTruthy();
+    expect(await screen.findByRole("navigation", { name: "Library views" })).toBeTruthy();
   });
 
   it("shows why sign-in failed", async () => {

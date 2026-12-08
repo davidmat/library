@@ -13,6 +13,7 @@
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.0",
     "@fontsource/spectral": "5.3.0",
+    "@library/api-client": "workspace:*",
     "@library/reader": "workspace:*",
     "@library/schema": "workspace:*",
     "@simplewebauthn/browser": "^14.0.0",
@@ -28,7 +29,9 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
     "jsdom": "^31.0.1",
+    "playwright": "^1.65.2",
     "typescript": "^5.9.3",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",

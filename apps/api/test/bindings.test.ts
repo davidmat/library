@@ -21,6 +21,7 @@ describe("bindings", () => {
       "0012_assistant_sign_in.sql",
       "0013_capture_links.sql",
       "0014_invites_from_admin.sql",
+      "0015_shelves.sql",
     ]);
   });
 

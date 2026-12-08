@@ -1,15 +1,8 @@
-import type {
-  Acquisition,
-  Activity,
-  BulletinEntry,
-  Interest,
-  Item,
-  Membership,
-} from "@library/schema";
+import type { Acquisition, Activity, BulletinEntry, Interest, Membership } from "@library/schema";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
-import { AcquisitionsPage, ActivityPage, BulletinPage, ShelfPage } from "./Librarian";
+import { AcquisitionsPage, ActivityPage, BulletinPage } from "./Librarian";
 import { MembershipPage } from "./Membership";
 import { emptyApi } from "./testing";
 
@@ -54,31 +47,6 @@ const activity = (over: Partial<Activity>): Activity => ({
   reason: "Untouched for 90 days.",
   undoneAt: null,
   createdAt: AT,
-  ...over,
-});
-
-const item = (over: Partial<Item>): Item => ({
-  id: "i1",
-  type: "article",
-  url: "https://example.com/a",
-  title: "Fresh and wanted",
-  author: null,
-  site: "example.com",
-  language: "en",
-  status: "ready",
-  error: null,
-  progress: "unread",
-  readingOffset: null,
-  readingFraction: 0,
-  queued: true,
-  queueRank: 1,
-  triageScore: null,
-  dismissed: false,
-  notForPublication: false,
-  doNotProcess: false,
-  enrichment: "done",
-  createdAt: AT,
-  updatedAt: AT,
   ...over,
 });
 
@@ -223,43 +191,6 @@ describe("the activity log", () => {
     );
     expect(await screen.findByText("Undone")).toBeTruthy();
     expect(undo).toHaveBeenCalledWith("x1");
-  });
-});
-
-describe("the queue and the Stacks", () => {
-  it("shows the queue in the Librarian's order and moves an item to the Stacks", async () => {
-    const listItems = vi.fn(async () => ({
-      items: [item({}), item({ id: "i2", title: "Old but opened", queueRank: 2 })],
-      next: null,
-    }));
-    const updateItem = vi.fn(async (id: string) => item({ id, queued: false }));
-    render(<ShelfPage api={{ ...emptyApi(), listItems, updateItem }} view="queue" />);
-    const rows = await screen.findAllByRole("listitem");
-    expect(rows.map((r) => within(r).getAllByRole("link")[0]?.textContent)).toEqual([
-      "Fresh and wanted",
-      "Old but opened",
-    ]);
-    expect(listItems).toHaveBeenCalledWith({ view: "queue", limit: 100 });
-    fireEvent.click(
-      within(rows[1] as HTMLElement).getByRole("button", { name: "Move to the Stacks" }),
-    );
-    await waitFor(() => expect(screen.queryByText("Old but opened")).toBeNull());
-    expect(updateItem).toHaveBeenCalledWith("i2", { queued: false });
-  });
-
-  it("returns an item from the Stacks to the queue", async () => {
-    const updateItem = vi.fn(async (id: string) => item({ id }));
-    const api: Api = {
-      ...emptyApi(),
-      listItems: vi.fn(async () => ({
-        items: [item({ queued: false, queueRank: null })],
-        next: null,
-      })),
-      updateItem,
-    };
-    render(<ShelfPage api={api} view="stacks" />);
-    fireEvent.click(await screen.findByRole("button", { name: "Return to the queue" }));
-    await waitFor(() => expect(updateItem).toHaveBeenCalledWith("i1", { queued: true }));
   });
 });
 

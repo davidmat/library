@@ -27,7 +27,7 @@ import { isoWeek, librarianSchedule } from "../src/agent/schedule";
 import { librarianTools, SEARCHES_PER_RUN } from "../src/agent/tools";
 import { LibrarianActions } from "../src/librarian";
 import { Periodicals } from "../src/periodicals";
-import { STACKS_AFTER_MS } from "../src/review";
+import { AGE_AFTER_MS } from "../src/review";
 import { newId } from "../src/util";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, drainQueue, gateway, queued, resetModels, testEnv } from "./helpers";
@@ -66,20 +66,22 @@ async function settleAll(userId: string) {
 async function addItem(
   userId: string,
   title: string,
-  options: { ageDays?: number; url?: string; queued?: boolean } = {},
+  options: { ageDays?: number; url?: string; shelf?: string } = {},
 ): Promise<string> {
   const id = newId();
   const at = Date.now() - (options.ageDays ?? 0) * DAY;
   await env.DB.prepare(
-    `INSERT INTO items (id, user_id, type, url, title, status, queued, created_at, updated_at)
-     VALUES (?, ?, 'article', ?, ?, 'ready', ?, ?, ?)`,
+    `INSERT INTO items (id, user_id, type, url, title, status, shelf, shelf_changed_at, touched_at, created_at, updated_at)
+     VALUES (?, ?, 'article', ?, ?, 'ready', ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
       userId,
       options.url ?? `https://example.com/${id}`,
       title,
-      options.queued === false ? 0 : 1,
+      options.shelf ?? "reading",
+      at,
+      at,
       at,
       at,
     )
@@ -143,11 +145,14 @@ async function undo(cookie: string, activityId: string) {
 }
 
 const itemRow = (id: string) =>
-  env.DB.prepare("SELECT queued, queue_rank, dismissed, deleted_at FROM items WHERE id = ?")
+  env.DB.prepare(
+    "SELECT shelf, shelf_changed_by, resurfaced_at, deleted_at FROM items WHERE id = ?",
+  )
     .bind(id)
     .first<{
-      queued: number;
-      queue_rank: number | null;
+      shelf: string;
+      shelf_changed_by: string;
+      resurfaced_at: number | null;
       dismissed: number;
       deleted_at: number | null;
     }>();
@@ -278,7 +283,7 @@ describe("the activity log and undo", () => {
   it("logs every library-changing tool call with its reason, from a recorded run", async () => {
     const { id: userId, cookie } = await createUser();
     const a = await addItem(userId, "Queues, a field guide");
-    const b = await addItem(userId, "Old notes on cron", { queued: true });
+    const b = await addItem(userId, "Old notes on cron", { shelf: "stacks" });
     await addEntries(userId, [{ title: "A new feed entry", url: "https://c.example/new" }]);
     const requests = await recorded([
       {
@@ -292,8 +297,8 @@ describe("the activity log and undo", () => {
             arguments: { itemId: a, add: ["Distributed systems"], reason: "Fits the Topic." },
           },
           {
-            name: "move_to_stacks",
-            arguments: { itemId: b, reason: "Superseded by the field guide." },
+            name: "resurface_item",
+            arguments: { itemId: b, reason: "The field guide builds on it." },
           },
           {
             name: "adjust_interest",
@@ -311,7 +316,7 @@ describe("the activity log and undo", () => {
               reason: "Follows up the field guide.",
             },
           },
-          { name: "list_queue", arguments: {} },
+          { name: "list_reading", arguments: {} },
         ],
       },
       { text: "Done." },
@@ -321,76 +326,50 @@ describe("the activity log and undo", () => {
     expect(requests).toHaveLength(2);
     const log = await json("/activity", cookie, ActivityList);
     expect(log.activities.map((x) => x.action).sort()).toEqual(
-      ["adjust_interest", "move_to_stacks", "propose_acquisition", "set_tags", "set_topics"].sort(),
+      ["adjust_interest", "resurface", "propose_acquisition", "set_tags", "set_topics"].sort(),
     );
     for (const activity of log.activities) {
       expect(activity.reason.length).toBeGreaterThan(3);
       expect(activity.role).toBe("librarian");
     }
-    expect(log.activities.find((x) => x.action === "move_to_stacks")?.reason).toBe(
-      "Superseded by the field guide.",
+    expect(log.activities.find((x) => x.action === "resurface")?.reason).toBe(
+      "The field guide builds on it.",
     );
   });
 
-  it("undoes moving to the Stacks, returning to the queue and dismissing", async () => {
+  it("undoes aging into the Stacks and resurfacing", async () => {
     const { id: userId, cookie } = await createUser();
     const actions = new LibrarianActions(env.DB, userId);
-    const item = await addItem(userId, "Something to read");
-    await env.DB.prepare("UPDATE items SET queue_rank = 3 WHERE id = ?").bind(item).run();
+    const item = await addItem(userId, "Something to read", { ageDays: 40 });
 
-    const moved = await actions.moveToStacks(item, "Untouched for 90 days.");
+    const moved = await actions.ageToStacks(item, "Untouched for 40 days.");
     if (!("ok" in moved)) throw new Error(moved.error);
-    expect(await itemRow(item)).toMatchObject({ queued: 0, queue_rank: null });
-    const stacks = await json("/items?view=stacks", cookie, ItemList);
+    expect(await itemRow(item)).toMatchObject({ shelf: "stacks", shelf_changed_by: "librarian" });
+    const stacks = await json("/items?shelf=stacks", cookie, ItemList);
     expect(stacks.items.map((i) => i.id)).toContain(item);
     await undo(cookie, moved.activityId);
-    expect(await itemRow(item)).toMatchObject({ queued: 1, queue_rank: 3 });
+    expect(await itemRow(item)).toMatchObject({ shelf: "reading", shelf_changed_by: "system" });
+    expect(Item.parse(await (await call(`/items/${item}`, { cookie })).json()).shelf).toBe(
+      "reading",
+    );
     // An action is undone once.
     expect(
       (await call(`/activity/${moved.activityId}/undo`, { method: "POST", cookie })).status,
     ).toBe(409);
+    // Only Reading items age.
+    await env.DB.prepare("UPDATE items SET shelf = 'reference' WHERE id = ?").bind(item).run();
+    expect(await actions.ageToStacks(item, "Old.")).toEqual({
+      error: "only Reading items age into the Stacks",
+    });
 
-    await env.DB.prepare("UPDATE items SET queued = 0 WHERE id = ?").bind(item).run();
-    const back = await actions.returnToQueue(item, "The owner highlighted a reply to it.");
+    await env.DB.prepare("UPDATE items SET shelf = 'stacks' WHERE id = ?").bind(item).run();
+    const back = await actions.resurface(item, "The owner highlighted a reply to it.");
     if (!("ok" in back)) throw new Error(back.error);
-    expect(await itemRow(item)).toMatchObject({ queued: 1 });
-    await undo(cookie, back.activityId);
-    expect(await itemRow(item)).toMatchObject({ queued: 0 });
-
-    const dismissed = await actions.dismiss(item, "A duplicate of a saved item.");
-    if (!("ok" in dismissed)) throw new Error(dismissed.error);
-    expect(await itemRow(item)).toMatchObject({ dismissed: 1, deleted_at: null });
-    // Dismissed items stay in the library.
-    expect(Item.parse(await (await call(`/items/${item}`, { cookie })).json()).dismissed).toBe(
+    expect(Item.parse(await (await call(`/items/${item}`, { cookie })).json()).resurfaced).toBe(
       true,
     );
-    await undo(cookie, dismissed.activityId);
-    expect(await itemRow(item)).toMatchObject({ dismissed: 0, queued: 0 });
-  });
-
-  it("undoes a re-ranking", async () => {
-    const { id: userId, cookie } = await createUser();
-    const [x, y, z] = [
-      await addItem(userId, "X"),
-      await addItem(userId, "Y"),
-      await addItem(userId, "Z"),
-    ];
-    const actions = new LibrarianActions(env.DB, userId);
-    const first = await actions.rerankQueue(
-      [x as string, y as string, z as string],
-      "First order.",
-    );
-    if (!("ok" in first)) throw new Error(first.error);
-    const second = await actions.rerankQueue(
-      [z as string, x as string, y as string],
-      "Second order.",
-    );
-    if (!("ok" in second)) throw new Error(second.error);
-    const order = async () =>
-      (await json("/items?view=queue", cookie, ItemList)).items.map((i) => i.title);
-    expect(await order()).toEqual(["Z", "X", "Y"]);
-    await undo(cookie, second.activityId);
-    expect(await order()).toEqual(["X", "Y", "Z"]);
+    await undo(cookie, back.activityId);
+    expect(await itemRow(item)).toMatchObject({ shelf: "stacks", resurfaced_at: null });
   });
 
   it("undoes tag and Topic changes, merges and renames", async () => {
@@ -523,18 +502,19 @@ describe("the activity log and undo", () => {
   });
 });
 
-describe("the daily queue review", () => {
-  it("re-ranks the queue, moves items untouched for 90 days to the Stacks and reports it", async () => {
+describe("the daily review", () => {
+  it("ages Reading items untouched for 30 days into the Stacks and reports it once", async () => {
     const { id: userId, cookie } = await createUser();
     const fresh = await addItem(userId, "Fresh and wanted");
     const old = await addItem(userId, "Old but opened last week", { ageDays: 200 });
-    const stale = await addItem(userId, "Forgotten essay", { ageDays: 91 });
-    await env.DB.prepare(
-      "INSERT INTO events (id, user_id, kind, target_type, target_id, created_at) VALUES (?, ?, 'opened', 'item', ?, ?)",
-    )
-      .bind(newId(), userId, old, Date.now() - 7 * DAY)
+    const stale = await addItem(userId, "Forgotten essay", { ageDays: 31 });
+    const reference = await addItem(userId, "A tool kept for later", {
+      ageDays: 400,
+      shelf: "reference",
+    });
+    await env.DB.prepare("UPDATE items SET touched_at = ? WHERE id = ?")
+      .bind(Date.now() - 7 * DAY, old)
       .run();
-    await env.DB.prepare("UPDATE items SET triage_score = 0.9 WHERE id = ?").bind(fresh).run();
 
     // The cron trigger starts it; no model is needed, and the insights run after it is optional.
     await recorded([{ text: "Nothing to add." }]);
@@ -542,22 +522,21 @@ describe("the daily queue review", () => {
     expect(scheduled.reviews).toBeGreaterThanOrEqual(1);
     await settleAll(userId);
 
-    expect(await itemRow(stale)).toMatchObject({ queued: 0, deleted_at: null });
-    expect(await itemRow(old)).toMatchObject({ queued: 1 });
-    const queue = await json("/items?view=queue", cookie, ItemList);
-    expect(queue.items.map((i) => [i.title, i.queueRank])).toEqual([
-      ["Fresh and wanted", 1],
-      ["Old but opened last week", 2],
-    ]);
+    expect(await itemRow(stale)).toMatchObject({ shelf: "stacks", deleted_at: null });
+    expect(await itemRow(old)).toMatchObject({ shelf: "reading" });
+    expect(await itemRow(fresh)).toMatchObject({ shelf: "reading" });
+    expect(await itemRow(reference)).toMatchObject({ shelf: "reference" });
     const bulletin = await json("/bulletin", cookie, BulletinList);
-    const summary = bulletin.entries.find((e) => e.kind === "change_summary");
-    expect(summary?.body).toMatch(/Forgotten essay/);
-    expect(summary?.refs.find((r) => r.type === "item")?.label).toBe("Forgotten essay");
+    const summary = bulletin.entries.filter((e) => e.kind === "change_summary");
+    expect(summary).toHaveLength(1);
+    expect(summary[0]?.body).toMatch(/Forgotten essay/);
+    expect(summary[0]?.body).not.toMatch(/Up next/);
+    expect(summary[0]?.refs.find((r) => r.type === "item")?.label).toBe("Forgotten essay");
     const log = await json("/activity", cookie, ActivityList);
-    expect(log.activities.find((a) => a.action === "move_to_stacks")?.reason).toMatch(/90 days/);
+    expect(log.activities.find((a) => a.action === "move_to_stacks")?.reason).toMatch(/30 days/);
     // Not again the same day.
     expect((await librarianSchedule(testEnv, runtime)).reviews).toBe(0);
-    expect(STACKS_AFTER_MS).toBe(90 * DAY);
+    expect(AGE_AFTER_MS).toBe(30 * DAY);
   });
 });
 
@@ -1099,16 +1078,16 @@ describe("the budget", () => {
     const { id: userId, cookie } = await createUser();
     await setSpent(userId, 0.85);
     await addEntries(userId, [{ title: "Queues at scale", url: "https://h.example/q" }]);
-    await addItem(userId, "Something queued");
+    await addItem(userId, "Something forgotten", { ageDays: 45 });
     const before = faux.state.callCount;
     expect((await runtime.run(userId, { kind: "periodicals" }, "b1")).reason).toMatch(/budget/);
     const review = await runtime.run(userId, { kind: "review" }, "b2");
     expect(review).toMatchObject({ status: "done", reason: expect.stringMatching(/budget/) });
     expect(faux.state.callCount).toBe(before);
-    // The queue review itself needs no model and still ran.
+    // The daily review itself needs no model and still ran.
     expect(
       (await json("/activity", cookie, ActivityList)).activities.map((a) => a.action),
-    ).toContain("rerank_queue");
+    ).toContain("move_to_stacks");
 
     const id = await new LibrarianActions(env.DB, userId).postBulletin(
       "question",
@@ -1177,7 +1156,7 @@ describe("activity records", () => {
     const alice = await createUser();
     const bob = await createUser();
     const item = await addItem(alice.id, "Alice's");
-    const moved = await new LibrarianActions(env.DB, alice.id).moveToStacks(item, "Old.");
+    const moved = await new LibrarianActions(env.DB, alice.id).ageToStacks(item, "Old.");
     if (!("ok" in moved)) throw new Error(moved.error);
     expect(
       (await call(`/activity/${moved.activityId}/undo`, { method: "POST", cookie: bob.cookie }))

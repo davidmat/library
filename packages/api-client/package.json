@@ -3,5 +3,24 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "TypeScript client generated from the API contract in packages/schema."
+  "description": "TypeScript client generated from the API's OpenAPI document, which is generated from the contract in packages/schema.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./openapi.json": "./openapi.json"
+  },
+  "scripts": {
+    "generate": "UPDATE_GENERATED=1 vitest run test/generated.test.ts",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@library/schema": "workspace:*",
+    "@types/node": "^22.20.7",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
 }

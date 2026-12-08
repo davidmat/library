@@ -4,6 +4,7 @@ import type { Highlight, Item, ItemContent, Note } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
 import { ItemDetails } from "./ItemDetails";
+import { movesFor, ProgressBar, SHELF_LABEL } from "./Library";
 import { type MediaHandle, MediaPanel } from "./Media";
 import { type PageRenderer, PdfView, pdfRenderer } from "./PdfView";
 
@@ -15,8 +16,11 @@ export const PROCESSING_POLL_MS = 3000;
 const PROGRESS_LABEL: Record<Item["progress"], string> = {
   unread: "Unread",
   in_progress: "In progress",
-  done: "Done",
+  finished: "Read to the end",
 };
+
+/** How often the playback position of video and audio is saved while it plays. */
+export const POSITION_SAVE_MS = 5000;
 
 /** Share of the article the reader has scrolled past, from 0 to 1. */
 function fractionRead(article: HTMLElement): number {
@@ -103,6 +107,7 @@ export function ItemPage({
 }) {
   const [item, setItem] = useState<Item | null>(null);
   const [deleted, setDeleted] = useState(false);
+  const [moved, setMoved] = useState<{ from: Item["shelf"]; to: Item["shelf"] } | null>(null);
   const [content, setContent] = useState<ItemContent | null>(null);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -136,15 +141,19 @@ export function ItemPage({
         );
       }
     };
-    Promise.all([api.getItem(itemId), api.listHighlights(itemId)])
-      .then(async ([loaded, annotations]) => {
+    // Opening counts as a touch, and brings a Stacks item the Librarian resurfaced back to
+    // Reading; the answer carries the shelf it is on now.
+    const opening = api.opened(itemId).catch(() => null);
+    Promise.all([api.getItem(itemId), api.listHighlights(itemId), opening])
+      .then(async ([loaded, annotations, opened]) => {
         if (cancelled) return;
         setHighlights(annotations.highlights);
         setNotes(annotations.notes);
-        await showWhenReady(loaded);
+        await showWhenReady(
+          opened ? { ...loaded, shelf: opened.shelf, resurfaced: opened.resurfaced } : loaded,
+        );
       })
       .catch(fail);
-    api.opened(itemId).catch(() => {});
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -222,10 +231,12 @@ export function ItemPage({
     return () => document.removeEventListener("selectionchange", update);
   }, []);
 
-  // Save the reading position after scrolling stops, and when the page is hidden.
+  // Save the reading position after scrolling stops, and when the page is hidden. Video and audio
+  // save their playback position instead (below).
   const loaded = item !== null;
+  const isMedia = item?.type === "video" || item?.type === "audio";
   useEffect(() => {
-    if (!content || !loaded) return;
+    if (!content || !loaded || isMedia) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let dirty = false;
     const save = (keepalive: boolean) => {
@@ -236,7 +247,11 @@ export function ItemPage({
       api
         .saveProgress(
           itemId,
-          { offset: view.offsetAtTop(), fraction: fractionRead(article) },
+          {
+            offset: view.offsetAtTop(),
+            ...(view instanceof PdfView ? { page: view.pageAtTop() } : {}),
+            fraction: fractionRead(article),
+          },
           keepalive,
         )
         .then((saved) => setItem(saved))
@@ -258,7 +273,25 @@ export function ItemPage({
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onHide);
     };
-  }, [api, itemId, content, loaded]);
+  }, [api, itemId, content, loaded, isMedia]);
+
+  // Save the playback position of video and audio while it plays, at most every few seconds.
+  const lastPosition = useRef(0);
+  const onPosition = useCallback(
+    (seconds: number, duration: number) => {
+      const now = Date.now();
+      if (now - lastPosition.current < POSITION_SAVE_MS || !(duration > 0)) return;
+      lastPosition.current = now;
+      api
+        .saveProgress(itemId, {
+          position: Math.max(0, seconds),
+          fraction: Math.min(1, Math.max(0, seconds / duration)),
+        })
+        .then((saved) => setItem(saved))
+        .catch(() => {});
+    },
+    [api, itemId],
+  );
 
   async function highlightSelection(withNote: boolean) {
     if (!selection) return;
@@ -344,17 +377,16 @@ export function ItemPage({
     }
   }
 
-  async function markProgress(progress: Item["progress"]) {
-    const view = viewRef.current;
-    const article = articleRef.current;
+  const isReadingOrReference = (shelf: Item["shelf"]) =>
+    shelf === "reading" || shelf === "reference";
+
+  /** Done, Archive, Keep as reference or Back to Reading; the undo notice moves it back. */
+  async function moveTo(shelf: Item["shelf"]) {
+    if (!item) return;
+    const from = item.shelf;
     try {
-      setItem(
-        await api.saveProgress(itemId, {
-          offset: view?.offsetAtTop() ?? 0,
-          fraction: article ? fractionRead(article) : 0,
-          progress,
-        }),
-      );
+      setItem(await api.moveToShelf(itemId, shelf));
+      setMoved({ from, to: shelf });
     } catch (e) {
       fail(e);
     }
@@ -413,21 +445,63 @@ export function ItemPage({
                 </a>
               )}
               {item.author ? ` · ${item.author}` : ""} ·{" "}
+              <span data-testid="shelf">{SHELF_LABEL[item.shelf]}</span> ·{" "}
               <span data-testid="progress">{PROGRESS_LABEL[item.progress]}</span>{" "}
-              <button
-                type="button"
-                className="primary"
-                onClick={() => void markProgress(item.progress === "done" ? "unread" : "done")}
-              >
-                {item.progress === "done" ? "Mark unread" : "Mark done"}
-              </button>{" "}
-              <button type="button" onClick={() => void removeItem()}>
-                Delete
-              </button>
+              <ProgressBar item={item} />
             </p>
+            <div className="page-actions item-actions">
+              {movesFor(item.shelf)
+                // Reading and Reference swap from the More menu.
+                .filter((m) => !(isReadingOrReference(item.shelf) && isReadingOrReference(m.to)))
+                .map((m) => (
+                  <button
+                    key={m.to}
+                    type="button"
+                    className={m.to === "done" ? "primary" : undefined}
+                    onClick={() => void moveTo(m.to)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              <details className="item-menu">
+                <summary>More</summary>
+                <div className="card">
+                  {item.shelf !== "reference" && item.shelf !== "reading" ? null : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void moveTo(item.shelf === "reading" ? "reference" : "reading")
+                      }
+                    >
+                      {item.shelf === "reading" ? "Keep as reference" : "Move to Reading"}
+                    </button>
+                  )}
+                  <button type="button" className="danger" onClick={() => void removeItem()}>
+                    Delete
+                  </button>
+                </div>
+              </details>
+            </div>
+            {moved ? (
+              <p className="undo-notice" role="status">
+                <span>Moved to {SHELF_LABEL[moved.to]}.</span>
+                <button
+                  type="button"
+                  onClick={() => void moveTo(moved.from).then(() => setMoved(null))}
+                >
+                  Undo
+                </button>
+              </p>
+            ) : null}
           </header>
           {item.status === "ready" && (item.type === "video" || item.type === "audio") && (
-            <MediaPanel ref={mediaRef} api={api} item={item} onTranscript={reloadContent} />
+            <MediaPanel
+              ref={mediaRef}
+              api={api}
+              item={item}
+              onTranscript={reloadContent}
+              onPosition={onPosition}
+            />
           )}
           {item.status === "ready" && (
             <div className="item-about">
@@ -442,6 +516,14 @@ export function ItemPage({
             </p>
           )}
           <div ref={articleRef} data-testid="reader" />
+          {item.progress === "finished" && item.shelf !== "done" ? (
+            <p className="undo-notice end-of-item" role="status">
+              <span>You reached the end. Finished with it?</span>
+              <button type="button" className="primary" onClick={() => void moveTo("done")}>
+                Done
+              </button>
+            </p>
+          ) : null}
         </>
       )}
 

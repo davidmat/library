@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { ItemPage } from "./ItemPage";
-import { Library } from "./Library";
 import { emptyApi } from "./testing";
 
 afterEach(() => {
@@ -24,9 +23,13 @@ const item = (over: Partial<Item>): Item => ({
   progress: "unread",
   readingOffset: null,
   readingFraction: 0,
-  queued: true,
-  queueRank: null,
-  dismissed: false,
+  shelf: "reading",
+  shelfChangedAt: 1,
+  shelfChangedBy: "system",
+  touchedAt: 1,
+  resurfaced: false,
+  mediaPosition: null,
+  page: null,
   triageScore: 0.5,
   notForPublication: false,
   doNotProcess: false,
@@ -74,34 +77,6 @@ function select(root: HTMLElement, from: string, to: string) {
   selection.addRange(range);
   document.dispatchEvent(new Event("selectionchange"));
 }
-
-describe("uploads", () => {
-  it("uploads PDF and EPUB files from the library page", async () => {
-    const upload = vi.fn(async () => ({
-      id: "new",
-      type: "pdf" as const,
-      status: "queued" as const,
-    }));
-    const listItems = vi.fn(async () => ({ items: [], next: null }));
-    render(
-      <Library
-        api={api({ upload, listItems })}
-        me={{ id: "u", name: "David", admin: false }}
-        onSignOut={() => {}}
-      />,
-    );
-    const input = screen.getByLabelText("Upload a PDF or EPUB") as HTMLInputElement;
-    expect(input.accept).toContain(".epub");
-    const file = new File([new Uint8Array([37, 80, 68, 70])], "paper.pdf", {
-      type: "application/pdf",
-    });
-    await act(async () => {
-      fireEvent.change(input, { target: { files: [file] } });
-    });
-    expect(upload).toHaveBeenCalledWith(file);
-    await waitFor(() => expect(listItems).toHaveBeenCalledTimes(2));
-  });
-});
 
 // "Alpha beta" on page one, "Gamma" on page two.
 const PDF_BLOCKS: Block[] = [

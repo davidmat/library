@@ -1,5 +1,5 @@
 {
-  "description": "Golden set for the decide workload: bounded choices from enrichment (type, queue, tags, Topics), linking (related or not, relation type) and concept filing. Each case stores the inputs production code turns into questions (packages/ai/src/eval/index.ts, decideCase). Triage has no golden answer and is not scored.",
+  "description": "Golden set for the decide workload: bounded choices from enrichment (type, tags, Topics), linking (related or not, relation type) and concept filing. Each case stores the inputs production code turns into questions (packages/ai/src/eval/index.ts, decideCase). Triage has no golden answer and is not scored.",
   "cases": [
     {
       "id": "article-go-errors",
@@ -21,7 +21,6 @@
       "topics": ["Programming Languages", "Cooking"],
       "expected": {
         "type": "article",
-        "queue": true,
         "tag_0": true,
         "tag_1": true,
         "tag_2": false,
@@ -45,7 +44,6 @@
       "topics": ["Tools", "Programming Languages"],
       "expected": {
         "type": "tool",
-        "queue": false,
         "tag_0": true,
         "tag_1": true,
         "topic_0": true,
@@ -71,7 +69,6 @@
       "tags": ["web-framework", "cloudflare-workers", "typescript"],
       "topics": ["Web Development"],
       "expected": {
-        "queue": false,
         "tag_0": true,
         "tag_1": true,
         "tag_2": true,
@@ -98,7 +95,6 @@
       "topics": ["Startups", "Systems Programming"],
       "expected": {
         "type": "article",
-        "queue": true,
         "tag_0": true,
         "tag_1": true,
         "tag_2": false,
@@ -126,7 +122,6 @@
       "topics": ["Web Development", "Startups"],
       "expected": {
         "type": "article",
-        "queue": false,
         "tag_0": true,
         "tag_1": true,
         "tag_2": true,
@@ -149,7 +144,6 @@
       "tags": ["erlang", "complexity", "software-engineering"],
       "topics": ["Software Engineering", "Cooking"],
       "expected": {
-        "queue": true,
         "tag_0": true,
         "tag_1": true,
         "tag_2": true,
@@ -177,7 +171,6 @@
       "topics": ["Security", "Programming Languages"],
       "expected": {
         "type": "article",
-        "queue": true,
         "tag_0": true,
         "tag_1": true,
         "tag_2": true,
@@ -201,7 +194,6 @@
       "topics": ["Tools"],
       "expected": {
         "type": "tool",
-        "queue": false,
         "tag_0": true,
         "tag_1": true,
         "topic_0": true
@@ -227,7 +219,6 @@
       "topics": ["Machine Learning", "Web Development"],
       "expected": {
         "type": "article",
-        "queue": true,
         "tag_0": true,
         "tag_1": true,
         "tag_2": false,
@@ -252,7 +243,6 @@
       "topics": ["Programming Languages"],
       "expected": {
         "type": "article",
-        "queue": false,
         "tag_0": true,
         "tag_1": true,
         "topic_0": true
@@ -277,7 +267,6 @@
       "tags": ["prompt-injection", "llm-security", "cooking"],
       "topics": ["Security", "Machine Learning"],
       "expected": {
-        "queue": true,
         "tag_0": true,
         "tag_1": true,
         "tag_2": false,
@@ -301,7 +290,6 @@
       "topics": ["Web Development", "Databases"],
       "expected": {
         "type": "article",
-        "queue": false,
         "tag_0": true,
         "tag_1": true,
         "tag_2": true,
@@ -329,7 +317,6 @@
       "topics": ["Software Engineering"],
       "expected": {
         "type": "article",
-        "queue": true,
         "tag_0": true,
         "tag_1": true,
         "tag_2": false,
@@ -352,7 +339,6 @@
       "topics": ["Tools", "Machine Learning"],
       "expected": {
         "type": "tool",
-        "queue": false,
         "tag_0": true,
         "tag_1": true,
         "topic_0": true,
@@ -379,7 +365,6 @@
       "topics": ["Algorithms", "Startups"],
       "expected": {
         "type": "article",
-        "queue": true,
         "tag_0": true,
         "tag_1": true,
         "tag_2": false,

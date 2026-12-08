@@ -79,7 +79,8 @@ describe("reading progress", () => {
       readingFraction: 0.4,
     });
 
-    // Reaching the end marks it done; scrolling back up later does not undo that.
+    // Reaching the end marks it finished; scrolling back up later does not undo that. It stays on
+    // its shelf: only the owner moves an item to Done (decision 206).
     await call(`/items/${item.id}/progress`, {
       method: "PUT",
       cookie,
@@ -91,8 +92,9 @@ describe("reading progress", () => {
       ...json({ offset: 10, fraction: 0.1 }),
     });
     expect(Item.parse(await (await call(`/items/${item.id}`, { cookie })).json())).toMatchObject({
-      progress: "done",
+      progress: "finished",
       readingOffset: 10,
+      shelf: "reading",
     });
     // The owner can set it explicitly.
     await call(`/items/${item.id}/progress`, {
@@ -105,7 +107,7 @@ describe("reading progress", () => {
     );
 
     // Each change of progress is a behaviour event, as is opening the item.
-    expect((await call(`/items/${item.id}/opened`, { method: "POST", cookie })).status).toBe(204);
+    expect((await call(`/items/${item.id}/opened`, { method: "POST", cookie })).status).toBe(200);
     const { results } = await env.DB.prepare(
       "SELECT kind, data FROM events WHERE target_id = ? AND kind IN ('progress', 'opened') ORDER BY created_at, rowid",
     )
@@ -113,8 +115,8 @@ describe("reading progress", () => {
       .all<{ kind: string; data: string | null }>();
     expect(results.map((r) => [r.kind, r.data && JSON.parse(r.data)])).toEqual([
       ["progress", { from: "unread", to: "in_progress" }],
-      ["progress", { from: "in_progress", to: "done" }],
-      ["progress", { from: "done", to: "unread" }],
+      ["progress", { from: "in_progress", to: "finished" }],
+      ["progress", { from: "finished", to: "unread" }],
       ["opened", null],
     ]);
   });

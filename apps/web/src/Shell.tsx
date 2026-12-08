@@ -1,15 +1,16 @@
 /**
  * The app shell: the sidebar on desktop, a top bar with a tab bar on phones.
- * Hierarchy: the daily places first (Queue, Library, Bulletin, Writing desk), then the owner's
- * Collections, then what the Librarian keeps (Browse), and settings in the account menu.
+ * Hierarchy: the daily places first (Library, Bulletin, Writing desk), then the owner's
+ * Collections, then what the Librarian keeps (Browse), and settings in the account menu. Add opens
+ * the Add dialog from anywhere (decision 209).
  */
 import type { Collection, Me } from "@library/schema";
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { AddDialog } from "./AddDialog";
 import type { Api } from "./api";
 import { Icon, type IconName } from "./Icon";
 
 const PRIMARY: [string, string, IconName][] = [
-  ["/queue", "Queue", "queue"],
   ["/", "Library", "library"],
   ["/bulletin", "Bulletin", "bulletin"],
   ["/desk", "Writing desk", "pen"],
@@ -20,7 +21,6 @@ const BROWSE: [string, string][] = [
   ["/acquisitions", "Acquisitions"],
   ["/topics", "Topics"],
   ["/concepts", "Concept pages"],
-  ["/stacks", "Stacks"],
 ];
 
 export function isCurrent(path: string, href: string) {
@@ -29,50 +29,6 @@ export function isCurrent(path: string, href: string) {
 }
 
 const current = (path: string, href: string) => (isCurrent(path, href) ? "page" : undefined);
-
-/** Save a link from anywhere: the sidebar's Save button opens this form. */
-function QuickSave({ api, onDone }: { api: Api; onDone: () => void }) {
-  const [url, setUrl] = useState("");
-  const [state, setState] = useState<"idle" | "saving" | "saved" | string>("idle");
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!url.trim()) return;
-    setState("saving");
-    try {
-      await api.save(url.trim());
-      setUrl("");
-      setState("saved");
-      window.dispatchEvent(new Event("library:saved"));
-    } catch (e) {
-      setState((e as Error).message);
-    }
-  }
-  return (
-    <form className="quick-save" onSubmit={submit}>
-      <input
-        type="url"
-        required
-        // biome-ignore lint/a11y/noAutofocus: the form opens because the owner asked to save.
-        autoFocus
-        placeholder="Paste a link"
-        aria-label="Link to save"
-        value={url}
-        onChange={(e) => {
-          setUrl(e.target.value);
-          if (state !== "saving") setState("idle");
-        }}
-        onKeyDown={(e) => e.key === "Escape" && onDone()}
-      />
-      <button type="submit" className="primary" disabled={state === "saving"}>
-        {state === "saving" ? "Saving…" : "Save"}
-      </button>
-      {state === "saved" ? <small role="status">Saved to your Library.</small> : null}
-      {state !== "idle" && state !== "saving" && state !== "saved" ? (
-        <small role="alert">{state}</small>
-      ) : null}
-    </form>
-  );
-}
 
 function AccountMenu({ api, me, path }: { api: Api; me: Me | null; path: string }) {
   const [open, setOpen] = useState(false);
@@ -167,11 +123,8 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
         <button
           type="button"
           className="icon-button save-button"
-          aria-label="Save a link"
-          onClick={() => {
-            setSaving(true);
-            setDrawer(true);
-          }}
+          aria-label="Add links or files"
+          onClick={() => setSaving(true)}
         >
           <Icon name="plus" />
         </button>
@@ -195,10 +148,11 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
           <button
             type="button"
             className="save-button"
+            aria-haspopup="dialog"
             aria-expanded={saving}
-            onClick={() => setSaving((s) => !s)}
+            onClick={() => setSaving(true)}
           >
-            <Icon name="plus" size={16} /> Save
+            <Icon name="plus" size={16} /> Add
           </button>
           <a
             className="icon-button"
@@ -209,7 +163,6 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
             <Icon name="search" />
           </a>
         </div>
-        {saving ? <QuickSave api={api} onDone={() => setSaving(false)} /> : null}
 
         <div className="nav-section">
           {PRIMARY.map(([href, label, icon]) => (
@@ -263,6 +216,7 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
       />
 
       <main className="content">{children}</main>
+      {saving && me ? <AddDialog api={api} onClose={() => setSaving(false)} /> : null}
 
       <nav className="tabbar" aria-label="Main">
         {PRIMARY.map(([href, label, icon]) => (

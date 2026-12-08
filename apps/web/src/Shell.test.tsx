@@ -37,18 +37,21 @@ async function renderShell(path: string, a = api()) {
 
 describe("Shell", () => {
   it("puts the daily places first, then Collections, then Browse", async () => {
-    await renderShell("/queue");
+    await renderShell("/");
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const names = within(nav)
       .getAllByRole("link")
       .map((a) => a.textContent?.trim());
-    // After the wordmark and the search button come the four daily places.
-    expect(names.slice(2, 6)).toEqual(["Queue", "Library", "Bulletin", "Writing desk"]);
+    // After the wordmark and the search button come the daily places; the Queue is gone.
+    expect(names.slice(2, 5)).toEqual(["Library", "Bulletin", "Writing desk"]);
+    expect(names).not.toContain("Queue");
+    expect(names).not.toContain("Stacks");
     expect(names).toContain("Sync engines");
     expect(names.indexOf("Sync engines")).toBeLessThan(names.indexOf("Periodicals"));
-    expect(within(nav).getByRole("link", { name: /Queue/ }).getAttribute("aria-current")).toBe(
-      "page",
-    );
+    const current = within(nav)
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("aria-current") === "page");
+    expect(current.map((a) => a.textContent?.trim())).toEqual(["Library"]);
   });
 
   it("keeps settings in the account menu, with Admin only for admins", async () => {
@@ -63,22 +66,55 @@ describe("Shell", () => {
     expect(screen.getByRole("link", { name: "Admin" })).toBeTruthy();
   });
 
-  it("saves a link from the sidebar", async () => {
-    const a = await renderShell("/queue");
-    fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    fireEvent.change(screen.getByLabelText("Link to save"), {
-      target: { value: "https://example.com/a" },
+  it("opens the Add dialog, which saves several links at once", async () => {
+    const a = await renderShell("/");
+    expect(screen.queryByRole("textbox", { name: /Links/ })).toBeNull(); // no sidebar save field
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    const dialog = screen.getByRole("dialog", { name: "Add to your Library" });
+    fireEvent.change(within(dialog).getByLabelText(/Links/), {
+      target: {
+        value: "https://example.com/a\nsee https://example.com/b, and https://example.com/a",
+      },
     });
     await act(async () => {
-      fireEvent.submit(screen.getByLabelText("Link to save"));
+      fireEvent.click(within(dialog).getByRole("button", { name: "Save 2" }));
     });
-    expect(a.save).toHaveBeenCalledWith("https://example.com/a");
-    expect(screen.getByRole("status").textContent).toBe("Saved to your Library.");
+    expect(a.save.mock.calls).toEqual([["https://example.com/a"], ["https://example.com/b"]]);
+    expect(within(dialog).getByRole("status").textContent).toBe("Saved 2 items.");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("uploads PDF and EPUB files from the Add dialog and skips other files", async () => {
+    const a = api();
+    const upload = vi.fn(async () => ({
+      id: "new",
+      type: "pdf" as const,
+      status: "queued" as const,
+    }));
+    await renderShell("/", { ...a, upload });
+    fireEvent.click(screen.getByRole("button", { name: "Add links or files" }));
+    const input = screen.getByLabelText("Choose PDF or EPUB files") as HTMLInputElement;
+    expect(input.accept).toContain(".epub");
+    const pdf = new File([new Uint8Array([37, 80, 68, 70])], "paper.pdf", {
+      type: "application/pdf",
+    });
+    const png = new File([new Uint8Array([1])], "photo.png", { type: "image/png" });
+    fireEvent.change(input, { target: { files: [pdf, png] } });
+    expect(screen.getByRole("list", { name: "Files to add" }).textContent).toContain("paper.pdf");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Save 2" }));
+    });
+    expect(upload).toHaveBeenCalledWith(pdf);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toBe(
+      "Saved 1 item. Only PDF and EPUB files can be saved; skipped photo.png.",
+    );
   });
 
   it("treats the reader as part of the Library", () => {
     expect(isCurrent("/items/abc", "/")).toBe(true);
-    expect(isCurrent("/queue", "/")).toBe(false);
+    expect(isCurrent("/bulletin", "/")).toBe(false);
     expect(isCurrent("/collections/c1", "/collections")).toBe(true);
   });
 });

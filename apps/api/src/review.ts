@@ -1,148 +1,219 @@
 /**
- * The Librarian's daily queue review (decision 41): relearn the interest profile, re-rank the
- * queue, move items untouched for 90 days to the Stacks, and report it in the Bulletin. It is plain
- * code, needs no model and so runs whatever the budget; the Librarian's model run that may follow
- * it (insights) is optional work.
+ * Shelf upkeep and Up next (decisions 207 and 208). The daily review relearns the interest profile
+ * and ages Reading items the owner has not touched for 30 days into the Stacks, logged with undo.
+ * Up next ranks the Reading shelf when it is asked for, so it always reflects the Library as it is
+ * and writes nothing: no activity record and no Bulletin entry. All of it is plain code, needs no
+ * model and so runs whatever the budget.
  */
 
+import type { Item, UpNextEntry } from "@library/schema";
 import { itemLabel, LibrarianActions } from "./librarian";
+import { ITEM_COLUMNS, type ItemRow, toItem } from "./library";
 import { interestWeight, Members, siteOf } from "./membership";
 import { now } from "./util";
 
 const DAY = 24 * 3600_000;
-/** Items untouched this long leave the queue for the Stacks. */
-export const STACKS_AFTER_MS = 90 * DAY;
-
-/** Owner actions that count as touching an item. */
-const TOUCHES = ["saved", "opened", "progress", "queued", "kept"];
-
-interface QueuedRow {
-  id: string;
-  title: string | null;
-  url: string;
-  author: string | null;
-  site: string | null;
-  progress: string;
-  triage_score: number | null;
-  queue_rank: number | null;
-  created_at: number;
-  touched_at: number;
-  topics: string | null;
-}
+/** A Reading item the owner has not touched this long ages into the Stacks. */
+export const AGE_AFTER_MS = 30 * DAY;
+/** How many items Up next shows. */
+export const UP_NEXT_SIZE = 5;
+/** At most this many of them are Stacks items the Librarian resurfaced. */
+const RESURFACED_IN_UP_NEXT = 1;
+/** How many related Stacks items one finish or highlight may bring back. */
+const RESURFACE_PER_SIGNAL = 2;
+/** Links weaker than this do not resurface anything. */
+const RESURFACE_CONFIDENCE = 0.6;
 
 export interface ReviewResult {
-  ranked: number;
   moved: { itemId: string; title: string }[];
   bulletinId: string | null;
 }
 
 /**
- * The order the queue should be read in. Each item scores on its triage score, how well its
- * Topics, author and site match the interest profile, whether reading has started, and how new it
- * is; the highest score comes first.
+ * The daily review: relearns the interest profile, then moves every Reading item untouched for 30
+ * days (started or not) to the Stacks. Reference items never age. The moves are housekeeping:
+ * one grouped Bulletin entry lists them when there are any.
  */
-export function rankQueue(items: QueuedRow[], weights: Map<string, number>, at: number): string[] {
-  const weight = (kind: string, key: string | null) =>
-    key ? weights.get(`${kind}:${key.toLowerCase()}`) : undefined;
-  const scored = items.map((item) => {
-    const signals = [
-      ...(item.topics?.split("\u001f") ?? []).map((t) => weight("topic", t)),
-      weight("author", item.author),
-      weight("site", siteOf(item.url)),
-    ].filter((w): w is number => w !== undefined);
-    const interest = signals.length ? signals.reduce((a, b) => a + b, 0) / signals.length : 0;
-    const age = Math.max(0, at - item.created_at) / DAY;
-    const score =
-      0.45 * (item.triage_score ?? 0.5) +
-      0.3 * ((interest + 1) / 2) +
-      0.15 * (item.progress === "in_progress" ? 1 : 0) +
-      0.1 * Math.exp(-age / 30);
-    return { id: item.id, score, created: item.created_at };
-  });
-  scored.sort((a, b) => b.score - a.score || b.created - a.created || a.id.localeCompare(b.id));
-  return scored.map((s) => s.id);
-}
-
-export async function reviewQueue(
+export async function dailyReview(
   db: D1Database,
   userId: string,
   options: { at?: number; runId?: string | null } = {},
 ): Promise<ReviewResult> {
   const at = options.at ?? now();
-  const members = new Members(db, userId);
-  await members.relearn(at);
+  await new Members(db, userId).relearn(at);
   const actions = new LibrarianActions(db, userId, options.runId ?? null);
-
   const { results } = await db
     .prepare(
-      `SELECT i.id, i.title, i.url, i.author, i.site, i.progress, i.triage_score, i.queue_rank, i.created_at,
-         MAX(i.created_at,
-           COALESCE((SELECT MAX(e.created_at) FROM events e WHERE e.user_id = i.user_id AND e.target_type = 'item'
-             AND e.target_id = i.id AND e.kind IN (${TOUCHES.map(() => "?").join(", ")})), 0),
-           COALESCE((SELECT MAX(h.created_at) FROM highlights h WHERE h.user_id = i.user_id AND h.item_id = i.id), 0)
-         ) AS touched_at,
-         (SELECT group_concat(t.name, char(31)) FROM item_topics it JOIN topics t ON t.id = it.topic_id
-          WHERE it.item_id = i.id AND it.deleted_at IS NULL AND t.deleted_at IS NULL) AS topics
-       FROM items i WHERE i.user_id = ? AND i.queued = 1 AND i.deleted_at IS NULL`,
+      `SELECT id, title, url, touched_at FROM items WHERE user_id = ? AND shelf = 'reading'
+       AND deleted_at IS NULL AND touched_at <= ? ORDER BY touched_at`,
     )
-    .bind(...TOUCHES, userId)
-    .all<QueuedRow>();
+    .bind(userId, at - AGE_AFTER_MS)
+    .all<{ id: string; title: string | null; url: string; touched_at: number }>();
 
   const moved: ReviewResult["moved"] = [];
-  const stale = results.filter((r) => at - r.touched_at >= STACKS_AFTER_MS);
-  for (const item of stale) {
+  for (const item of results) {
     const days = Math.floor((at - item.touched_at) / DAY);
-    const result = await actions.moveToStacks(
+    const result = await actions.ageToStacks(
       item.id,
-      `Untouched for ${days} days: queued items move to the Stacks after 90 days (kept and searchable).`,
+      `Untouched for ${days} days: Reading items you have not opened, read further, highlighted, noted or added to a Collection for 30 days move to the Stacks (kept and searchable).`,
       at,
     );
     if ("ok" in result) moved.push({ itemId: item.id, title: itemLabel(item) });
   }
 
-  const remaining = results.filter((r) => !stale.includes(r));
-  const weights = new Map(
-    (await members.interests()).map((i) => [`${i.kind}:${i.key.toLowerCase()}`, interestWeight(i)]),
-  );
-  const order = rankQueue(remaining, weights, at);
-  const rerank = await actions.rerankQueue(
-    order,
-    "Daily queue review: ordered by triage score, match with the interest profile, reading started and freshness.",
-    at,
-  );
-  const ranked = "ok" in rerank ? remaining.length : 0;
-
-  const membership = await members.get();
   let bulletinId: string | null = null;
-  const lastSummary = await db
-    .prepare(
-      "SELECT MAX(created_at) AS at FROM bulletin_entries WHERE user_id = ? AND kind = 'change_summary' AND deleted_at IS NULL",
-    )
-    .bind(userId)
-    .first<{ at: number | null }>();
-  const due =
-    membership.settings.bulletinFrequency === "daily" ||
-    !lastSummary?.at ||
-    at - lastSummary.at >= 7 * DAY - 3600_000;
-  if (due && (moved.length || ranked)) {
-    const lines = [`Queue review: ${remaining.length} items in the queue, re-ranked.`];
-    if (moved.length)
-      lines.push(
-        `Moved ${moved.length} item${moved.length === 1 ? "" : "s"} untouched for 90 days to the Stacks: ${moved
-          .map((m) => `“${m.title}”`)
-          .join(", ")}. Each can be put back from the activity log.`,
-      );
-    const top = order.slice(0, 3).map((id) => remaining.find((r) => r.id === id));
-    if (top.length)
-      lines.push(`Up next: ${top.map((t) => `“${t ? itemLabel(t) : ""}”`).join(", ")}.`);
-    bulletinId = await actions.postBulletin("change_summary", lines.join("\n\n"), [
-      ...moved.map((m) => ({ type: "item" as const, id: m.itemId })),
-      ...("ok" in rerank ? [{ type: "activity" as const, id: rerank.activityId }] : []),
-    ]);
-  }
+  if (moved.length)
+    bulletinId = await actions.postBulletin(
+      "change_summary",
+      `Moved ${moved.length} item${moved.length === 1 ? "" : "s"} untouched for 30 days from Reading to the Stacks: ${moved
+        .map((m) => `“${m.title}”`)
+        .join(", ")}. Each can be put back from the activity log.`,
+      moved.map((m) => ({ type: "item" as const, id: m.itemId })),
+    );
   await db
     .prepare("UPDATE users SET librarian_review_at = ? WHERE id = ?")
     .bind(at + DAY, userId)
     .run();
-  return { ranked, moved, bulletinId };
+  return { moved, bulletinId };
+}
+
+interface Candidate extends ItemRow {
+  topics: string | null;
+}
+
+/**
+ * Up next: the five highest-ranked Reading items, each with a one-line reason. An item scores on
+ * its triage score, how well its Topics, author and site match the interest profile, whether the
+ * owner has started it, and how new it is. A Stacks item the Librarian resurfaced may take one
+ * place. Ranking is computed on every request, so it follows every change to the Library, and it
+ * writes nothing.
+ */
+export async function upNext(
+  db: D1Database,
+  userId: string,
+  at = now(),
+  size = UP_NEXT_SIZE,
+): Promise<UpNextEntry[]> {
+  const columns = ITEM_COLUMNS.split(", ")
+    .map((c) => `i.${c}`)
+    .join(", ");
+  const [{ results }, interests] = await Promise.all([
+    db
+      .prepare(
+        `SELECT ${columns},
+           (SELECT group_concat(t.name, char(31)) FROM item_topics it JOIN topics t ON t.id = it.topic_id
+            WHERE it.item_id = i.id AND it.deleted_at IS NULL AND t.deleted_at IS NULL) AS topics
+         FROM items i WHERE i.user_id = ? AND i.deleted_at IS NULL
+           AND (i.shelf = 'reading' OR (i.shelf = 'stacks' AND i.resurfaced_at IS NOT NULL))`,
+      )
+      .bind(userId)
+      .all<Candidate>(),
+    new Members(db, userId).interests(),
+  ]);
+  const weights = new Map(
+    interests.map((i) => [`${i.kind}:${i.key.toLowerCase()}`, interestWeight(i)]),
+  );
+  const scored = results.map((row) => score(row, weights, at));
+  scored.sort(
+    (a, b) =>
+      b.score - a.score ||
+      b.item.createdAt - a.item.createdAt ||
+      a.item.id.localeCompare(b.item.id),
+  );
+  const chosen: typeof scored = [];
+  let resurfaced = 0;
+  for (const entry of scored) {
+    if (chosen.length >= size) break;
+    if (entry.item.shelf === "stacks") {
+      if (resurfaced >= RESURFACED_IN_UP_NEXT) continue;
+      resurfaced++;
+    }
+    chosen.push(entry);
+  }
+  return chosen.map((entry, index) => ({
+    rank: index + 1,
+    reason: entry.reason,
+    item: entry.item,
+  }));
+}
+
+function score(
+  row: Candidate,
+  weights: Map<string, number>,
+  at: number,
+): { item: Item; score: number; reason: string } {
+  const item = toItem(row);
+  const weight = (kind: string, key: string | null) =>
+    key ? weights.get(`${kind}:${key.toLowerCase()}`) : undefined;
+  const topics = row.topics?.split("\u001f") ?? [];
+  const signals = [
+    ...topics.map((t) => ({ label: `your Topic ${t}`, w: weight("topic", t) })),
+    { label: item.author ? `${item.author}'s writing` : "", w: weight("author", item.author) },
+    { label: `what you read on ${siteOf(item.url)}`, w: weight("site", siteOf(item.url)) },
+  ].filter((s): s is { label: string; w: number } => s.w !== undefined);
+  const interest = signals.length ? signals.reduce((a, s) => a + s.w, 0) / signals.length : 0;
+  const age = Math.max(0, at - item.createdAt) / DAY;
+  const started = item.progress === "in_progress";
+  const value =
+    0.45 * (item.triageScore ?? 0.5) +
+    0.3 * ((interest + 1) / 2) +
+    0.15 * (started ? 1 : 0) +
+    0.1 * Math.exp(-age / 30) +
+    (item.shelf === "stacks" ? 0.2 : 0);
+  const best = signals.filter((s) => s.w > 0).sort((a, b) => b.w - a.w)[0];
+  const reason =
+    item.shelf === "stacks"
+      ? "Back from the Stacks: related to something you just finished or highlighted."
+      : started
+        ? `You are ${Math.round(item.readingFraction * 100)}% through it.`
+        : best
+          ? `Matches ${best.label}.`
+          : (item.triageScore ?? 0) >= 0.75
+            ? "Rated highly relevant when you saved it."
+            : age < 2
+              ? "Saved recently."
+              : "Next on your Reading shelf.";
+  return { item, score: value, reason };
+}
+
+/**
+ * After the owner marks an item Done or highlights in it, the Librarian may bring back closely
+ * related Stacks items: those linked to it with confidence. Each is logged with undo.
+ */
+export async function resurfaceRelated(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+  why: "finished" | "highlighted",
+  at = now(),
+): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT i.id, i.title, i.url FROM links l
+       JOIN items i ON i.user_id = l.user_id AND i.deleted_at IS NULL AND i.shelf = 'stacks'
+         AND i.resurfaced_at IS NULL
+         AND i.id = CASE WHEN l.source_id = ?2 THEN l.target_id ELSE l.source_id END
+       WHERE l.user_id = ?1 AND l.deleted_at IS NULL AND l.dismissed_at IS NULL
+         AND l.source_type = 'item' AND l.target_type = 'item' AND l.confidence >= ?3
+         AND (l.source_id = ?2 OR l.target_id = ?2)
+       ORDER BY l.confidence DESC LIMIT ?4`,
+    )
+    .bind(userId, itemId, RESURFACE_CONFIDENCE, RESURFACE_PER_SIGNAL)
+    .all<{ id: string; title: string | null; url: string }>();
+  if (!results.length) return [];
+  const source = await db
+    .prepare("SELECT title, url FROM items WHERE user_id = ? AND id = ?")
+    .bind(userId, itemId)
+    .first<{ title: string | null; url: string }>();
+  const actions = new LibrarianActions(db, userId);
+  const done: string[] = [];
+  for (const row of results) {
+    const result = await actions.resurface(
+      row.id,
+      `Closely related to “${source ? itemLabel(source) : itemId}”, which you just ${why === "finished" ? "finished" : "highlighted in"}.`,
+      at,
+    );
+    if ("ok" in result) done.push(row.id);
+  }
+  return done;
 }

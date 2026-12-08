@@ -317,13 +317,13 @@ describe("the visual pass", () => {
     expect(found.results.map((r) => r.itemId)).toContain(id);
   });
 
-  it("runs only on request for a video that is not queued", async () => {
+  it("runs only on request for a video that is not on Reading", async () => {
     const { id: userId, cookie } = await createUser();
     const id = await save(cookie, YOUTUBE, YOUTUBE_PAGE);
-    await call(`/items/${id}`, {
-      method: "PATCH",
+    await call(`/items/${id}/shelf`, {
+      method: "PUT",
       cookie,
-      body: JSON.stringify({ queued: false }),
+      body: JSON.stringify({ shelf: "reference" }),
     });
     await drainQueue();
     expect((await json(`/items/${id}/media`, cookie, ItemMedia)).visual.status).toBe("none");
@@ -339,18 +339,18 @@ describe("the visual pass", () => {
       .first<{ priority: string }>();
     expect(priority?.priority).toBe("standard");
 
-    // Queuing a video later asks for its visual pass too.
+    // Putting a video back on Reading later asks for its visual pass too.
     const other = await save(cookie, "https://youtu.be/second1", YOUTUBE_PAGE);
-    await call(`/items/${other}`, {
-      method: "PATCH",
+    await call(`/items/${other}/shelf`, {
+      method: "PUT",
       cookie,
-      body: JSON.stringify({ queued: false }),
+      body: JSON.stringify({ shelf: "stacks" }),
     });
     await drainQueue();
-    await call(`/items/${other}`, {
-      method: "PATCH",
+    await call(`/items/${other}/shelf`, {
+      method: "PUT",
       cookie,
-      body: JSON.stringify({ queued: true }),
+      body: JSON.stringify({ shelf: "reading" }),
     });
     expect(queued.map((m) => m.stage)).toEqual(["visual"]);
   });

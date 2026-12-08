@@ -34,7 +34,7 @@ describe("enrichment of a saved item", () => {
     expect(enrichment.topics.map((t) => t.name)).toEqual(["Personal Knowledge Management"]);
 
     const item = Item.parse(await (await call(`/items/${id}`, { cookie })).json());
-    expect(item).toMatchObject({ enrichment: "done", queued: true, triageScore: 0.75 });
+    expect(item).toMatchObject({ enrichment: "done", shelf: "reading", triageScore: 0.75 });
 
     // The item's vector is in the user's namespace.
     expect(vectors.vectors.has(`${userId}|item:${id}`)).toBe(true);
@@ -83,25 +83,24 @@ describe("enrichment of a saved item", () => {
     ]);
   });
 
-  it("sets the queue default from content, and leaves an owner's choice alone", async () => {
-    const { cookie } = await createUser();
-    gateway.answers.queue = { noul: 0.1 }; // a reference page: keep, do not queue
-    const id = await saveAndProcess(cookie, "https://example.com/reference", PAGE);
-    expect(Item.parse(await (await call(`/items/${id}`, { cookie })).json()).queued).toBe(false);
-
-    await call(`/items/${id}`, { method: "PATCH", cookie, body: JSON.stringify({ queued: true }) });
-    await call(`/items/${id}/enrich`, { method: "POST", cookie });
-    await drainQueue();
-    expect(Item.parse(await (await call(`/items/${id}`, { cookie })).json()).queued).toBe(true);
-  });
-
-  it("asks the decision model for the type of an unrecognised page", async () => {
+  it("moves a page found to be a tool to Reference, unless the owner moved it", async () => {
     const { cookie } = await createUser();
     gateway.answers.type = { choice: "tool", confidence: 0.97, probabilities: { tool: 0.97 } };
-    gateway.answers.queue = { noul: 0.05 };
     const id = await saveAndProcess(cookie, "https://example.com/app", PAGE);
     const item = Item.parse(await (await call(`/items/${id}`, { cookie })).json());
-    expect(item).toMatchObject({ type: "tool", queued: false });
+    expect(item).toMatchObject({ type: "tool", shelf: "reference", shelfChangedBy: "system" });
+    // The decision model is no longer asked about a queue: the shelf follows the type.
+    expect(JSON.stringify(gateway.calls)).not.toMatch(/reading queue/);
+
+    // The owner keeps it on Reading; enrichment run again leaves that alone.
+    await call(`/items/${id}/shelf`, {
+      method: "PUT",
+      cookie,
+      body: JSON.stringify({ shelf: "reading" }),
+    });
+    await call(`/items/${id}/enrich`, { method: "POST", cookie });
+    await drainQueue();
+    expect(Item.parse(await (await call(`/items/${id}`, { cookie })).json()).shelf).toBe("reading");
   });
 
   it("sends nothing to a model for an item marked do not process", async () => {

@@ -12,6 +12,7 @@
   "dependencies": {
     "@library/extractor": "workspace:*",
     "@library/reader": "workspace:*",
+    "@library/api-client": "workspace:*",
     "@library/schema": "workspace:*",
     "zod": "^4.6.7"
   },

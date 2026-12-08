@@ -16,10 +16,14 @@ import {
   type PdfLayout,
   type Progress,
   type ProgressUpdate,
+  type Shelf,
+  type ShelfCounts,
+  type ShelfMover,
 } from "@library/schema";
 import { changeRow } from "./changes";
 import { Highlights } from "./highlights";
 import { indexStatements } from "./search";
+import { touchStatements } from "./touch";
 import { newId, now } from "./util";
 
 export interface ItemRow {
@@ -32,16 +36,21 @@ export interface ItemRow {
   language: string | null;
   status: ItemStatus;
   error: string | null;
-  progress: Progress;
+  shelf: Shelf;
+  shelf_changed_at: number;
+  shelf_changed_by: ShelfMover;
+  touched_at: number;
+  resurfaced_at: number | null;
+  /** Stored as 'done' for an item read to the end (the column predates shelves). */
+  progress: "unread" | "in_progress" | "done";
   reading_offset: number | null;
   reading_fraction: number;
-  queued: number;
+  media_position: number | null;
+  page: number | null;
   triage_score: number | null;
   not_for_publication: number;
   do_not_process: number;
   enrichment: EnrichmentStatus;
-  queue_rank: number | null;
-  dismissed: number;
   created_at: number;
   updated_at: number;
 }
@@ -53,11 +62,16 @@ export type Stage = "snapshot" | "extract" | "transcribe" | "enrich" | "connect"
 const STAGE_LEASE_MS = 16 * 60 * 1000;
 
 export const ITEM_COLUMNS =
-  "id, type, url, title, author, site, language, status, error, progress, reading_offset, reading_fraction, queued, triage_score, not_for_publication, do_not_process, enrichment, queue_rank, dismissed, created_at, updated_at";
+  "id, type, url, title, author, site, language, status, error, shelf, shelf_changed_at, shelf_changed_by, touched_at, resurfaced_at, progress, reading_offset, reading_fraction, media_position, page, triage_score, not_for_publication, do_not_process, enrichment, created_at, updated_at";
 
-/** Reading this share of an item or more marks it done. */
-export const DONE_FRACTION = 0.97;
-const PROGRESS_ORDER: Progress[] = ["unread", "in_progress", "done"];
+/** Reading this share of an item or more counts as reaching its end ("Finished?"). */
+export const FINISHED_FRACTION = 0.97;
+const PROGRESS_ORDER: Progress[] = ["unread", "in_progress", "finished"];
+
+/** Progress as stored: the column predates shelves and calls the end of an item 'done'. */
+export function progressColumn(progress: Progress): ItemRow["progress"] {
+  return progress === "finished" ? "done" : progress;
+}
 
 export function toItem(row: ItemRow): Item {
   return {
@@ -70,16 +84,20 @@ export function toItem(row: ItemRow): Item {
     language: row.language,
     status: row.status,
     error: row.error,
-    progress: row.progress,
+    shelf: row.shelf,
+    shelfChangedAt: row.shelf_changed_at,
+    shelfChangedBy: row.shelf_changed_by,
+    touchedAt: row.touched_at,
+    resurfaced: row.shelf === "stacks" && row.resurfaced_at !== null,
+    progress: row.progress === "done" ? "finished" : row.progress,
     readingOffset: row.reading_offset,
     readingFraction: row.reading_fraction,
-    queued: row.queued === 1,
+    mediaPosition: row.media_position,
+    page: row.page,
     triageScore: row.triage_score,
     notForPublication: row.not_for_publication === 1,
     doNotProcess: row.do_not_process === 1,
     enrichment: row.enrichment,
-    queueRank: row.queue_rank,
-    dismissed: row.dismissed === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -106,37 +124,97 @@ export class Library {
     readonly userId: string,
   ) {}
 
-  /** Newest first. `before` is the `next` cursor of the previous page. */
-  async listItems(limit = 100, before?: string): Promise<{ items: Item[]; next: string | null }> {
+  /**
+   * Newest save first, on one shelf or on all of them (the All view, Done included). `before` is
+   * the `next` cursor of the previous page.
+   */
+  async listItems(
+    limit = 100,
+    before?: string,
+    shelf?: Shelf,
+  ): Promise<{ items: Item[]; next: string | null }> {
     const [beforeAt, beforeId] = parseCursor(before);
     const { results } = await this.db
       .prepare(
         `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL
+         ${shelf ? "AND shelf = ?" : ""}
          AND (created_at < ? OR (created_at = ? AND id > ?)) ORDER BY created_at DESC, id LIMIT ?`,
       )
-      .bind(this.userId, beforeAt, beforeAt, beforeId, limit + 1)
+      .bind(this.userId, ...(shelf ? [shelf] : []), beforeAt, beforeAt, beforeId, limit + 1)
       .all<ItemRow>();
     const items = results.slice(0, limit).map(toItem);
     const last = items.at(-1);
     return { items, next: results.length > limit && last ? `${last.createdAt}.${last.id}` : null };
   }
 
-  /**
-   * The queue in the Librarian's order (ranked items first, then the newest), or the Stacks: kept
-   * items that are not queued, most recently changed first. Dismissed items are in neither.
-   */
-  async listView(view: "queue" | "stacks", limit = 200): Promise<Item[]> {
+  /** How many items each Library view holds. */
+  async shelfCounts(): Promise<ShelfCounts> {
     const { results } = await this.db
       .prepare(
-        view === "queue"
-          ? `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL AND queued = 1
-             ORDER BY queue_rank IS NULL, queue_rank, created_at DESC LIMIT ?`
-          : `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL AND queued = 0
-             AND dismissed = 0 ORDER BY updated_at DESC LIMIT ?`,
+        "SELECT shelf, COUNT(*) AS n FROM items WHERE user_id = ? AND deleted_at IS NULL GROUP BY shelf",
       )
-      .bind(this.userId, limit)
-      .all<ItemRow>();
-    return results.map(toItem);
+      .bind(this.userId)
+      .all<{ shelf: Shelf; n: number }>();
+    const counts: ShelfCounts = { reading: 0, reference: 0, stacks: 0, done: 0, all: 0 };
+    for (const row of results) {
+      counts[row.shelf] = row.n;
+      counts.all += row.n;
+    }
+    return counts;
+  }
+
+  /**
+   * The owner moves an item to a shelf: Done, Archive (the Stacks), Keep as reference or Back to
+   * Reading. It counts as touching the item, and is recorded as a behaviour event for the
+   * interest profile. Moving it back undoes it.
+   */
+  async moveToShelf(itemId: string, shelf: Shelf): Promise<Item | null> {
+    const item = await this.getItem(itemId);
+    if (!item) return null;
+    if (item.shelf === shelf) return item;
+    const at = now();
+    await this.db.batch([
+      ...this.shelfStatements(itemId, shelf, "owner", at),
+      this.event(SHELF_EVENT[shelf], itemId, at, { from: item.shelf }),
+    ]);
+    return {
+      ...item,
+      shelf,
+      shelfChangedAt: at,
+      shelfChangedBy: "owner",
+      touchedAt: at,
+      resurfaced: false,
+      updatedAt: at,
+    };
+  }
+
+  /**
+   * Statements that put an item on a shelf. A move by the owner touches the item; any move clears
+   * a resurfacing mark.
+   */
+  shelfStatements(itemId: string, shelf: Shelf, by: ShelfMover, at: number): D1PreparedStatement[] {
+    const touched = by === "owner";
+    return [
+      this.db
+        .prepare(
+          `UPDATE items SET shelf = ?, shelf_changed_at = ?, shelf_changed_by = ?, resurfaced_at = NULL,
+           ${touched ? "touched_at = ?," : ""} updated_at = ? WHERE user_id = ? AND id = ?`,
+        )
+        .bind(shelf, at, by, ...(touched ? [at] : []), at, this.userId, itemId),
+      changeRow(this.db, this.userId, "item", itemId, {
+        shelf,
+        shelfChangedAt: at,
+        shelfChangedBy: by,
+        resurfaced: false,
+        ...(touched ? { touchedAt: at } : {}),
+        updatedAt: at,
+      }),
+    ];
+  }
+
+  /** Statements that record the owner touching an item (the 30-day aging rule). */
+  touchStatements(itemId: string, at: number): D1PreparedStatement[] {
+    return touchStatements(this.db, this.userId, itemId, at);
   }
 
   async getItem(id: string): Promise<Item | null> {
@@ -176,23 +254,27 @@ export class Library {
       language: null,
       status: "queued",
       error: null,
+      shelf: shelfForType(type),
+      shelfChangedAt: at,
+      shelfChangedBy: "system",
+      touchedAt: at,
+      resurfaced: false,
       progress: "unread",
       readingOffset: null,
       readingFraction: 0,
-      queued: queuedByDefault(type),
+      mediaPosition: null,
+      page: null,
       triageScore: null,
       notForPublication: false,
       doNotProcess: false,
       enrichment: "pending",
-      queueRank: null,
-      dismissed: false,
       createdAt: at,
       updatedAt: at,
     };
     await this.db.batch([
       this.db
         .prepare(
-          "INSERT INTO items (id, user_id, type, url, title, site, status, queued, type_settled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO items (id, user_id, type, url, title, site, status, shelf, shelf_changed_at, shelf_changed_by, touched_at, type_settled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'system', ?, ?, ?, ?)",
         )
         .bind(
           item.id,
@@ -202,7 +284,9 @@ export class Library {
           item.title,
           item.site,
           item.status,
-          item.queued ? 1 : 0,
+          item.shelf,
+          at,
+          at,
           type === "article" ? 0 : 1,
           at,
           at,
@@ -308,10 +392,15 @@ export class Library {
     const at = now();
     const state = await this.db
       .prepare(
-        "SELECT queued_by, do_not_process, enrichment FROM items WHERE user_id = ? AND id = ?",
+        "SELECT shelf, shelf_changed_by, do_not_process, enrichment FROM items WHERE user_id = ? AND id = ?",
       )
       .bind(this.userId, itemId)
-      .first<{ queued_by: string; do_not_process: number; enrichment: EnrichmentStatus }>();
+      .first<{
+        shelf: Shelf;
+        shelf_changed_by: ShelfMover;
+        do_not_process: number;
+        enrichment: EnrichmentStatus;
+      }>();
     const text = contentText(content.blocks);
     // Enrichment runs once per item; an item marked "do not process" is never sent to a model.
     const enrichment: EnrichmentStatus | null =
@@ -378,109 +467,136 @@ export class Library {
           author: content.author,
           language: content.language,
           ...(content.type ? { type: content.type } : {}),
-          ...(content.type && state?.queued_by === "system"
-            ? { queued: queuedByDefault(content.type) }
-            : {}),
           ...(enrichment ? { enrichment } : {}),
         },
         at,
       ),
+      // A site extractor that found a repo or tool settles the shelf the save chose by type.
+      ...(content.type && state && state.shelf_changed_by === "system"
+        ? this.systemShelf(itemId, state.shelf, content.type, at)
+        : []),
       this.jobUpdate(itemId, "extract", "done", null, at),
       ...reanchored,
     ]);
     return { enrich: enrichment === "pending" };
   }
 
-  /** Sets properties the owner controls. Setting `queued` stops enrichment from changing it. */
+  /** Sets the flags the owner controls: "not for publication" and "do not process". */
   async update(itemId: string, update: ItemUpdate): Promise<Item | null> {
     const item = await this.getItem(itemId);
     if (!item) return null;
     const at = now();
     const fields = Object.fromEntries(
       Object.entries(update).filter(([, value]) => value !== undefined),
-    ) as {
-      queued?: boolean;
-      notForPublication?: boolean;
-      doNotProcess?: boolean;
-      dismissed?: boolean;
-    };
-    const statements = this.itemUpdate(itemId, fields, at);
-    if (update.queued !== undefined)
-      statements.push(
-        this.db
-          .prepare("UPDATE items SET queued_by = 'owner' WHERE user_id = ? AND id = ?")
-          .bind(this.userId, itemId),
-        // The owner's own queue moves count as touching the item (the 90-day Stacks rule).
-        this.event(update.queued ? "queued" : "unqueued", itemId, at),
-      );
-    if (update.dismissed !== undefined)
-      statements.push(this.event(update.dismissed ? "dismissed" : "kept", itemId, at));
-    await this.db.batch(statements);
+    ) as { notForPublication?: boolean; doNotProcess?: boolean };
+    await this.db.batch(this.itemUpdate(itemId, fields, at));
     return { ...item, ...fields, updatedAt: at };
   }
 
-  /** Statements that write enrichment's item fields; `queued` only while the system owns it. */
+  /**
+   * Statements that write enrichment's item fields. When enrichment settles the type, an item the
+   * owner has not moved goes to that type's shelf (a page that turns out to be a tool: Reference).
+   */
   async enrichmentUpdate(
     itemId: string,
     fields: {
       type?: ItemType;
-      queued?: boolean;
       triageScore?: number | null;
       enrichment: EnrichmentStatus;
     },
     at: number,
   ): Promise<D1PreparedStatement[]> {
     const row = await this.db
-      .prepare("SELECT queued_by FROM items WHERE user_id = ? AND id = ?")
+      .prepare("SELECT shelf, shelf_changed_by FROM items WHERE user_id = ? AND id = ?")
       .bind(this.userId, itemId)
-      .first<{ queued_by: string }>();
-    const { queued, ...rest } = fields;
-    return this.itemUpdate(
-      itemId,
-      { ...rest, ...(queued !== undefined && row?.queued_by === "system" ? { queued } : {}) },
-      at,
-    );
+      .first<{ shelf: Shelf; shelf_changed_by: ShelfMover }>();
+    return [
+      ...this.itemUpdate(itemId, fields, at),
+      ...(fields.type && row?.shelf_changed_by === "system"
+        ? this.systemShelf(itemId, row.shelf, fields.type, at)
+        : []),
+    ];
+  }
+
+  /** Moves an item the system shelved at save to the shelf its settled type belongs on. */
+  private systemShelf(
+    itemId: string,
+    current: Shelf,
+    type: ItemType,
+    at: number,
+  ): D1PreparedStatement[] {
+    const shelf = shelfForType(type);
+    if (shelf === current || (current !== "reading" && current !== "reference")) return [];
+    return this.shelfStatements(itemId, shelf, "system", at);
   }
 
   /**
-   * Saves where the owner is in an item. Progress follows the fraction read and never goes back
-   * on its own; an explicit `progress` sets it either way.
+   * Saves where the owner is in an item: the scroll offset, the playback position or the PDF page,
+   * and the share done. Progress follows the fraction and never goes back on its own; an explicit
+   * `progress` sets it either way. It never changes the item's shelf (decision 206). Reading
+   * further counts as touching the item.
    */
   async saveProgress(itemId: string, update: ProgressUpdate): Promise<Item | null> {
     const item = await this.getItem(itemId);
     if (!item) return null;
     const read: Progress =
-      update.fraction >= DONE_FRACTION
-        ? "done"
-        : update.fraction > 0 || update.offset > 0
+      update.fraction >= FINISHED_FRACTION
+        ? "finished"
+        : update.fraction > 0 || (update.offset ?? 0) > 0 || (update.position ?? 0) > 0
           ? "in_progress"
           : "unread";
     const progress =
       update.progress ??
       (PROGRESS_ORDER.indexOf(read) > PROGRESS_ORDER.indexOf(item.progress) ? read : item.progress);
     const at = now();
-    const statements = this.itemUpdate(
-      itemId,
-      { progress, readingOffset: update.offset, readingFraction: update.fraction },
-      at,
-    );
+    const position = {
+      ...(update.offset !== undefined ? { readingOffset: update.offset } : {}),
+      ...(update.position !== undefined ? { mediaPosition: update.position } : {}),
+      ...(update.page !== undefined ? { page: update.page } : {}),
+    };
+    const statements = [
+      ...this.itemUpdate(itemId, { progress, readingFraction: update.fraction, ...position }, at),
+      ...this.touchStatements(itemId, at),
+    ];
     if (progress !== item.progress)
       statements.push(this.event("progress", itemId, at, { from: item.progress, to: progress }));
     await this.db.batch(statements);
     return {
       ...item,
       progress,
-      readingOffset: update.offset,
       readingFraction: update.fraction,
+      ...position,
+      touchedAt: at,
       updatedAt: at,
     };
   }
 
-  /** Records that the owner opened an item. */
-  async recordOpened(itemId: string): Promise<boolean> {
-    if (!(await this.getItem(itemId))) return false;
-    await this.event("opened", itemId, now()).run();
-    return true;
+  /**
+   * Records that the owner opened an item, which touches it. Opening a Stacks item the Librarian
+   * resurfaced returns it to Reading (decision 207).
+   */
+  async recordOpened(itemId: string): Promise<Item | null> {
+    const item = await this.getItem(itemId);
+    if (!item) return null;
+    const at = now();
+    const statements = [this.event("opened", itemId, at), ...this.touchStatements(itemId, at)];
+    if (item.resurfaced)
+      statements.push(
+        ...this.shelfStatements(itemId, "reading", "owner", at),
+        this.event("returned", itemId, at, { from: "stacks", resurfaced: true }),
+      );
+    await this.db.batch(statements);
+    return item.resurfaced
+      ? {
+          ...item,
+          shelf: "reading",
+          shelfChangedAt: at,
+          shelfChangedBy: "owner",
+          resurfaced: false,
+          touchedAt: at,
+          updatedAt: at,
+        }
+      : { ...item, touchedAt: at };
   }
 
   private event(kind: string, itemId: string, at: number, data?: unknown): D1PreparedStatement {
@@ -589,13 +705,12 @@ export class Library {
         | "progress"
         | "readingOffset"
         | "readingFraction"
-        | "queued"
+        | "mediaPosition"
+        | "page"
         | "triageScore"
         | "notForPublication"
         | "doNotProcess"
         | "enrichment"
-        | "queueRank"
-        | "dismissed"
       >
     >,
     at: number,
@@ -604,8 +719,14 @@ export class Library {
       name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`),
     );
     const assignments = columns.map((name) => `${name} = ?`).join(", ");
-    const values = Object.values(fields).map((value) =>
-      typeof value === "boolean" ? (value ? 1 : 0) : value,
+    const values = Object.entries(fields).map(([name, value]) =>
+      name === "progress"
+        ? progressColumn(value as Progress)
+        : typeof value === "boolean"
+          ? value
+            ? 1
+            : 0
+          : value,
     );
     return [
       this.db
@@ -654,10 +775,18 @@ function parseCursor(cursor: string | undefined): [number, string] {
   return [at, cursor.slice(dot + 1)];
 }
 
-/** The system's queue default before enrichment: repositories and tools are kept, not queued. */
-export function queuedByDefault(type: ItemType): boolean {
-  return type !== "repo" && type !== "tool";
+/** The shelf a save goes to: repositories and tools to Reference, everything else to Reading. */
+export function shelfForType(type: ItemType): Shelf {
+  return type === "repo" || type === "tool" ? "reference" : "reading";
 }
+
+/** The behaviour event each owner move records (docs/data-model.md, "Operations"). */
+const SHELF_EVENT: Record<Shelf, string> = {
+  done: "done",
+  stacks: "archived",
+  reading: "returned",
+  reference: "referenced",
+};
 
 /** The host a URL belongs to, without "www."; empty for an upload. */
 export function siteOf(url: string): string {

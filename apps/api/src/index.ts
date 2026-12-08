@@ -25,6 +25,7 @@ import {
   ItemCollections,
   type ItemHighlights,
   type ItemList,
+  ItemQuery,
   ItemUpdate,
   type LinkList,
   LinkUpdate,
@@ -37,11 +38,16 @@ import {
   SaveRequest,
   type SaveResponse,
   SearchQuery,
+  type ShelfCounts,
+  ShelfMove,
   type SourceList,
   Subscribe,
   type TopicList,
   UpdateNote,
+  type UpNext,
 } from "@library/schema";
+import { RETIRED_PATHS } from "@library/schema/contract";
+import { openApiDocument } from "@library/schema/openapi";
 import { connectorList } from "@library/sources";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -68,6 +74,7 @@ import { Members } from "./membership";
 import { Periodicals, runSchedule } from "./periodicals";
 import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
 import { WritingDesk } from "./publicist";
+import { resurfaceRelated, upNext } from "./review";
 import { search } from "./search";
 
 const app = new Hono<AppEnv>();
@@ -86,6 +93,13 @@ app.get("/health", (c) => {
 
 app.route("/auth", auth);
 
+/** The API contract as an OpenAPI document, generated from packages/schema (decision 204). */
+let openApi: Record<string, unknown> | null = null;
+app.get("/openapi.json", (c) => {
+  openApi ??= openApiDocument();
+  return c.json(openApi);
+});
+
 /** The sign-in hand-off for an assistant connecting through the MCP Worker (decision 183). */
 app.get("/assistant-sign-in", assistantSignIn);
 
@@ -93,7 +107,7 @@ app.get("/assistant-sign-in", assistantSignIn);
  * The MCP server and its OAuth server moved to their own Worker (decision 183). A connector still
  * set to this host is told where to go instead of being asked to sign in.
  */
-for (const path of ["/mcp", "/authorize"])
+for (const path of RETIRED_PATHS)
   app.all(path, (c) =>
     c.json(
       {
@@ -165,30 +179,57 @@ api.post("/uploads", async (c) => {
   return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
 });
 
+/**
+ * The Library, newest save first: one shelf (`shelf`), every shelf with Done included (the All
+ * view, without `shelf`), or Deleted (`view=deleted`).
+ */
 api.get("/items", async (c) => {
-  const limit = Number(c.req.query("limit") ?? "100");
-  if (!Number.isInteger(limit) || limit < 1 || limit > 500)
-    return c.json({ error: "invalid limit" }, 400);
-  const view = c.req.query("view");
+  const query = ItemQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid request", issues: query.error.issues }, 400);
+  const { limit = 100, before, shelf, view } = query.data;
   if (view === "deleted")
     return c.json({
       items: await new Deletion(c.env.DB, c.var.userId).listDeleted(limit),
       next: null,
     } satisfies ItemList);
-  if (view === "queue" || view === "stacks")
-    return c.json({
-      items: await new Library(c.env.DB, c.var.userId).listView(view, limit),
-      next: null,
-    } satisfies ItemList);
-  if (view !== undefined) return c.json({ error: "view is queue, stacks or deleted" }, 400);
   try {
-    return c.json(
-      await new Library(c.env.DB, c.var.userId).listItems(limit, c.req.query("before")),
-    );
+    return c.json(await new Library(c.env.DB, c.var.userId).listItems(limit, before, shelf));
   } catch (error) {
     if (error instanceof RangeError) return c.json({ error: error.message }, 400);
     throw error;
   }
+});
+
+/** How many items each Library view holds. */
+api.get("/shelves", async (c) =>
+  c.json((await new Library(c.env.DB, c.var.userId).shelfCounts()) satisfies ShelfCounts),
+);
+
+/** Up next: the five highest-ranked Reading items with a reason each, ranked now (decision 208). */
+api.get("/up-next", async (c) =>
+  c.json({ entries: await upNext(c.env.DB, c.var.userId) } satisfies UpNext),
+);
+
+/**
+ * The owner moves an item to a shelf: Done, Archive (the Stacks), Keep as reference, or Back to
+ * Reading. Moving it back undoes the move. After Done, the Librarian may bring related Stacks
+ * items back to Up next.
+ */
+api.put("/items/:id/shelf", async (c) => {
+  const body = ShelfMove.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const library = new Library(c.env.DB, c.var.userId);
+  const before = await library.getItem(c.req.param("id"));
+  const item = await library.moveToShelf(c.req.param("id"), body.data.shelf);
+  if (!before || !item) return c.json({ error: "not found" }, 404);
+  if (before.shelf !== "done" && item.shelf === "done")
+    c.executionCtx.waitUntil(
+      resurfaceRelated(c.env.DB, c.var.userId, item.id, "finished").catch(() => []),
+    );
+  // A video put on Reading gets its visual pass, as videos saved to Reading do (decision 16).
+  if (item.shelf === "reading" && visualPassAutomatic(item) && item.enrichment === "done")
+    await queueVisualPass(c.env, library, item.id, false).catch(() => {});
+  return c.json(item);
 });
 
 api.get("/items/:id", async (c) => {
@@ -309,10 +350,13 @@ api.put("/items/:id/progress", async (c) => {
   return item ? c.json(item) : c.json({ error: "not found" }, 404);
 });
 
-/** Records that the owner opened an item in the reader (a behaviour event). */
+/**
+ * Records that the owner opened an item in the reader (a behaviour event and a touch). A Stacks
+ * item the Librarian resurfaced returns to Reading; the answer is the item as it is now.
+ */
 api.post("/items/:id/opened", async (c) => {
-  const found = await new Library(c.env.DB, c.var.userId).recordOpened(c.req.param("id"));
-  return found ? c.body(null, 204) : c.json({ error: "not found" }, 404);
+  const item = await new Library(c.env.DB, c.var.userId).recordOpened(c.req.param("id"));
+  return item ? c.json(item) : c.json({ error: "not found" }, 404);
 });
 
 /** All of an item's highlights and notes, together. */
@@ -347,6 +391,9 @@ api.post("/items/:id/highlights", async (c) => {
       return c.json({ error: "the item is still being processed", status: created.status }, 409);
     return c.json({ error: "quote not found in the item's content" }, 422);
   }
+  c.executionCtx.waitUntil(
+    resurfaceRelated(c.env.DB, c.var.userId, c.req.param("id"), "highlighted").catch(() => []),
+  );
   return c.json(created, 201);
 });
 
@@ -481,17 +528,12 @@ api.delete("/collections/:id/items/:itemId", async (c) => {
   return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
 });
 
-/** Sets item properties the owner controls: queued, "not for publication", "do not process". */
+/** Sets the flags the owner controls: "not for publication" and "do not process". */
 api.patch("/items/:id", async (c) => {
   const body = ItemUpdate.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
-  const library = new Library(c.env.DB, c.var.userId);
-  const item = await library.update(c.req.param("id"), body.data);
-  if (!item) return c.json({ error: "not found" }, 404);
-  // Queuing a video asks for its visual pass, as for videos queued by default (decision 16).
-  if (body.data.queued && visualPassAutomatic(item) && item.enrichment === "done")
-    await queueVisualPass(c.env, library, item.id, false).catch(() => {});
-  return c.json(item);
+  const item = await new Library(c.env.DB, c.var.userId).update(c.req.param("id"), body.data);
+  return item ? c.json(item) : c.json({ error: "not found" }, 404);
 });
 
 /** Summary, key points, "why this matters to you", tags and Topics of an item. */
