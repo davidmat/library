@@ -7,6 +7,8 @@
  *   --case-field input|state   decide: the field the model takes its case in (default state)
  *   --dimensions <n>           embed: vector size to ask for (default 1024)
  *   --embed-protocol workers-ai|openai   embed: request shape (default workers-ai)
+ *   --provider <id>            the only gateway provider to send requests to, such as
+ *                              google-ai-studio (as `providers` pins it in WORKLOADS)
  *   --record <file>            save every reply, to replay later without network
  *   --recorded <file>          replay saved replies instead of calling the gateway
  *   --out <file>               write the score as JSON
@@ -27,6 +29,7 @@ import {
   type EmbedSet,
   type MediaSet,
   type MentionSet,
+  MissingRecording,
   type RelateSet,
   report,
   type Score,
@@ -71,14 +74,14 @@ export function recordingRunner(
   recorded: Record<string, unknown>,
   record: boolean,
 ): Runner {
-  return async (model, body, workload) => {
+  return async (model, body, workload, route) => {
     const key = requestKey(model, body);
     if (!inner) {
       if (!(key in recorded))
-        throw new Error(`no recorded reply for a ${workload} request (${key})`);
+        throw new MissingRecording(`no recorded reply for a ${workload} request (${key})`);
       return recorded[key];
     }
-    const reply = await inner(model, body, workload);
+    const reply = await inner(model, body, workload, route);
     if (record) recorded[key] = reply;
     return reply;
   };
@@ -92,6 +95,8 @@ export function evalModels(
     caseField?: "input" | "state";
     dimensions?: number;
     embedProtocol?: "workers-ai" | "openai";
+    /** The only gateway provider the candidate's requests may go to (`--provider`). */
+    provider?: string;
   } = {},
 ): Models {
   const config: WorkloadConfig = {
@@ -107,6 +112,10 @@ export function evalModels(
     watch: { model, protocol: "gemini" },
     transcribe: { model, chunkBytes: 1_048_576 },
     websearch: { model, limit: 8 },
+    providers:
+      options.provider && model.includes("/")
+        ? { [model.split("/")[0] ?? ""]: options.provider }
+        : {},
   };
   return new Models(config, runner, openGate, { [workload]: model });
 }
@@ -141,7 +150,10 @@ async function bindingRunner(): Promise<{ runner: Runner; dispose: () => Promise
     run(
       model: string,
       body: unknown,
-      options: { gateway: { id: string; metadata: Record<string, string> } },
+      options: {
+        gateway: { id: string; metadata: Record<string, string> };
+        extraHeaders?: Record<string, string>;
+      },
     ): Promise<unknown>;
   };
   const proxy = await getPlatformProxy<{ AI: AiBinding }>({
@@ -150,9 +162,12 @@ async function bindingRunner(): Promise<{ runner: Runner; dispose: () => Promise
   });
   const gateway = process.env.AI_GATEWAY_ID ?? "library";
   return {
-    runner: (model, body, workload) =>
+    runner: (model, body, workload, route) =>
       proxy.env.AI.run(model, providerBody(model, body), {
         gateway: { id: gateway, metadata: { evaluation: workload } },
+        ...(route?.provider
+          ? { extraHeaders: { "cf-aig-allowed-providers": route.provider } }
+          : {}),
       }),
     dispose: proxy.dispose,
   };
@@ -166,6 +181,7 @@ async function main() {
       "case-field": { type: "string" },
       dimensions: { type: "string" },
       "embed-protocol": { type: "string" },
+      provider: { type: "string" },
       record: { type: "string" },
       recorded: { type: "string" },
       out: { type: "string" },
@@ -188,6 +204,7 @@ async function main() {
       caseField: values["case-field"] === "input" ? "input" : "state",
       dimensions: values.dimensions ? Number(values.dimensions) : 1024,
       embedProtocol: values["embed-protocol"] === "openai" ? "openai" : "workers-ai",
+      ...(values.provider ? { provider: values.provider } : {}),
     });
     const score = await runEvaluation(workload, models, values.model);
     const markdown = report(score);

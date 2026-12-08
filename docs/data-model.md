@@ -53,8 +53,8 @@ An Entry becomes an Item only when the owner saves it or accepts it from Acquisi
 | Entity | Purpose | Key fields and relations |
 |---|---|---|
 | Activity | Log of every agent action and every action an external assistant or browser agent takes | role (Librarian, Publicist or assistant), origin (MCP client or WebMCP), action, target, reason, undo data, undone flag |
-| Card | One thing on the Bulletin | kind (recommendation, acquisition, insight, contradiction, connection, source suggestion, Collection suggestion, Encyclopedia update, changes, question); origin (automatic or asked in Chat); state (new, seen, acted on, dismissed); body; actions; the records it points to |
-| Chat message | One turn of the owner's conversation with the Librarian | author (owner, Librarian, or an outside assistant by name); body; the Cards it shows; the Card it discusses |
+| Card | One thing on the Bulletin | kind (recommendation, acquisition, insight, contradiction, connection, source suggestion, Collection suggestion, Encyclopedia update, changes, question); origin (automatic or asked in Chat); state (new, seen, acted on, dismissed, faded); body; actions; the records it points to |
+| Chat message | One turn of the owner's conversation with the Librarian; kept for 7 days | author (owner, Librarian, or an outside assistant by name); body; the Cards it shows; the Card it discusses |
 | Acquisition | A suggested piece of content, shown as a Card | URL or Entry; reason; origin (Periodicals, reference followed, web search); state (pending, accepted, declined) |
 | Pitch | A Publicist suggestion | angle, why now, format, topic, claims with the Highlights, Notes or Items each cites, supporting Highlights and Notes, grounding check result, state |
 | Draft | Writing on the Writing desk | belongs to a Pitch or stands alone; format; topic; body with citation marks; published flag and link |
@@ -77,7 +77,7 @@ An Entry becomes an Item only when the owner saves it or accepts it from Acquisi
 - **Scoping:** every read and write is scoped to the user. AI settings are the exception: they belong to the deployment and only admins change them (decision 179).
 - **Change log:** every mutation of a synced entity writes a Change in the same transaction.
 - **Events:** record them from the first milestone that produces them. Resurfacing, triage and the interest profile depend on this history.
-- **Shelves:** only the owner moves an item to Done, to Reference or back to Reading, and only the owner archives. The Librarian's one move is aging an unread, untouched Reading item into the Stacks after 30 days, logged with undo.
-- **Pages:** only the Librarian writes a page's body, and it never reads or writes the owner's Notes on it. Only the owner changes a Collection.
+- **Shelves:** only the owner moves an item to Done, to Reference or back to Reading, and only the owner archives. On its own the Librarian's one move is aging a Reading item the owner has not touched for 30 days into the Stacks, logged with undo; it makes the other moves only on the owner's instruction (decision 227).
+- **Pages:** only the Librarian writes a page's body, and it never reads or writes the owner's Notes on it. A Collection changes only by the owner's action or instruction.
 - **Deletion:** soft by default. Permanent deletion is an explicit owner action and removes the R2 objects too.
 - **Highlights survive re-extraction:** when Content is regenerated, re-anchor each Highlight by its quoted text and context.

@@ -4,7 +4,7 @@
     {
       "workload": "decide",
       "model": "google/gemini-decision-1",
-      "args": "--case-field input"
+      "args": "--case-field input --provider google-ai-studio"
     },
     {
       "workload": "decide",
@@ -144,7 +144,7 @@
     {
       "workload": "watch",
       "model": "google/gemini-3-flash",
-      "args": ""
+      "args": "--provider google-ai-studio"
     },
     {
       "workload": "transcribe",

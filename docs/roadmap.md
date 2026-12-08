@@ -11,8 +11,8 @@ Last updated: 08/12/2026
 - Work on one milestone at a time, on its own branch, in one pull request.
 - A milestone is complete when every acceptance criterion below is demonstrated by an automated test or a recorded check in the pull request description, and CI is green.
 - Scope is what the milestone lists. Anything else waits for its own milestone.
-- Milestones 1 to 15 are built in the cloud. Milestones 16 and 17 are built on the owner's Mac and are parked until milestone 15 is merged: the web app is completed first (decision 202).
-- Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 202 to 224).
+- Milestones 1 to 15 are built in the cloud. Milestones 16 and 17 are built on the owner's Mac and are parked until milestone 15 is merged: the web app is completed first (decision 203).
+- Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 203 to 232).
 
 ## Milestone 1: Foundation
 
@@ -163,7 +163,7 @@ Acceptance criteria:
 
 ## Milestone 11: Library, capture and the API client
 
-Scope: shelves, the Library's views, Done and Archive, reading progress for every type, Up next, the Add dialog, drag and drop, aging into the Stacks, the OpenAPI document and the generated client (decisions 203 to 209, 218, 219).
+Scope: shelves, the Library's views, Done and Archive, reading progress for every type, Up next, the Add dialog, drag and drop, aging into the Stacks, the OpenAPI document and the generated client (decisions 204 to 210, 219, 220).
 
 Acceptance criteria:
 
@@ -173,7 +173,7 @@ Acceptance criteria:
 - Done and Archive are owner actions on Library rows and in the reader, and each can be undone. Reading an item to the end does not change its shelf (tested).
 - Progress is recorded for articles, EPUBs, PDFs, video and audio, and shown as a bar on Library rows and in Up next.
 - Up next shows the five highest-ranked Reading items with a reason each and is re-ranked after the Library changes. Ranking writes no Bulletin entry (tested).
-- An unread Reading item with no open, highlight or Up next event for 30 days is moved to the Stacks by the Librarian, with an activity record and a tested undo. Items in progress and Reference items are never moved (tested).
+- A Reading item the owner has not touched for 30 days, started or not, is moved to the Stacks by the Librarian, with an activity record and a tested undo. Only the owner's actions count as a touch (opening, reading further, a highlight, a note, adding to a Collection); a place in Up next does not. Reference items are never moved (tested).
 - Opening a Stacks item the Librarian resurfaced returns it to Reading.
 - The interest profile counts Done, Archive and aging.
 - The Add dialog saves one or more pasted links and PDF or EPUB files, and replaces the sidebar's save field and the Library's upload control.
@@ -181,48 +181,56 @@ Acceptance criteria:
 - Delete is offered on Stacks rows and in an item's menu.
 - The API serves an OpenAPI document generated from `packages/schema`, and `packages/api-client` is generated from it. The web app and the extension call the API only through that client. A test fails when the web app imports API internals or a route is missing from the contract.
 
-## Milestone 12: Librarian Chat and Bulletin cards
+## Milestone 12: The Encyclopedia
 
-Scope: the continuing conversation, the card model, Acquisitions as cards, Discuss, suggestions (decisions 210, 211, 217).
-
-Acceptance criteria:
-
-- Chat is one continuing conversation per user: messages are stored, answers are streamed through the API and cite items and highlights, and the conversation survives a reload and an interrupted agent run (tested with a recorded run).
-- The Bulletin is a board of cards with a kind, an origin, a state and actions. Existing Bulletin entries and pending Acquisitions are migrated to cards.
-- Work the Librarian starts on its own posts only to the Bulletin (tested). A card the owner asks for in Chat appears in the chat and on the board as one record, and acting on it in one place shows in the other (tested).
-- Every card has Discuss, which opens Chat with the card as its subject. Threaded replies are gone; an instruction given in Chat changes the Librarian's next run (tested with a recorded run).
-- Acquisitions are cards; the Acquisitions page is gone and its address redirects. Accepting saves the item, and a decline is remembered.
-- Accepting a source suggestion card subscribes in Periodicals. Accepting a Collection suggestion card adds its items to the Collection.
-- No Librarian tool creates, renames, adds to or removes from a Collection, and none dismisses an item (a test enumerates the tools).
-- Housekeeping is reported as one grouped changes card, at most one a day, with an undo for each action in it.
-- A card is posted only above the notability threshold, and a burst of saves leads to one synthesis run (tested).
-- Chat is standard budget priority; discovery and insight cards are optional and stop at 80% of the budget.
-
-## Milestone 13: The Encyclopedia
-
-Scope: pages and their kinds, the compile and upkeep runs, comments, the Encyclopedia home, search, the wider MCP tools, the scale test (decisions 212 to 215, 220).
+Scope: pages and their kinds, the compile and upkeep runs, evidence weights, comments, the Encyclopedia home, search, the MCP tools for pages and Periodicals, the scale test and the cost per article (decisions 213 to 216, 224 to 227, 230, 231). Chat and cards come in milestone 13: until then the Encyclopedia reports through plain Bulletin entries and the existing Acquisitions.
 
 Acceptance criteria:
 
 - Pages are one entity with a kind from a catalogue seeded with source, Topic, concept, technology, organisation, person and answer; the catalogue is data and the Librarian can add to it. Existing concept pages and Topics migrate with their versions and the owner's notes (tested).
-- Every item gets a source page at save and counts as evidence from then on, at low weight while unread or in the Stacks and at full weight once Done (tested). A new highlight, note or Done updates the pages that draw on the item.
-- Deleting an item retires its source page, removes its citations and has the pages that cited it revised, reported in one changes card; Restore reverses it (tested). A source page offers the item's own actions, and the Librarian's reply to a comment can offer Delete but never performs it.
+- Every item gets a source page at save and counts as evidence from then on: highlights and notes first, then the key points of Done items, then Reference items, then unread items and anything in the Stacks (tested). A new highlight, note or Done updates the pages that draw on the item.
+- A page holds only what the library holds: no sentence comes from the model's own knowledge or from the web (tested with a recorded run). Pages are written in English whatever the language of their sources, and quotes stay in the original language (tested).
+- Deleting an item retires its source page, removes its citations and has the pages that cited it revised, reported in one Bulletin entry; Restore reverses it (tested). A source page offers the item's own actions.
 - The compile run starts once activity has settled, and rewrites only the pages and sections the new material touches (tested).
-- Every sentence of a generated page carries a citation that resolves to a highlight, note or item; a page with an uncited sentence is refused (tested). Highlights and notes rank above key points, and key points above summaries, as evidence.
+- Every sentence of a generated page carries a citation that resolves to a highlight, note or item; a page with an uncited sentence is refused (tested).
 - Pages link to pages with typed links; the relation catalogue is seeded with `part_of` and `made_by`; a page can have several parents.
 - The Librarian creates, splits, merges and retires pages, each with an activity record and a tested undo. A page past the size limit is split.
-- The upkeep run finds contradictions, stale claims, orphan pages and gaps, checks what changed plus a rotating slice of the rest, and turns a gap into a web search whose results arrive as Acquisition cards.
+- The upkeep run finds contradictions, stale claims, orphan pages and gaps, checks what changed plus a rotating slice of the rest, and turns a gap into a web search whose results arrive as Acquisitions. Its findings are Bulletin entries.
 - The owner can comment on a passage, a page or a Topic, as a correction, a suggestion, a mark or a question. The Librarian answers with a new revision and a reply, the thread closes, and a reply reopens it. Comments re-anchor after a revision (tested).
+- When the owner's comment explicitly tells it to, the Librarian archives an item, marks it Done or moves it to Deleted, logged as asked by the owner and undoable; without that instruction its reply only offers the action. No tool deletes permanently (tested with recorded runs).
 - The owner cannot edit a generated page, and the owner's notes on a page are never passed to or written by the model (tested).
 - The Encyclopedia home lists pages by kind and Topic, shows recent changes and searches. The Topics and Concepts pages are gone and their addresses redirect. Dropping a link or file on the Encyclopedia saves it.
-- Search returns pages of every kind; an answer saved from Chat becomes an answer page.
-- MCP tools exist for reading a page, listing pages, reading the index, asking the Librarian, reading Bulletin cards, accepting an Acquisition, reading Periodicals sources and entries, subscribing to a feed, saving an entry and commenting on a page. The test that enumerates the tools still proves that none archives, marks done, unsubscribes, dismisses or deletes.
+- Search returns pages of every kind.
+- MCP tools exist for reading a page, listing pages, reading the index, accepting an Acquisition, reading Periodicals sources and entries, subscribing to a feed, saving an entry and commenting on a page. A comment from an outside assistant never archives, marks done or deletes, and the test that enumerates the tools still proves that none archives, marks done, unsubscribes, dismisses or deletes.
 - A test builds a synthetic library of 10,000 items and shows that the model calls and pages read for one new item stay within a fixed bound that does not grow with the library, and that search answers within the time the milestone sets.
 - The storage limits of D1, Vectorize and R2 at 10,000 items are checked against current documentation and recorded in `docs/decisions.md`.
+- The cost per article of building and keeping the Encyclopedia is measured on the test corpus and recorded in the pull request. At the monthly cap a new save is still summarised and searchable and page writing waits (tested).
+
+## Milestone 13: Librarian Chat and Bulletin cards
+
+Scope: the single conversation, acting on the owner's instruction, the card model, Acquisitions as cards, Discuss, suggestions, the MCP tools for the Librarian and the Bulletin (decisions 211, 212, 218, 221, 227 to 229).
+
+Acceptance criteria:
+
+- Chat is a single conversation per user: messages are stored, answers are streamed through the API and cite pages, items and highlights, and the conversation survives a reload and an interrupted agent run (tested with a recorded run).
+- Chat keeps 7 days of scrollback and older messages are removed (tested). A standing instruction is saved to the Librarian's notes in Membership and still changes the next run after the message is gone (tested with a recorded run). An answer can be saved as an answer page.
+- An answer may add what the Librarian knows or finds on the web, labelled as coming from outside the library; nothing of it reaches an Encyclopedia page (tested).
+- When the owner tells it to in Chat, the Librarian archives items, marks them Done, changes Collections and moves items to Deleted, each logged as asked by the owner with a tested undo. The tools for this run only in a run started by the owner's own message: never in a background run and never for a message from an outside assistant (tested). No tool empties Deleted.
+- The Bulletin is a board of cards with a kind, an origin, a state and actions. Existing Bulletin entries, including the Encyclopedia's, and pending Acquisitions are migrated to cards.
+- Work the Librarian starts on its own posts only to the Bulletin (tested). A card the owner asks for in Chat appears in the chat and on the board as one record, and acting on it in one place shows in the other (tested).
+- Every card has Discuss, which opens Chat with the card as its subject. Threaded replies are gone.
+- A card leaves the board when the owner acts on it or dismisses it, and an untouched card fades after 7 days; both stay in the card history (tested).
+- Acquisitions are cards; the Acquisitions page is gone and its address redirects. Accepting saves the item, and a decline is remembered. A faded Acquisition is not a decline (tested).
+- A recommendation card is posted only when an item in the Library or the Stacks has become more relevant; ranking Up next posts none, and no run posts a daily reading list (tested).
+- Accepting a source suggestion card subscribes in Periodicals. Accepting a Collection suggestion card adds its items to the Collection.
+- Housekeeping and Encyclopedia changes are reported as one grouped changes card, at most one a day, with an undo for each action in it.
+- A card is posted only above the notability threshold, and a burst of saves leads to one synthesis run (tested).
+- MCP tools exist for asking the Librarian and reading Bulletin cards. An exchange with an outside assistant is shown in the owner's Chat under the assistant's name and is treated as a question only (tested).
+- Chat is standard budget priority; discovery and insight cards are optional and stop at 80% of the budget.
 
 ## Milestone 14: Media captures
 
-Scope: image, PDF-region and video-moment captures, and figures on pages (decision 216).
+Scope: image, PDF-region and video-moment captures, and figures on pages (decision 217).
 
 Acceptance criteria:
 
@@ -236,7 +244,7 @@ Acceptance criteria:
 
 ## Milestone 15: WebMCP
 
-Scope: tools the web app offers to the browser's own agent (decision 221).
+Scope: tools the web app offers to the browser's own agent (decision 222).
 
 Acceptance criteria:
 

@@ -6,8 +6,8 @@ Last updated: 08/12/2026
 
 - **Twelve-factor.** Stateless Workers, configuration from environment bindings, backing services attached by binding, strict separation of build, release and run.
 - **Decoupled responsibilities.** Capture, extraction, enrichment, agent roles, sync and MCP are separate deployable units that communicate through queues and one internal API.
-- **One API, pluggable front ends.** The web app, the extension, the native apps, the MCP server and the agent roles all use the same API contract. It is defined once in `packages/schema`, published as an OpenAPI document, and generates the TypeScript and Swift clients. Front ends call the API only through a generated client and hold no rules of their own: shelf moves, aging, Up next ranking, card actions and comment handling run in the API (decision 203).
-- **Web first.** The web app is completed before any other front end is started (decision 202).
+- **One API, pluggable front ends.** The web app, the extension, the native apps, the MCP server and the agent roles all use the same API contract. It is defined once in `packages/schema`, published as an OpenAPI document, and generates the TypeScript and Swift clients. Front ends call the API only through a generated client and hold no rules of their own: shelf moves, aging, Up next ranking, card actions and comment handling run in the API (decision 204).
+- **Web first.** The web app is completed before any other front end is started (decision 203).
 - **Deterministic core, agentic edge.** Saving, snapshotting, extracting and enriching an item are plain jobs. The Librarian and Publicist sit on top and never block a save.
 - **Everything reversible.** Agent actions are logged with undo data. Deletion is soft; permanent deletion is an owner-only action.
 - **Keep the raw material.** Store the original snapshot beside every derived form so that extraction and enrichment can be re-run as they improve.
@@ -115,21 +115,21 @@ All model calls go through AI Gateway. Application code names a **workload alias
 - **Isolation:** the runtime sits behind an internal interface (`AgentRuntime`) so it can be replaced.
 - **Roles:** Librarian and Publicist are two sets of instructions and tools on the same runtime.
 - **Triggers:** events (item saved, item marked Done, highlight, note or capture added, comment on a page, Chat message) and schedules (aging into the Stacks, Encyclopedia upkeep in rotation, Periodicals reading, discovery, pitch generation). Up next is re-ranked after the Library changes.
-- **Sessions:** Chat is one continuing session per user, with stored messages, compacted as it grows and streamed through the API. Every background run is a fresh session (decisions 153, 210).
-- **Tools:** the same API the MCP server exposes, plus the Librarian's own actions (move to the Stacks, merge, write and reorganise Encyclopedia pages, post cards) and web search. No tool changes a Collection, dismisses or deletes. Every tool call that changes the library writes an activity record with undo data.
+- **Sessions:** Chat is one continuing session per user, streamed through the API, with messages stored for 7 days; standing instructions are written to the Librarian's notes so they outlive the scrollback. Every background run is a fresh session (decisions 153, 211).
+- **Tools:** the same API the MCP server exposes, plus the Librarian's own actions (move to the Stacks, merge, write and reorganise Encyclopedia pages, post cards) and web search. On its own the Librarian changes no Collection and deletes nothing. Tools that archive, mark Done, change a Collection or move items to Deleted run only in a Chat or comment run started by the owner's own message, never in a background run and never for a message from an outside assistant (decision 227); no tool deletes permanently. Every tool call that changes the library writes an activity record with undo data.
 - **Cross-check:** before a Publicist pitch is shown, the Librarian verifies each claim against the cited highlight or source.
 - **Context:** Membership settings, the Notes to the Librarian, and the learned interest profile are loaded on every run.
 
 ## Encyclopedia
 
-The Encyclopedia is the compiled layer over the immutable sources, after the "LLM wiki" pattern (decisions 212 to 215). Pages are records in D1 with revisions, typed links to other pages and citations; they are not files.
+The Encyclopedia is the compiled layer over the immutable sources, after the "LLM wiki" pattern (decisions 213 to 216). Pages are records in D1 with revisions, typed links to other pages and citations; they are not files.
 
 - **Ingest (deterministic).** The enrichment stage writes an item's source page. Highlights, notes and captures are linked as today. This never waits for an agent.
 - **Compile (agentic).** A run in the Librarian's Durable Object, started once activity has settled, not per item. It finds the pages and passages the new material involves through hybrid search and links, reads only those, and rewrites only the pages and sections it touches. It creates, splits, merges and retires pages, answers the owner's comments with a new revision, and posts a card when a change is notable.
 - **Upkeep (agentic).** A run that checks what changed plus a rotating slice of the rest for contradictions, stale claims, orphan pages and gaps, and turns gaps into web searches.
-- **Evidence and citations.** Highlights and notes rank first, then the key points, summaries, transcripts and scene descriptions of finished items, then those of unread items and of anything in the Stacks. Deleting an item removes its citations and queues the pages that cited it for revision (decision 223). Every generated sentence cites a highlight, note, capture or item, and the API refuses a page revision with an uncited sentence.
-- **Scale.** Nothing reads an index of everything. The work for one new item is bounded and does not grow with the library; a test holds this at 10,000 items (decision 214).
-- **Cards.** The Bulletin holds cards, one record each, with a kind and an origin (automatic or asked in Chat). Automatic runs post only to the Bulletin; a card made for a Chat request is shown in both (decision 211).
+- **Evidence and citations.** Highlights and notes rank first, then the key points, summaries, transcripts and scene descriptions of finished items, then Reference items, then unread items and anything in the Stacks. Pages hold only what the library holds, in English (decisions 226, 231). Deleting an item removes its citations and queues the pages that cited it for revision (decision 224). Every generated sentence cites a highlight, note, capture or item, and the API refuses a page revision with an uncited sentence.
+- **Scale.** Nothing reads an index of everything. The work for one new item is bounded and does not grow with the library; a test holds this at 10,000 items (decision 215).
+- **Cards.** The Bulletin holds cards, one record each, with a kind and an origin (automatic or asked in Chat). Automatic runs post only to the Bulletin; a card made for a Chat request is shown in both (decision 212).
 
 ## Sources
 
@@ -158,17 +158,17 @@ Hybrid: keyword search in D1 full-text indexes and meaning-based search in Vecto
 
 ## MCP
 
-A remote MCP server on Workers, authorised with OAuth. Tools: search, read item, read highlights, save, tag, highlight, annotate, add to Collection, and from milestone 13 read a page, list pages, read the Encyclopedia index, ask the Librarian, read Bulletin cards, accept an Acquisition, read Periodicals, subscribe to a feed, save an entry and comment on a page (decision 220). Read and add only: no tool archives, marks done, unsubscribes, dismisses or deletes. Follow the current MCP specification at build time.
+A remote MCP server on Workers, authorised with OAuth. Tools: search, read item, read highlights, save, tag, highlight, annotate, add to Collection, and from milestones 12 and 13 read a page, list pages, read the Encyclopedia index, ask the Librarian, read Bulletin cards, accept an Acquisition, read Periodicals, subscribe to a feed, save an entry and comment on a page (decision 221). Read and add only: no tool archives, marks done, unsubscribes, dismisses or deletes. Follow the current MCP specification at build time.
 
 Built in milestone 10 against MCP 2026-07-28 (decisions 171 to 173) and moved to its own Worker (decisions 177, 183 to 185). The MCP Worker answers at `/mcp` on `mcp.library.davidmat.com` and is the OAuth issuer for that origin (discovery, `/authorize`, `/oauth/token`, `/oauth/register`). It holds OAuth clients, grants and tokens and no library data: it reads and adds through a Service Binding to the API Worker's `AssistantService` entrypoint, the internal API, which scopes every call to the token's user and logs every change. Who the owner is stays the identity service's answer: `/authorize` hands the browser to the API's `/assistant-sign-in`, which returns a one-time ticket for that request. A token belongs to one user and one client; every change it makes is in the activity log with that client as its origin.
 
 ## WebMCP
 
-Where the browser exposes WebMCP (`document.modelContext`, a W3C community group draft in a Chrome origin trial), the web app registers tools for the browser's own agent: one feature-detected module that has no effect elsewhere. Tools act on what the owner has on screen, call the generated API client with the owner's session, follow the MCP server's read-and-add rule, and are logged with WebMCP as their origin. Built last (milestone 15), against the specification current at that time (decision 221).
+Where the browser exposes WebMCP (`document.modelContext`, a W3C community group draft in a Chrome origin trial), the web app registers tools for the browser's own agent: one feature-detected module that has no effect elsewhere. Tools act on what the owner has on screen, call the generated API client with the owner's session, follow the MCP server's read-and-add rule, and are logged with WebMCP as their origin. Built last (milestone 15), against the specification current at that time (decision 222).
 
 ## Native apps
 
-Parked until the web app is complete (decision 202).
+Parked until the web app is complete (decision 203).
 
 SwiftUI, one codebase for iOS and macOS. Navigation, lists, gestures, menus, selection and settings are native. The article body renders in a web view using `packages/reader`. Acceptance: the owner cannot tell where the web view starts; if that fails on a device, the body gets a native renderer.
 
