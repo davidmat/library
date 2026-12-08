@@ -90,10 +90,11 @@ export async function effectiveConfig(
 /**
  * Sends requests through the gateway named in `AI_GATEWAY_ID`, tagged with user and workload. Web
  * searches go to the gateway's Web Search API, with the provider as the "model"; the provider's key
- * is the one stored in the gateway under the alias `default`, or else gateway credits pay.
+ * is the one stored in the gateway under the alias `default`, or else gateway credits pay. A model
+ * whose author is pinned to a provider (`providers` in `WORKLOADS`) may only go to that provider.
  */
 export function gatewayRunner(env: Pick<Env, "AI" | "AI_GATEWAY_ID">, userId: string): Runner {
-  return async (model, body, workload) => {
+  return async (model, body, workload, route) => {
     if (workload === "websearch") {
       const { query, limit } = body as { query: string; limit?: number };
       const response = await env.AI.websearch({
@@ -110,6 +111,7 @@ export function gatewayRunner(env: Pick<Env, "AI" | "AI_GATEWAY_ID">, userId: st
     }
     return env.AI.run(model as Parameters<Ai["run"]>[0], body as never, {
       gateway: { id: env.AI_GATEWAY_ID, metadata: { userId, workload } },
+      ...(route?.provider ? { extraHeaders: { "cf-aig-allowed-providers": route.provider } } : {}),
     }) as Promise<unknown>;
   };
 }

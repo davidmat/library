@@ -81,6 +81,13 @@ export const WorkloadConfig = z.object({
   watch: VideoModel,
   transcribe: SpeechModel,
   websearch: SearchProvider,
+  /**
+   * The gateway provider each third-party model author's requests must go to, by author (the part
+   * of the model name before `/`), such as `{ "google": "google-ai-studio" }`. A model served by
+   * several providers otherwise goes to its primary one, which may not be where the gateway holds
+   * our key, and the gateway then charges its credits instead (decision 202).
+   */
+  providers: z.record(z.string(), z.string().min(1)).optional(),
   /** Chat aliases without a model here call the AI Gateway dynamic route named after them. */
   repair: ChatModel.optional(),
   summarise: ChatModel.optional(),
@@ -91,6 +98,16 @@ export type WorkloadConfig = z.infer<typeof WorkloadConfig>;
 
 export function parseWorkloadConfig(text: string): WorkloadConfig {
   return WorkloadConfig.parse(JSON.parse(text));
+}
+
+/** The provider a model's requests are pinned to, if configuration names one for its author. */
+export function pinnedProvider(
+  config: Pick<WorkloadConfig, "providers">,
+  model: string,
+): string | undefined {
+  const slash = model.indexOf("/");
+  if (slash <= 0) return undefined;
+  return config.providers?.[model.slice(0, slash)];
 }
 
 /** The gateway model name for a chat alias without a configured model: its dynamic route. */

@@ -8,12 +8,26 @@ import {
   chatModel,
   costMicroEur,
   estimateTokens,
+  pinnedProvider,
   type WorkloadConfig,
 } from "./config.ts";
 import type { Priority, Workload } from "./workloads.ts";
 
+/**
+ * How a request is routed in the gateway. `provider` is the one gateway provider the request may
+ * go to (`cf-aig-allowed-providers`), when configuration pins the model's author to one.
+ */
+export interface Route {
+  provider?: string;
+}
+
 /** Sends one request to the gateway: a model name (or `dynamic/<alias>` route) and a body. */
-export type Runner = (model: string, body: unknown, workload: Workload) => Promise<unknown>;
+export type Runner = (
+  model: string,
+  body: unknown,
+  workload: Workload,
+  route?: Route,
+) => Promise<unknown>;
 
 export interface Usage {
   input: number;
@@ -102,7 +116,10 @@ export class Models {
     chatModels: Partial<Record<Workload, string>> = {},
   ) {
     this.config = config;
-    this.run = run;
+    this.run = (model, body, workload) => {
+      const provider = pinnedProvider(config, model);
+      return run(model, body, workload, provider ? { provider } : {});
+    };
     this.gate = gate;
     this.chatModels = chatModels;
   }
@@ -182,11 +199,17 @@ export class Models {
     const { model, caseField } = this.config.decide;
     return this.call("decide", priority, async () => {
       const body = { [caseField]: state, questions: requestQuestions(questions, caseField) };
-      const reply = (await this.run(model, body, "decide")) as {
+      type DecisionReply = {
         answers?: Record<string, RawAnswer>;
         usage?: Record<string, unknown>;
       };
-      if (!reply?.answers) throw new Error("decide returned no answers");
+      const raw = (await this.run(model, body, "decide")) as DecisionReply & {
+        result?: DecisionReply;
+      };
+      // Google's Decisions API wraps the answers: `{ state: "Completed", result: { answers } }`.
+      const reply: DecisionReply = raw?.answers ? raw : (raw?.result ?? raw);
+      if (!reply?.answers)
+        throw new Error(`decide returned no answers: ${JSON.stringify(raw)?.slice(0, 200)}`);
       const answers: Record<string, Answer> = {};
       for (const [name, question] of Object.entries(questions)) {
         const raw = reply.answers[name];

@@ -38,6 +38,20 @@ const mean = (values: number[]) =>
   values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
+/** A replayed run asked for a reply that was never recorded: the run itself is wrong. */
+export class MissingRecording extends Error {}
+
+/**
+ * Why a case got no usable reply, short enough for one line of the report. A failed call or a
+ * malformed reply costs that case its points; only a missing recording ends the run.
+ */
+function reason(error: unknown): string {
+  if (error instanceof MissingRecording) throw error;
+  return (error instanceof Error ? error.message : String(error))
+    .replace(/\s+/g, " ")
+    .slice(0, 160);
+}
+
 // ---------------------------------------------------------------------------------------------
 // decide
 
@@ -85,7 +99,13 @@ export async function scoreDecide(models: Models, set: DecideSet, model: string)
   const failures: string[] = [];
   for (const c of set.cases) {
     const { state, questions } = decideCase(c);
-    const answers = await models.decide(state, questions, "essential");
+    let answers: Awaited<ReturnType<Models["decide"]>> = {};
+    try {
+      answers = await models.decide(state, questions, "essential");
+    } catch (error) {
+      // A failed or malformed reply costs the case its answers instead of ending the run.
+      failures.push(`${c.id}: no answers (${reason(error)})`);
+    }
     for (const [name, expected] of Object.entries(c.expected)) {
       const answer = answers[name];
       const correct = answer !== undefined && answer.value === expected;
@@ -152,21 +172,34 @@ export function cosine(a: number[], b: number[]): number {
 /** Recall at 1 and 3 and mean reciprocal rank; suggests the similarity cut-off for search. */
 export async function scoreEmbed(models: Models, set: EmbedSet, model: string): Promise<Score> {
   const documentVectors: number[][] = [];
-  for (let i = 0; i < set.documents.length; i += 16)
-    documentVectors.push(
-      ...(await models.embed(
-        set.documents.slice(i, i + 16).map((d) => d.text),
-        "essential",
-      )),
-    );
   const queryVectors: number[][] = [];
-  for (let i = 0; i < set.queries.length; i += 16)
-    queryVectors.push(
-      ...(await models.embed(
-        set.queries.slice(i, i + 16).map((q) => q.text),
-        "essential",
-      )),
-    );
+  try {
+    for (let i = 0; i < set.documents.length; i += 16)
+      documentVectors.push(
+        ...(await models.embed(
+          set.documents.slice(i, i + 16).map((d) => d.text),
+          "essential",
+        )),
+      );
+    for (let i = 0; i < set.queries.length; i += 16)
+      queryVectors.push(
+        ...(await models.embed(
+          set.queries.slice(i, i + 16).map((q) => q.text),
+          "essential",
+        )),
+      );
+  } catch (error) {
+    // Every query is ranked against every document, so without all the vectors nothing scores.
+    return {
+      workload: "embed",
+      model,
+      cases: set.queries.length,
+      score: 0,
+      metrics: { mrr: 0 },
+      failures: [`no vectors (${reason(error)})`],
+      suggestions: {},
+    };
+  }
   const recall1: number[] = [];
   const recall3: number[] = [];
   const rr: number[] = [];
@@ -257,7 +290,7 @@ export async function scoreSummarise(
         }),
       );
     } catch (error) {
-      failures.push(`${c.id}: invalid reply (${(error as Error).message.slice(0, 120)})`);
+      failures.push(`${c.id}: invalid reply (${reason(error)})`);
     }
     if (!parsed) {
       for (const list of Object.values(parts)) list.push(0);
@@ -326,11 +359,16 @@ export async function scoreRelate(models: Models, set: RelateSet, model: string)
     const target: LinkCandidate = { kind: "highlight", id: c.id, title: null, text: c.b };
     // The question the cascade escalates to relate when the decision model is unsure.
     const { state, questions } = linkQuestions(source, [target], set.relationTypes);
-    const reply = parseJsonReply(
-      await models.chat("relate", escalationMessages(state, questions), "optional", {
-        maxTokens: 300,
-      }),
-    ) as Record<string, { answer: unknown }>;
+    let reply: Record<string, { answer: unknown } | undefined> = {};
+    try {
+      reply = parseJsonReply(
+        await models.chat("relate", escalationMessages(state, questions), "optional", {
+          maxTokens: 300,
+        }),
+      ) as Record<string, { answer: unknown }>;
+    } catch (error) {
+      failures.push(`${c.id}: invalid classification (${reason(error)})`);
+    }
     const related = reply.related_0?.answer === true || reply.related_0?.answer === "true";
     const relation = reply.relation_0?.answer;
     const correct = c.relation === null ? !related : related && relation === c.relation;
@@ -354,7 +392,7 @@ export async function scoreRelate(models: Models, set: RelateSet, model: string)
         ),
       ).links.find((l) => l.pair === 0);
     } catch (error) {
-      failures.push(`${c.id}: invalid explanation (${(error as Error).message.slice(0, 120)})`);
+      failures.push(`${c.id}: invalid explanation (${reason(error)})`);
     }
     const ok = Boolean(
       entry && findQuote(entry.sourceQuote, c.a) && findQuote(entry.targetQuote, c.b),
@@ -370,16 +408,21 @@ export async function scoreRelate(models: Models, set: RelateSet, model: string)
   }
   const citations: number[] = [];
   for (const concept of set.concepts) {
-    const body = await writeConceptPage(
-      models,
-      { title: concept.title, description: "" },
-      concept.passages.map((quote, i) => ({
-        id: `${concept.id}-${i}`,
-        quote,
-        note: null,
-        itemTitle: null,
-      })),
-    );
+    let body = "";
+    try {
+      body = await writeConceptPage(
+        models,
+        { title: concept.title, description: "" },
+        concept.passages.map((quote, i) => ({
+          id: `${concept.id}-${i}`,
+          quote,
+          note: null,
+          itemTitle: null,
+        })),
+      );
+    } catch (error) {
+      failures.push(`${concept.id}: no concept page (${reason(error)})`);
+    }
     const cited =
       concept.passages.filter((_, i) => body.includes(`[${i + 1}]`)).length /
       concept.passages.length;
@@ -429,13 +472,17 @@ export async function scoreMentions(
   const coverage: number[] = [];
   const failures: string[] = [];
   for (const c of set.cases) {
-    const reply = normaliseText(
-      await models.chat(workload, c.messages, "standard", { maxTokens: 4000 }),
-    );
+    let text = "";
+    try {
+      text = await models.chat(workload, c.messages, "standard", { maxTokens: 4000 });
+    } catch (error) {
+      failures.push(`${c.id}: no reply (${reason(error)})`);
+    }
+    const reply = normaliseText(text);
     const found = c.mentions.filter((m) => reply.includes(normaliseText(m)));
     coverage.push(found.length / (c.mentions.length || 1));
     const missing = c.mentions.filter((m) => !found.includes(m));
-    if (missing.length)
+    if (missing.length && text)
       failures.push(
         `${c.id}: missing ${missing
           .slice(0, 3)
@@ -525,7 +572,7 @@ export async function scoreTranscripts(
         text = (await models.transcribe(piece, "standard")).cues.map((q) => q.text).join(" ");
       }
     } catch (error) {
-      failures.push(`${c.id}: ${(error as Error).message}`);
+      failures.push(`${c.id}: ${reason(error)}`);
     }
     const reply = normaliseText(text);
     const found = c.mentions.filter((m) => reply.includes(normaliseText(m)));
