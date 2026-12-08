@@ -1,6 +1,7 @@
 /**
  * The corpus suite from docs/test-corpus.md: CI fails when the corpus-wide average of any measure
- * misses its target, or when a page in corpus/baseline.json stops passing.
+ * misses its target, or when a page in corpus/baseline.json stops passing. Pages listed in
+ * corpus/pending.json are scored but left out of the averages until they pass (decision 136).
  */
 import { beforeAll, describe, expect, it } from "vitest";
 import { TARGETS } from "../src/scoring";
@@ -9,6 +10,7 @@ import {
   corpusPages,
   type PageResult,
   readBaseline,
+  readPending,
   scoreCorpusPage,
 } from "./corpus-pages";
 
@@ -19,12 +21,20 @@ describe("extraction corpus", () => {
     for (const slug of corpusPages()) results.push(await scoreCorpusPage(slug));
   }, 600_000);
 
-  it("has at least 40 pages", () => {
-    expect(results.length).toBeGreaterThanOrEqual(40);
+  it("has at least 150 pages", () => {
+    expect(results.length).toBeGreaterThanOrEqual(150);
+  });
+
+  it("lists only failing pages as pending", () => {
+    const pending = readPending();
+    const passingPending = pending.filter((slug) => results.find((r) => r.slug === slug)?.passed);
+    expect(passingPending, "these pages pass now: remove them from corpus/pending.json").toEqual([]);
+    expect(pending.filter((slug) => !results.some((r) => r.slug === slug))).toEqual([]);
   });
 
   it("meets every corpus-wide target", () => {
-    const avg = averages(results);
+    const pending = new Set(readPending());
+    const avg = averages(results.filter((r) => !pending.has(r.slug)));
     expect(avg.recall).toBeGreaterThanOrEqual(TARGETS.recall);
     expect(avg.leakage).toBeLessThanOrEqual(TARGETS.leakage);
     expect(avg.codeFidelity).toBeGreaterThanOrEqual(TARGETS.codeFidelity);

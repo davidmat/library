@@ -1,11 +1,11 @@
 {
   "default": 0.8,
-  "type": 0.8,
-  "queue": 0.75,
+  "type": 0.5,
+  "queue": 0.85,
   "triage": 0.5,
   "tag": 0.7,
-  "topic": 0.8,
+  "topic": 0.5,
   "related": 0.8,
-  "relation": 0.7,
-  "concept": 0.8
+  "relation": 0.5,
+  "concept": 0.5
 }

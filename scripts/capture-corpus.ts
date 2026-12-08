@@ -33,6 +33,17 @@ export function parseCaptureList(text: string): CaptureEntry[] {
     });
 }
 
+/**
+ * Removes per-visit tokens that GitHub embeds even in signed-out pages, so captures pass the
+ * corpus check for session data. Keys are renamed rather than dropped to keep embedded JSON valid.
+ */
+export function scrub(html: string): string {
+  return html
+    .replace(/"csrf_tokens":\{(?:"[^"]*":\{(?:"[^"]*":"[^"]*",?)*\},?)*\}/g, '"scrubbedCsrf":{}')
+    .replace(/"uploadToken":"[^"]*"/g, '"scrubbedUpload":""')
+    .replace(/<meta name="user-login"[^>]*>\s*/g, "");
+}
+
 async function serialise(page: Page): Promise<string> {
   return page.evaluate(() => {
     const roots: ShadowRoot[] = [];
@@ -90,7 +101,7 @@ async function main() {
       const html = await serialise(page);
       const dir = join(CORPUS, entry.slug);
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, "source.html"), html);
+      writeFileSync(join(dir, "source.html"), scrub(html));
       const meta = {
         url: entry.url,
         capturedAt: new Date().toISOString().replace(/\.\d+Z$/, "Z"),

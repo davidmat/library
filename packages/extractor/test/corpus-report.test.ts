@@ -12,6 +12,7 @@ import {
   corpusPages,
   type PageResult,
   readBaseline,
+  readPending,
   scoreCorpusPage,
 } from "./corpus-pages";
 
@@ -46,8 +47,10 @@ it.runIf(process.env.CORPUS_REPORT !== undefined)(
         log("  code:", result.codeMismatches);
       }
     }
-    const avg = averages(results);
-    log("\naverages", avg, "targets", TARGETS);
+    const pending = new Set(readPending());
+    const avg = averages(results.filter((r) => !pending.has(r.slug)));
+    log("\naverages (pending pages left out)", avg, "targets", TARGETS);
+    log("averages (every page)", averages(results));
     log(`passing ${results.filter((r) => r.passed).length} of ${results.length}`);
     const regressed = readBaseline().filter(
       (slug) => !results.find((r) => r.slug === slug)?.passed,

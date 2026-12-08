@@ -20,8 +20,13 @@
     // dynamic routes of the same name; keep their prices in step with the route's model.
     "WORKLOADS": {
       "eurPerUsd": 0.86,
-      "decide": { "model": "google/gemini-decision-1", "caseField": "input" },
-      "embed": { "model": "@cf/baai/bge-m3", "protocol": "workers-ai", "dimensions": 1024 },
+      "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
+      "embed": {
+        "model": "@cf/qwen/qwen3-embedding-0.6b",
+        "protocol": "workers-ai",
+        "dimensions": 1024,
+        "minSimilarity": 0.49
+      },
       "prices": {
         "decide": { "input": 0.1, "output": 0 },
         "embed": { "input": 0.012, "output": 0 },
@@ -65,8 +70,13 @@
         // dynamic routes of the same name; keep their prices in step with the route's model.
         "WORKLOADS": {
           "eurPerUsd": 0.86,
-          "decide": { "model": "google/gemini-decision-1", "caseField": "input" },
-          "embed": { "model": "@cf/baai/bge-m3", "protocol": "workers-ai", "dimensions": 1024 },
+          "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
+          "embed": {
+            "model": "@cf/qwen/qwen3-embedding-0.6b",
+            "protocol": "workers-ai",
+            "dimensions": 1024,
+            "minSimilarity": 0.49
+          },
           "prices": {
             "decide": { "input": 0.1, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
@@ -110,8 +120,13 @@
         // dynamic routes of the same name; keep their prices in step with the route's model.
         "WORKLOADS": {
           "eurPerUsd": 0.86,
-          "decide": { "model": "google/gemini-decision-1", "caseField": "input" },
-          "embed": { "model": "@cf/baai/bge-m3", "protocol": "workers-ai", "dimensions": 1024 },
+          "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
+          "embed": {
+            "model": "@cf/qwen/qwen3-embedding-0.6b",
+            "protocol": "workers-ai",
+            "dimensions": 1024,
+            "minSimilarity": 0.49
+          },
           "prices": {
             "decide": { "input": 0.1, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
