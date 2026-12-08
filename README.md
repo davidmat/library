@@ -2,7 +2,7 @@
 
 A personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `library.davidmat.com`.
 
-Status: milestone 1 (foundation) in place. See `docs/roadmap.md`.
+Status: milestones 1 to 10 are built and live. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
 
 ## Documents
 
@@ -13,9 +13,12 @@ Status: milestone 1 (foundation) in place. See `docs/roadmap.md`.
 | `docs/architecture.md` | Services, data flow, platform choices |
 | `docs/data-model.md` | Entities and relationships |
 | `docs/decisions.md` | Every settled decision and its reason |
-| `docs/roadmap.md` | Milestones with acceptance criteria |
+| `docs/roadmap.md` | The rules and order of the milestones; each milestone is a GitHub issue |
+| `docs/design-system.md` | The Riso design system that code follows |
 | `docs/test-corpus.md` | Extraction test corpus rules |
 | `docs/cloud-setup.md` | Claude Code cloud environment settings and session prompts |
+
+`docs/` is also built as a site with VitePress: `pnpm --filter @library/docs dev` previews it.
 
 ## Owner setup checklist
 
@@ -23,9 +26,9 @@ These need the owner's accounts and cannot be done by an agent.
 
 - [x] Cloudflare account with Workers, D1, R2, Queues, Vectorize, Durable Objects and AI Gateway enabled
 - [x] GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
-- [ ] Model access in AI Gateway: unified billing credits, or Anthropic and Google keys stored in the gateway
-- [x] `davidmat.com` as a Cloudflare zone, so Workers custom domains can serve `library.davidmat.com`, `api.library.davidmat.com`, `library.stage.davidmat.com` and `api.library.stage.davidmat.com`
+- [x] Model access in AI Gateway: provider keys stored in the gateway under the alias `default`
+- [x] `davidmat.com` as a Cloudflare zone, so Workers custom domains can serve `library.davidmat.com`, `api.library.davidmat.com` and `mcp.library.davidmat.com`, and the same three under `library.stage.davidmat.com`
 - [x] GitHub environment `production`, deploys from `main` only (decision 69)
 - [x] `main` protected: pull request and the `Lint, type-check and test` check required
-- [ ] Twenty to thirty URLs that current tools parse badly, to seed the extraction corpus
+- [ ] Optional: more URLs that current tools parse badly, to grow the extraction corpus
 - [ ] Apple Developer membership (needed only for the iOS and macOS apps, which are in the backlog)

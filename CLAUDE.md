@@ -6,7 +6,7 @@ The design was settled in a long decision session. Treat `docs/` as the source o
 
 ## Where to look
 
-- `docs/roadmap.md`: read first in every session. It names the current milestone, its scope and its acceptance criteria.
+- `docs/roadmap.md`: read first in every session. It gives the rules and the order of the milestones. Each milestone's scope and acceptance criteria are in its GitHub issue (label `roadmap`): read the current one with `gh api repos/davidmat/library/issues/<number>`.
 - `docs/product-spec.md`: read when a milestone touches user-facing behaviour, naming, or what is in or out of scope.
 - `docs/architecture.md`: read before adding a service, a queue, a storage binding, a model call, or anything that crosses a service boundary.
 - `docs/data-model.md`: read before creating or changing a table, an API resource, or a sync payload.
@@ -16,7 +16,9 @@ The design was settled in a long decision session. Treat `docs/` as the source o
 
 ## How to work
 
-- One milestone per branch and pull request. A milestone is done when every acceptance criterion in the roadmap passes in CI.
+- One milestone per branch and pull request, unless its issue says otherwise. A milestone is done when every acceptance criterion in its issue passes in CI.
+- Keep the roadmap issues current as `docs/roadmap.md` describes: label `in progress` when starting, `Closes #<number>` in the pull request that completes a milestone, criteria ticked.
+- A pull request updates every file in `docs/` and the `README.md` that it makes untrue, in the same pull request. Docs describe the app as it is on `main`, or say plainly that something is planned.
 - Build to the vocabulary in `docs/product-spec.md`. Use those names in code, API and UI.
 - When the docs are ambiguous or contradict each other, stop and ask the owner. Record the answer in `docs/decisions.md`.
 - Each new dependency or external service gets an entry in `docs/decisions.md` in the same pull request, with the reason and the alternative considered.
@@ -35,6 +37,7 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - `apps/api/wrangler.jsonc` holds `PROVISIONED_IN_CI` for staging and production D1 IDs on purpose: the deploy job fills them in. Never commit real IDs.
 - Scripts in `scripts/` are TypeScript run directly by Node (type stripping), so they may only use erasable syntax and must import with `.ts` extensions.
 - Biome does not touch Markdown; keep docs formatted by hand.
+- `docs/` is also the docs site (`@library/docs`, VitePress, decision 240): `pnpm --filter @library/docs dev` previews it on port 5174, and CI builds it and fails on a dead link. Raw HTML is off, so write plain Markdown. A new file in `docs/` needs a line in `docs/.vitepress/config.ts` and in `docs/index.md`.
 - `pnpm --filter @library/extractor corpus:report` prints per-page corpus scores (see `docs/test-corpus.md`).
 - The API Worker imports the extractor from `@library/extractor/server`; add any new export there too (`src/server.d.ts`).
 - The extension's content script must not import `@library/schema` values (they pull in zod); use `@library/schema/urls` and `@library/schema/inline`, and types.

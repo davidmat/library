@@ -47,9 +47,9 @@ description shows how each acceptance criterion is met.
 ## 4. Every later session
 
 ```
-Read CLAUDE.md and docs/roadmap.md, then implement the current milestone.
-Open one pull request whose description shows how each acceptance criterion is met,
-and update the "Current milestone" line in docs/roadmap.md.
+Read CLAUDE.md and docs/roadmap.md, then implement the current milestone from its GitHub issue.
+Open one pull request whose description shows how each acceptance criterion is met
+and that closes the issue.
 ```
 
 Review the pull request and merge it when you want it live. The merge deploys staging, runs a smoke test, then deploys production.
