@@ -1,0 +1,366 @@
+{
+  "name": "Library Riso",
+  "version": 1,
+  "color": {
+    "themes": [
+      {
+        "id": "light",
+        "name": "Light"
+      },
+      {
+        "id": "dark",
+        "name": "Dark"
+      }
+    ],
+    "tokens": [
+      {
+        "name": "paper",
+        "value": {
+          "light": "#f7f3ea",
+          "dark": "#10163a"
+        },
+        "usage": "Page background: unbleached riso paper by day, midnight stock by night."
+      },
+      {
+        "name": "paper-raised",
+        "value": {
+          "light": "#ffffff",
+          "dark": "#18205a"
+        },
+        "usage": "Cards, sheets, inputs and the reader note. Sits on paper."
+      },
+      {
+        "name": "ink",
+        "value": {
+          "light": "#1f3fb0",
+          "dark": "#f7f3ea"
+        },
+        "usage": "Primary text and icons on paper and paper-raised (7.9:1 light, 15.8:1 dark). The blue ink is the 'black' of this system."
+      },
+      {
+        "name": "ink-reading",
+        "value": {
+          "light": "#1a2f80",
+          "dark": "#ece8f6"
+        },
+        "usage": "Long-form reading text in the reader. Slightly deeper than ink for comfort over many lines."
+      },
+      {
+        "name": "ink-muted",
+        "value": {
+          "light": "#3a55b8",
+          "dark": "#c9c6e8"
+        },
+        "usage": "Metadata: source, time, counts, captions (6.0:1 light, 10.6:1 dark). Never for body text."
+      },
+      {
+        "name": "ink-line",
+        "value": {
+          "light": "#1f3fb0",
+          "dark": "#8fa2ff"
+        },
+        "usage": "Card borders (2px), offset shadows, dividers and outlined buttons."
+      },
+      {
+        "name": "pink",
+        "value": {
+          "light": "#ff7fb6",
+          "dark": "#ff7fb6"
+        },
+        "usage": "The second ink. Fills only: primary buttons, selected chips, the overprint ghost behind display type, selected card shadow. Never text on paper (2.1:1)."
+      },
+      {
+        "name": "on-pink",
+        "value": {
+          "light": "#1f3fb0",
+          "dark": "#10163a"
+        },
+        "usage": "Text and icons on a pink fill (3.7:1 light, so 15px semibold or larger; 7.5:1 dark)."
+      },
+      {
+        "name": "mark",
+        "value": {
+          "light": "#ff9cc8",
+          "dark": "#5a2a5c"
+        },
+        "usage": "Highlight fill behind a passage. Text on it uses mark-ink."
+      },
+      {
+        "name": "mark-ink",
+        "value": {
+          "light": "#1a2f80",
+          "dark": "#ffffff"
+        },
+        "usage": "Text sitting on mark (6.2:1 light)."
+      },
+      {
+        "name": "plate",
+        "value": {
+          "light": "#2f5ae0",
+          "dark": "#1a2466"
+        },
+        "usage": "The solid blue plate: sidebar, tab bar on web, big colour fields. Printed with a halftone dot."
+      },
+      {
+        "name": "on-plate",
+        "value": {
+          "light": "#ffffff",
+          "dark": "#ffffff"
+        },
+        "usage": "Primary text on plate (5.7:1 light, 14.1:1 dark)."
+      },
+      {
+        "name": "on-plate-muted",
+        "value": {
+          "light": "#dbe3ff",
+          "dark": "#c9d2ff"
+        },
+        "usage": "Counts and secondary text on plate (4.5:1 light)."
+      },
+      {
+        "name": "link",
+        "value": {
+          "light": "#1f3fb0",
+          "dark": "#ff9cc8"
+        },
+        "usage": "Inline links and the reader's note text. Underlined in body copy."
+      },
+      {
+        "name": "focus",
+        "value": {
+          "light": "#d6337a",
+          "dark": "#ff9cc8"
+        },
+        "usage": "Focus ring, 3px, 2px offset (4.1:1 on paper)."
+      },
+      {
+        "name": "danger",
+        "value": {
+          "light": "#c4271f",
+          "dark": "#ff8a7a"
+        },
+        "usage": "Destructive confirmation text and icons only."
+      },
+      {
+        "name": "success",
+        "value": {
+          "light": "#1d7a55",
+          "dark": "#6fdcab"
+        },
+        "usage": "Saved and done confirmations."
+      }
+    ]
+  },
+  "type": {
+    "fonts": [],
+    "families": {
+      "display": "\"Bricolage Grotesque\", system-ui, sans-serif",
+      "reading": "Spectral, Georgia, serif",
+      "system": "-apple-system, BlinkMacSystemFont, \"SF Pro Text\", system-ui, sans-serif"
+    },
+    "groups": [
+      {
+        "name": "Display",
+        "family": "display",
+        "styles": [
+          {
+            "name": "display-xl",
+            "fontSize": "58px",
+            "lineHeight": 0.95,
+            "fontWeight": 800,
+            "letterSpacing": "-0.035em",
+            "sample": "Local-first software",
+            "usage": "Reader title on desktop. Always with the pink overprint ghost."
+          },
+          {
+            "name": "display-l",
+            "fontSize": "44px",
+            "lineHeight": 1,
+            "fontWeight": 800,
+            "letterSpacing": "-0.03em",
+            "sample": "Queue",
+            "usage": "Screen titles on web desktop, with overprint."
+          },
+          {
+            "name": "display-m",
+            "fontSize": "32px",
+            "lineHeight": 1.05,
+            "fontWeight": 800,
+            "letterSpacing": "-0.03em",
+            "sample": "Queue",
+            "usage": "Large titles on phone (web and iOS) and the reader title on phone."
+          }
+        ]
+      },
+      {
+        "name": "Interface",
+        "family": "display",
+        "styles": [
+          {
+            "name": "item-title",
+            "fontSize": "17px",
+            "lineHeight": 1.2,
+            "fontWeight": 600,
+            "sample": "Ten years of running a feed reader",
+            "usage": "Titles in Queue cards and lists."
+          },
+          {
+            "name": "body-ui",
+            "fontSize": "15px",
+            "lineHeight": 1.4,
+            "fontWeight": 400,
+            "sample": "24 items, about 6 hours",
+            "usage": "Interface sentences, settings, Bulletin text."
+          },
+          {
+            "name": "label",
+            "fontSize": "14px",
+            "lineHeight": 1.2,
+            "fontWeight": 600,
+            "sample": "Mark done",
+            "usage": "Buttons, chips, navigation."
+          },
+          {
+            "name": "meta",
+            "fontSize": "12px",
+            "lineHeight": 1.3,
+            "fontWeight": 600,
+            "sample": "Ink & Lattice, 18 min",
+            "usage": "Source and time on cards. Use ink-muted."
+          }
+        ]
+      },
+      {
+        "name": "Reading",
+        "family": "reading",
+        "styles": [
+          {
+            "name": "reading",
+            "fontSize": "19px",
+            "lineHeight": 1.65,
+            "fontWeight": 400,
+            "sample": "The promise was simple: your data lives on your device first.",
+            "usage": "Article body on desktop. 18px on phone. Measure 60 to 70 characters."
+          },
+          {
+            "name": "reading-quote",
+            "fontSize": "19px",
+            "lineHeight": 1.65,
+            "fontWeight": 400,
+            "fontStyle": "italic",
+            "sample": "What has not changed is the hard part.",
+            "usage": "Block quotes and standfirsts."
+          }
+        ]
+      },
+      {
+        "name": "Native chrome",
+        "family": "system",
+        "styles": [
+          {
+            "name": "ios-body",
+            "fontSize": "17px",
+            "lineHeight": 1.3,
+            "fontWeight": 400,
+            "sample": "Search the library",
+            "usage": "iOS and macOS controls, search fields, toolbars, tab labels: the system font so Dynamic Type and accessibility sizes work."
+          }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "tokens": [
+      {
+        "name": "space-1",
+        "value": "4px",
+        "usage": "Icon to label."
+      },
+      {
+        "name": "space-2",
+        "value": "8px",
+        "usage": "Between chips and buttons in a row."
+      },
+      {
+        "name": "space-3",
+        "value": "12px",
+        "usage": "Card padding (vertical), gap between Queue cards."
+      },
+      {
+        "name": "space-4",
+        "value": "16px",
+        "usage": "Card padding (horizontal), phone screen margins."
+      },
+      {
+        "name": "space-5",
+        "value": "24px",
+        "usage": "Pane padding on desktop."
+      },
+      {
+        "name": "space-6",
+        "value": "32px",
+        "usage": "Between reader blocks."
+      },
+      {
+        "name": "space-7",
+        "value": "48px",
+        "usage": "Reader top margin on desktop."
+      }
+    ]
+  },
+  "radius": {
+    "tokens": [
+      {
+        "name": "radius-note",
+        "value": "10px",
+        "usage": "Reader notes (dashed)."
+      },
+      {
+        "name": "radius-card",
+        "value": "14px",
+        "usage": "Queue cards, sheets, inputs."
+      },
+      {
+        "name": "radius-pill",
+        "value": "999px",
+        "usage": "Buttons, chips, navigation items."
+      }
+    ]
+  },
+  "shadow": {
+    "tokens": [
+      {
+        "name": "offset",
+        "value": {
+          "light": "3px 3px 0 #1f3fb0",
+          "dark": "3px 3px 0 #8fa2ff"
+        },
+        "usage": "Every card. A hard print offset in ink-line, never a blur."
+      },
+      {
+        "name": "offset-selected",
+        "value": "5px 5px 0 #ff7fb6",
+        "usage": "The selected or current card: the offset moves to the pink plate."
+      }
+    ]
+  },
+  "overprint": {
+    "tokens": [
+      {
+        "name": "overprint-x",
+        "value": "3px",
+        "usage": "Horizontal shift of the pink ghost behind display type."
+      },
+      {
+        "name": "overprint-y",
+        "value": "2px",
+        "usage": "Vertical shift of the pink ghost."
+      },
+      {
+        "name": "halftone-pitch",
+        "value": "7px",
+        "usage": "Dot spacing of the halftone on plate surfaces."
+      }
+    ]
+  }
+}
