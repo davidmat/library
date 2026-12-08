@@ -6,8 +6,12 @@ import {
   type CollectionUpdate,
   ConceptPage,
   ConceptPageList,
+  ConnectorList,
   type CreateHighlight,
   type CreateNote,
+  EntryList,
+  type EntryQuery,
+  EntrySaved,
   type Highlight,
   HighlightCreated,
   Item,
@@ -27,6 +31,8 @@ import {
   SaveResponse,
   type SearchQuery,
   SearchResponse,
+  Source,
+  SourceList,
   TopicList,
   UsageSummary,
 } from "@library/schema";
@@ -99,6 +105,15 @@ export interface Api {
   concepts(): Promise<ConceptPageList>;
   concept(id: string): Promise<ConceptPage>;
   usage(): Promise<UsageSummary>;
+  /** The kinds of source Periodicals can subscribe to, with their forms. */
+  connectors(): Promise<ConnectorList>;
+  sources(): Promise<SourceList>;
+  subscribe(kind: string, settings: Record<string, string>): Promise<Source>;
+  unsubscribe(id: string): Promise<void>;
+  checkSource(id: string): Promise<void>;
+  entries(query?: Partial<EntryQuery>): Promise<EntryList>;
+  /** Saves an entry as an item. */
+  saveEntry(id: string): Promise<EntrySaved>;
   register(inviteToken: string, name: string): Promise<Me>;
   signIn(): Promise<Me>;
   signOut(): Promise<void>;
@@ -299,6 +314,30 @@ export function createApi(
     },
     async usage() {
       return UsageSummary.parse(await request("/usage"));
+    },
+    async connectors() {
+      return ConnectorList.parse(await request("/connectors"));
+    },
+    async sources() {
+      return SourceList.parse(await request("/sources"));
+    },
+    async subscribe(kind, settings) {
+      return Source.parse(await post("/sources", { kind, settings }));
+    },
+    async unsubscribe(id) {
+      await request(`/sources/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    async checkSource(id) {
+      await post(`/sources/${encodeURIComponent(id)}/check`);
+    },
+    async entries(query = {}) {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(query))
+        if (value !== undefined && value !== "") params.set(key, String(value));
+      return EntryList.parse(await request(`/entries${params.size ? `?${params}` : ""}`));
+    },
+    async saveEntry(id) {
+      return EntrySaved.parse(await post(`/entries/${encodeURIComponent(id)}/save`));
     },
     async register(token, name) {
       const { challengeId, options } = await post<{

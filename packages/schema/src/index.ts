@@ -13,4 +13,5 @@ export type Health = z.infer<typeof Health>;
 export * from "./content";
 export * from "./knowledge";
 export * from "./library";
+export * from "./periodicals";
 export * from "./urls";

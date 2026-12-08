@@ -315,6 +315,8 @@ export const SyncedEntity = z.enum([
   "item_topic",
   "link",
   "concept_page",
+  "source",
+  "entry",
 ]);
 export type SyncedEntity = z.infer<typeof SyncedEntity>;
 

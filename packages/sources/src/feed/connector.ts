@@ -1,0 +1,155 @@
+/**
+ * The feed connector: RSS, Atom and JSON Feed (decision 54). Checks are conditional: the cursor
+ * keeps the feed's ETag and Last-Modified for the next request and a hash of the last body, so a
+ * feed that ignores validators but has not changed is still recognised as unchanged.
+ */
+import type { Checked, Connector, EntryDraft, SourceIo } from "../connector";
+import { SourceError } from "../connector";
+import { hashText, truncate } from "../text";
+import { type FeedItem, parseFeed } from "./parse";
+
+export interface FeedCursor {
+  etag?: string;
+  lastModified?: string;
+  /** Hash of the last body read. */
+  hash?: string;
+}
+
+/** Feeds larger than this are refused: no real feed comes close. */
+export const MAX_FEED_BYTES = 5 * 1024 * 1024;
+const SUMMARY_CHARS = 400;
+const CONTENT_CHARS = 100_000;
+const TIMEOUT_MS = 30_000;
+
+const ACCEPT =
+  "application/feed+json, application/atom+xml, application/rss+xml, application/rdf+xml;q=0.9, application/xml;q=0.9, text/xml;q=0.9, application/json;q=0.8, text/html;q=0.5, */*;q=0.1";
+
+export const feedConnector: Connector<FeedItem, FeedCursor> = {
+  kind: "feed",
+  label: "Feed",
+  description:
+    "An RSS, Atom or JSON Feed subscription. A site's address works too when it names its feed.",
+  fields: [
+    {
+      name: "address",
+      label: "Feed or site address",
+      type: "url",
+      required: true,
+      placeholder: "https://example.com/feed.xml",
+    },
+  ],
+
+  prepare(settings) {
+    const address = settings.address;
+    if (!address) throw new SourceError("Feed or site address is required");
+    const url = new URL(address);
+    url.hash = "";
+    return { address: url.href, settings: {} };
+  },
+
+  async check(source, io) {
+    const first = await read(source.address, source.cursor, io);
+    if (first === "unchanged") return { unchanged: true };
+    let { body, response } = first;
+    let address: string | undefined;
+    let feed = parseFeed(body, response.url || source.address);
+    if (feed.format === "html") {
+      // A site's page: follow the first feed it names, once.
+      const named = feed.feeds[0];
+      if (!named) throw new SourceError("no feed found at this address", false);
+      const next = await read(named, null, io);
+      if (next === "unchanged") return { unchanged: true };
+      ({ body, response } = next);
+      address = named;
+      feed = parseFeed(body, response.url || named);
+      if (feed.format === "html") throw new SourceError("no feed found at this address", false);
+    }
+    const marker: Record<string, string> = { hash: hashText(body) };
+    const etag = response.headers.get("ETag");
+    const lastModified = response.headers.get("Last-Modified");
+    if (etag) marker.etag = etag;
+    if (lastModified) marker.lastModified = lastModified;
+    // A feed that ignores validators but sent the same bytes has not changed.
+    if (!address && source.cursor?.hash === marker.hash) return { unchanged: true };
+    return {
+      unchanged: false,
+      raw: feed.items,
+      title: feed.title,
+      siteUrl: feed.siteUrl,
+      ...(address ? { address } : {}),
+      marker,
+    };
+  },
+
+  map(item): EntryDraft | null {
+    if (!item.url) return null;
+    const key = item.id ?? item.url ?? hashText(`${item.title ?? ""}\n${item.published ?? ""}`);
+    const summary = item.summary ?? item.content;
+    return {
+      key: key.length > 300 ? `hash:${hashText(key)}` : key,
+      url: item.url,
+      title: item.title,
+      author: item.author,
+      publishedAt: item.published,
+      summary: summary ? truncate(summary, SUMMARY_CHARS) : null,
+      content: item.content ? truncate(item.content, CONTENT_CHARS) : null,
+    };
+  },
+
+  cursor(previous, checked: Checked<FeedItem>): FeedCursor {
+    if (checked.unchanged) return previous ?? {};
+    const { etag, lastModified, hash } = checked.marker;
+    return {
+      ...(etag ? { etag } : {}),
+      ...(lastModified ? { lastModified } : {}),
+      ...(hash ? { hash } : {}),
+    };
+  },
+};
+
+/** Fetches a feed conditionally. */
+async function read(
+  address: string,
+  cursor: FeedCursor | null,
+  io: SourceIo,
+): Promise<"unchanged" | { body: string; response: Response }> {
+  const headers: Record<string, string> = {
+    Accept: ACCEPT,
+    "User-Agent": "Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)",
+  };
+  if (cursor?.etag) headers["If-None-Match"] = cursor.etag;
+  if (cursor?.lastModified) headers["If-Modified-Since"] = cursor.lastModified;
+  let response: Response;
+  try {
+    response = await io.fetch(address, {
+      headers,
+      redirect: "follow",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new SourceError(`the feed could not be reached (${(error as Error).message})`);
+  }
+  if (response.status === 304) return "unchanged";
+  if (response.status === 404 || response.status === 410)
+    throw new SourceError(`the feed is gone (${response.status})`, response.status === 404);
+  if (!response.ok) throw new SourceError(`the feed answered ${response.status}`);
+  const length = Number(response.headers.get("Content-Length") ?? 0);
+  if (length > MAX_FEED_BYTES) throw new SourceError("the feed is too large", false);
+  const bytes = await response.arrayBuffer();
+  if (bytes.byteLength > MAX_FEED_BYTES) throw new SourceError("the feed is too large", false);
+  return { body: decode(bytes, response.headers.get("Content-Type")), response };
+}
+
+/** Text in the charset the server or the XML declaration names; UTF-8 otherwise. */
+function decode(bytes: ArrayBuffer, contentType: string | null): string {
+  const head = new TextDecoder("latin1").decode(bytes.slice(0, 200));
+  const charset =
+    /charset=["']?([\w-]+)/i.exec(contentType ?? "")?.[1] ??
+    /<\?xml[^>]*encoding=["']([\w-]+)["']/i.exec(head)?.[1] ??
+    "utf-8";
+  try {
+    return new TextDecoder(charset).decode(bytes);
+  } catch {
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+}

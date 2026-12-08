@@ -1,0 +1,233 @@
+import { describe, expect, it } from "vitest";
+import {
+  type Checked,
+  connectorFor,
+  connectorList,
+  readFields,
+  registerConnector,
+  SourceError,
+  type SourceIo,
+  type SourceState,
+} from "../src";
+import { type FeedCursor, feedConnector, MAX_FEED_BYTES } from "../src/feed/connector";
+import type { FeedItem } from "../src/feed/parse";
+import { counterConnector } from "../src/testing";
+import { fixture, fixtureBytes } from "./fixtures";
+
+interface Served {
+  status?: number;
+  body?: string | Uint8Array<ArrayBuffer>;
+  headers?: Record<string, string>;
+}
+
+/** A stand-in for the internet: answers by address, records every request. */
+function web(routes: Record<string, Served | ((request: Request) => Served)>) {
+  const requests: Request[] = [];
+  const io: SourceIo = {
+    now: Date.UTC(2026, 11, 8),
+    async fetch(input, init) {
+      const request = new Request(input, init);
+      requests.push(request);
+      const route = routes[request.url];
+      if (!route) return new Response("not found", { status: 404 });
+      const served = typeof route === "function" ? route(request) : route;
+      const response = new Response(served.status === 304 ? null : (served.body ?? ""), {
+        status: served.status ?? 200,
+        headers: served.headers ?? {},
+      });
+      Object.defineProperty(response, "url", { value: request.url });
+      return response;
+    },
+  };
+  return { io, requests };
+}
+
+const FEED = "https://fieldnotes.example.org/feed/";
+
+function source(cursor: FeedCursor | null = null, address = FEED): SourceState<FeedCursor> {
+  return { address, settings: {}, cursor };
+}
+
+async function checkAndMap(state: SourceState<FeedCursor>, io: SourceIo) {
+  const checked = await feedConnector.check(state, io);
+  const entries = checked.unchanged
+    ? []
+    : checked.raw.flatMap((raw) => feedConnector.map(raw, state) ?? []);
+  return { checked, entries, cursor: feedConnector.cursor(state.cursor, checked, entries) };
+}
+
+describe("feed connector", () => {
+  it("checks, maps and reports validators as the cursor", async () => {
+    const { io } = web({
+      [FEED]: {
+        body: fixture("wordpress-rss2.xml"),
+        headers: { ETag: '"v1"', "Last-Modified": "Fri, 04 Dec 2026 09:12:44 GMT" },
+      },
+    });
+    const { checked, entries, cursor } = await checkAndMap(source(), io);
+    expect(checked).toMatchObject({ unchanged: false, title: "Field Notes on Software" });
+    expect(entries).toHaveLength(2);
+    expect(entries[0]).toMatchObject({
+      key: "https://fieldnotes.example.org/?p=2201",
+      url: "https://fieldnotes.example.org/2026/12/queues-beat-cron/",
+      author: "Ana Lima",
+    });
+    expect(entries[0]?.summary?.length).toBeLessThanOrEqual(400);
+    expect(cursor).toMatchObject({ etag: '"v1"', lastModified: "Fri, 04 Dec 2026 09:12:44 GMT" });
+    expect(cursor.hash).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it("sends the cursor's validators and treats 304 as unchanged", async () => {
+    const { io, requests } = web({
+      [FEED]: (request) =>
+        request.headers.get("If-None-Match") === '"v1"' ? { status: 304 } : { status: 500 },
+    });
+    const cursor: FeedCursor = { etag: '"v1"', lastModified: "Fri, 04 Dec 2026 09:12:44 GMT" };
+    const { checked, cursor: next } = await checkAndMap(source(cursor), io);
+    expect(checked).toEqual({ unchanged: true });
+    expect(next).toEqual(cursor);
+    expect(requests[0]?.headers.get("If-Modified-Since")).toBe("Fri, 04 Dec 2026 09:12:44 GMT");
+  });
+
+  it("recognises an unchanged body when the server ignores validators", async () => {
+    const { io } = web({ [FEED]: { body: fixture("wordpress-rss2.xml") } });
+    const first = await checkAndMap(source(), io);
+    const second = await checkAndMap(source(first.cursor), io);
+    expect(second.checked).toEqual({ unchanged: true });
+  });
+
+  it("follows the feed a site's page names, and reports the new address", async () => {
+    const SITE = "https://fieldnotes.example.org/";
+    const { io } = web({
+      [SITE]: { body: fixture("site-page.html"), headers: { "Content-Type": "text/html" } },
+      [FEED]: { body: fixture("wordpress-rss2.xml") },
+    });
+    const { checked, entries } = await checkAndMap(source(null, SITE), io);
+    expect(checked).toMatchObject({ unchanged: false, address: FEED });
+    expect(entries).toHaveLength(2);
+  });
+
+  it("says when a page names no feed, and that checking again will not help", async () => {
+    const { io } = web({ "https://x.example.com/": { body: fixture("page-without-feed.html") } });
+    const error = await feedConnector
+      .check(source(null, "https://x.example.com/"), io)
+      .catch((e) => e);
+    expect(error).toBeInstanceOf(SourceError);
+    expect(error).toMatchObject({ message: "no feed found at this address", retry: false });
+  });
+
+  it.each([
+    [500, "the feed answered 500", true],
+    [404, "the feed is gone (404)", true],
+    [410, "the feed is gone (410)", false],
+  ])("reports HTTP %i", async (status, message, retry) => {
+    const { io } = web({ [FEED]: { status, body: "nope" } });
+    await expect(feedConnector.check(source(), io)).rejects.toMatchObject({ message, retry });
+  });
+
+  it("reports an unreachable feed and refuses one that is too large", async () => {
+    const down: SourceIo = {
+      now: 0,
+      fetch: async () => {
+        throw new TypeError("fetch failed");
+      },
+    };
+    await expect(feedConnector.check(source(), down)).rejects.toThrow(
+      "the feed could not be reached (fetch failed)",
+    );
+    const { io } = web({ [FEED]: { body: new Uint8Array(MAX_FEED_BYTES + 1) } });
+    await expect(feedConnector.check(source(), io)).rejects.toThrow("the feed is too large");
+  });
+
+  it("decodes the charset the XML declaration names", async () => {
+    const { io } = web({ [FEED]: { body: fixtureBytes("latin1.xml") } });
+    const { checked, entries } = await checkAndMap(source(), io);
+    expect(checked).toMatchObject({ title: "Café Latin" });
+    expect(entries[0]?.title).toBe("Crème brûlée");
+  });
+
+  it("maps items without an address to nothing and keys items by guid, then address", () => {
+    const state = source();
+    const item = (over: Partial<FeedItem>): FeedItem => ({
+      id: null,
+      url: "https://x.example.com/a",
+      title: null,
+      author: null,
+      published: null,
+      summary: null,
+      content: null,
+      ...over,
+    });
+    expect(feedConnector.map(item({ url: null }), state)).toBeNull();
+    expect(feedConnector.map(item({ id: "g1" }), state)?.key).toBe("g1");
+    expect(feedConnector.map(item({}), state)?.key).toBe("https://x.example.com/a");
+    expect(feedConnector.map(item({ id: "x".repeat(400) }), state)?.key).toMatch(/^hash:/);
+    // Without a summary, the start of the content stands in for one.
+    const long = "word ".repeat(200);
+    expect(feedConnector.map(item({ content: long }), state)?.summary).toMatch(/…$/);
+  });
+
+  it("prepares the address from the form", () => {
+    expect(feedConnector.prepare({ address: "https://x.example.com/feed#top" })).toEqual({
+      address: "https://x.example.com/feed",
+      settings: {},
+    });
+  });
+});
+
+describe("connector framework", () => {
+  it("lists the feed connector with its subscription form", () => {
+    expect(connectorList()).toEqual([
+      {
+        kind: "feed",
+        label: "Feed",
+        description: expect.any(String),
+        fields: [expect.objectContaining({ name: "address", type: "url", required: true })],
+      },
+    ]);
+    expect(connectorFor("feed")).toBeDefined();
+    expect(connectorFor("nope")).toBeUndefined();
+  });
+
+  it("checks form values against the connector's fields", () => {
+    const feed = connectorFor("feed");
+    if (!feed) throw new Error("no feed connector");
+    expect(readFields(feed, {})).toBe("Feed or site address is required");
+    expect(readFields(feed, { address: "not an address" })).toBe(
+      "Feed or site address must be a web address",
+    );
+    expect(readFields(feed, { address: " example.com/feed ", extra: "dropped" })).toEqual({
+      address: "https://example.com/feed",
+    });
+    expect(readFields(feed, { address: "ftp://example.com/feed" })).toBe(
+      "Feed or site address must be a web address",
+    );
+  });
+
+  it("takes a new connector without any other change, and its cursor moves on", async () => {
+    const unregister = registerConnector(counterConnector);
+    try {
+      const counter = connectorFor("counter");
+      expect(connectorList().map((c) => c.kind)).toEqual(["feed", "counter"]);
+      if (!counter) throw new Error("not registered");
+      const settings = readFields(counter, { base: "https://count.example.com" });
+      if (typeof settings === "string") throw new Error(settings);
+      const prepared = counter.prepare(settings);
+      let state: SourceState<unknown> = { ...prepared, cursor: null };
+      const keys: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const checked = (await counter.check(state, { now: 0, fetch })) as Checked<unknown>;
+        const entries = checked.unchanged
+          ? []
+          : checked.raw.flatMap((raw) => counter.map(raw, state) ?? []);
+        keys.push(...entries.map((e) => e.key));
+        state = { ...state, cursor: counter.cursor(state.cursor, checked, entries) };
+      }
+      expect(keys).toEqual(["1", "2", "3"]);
+      expect(state.cursor).toEqual({ last: 3 });
+    } finally {
+      unregister();
+    }
+    expect(connectorFor("counter")).toBeUndefined();
+  });
+});

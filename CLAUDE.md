@@ -42,3 +42,5 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - Threads have no web access: to add corpus pages, list them in `corpus/capture.txt` and add the `capture` label to the pull request; the workflow commits `source.html` and `meta.json`, and `expected.md` is written by hand.
 - `packages/ai` runs as plain Node too (the eval command), so it may only use erasable syntax and must import with `.ts` extensions.
 - PDF and EPUB extraction is exported from `@library/extractor/documents` (types in `src/documents.d.ts`); tests build their PDFs and EPUBs in code (`test/make-pdf.ts`, `test/make-epub.ts`), so no binary fixtures are committed.
+- Periodicals connectors live only in `packages/sources` (registry in `src/index.ts`); a boundary test fails if code elsewhere names a connector's kind, so keep the API and web app generic. Saved feed fixtures are in `packages/sources/test/fixtures` (excluded from Biome) and the API tests read them too.
+- The API Worker has a Cron Trigger (every 15 minutes) for Periodicals checks and expiry; locally, `wrangler dev --test-scheduled` exposes `/__scheduled`.

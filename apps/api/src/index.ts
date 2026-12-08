@@ -12,9 +12,12 @@ import {
   type CollectionList,
   CollectionUpdate,
   type ConceptPageList,
+  type ConnectorList,
   CreateCollection,
   CreateHighlight,
   CreateNote,
+  EntryQuery,
+  type EntrySaved,
   type Health,
   ItemCollections,
   type ItemHighlights,
@@ -27,9 +30,12 @@ import {
   SaveRequest,
   type SaveResponse,
   SearchQuery,
+  type SourceList,
+  Subscribe,
   type TopicList,
   UpdateNote,
 } from "@library/schema";
+import { connectorList } from "@library/sources";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { modelsFor } from "./ai";
@@ -43,6 +49,7 @@ import { Knowledge } from "./knowledge";
 import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
 import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
+import { Periodicals, runSchedule } from "./periodicals";
 import {
   handleBatch,
   incomingKey,
@@ -87,25 +94,39 @@ api.post("/items", async (c) => {
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
   const library = new Library(c.env.DB, c.var.userId);
   const item = await library.createItem(body.data.url);
-  try {
-    if (body.data.html !== undefined)
-      await c.env.SNAPSHOTS.put(incomingKey(library.userId, item.id), body.data.html, {
-        httpMetadata: { contentType: "text/html; charset=utf-8" },
-      });
-    await c.env.INGEST.send({
-      stage: "snapshot",
-      userId: library.userId,
-      itemId: item.id,
-    } satisfies PipelineMessage);
-  } catch (error) {
-    // The item exists but will never be processed: say so on the item instead of leaving it queued.
-    const reason = `could not start processing: ${(error as Error).message}`;
-    await library.recordFailure(item.id, "snapshot", reason);
-    await c.env.SNAPSHOTS.delete(incomingKey(library.userId, item.id)).catch(() => {});
-    return c.json({ error: reason, id: item.id }, 503);
-  }
+  const failed = await startProcessing(c.env, library, item.id, body.data.html);
+  if (failed) return c.json({ error: failed, id: item.id }, 503);
   return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
 });
+
+/**
+ * Hands a new item to the pipeline: stores the client's page (if any) and queues the snapshot.
+ * Returns why that failed, after saying so on the item instead of leaving it queued.
+ */
+async function startProcessing(
+  env: Env,
+  library: Library,
+  itemId: string,
+  html?: string,
+): Promise<string | null> {
+  try {
+    if (html !== undefined)
+      await env.SNAPSHOTS.put(incomingKey(library.userId, itemId), html, {
+        httpMetadata: { contentType: "text/html; charset=utf-8" },
+      });
+    await env.INGEST.send({
+      stage: "snapshot",
+      userId: library.userId,
+      itemId,
+    } satisfies PipelineMessage);
+    return null;
+  } catch (error) {
+    const reason = `could not start processing: ${(error as Error).message}`;
+    await library.recordFailure(itemId, "snapshot", reason);
+    await env.SNAPSHOTS.delete(incomingKey(library.userId, itemId)).catch(() => {});
+    return reason;
+  }
+}
 
 /**
  * Uploads a PDF or EPUB (docs/product-spec.md, "Uploads"). The body is the file itself, with its
@@ -549,6 +570,88 @@ api.get("/search", async (c) => {
   );
 });
 
+/** The kinds of source Periodicals can subscribe to, each with its subscription form. */
+api.get("/connectors", (c) => c.json({ connectors: connectorList() } satisfies ConnectorList));
+
+/** Subscriptions, newest first. */
+api.get("/sources", async (c) =>
+  c.json({
+    sources: await new Periodicals(c.env.DB, c.var.userId).listSources(),
+  } satisfies SourceList),
+);
+
+/**
+ * Subscribes. The first check runs in the queue; until then the source is "pending". The same
+ * address again returns the existing subscription.
+ */
+api.post("/sources", async (c) => {
+  const body = Subscribe.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const result = await new Periodicals(c.env.DB, c.var.userId).subscribe(
+    body.data.kind,
+    body.data.settings,
+  );
+  if ("error" in result) return c.json({ error: result.error }, 422);
+  if (result.created) await queueCheck(c.env, c.var.userId, result.source.id);
+  return c.json(result.source, result.created ? 201 : 200);
+});
+
+api.get("/sources/:id", async (c) => {
+  const source = await new Periodicals(c.env.DB, c.var.userId).getSource(c.req.param("id"));
+  return source ? c.json(source) : c.json({ error: "not found" }, 404);
+});
+
+/** Checks a source now instead of at its next scheduled time. */
+api.post("/sources/:id/check", async (c) => {
+  const source = await new Periodicals(c.env.DB, c.var.userId).getSource(c.req.param("id"));
+  if (!source) return c.json({ error: "not found" }, 404);
+  await queueCheck(c.env, c.var.userId, source.id);
+  return c.body(null, 202);
+});
+
+/** Unsubscribes. Saved entries stay in the library. */
+api.delete("/sources/:id", async (c) => {
+  const removed = await new Periodicals(c.env.DB, c.var.userId).unsubscribe(c.req.param("id"));
+  return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
+});
+
+/** Entries, newest first, of every source or one. Entries are not items. */
+api.get("/entries", async (c) => {
+  const query = EntryQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
+  try {
+    return c.json(await new Periodicals(c.env.DB, c.var.userId).listEntries(query.data));
+  } catch (error) {
+    if (error instanceof RangeError) return c.json({ error: error.message }, 400);
+    throw error;
+  }
+});
+
+api.get("/entries/:id", async (c) => {
+  const entry = await new Periodicals(c.env.DB, c.var.userId).getEntry(c.req.param("id"));
+  return entry ? c.json(entry) : c.json({ error: "not found" }, 404);
+});
+
+/**
+ * Saves an entry: its address is saved as an item through the normal pipeline, exactly as a
+ * save from the extension without page content. Saving it again returns the same item.
+ */
+api.post("/entries/:id/save", async (c) => {
+  const periodicals = new Periodicals(c.env.DB, c.var.userId);
+  const library = new Library(c.env.DB, c.var.userId);
+  const entry = await periodicals.getEntry(c.req.param("id"));
+  if (!entry) return c.json({ error: "not found" }, 404);
+  if (entry.itemId && (await library.getItem(entry.itemId)))
+    return c.json({ entry, itemId: entry.itemId } satisfies EntrySaved, 200);
+  const item = await library.createItem(entry.url, {
+    origin: { from: "periodicals", entryId: entry.id, sourceId: entry.sourceId },
+  });
+  const saved = await periodicals.markSaved(entry.id, item.id);
+  const failed = await startProcessing(c.env, library, item.id);
+  if (failed) return c.json({ error: failed, id: item.id }, 503);
+  return c.json({ entry: saved ?? entry, itemId: item.id } satisfies EntrySaved, 201);
+});
+
 /** This month's model spend against the budget. */
 api.get("/usage", async (c) => c.json(await new Ledger(c.env.DB, c.var.userId).summary()));
 
@@ -563,6 +666,13 @@ api.get("/changes", async (c) => {
 
 app.route("/", api);
 
+/** Queues a check of a source. A queue that is down only delays it to the next scheduled run. */
+async function queueCheck(env: Env, userId: string, sourceId: string): Promise<void> {
+  await env.INGEST.send({ stage: "check", userId, sourceId } satisfies PipelineMessage).catch(
+    () => {},
+  );
+}
+
 /** Asks the pipeline to (re)embed a note for meaning-based search, or drop it when removed. */
 async function indexNoteLater(env: Env, userId: string, noteId: string): Promise<void> {
   await env.INGEST.send({ stage: "index", userId, noteId } satisfies PipelineMessage).catch(
@@ -573,6 +683,10 @@ async function indexNoteLater(env: Env, userId: string, noteId: string): Promise
 export default {
   fetch: app.fetch,
   queue: (batch, env) => handleBatch(batch as MessageBatch<PipelineMessage>, env),
+  // Periodicals: due source checks and entry expiry (the cron trigger in wrangler.jsonc).
+  scheduled: async (_controller, env) => {
+    await runSchedule(env);
+  },
 } satisfies ExportedHandler<Env>;
 
 export { app };

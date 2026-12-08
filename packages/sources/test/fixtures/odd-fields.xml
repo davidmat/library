@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<rss version="2.0">
+<channel>
+<title>   Odd   Fields
+</title>
+<link>/</link>
+<item>
+<title>Relative link, two-digit year</title>
+<link>/posts/relative</link>
+<pubDate>Sun, 29 Nov 26 08:00:00 GMT</pubDate>
+</item>
+<item>
+<title>Only a permalink guid</title>
+<guid>https://odd.example.com/posts/guid-only</guid>
+<pubDate>not a date at all</pubDate>
+</item>
+<item>
+<title>A guid that is not a permalink and no link</title>
+<guid isPermaLink="false">post-77</guid>
+</item>
+<item>
+<description>No title, only a description that is long enough to become the summary of this entry.</description>
+<link>https://odd.example.com/posts/untitled</link>
+<pubDate>2026-11-28 14:30</pubDate>
+</item>
+<item>
+<title>Duplicate</title>
+<link>https://odd.example.com/posts/dup</link>
+<guid>dup-1</guid>
+</item>
+<item>
+<title>Duplicate again</title>
+<link>https://odd.example.com/posts/dup</link>
+<guid>dup-1</guid>
+</item>
+<item>
+<title>Javascript link</title>
+<link>javascript:alert(1)</link>
+</item>
+<item>
+<title>Sept with a long month</title>
+<link>https://odd.example.com/posts/sept</link>
+<pubDate>Tue, 15 Sept 2026 08:00:00 +0200</pubDate>
+</item>
+</channel>
+</rss>

@@ -1,0 +1,26 @@
+﻿
+
+   <?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+<channel>
+<title>Caf&eacute; &amp; Code&nbsp;Weekly</title>
+<link>https://cafe.example.com/</link>
+<item>
+<title>Tom & Jerry&rsquo;s guide to <b>bold</title>
+<link>https://cafe.example.com/post?id=1&ref=rss</link>
+<guid>https://cafe.example.com/post?id=1</guid>
+<description>&lt;p&gt;Escaped markup &amp;amp; an &lt;em&gt;unclosed tag&lt;/p&gt;</description>
+<pubDate>Tue, 1 Dec 2026 7:05:00 GMT</pubDate>
+<author>tom@cafe.example.com (Tom Field)</author>
+</item>
+<item>
+<title>No closing item tag</title>
+<link>https://cafe.example.com/post?id=2</link>
+<pubDate>Wed, 2 Dec 2026 10:00:00 -0500</pubDate>
+<item>
+<title>Third, after the broken one</title>
+<link>https://cafe.example.com/post?id=3</link>
+<pubDate>Thursday, 03 Dec 2026 10:00:00 EST</pubDate>
+</item>
+</channel>
+</rss>

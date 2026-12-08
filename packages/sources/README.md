@@ -1,5 +1,9 @@
 # @library/sources
 
-Source connector framework and the feed connector.
+The source connector framework (decision 147) and the feed connector for RSS, Atom and JSON Feed (decision 148).
 
-Stub created in milestone 1 so the layout matches `docs/architecture.md`. Built from milestone 7.
+- `src/connector.ts`: the `Connector` interface (`check`, `map`, `cursor`, plus `prepare` and the declarative `fields` form).
+- `src/index.ts`: the registry. Add a new connector to the map there; nothing outside this package names a connector (`test/boundary.test.ts` enforces it).
+- `src/feed/`: the feed connector and its parser.
+- `src/testing.ts`: `counterConnector`, registered only by tests to prove a new kind of source needs no change elsewhere.
+- `test/fixtures/`: saved feeds, including malformed ones. The API tests read them too. Biome does not touch them.

@@ -3,6 +3,7 @@ import { createRootRoute, Outlet } from "@tanstack/react-router";
 const NAV = [
   ["/", "Library"],
   ["/search", "Search"],
+  ["/periodicals", "Periodicals"],
   ["/collections", "Collections"],
   ["/topics", "Topics"],
   ["/concepts", "Concept pages"],

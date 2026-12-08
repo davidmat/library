@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 07/12/2026
+Last updated: 08/12/2026
 
 ## Principles
 
@@ -119,6 +119,8 @@ All model calls go through AI Gateway. Application code names a **workload alias
 ## Sources
 
 A connector implements three operations: check for new entries, map them to the common entry format, and report a cursor for the next check. The feed connector (RSS, Atom, JSON Feed) is the only one in version one. Connector settings and credentials appear as a section in Membership.
+
+A Cron Trigger on the API Worker runs every 15 minutes: it queues a check message on the pipeline queue for each source that is due and expires entries older than 30 days. Checks are conditional and back off when a source fails (decisions 147 to 150).
 
 ## Search
 

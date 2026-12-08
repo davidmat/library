@@ -32,6 +32,9 @@ importers:
       '@library/schema':
         specifier: workspace:*
         version: link:../../packages/schema
+      '@library/sources':
+        specifier: workspace:*
+        version: link:../../packages/sources
       '@simplewebauthn/server':
         specifier: ^14.1.0
         version: 14.1.0
@@ -261,7 +264,27 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(jsdom@31.0.1(@napi-rs/canvas@1.2.1))(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0))
 
-  packages/sources: {}
+  packages/sources:
+    dependencies:
+      '@library/schema':
+        specifier: workspace:*
+        version: link:../schema
+      entities:
+        specifier: ^7.0.1
+        version: 7.0.1
+      linkedom:
+        specifier: ^0.18.15
+        version: 0.18.15
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(jsdom@31.0.1(@napi-rs/canvas@1.2.1))(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0))
 
   scripts:
     dependencies:

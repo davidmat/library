@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://writing.example.net/">
+  <title type="text">Small Experiments</title>
+  <subtitle>Things I tried</subtitle>
+  <link href="/"/>
+  <link rel="self" href="/atom.xml"/>
+  <id>urn:uuid:60a76c80-d399-11d9-b93C-0003939e0af6</id>
+  <updated>2026-12-01T10:00:00+01:00</updated>
+  <author><name>Mo Chen</name></author>
+  <entry>
+    <title type="html">Sourdough &amp;amp; patience</title>
+    <link href="posts/sourdough"/>
+    <id>urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a</id>
+    <published>2026-12-01T10:00:00+01:00</published>
+    <updated>2026-12-01T12:00:00+01:00</updated>
+    <summary>It took eleven tries.</summary>
+    <content type="xhtml">
+      <div xmlns="http://www.w3.org/1999/xhtml">
+        <p>It took <em>eleven</em> tries.</p>
+        <p>The twelfth was edible.</p>
+      </div>
+    </content>
+  </entry>
+  <entry>
+    <title>A link post</title>
+    <link rel="related" href="https://elsewhere.example.com/thing"/>
+    <link rel="alternate" href="https://writing.example.net/posts/link-post"/>
+    <id>https://writing.example.net/posts/link-post</id>
+    <updated>2026-11-20</updated>
+  </entry>
+</feed>
