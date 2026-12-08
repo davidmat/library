@@ -22,10 +22,6 @@ Product-minded engineers don’t settle for getting a specification and jumping 
 
 When coming with ideas, product-minded engineers don't just get these from thin air. They take the time to understand how the business works, how the product fits in, and what its goals are. They are also empathetic about how the product makes users feel and how those users benefit from using this product. They often dive straight to data about business and user metrics, getting their hands on this data however they can. They might access it directly - if this is possible - or approach the product manager or data scientists to get this kind of information. They do this because of their curious nature. This is the next trait I've observed.
 
-#### Newsletter
-
-Enjoying this article? Subscribe to my newsletter to get issues like this in your inbox. It's a good read and the #1 software engineering / AI engineering newsletter on Substack.
-
 ## 3. Curiosity and a keen interest in "why?"
 
 Product-minded engineers like to understand the "why?" behind all things. Why build this feature for the product, why not the other one? Why ship this first milestone, instead of choosing another one, that's a lot simpler to build? How will things be measured - why don't we choose a more thorough way to measure things?

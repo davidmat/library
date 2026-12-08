@@ -83,13 +83,13 @@ The parameters to `@dataclass` are:
 - *eq*: If true (the default), an `__eq__()` method will be
   generated.
 
-This method compares the class by comparing each field in order. Both instances in the comparison must be of the identical type.
+  This method compares the class by comparing each field in order. Both instances in the comparison must be of the identical type.
 
-If the class already defines `__eq__()`, this parameter is ignored.
+  If the class already defines `__eq__()`, this parameter is ignored.
 
-Changed in version 3.13: The generated `__eq__` method now compares each field individually (for example, `self.a == other.a and self.b == other.b`), rather than comparing tuples of fields as in previous versions.
+  Changed in version 3.13: The generated `__eq__` method now compares each field individually (for example, `self.a == other.a and self.b == other.b`), rather than comparing tuples of fields as in previous versions.
 
-This change makes the comparison faster but it may alter results in cases where attributes compare equal by identity but not by value (such as `float('nan')`).
+  This change makes the comparison faster but it may alter results in cases where attributes compare equal by identity but not by value (such as `float('nan')`).
 
   In Python 3.12 and earlier, the comparison was performed by creating
   tuples of the fields and comparing them (for example,
@@ -110,13 +110,13 @@ This change makes the comparison faster but it may alter results in cases where 
   *eq* and *frozen* are set.
   The default value is `False`.
 
-`__hash__()` is used by built-in `hash()`, and when objects are added to hashed collections such as dictionaries and sets. Having a `__hash__()` implies that instances of the class are immutable. Mutability is a complicated property that depends on the programmer’s intent, the existence and behavior of `__eq__()`, and the values of the *eq* and *frozen* flags in the `@dataclass` decorator.
+  `__hash__()` is used by built-in `hash()`, and when objects are added to hashed collections such as dictionaries and sets. Having a `__hash__()` implies that instances of the class are immutable. Mutability is a complicated property that depends on the programmer’s intent, the existence and behavior of `__eq__()`, and the values of the *eq* and *frozen* flags in the `@dataclass` decorator.
 
-By default, `@dataclass` will not implicitly add a `__hash__()` method unless it is safe to do so. Neither will it add or change an existing explicitly defined `__hash__()` method. Setting the class attribute `__hash__ = None` has a specific meaning to Python, as described in the `__hash__()` documentation.
+  By default, `@dataclass` will not implicitly add a `__hash__()` method unless it is safe to do so. Neither will it add or change an existing explicitly defined `__hash__()` method. Setting the class attribute `__hash__ = None` has a specific meaning to Python, as described in the `__hash__()` documentation.
 
-If `__hash__()` is not explicitly defined, or if it is set to `None`, then `@dataclass` *may* add an implicit `__hash__()` method. Although not recommended, you can force `@dataclass` to create a `__hash__()` method with `unsafe_hash=True`. This might be the case if your class is logically immutable but can still be mutated. This is a specialized use case and should be considered carefully.
+  If `__hash__()` is not explicitly defined, or if it is set to `None`, then `@dataclass` *may* add an implicit `__hash__()` method. Although not recommended, you can force `@dataclass` to create a `__hash__()` method with `unsafe_hash=True`. This might be the case if your class is logically immutable but can still be mutated. This is a specialized use case and should be considered carefully.
 
-Here are the rules governing implicit creation of a `__hash__()` method. Note that you cannot both have an explicit `__hash__()` method in your dataclass and set `unsafe_hash=True`; this will result in a `TypeError`.
+  Here are the rules governing implicit creation of a `__hash__()` method. Note that you cannot both have an explicit `__hash__()` method in your dataclass and set `unsafe_hash=True`; this will result in a `TypeError`.
 
   If *eq* and *frozen* are both true, by default `@dataclass` will
   generate a `__hash__()` method for you. If *eq* is true and
@@ -148,7 +148,7 @@ Here are the rules governing implicit creation of a `__hash__()` method. Note th
   glossary entry for details. Also see the
   `KW_ONLY` section.
 
-Keyword-only fields are not included in `__match_args__`.
+  Keyword-only fields are not included in `__match_args__`.
 
 > Added in version 3.10.
 
@@ -256,7 +256,7 @@ The parameters to `field()` are:
   This is used when the generated `__init__()` method’s
   parameters are computed.
 
-Keyword-only fields are also not included in `__match_args__`.
+  Keyword-only fields are also not included in `__match_args__`.
 
 > Added in version 3.10.
 
@@ -442,7 +442,7 @@ Raised when an implicitly defined `__setattr__()` or `__delattr__()` is called o
 
 ## Post-init processing
 
-**dataclasses.__post_init__()**
+**dataclasses.\_\_post_init\_\_()**
 
 When defined on the class, it will be called by the generated `__init__()`, normally as `self.__post_init__()`. However, if any `InitVar` fields are defined, they will also be passed to `__post_init__()` in the order they were defined in the class. If no `__init__()` method is generated, then `__post_init__()` will not automatically be called.
 

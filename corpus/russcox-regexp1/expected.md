@@ -277,7 +277,9 @@ In contrast, Thompson's algorithm maintains state lists of length approximately 
 
 The following graph plots time required to check whether `a?nan` matches `an`:
 
-| regular expression and text size *n*   `a?`*n*`a`*n* matching `a`*n* |
+regular expression and text size *n*
+
+`a?`*n*`a`*n* matching `a`*n*
 
 Notice that the graph's *y*-axis has a logarithmic scale, in order to be able to see a wide variety of times on a single graph.
 
@@ -460,3 +462,27 @@ The next article in this series, “Regular Expression Matching: the Virtual Mac
 ## Acknowledgements
 
 Lee Feigenbaum, James Grimmelmann, Alex Healy, William Josephson, and Arnold Robbins read drafts of this article and made many helpful suggestions. Rob Pike clarified some of the history surrounding his regular expression implementation. Thanks to all.
+
+## References
+
+[1] L. Peter Deutsch and Butler Lampson, “An online editor,” Communications of the ACM 10(12) (December 1967), pp. 793–799. *http://doi.acm.org/10.1145/363848.363863*
+
+[2] Ville Laurikari, “NFAs with Tagged Transitions, their Conversion to Deterministic Automata and Application to Regular Expressions,” in Proceedings of the Symposium on String Processing and Information Retrieval, September 2000. *http://laurikari.net/ville/spire2000-tnfa.ps*
+
+[3] M. Douglas McIlroy, “Enumerating the strings of regular languages,” Journal of Functional Programming 14 (2004), pp. 503–518. *http://www.cs.dartmouth.edu/~doug/nfa.ps.gz* (preprint)
+
+[4] R. McNaughton and H. Yamada, “Regular expressions and state graphs for automata,” IRE Transactions on Electronic Computers EC-9(1) (March 1960), pp. 39–47.
+
+[5] Paul Pierce, “CTSS source listings.” *http://www.piercefuller.com/library/ctss.html* (Thompson's QED is in the file `com5` in the source listings archive and is marked as `0QED`)
+
+[6] Rob Pike, “The text editor sam,” Software—Practice & Experience 17(11) (November 1987), pp. 813–845. *http://plan9.bell-labs.com/sys/doc/sam/sam.html*
+
+[7] Michael Rabin and Dana Scott, “Finite automata and their decision problems,” IBM Journal of Research and Development 3 (1959), pp. 114–125. *http://www.research.ibm.com/journal/rd/032/ibmrd0302C.pdf*
+
+[8] Dennis Ritchie, “An incomplete history of the QED text editor.” *http://plan9.bell-labs.com/~dmr/qed.html*
+
+[9] Ken Thompson, “Regular expression search algorithm,” Communications of the ACM 11(6) (June 1968), pp. 419–422. *http://doi.acm.org/10.1145/363347.363387* (PDF)
+
+[10] Tom Van Vleck, “The IBM 7094 and CTSS.” *http://www.multicians.org/thvv/7094.html*
+
+Discussion on reddit and perlmonks and LtU

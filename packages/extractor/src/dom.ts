@@ -137,6 +137,18 @@ export function normaliseWidgets(document: Document): void {
     label.textContent = name;
     block.parentNode?.insertBefore(label, block);
   }
+  // A heading that holds blocks (research!rsc puts the byline and date inside its <h1>)
+  // keeps only its own text.
+  for (const heading of Array.from(document.querySelectorAll("h1, h2, h3"))) {
+    const blocks = Array.from(heading.querySelectorAll("div"));
+    const own = Array.from(heading.childNodes)
+      .filter((node) => node.nodeType === 3)
+      .map((node) => node.textContent ?? "")
+      .join("");
+    if (blocks.length && own.trim()) for (const block of blocks) block.remove();
+  }
+  // Sphinx's permalink marks ("¶") after headings and API entries.
+  for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
   // Screen-reader-only text is not shown on the page.
   for (const el of Array.from(document.querySelectorAll(".sr-only, .visually-hidden"))) el.remove();
   for (const callout of Array.from(document.querySelectorAll(CALLOUTS))) {
