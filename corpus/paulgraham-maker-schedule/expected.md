@@ -1,5 +1,11 @@
 # Maker's Schedule, Manager's Schedule
 
+"...the mere consciousness of an engagement will sometimes worry a whole day."
+
+– Charles Dickens
+
+July 2009
+
 One reason programmers dislike meetings so much is that they're on a different type of schedule from other people. Meetings cost them more.
 
 There are two types of schedule, which I'll call the manager's schedule and the maker's schedule. The manager's schedule is for bosses. It's embodied in the traditional appointment book, with each day cut into one hour intervals. You can block off several hours for a single task if you need to, but by default you change what you're doing every hour.
@@ -35,3 +41,5 @@ Till recently we weren't clear in our own minds about the source of the problem.
 Those of us on the maker's schedule are willing to compromise. We know we have to have some number of meetings. All we ask from those on the manager's schedule is that they understand the cost.
 
 **Thanks** to Sam Altman, Trevor Blackwell, Paul Buchheit, Jessica Livingston, and Robert Morris for reading drafts of this.
+
+**Related:**

@@ -358,7 +358,10 @@ function metadata(html: string, url: string) {
  */
 function ensureTitle(blocks: Block[], title: string | null): Block[] {
   if (!title) return blocks;
-  const first = blocks.find((block) => block.type === "heading");
+  // The title is there when the article opens with it, or has it as its first top heading. A
+  // section heading further down that repeats the title does not count.
+  const first =
+    blocks[0]?.type === "heading" ? blocks[0] : blocks.find((b) => b.type === "heading" && b.level === 1);
   const same = (text: string) =>
     text.trim().replace(/\s+/g, " ").toLowerCase() ===
     title.trim().replace(/\s+/g, " ").toLowerCase();

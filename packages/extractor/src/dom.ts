@@ -128,6 +128,17 @@ export function normaliseWidgets(document: Document): void {
       link.replaceWith(...Array.from(link.childNodes));
     }
   }
+  // A code block's file name sits in a header bar that generic extractors drop with the
+  // copy button; it becomes a line of its own before the block.
+  for (const block of Array.from(document.querySelectorAll("[data-agent-filename]"))) {
+    const name = block.getAttribute("data-agent-filename")?.trim();
+    if (!name || !block.querySelector("pre")) continue;
+    const label = document.createElement("p");
+    label.textContent = name;
+    block.parentNode?.insertBefore(label, block);
+  }
+  // Screen-reader-only text is not shown on the page.
+  for (const el of Array.from(document.querySelectorAll(".sr-only, .visually-hidden"))) el.remove();
   for (const callout of Array.from(document.querySelectorAll(CALLOUTS))) {
     const div = document.createElement("div");
     for (const child of Array.from(callout.childNodes)) div.appendChild(child);

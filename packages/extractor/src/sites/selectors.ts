@@ -62,6 +62,14 @@ export const selectorSites: SiteExtractor[] = [
     },
   }),
   selectorSite({
+    // LWN articles: Defuddle keeps the reader comments that follow the article.
+    name: "lwn",
+    hosts: /^lwn\.net$/,
+    content: ".ArticleText",
+    title: ".PageHeadline h1",
+    remove: ["blockquote.ad", ".FeatureByline", "table.IndexEntries", "details.CommentBox"],
+  }),
+  selectorSite({
     name: "postgresql",
     hosts: /^www\.postgresql\.org$/,
     content: "#docContent .sect1, #docContent .chapter, #docContent .sect2",

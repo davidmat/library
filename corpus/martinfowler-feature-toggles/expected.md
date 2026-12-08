@@ -2,6 +2,10 @@
 
 *Feature Toggles (often also refered to as Feature Flags) are a powerful technique, allowing teams to modify system behavior without changing code. They fall into various usage categories, and it's important to take that categorization into account when implementing and managing toggles. Toggles introduce complexity. We can keep that complexity in check by using smart toggle implementation practices and appropriate tools to manage our toggle configuration, but we should also aim to constrain the number of toggles in our system.*
 
+“Feature Toggling” is a set of patterns which can help a team to deliver new functionality to users rapidly but safely. In this article on Feature Toggling we'll start off with a short story showing some typical scenarios where Feature Toggles are helpful. Then we'll dig into the details, covering specific patterns and practices which will help a team succeed with Feature Toggles.
+
+Feature Toggles are also refered to as Feature Flags, Feature Bits, or Feature Flippers. These are all synonyms for the same set of techniques. Throughout this article I'll use feature toggles and feature flags interchangebly.
+
 ## A Toggling Tale
 
 Picture the scene. You're on one of several teams working on a sophisticated town planning simulation game. Your team is responsible for the core simulation engine. You have been tasked with increasing the efficiency of the Spline Reticulation algorithm. You know this will require a fairly large overhaul of the implementation which will take several weeks. Meanwhile other members of your team will need to continue some ongoing work on related areas of the codebase.
@@ -12,6 +16,8 @@ You want to avoid branching for this work if at all possible, based on previous 
 
 Here's the first change introduced by the pair working on the algorithm:
 
+before
+
 ```
   function reticulateSplines(){
     // current implementation lives here
@@ -19,6 +25,8 @@ Here's the first change introduced by the pair working on the algorithm:
 ```
 
 these examples all use JavaScript ES2015
+
+after
 
 ```
   function reticulateSplines(){
@@ -219,6 +227,8 @@ Feature Flags seem to beget rather messy Toggle Point code, and these Toggle Poi
 
 One common mistake with Feature Toggles is to couple the place where a toggling decision is made (the Toggle Point) with the logic behind the decision (the Toggle Router). Let's look at an example. We're working on the next generation of our ecommerce system. One of our new features will allow a user to easily cancel an order by clicking a link inside their order confirmation email (aka invoice email). We're using feature flags to manage the rollout of all our next gen functionality. Our initial feature flagging implementation looks like this:
 
+invoiceEmailer.js
+
 ```
   const features = fetchFeatureTogglesFromSomewhere();
 
@@ -238,6 +248,8 @@ While this looks like a reasonable approach, it's very brittle. The decision on 
 
 Happily, any problem in software can be solved by adding a layer of indirection. We can decouple a toggling decision point from the logic behind that decision like so:
 
+featureDecisions.js
+
 ```
   function createFeatureDecisions(features){
     return {
@@ -248,6 +260,8 @@ Happily, any problem in software can be solved by adding a layer of indirection.
     };
   }
 ```
+
+invoiceEmailer.js
 
 ```
   const features = fetchFeatureTogglesFromSomewhere();
@@ -270,6 +284,8 @@ We've introduced a `FeatureDecisions` object, which acts as a collection point f
 In the previous example our invoice emailer was responsible for asking the feature flagging infrastructure how it should perform. This means our invoice emailer has one extra concept it needs to be aware of - feature flagging - and an extra module it is coupled to. This makes the invoice emailer harder to work with and think about in isolation, including making it harder to test. As feature flagging has a tendency to become more and more prevalent in a system over time we will see more and more modules becoming coupled to the feature flagging system as a global dependency. Not the ideal scenario.
 
 In software design we can often solve these coupling issues by applying Inversion of Control. This is true in this case. Here's how we might decouple our invoice emailer from our feature flagging infrastructure:
+
+invoiceEmailer.js
 
 ```
   function createInvoiceEmailler(config){
@@ -337,6 +353,8 @@ We also introduced a `FeatureAwareFactory` to centralize the creation of these d
 ### Avoiding conditionals
 
 In our examples so far our Toggle Point has been implemented using an if statement. This might make sense for a simple, short-lived toggle. However point conditionals are not advised anywhere where a feature will require several Toggle Points, or where you expect the Toggle Point to be long-lived. A more maintainable alternative is to implement alternative codepaths using some sort of Strategy pattern:
+
+invoiceEmailler.js
 
 ```
   function createInvoiceEmailler(additionalContentEnhancer){
@@ -476,6 +494,8 @@ This ability to dynamically re-configure specific service instances is a very sh
 
 For categories of toggle which need per-request context (Experiment Toggles, Permissioning Toggles) it makes sense to place Toggle Points in the edge services of your system - i.e. the publicly exposed web apps that present functionality to end users. This is where your user's individual requests first enter your domain and thus where your Toggle Router has the most context available to make toggling decisions based on the user and their request. A side-benefit of placing Toggle Points at the edge of your system is that it keeps fiddly conditional toggling logic out of the core of your system. In many cases you can place your Toggle Point right where you're rendering HTML, as in this Rails example:
 
+someFile.erb
+
 ```
   <%= if featureDecisions.showRecommendationsSection? %>
     <%= render 'recommendations_section' %>
@@ -503,3 +523,23 @@ Savvy teams view the Feature Toggles in their codebase as inventory which comes 
 ## Acknowledgements
 
 Thanks to Brandon Byars and Max Lincoln for providing detailed feedback and suggestions to early drafts of this article. Many thanks to Martin Fowler for support, advice and encouragement. Thanks to my colleagues Michael Wongwaisayawan and Leo Shaw for editorial review, and to Fernanda Alcocer for making my diagrams look less ugly.
+
+Significant Revisions
+
+*09 October 2017:* highlight feature flag as a synonym
+
+*08 February 2016:* final part: complete article published
+
+*05 February 2016:* part 7: working with toggled systems
+
+*02 February 2016:* part 6: toggle configuration
+
+*28 January 2016:* part 5: Implementation techniques
+
+*27 January 2016:* part 4: managing different categories of toggles
+
+*22 January 2016:* part 3: ops and permissioning toggles
+
+*21 January 2016:* second installment - release and experiment toggles
+
+*19 January 2016:* published first installment - A Toggling Tale

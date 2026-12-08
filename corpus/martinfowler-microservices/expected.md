@@ -8,20 +8,7 @@ a definition of this new architectural term
 
 In short, the microservice architectural style 1 is an approach to developing a single application as a suite of small services, each running in its own process and communicating with lightweight mechanisms, often an HTTP resource API. These services are built around business capabilities and independently deployable by fully automated deployment machinery. There is a bare minimum of centralized management of these services, which may be written in different programming languages and use different data storage technologies.
 
-1:
-The term “microservice” was discussed at a workshop of software
-architects near Venice in May, 2011 to describe what the
-participants saw as a common architectural style that many of
-them had been recently exploring. In May 2012, the same group decided on
-“microservices” as the most appropriate name. James presented some of these
-ideas as a case study in March 2012 at 33rd Degree in Krakow in
-Microservices
-- Java, the Unix Way as did Fred George about
-the same time. Adrian Cockcroft at Netflix, describing this
-approach as “fine grained SOA” was pioneering the style at web
-scale as were many of the others mentioned in this article - Joe
-Walnes, Daniel Terhorst-North, Evan Botcher and
-Graham Tackley.
+1: The term “microservice” was discussed at a workshop of software architects near Venice in May, 2011 to describe what the participants saw as a common architectural style that many of them had been recently exploring. In May 2012, the same group decided on “microservices” as the most appropriate name. James presented some of these ideas as a case study in March 2012 at 33rd Degree in Krakow in Microservices - Java, the Unix Way as did Fred George about the same time. Adrian Cockcroft at Netflix, describing this approach as “fine grained SOA” was pioneering the style at web scale as were many of the others mentioned in this article - Joe Walnes, Daniel Terhorst-North, Evan Botcher and Graham Tackley.
 
 To start explaining the microservice style it's useful to compare it to the monolithic style: a monolithic application built as a single unit. Enterprise Applications are often built in three main parts: a client-side user interface (consisting of HTML pages and javascript running in a browser on the user's machine) a database (consisting of many tables inserted into a common, and usually relational, database management system), and a server-side application. The server-side application will handle HTTP requests, execute domain logic, retrieve and update data from the database, and select and populate HTML views to be sent to the browser. This server-side application is a *monolith* - a single logical executable2. Any changes to the system involve building and deploying a new version of the server-side application.
 
@@ -113,13 +100,7 @@ In a monolith, the components are executing in-process and communication between
 
 ### Decentralized Governance
 
-One of the consequences of centralised governance is the
-tendency to standardise on single technology
-platforms. Experience shows that this approach is constricting
-- not every problem is a nail and not every solution a
-hammer. We prefer using the right tool for the job and
-while monolithic applications can take advantage of different
-languages to a certain extent, it isn't that common.
+One of the consequences of centralised governance is the tendency to standardise on single technology platforms. Experience shows that this approach is constricting - not every problem is a nail and not every solution a hammer. We prefer using the right tool for the job and while monolithic applications can take advantage of different languages to a certain extent, it isn't that common.
 
 Splitting the monolith's components out into services we have a choice when building each of them. You want to use Node.js to standup a simple reports page? Go for it. C++ for a particularly gnarly near-real-time component? Fine. You want to swap in a different flavour of database that better suits the read behaviour of one component? We have the technology to rebuild him.
 
@@ -222,3 +203,101 @@ Finally, there is the factor of team skill. New techniques tend to be adopted by
 One reasonable argument we've heard is that you shouldn't start with a microservices architecture. Instead begin with a monolith, keep it modular, and split it into microservices once the monolith becomes a problem. (Although this advice isn't ideal, since a good in-process interface is usually not a good service interface.)
 
 So we write this with cautious optimism. So far, we've seen enough about the microservice style to feel that it can be a worthwhile road to tread. We can't say for sure where we'll end up, but one of the challenges of software development is that you can only make decisions based on the imperfect information that you currently have to hand.
+
+## Footnotes
+
+1: The term “microservice” was discussed at a workshop of software architects near Venice in May, 2011 to describe what the participants saw as a common architectural style that many of them had been recently exploring. In May 2012, the same group decided on “microservices” as the most appropriate name. James presented some of these ideas as a case study in March 2012 at 33rd Degree in Krakow in Microservices - Java, the Unix Way as did Fred George about the same time. Adrian Cockcroft at Netflix, describing this approach as “fine grained SOA” was pioneering the style at web scale as were many of the others mentioned in this article - Joe Walnes, Daniel Terhorst-North, Evan Botcher and Graham Tackley.
+
+2: The term monolith has been in use by the Unix community for some time. It appears in The Art of Unix Programming to describe systems that get too big.
+
+3: Many object-oriented designers, including ourselves, use the term service object in the Domain-Driven Design sense for an object that carries out a significant process that isn't tied to an entity. This is a different concept to how we're using “service” in this article. Sadly the term service has both meanings and we have to live with the polyseme.
+
+4: We consider an application to be a social construction that binds together a code base, group of functionality, and body of funding.
+
+5: We can't resist mentioning Jim Webber's statement that ESB stands for “Erroneous Spaghetti Box”.
+
+6: Netflix makes the link explicit - until recently referring to their architectural style as fine-grained SOA.
+
+7: At extremes of scale, organisations often move to binary protocols - protobufs for example. Systems using these still exhibit the characteristic of smart endpoints, dumb pipes - and trade off *transparency* for scale. Most web properties and certainly the vast majority of enterprises don't need to make this tradeoff - transparency can be a big win.
+
+8: It's a little disengenuous of us to claim that monoliths are single language - in order to build systems on todays web, you probably need to know JavaScript and XHTML, CSS, your server side language of choice, SQL and an ORM dialect. Hardly single language, but you know what we mean.
+
+9: “YAGNI” or “You Aren't Going To Need It” is an XP principle and exhortation to not add features until you know you need them.
+
+10: Adrian Cockcroft specifically mentions “developer self-service” and “Developers run what they wrote”(sic) in this excellent presentation delivered at Flowcon in November, 2013.
+
+11: We are being a little disengenuous here. Obviously deploying more services, in more complex topologies is more difficult than deploying a single monolith. Fortunately, patterns reduce this complexity - investment in tooling is still a must though.
+
+12: In fact, Daniel Terhorst-North refers to this style as *Replaceable Component Architecture* rather than microservices. Since this seems to talk to a subset of the characteristics we prefer the latter.
+
+13: Kent Beck highlights this as one his design principles in Implementation Patterns.
+
+14: And SOA is hardly the root of this history. I remember people saying “we've been doing this for years” when the SOA term appeared at the beginning of the century. One argument was that this style sees its roots as the way COBOL programs communicated via data files in the earliest days of enterprise computing. In another direction, one could argue that microservices are the same thing as the Erlang programming model, but applied to an enterprise application context.
+
+## References
+
+While this is not an exhaustive list, there are a number of sources that practitioners have drawn inspiration from or which espouse a similar philosophy to that described in this article.
+
+Blogs and online articles
+
+- Clemens Vasters’ blog on cloud at microsoft
+- David Morgantini’s introduction to the topic on his blog
+- 12 factor apps from Heroku
+- UK Government Digital Service design principles
+- Jimmy Nilsson’s blogand article on infoq about Cloud Chunk Computing
+- Alistair Cockburn on Hexagonal architectures
+
+Books
+
+- Release it
+- Rest in practice
+- Web API Design (free ebook). Brian Mulloy, Apigee.
+- Enterprise Integration Patterns
+- Art of unix programming
+- Growing Object Oriented Software, Guided by Tests
+- The Modern Firm: Organizational Design for Performance and Growth
+- Continuous Delivery: Reliable Software Releases through Build, Test, and Deployment Automation
+- Domain-Driven Design: Tackling Complexity in the Heart of Software
+
+Presentations
+
+- Architecture without Architects. Erik Doernenburg.
+- Does my bus look big in this?. Jim Webber and Martin Fowler, QCon 2008
+- Guerilla SOA. Jim Webber, 2006
+- Patterns of Effective Delivery. Daniel Terhorst-North, 2011.
+- Adrian Cockcroft's slideshare channel.
+- Hydras and Hypermedia. Ian Robinson, JavaZone 2010
+- Justice will take a million intricate moves. Leonard Richardson, Qcon 2008.
+- Java, the UNIX way. James Lewis, JavaZone 2012
+- Micro services architecture. Fred George, YOW! 2012
+- Democratising attention data at guardian.co.uk. Graham Tackley, GOTO Aarhus 2013
+- Functional Reactive Programming with RxJava. Ben Christensen, GOTO Aarhus 2013 (registration required).
+- Breaking the Monolith. Stefan Tilkov, May 2012.
+
+Papers
+
+- L. Lamport, “The Implementation of Reliable Distributed Multiprocess Systems”, 1978 http:// research.microsoft.com/en-us/um/people/lamport/pubs/implementation.pdf
+- L. Lamport, R. Shostak, M. Pease, “The Byzantine Generals Problem”, 1982 (available at) http:// www.cs.cornell.edu/courses/cs614/2004sp/papers/lsp82.pdf
+- R.T. Fielding, “Architectural Styles and the Design of Network-based Software Architectures”, 2000 http://www.ics.uci.edu/~fielding/pubs/dissertation/top.htm
+- E. A. Brewer, “Towards Robust Distributed Systems”, 2000 http://www.cs.berkeley.edu/ ~brewer/cs262b-2004/PODC-keynote.pdf
+- E. Brewer, “CAP Twelve Years Later: How the 'Rules' Have Changed”, 2012, http:// www.infoq.com/articles/cap-twelve-years-later-how-the-rules-have-changed
+
+Significant Revisions
+
+*25 March 2014:* last installment on are microservices the future?
+
+*24 March 2014:* added section on evolutionary design
+
+*19 March 2014:* added sections on infrastructure automation and design for failure
+
+*18 March 2014:* added section on decentralized data
+
+*17 March 2014:* added section on decentralized governance
+
+*14 March 2014:* added section on smart endpoint and dumb pipes
+
+*13 March 2014:* added section on products not projects
+
+*12 March 2014:* added section on organizing around business capabilities
+
+*10 March 2014:* published first installment
