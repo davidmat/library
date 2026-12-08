@@ -100,6 +100,7 @@ export function ItemPage({
   renderPdf?: (data: ArrayBuffer) => Promise<PageRenderer>;
 }) {
   const [item, setItem] = useState<Item | null>(null);
+  const [deleted, setDeleted] = useState(false);
   const [content, setContent] = useState<ItemContent | null>(null);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -309,6 +310,25 @@ export function ItemPage({
     }
   }
 
+  async function removeItem() {
+    try {
+      await api.deleteItem(itemId);
+      setDeleted(true);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function undoDelete() {
+    try {
+      await api.restoreItem(itemId);
+      setDeleted(false);
+      reloadContent();
+    } catch (e) {
+      fail(e);
+    }
+  }
+
   async function markProgress(progress: Item["progress"]) {
     const view = viewRef.current;
     const article = articleRef.current;
@@ -355,7 +375,15 @@ export function ItemPage({
         <a href="/">← Library</a>
       </p>
       {error && <p role="alert">{error}</p>}
-      {!item ? (
+      {deleted && item ? (
+        <p className="undo-notice" role="status">
+          <span>Deleted “{item.title ?? item.url}”.</span>
+          <button type="button" onClick={() => void undoDelete()}>
+            Undo
+          </button>
+          <a href="/deleted">Deleted items</a>
+        </p>
+      ) : !item ? (
         !error && <p>Loading…</p>
       ) : (
         <>
@@ -377,6 +405,9 @@ export function ItemPage({
                 onClick={() => void markProgress(item.progress === "done" ? "unread" : "done")}
               >
                 {item.progress === "done" ? "Mark unread" : "Mark done"}
+              </button>{" "}
+              <button type="button" onClick={() => void removeItem()}>
+                Delete
               </button>
             </p>
           </header>

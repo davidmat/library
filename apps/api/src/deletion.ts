@@ -1,0 +1,307 @@
+/**
+ * Deleting items (decision 197). Deleting is the owner's own action, in two steps: an item is
+ * first moved to Deleted (soft-deleted, with its highlights, notes and links), where it can be
+ * restored; deleting it permanently from there removes its rows, its stored files in R2 and its
+ * vectors. Agent roles and MCP clients never reach this module (decisions 35 and 44).
+ */
+import type { Item, SyncedEntity } from "@library/schema";
+import { changeRow } from "./changes";
+import { ITEM_COLUMNS, type ItemRow, toItem } from "./library";
+import { newId, now } from "./util";
+import { deleteVectors, type VectorKind } from "./vectors";
+
+/** Rows that go to Deleted with their item, so nothing of it shows on its own elsewhere. */
+const CASCADE = ["highlights", "notes", "links", "concept_page_highlights"] as const;
+type CascadeTable = (typeof CASCADE)[number];
+
+const ENTITY: Record<CascadeTable, SyncedEntity | null> = {
+  highlights: "highlight",
+  notes: "note",
+  links: "link",
+  concept_page_highlights: null,
+};
+
+/** The R2 prefixes an item's stored objects live under (see `pipeline.ts`, `documents.ts`, `media.ts`). */
+function objectPrefixes(userId: string, itemId: string): string[] {
+  return [
+    `snapshots/${userId}/${itemId}/`,
+    `renditions/${userId}/${itemId}/`,
+    `media/${userId}/${itemId}/`,
+    `incoming/${userId}/${itemId}.html`,
+  ];
+}
+
+export class Deletion {
+  constructor(
+    private readonly db: D1Database,
+    readonly userId: string,
+  ) {}
+
+  /** Items in Deleted, most recently deleted first. */
+  async listDeleted(limit = 200): Promise<Item[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NOT NULL
+         ORDER BY deleted_at DESC, id LIMIT ?`,
+      )
+      .bind(this.userId, limit)
+      .all<ItemRow>();
+    return results.map(toItem);
+  }
+
+  private async deletedAt(itemId: string): Promise<number | null | "missing"> {
+    const row = await this.db
+      .prepare("SELECT deleted_at FROM items WHERE user_id = ? AND id = ?")
+      .bind(this.userId, itemId)
+      .first<{ deleted_at: number | null }>();
+    return row ? row.deleted_at : "missing";
+  }
+
+  /**
+   * The WHERE clause (and its values) choosing a cascade table's rows that belong to an item.
+   * `stamp` narrows it to rows deleted at that time (`null`: rows not deleted).
+   */
+  private belonging(table: CascadeTable, itemId: string, stamp: number | null) {
+    const deleted = stamp === null ? "deleted_at IS NULL" : "deleted_at = ?";
+    const at = stamp === null ? [] : [stamp];
+    const highlights = "SELECT id FROM highlights WHERE user_id = ? AND item_id = ?";
+    switch (table) {
+      case "highlights":
+      case "notes":
+        return {
+          where: `user_id = ? AND item_id = ? AND ${deleted}`,
+          values: [this.userId, itemId, ...at],
+        };
+      case "concept_page_highlights":
+        return {
+          where: `user_id = ? AND highlight_id IN (${highlights}) AND ${deleted}`,
+          values: [this.userId, this.userId, itemId, ...at],
+        };
+      case "links":
+        return {
+          where: `user_id = ? AND ${deleted} AND (
+            (source_type = 'item' AND source_id = ?) OR (target_type = 'item' AND target_id = ?)
+            OR (source_type = 'highlight' AND source_id IN (${highlights}))
+            OR (target_type = 'highlight' AND target_id IN (${highlights})))`,
+          values: [this.userId, ...at, itemId, itemId, this.userId, itemId, this.userId, itemId],
+        };
+    }
+  }
+
+  /** Moves an item to Deleted. Returns the item as it was, or null when there is none to delete. */
+  async softDelete(itemId: string): Promise<Item | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+      )
+      .bind(this.userId, itemId)
+      .first<ItemRow>();
+    if (!row) return null;
+    const at = now();
+    const statements: D1PreparedStatement[] = [];
+    for (const table of CASCADE) {
+      const { where, values } = this.belonging(table, itemId, null);
+      const entity = ENTITY[table];
+      // The change rows first: they select the rows before they are marked.
+      if (entity)
+        statements.push(
+          this.db
+            .prepare(
+              `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+               SELECT ?, ?, id, 'delete', '{}', ? FROM ${table} WHERE ${where}`,
+            )
+            .bind(this.userId, entity, at, ...values),
+        );
+      statements.push(
+        this.db.prepare(`UPDATE ${table} SET deleted_at = ? WHERE ${where}`).bind(at, ...values),
+      );
+    }
+    statements.push(
+      this.db
+        .prepare("UPDATE items SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, at, this.userId, itemId),
+      changeRow(this.db, this.userId, "item", itemId, {}, "delete"),
+      this.event("deleted", itemId, at),
+    );
+    await this.db.batch(statements);
+    return toItem(row);
+  }
+
+  /** Brings an item back from Deleted with what was deleted with it. */
+  async restore(itemId: string): Promise<Item | "missing" | "not deleted"> {
+    const stamp = await this.deletedAt(itemId);
+    if (stamp === "missing") return "missing";
+    if (stamp === null) return "not deleted";
+    const at = now();
+    const restored: { entity: SyncedEntity; table: string; id: string }[] = [];
+    for (const table of CASCADE) {
+      const entity = ENTITY[table];
+      if (!entity) continue;
+      const { where, values } = this.belonging(table, itemId, stamp);
+      const { results } = await this.db
+        .prepare(`SELECT id FROM ${table} WHERE ${where}`)
+        .bind(...values)
+        .all<{ id: string }>();
+      for (const { id } of results) restored.push({ entity, table, id });
+    }
+    const statements: D1PreparedStatement[] = [];
+    // Children were stamped with the item's time; restore those only, not ones deleted before.
+    for (const table of [...CASCADE].reverse()) {
+      const { where, values } = this.belonging(table, itemId, stamp);
+      statements.push(
+        this.db.prepare(`UPDATE ${table} SET deleted_at = NULL WHERE ${where}`).bind(...values),
+      );
+    }
+    statements.push(
+      this.db
+        .prepare("UPDATE items SET deleted_at = NULL, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, this.userId, itemId),
+      this.event("restored", itemId, at),
+    );
+    await this.db.batch(statements);
+
+    // The change log gets every restored row whole, as a client dropped it on the delete.
+    const row = await this.db
+      .prepare(`SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND id = ?`)
+      .bind(this.userId, itemId)
+      .first<ItemRow>();
+    if (!row) return "missing";
+    const item = toItem(row);
+    const { id: _id, ...itemFields } = item;
+    const changes = [changeRow(this.db, this.userId, "item", itemId, itemFields)];
+    for (const { entity, table, id } of restored) {
+      const current = await this.db
+        .prepare(`SELECT * FROM ${table} WHERE user_id = ? AND id = ?`)
+        .bind(this.userId, id)
+        .first<Record<string, unknown>>();
+      if (current) changes.push(changeRow(this.db, this.userId, entity, id, rowFields(current)));
+    }
+    for (let i = 0; i < changes.length; i += 50) await this.db.batch(changes.slice(i, i + 50));
+    return item;
+  }
+
+  /**
+   * Deletes an item in Deleted for good: its rows, its stored objects and its vectors. The change
+   * log keeps that it was deleted, but no longer what it held.
+   */
+  async purge(
+    env: Pick<Env, "SNAPSHOTS" | "VECTORS">,
+    itemId: string,
+  ): Promise<"done" | "missing" | "not deleted"> {
+    const stamp = await this.deletedAt(itemId);
+    if (stamp === "missing") return "missing";
+    if (stamp === null) return "not deleted";
+    const u = this.userId;
+    const ids = async (sql: string) =>
+      (await this.db.prepare(sql).bind(u, itemId).all<{ id: string }>()).results.map((r) => r.id);
+    const highlightIds = await ids("SELECT id FROM highlights WHERE user_id = ? AND item_id = ?");
+    const noteIds = await ids("SELECT id FROM notes WHERE user_id = ? AND item_id = ?");
+
+    const at = now();
+    const highlights = "SELECT id FROM highlights WHERE user_id = ?1 AND item_id = ?2";
+    const ofItem = "user_id = ?1 AND item_id = ?2";
+    // Content-bearing change rows lose their fields; their entity ids stay, so replay still ends
+    // with the rows deleted.
+    const scrub = (entity: string, idsSql: string) =>
+      this.db
+        .prepare(
+          `UPDATE changes SET fields = '{}' WHERE user_id = ?1 AND entity = '${entity}' AND entity_id IN (${idsSql})`,
+        )
+        .bind(u, itemId);
+    const statements: D1PreparedStatement[] = [
+      scrub("item", "SELECT ?2"),
+      scrub("highlight", highlights),
+      scrub("note", `SELECT id FROM notes WHERE ${ofItem}`),
+      scrub("snapshot", `SELECT id FROM snapshots WHERE ${ofItem}`),
+      scrub("content", `SELECT id FROM contents WHERE ${ofItem}`),
+      scrub("rendition", `SELECT id FROM renditions WHERE ${ofItem}`),
+      scrub(
+        "link",
+        `SELECT id FROM links WHERE user_id = ?1 AND ((source_type = 'item' AND source_id = ?2) OR (target_type = 'item' AND target_id = ?2)
+         OR (source_type = 'highlight' AND source_id IN (${highlights})) OR (target_type = 'highlight' AND target_id IN (${highlights})))`,
+      ),
+      // Rows that point at the item or its highlights from elsewhere keep themselves, without
+      // the pointer; their change rows come first, while the rows still match.
+      this.db
+        .prepare(
+          `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+           SELECT ?1, 'entry', id, 'upsert', json_object('itemId', NULL), ?3 FROM entries WHERE ${ofItem}`,
+        )
+        .bind(u, itemId, at),
+      this.db.prepare(`UPDATE entries SET item_id = NULL WHERE ${ofItem}`).bind(u, itemId),
+      this.db
+        .prepare(
+          `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+           SELECT ?1, 'acquisition', id, 'upsert', json_object(
+             'itemId', CASE WHEN item_id = ?2 THEN NULL ELSE item_id END,
+             'highlightId', CASE WHEN highlight_id IN (${highlights}) THEN NULL ELSE highlight_id END), ?3
+           FROM acquisitions WHERE user_id = ?1 AND (item_id = ?2 OR highlight_id IN (${highlights}))`,
+        )
+        .bind(u, itemId, at),
+      this.db
+        .prepare(
+          `UPDATE acquisitions SET item_id = CASE WHEN item_id = ?2 THEN NULL ELSE item_id END,
+             highlight_id = CASE WHEN highlight_id IN (${highlights}) THEN NULL ELSE highlight_id END
+           WHERE user_id = ?1 AND (item_id = ?2 OR highlight_id IN (${highlights}))`,
+        )
+        .bind(u, itemId),
+      ...[
+        `DELETE FROM concept_page_highlights WHERE user_id = ?1 AND highlight_id IN (${highlights})`,
+        `DELETE FROM links WHERE user_id = ?1 AND ((source_type = 'item' AND source_id = ?2) OR (target_type = 'item' AND target_id = ?2)
+          OR (source_type = 'highlight' AND source_id IN (${highlights})) OR (target_type = 'highlight' AND target_id IN (${highlights})))`,
+        `DELETE FROM search_index WHERE user_id = ?1 AND item_id = ?2`,
+        `DELETE FROM events WHERE user_id = ?1 AND ((target_type = 'item' AND target_id = ?2) OR (target_type = 'highlight' AND target_id IN (${highlights})))`,
+        `DELETE FROM notes WHERE ${ofItem}`,
+        `DELETE FROM highlights WHERE ${ofItem}`,
+        `DELETE FROM renditions WHERE ${ofItem}`,
+        `DELETE FROM contents WHERE ${ofItem}`,
+        `DELETE FROM snapshots WHERE ${ofItem}`,
+        `DELETE FROM jobs WHERE ${ofItem}`,
+        `DELETE FROM item_tags WHERE ${ofItem}`,
+        `DELETE FROM item_topics WHERE ${ofItem}`,
+        `DELETE FROM collection_items WHERE ${ofItem}`,
+        "DELETE FROM items WHERE user_id = ?1 AND id = ?2",
+      ].map((sql) => this.db.prepare(sql).bind(u, itemId)),
+    ];
+    await this.db.batch(statements);
+
+    const vectors: { kind: VectorKind; id: string }[] = [
+      { kind: "item", id: itemId },
+      ...highlightIds.map((id) => ({ kind: "highlight" as const, id })),
+      ...noteIds.map((id) => ({ kind: "note" as const, id })),
+    ];
+    for (let i = 0; i < vectors.length; i += 100)
+      await deleteVectors(env.VECTORS, vectors.slice(i, i + 100));
+    for (const prefix of objectPrefixes(u, itemId)) {
+      if (!prefix.endsWith("/")) {
+        await env.SNAPSHOTS.delete(prefix);
+        continue;
+      }
+      let cursor: string | undefined;
+      do {
+        const listed = await env.SNAPSHOTS.list(cursor ? { prefix, cursor } : { prefix });
+        if (listed.objects.length) await env.SNAPSHOTS.delete(listed.objects.map((o) => o.key));
+        cursor = listed.truncated ? listed.cursor : undefined;
+      } while (cursor);
+    }
+    return "done";
+  }
+
+  private event(kind: string, itemId: string, at: number): D1PreparedStatement {
+    return this.db
+      .prepare(
+        "INSERT INTO events (id, user_id, kind, target_type, target_id, data, created_at) VALUES (?, ?, ?, 'item', ?, NULL, ?)",
+      )
+      .bind(newId(), this.userId, kind, itemId, at);
+  }
+}
+
+const camel = (column: string) => column.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+
+function rowFields(row: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(row)
+      .filter(([c]) => c !== "user_id" && c !== "id" && c !== "deleted_at")
+      .map(([c, v]) => [camel(c), v]),
+  );
+}
