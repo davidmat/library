@@ -45,6 +45,9 @@
       }
     }
   },
+  // One Librarian per user (decision 36): Pi Durable on PiHarness in a SQLite-backed object.
+  "durable_objects": { "bindings": [{ "name": "LIBRARIAN", "class_name": "Librarian" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Librarian"] }],
   "ai": { "binding": "AI" },
   "browser": { "binding": "BROWSER" },
   "d1_databases": [
@@ -101,6 +104,7 @@
           }
         }
       },
+      "durable_objects": { "bindings": [{ "name": "LIBRARIAN", "class_name": "Librarian" }] },
       "ai": { "binding": "AI" },
       "browser": { "binding": "BROWSER" },
       "d1_databases": [
@@ -157,6 +161,7 @@
           }
         }
       },
+      "durable_objects": { "bindings": [{ "name": "LIBRARIAN", "class_name": "Librarian" }] },
       "ai": { "binding": "AI" },
       "browser": { "binding": "BROWSER" },
       "d1_databases": [

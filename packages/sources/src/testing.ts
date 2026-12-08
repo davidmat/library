@@ -18,6 +18,8 @@ export const counterConnector: Connector<number, CounterCursor> = {
     { name: "base", label: "Base address", type: "url", required: true },
     { name: "label", label: "Label", type: "text", required: false, placeholder: "Entry" },
   ],
+  // An account-level setting, to prove a connector's Membership section needs no code elsewhere.
+  accountFields: [{ name: "prefix", label: "Title prefix", type: "text", required: false }],
   prepare(settings) {
     return {
       address: (settings.base ?? "").replace(/\/*$/, "/"),
@@ -37,7 +39,7 @@ export const counterConnector: Connector<number, CounterCursor> = {
     return {
       key: String(n),
       url: `${source.address}${n}`,
-      title: `${source.settings.label ?? "Entry"} ${n}`,
+      title: `${source.account?.prefix ?? ""}${source.settings.label ?? "Entry"} ${n}`,
       author: null,
       publishedAt: null,
       summary: `Number ${n}.`,

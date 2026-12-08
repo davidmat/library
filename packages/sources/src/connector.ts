@@ -21,6 +21,8 @@ export interface SourceState<Cursor> {
   settings: Readonly<Record<string, string>>;
   /** What the previous check reported; null before the first one. */
   cursor: Cursor | null;
+  /** The owner's account-level settings for this kind of source (Membership); empty when none. */
+  account?: Readonly<Record<string, string>>;
 }
 
 /** What a check found. */
@@ -68,6 +70,11 @@ export interface Connector<Raw = unknown, Cursor = unknown> {
   description: string;
   /** The subscription form, rendered by clients from this description. */
   fields: SourceField[];
+  /**
+   * Settings that belong to the owner's account rather than one subscription, such as a
+   * credential. Membership shows them as this connector's section (decision 147). Optional.
+   */
+  accountFields?: SourceField[];
   /**
    * Turns the form's values (already checked against `fields`) into the source's address and the
    * settings to keep. Throws a `SourceError` with a message for the owner when they are wrong.

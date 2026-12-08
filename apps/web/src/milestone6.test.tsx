@@ -25,6 +25,8 @@ const item = (over: Partial<Item>): Item => ({
   readingOffset: null,
   readingFraction: 0,
   queued: true,
+  queueRank: null,
+  dismissed: false,
   triageScore: 0.5,
   notForPublication: false,
   doNotProcess: false,

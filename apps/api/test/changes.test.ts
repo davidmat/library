@@ -102,7 +102,7 @@ describe("change log", () => {
     for (const [file, text] of Object.entries(sources)) {
       const writes =
         text.match(
-          /(INSERT INTO|UPDATE) (items|snapshots|contents|highlights|notes|collections|collection_items|renditions|tags|item_tags|topics|item_topics|links|concept_pages)\b/g,
+          /(INSERT INTO|UPDATE) (items|snapshots|contents|highlights|notes|collections|collection_items|renditions|tags|item_tags|topics|item_topics|links|concept_pages|activities|bulletin_entries|acquisitions|memberships|interests)\b/g,
         ) ?? [];
       // Server-side columns no client syncs: the Collection chips' order and who set an item's
       // queue flag and type.
@@ -112,7 +112,7 @@ describe("change log", () => {
         ) ?? [];
       if (writes.length === 0) continue;
       expect(file).toMatch(
-        /(library|highlights|collections|enrichment|connect|knowledge|media|documents)\.ts$/,
+        /(library|highlights|collections|enrichment|connect|knowledge|media|documents|librarian|activity|bulletin|membership)\.ts$/,
       );
       expect(text.match(/changeRow\(/g)?.length ?? 0, file).toBeGreaterThanOrEqual(
         writes.length - serverOnly.length,

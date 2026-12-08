@@ -1,0 +1,356 @@
+/**
+ * The Librarian's tools, as a Pi extension (decision 36). Read tools use the same data access as
+ * the API; every tool that changes the library goes through `LibrarianActions`, which writes the
+ * activity record with the reason the model gave. No tool deletes anything permanently: there is
+ * no such operation to call (a test checks this module and the actions it uses).
+ */
+import type { ToolRegistration } from "@earendil-works/pi-durable";
+import { arr, int, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { contentText } from "@library/reader/text";
+import type { AcquisitionOrigin, Boldness, BulletinRef } from "@library/schema";
+import { modelsFor } from "../ai";
+import { itemEnrichment } from "../enrichment";
+import { Highlights } from "../highlights";
+import { type ActionResult, LibrarianActions } from "../librarian";
+import { Library } from "../library";
+import { Members } from "../membership";
+import { search } from "../search";
+import type { AgentTaskKind } from "./runtime";
+
+/** What a tool call needs from the object running it. */
+export interface ToolHost {
+  env(): Env;
+  userId(): string;
+  /** The run a conversation belongs to. */
+  run(
+    conversation: string,
+  ): { id: string; kind: AgentTaskKind | "ask" | "insights"; highlightId: string | null } | null;
+}
+
+/** Most Acquisitions one run may propose, by Membership boldness. */
+export const PROPOSALS_PER_RUN: Record<Boldness, number> = { cautious: 3, balanced: 5, bold: 10 };
+
+type Output = { output: { type: "text"; text: string }[]; isError?: boolean };
+const text = (value: unknown, isError = false): Output => ({
+  output: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }],
+  ...(isError ? { isError } : {}),
+});
+const acted = (result: ActionResult): Output =>
+  "ok" in result ? text(`Done: ${result.summary}.`) : text(`Not done: ${result.error}.`, true);
+
+const reasonField = str({
+  description: "Why, in one or two sentences the owner will read in the activity log.",
+  minLength: 3,
+  maxLength: 600,
+});
+
+export function librarianTools(host: ToolHost): ToolRegistration[] {
+  const db = () => host.env().DB;
+  const actions = (conversation: unknown) =>
+    new LibrarianActions(db(), host.userId(), host.run(String(conversation))?.id ?? null);
+
+  const SearchArgs = obj({
+    query: str({ description: "Words or a question", minLength: 1, maxLength: 300 }),
+    limit: opt(int({ minimum: 1, maximum: 20 })),
+  });
+  const searchLibrary: ToolRegistration<typeof SearchArgs> = {
+    name: "search_library",
+    description:
+      "Search the owner's library (items, highlights, notes, transcripts, concept pages) by keyword and meaning.",
+    parameters: SearchArgs,
+    replay: "safe",
+    async execute({ query, limit }) {
+      const env = host.env();
+      const response = await search(
+        env.DB,
+        env.VECTORS,
+        modelsFor(env, host.userId()),
+        host.userId(),
+        query,
+        {},
+        limit ?? 8,
+      );
+      return text(
+        response.results.map((r) => ({
+          kind: r.kind,
+          id: r.id,
+          itemId: r.itemId,
+          title: r.title,
+          snippet: r.snippet,
+        })),
+      );
+    },
+  };
+
+  const ItemArgs = obj({ itemId: str() });
+  const readItem: ToolRegistration<typeof ItemArgs> = {
+    name: "read_item",
+    description:
+      "Read an item: its details, summary, key points, tags, Topics, the start of its text, and its highlights with notes.",
+    parameters: ItemArgs,
+    replay: "safe",
+    async execute({ itemId }) {
+      const library = new Library(db(), host.userId());
+      const item = await library.getItem(itemId);
+      if (!item) return text("No such item.", true);
+      const [enrichment, content, highlights] = await Promise.all([
+        itemEnrichment(db(), host.userId(), itemId),
+        library.getContent(itemId),
+        new Highlights(db(), host.userId()).list(itemId),
+      ]);
+      const notes = await new Highlights(db(), host.userId()).notes(itemId);
+      return text({
+        id: item.id,
+        type: item.type,
+        title: item.title,
+        url: item.url,
+        author: item.author,
+        queued: item.queued,
+        queueRank: item.queueRank,
+        progress: item.progress,
+        dismissed: item.dismissed,
+        summary: enrichment.summary,
+        keyPoints: enrichment.keyPoints,
+        tags: enrichment.tags.map((t) => t.name),
+        topics: enrichment.topics.map((t) => ({ id: t.id, name: t.name })),
+        text: content ? contentText(content.blocks).slice(0, 4000) : null,
+        highlights: highlights.map((h) => ({
+          id: h.id,
+          quote: h.quote,
+          note:
+            notes.find((n) => n.targetType === "highlight" && n.targetId === h.id)?.body ?? null,
+        })),
+      });
+    },
+  };
+
+  const NoArgs = obj({});
+  const listQueue: ToolRegistration<typeof NoArgs> = {
+    name: "list_queue",
+    description: "The queue in its current order, with triage scores and progress.",
+    parameters: NoArgs,
+    replay: "safe",
+    async execute() {
+      const { results } = await db()
+        .prepare(
+          `SELECT id, title, url, type, progress, triage_score, queue_rank FROM items
+           WHERE user_id = ? AND queued = 1 AND deleted_at IS NULL ORDER BY queue_rank IS NULL, queue_rank, created_at DESC LIMIT 200`,
+        )
+        .bind(host.userId())
+        .all();
+      return text(results);
+    },
+  };
+
+  const listTopics: ToolRegistration<typeof NoArgs> = {
+    name: "list_topics",
+    description: "Every Topic with its id and how many items it holds.",
+    parameters: NoArgs,
+    replay: "safe",
+    async execute() {
+      const { results } = await db()
+        .prepare(
+          `SELECT t.id, t.name, COUNT(it.id) AS items FROM topics t
+           LEFT JOIN item_topics it ON it.topic_id = t.id AND it.deleted_at IS NULL
+           WHERE t.user_id = ? AND t.deleted_at IS NULL GROUP BY t.id ORDER BY items DESC, t.name`,
+        )
+        .bind(host.userId())
+        .all();
+      return text(results);
+    },
+  };
+
+  const ItemReasonArgs = obj({ itemId: str(), reason: reasonField });
+  const itemAction = (
+    name: string,
+    description: string,
+    act: (a: LibrarianActions, itemId: string, reason: string) => Promise<ActionResult>,
+  ): ToolRegistration<typeof ItemReasonArgs> => ({
+    name,
+    description,
+    parameters: ItemReasonArgs,
+    async execute({ itemId, reason }, api) {
+      return acted(await act(actions(api.conversationId), itemId, reason));
+    },
+  });
+
+  const GroupArgs = obj({
+    itemId: str(),
+    add: opt(arr(str({ minLength: 1, maxLength: 80 }), { maxItems: 10 })),
+    remove: opt(arr(str({ minLength: 1, maxLength: 80 }), { maxItems: 10 })),
+    reason: reasonField,
+  });
+  const groupAction = (kind: "tag" | "topic"): ToolRegistration<typeof GroupArgs> => ({
+    name: kind === "tag" ? "set_tags" : "set_topics",
+    description:
+      kind === "tag"
+        ? "Add or remove tags on an item, by name."
+        : "Add an item to Topics or take it out of them, by name. New names create Topics.",
+    parameters: GroupArgs,
+    async execute({ itemId, add, remove, reason }, api) {
+      return acted(
+        await actions(api.conversationId).setGroups(kind, itemId, add ?? [], remove ?? [], reason),
+      );
+    },
+  });
+
+  const MergeArgs = obj({ fromTopicId: str(), intoTopicId: str(), reason: reasonField });
+  const mergeTopics: ToolRegistration<typeof MergeArgs> = {
+    name: "merge_topics",
+    description: "Merge one Topic into another: its items move over and it is removed.",
+    parameters: MergeArgs,
+    async execute({ fromTopicId, intoTopicId, reason }, api) {
+      return acted(await actions(api.conversationId).mergeTopics(fromTopicId, intoTopicId, reason));
+    },
+  };
+
+  const RenameArgs = obj({
+    topicId: str(),
+    name: str({ minLength: 1, maxLength: 80 }),
+    reason: reasonField,
+  });
+  const renameTopic: ToolRegistration<typeof RenameArgs> = {
+    name: "rename_topic",
+    description: "Rename a Topic.",
+    parameters: RenameArgs,
+    async execute({ topicId, name, reason }, api) {
+      return acted(await actions(api.conversationId).renameTopic(topicId, name, reason));
+    },
+  };
+
+  const ProposeArgs = obj({
+    entryId: opt(str({ description: "The Periodicals entry, when the suggestion is one" })),
+    url: opt(str({ description: "The address, when the suggestion is not an entry" })),
+    title: opt(str({ maxLength: 300 })),
+    reason: str({
+      description: "Why the owner would want it, in one or two sentences shown on Acquisitions.",
+      minLength: 3,
+      maxLength: 600,
+    }),
+  });
+  const proposeAcquisition: ToolRegistration<typeof ProposeArgs> = {
+    name: "propose_acquisition",
+    description:
+      "Suggest content for Acquisitions. It enters the library only if the owner accepts. Give an entryId for a Periodicals entry, or a url for a reference.",
+    parameters: ProposeArgs,
+    async execute({ entryId, url, title, reason }, api) {
+      const run = host.run(String(api.conversationId));
+      const env = host.env();
+      const membership = await new Members(env.DB, host.userId()).get();
+      const cap = PROPOSALS_PER_RUN[membership.settings.boldness];
+      if (run) {
+        const made = await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM activities WHERE user_id = ? AND run_id = ? AND action = 'propose_acquisition'",
+        )
+          .bind(host.userId(), run.id)
+          .first<{ n: number }>();
+        if ((made?.n ?? 0) >= cap)
+          return text(`Not done: at most ${cap} suggestions per run (Membership boldness).`, true);
+      }
+      let address = url ?? null;
+      let name = title ?? null;
+      if (entryId) {
+        const entry = await env.DB.prepare(
+          "SELECT url, title FROM entries WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+        )
+          .bind(host.userId(), entryId)
+          .first<{ url: string; title: string | null }>();
+        if (!entry) return text("Not done: no such entry.", true);
+        address = entry.url;
+        name = name ?? entry.title;
+      }
+      if (!address) return text("Not done: give an entryId or a url.", true);
+      const origin: AcquisitionOrigin = entryId
+        ? "periodicals"
+        : run?.kind === "references"
+          ? "reference"
+          : "web_search";
+      return acted(
+        await actions(api.conversationId).proposeAcquisition({
+          url: address,
+          title: name,
+          reason,
+          origin,
+          entryId: entryId ?? null,
+          highlightId: origin === "reference" ? (run?.highlightId ?? null) : null,
+        }),
+      );
+    },
+  };
+
+  const InterestArgs = obj({
+    kind: oneOf(["topic", "author", "site"] as const),
+    key: str({ minLength: 1, maxLength: 200 }),
+    adjustment: num({
+      minimum: -2,
+      maximum: 2,
+      description:
+        "Added to the learned weight (which runs from -1 to 1); negative means less of it.",
+    }),
+    reason: reasonField,
+  });
+  const adjustInterest: ToolRegistration<typeof InterestArgs> = {
+    name: "adjust_interest",
+    description:
+      "Change how much the owner wants of a Topic, author or site, when their replies or actions say so. The owner can see and correct it in Membership.",
+    parameters: InterestArgs,
+    async execute({ kind, key, adjustment, reason }, api) {
+      return acted(await actions(api.conversationId).adjustInterest(kind, key, adjustment, reason));
+    },
+  };
+
+  const BulletinArgs = obj({
+    kind: oneOf(["insight", "connection", "question"] as const),
+    body: str({ minLength: 1, maxLength: 4000 }),
+    refs: opt(
+      arr(
+        obj({
+          type: oneOf(["item", "highlight", "topic", "acquisition", "activity", "entry"] as const),
+          id: str(),
+        }),
+        { maxItems: 20 },
+      ),
+    ),
+  });
+  const postBulletin: ToolRegistration<typeof BulletinArgs> = {
+    name: "post_bulletin",
+    description:
+      "Tell the owner something in the Bulletin: an insight, a connection between things in the library, or a question. Be brief and specific.",
+    parameters: BulletinArgs,
+    async execute({ kind, body, refs }, api) {
+      const id = await actions(api.conversationId).postBulletin(
+        kind,
+        body,
+        (refs ?? []) as BulletinRef[],
+      );
+      return text(`Posted to the Bulletin (${id}).`);
+    },
+  };
+
+  return [
+    searchLibrary,
+    readItem,
+    listQueue,
+    listTopics,
+    itemAction(
+      "move_to_stacks",
+      "Move a queued item to the Stacks: kept and searchable, out of the queue.",
+      (a, id, r) => a.moveToStacks(id, r),
+    ),
+    itemAction("return_to_queue", "Put an item back in the queue.", (a, id, r) =>
+      a.returnToQueue(id, r),
+    ),
+    itemAction(
+      "dismiss_item",
+      "Dismiss an item: it stays in the library and in search, out of the queue.",
+      (a, id, r) => a.dismiss(id, r),
+    ),
+    groupAction("tag"),
+    groupAction("topic"),
+    mergeTopics,
+    renameTopic,
+    proposeAcquisition,
+    adjustInterest,
+    postBulletin,
+  ] as ToolRegistration[];
+}

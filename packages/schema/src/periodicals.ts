@@ -22,6 +22,8 @@ export const ConnectorInfo = z.object({
   label: z.string(),
   description: z.string(),
   fields: z.array(SourceField),
+  /** Settings that belong to the account, not one subscription; shown in Membership. */
+  accountFields: z.array(SourceField).optional(),
 });
 export type ConnectorInfo = z.infer<typeof ConnectorInfo>;
 

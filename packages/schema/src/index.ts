@@ -12,6 +12,7 @@ export const Health = z.object({
 export type Health = z.infer<typeof Health>;
 export * from "./content";
 export * from "./knowledge";
+export * from "./librarian";
 export * from "./library";
 export * from "./periodicals";
 export * from "./urls";

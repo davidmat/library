@@ -1,5 +1,13 @@
 /** Calls to the Library API. The session is an HttpOnly cookie, so every request includes credentials. */
 import {
+  Acquisition,
+  AcquisitionAccepted,
+  AcquisitionList,
+  type AcquisitionState,
+  Activity,
+  ActivityList,
+  BulletinEntry,
+  BulletinList,
   Collection,
   CollectionDetail,
   CollectionList,
@@ -14,6 +22,9 @@ import {
   EntrySaved,
   type Highlight,
   HighlightCreated,
+  Interest,
+  type InterestKind,
+  InterestProfile,
   Item,
   ItemCollections,
   ItemContent,
@@ -23,8 +34,11 @@ import {
   ItemMedia,
   ItemsOfTopic,
   type ItemUpdate,
+  LibrarianAnswer,
   LinkList,
   Me,
+  Membership,
+  type MembershipUpdate,
   Note,
   PdfLayout,
   type ProgressUpdate,
@@ -68,9 +82,11 @@ export interface Api {
   layout(id: string): Promise<PdfLayout>;
   /** An item's stored file (a PDF's original). */
   file(id: string): Promise<ArrayBuffer>;
+  /** The library, newest first, or the queue (in the Librarian's order) or the Stacks. */
   listItems(page?: {
     limit?: number;
     before?: string;
+    view?: "queue" | "stacks";
   }): Promise<{ items: Item[]; next: string | null }>;
   save(url: string): Promise<SaveResponse>;
   getItem(id: string): Promise<Item>;
@@ -114,6 +130,24 @@ export interface Api {
   entries(query?: Partial<EntryQuery>): Promise<EntryList>;
   /** Saves an entry as an item. */
   saveEntry(id: string): Promise<EntrySaved>;
+  /** What the Librarian did, newest first, each with its reason. */
+  activity(before?: string): Promise<ActivityList>;
+  /** Undoes one action of the Librarian. */
+  undo(id: string): Promise<Activity>;
+  bulletin(before?: string): Promise<BulletinList>;
+  /** Replies to a Bulletin entry; the reply reaches the Librarian. */
+  reply(id: string, body: string): Promise<BulletinEntry>;
+  acquisitions(state?: AcquisitionState): Promise<AcquisitionList>;
+  acceptAcquisition(id: string): Promise<AcquisitionAccepted>;
+  declineAcquisition(id: string): Promise<Acquisition>;
+  membership(): Promise<Membership>;
+  updateMembership(update: MembershipUpdate): Promise<Membership>;
+  /** The learned interest profile. */
+  interests(): Promise<InterestProfile>;
+  /** Corrects (or with null, clears the correction of) one line of the profile. */
+  correctInterest(kind: InterestKind, key: string, correction: number | null): Promise<Interest>;
+  /** Asks the Librarian a question about the library. */
+  ask(question: string): Promise<LibrarianAnswer>;
   register(inviteToken: string, name: string): Promise<Me>;
   signIn(): Promise<Me>;
   signOut(): Promise<void>;
@@ -187,6 +221,7 @@ export function createApi(
       const query = new URLSearchParams();
       if (page.limit) query.set("limit", String(page.limit));
       if (page.before) query.set("before", page.before);
+      if (page.view) query.set("view", page.view);
       return ItemList.parse(await request(`/items${query.size ? `?${query}` : ""}`));
     },
     async save(url) {
@@ -338,6 +373,54 @@ export function createApi(
     },
     async saveEntry(id) {
       return EntrySaved.parse(await post(`/entries/${encodeURIComponent(id)}/save`));
+    },
+    async activity(before) {
+      const query = before ? `?before=${encodeURIComponent(before)}` : "";
+      return ActivityList.parse(await request(`/activity${query}`));
+    },
+    async undo(id) {
+      return Activity.parse(await post(`/activity/${encodeURIComponent(id)}/undo`));
+    },
+    async bulletin(before) {
+      const query = before ? `?before=${encodeURIComponent(before)}` : "";
+      return BulletinList.parse(await request(`/bulletin${query}`));
+    },
+    async reply(id, body) {
+      return BulletinEntry.parse(await post(`/bulletin/${encodeURIComponent(id)}/reply`, { body }));
+    },
+    async acquisitions(state) {
+      const query = state ? `?state=${state}` : "";
+      return AcquisitionList.parse(await request(`/acquisitions${query}`));
+    },
+    async acceptAcquisition(id) {
+      return AcquisitionAccepted.parse(
+        await post(`/acquisitions/${encodeURIComponent(id)}/accept`),
+      );
+    },
+    async declineAcquisition(id) {
+      return Acquisition.parse(await post(`/acquisitions/${encodeURIComponent(id)}/decline`));
+    },
+    async membership() {
+      return Membership.parse(await request("/membership"));
+    },
+    async updateMembership(update) {
+      return Membership.parse(
+        await request("/membership", { method: "PATCH", body: JSON.stringify(update) }),
+      );
+    },
+    async interests() {
+      return InterestProfile.parse(await request("/interests"));
+    },
+    async correctInterest(kind, key, correction) {
+      return Interest.parse(
+        await request("/interests", {
+          method: "PUT",
+          body: JSON.stringify({ kind, key, correction }),
+        }),
+      );
+    },
+    async ask(question) {
+      return LibrarianAnswer.parse(await post("/librarian/ask", { question }));
     },
     async register(token, name) {
       const { challengeId, options } = await post<{
