@@ -73,7 +73,7 @@ export const Link = z.object({
   explanation: z.string(),
   evidence: z.object({ source: z.string(), target: z.string() }),
   confidence: z.number(),
-  decidedBy: z.enum(["decision", "generative"]),
+  decidedBy: z.enum(["decision", "generative", "capture"]),
   dismissed: z.boolean(),
   createdAt: z.number(),
 });

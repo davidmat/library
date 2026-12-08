@@ -109,6 +109,21 @@ export const selectorSites: SiteExtractor[] = [
     content: ".essay .entry",
     title: ".essay h1",
   }),
+  selectorSite({
+    // Generic extractors drop the book's sidebar boxes ("Logarithmic Scalability") and keep the
+    // author, book and newsletter boxes below the article.
+    name: "use-the-index-luke",
+    hosts: /(^|\.)use-the-index-luke\.com$/,
+    content: "#article",
+    title: "h1#main-title",
+    remove: [".booksidebar-close"],
+    clean: (root) => {
+      // A box promoting the author's lists, stickers, book and training.
+      for (const box of Array.from(root.querySelectorAll(".admonition-wrapper")))
+        if (/^if you like this page/i.test(box.querySelector("h4")?.textContent?.trim() ?? ""))
+          box.remove();
+    },
+  }),
 ];
 
 /**

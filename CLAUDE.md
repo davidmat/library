@@ -12,6 +12,7 @@ The design was settled in a long decision session. Treat `docs/` as the source o
 - `docs/data-model.md`: read before creating or changing a table, an API resource, or a sync payload.
 - `docs/decisions.md`: read before choosing a dependency or revisiting a design choice. Every settled choice and its reason is there.
 - `docs/test-corpus.md`: read when working on extraction, the reader, or enrichment tests.
+- `docs/design-system.md`: read before changing anything visual, in the web app or the Apple apps. Tokens are in `docs/design/riso-tokens.json`.
 
 ## How to work
 

@@ -2,6 +2,7 @@ import type { Collection, CollectionDetail } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
 import { ItemRow } from "./ItemRow";
+import { Empty, PageHeader } from "./Layout";
 
 /** Every Collection, most recently used first, and a form to create one. */
 export function CollectionsPage({ api }: { api: Api }) {
@@ -35,29 +36,36 @@ export function CollectionsPage({ api }: { api: Api }) {
 
   return (
     <section>
-      <h1>Collections</h1>
-      <form onSubmit={create} style={{ display: "flex", gap: "0.5rem" }}>
-        <input
-          aria-label="New Collection name"
-          placeholder="New Collection"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          style={{ flex: 1 }}
-        />
-        <button type="submit">Create</button>
-      </form>
+      <PageHeader
+        title="Collections"
+        lede="Groupings you make, like playlists. An item can be in as many as you like."
+      >
+        <form onSubmit={create} className="inline-form" style={{ marginTop: 0, flex: 1 }}>
+          <input
+            aria-label="New Collection name"
+            placeholder="Name a new Collection"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button type="submit">Create</button>
+        </form>
+      </PageHeader>
       {error && <p role="alert">{error}</p>}
       {collections === null ? (
         <p>Loading…</p>
       ) : collections.length === 0 ? (
-        <p>No Collections yet.</p>
+        <Empty>No Collections yet. Name one above, or add items to one from the reader.</Empty>
       ) : (
-        <ul aria-label="Collections" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Collections" className="cards tiles">
           {collections.map((c) => (
-            <li key={c.id} style={{ padding: "0.4rem 0" }}>
-              <a href={`/collections/${encodeURIComponent(c.id)}`}>{c.name}</a>
+            <li key={c.id}>
+              <a className="tile-title" href={`/collections/${encodeURIComponent(c.id)}`}>
+                {c.name}
+              </a>
               {c.notForPublication && (
-                <small data-testid="not-for-publication"> · Not for publication</small>
+                <small data-testid="not-for-publication" className="chip">
+                  Not for publication
+                </small>
               )}
             </li>
           ))}
@@ -108,7 +116,7 @@ export function CollectionPage({ api, collectionId }: { api: Api; collectionId: 
     );
   return (
     <section>
-      <p>
+      <p className="back">
         <a href="/collections">← Collections</a>
       </p>
       {error && <p role="alert">{error}</p>}
@@ -122,54 +130,63 @@ export function CollectionPage({ api, collectionId }: { api: Api; collectionId: 
               if (name.trim() && name.trim() !== detail.collection.name)
                 void act(() => api.updateCollection(collectionId, { name: name.trim() }));
             }}
-            style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}
+            className="title-form"
           >
             <input
               aria-label="Collection name"
+              className="title-input"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              style={{ fontSize: "1.4rem", flex: 1 }}
             />
             <button type="submit">Rename</button>
           </form>
-          <label style={{ display: "block", margin: "0.5rem 0" }}>
-            <input
-              type="checkbox"
-              checked={detail.collection.notForPublication}
-              onChange={(e) =>
-                void act(() =>
-                  api.updateCollection(collectionId, { notForPublication: e.target.checked }),
-                )
-              }
-            />{" "}
-            Not for publication (the Publicist never uses these items)
-          </label>
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                await api.deleteCollection(collectionId);
-                setRemoved(true);
-              } catch (e) {
-                setError((e as Error).message);
-              }
-            }}
-          >
-            Remove Collection
-          </button>
+          <div className="page-actions" style={{ marginBottom: 24 }}>
+            <label className="toggle">
+              <input
+                type="checkbox"
+                checked={detail.collection.notForPublication}
+                onChange={(e) =>
+                  void act(() =>
+                    api.updateCollection(collectionId, { notForPublication: e.target.checked }),
+                  )
+                }
+              />{" "}
+              Not for publication (the Publicist never uses these items)
+            </label>
+            <button
+              type="button"
+              className="danger"
+              onClick={async () => {
+                try {
+                  await api.deleteCollection(collectionId);
+                  setRemoved(true);
+                } catch (e) {
+                  setError((e as Error).message);
+                }
+              }}
+            >
+              Remove Collection
+            </button>
+          </div>
           {detail.items.length === 0 ? (
-            <p>No items in this Collection yet.</p>
+            <Empty>No items in this Collection yet.</Empty>
           ) : (
-            <ul aria-label="Items in Collection" style={{ listStyle: "none", padding: 0 }}>
+            <ul aria-label="Items in Collection" className="cards">
               {detail.items.map((item) => (
-                <li key={item.id} style={{ padding: "0.5rem 0", borderBottom: "1px solid #ddd" }}>
-                  <ItemRow item={item} />
-                  <button
-                    type="button"
-                    onClick={() => void act(() => api.removeFromCollection(collectionId, item.id))}
-                  >
-                    Remove from Collection
-                  </button>
+                <li key={item.id} className="card-row">
+                  <div className="grow">
+                    <ItemRow item={item} />
+                  </div>
+                  <div className="row-actions">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void act(() => api.removeFromCollection(collectionId, item.id))
+                      }
+                    >
+                      Remove from Collection
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

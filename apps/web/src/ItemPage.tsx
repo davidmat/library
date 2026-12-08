@@ -100,6 +100,7 @@ export function ItemPage({
   renderPdf?: (data: ArrayBuffer) => Promise<PageRenderer>;
 }) {
   const [item, setItem] = useState<Item | null>(null);
+  const [deleted, setDeleted] = useState(false);
   const [content, setContent] = useState<ItemContent | null>(null);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
@@ -309,6 +310,25 @@ export function ItemPage({
     }
   }
 
+  async function removeItem() {
+    try {
+      await api.deleteItem(itemId);
+      setDeleted(true);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function undoDelete() {
+    try {
+      await api.restoreItem(itemId);
+      setDeleted(false);
+      reloadContent();
+    } catch (e) {
+      fail(e);
+    }
+  }
+
   async function markProgress(progress: Item["progress"]) {
     const view = viewRef.current;
     const article = articleRef.current;
@@ -351,17 +371,25 @@ export function ItemPage({
 
   return (
     <article>
-      <p>
+      <p className="back">
         <a href="/">← Library</a>
       </p>
       {error && <p role="alert">{error}</p>}
-      {!item ? (
+      {deleted && item ? (
+        <p className="undo-notice" role="status">
+          <span>Deleted “{item.title ?? item.url}”.</span>
+          <button type="button" onClick={() => void undoDelete()}>
+            Undo
+          </button>
+          <a href="/deleted">Deleted items</a>
+        </p>
+      ) : !item ? (
         !error && <p>Loading…</p>
       ) : (
         <>
-          <header>
+          <header className="item-header">
             <h1>{item.title ?? item.url}</h1>
-            <p>
+            <p className="meta-line">
               {item.url.startsWith("upload:") ? (
                 <span>Uploaded file</span>
               ) : (
@@ -373,16 +401,24 @@ export function ItemPage({
               <span data-testid="progress">{PROGRESS_LABEL[item.progress]}</span>{" "}
               <button
                 type="button"
+                className="primary"
                 onClick={() => void markProgress(item.progress === "done" ? "unread" : "done")}
               >
                 {item.progress === "done" ? "Mark unread" : "Mark done"}
+              </button>{" "}
+              <button type="button" onClick={() => void removeItem()}>
+                Delete
               </button>
             </p>
           </header>
           {item.status === "ready" && (item.type === "video" || item.type === "audio") && (
             <MediaPanel ref={mediaRef} api={api} item={item} onTranscript={reloadContent} />
           )}
-          {item.status === "ready" && <ItemDetails api={api} item={item} onItem={setItem} />}
+          {item.status === "ready" && (
+            <div className="item-about">
+              <ItemDetails api={api} item={item} onItem={setItem} />
+            </div>
+          )}
           {item.status !== "ready" && (
             <p>
               {item.status === "failed"
@@ -398,18 +434,8 @@ export function ItemPage({
         <div
           role="toolbar"
           aria-label="Selection"
-          style={{
-            position: "fixed",
-            bottom: "1.5rem",
-            left: "50%",
-            transform: "translateX(-50%)",
-            background: "Canvas",
-            border: "1px solid GrayText",
-            borderRadius: 8,
-            padding: "0.4rem",
-            display: "flex",
-            gap: "0.4rem",
-          }}
+          className="floating"
+          style={{ bottom: "1.5rem", padding: "0.5rem", display: "flex", gap: "0.5rem" }}
         >
           <button
             type="button"
@@ -432,17 +458,8 @@ export function ItemPage({
         <aside
           role="dialog"
           aria-label="Highlight"
-          style={{
-            position: "fixed",
-            bottom: "1rem",
-            left: "50%",
-            transform: "translateX(-50%)",
-            width: "min(36rem, calc(100% - 2rem))",
-            background: "Canvas",
-            border: "1px solid GrayText",
-            borderRadius: 8,
-            padding: "0.75rem",
-          }}
+          className="floating"
+          style={{ bottom: "1rem", width: "min(36rem, calc(100% - 2rem))", padding: "0.9rem" }}
         >
           <blockquote style={{ whiteSpace: "pre-wrap", margin: "0 0 0.5rem" }}>
             {activeHighlight.quote}
@@ -469,10 +486,10 @@ export function ItemPage({
         </aside>
       )}
 
-      <section aria-label="Highlights and notes" style={{ marginTop: "3rem" }}>
+      <section aria-label="Highlights and notes" className="item-marks">
         <h2>Highlights and notes</h2>
         <h3>Notes on this item</h3>
-        <ul aria-label="Item notes" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Item notes" className="cards">
           {itemNotes.map((note) => (
             <li key={note.id}>
               <NoteEditor
@@ -494,11 +511,11 @@ export function ItemPage({
         {highlights.length === 0 ? (
           <p>No highlights yet. Select text to highlight it.</p>
         ) : (
-          <ol aria-label="Highlights" style={{ paddingLeft: "1.2rem" }}>
+          <ol aria-label="Highlights" className="cards">
             {highlights.map((h) => {
               const note = noteFor(h.id);
               return (
-                <li key={h.id} style={{ marginBottom: "1rem" }}>
+                <li key={h.id}>
                   <blockquote style={{ whiteSpace: "pre-wrap", margin: 0 }}>{h.quote}</blockquote>
                   {playButton(h)}
                   {h.position === null && (

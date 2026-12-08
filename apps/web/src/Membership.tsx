@@ -13,7 +13,9 @@ import {
   type PublicistSettings,
 } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { AppearanceSetting } from "./Appearance";
 import type { Api } from "./api";
+import { PageHeader } from "./Layout";
 
 const lines = (text: string) =>
   text
@@ -58,7 +60,7 @@ function InterestProfileSection({ api }: { api: Api }) {
       </p>
       {error ? <p role="alert">{error}</p> : null}
       {interests?.length === 0 ? <p>Nothing learned yet.</p> : null}
-      <ul style={{ listStyle: "none", padding: 0 }}>
+      <ul className="cards">
         {interests?.map((i) => (
           <li key={i.id} aria-label={`${KIND_LABEL[i.kind]} ${i.key}`}>
             {KIND_LABEL[i.kind]}: <strong>{i.key}</strong> {i.weight >= 0 ? "+" : ""}
@@ -173,76 +175,88 @@ export function MembershipPage({ api }: { api: Api }) {
   if (!membership)
     return (
       <div>
-        <h1>Membership</h1>
+        <PageHeader title="Membership" />
+        <AppearanceSetting />
         {error ? <p role="alert">{error}</p> : <p>Loading…</p>}
       </div>
     );
   return (
     <div>
-      <h1>Membership</h1>
-      <form onSubmit={save} style={{ display: "grid", gap: "1rem" }}>
-        <label>
-          Interests (one per line)
-          <br />
-          <textarea rows={3} value={interests} onChange={(e) => setInterestsText(e.target.value)} />
-        </label>
-        <label>
-          Exclusions: subjects, sites or authors never to suggest (one per line)
-          <br />
-          <textarea rows={3} value={exclusions} onChange={(e) => setExclusions(e.target.value)} />
-        </label>
-        <label>
-          How bold the Librarian may be{" "}
-          <select
-            value={boldness}
-            onChange={(e) => setBoldness(e.target.value as MembershipSettings["boldness"])}
-          >
-            <option value="cautious">Cautious</option>
-            <option value="balanced">Balanced</option>
-            <option value="bold">Bold</option>
-          </select>
-        </label>
-        <label>
-          Bulletin frequency{" "}
-          <select
-            value={frequency}
-            onChange={(e) =>
-              setFrequency(e.target.value as MembershipSettings["bulletinFrequency"])
-            }
-          >
-            <option value="daily">Daily</option>
-            <option value="weekly">Weekly</option>
-          </select>
-        </label>
-        <label>
-          <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} /> At
-          most one push notification a day
-        </label>
-        <label>
-          Monthly budget (EUR){" "}
-          <input
-            type="number"
-            min={0}
-            step="0.5"
-            value={budget}
-            onChange={(e) => setBudget(e.target.value)}
-          />
-        </label>
-        <label>
-          Notes to the Librarian
-          <br />
-          <textarea rows={6} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </label>
-        <fieldset aria-label="Publicist">
-          <legend>Publicist</legend>
-          <p style={{ margin: 0 }}>
+      <PageHeader
+        title="Membership"
+        lede="Your preferences and notes to the Librarian and the Publicist. They read all of it on every run."
+      />
+      <AppearanceSetting />
+      <form onSubmit={save} className="stack-form settings">
+        <fieldset aria-label="Librarian" className="stack-form">
+          <legend>The Librarian</legend>
+          <label>
+            Interests (one per line)
+            <br />
+            <textarea
+              rows={3}
+              value={interests}
+              onChange={(e) => setInterestsText(e.target.value)}
+            />
+          </label>
+          <label>
+            Exclusions: subjects, sites or authors never to suggest (one per line)
+            <br />
+            <textarea rows={3} value={exclusions} onChange={(e) => setExclusions(e.target.value)} />
+          </label>
+          <label>
+            How bold the Librarian may be{" "}
+            <select
+              value={boldness}
+              onChange={(e) => setBoldness(e.target.value as MembershipSettings["boldness"])}
+            >
+              <option value="cautious">Cautious</option>
+              <option value="balanced">Balanced</option>
+              <option value="bold">Bold</option>
+            </select>
+          </label>
+          <label>
+            Bulletin frequency{" "}
+            <select
+              value={frequency}
+              onChange={(e) =>
+                setFrequency(e.target.value as MembershipSettings["bulletinFrequency"])
+              }
+            >
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} /> At
+            most one push notification a day
+          </label>
+          <label>
+            Monthly budget (EUR){" "}
+            <input
+              type="number"
+              min={0}
+              step="0.5"
+              value={budget}
+              onChange={(e) => setBudget(e.target.value)}
+            />
+          </label>
+          <label>
+            Notes to the Librarian
+            <br />
+            <textarea rows={6} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </label>
+        </fieldset>
+        <fieldset aria-label="Publicist" className="stack-form">
+          <legend>The Publicist</legend>
+          <p className="meta" style={{ margin: 0 }}>
             <small>
               Pitches follow how much you read and highlight: none in a quiet week, up to the number
               below in a busy one.
             </small>
           </p>
           {(Object.keys(FORMAT_LABEL) as PitchFormat[]).map((format) => (
-            <label key={format} style={{ display: "block" }}>
+            <label key={format}>
               <input
                 type="checkbox"
                 checked={publicist.formats.includes(format)}
@@ -259,7 +273,7 @@ export function MembershipPage({ api }: { api: Api }) {
               {FORMAT_LABEL[format]}
             </label>
           ))}
-          <label style={{ display: "block" }}>
+          <label>
             Most pitches a week{" "}
             <input
               type="number"
@@ -277,7 +291,7 @@ export function MembershipPage({ api }: { api: Api }) {
               }
             />
           </label>
-          <label style={{ display: "block" }}>
+          <label>
             Notes to the Publicist
             <br />
             <textarea
@@ -288,10 +302,10 @@ export function MembershipPage({ api }: { api: Api }) {
           </label>
         </fieldset>
         {membership.connectorSections.map((section) => (
-          <fieldset key={section.kind}>
+          <fieldset key={section.kind} className="stack-form">
             <legend>{section.label}</legend>
             {section.fields.map((field) => (
-              <label key={field.name} style={{ display: "block" }}>
+              <label key={field.name}>
                 {field.label}{" "}
                 <input
                   type={field.type === "url" ? "url" : "text"}
@@ -308,7 +322,7 @@ export function MembershipPage({ api }: { api: Api }) {
             ))}
           </fieldset>
         ))}
-        <div>
+        <div className="save-bar">
           <button type="submit">Save</button>
         </div>
         {status ? <p role="status">{status}</p> : null}

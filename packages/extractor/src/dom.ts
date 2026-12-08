@@ -67,6 +67,35 @@ export function normaliseCodeBlocks(document: Document): void {
     if (language) pre.setAttribute("data-lang", language === "javascript" ? "js" : language);
     (content.closest(".cm-editor") ?? content).replaceWith(pre);
   }
+  // CodeMirror 5 editors (Kotlin Playground) set each line in its own <pre>, and an empty line
+  // holds a zero-width space; a measuring <pre> holds placeholder text.
+  for (const content of Array.from(document.querySelectorAll(".CodeMirror-code"))) {
+    const editor = content.closest(".CodeMirror");
+    if (!editor) continue;
+    const lines = Array.from(content.querySelectorAll("pre.CodeMirror-line")).map((line) =>
+      (line.textContent ?? "").replace(/​/g, ""),
+    );
+    const pre = document.createElement("pre");
+    pre.textContent = lines.join("\n");
+    const language = editor
+      .closest(".code-block, .kotlin-playground__wrapper")
+      ?.querySelector("code[mode]")
+      ?.getAttribute("mode");
+    if (language) pre.setAttribute("data-lang", language);
+    editor.replaceWith(pre);
+  }
+  // GitHub sets a file (an embedded gist) as a table with a line-number cell and a code cell
+  // per line.
+  for (const table of Array.from(document.querySelectorAll("table.js-file-line-container"))) {
+    const lines = Array.from(table.querySelectorAll("td.blob-code")).map(
+      (cell) => cell.textContent ?? "",
+    );
+    const pre = document.createElement("pre");
+    pre.textContent = lines.join("\n");
+    const extension = /\.(\w+)$/.exec(table.getAttribute("data-tagsearch-path") ?? "")?.[1];
+    if (extension) pre.setAttribute("data-lang", extension);
+    table.replaceWith(pre);
+  }
   // Ace editors (Rust by Example's runnable examples) hold one element per line beside a
   // gutter of line numbers.
   for (const layer of Array.from(document.querySelectorAll(".ace_text-layer"))) {
@@ -186,8 +215,24 @@ export function normaliseWidgets(document: Document): void {
     for (const child of Array.from(figure.children))
       if (child.classList.contains("not-prose") && !child.querySelector("pre")) child.remove();
   }
+  // "Other posts in this series": a heading over a list made only of links to other posts.
+  for (const heading of Array.from(document.querySelectorAll("h2, h3, h4"))) {
+    const text = (heading.textContent ?? "").trim();
+    if (!/^(other|more|related) (posts|articles)\b/i.test(text)) continue;
+    const list = heading.nextElementSibling;
+    if (!list || !/^(UL|OL)$/.test(list.tagName)) continue;
+    const items = Array.from(list.querySelectorAll("li"));
+    if (
+      items.every((li) => li.textContent?.trim() === li.querySelector("a")?.textContent?.trim())
+    ) {
+      list.remove();
+      heading.remove();
+    }
+  }
   // Sphinx's permalink marks ("¶") after headings and API entries.
   for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
+  // Kotlin Playground's bar under a runnable example ("Open in Playground →", "Target: JVM").
+  for (const el of Array.from(document.querySelectorAll(".compiler-info"))) el.remove();
   // mdBook repeats the book's name in its menu bar as an <h1>.
   for (const el of Array.from(document.querySelectorAll("h1.menu-title"))) el.remove();
   // A code block's file name set in a span (mdBook's "Filename: src/lib.rs", VitePress's
@@ -199,8 +244,20 @@ export function normaliseWidgets(document: Document): void {
     for (const child of Array.from(name.childNodes)) label.appendChild(child);
     name.replaceWith(label);
   }
+  // The Kubernetes docs name a sample's file in a download link above it, inside the box that
+  // extractors replace with the code; the name goes before the box.
+  for (const bar of Array.from(document.querySelectorAll(".code-sample > .copy-code-icon"))) {
+    const name = bar.querySelector("a[download] > code");
+    const sample = bar.parentElement;
+    if (!name || !sample) continue;
+    const label = document.createElement("p");
+    label.appendChild(name);
+    sample.before(label);
+    bar.remove();
+  }
   // Screen-reader-only text is not shown on the page.
-  for (const el of Array.from(document.querySelectorAll(".sr-only, .visually-hidden"))) el.remove();
+  for (const el of Array.from(document.querySelectorAll(".sr-only, .visually-hidden, .a11y-title")))
+    el.remove();
   for (const callout of Array.from(document.querySelectorAll(CALLOUTS))) {
     const div = document.createElement("div");
     for (const child of Array.from(callout.childNodes)) div.appendChild(child);

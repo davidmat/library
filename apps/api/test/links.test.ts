@@ -53,7 +53,8 @@ describe("the relationship catalogue", () => {
       true,
     );
     const { results } = await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM relation_types WHERE added_by = 'seed'",
+      // `links_to` is the capture link's type (decision 198), not part of the catalogue.
+      "SELECT COUNT(*) AS n FROM relation_types WHERE added_by = 'seed' AND key <> 'links_to'",
     ).all<{ n: number }>();
     expect(results[0]?.n).toBe(5);
   });

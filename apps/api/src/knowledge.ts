@@ -28,7 +28,7 @@ interface LinkRow {
   explanation: string;
   evidence: string;
   confidence: number;
-  decided_by: "decision" | "generative";
+  decided_by: "decision" | "generative" | "capture";
   dismissed_at: number | null;
   created_at: number;
 }
@@ -43,7 +43,7 @@ export class Knowledge {
     const { results } = await this.db
       .prepare(
         `SELECT id, key, name, definition, added_by, status FROM relation_types
-         WHERE user_id IS NULL OR user_id = ? ORDER BY created_at, key`,
+         WHERE (user_id IS NULL OR user_id = ?) AND key <> 'links_to' ORDER BY created_at, key`,
       )
       .bind(this.userId)
       .all<{

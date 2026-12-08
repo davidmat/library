@@ -1,27 +1,5 @@
 {
   "comment": "Pages added in milestone 5 that the extractor does not pass yet. They are scored and reported but left out of the corpus-wide averages until extraction improves (decision 136). Remove a page when it passes. `reasons` says what each one waits on.",
-  "pending": [
-    "betterexplained-euler",
-    "discord-trillions-messages",
-    "gwern-spaced-repetition",
-    "kotlin-coroutines",
-    "kubernetes-deployments",
-    "lilianweng-attention",
-    "python-asyncio",
-    "react-thinking",
-    "react-use-effect",
-    "use-the-index-luke-btree"
-  ],
-  "reasons": {
-    "betterexplained-euler": "expected.md has formulas as MathML text run together (\"34=eln⁡(3)⋅4=81\"); it needs rewriting with LaTeX, as the extractor now outputs.",
-    "lilianweng-attention": "Same as betterexplained-euler: expected.md has MathJax text instead of LaTeX.",
-    "discord-trillions-messages": "expected.md includes GitHub gist chrome (the hidden-Unicode warning) and a gist as a line-numbered table; it needs the gists rewritten as code blocks.",
-    "gwern-spaced-repetition": "expected.md was written from a partly loaded page: it has backlink popups and leaves out sections the page shows (Mnemosyne scripts, See Also, External Links). Needs rewriting by hand.",
-    "kotlin-coroutines": "expected.md is mangled: code blocks joined into paragraphs and a note quoted inside a fence.",
-    "kubernetes-deployments": "expected.md breaks the numbered steps into many short lists (paragraphs and outputs between items are not nested); structure scores 0.91 until the lists are repaired by hand.",
-    "python-asyncio": "expected.md has code blocks joined onto one line and is missing several sections the page shows.",
-    "react-thinking": "expected.md has the Sandpack examples as paragraphs, one per code line, not as code blocks.",
-    "react-use-effect": "Same as react-thinking.",
-    "use-the-index-luke-btree": "expected.md stops after the first paragraphs; the rest of the article needs writing by hand."
-  }
+  "pending": [],
+  "reasons": {}
 }

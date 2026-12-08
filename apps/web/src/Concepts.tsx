@@ -2,6 +2,7 @@ import type { ConceptPage, ConceptPageList, Note } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
 import { NoteEditor } from "./ItemPage";
+import { Empty, PageHeader } from "./Layout";
 
 export function ConceptsPage({ api }: { api: Api }) {
   const [pages, setPages] = useState<ConceptPageList["conceptPages"] | null>(null);
@@ -14,23 +15,24 @@ export function ConceptsPage({ api }: { api: Api }) {
   }, [api]);
   return (
     <section>
-      <h1>Concept pages</h1>
-      <p>
-        <small>Written from your highlights, and rewritten as new highlights arrive.</small>
-      </p>
+      <PageHeader
+        title="Concept pages"
+        lede="Pages about one idea, written from your highlights and rewritten as new ones arrive."
+      />
       {error && <p role="alert">{error}</p>}
       {pages === null ? (
         !error && <p>Loading…</p>
       ) : pages.length === 0 ? (
-        <p>No concept pages yet. They appear once related highlights accumulate.</p>
+        <Empty>No concept pages yet. They appear once related highlights accumulate.</Empty>
       ) : (
-        <ul aria-label="Concept pages" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Concept pages" className="cards tiles">
           {pages.map((p) => (
-            <li key={p.id} style={{ padding: "0.4rem 0" }}>
-              <a href={`/concepts/${encodeURIComponent(p.id)}`}>{p.title}</a>{" "}
-              <small>
-                {p.highlights} highlights{p.description ? ` · ${p.description}` : ""}
-              </small>
+            <li key={p.id}>
+              <a className="tile-title" href={`/concepts/${encodeURIComponent(p.id)}`}>
+                {p.title}
+              </a>
+              {p.description ? <span className="summary">{p.description}</span> : null}
+              <small className="meta">{p.highlights} highlights</small>
             </li>
           ))}
         </ul>
@@ -101,18 +103,14 @@ export function ConceptPageView({ api, conceptId }: { api: Api; conceptId: strin
 
   return (
     <article>
-      <p>
+      <p className="back">
         <a href="/concepts">← Concept pages</a>
       </p>
       {error && <p role="alert">{error}</p>}
       {page && (
         <>
-          <h1>{page.title}</h1>
-          {page.description && <p>{page.description}</p>}
-          <section
-            aria-label="Your notes"
-            style={{ borderLeft: "3px solid GrayText", paddingLeft: "0.75rem" }}
-          >
+          <PageHeader title={page.title} lede={page.description || undefined} />
+          <section aria-label="Your notes" className="card" style={{ marginBottom: 28 }}>
             <h2>Your notes</h2>
             <p>
               <small>Kept as you wrote them. Regenerating the page never changes them.</small>
@@ -136,8 +134,8 @@ export function ConceptPageView({ api, conceptId }: { api: Api; conceptId: strin
               onSave={(body) => saveNote(null, body)}
             />
           </section>
-          <section aria-label="Generated page">
-            <p>
+          <section aria-label="Generated page" className="generated">
+            <p className="meta">
               <small>
                 Generated from {page.passages.length} highlights · version {page.version}
               </small>
@@ -146,10 +144,12 @@ export function ConceptPageView({ api, conceptId }: { api: Api; conceptId: strin
           </section>
           <section aria-label="Passages">
             <h2>Passages</h2>
-            <ol>
+            <ol className="cards">
               {page.passages.map((p) => (
                 <li key={p.highlightId}>
-                  <blockquote style={{ whiteSpace: "pre-wrap", margin: 0 }}>{p.quote}</blockquote>
+                  <blockquote className="prose" style={{ margin: "0 0 6px" }}>
+                    {p.quote}
+                  </blockquote>
                   <small>
                     <a href={`/items/${encodeURIComponent(p.itemId)}`}>{p.itemTitle ?? "Item"}</a>
                   </small>

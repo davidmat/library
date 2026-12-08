@@ -62,4 +62,4 @@ These conventions settle the cases that came up while fixing the milestone 5 pag
 - Escape characters Markdown would read as markup when the page shows them as text: `*` and `_` in signatures, a line that starts with `- `, `1.` or `[1]:` in a plain paragraph.
 - Join a paragraph's lines, or keep them under 80 characters with no line that starts like a list item.
 
-`corpus/pending.json` lists the pages that still fail and why they cannot pass yet.
+`corpus/pending.json` lists the pages that still fail and why they cannot pass yet; it is empty since decision 193.

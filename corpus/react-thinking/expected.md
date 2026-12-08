@@ -48,8 +48,11 @@ If you look at `ProductTable` (lavender), you’ll see that the table header (co
 Now that you’ve identified the components in the mockup, arrange them into a hierarchy. Components that appear within another component in the mockup should appear as a child in the hierarchy:
 
 - `FilterableProductTable`
+
   - `SearchBar`
+
   - `ProductTable`
+
     - `ProductCategoryRow`
     - `ProductRow`
 
@@ -61,69 +64,44 @@ To build a static version of your app that renders your data model, you’ll wan
 
 You can either build “top down” by starting with building the components higher up in the hierarchy (like `FilterableProductTable`) or “bottom up” by working from components lower down (like `ProductRow`). In simpler examples, it’s usually easier to go top-down, and on larger projects, it’s easier to go bottom-up.
 
+```js
 function ProductCategoryRow({ category }) {
-
-return (
-
-<tr>
-
-<th colSpan="2">
-
-{category}
-
-</th>
-
-</tr>
-
-);
-
+  return (
+    <tr>
+      <th colSpan="2">
+        {category}
+      </th>
+    </tr>
+  );
 }
 
 function ProductRow({ product }) {
+  const name = product.stocked ? product.name :
+    <span style={{ color: 'red' }}>
+      {product.name}
+    </span>;
 
-const name = product.stocked ? product.name :
-
-<span style={{ color: 'red' }}>
-
-{product.name}
-
-</span>;
-
-return (
-
-<tr>
-
-<td>{name}</td>
-
-<td>{product.price}</td>
-
-</tr>
-
-);
-
+  return (
+    <tr>
+      <td>{name}</td>
+      <td>{product.price}</td>
+    </tr>
+  );
 }
 
 function ProductTable({ products }) {
+  const rows = [];
+  let lastCategory = null;
 
-const rows = [];
-
-let lastCategory = null;
-
-products.forEach((product) => {
-
-if (product.category !== lastCategory) {
-
-rows.push(
-
-<ProductCategoryRow
-
-category={product.category}
-
-key={product.category} />
-
-);
-
-}
+  products.forEach((product) => {
+    if (product.category !== lastCategory) {
+      rows.push(
+        <ProductCategoryRow
+          category={product.category}
+          key={product.category} />
+      );
+    }
+```
 
 (If this code looks intimidating, go through the Quick Start first!)
 
@@ -181,8 +159,11 @@ After identifying your app’s minimal state data, you need to identify which co
 For each piece of state in your application:
 
 1. Identify *every* component that renders something based on that state.
+
 2. Find their closest common parent component—a component above them all in the hierarchy.
+
 3. Decide where the state should live:
+
    1. Often, you can put the state directly into their common parent.
    2. You can also put the state into some component above their common parent.
    3. If you can’t find a component where it makes sense to own the state, create a new component solely for holding the state and add it somewhere in the hierarchy above the common parent component.
@@ -192,9 +173,12 @@ In the previous step, you found two pieces of state in this application: the sea
 Now let’s run through our strategy for them:
 
 1. **Identify components that use state:**
+
    - `ProductTable` needs to filter the product list based on that state (search text and checkbox value).
    - `SearchBar` needs to display that state (search text and checkbox value).
+
 2. **Find their common parent:** The first parent component both components share is `FilterableProductTable`.
+
 3. **Decide where the state lives**: We’ll keep the filter text and checked state values in `FilterableProductTable`.
 
 So the state values will live in `FilterableProductTable`.
@@ -223,77 +207,50 @@ Then, pass `filterText` and `inStockOnly` to `ProductTable` and `SearchBar` as p
 
 You can start seeing how your application will behave. Edit the `filterText` initial value from `useState('')` to `useState('fruit')` in the sandbox code below. You’ll see both the search input text and the table update:
 
+```js
 import { useState } from 'react';
 
 function FilterableProductTable({ products }) {
+  const [filterText, setFilterText] = useState('');
+  const [inStockOnly, setInStockOnly] = useState(false);
 
-const [filterText, setFilterText] = useState('');
-
-const [inStockOnly, setInStockOnly] = useState(false);
-
-return (
-
-<div>
-
-<SearchBar
-
-filterText={filterText}
-
-inStockOnly={inStockOnly} />
-
-<ProductTable
-
-products={products}
-
-filterText={filterText}
-
-inStockOnly={inStockOnly} />
-
-</div>
-
-);
-
+  return (
+    <div>
+      <SearchBar
+        filterText={filterText}
+        inStockOnly={inStockOnly} />
+      <ProductTable
+        products={products}
+        filterText={filterText}
+        inStockOnly={inStockOnly} />
+    </div>
+  );
 }
 
 function ProductCategoryRow({ category }) {
-
-return (
-
-<tr>
-
-<th colSpan="2">
-
-{category}
-
-</th>
-
-</tr>
-
-);
-
+  return (
+    <tr>
+      <th colSpan="2">
+        {category}
+      </th>
+    </tr>
+  );
 }
 
 function ProductRow({ product }) {
+  const name = product.stocked ? product.name :
+    <span style={{ color: 'red' }}>
+      {product.name}
+    </span>;
 
-const name = product.stocked ? product.name :
-
-<span style={{ color: 'red' }}>
-
-{product.name}
-
-</span>;
-
-return (
-
-You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field. If the field should be mutable use `defaultValue`. Otherwise, set either `onChange` or `readOnly`.
-
-You provided a `checked` prop to a form field without an `onChange` handler. This will render a read-only field. If the field should be mutable use `defaultChecked`. Otherwise, set either `onChange` or `readOnly`.
+  return (
+```
 
 Notice that editing the form doesn’t work yet. There is a console error in the sandbox above explaining why:
 
 Console
 
-You provided a `value` prop to a form field without an `onChange` handler. This will render a read-only field.
+You provided a \`value\` prop to a form field without an \`onChange\` handler. This will render a read-only field.
 
 In the sandbox above, `ProductTable` and `SearchBar` read the `filterText` and `inStockOnly` props to render the table, the input, and the checkbox. For example, here is how `SearchBar` populates the input value:
 
@@ -357,69 +314,44 @@ function SearchBar({
 
 Now the application fully works!
 
+```js
 import { useState } from 'react';
 
 function FilterableProductTable({ products }) {
+  const [filterText, setFilterText] = useState('');
+  const [inStockOnly, setInStockOnly] = useState(false);
 
-const [filterText, setFilterText] = useState('');
-
-const [inStockOnly, setInStockOnly] = useState(false);
-
-return (
-
-<div>
-
-<SearchBar
-
-filterText={filterText}
-
-inStockOnly={inStockOnly}
-
-onFilterTextChange={setFilterText}
-
-onInStockOnlyChange={setInStockOnly} />
-
-<ProductTable
-
-products={products}
-
-filterText={filterText}
-
-inStockOnly={inStockOnly} />
-
-</div>
-
-);
-
+  return (
+    <div>
+      <SearchBar
+        filterText={filterText}
+        inStockOnly={inStockOnly}
+        onFilterTextChange={setFilterText}
+        onInStockOnlyChange={setInStockOnly} />
+      <ProductTable
+        products={products}
+        filterText={filterText}
+        inStockOnly={inStockOnly} />
+    </div>
+  );
 }
 
 function ProductCategoryRow({ category }) {
-
-return (
-
-<tr>
-
-<th colSpan="2">
-
-{category}
-
-</th>
-
-</tr>
-
-);
-
+  return (
+    <tr>
+      <th colSpan="2">
+        {category}
+      </th>
+    </tr>
+  );
 }
 
 function ProductRow({ product }) {
-
-const name = product.stocked ? product.name :
-
-<span style={{ color: 'red' }}>
-
-{product.name}
-
-</span>;
+  const name = product.stocked ? product.name :
+    <span style={{ color: 'red' }}>
+      {product.name}
+    </span>;
+```
 
 You can learn all about handling events and updating state in the Adding Interactivity section.
 

@@ -15,6 +15,7 @@ import {
 } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { Empty, PageHeader } from "./Layout";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -64,13 +65,19 @@ function PitchCard({ pitch, api, onChange }: { pitch: Pitch; api: Api; onChange:
     setBusy(false);
   }
   return (
-    <article aria-label={`Pitch: ${pitch.topic}`} style={{ marginBottom: "2rem" }}>
-      <small>
-        {FORMAT_LABEL[pitch.format]} · {pitch.topic} · {DATE.format(pitch.createdAt)}
-        {pitch.state === "published" ? " · published" : null}
-      </small>
-      <h3 style={{ margin: "0.25rem 0" }}>{pitch.angle}</h3>
-      <p>
+    <article aria-label={`Pitch: ${pitch.topic}`} className="card pitch">
+      <div className="card-head">
+        <span className="chips" style={{ margin: 0 }}>
+          <span className="chip filled">{FORMAT_LABEL[pitch.format]}</span>
+          <span className="chip">{pitch.topic}</span>
+        </span>
+        <small>
+          {DATE.format(pitch.createdAt)}
+          {pitch.state === "published" ? " · published" : null}
+        </small>
+      </div>
+      <h3 className="pitch-angle">{pitch.angle}</h3>
+      <p className="prose">
         <strong>Why now:</strong> {pitch.whyNow}
       </p>
       <details>
@@ -99,10 +106,10 @@ function PitchCard({ pitch, api, onChange }: { pitch: Pitch; api: Api; onChange:
       {pitch.draftId ? (
         <a href={draftHref(pitch.draftId)}>Open the draft</a>
       ) : (
-        <>
-          <button type="button" disabled={busy} onClick={() => void draft()}>
+        <div className="row-actions">
+          <button type="button" className="primary" disabled={busy} onClick={() => void draft()}>
             {busy ? "Writing a starter draft…" : "Write a starter draft"}
-          </button>{" "}
+          </button>
           <button
             type="button"
             disabled={busy}
@@ -115,7 +122,7 @@ function PitchCard({ pitch, api, onChange }: { pitch: Pitch; api: Api; onChange:
           >
             Not interested
           </button>
-        </>
+        </div>
       )}
       {error ? <p role="alert">{error}</p> : null}
     </article>
@@ -135,14 +142,14 @@ function NewDraft({ api }: { api: Api }) {
     });
   }
   return (
-    <form onSubmit={create} aria-label="New draft">
+    <form onSubmit={create} aria-label="New draft" className="card stack-form">
       <input
         aria-label="Title"
-        placeholder="Title"
+        placeholder="Title of a new draft"
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-      />{" "}
-      <FormatSelect value={format} onChange={setFormat} />{" "}
+      />
+      <FormatSelect value={format} onChange={setFormat} />
       <button type="submit" disabled={!title.trim()}>
         New draft
       </button>
@@ -193,34 +200,44 @@ export function WritingDeskPage({ api }: { api: Api }) {
   const open = pitches?.filter((p) => p.state === "ready") ?? [];
   return (
     <div>
-      <h1>Writing desk</h1>
+      <PageHeader
+        title="Writing desk"
+        lede="The Publicist's pitches from what you have been reading, and your drafts. Nothing is ever posted for you."
+      />
       {error ? <p role="alert">{error}</p> : null}
-      <section aria-label="Pitches">
-        <h2>Pitches</h2>
-        {pitches && open.length === 0 ? (
-          <p>
-            No pitches right now. The Publicist pitches when you have been reading and highlighting.
-          </p>
-        ) : null}
-        {open.map((pitch) => (
-          <PitchCard key={pitch.id} pitch={pitch} api={api} onChange={() => void load()} />
-        ))}
-      </section>
-      <section aria-label="Drafts">
-        <h2>Drafts</h2>
-        <NewDraft api={api} />
-        {drafts?.length === 0 ? <p>No drafts yet.</p> : null}
-        <ul>
-          {drafts?.map((d) => (
-            <li key={d.id}>
-              <a href={draftHref(d.id)}>{d.title}</a>{" "}
-              <small>
-                {FORMAT_LABEL[d.format]} · {d.publishedAt ? "published" : "draft"}
-              </small>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="split">
+        <section aria-label="Pitches" className="split-main">
+          <h2>Pitches</h2>
+          {pitches && open.length === 0 ? (
+            <Empty>
+              No pitches right now. The Publicist pitches when you have been reading and
+              highlighting.
+            </Empty>
+          ) : null}
+          <div className="cards">
+            {open.map((pitch) => (
+              <PitchCard key={pitch.id} pitch={pitch} api={api} onChange={() => void load()} />
+            ))}
+          </div>
+        </section>
+        <section aria-label="Drafts" className="split-side">
+          <h2>Drafts</h2>
+          {drafts?.length === 0 ? <p className="meta">No drafts yet.</p> : null}
+          <ul className="cards compact">
+            {drafts?.map((d) => (
+              <li key={d.id} className="item-row">
+                <a className="item-title" href={draftHref(d.id)}>
+                  {d.title}
+                </a>
+                <small className="meta">
+                  {FORMAT_LABEL[d.format]} · {d.publishedAt ? "published" : "draft"}
+                </small>
+              </li>
+            ))}
+          </ul>
+          <NewDraft api={api} />
+        </section>
+      </div>
     </div>
   );
 }
@@ -304,74 +321,83 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
   }
   return (
     <div>
-      <p>
-        <a href="/desk">Writing desk</a>
+      <p className="back">
+        <a href="/desk">← Writing desk</a>
       </p>
-      <form onSubmit={save} style={{ display: "grid", gap: "0.75rem" }}>
-        <input aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <FormatSelect value={format} onChange={setFormat} />
-        <textarea
-          aria-label="Draft"
-          rows={18}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          style={{ fontFamily: "inherit" }}
-        />
-        <small>
-          {format === "x" ? "Separate posts with a line holding only ---. " : null}
-          Citation marks such as [highlight:…] link each claim to its source; they are left out when
-          you copy.
-        </small>
-        {problem ? <p role="status">{problem}</p> : null}
-        <div>
-          <button type="submit" disabled={!changed}>
-            Save
-          </button>{" "}
-          <button type="button" onClick={() => void copy()} disabled={blocked.length > 0}>
-            Copy
-          </button>
-        </div>
-      </form>
-      <section aria-label="Sources">
-        <h2>Sources</h2>
-        {draft.citations.length === 0 ? <p>No citations.</p> : null}
-        <ul>
-          {draft.citations.map((c) => (
-            <CitationLine key={`${c.type}:${c.id}`} citation={c} />
-          ))}
-        </ul>
-      </section>
-      <section aria-label="Publishing">
-        <h2>Published</h2>
-        {draft.publishedAt ? (
-          <p>
-            Published {DATE.format(draft.publishedAt)}
-            {draft.publishedUrl ? (
-              <>
-                {" "}
-                at <a href={draft.publishedUrl}>{draft.publishedUrl}</a>
-              </>
-            ) : null}
-            .{" "}
-            <button
-              type="button"
-              onClick={() => void run(async () => show(await api.publishDraft(draftId, null)))}
-            >
-              Not published
+      <div className="split">
+        <form onSubmit={save} className="split-main draft-form">
+          <input
+            aria-label="Title"
+            className="title-input"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <FormatSelect value={format} onChange={setFormat} />
+          <textarea
+            aria-label="Draft"
+            className="draft-body"
+            rows={18}
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          <small>
+            {format === "x" ? "Separate posts with a line holding only ---. " : null}
+            Citation marks such as [highlight:…] link each claim to its source; they are left out
+            when you copy.
+          </small>
+          {problem ? <p role="status">{problem}</p> : null}
+          <div className="row-actions">
+            <button type="submit" disabled={!changed}>
+              Save
             </button>
-          </p>
-        ) : (
-          <form onSubmit={publish}>
-            <label>
-              Link to where you published it{" "}
-              <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} />
-            </label>{" "}
-            <button type="submit" disabled={!url.trim() || blocked.length > 0}>
-              Mark published
+            <button type="button" onClick={() => void copy()} disabled={blocked.length > 0}>
+              Copy
             </button>
-          </form>
-        )}
-      </section>
+          </div>
+        </form>
+        <aside className="split-side">
+          <section aria-label="Sources" className="card">
+            <h2>Sources</h2>
+            {draft.citations.length === 0 ? <p>No citations.</p> : null}
+            <ul className="citations">
+              {draft.citations.map((c) => (
+                <CitationLine key={`${c.type}:${c.id}`} citation={c} />
+              ))}
+            </ul>
+          </section>
+          <section aria-label="Publishing" className="card">
+            <h2>Published</h2>
+            {draft.publishedAt ? (
+              <p>
+                Published {DATE.format(draft.publishedAt)}
+                {draft.publishedUrl ? (
+                  <>
+                    {" "}
+                    at <a href={draft.publishedUrl}>{draft.publishedUrl}</a>
+                  </>
+                ) : null}
+                .{" "}
+                <button
+                  type="button"
+                  onClick={() => void run(async () => show(await api.publishDraft(draftId, null)))}
+                >
+                  Not published
+                </button>
+              </p>
+            ) : (
+              <form onSubmit={publish} className="stack-form">
+                <label>
+                  Link to where you published it
+                  <input type="url" required value={url} onChange={(e) => setUrl(e.target.value)} />
+                </label>
+                <button type="submit" disabled={!url.trim() || blocked.length > 0}>
+                  Mark published
+                </button>
+              </form>
+            )}
+          </section>
+        </aside>
+      </div>
       {status ? <p role="status">{status}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
     </div>

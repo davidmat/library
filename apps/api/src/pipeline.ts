@@ -10,6 +10,7 @@ import { extract, type Repair } from "@library/extractor/server";
 import { itemTypeForUrl, youtubeVideoId } from "@library/schema";
 import { agentRuntime } from "./agent/runtime";
 import { effectiveConfig, gatewayRunner, modelsFor } from "./ai";
+import { saveThreadArticles } from "./captures";
 import { connectHighlight, indexNote } from "./connect";
 import { extractFile, fileItemType, fileSnapshotKey, hashObject } from "./documents";
 import { enrichItem } from "./enrichment";
@@ -235,6 +236,8 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   });
   // Video and audio are enriched once their transcript is in the content.
   const final = type ?? item.type;
+  // A thread's linked articles become items of their own (decision 14).
+  if (final === "tweet") await saveThreadArticles(env, library, item.id, result.blocks);
   if (final === "video" || final === "audio") await sendTranscribe(env, library, item.id);
   else if (enrich) await sendEnrich(env, library.userId, item.id);
 }

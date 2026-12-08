@@ -1,6 +1,7 @@
 import type { Item, Me } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { Empty, PageHeader } from "./Layout";
 
 const STATUS_LABEL: Record<Item["status"], string> = {
   queued: "Saving…",
@@ -26,12 +27,13 @@ export const POLL_MS = 2000;
 export const PAGE_SIZE = 50;
 
 /** The signed-in home page: save a URL, and the list of saved items with their processing state. */
-export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: () => void }) {
+export function Library({ api }: { api: Api; me: Me; onSignOut: () => void }) {
   const [items, setItems] = useState<Item[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<Item | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -46,6 +48,10 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
 
   useEffect(() => {
     void refresh();
+    // A link saved from the sidebar shows up here at once.
+    const onSaved = () => void refresh();
+    window.addEventListener("library:saved", onSaved);
+    return () => window.removeEventListener("library:saved", onSaved);
   }, [refresh]);
 
   const processing =
@@ -78,32 +84,45 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
     }
   }
 
+  async function remove(item: Item) {
+    setError(null);
+    try {
+      await api.deleteItem(item.id);
+      setItems((shown) => shown?.filter((i) => i.id !== item.id) ?? null);
+      setDeleted(item);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function undo(item: Item) {
+    setError(null);
+    try {
+      await api.restoreItem(item.id);
+      setDeleted(null);
+      await refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   return (
     <section>
-      <p>
-        Signed in as {me.name}.{" "}
-        <button
-          type="button"
-          onClick={async () => {
-            await api.signOut();
-            onSignOut();
-          }}
-        >
-          Sign out
-        </button>
-      </p>
-      <form onSubmit={save} style={{ display: "flex", gap: "0.5rem" }}>
+      <PageHeader
+        title="Library"
+        lede="Everything you have saved, newest first. Open an item to read, highlight and take notes."
+      />
+      <form onSubmit={save} className="card save-bar-form" aria-label="Save a link">
         <input
           type="url"
           required
-          placeholder="https://…"
+          placeholder="Paste a link to save"
           aria-label="Address to save"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          style={{ flex: 1 }}
         />
         <button type="submit">Save</button>
-        <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+        <label className="upload">
           <span>Upload PDF or EPUB</span>
           <input
             type="file"
@@ -118,39 +137,60 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
         </label>
       </form>
       {error && <p role="alert">{error}</p>}
+      {deleted && (
+        <p className="undo-notice" role="status">
+          <span>Deleted “{deleted.title ?? deleted.url}”.</span>
+          <button type="button" onClick={() => void undo(deleted)}>
+            Undo
+          </button>
+          <a href="/deleted">Deleted items</a>
+        </p>
+      )}
       {items === null ? (
         <p>Loading…</p>
       ) : items.length === 0 ? (
-        <p>Nothing saved yet.</p>
+        <Empty>Nothing saved yet. Paste a link above, or use the browser extension.</Empty>
       ) : (
-        <ul aria-label="Saved items" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Saved items" className="cards">
           {items.map((item) => (
-            <li key={item.id} style={{ padding: "0.5rem 0", borderBottom: "1px solid #ddd" }}>
-              <div>
-                <a href={`/items/${encodeURIComponent(item.id)}`}>{item.title ?? item.url}</a>
+            <li key={item.id} className="card-row">
+              <div className="grow item-row">
+                <a className="item-title" href={`/items/${encodeURIComponent(item.id)}`}>
+                  {item.title ?? item.url}
+                </a>
+                <small className="meta">
+                  <a href={item.url} rel="noopener noreferrer">
+                    {item.site}
+                  </a>{" "}
+                  {item.type !== "article" && (
+                    <>
+                      {" "}
+                      · <span data-testid="type">{TYPE_LABEL[item.type]}</span>
+                    </>
+                  )}{" "}
+                  · <span data-testid="status">{STATUS_LABEL[item.status]}</span>
+                  {item.status === "ready" && item.progress !== "unread" && (
+                    <>
+                      {" "}
+                      ·{" "}
+                      {item.progress === "done"
+                        ? "Done"
+                        : `${Math.round(item.readingFraction * 100)}% read`}
+                    </>
+                  )}
+                  {item.status === "failed" && item.error ? ` (${item.error})` : ""}
+                </small>
               </div>
-              <small>
-                <a href={item.url} rel="noopener noreferrer">
-                  {item.site}
-                </a>{" "}
-                {item.type !== "article" && (
-                  <>
-                    {" "}
-                    · <span data-testid="type">{TYPE_LABEL[item.type]}</span>
-                  </>
-                )}{" "}
-                · <span data-testid="status">{STATUS_LABEL[item.status]}</span>
-                {item.status === "ready" && item.progress !== "unread" && (
-                  <>
-                    {" "}
-                    ·{" "}
-                    {item.progress === "done"
-                      ? "Done"
-                      : `${Math.round(item.readingFraction * 100)}% read`}
-                  </>
-                )}
-                {item.status === "failed" && item.error ? ` (${item.error})` : ""}
-              </small>
+              <div className="row-actions">
+                <button
+                  type="button"
+                  className="row-delete small"
+                  aria-label={`Delete ${item.title ?? item.url}`}
+                  onClick={() => void remove(item)}
+                >
+                  Delete
+                </button>
+              </div>
             </li>
           ))}
         </ul>
@@ -160,6 +200,9 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
           Show more
         </button>
       )}
+      <p className="meta">
+        <a href="/deleted">Deleted items</a>
+      </p>
     </section>
   );
 }
