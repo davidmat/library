@@ -75,7 +75,7 @@ function resolve(args: Record<string, unknown>, text: string): Record<string, un
   const swap = (value: unknown): unknown => {
     if (typeof value === "string")
       return value.replace(
-        /@(entry|item|highlight|note)\(([^)]+)\)/g,
+        /@(entry|item|highlight|note|page)\(([^)]+)\)/g,
         (mark, kind: string, words: string) => {
           const line = text
             .split("\n")
