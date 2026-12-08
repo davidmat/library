@@ -1,0 +1,7 @@
+{
+  "url": "https://fr.wikipedia.org/wiki/Base_de_donn%C3%A9es",
+  "capturedAt": "2026-12-08T00:58:10Z",
+  "captureMethod": "client",
+  "category": "non-english",
+  "capturedWith": "Chromium (Playwright, headless, GitHub Actions), rendered DOM serialised after load and a scroll to the end, open shadow roots as declarative templates"
+}

@@ -1,0 +1,7 @@
+{
+  "url": "https://lexi-lambda.github.io/blog/2019/11/05/parse-don-t-validate/",
+  "capturedAt": "2026-12-08T00:51:24Z",
+  "captureMethod": "client",
+  "category": "long-form",
+  "capturedWith": "Chromium (Playwright, headless, GitHub Actions), rendered DOM serialised after load and a scroll to the end, open shadow roots as declarative templates"
+}

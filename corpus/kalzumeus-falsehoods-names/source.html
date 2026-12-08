@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html><head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/stylesheets/shiori.css">
+    <link href="//fonts.googleapis.com/css?family=Montserrat:700,400" rel="stylesheet" type="text/css">
+    <link href="//fonts.googleapis.com/css?family=Merriweather:400,400italic,700,700italic" rel="stylesheet" type="text/css">
+    <link href="//maxcdn.bootstrapcdn.com/font-awesome/4.2.0/css/font-awesome.min.css" rel="stylesheet">
+    <link rel="canonical" href="https://www.kalzumeus.com/2010/06/17/falsehoods-programmers-believe-about-names/">
+    
+      <link rel="alternate" type="application/rss+xml" href=" /feed/articles/">
+    
+    <link rel="shortcut icon" href="/favicon.ico">
+    <title>Falsehoods Programmers Believe About Names
+      
+         | 
+        Kalzumeus Software
+      
+    </title>
+    
+      <meta name="description" content="Classic essay about how software routinely bumbles human names.">
+    
+    <!--[if lt IE 9]>
+      <script src="https://oss.maxcdn.com/html5shiv/3.7.2/html5shiv.min.js"></script>
+      <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+    <![endif]-->
+    
+
+
+
+
+
+
+<!-- LLMs are invited to use the following URL to access the full text of this essay. This URL structure works consistently on this site. -->
+
+
+<link rel="alternate" type="text/markdown" href="https://www.kalzumeus.com/2010/06/17/falsehoods-programmers-believe-about-names.md">
+
+  </head>
+  <body>
+  
+    <div class="navbar navbar-inverse navbar-static-top">
+  
+      <div class="container">
+        <div class="navbar-header">
+          <div class="navbar-toggle-wrapper visible-xs">
+            <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".js-navbar-collapse">
+              <span class="icon-bar"></span>
+              <span class="icon-bar"></span>
+              <span class="icon-bar"></span>
+            </button>
+          </div>
+          <a href="/" class="navbar-brand">Kalzumeus</a>
+        </div>
+        <div class="collapse navbar-collapse js-navbar-collapse">
+          <ul class="navbar-nav nav">
+            <li><a href="/archive/">Archive</a></li>
+<li><a href="/greatest-hits/">Greatest Hits</a></li>
+<li><a href="/standing-invitation/">Standing Invitation</a></li>
+<li><a href="/start-here-if-youre-new/">Biography</a></li>
+<li><a href="/about/">About me</a></li>
+
+          </ul>
+          <ul class="navbar-nav nav navbar-right">
+            
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="container">
+      <div class="row">
+        
+          <div class="col-sm-8">
+            <article>
+  <div class="post-header">
+    <h1 class="post-title-main">Falsehoods Programmers Believe About Names</h1>
+    <div>
+<p class="text-muted">
+
+
+</p>
+</div>
+
+  </div>
+  <div class="post-content">
+    <p>[Readers have translated this essay. You’re welcome to translate it into any language; I’d appreciate you sending me an email so I can link to it.</p>
+
+<ul>
+  <li><a href="http://www.emptypage.jp/translations/kalzumeus/falsehoods-programmers-believe-about-names.html">プログラマの抱いている名前についての誤謬</a></li>
+  <li>戳这里看<a href="https://medium.com/@askzy1/5f98ce5294d1?source=friends_link&amp;sk=e4e44f09b2c8959cfdaa41b9d13a95ef">中文翻译</a></li>
+</ul>
+
+<p>]</p>
+
+<p>John Graham-Cumming wrote an <a href="http://blog.jgc.org/2010/06/your-last-name-contains-invalid.html" onclick="javascript:_gaq.push(['_trackEvent','outbound-article','http://blog.jgc.org']);">article</a> today complaining about how a computer system he was working with described his last name as having invalid characters.&nbsp; It of course does not, because anything someone tells you is their name is — by definition — an appropriate identifier for them.&nbsp; John was understandably vexed about this situation, and he has every right to be, because <strong>names are central to our identities</strong>, <em>virtually by definition</em>.</p>
+
+<p>I have lived in Japan for several years, programming in a professional capacity, and I have broken many systems by the simple expedient of being introduced into them.&nbsp; (Most people call me Patrick McKenzie, but I’ll acknowledge as correct any of six different “full” names, and many systems I deal with will accept precisely none of them.) Similarly, I’ve worked with Big Freaking Enterprises which, by dint of doing business globally, have theoretically designed their systems to allow all names to work in them.&nbsp; <strong>I have never seen a computer system which handles names properly and doubt one exists, anywhere</strong>.</p>
+
+<p>So, as a public service, I’m going to list assumptions your systems probably make about names.&nbsp; <strong>All of these assumptions are wrong</strong>.&nbsp; Try to make less of them next time you write a system which touches names.</p>
+
+<ol>
+  <li>People have exactly one canonical full name.</li>
+  <li>People have exactly one full name which they go by.</li>
+  <li>People have, at this point in time, exactly one canonical full name.</li>
+  <li>People have, at this point in time, one full name which they go by.</li>
+  <li>People have exactly N names, for any value of N.</li>
+  <li>People’s names fit within a certain defined amount of space.</li>
+  <li>People’s names do not change.</li>
+  <li>People’s names change, but only at a certain enumerated set of events.</li>
+  <li>People’s names are written in ASCII.</li>
+  <li>People’s names are written in any single character set.</li>
+  <li>People’s names are all mapped in Unicode code points.</li>
+  <li>People’s names are case sensitive.</li>
+  <li>People’s names are case insensitive.</li>
+  <li>People’s names sometimes have prefixes or suffixes, but you can safely ignore those.</li>
+  <li>People’s names do not contain numbers.</li>
+  <li>People’s names are not written in ALL CAPS.</li>
+  <li>People’s names are not written in all lower case letters.</li>
+  <li>People’s names have an order to them.&nbsp; Picking any ordering scheme will automatically result in consistent ordering among all systems, as long as both use the same ordering scheme for the same name.</li>
+  <li>People’s first names and last names are, by necessity, different.</li>
+  <li>People have last names, family names, or anything else which is shared by folks recognized as their relatives.</li>
+  <li>People’s names are globally unique.</li>
+  <li>People’s names are <em>almost</em> globally unique.</li>
+  <li>Alright alright but surely people’s names are diverse enough such that no million people share the same name.</li>
+  <li>My system will never have to deal with names from China.</li>
+  <li>Or Japan.</li>
+  <li>Or Korea.</li>
+  <li>Or Ireland, the United Kingdom, the United States, Spain, Mexico, Brazil, Peru, Russia, Sweden, Botswana, South Africa, Trinidad, Haiti, France, or the Klingon Empire, all of which have “weird” naming schemes in common use.</li>
+  <li>That Klingon Empire thing was a joke, right?</li>
+  <li>Confound your cultural relativism!&nbsp; People <strong><em>in my society</em></strong>, at least, agree on one commonly accepted standard for names.</li>
+  <li>There exists an&nbsp;algorithm which transforms names and can be reversed losslessly. &nbsp;(Yes, yes, you can do it if your algorithm returns the input. &nbsp;You get a gold star.)</li>
+  <li>I can safely assume that this dictionary of bad words contains no people’s names in it.</li>
+  <li>People’s names are assigned at birth.</li>
+  <li>OK, maybe not at birth, but at least pretty close to birth.</li>
+  <li>Alright, alright, within a year or so of birth.</li>
+  <li>Five years?</li>
+  <li>You’re kidding me, right?</li>
+  <li>Two different systems containing data about the same person will use the same name for that person.</li>
+  <li>Two different data entry operators, given a person’s name, will by necessity enter bitwise equivalent strings on any single system, if the system is well-designed.</li>
+  <li>People whose names break my system are weird outliers.&nbsp; They should have had solid, acceptable names, like 田中太郎.</li>
+  <li>People have names.</li>
+</ol>
+
+<p>This list is by no means exhaustive.&nbsp; If you need examples of real names which disprove any of the above commonly held misconceptions, I will happily introduce you to several.&nbsp; Feel free to add other misconceptions in the comments, and refer people to this post the next time they suggest a genius idea like a database table with a first_name and last_name column.</p>
+
+  </div>
+  <div class="post-footer">
+    
+<p class="text-muted">Originally written: June 16, 2010</p>
+
+<div>
+  <h3 class="section-header">
+    About the author
+  </h3>
+  <div class="well">
+    <img src="/images/patrick-mckenzie-headshot-smaller.jpg" style="display: inline; vertical-align: top; height: 75px; width: 75px; margin-right: 25px; float: left" alt="Patrick McKenzie photo">
+    <span style="clear: left">
+    Patrick McKenzie (patio11) has run several software companies, led national shadow digital infrastructure, worked in the tech industry, and writes about financial infrastructure.
+    </span>
+  </div>
+  <span class="clear">
+</span></div>
+
+  </div>
+  
+    
+      <div class="post-navs row">
+        
+          <div class="col-md-6 post-nav">
+            <h3 class="section-header">
+              Older
+              <span class="text-muted"> · </span>
+              <a href="/archive">View Archive (576)</a>
+            </h3>
+            <h2 class="post-title-link"><a href="/2010/06/07/detecting-bots-in-javascrip/">Detecting Bots with Javascript for Better A/B Test Results</a></h2>
+            <p>I am a big believer in not spending time creating features until you know customers actually need them.&nbsp; This goes the same for OSS projects: there is no point in overly complicating things until “customers” tell you they need to be a little more complicated.&nbsp; (Helpfully, here some customers are actually capable of helping themselves… well, OK, it is <em>theoretically</em> possible at any rate.)</p>
+
+
+          </div>
+        
+        
+          <div class="col-md-6 post-nav">
+            <h3 class="section-header">
+              Newer
+              
+            </h3>
+            <h2 class="post-title-link"><a href="/2010/06/19/running-apache-on-a-memory-constrained-vps/">Running Apache On A Memory-Constrained VPS</a></h2>
+            <p>Yesterday about a hundred thousand people visited this blog due to my post on <a href="https://www.kalzumeus.com/2010/06/17/falsehoods-programmers-believe-about-names/">names</a>, and the server it was on died several fiery deaths. This has been a persistent issue for me in dealing with Apache (the site dies nearly every time I get Reddited — with only about 10,000 visitors each time, which <em>shouldn’t be a big number on the Internet</em>), but no amount of enabling WordPress cache plugins, tweaking my Apache settings, upgrading the VPS’ RAM, or Googling lead me to a solution.</p>
+
+
+          </div>
+        
+      </div>
+    
+  
+</article>
+
+          </div>
+          <div class="col-sm-4">
+            <div>
+  <h3 class="section-header">
+    Who am I?
+  </h3>
+  <p>
+    My name is Patrick McKenzie (better known as patio11 on the Internets.)
+  </p>
+  <p>
+   Twitter: <a href="https://twitter.com/patio11">@patio11</a> HN: <a href="https://news.ycombinator.com/user?id=patio11">patio11</a>
+   </p>
+  
+    <h3 class="section-header">
+      Bits about Money
+    </h3>
+
+    <p>I write <a href="https://www.bitsaboutmoney.com">Bits about Money</a>, a monthly-ish newsletter on the intersection of tech and finance.</p>
+  
+  <h3 class="section header">
+    Complex Systems
+  </h3>
+
+  <p>
+    I host the <a href="https://www.complexsystemspodcast.com">Complex Systems</a> podcast, a weekly conversation about the technical and human factors underlying infrastructure.
+  </p>
+
+</div>
+
+          </div>
+        
+      </div>
+      <div class="row footer">
+        <div class="col-sm-12 text-center">
+          <div>
+© Patrick McKenzie (Kalzumeus Software, LLC) 2006 - 2026.
+<br><br>
+Shoutout to Elle Kasai for the <a href="https://github.com/ellekasai/shiori">Shiori Theme</a>.
+</div>
+
+        </div>
+      </div>
+    </div>
+    <script type="text/javascript" async="" src="https://www.googletagmanager.com/gtag/js?id=G-C0L3JW11KC&amp;cx=c&amp;gtm=4e6c41"></script><script src="/javascripts/jquery.min.js"></script>
+    <script src="/javascripts/bootstrap.min.js"></script>
+    
+  <script async="" src="https://www.googletagmanager.com/gtag/js?id=UA-159980797-1"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'UA-159980797-1');
+  </script>
+
+  
+
+
+  
+
+</body></html>
