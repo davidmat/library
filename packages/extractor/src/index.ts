@@ -184,7 +184,12 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   return finish(fallback);
 }
 
-const RESTORED = new Set(["trailing thin section", "table of contents", "related content intro"]);
+const RESTORED = new Set([
+  "trailing thin section",
+  "trailing non-content",
+  "table of contents",
+  "related content intro",
+]);
 
 function runDefuddle(html: string, url: string, contentPatterns: boolean) {
   const page = parseDocument(html);
@@ -219,7 +224,13 @@ function restoreRemovals(
   if (!previews.length) return blocks;
   const removed = (block: Block) => {
     const text = squash(blockText(block));
-    return text.length > 0 && previews.some((p) => p.startsWith(text) || text.startsWith(p));
+    // A section's preview runs its heading and text together, so the text is inside it.
+    return (
+      text.length > 0 &&
+      previews.some(
+        (p) => p.startsWith(text) || text.startsWith(p) || (text.length >= 20 && p.includes(text)),
+      )
+    );
   };
   const keys = blocks.map(key);
   const out: Block[] = [];

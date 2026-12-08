@@ -208,6 +208,38 @@ export function normaliseWidgets(document: Document): void {
   for (const el of Array.from(document.querySelectorAll("div, nav"))) {
     if (/^(previous|prev)\s+next$/i.test((el.textContent ?? "").trim())) el.remove();
   }
+  // Page furniture: Simon Willison's TIL "Created … · Edit" line, the TypeScript docs' footer
+  // (contributors, last updated, load time) and the Pro Git book's edition label.
+  for (const el of Array.from(
+    document.querySelectorAll(
+      "p.created, .bottom-section-content, #page-loaded-time, span.light#edition",
+    ),
+  ))
+    if (!el.matches("p.created") || /^created\b/i.test((el.textContent ?? "").trim())) el.remove();
+  // AsciiDoc admonitions (the Pro Git book) are a one-row table: a "Note" label cell and the
+  // note's content. The content takes the table's place.
+  for (const block of Array.from(document.querySelectorAll("div.admonitionblock"))) {
+    const content = block.querySelector("td.content");
+    if (!content) continue;
+    const div = document.createElement("div");
+    for (const child of Array.from(content.childNodes)) div.appendChild(child);
+    block.replaceWith(div);
+  }
+  // Martin Fowler's afterword sits in a box of its own, which Defuddle scores as a link box and
+  // drops (its short paragraph holds two links); its paragraphs join the article.
+  for (const box of Array.from(document.querySelectorAll("div.appendix")))
+    box.replaceWith(...Array.from(box.childNodes));
+  // A section that puts its text straight under a heading, outside any paragraph, gets the
+  // paragraph: generic extractors take bare text beside block elements for a stray fragment.
+  for (const heading of Array.from(document.querySelectorAll("div > h2, div > h3"))) {
+    const section = heading.parentElement as Element;
+    for (const node of Array.from(section.childNodes)) {
+      if (node.nodeType !== 3 || !node.textContent?.trim()) continue;
+      const p = document.createElement("p");
+      p.textContent = node.textContent.trim();
+      node.replaceWith(p);
+    }
+  }
   // A rendered preview of an example, set beside its code in the same figure, repeats the
   // example's output, not the article (decision 192).
   for (const figure of Array.from(document.querySelectorAll("figure"))) {
