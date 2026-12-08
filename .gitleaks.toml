@@ -1,0 +1,13 @@
+# gitleaks configuration for the Secret scan workflow (decision 238): the default rules, with two
+# allowances, both for values that are public by design.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Saved third-party web pages in the extraction corpus: the sites' own public browser keys and tracking IDs"
+paths = ['''^corpus/[^/]+/(source\.html|expected\.md)$''']
+
+[[allowlists]]
+description = "The Chrome extension's public key, which fixes its ID"
+regexTarget = "line"
+regexes = ['''^\s*"key": "MIIB''']
