@@ -112,13 +112,13 @@ export const TRIAGE_SCALE = [
   "Read first: highly relevant to the owner's interests and unusually valuable",
 ];
 
-export async function decideEnrichment(
-  models: Models,
+/** The bounded questions and the case enrichment puts to the decision cascade. */
+export function enrichmentQuestions(
   item: EnrichInput,
-  renditions: Renditions,
+  renditions: Pick<Renditions, "summary" | "keyPoints" | "tags">,
   existingTopics: string[],
-  owner: OwnerContext,
-): Promise<EnrichmentDecision> {
+  owner: Pick<OwnerContext, "topics">,
+): { state: string; questions: Questions; tags: string[] } {
   const tags = [...new Set(renditions.tags.map(normaliseTag).filter(Boolean))].slice(0, 8);
   const questions: Questions = {};
   if (!item.typeSettled)
@@ -153,7 +153,6 @@ export async function decideEnrichment(
       instructions: `Does this item belong in the owner's Topic "${topic}"?`,
     };
   });
-
   const state = [
     `Title: ${item.title ?? "(untitled)"}`,
     `URL: ${item.url}`,
@@ -162,6 +161,17 @@ export async function decideEnrichment(
     `Key points:\n${renditions.keyPoints.map((p) => `- ${p}`).join("\n")}`,
     `Beginning of the text:\n${item.text.slice(0, DECIDE_TEXT_LIMIT)}`,
   ].join("\n\n");
+  return { state, questions, tags };
+}
+
+export async function decideEnrichment(
+  models: Models,
+  item: EnrichInput,
+  renditions: Renditions,
+  existingTopics: string[],
+  owner: OwnerContext,
+): Promise<EnrichmentDecision> {
+  const { state, questions, tags } = enrichmentQuestions(item, renditions, existingTopics, owner);
 
   const result = await cascade(models, {
     state,

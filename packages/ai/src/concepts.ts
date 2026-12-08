@@ -24,13 +24,11 @@ export interface ConceptPassage {
   itemTitle: string | null;
 }
 
-/** Which existing concept pages a highlight bears on. */
-export async function matchConcepts(
-  models: Models,
-  passage: ConceptPassage,
-  concepts: ConceptSummary[],
-): Promise<string[]> {
-  if (!concepts.length) return [];
+/** The bounded questions and the case for filing a passage under concept pages. */
+export function conceptQuestions(
+  passage: Pick<ConceptPassage, "quote" | "note" | "itemTitle">,
+  concepts: Pick<ConceptSummary, "title" | "description">[],
+): { state: string; questions: Questions } {
   const questions: Questions = {};
   concepts.forEach((concept, i) => {
     questions[`concept_${i}`] = {
@@ -38,8 +36,22 @@ export async function matchConcepts(
       instructions: `Does the passage say something substantive about the concept "${concept.title}" (${concept.description})?`,
     };
   });
-  const result = await cascade(models, {
+  return {
     state: `Passage${passage.itemTitle ? ` (from "${passage.itemTitle}")` : ""}:\n${passage.quote}${passage.note ? `\n\nThe owner's note: ${passage.note}` : ""}`,
+    questions,
+  };
+}
+
+/** Which existing concept pages a highlight bears on. */
+export async function matchConcepts(
+  models: Models,
+  passage: ConceptPassage,
+  concepts: ConceptSummary[],
+): Promise<string[]> {
+  if (!concepts.length) return [];
+  const { state, questions } = conceptQuestions(passage, concepts);
+  const result = await cascade(models, {
+    state,
     questions,
     thresholds: { default: thresholds.concept },
     escalateTo: "relate",

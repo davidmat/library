@@ -3,8 +3,8 @@
  * queue message, is idempotent, and is retried by the queue. When a stage has failed on its last
  * attempt the item is marked failed and keeps whatever earlier stages produced.
  */
-import type { Models, Runner } from "@library/ai";
-import { extract, REPAIR_PROMPT, type Repair } from "@library/extractor/server";
+import { type Models, REPAIR_PROMPT, type Runner } from "@library/ai";
+import { extract, type Repair } from "@library/extractor/server";
 import { gatewayRunner, modelsFor } from "./ai";
 import { connectHighlight, indexNote } from "./connect";
 import { enrichItem } from "./enrichment";

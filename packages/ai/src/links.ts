@@ -6,7 +6,7 @@
  */
 import { z } from "zod";
 import { cascade } from "./cascade.ts";
-import type { Models, Questions } from "./models.ts";
+import type { ChatMessage, Models, Questions } from "./models.ts";
 import thresholds from "./thresholds.json" with { type: "json" };
 
 export interface RelationType {
@@ -69,13 +69,12 @@ export interface ProposedLink {
 
 const CANDIDATE_TEXT_LIMIT = 1_500;
 
-export async function proposeLinks(
-  models: Models,
+/** The bounded questions and the case the cascade decides links on. */
+export function linkQuestions(
   source: LinkSource,
   candidates: LinkCandidate[],
   relationTypes: RelationType[],
-): Promise<{ links: ProposedLink[]; reduced: boolean }> {
-  if (!candidates.length || !relationTypes.length) return { links: [], reduced: false };
+): { state: string; questions: Questions } {
   const criteria = Object.fromEntries(
     relationTypes.map((t) => [t.key, `A ${t.name} B: ${t.definition}`]),
   );
@@ -101,6 +100,17 @@ export async function proposeLinks(
   ]
     .filter(Boolean)
     .join("\n\n");
+  return { state, questions };
+}
+
+export async function proposeLinks(
+  models: Models,
+  source: LinkSource,
+  candidates: LinkCandidate[],
+  relationTypes: RelationType[],
+): Promise<{ links: ProposedLink[]; reduced: boolean }> {
+  if (!candidates.length || !relationTypes.length) return { links: [], reduced: false };
+  const { state, questions } = linkQuestions(source, candidates, relationTypes);
 
   const thresholdMap: { default: number } & Record<string, number> = {
     default: thresholds.default,
@@ -127,44 +137,19 @@ export async function proposeLinks(
 
   const reply = await models.chatJson(
     "relate",
-    [
-      {
-        role: "system",
-        content: [
-          "You explain links between passages in a personal library.",
-          'For each listed pair, write "explanation": one sentence saying how A relates to B under the given relation,',
-          'and pick "sourceQuote", an exact, contiguous excerpt of A, and "targetQuote", an exact, contiguous excerpt of B, that the link rests on (copy them character for character, at most 300 characters each).',
-          'If a pair does not hold up on reading, set "keep" to false.',
-          'Reply with one JSON object only: {"links": [{"pair": <number>, "keep": true, "explanation": "...", "sourceQuote": "...", "targetQuote": "..."}]}.',
-        ].join(" "),
-      },
-      {
-        role: "user",
-        content: [
-          `A${source.itemTitle ? ` (from "${source.itemTitle}")` : ""}:\n${source.quote}`,
-          ...accepted.map(
-            ({ target, i, relation }) =>
-              `Pair ${i}: A ${relationTypes.find((t) => t.key === relation?.value)?.name ?? relation?.value} B${i}\nB${i} (${target.kind.replace("_", " ")}${target.title ? `, "${target.title}"` : ""}):\n${target.text.slice(0, CANDIDATE_TEXT_LIMIT)}`,
-          ),
-        ].join("\n\n"),
-      },
-    ],
+    explainMessages(
+      source,
+      accepted.map(({ target, i, relation }) => ({
+        pair: i,
+        relation:
+          relationTypes.find((t) => t.key === relation?.value)?.name ?? String(relation?.value),
+        target,
+      })),
+    ),
     "optional",
     { maxTokens: 300 + 250 * accepted.length },
   );
-  const explained = z
-    .object({
-      links: z.array(
-        z.object({
-          pair: z.number().int(),
-          keep: z.boolean().default(true),
-          explanation: z.string().default(""),
-          sourceQuote: z.string().default(""),
-          targetQuote: z.string().default(""),
-        }),
-      ),
-    })
-    .parse(reply);
+  const explained = parseExplanations(reply);
 
   const links: ProposedLink[] = [];
   for (const { target, i, related, relation } of accepted) {
@@ -185,6 +170,52 @@ export async function proposeLinks(
     });
   }
   return { links, reduced: decided.reduced };
+}
+
+const Explanations = z.object({
+  links: z.array(
+    z.object({
+      pair: z.number().int(),
+      keep: z.boolean().default(true),
+      explanation: z.string().default(""),
+      sourceQuote: z.string().default(""),
+      targetQuote: z.string().default(""),
+    }),
+  ),
+});
+export type Explanations = z.infer<typeof Explanations>;
+
+/** The relate call that explains accepted links and quotes the evidence each one rests on. */
+export function explainMessages(
+  source: LinkSource,
+  pairs: { pair: number; relation: string; target: LinkCandidate }[],
+): ChatMessage[] {
+  return [
+    {
+      role: "system",
+      content: [
+        "You explain links between passages in a personal library.",
+        'For each listed pair, write "explanation": one sentence saying how A relates to B under the given relation,',
+        'and pick "sourceQuote", an exact, contiguous excerpt of A, and "targetQuote", an exact, contiguous excerpt of B, that the link rests on (copy them character for character, at most 300 characters each).',
+        'If a pair does not hold up on reading, set "keep" to false.',
+        'Reply with one JSON object only: {"links": [{"pair": <number>, "keep": true, "explanation": "...", "sourceQuote": "...", "targetQuote": "..."}]}.',
+      ].join(" "),
+    },
+    {
+      role: "user",
+      content: [
+        `A${source.itemTitle ? ` (from "${source.itemTitle}")` : ""}:\n${source.quote}`,
+        ...pairs.map(
+          ({ pair, relation, target }) =>
+            `Pair ${pair}: A ${relation} B${pair}\nB${pair} (${target.kind.replace("_", " ")}${target.title ? `, "${target.title}"` : ""}):\n${target.text.slice(0, CANDIDATE_TEXT_LIMIT)}`,
+        ),
+      ].join("\n\n"),
+    },
+  ];
+}
+
+export function parseExplanations(reply: unknown): Explanations {
+  return Explanations.parse(reply);
 }
 
 function describe(candidate: LinkCandidate, i: number): string {

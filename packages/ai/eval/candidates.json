@@ -1,0 +1,25 @@
+{
+  "comment": "Models the Evaluate models workflow scores, one job each. args are passed to the eval command.",
+  "runs": [
+    { "workload": "decide", "model": "google/gemini-decision-1", "args": "--case-field input" },
+    { "workload": "decide", "model": "typesafe/jev", "args": "--case-field state" },
+    { "workload": "decide", "model": "@cf/cloudflare/clef", "args": "--case-field state" },
+    { "workload": "embed", "model": "@cf/baai/bge-m3", "args": "" },
+    { "workload": "embed", "model": "@cf/qwen/qwen3-embedding-0.6b", "args": "" },
+    {
+      "workload": "embed",
+      "model": "openai/text-embedding-3-small",
+      "args": "--embed-protocol openai"
+    },
+    { "workload": "summarise", "model": "anthropic/claude-haiku-5-5", "args": "" },
+    { "workload": "summarise", "model": "anthropic/claude-sonnet-5-5", "args": "" },
+    { "workload": "summarise", "model": "openai/gpt-5.5", "args": "" },
+    { "workload": "relate", "model": "anthropic/claude-haiku-5-5", "args": "" },
+    { "workload": "relate", "model": "anthropic/claude-sonnet-5-5", "args": "" },
+    { "workload": "relate", "model": "openai/gpt-5.5", "args": "" },
+    { "workload": "repair", "model": "anthropic/claude-haiku-5-5", "args": "" },
+    { "workload": "repair", "model": "@cf/meta/llama-3.3-70b-instruct-fp8-fast", "args": "" },
+    { "workload": "agent", "model": "anthropic/claude-sonnet-5-5", "args": "" },
+    { "workload": "agent", "model": "anthropic/claude-haiku-5-5", "args": "" }
+  ]
+}

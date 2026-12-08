@@ -59,6 +59,11 @@ export class Models {
     private readonly config: WorkloadConfig,
     private readonly run: Runner,
     private readonly gate: Gate,
+    /**
+     * Model names to send chat workloads to instead of their gateway routes. Only the evaluation
+     * command sets this, to score a candidate model before it goes behind a route.
+     */
+    private readonly chatModels: Partial<Record<Workload, string>> = {},
   ) {}
 
   get embeddingDimensions(): number {
@@ -95,7 +100,7 @@ export class Models {
   ): Promise<string> {
     return this.call(workload, priority, async () => {
       const reply = await this.run(
-        chatRoute(workload),
+        this.chatModels[workload] ?? chatRoute(workload),
         { messages, ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}) },
         workload,
       );
