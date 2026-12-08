@@ -74,8 +74,14 @@ function FilePlayer({
  */
 export const MediaPanel = forwardRef<
   MediaHandle,
-  { api: Api; item: Item; onTranscript?: () => void }
->(function MediaPanel({ api, item, onTranscript }, ref) {
+  {
+    api: Api;
+    item: Item;
+    onTranscript?: () => void;
+    /** Where playback is, in seconds, and how long the media is: the item's progress. */
+    onPosition?: (seconds: number, duration: number) => void;
+  }
+>(function MediaPanel({ api, item, onTranscript, onPosition }, ref) {
   const [media, setMedia] = useState<ItemMedia | null>(null);
   const [error, setError] = useState<string | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
@@ -111,6 +117,50 @@ export const MediaPanel = forwardRef<
   }, [pending, load]);
 
   const player = media?.player ?? null;
+
+  // Report the playback position: from the media element, or from YouTube's player, which posts
+  // its state once it is told someone is listening.
+  useEffect(() => {
+    if (!onPosition || !player) return;
+    if (player.kind !== "youtube") {
+      const element = mediaRef.current;
+      if (!element) return;
+      const report = () => onPosition(element.currentTime, element.duration);
+      element.addEventListener("timeupdate", report);
+      element.addEventListener("pause", report);
+      return () => {
+        element.removeEventListener("timeupdate", report);
+        element.removeEventListener("pause", report);
+      };
+    }
+    let duration = 0;
+    const onMessage = (event: MessageEvent) => {
+      if (event.source !== frameRef.current?.contentWindow || typeof event.data !== "string")
+        return;
+      try {
+        const message = JSON.parse(event.data) as {
+          event?: string;
+          info?: { currentTime?: number; duration?: number };
+        };
+        if (message.event !== "infoDelivery" || !message.info) return;
+        if (typeof message.info.duration === "number") duration = message.info.duration;
+        if (typeof message.info.currentTime === "number")
+          onPosition(message.info.currentTime, duration);
+      } catch {
+        // Not a message from the player.
+      }
+    };
+    const listen = () =>
+      frameRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening" }), "*");
+    const frame = frameRef.current;
+    frame?.addEventListener("load", listen);
+    window.addEventListener("message", onMessage);
+    return () => {
+      frame?.removeEventListener("load", listen);
+      window.removeEventListener("message", onMessage);
+    };
+  }, [onPosition, player]);
+
   const seek = useCallback(
     (seconds: number) => {
       if (player?.kind === "youtube") {

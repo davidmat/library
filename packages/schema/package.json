@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./urls": "./src/urls.ts",
-    "./inline": "./src/inline.ts"
+    "./inline": "./src/inline.ts",
+    "./contract": "./src/contract.ts",
+    "./openapi": "./src/openapi.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",

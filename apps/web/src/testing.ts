@@ -1,7 +1,40 @@
 /** A complete `Api` for component tests: every call succeeds with an empty answer unless overridden. */
 
+import type { Item } from "@library/schema";
 import { vi } from "vitest";
 import type { Api } from "./api";
+
+/** An Item with every field filled in; tests override what they care about. */
+export function makeItem(over: Partial<Item> = {}): Item {
+  return {
+    id: "1",
+    type: "article",
+    url: "https://example.com/a",
+    title: null,
+    author: null,
+    site: "example.com",
+    language: null,
+    status: "ready",
+    error: null,
+    shelf: "reading",
+    shelfChangedAt: 1,
+    shelfChangedBy: "system",
+    touchedAt: 1,
+    resurfaced: false,
+    progress: "unread",
+    readingOffset: null,
+    readingFraction: 0,
+    mediaPosition: null,
+    page: null,
+    triageScore: null,
+    notForPublication: false,
+    doNotProcess: false,
+    enrichment: "done",
+    createdAt: 1,
+    updatedAt: 1,
+    ...over,
+  };
+}
 
 export function emptyApi(): Api {
   const fail = (name: string) =>
@@ -10,6 +43,7 @@ export function emptyApi(): Api {
     });
   return {
     me: vi.fn(async () => null),
+    health: fail("health"),
     aiSettings: fail("aiSettings"),
     setAiSetting: fail("setAiSetting"),
     resetAiSetting: fail("resetAiSetting"),
@@ -19,6 +53,10 @@ export function emptyApi(): Api {
     createInvite: fail("createInvite"),
     revokeInvite: fail("revokeInvite"),
     upload: fail("upload"),
+    shelves: vi.fn(async () => ({ reading: 0, reference: 0, done: 0, stacks: 0, all: 0 })),
+    upNext: vi.fn(async () => ({ entries: [] })),
+    moveToShelf: fail("moveToShelf"),
+    addToCollection: fail("addToCollection"),
     media: fail("media"),
     requestTranscript: vi.fn(async () => {}),
     requestVisualPass: vi.fn(async () => {}),
@@ -29,7 +67,7 @@ export function emptyApi(): Api {
     getItem: fail("getItem"),
     getContent: fail("getContent"),
     saveProgress: fail("saveProgress"),
-    opened: vi.fn(async () => {}),
+    opened: vi.fn(async (id: string) => makeItem({ id })),
     listHighlights: vi.fn(async () => ({ highlights: [], notes: [] })),
     createHighlight: fail("createHighlight"),
     deleteItem: vi.fn(async () => {}),

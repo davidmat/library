@@ -7,12 +7,10 @@ import type {
   Activity,
   BulletinEntry,
   BulletinRef,
-  Item,
   LibrarianAnswer,
 } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
-import { ItemRow } from "./ItemRow";
 import { Empty, PageHeader } from "./Layout";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -346,59 +344,6 @@ export function ActivityPage({ api }: { api: Api }) {
           More
         </button>
       ) : null}
-    </div>
-  );
-}
-
-/** The queue, in the order the Librarian ranked it, or the Stacks. */
-export function ShelfPage({ api, view }: { api: Api; view: "queue" | "stacks" }) {
-  const [items, setItems] = useState<Item[] | null>(null);
-  const [error, run] = useAction();
-  useEffect(() => {
-    void run(async () => setItems((await api.listItems({ view, limit: 100 })).items));
-  }, [api, run, view]);
-  const move = (item: Item) =>
-    run(async () => {
-      await api.updateItem(item.id, { queued: view === "stacks" });
-      setItems((shown) => shown?.filter((i) => i.id !== item.id) ?? null);
-    });
-  return (
-    <div>
-      <PageHeader
-        title={view === "queue" ? "Queue" : "Stacks"}
-        lede={
-          view === "queue"
-            ? `${items?.length ?? "…"} to read, ranked by the Librarian every day.`
-            : "Kept and searchable, no longer queued. The Librarian moves items here after 90 days untouched."
-        }
-      />
-      {error ? <p role="alert">{error}</p> : null}
-      {items === null ? <p>Loading…</p> : null}
-      {items?.length === 0 ? (
-        <Empty>
-          {view === "queue"
-            ? "The queue is empty. Save something, or accept an Acquisition."
-            : "Nothing in the Stacks."}
-        </Empty>
-      ) : null}
-      <ol className="cards">
-        {items?.map((item, index) => (
-          <li
-            key={item.id}
-            className={view === "queue" && index === 0 ? "card-row first" : "card-row"}
-          >
-            {view === "queue" ? <span className="rank">{index + 1}</span> : null}
-            <div className="grow">
-              <ItemRow item={item} />
-            </div>
-            <div className="row-actions">
-              <button type="button" className="small" onClick={() => void move(item)}>
-                {view === "queue" ? "Move to the Stacks" : "Return to the queue"}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ol>
     </div>
   );
 }

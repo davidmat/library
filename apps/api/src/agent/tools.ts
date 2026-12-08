@@ -15,6 +15,7 @@ import { Highlights } from "../highlights";
 import { type ActionResult, LibrarianActions } from "../librarian";
 import { Library } from "../library";
 import { Members } from "../membership";
+import { upNext } from "../review";
 import { search } from "../search";
 import type { AgentTaskKind } from "./runtime";
 
@@ -109,10 +110,8 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
         title: item.title,
         url: item.url,
         author: item.author,
-        queued: item.queued,
-        queueRank: item.queueRank,
+        shelf: item.shelf,
         progress: item.progress,
-        dismissed: item.dismissed,
         summary: enrichment.summary,
         keyPoints: enrichment.keyPoints,
         tags: enrichment.tags.map((t) => t.name),
@@ -193,20 +192,25 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
   };
 
   const NoArgs = obj({});
-  const listQueue: ToolRegistration<typeof NoArgs> = {
-    name: "list_queue",
-    description: "The queue in its current order, with triage scores and progress.",
+  const listReading: ToolRegistration<typeof NoArgs> = {
+    name: "list_reading",
+    description:
+      "The Reading shelf, newest save first, with triage scores, progress and when the owner last touched each item; and Up next, the five the owner is shown first.",
     parameters: NoArgs,
     replay: "safe",
     async execute() {
       const { results } = await db()
         .prepare(
-          `SELECT id, title, url, type, progress, triage_score, queue_rank FROM items
-           WHERE user_id = ? AND queued = 1 AND deleted_at IS NULL ORDER BY queue_rank IS NULL, queue_rank, created_at DESC LIMIT 200`,
+          `SELECT id, title, url, type, progress, reading_fraction, triage_score, touched_at FROM items
+           WHERE user_id = ? AND shelf = 'reading' AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 200`,
         )
         .bind(host.userId())
         .all();
-      return text(results);
+      const next = await upNext(db(), host.userId());
+      return text({
+        upNext: next.map((e) => ({ id: e.item.id, title: e.item.title, reason: e.reason })),
+        reading: results,
+      });
     },
   };
 
@@ -482,20 +486,12 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
   return [
     searchLibrary,
     readItem,
-    listQueue,
+    listReading,
     listTopics,
     itemAction(
-      "move_to_stacks",
-      "Move a queued item to the Stacks: kept and searchable, out of the queue.",
-      (a, id, r) => a.moveToStacks(id, r),
-    ),
-    itemAction("return_to_queue", "Put an item back in the queue.", (a, id, r) =>
-      a.returnToQueue(id, r),
-    ),
-    itemAction(
-      "dismiss_item",
-      "Dismiss an item: it stays in the library and in search, out of the queue.",
-      (a, id, r) => a.dismiss(id, r),
+      "resurface_item",
+      "Bring an item in the Stacks back to Up next, when the owner just finished or highlighted something closely related to it. It returns to Reading when the owner opens it.",
+      (a, id, r) => a.resurface(id, r),
     ),
     groupAction("tag"),
     groupAction("topic"),

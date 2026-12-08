@@ -1,7 +1,7 @@
 /**
  * Enrichment of a saved item (docs/product-spec.md, "Intelligence on every save"): summary, key
  * points and "why this matters to you" from the `summarise` workload, which also proposes tags and
- * Topics; then one cascade of bounded choices: the item's type, whether it is queued, its triage
+ * Topics; then one cascade of bounded choices: the item's type, its triage
  * score, and which proposed tags and existing Topics fit.
  */
 import { z } from "zod";
@@ -93,7 +93,6 @@ export const OPEN_TYPES = {
 
 export interface EnrichmentDecision {
   type: string | null;
-  queued: boolean;
   /** From 0 (skip) to 1 (read first). */
   triage: number;
   tags: string[];
@@ -127,15 +126,6 @@ export function enrichmentQuestions(
       instructions: "What kind of thing is this saved page?",
       criteria: OPEN_TYPES,
     };
-  questions.queue = {
-    type: "noul",
-    instructions:
-      "Should this go in the owner's reading queue, as something to read, watch or listen to, rather than be kept only as a reference (a tool, a repository, a page to come back to when needed)?",
-    criteria: {
-      true: "It is an article, essay, paper, video or thread meant to be consumed from start to end",
-      false: "It is a tool, product, repository, reference or index page kept for later use",
-    },
-  };
   questions.triage = {
     type: "score",
     instructions: `How much should the owner prioritise reading this?${owner.topics.length ? ` Their main Topics: ${owner.topics.join(", ")}.` : ""}`,
@@ -185,7 +175,6 @@ export async function decideEnrichment(
   const chosenType = answers.type?.value;
   return {
     type: typeof chosenType === "string" && chosenType in OPEN_TYPES ? chosenType : null,
-    queued: answers.queue ? answers.queue.value === true : true,
     triage:
       typeof answers.triage?.value === "number"
         ? answers.triage.value / (TRIAGE_SCALE.length - 1)

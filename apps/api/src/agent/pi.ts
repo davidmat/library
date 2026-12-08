@@ -45,7 +45,7 @@ import {
   WritingDesk,
 } from "../publicist";
 import { freshReferences } from "../references";
-import { reviewQueue } from "../review";
+import { dailyReview } from "../review";
 import { newId, now } from "../util";
 import { withCitations } from "./answer";
 import { agentHost } from "./host";
@@ -375,7 +375,7 @@ export class Librarian extends DurableObject<Env> {
     const done = this.ctx.storage.kv.get<string>(`review:${operationId}`);
     if (done) return { runId: done, status: "done", reason: "already reviewed" };
     const runId = newId();
-    const result = await reviewQueue(env.DB, this.userId(), { runId });
+    const result = await dailyReview(env.DB, this.userId(), { runId });
     this.ctx.storage.kv.put(`review:${operationId}`, runId);
     if (!(await this.admits("insights")))
       return { runId, status: "done", reason: "budget: no insights above 80%" };
@@ -383,8 +383,8 @@ export class Librarian extends DurableObject<Env> {
     await this.submit(
       "insights",
       `insights:${operationId}`,
-      `Daily upkeep. The queue was just reviewed: ${result.ranked} items re-ranked${
-        moved ? `, and these moved to the Stacks after 90 days untouched:\n${moved}` : "."
+      `Daily upkeep.${
+        moved ? ` These Reading items moved to the Stacks after 30 days untouched:\n${moved}` : ""
       }\n\nLook at what the owner saved and highlighted recently (search the library). Tidy tags and Topics where they are clearly wrong or duplicated. Check find_duplicates and merge items that are truly the same thing saved twice into the older one. Check link_catalogue: if the recent links keep describing one relationship that no type names, add it with add_relation_type (rarely: only for a clear, recurring pattern). Post at most two Bulletin entries with insights or connections worth the owner's attention. If nothing is worth saying, say nothing.`,
     );
     return { runId, status: "submitted" };

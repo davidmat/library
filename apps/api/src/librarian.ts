@@ -13,6 +13,7 @@ import type {
   BulletinKind,
   BulletinRef,
   InterestKind,
+  Shelf,
 } from "@library/schema";
 import { Activities, type UndoStep } from "./activity";
 import { changeRow } from "./changes";
@@ -27,10 +28,10 @@ interface ItemState {
   id: string;
   title: string | null;
   url: string;
-  queued: number;
-  queued_by: string;
-  queue_rank: number | null;
-  dismissed: number;
+  shelf: Shelf;
+  shelf_changed_at: number;
+  shelf_changed_by: string;
+  resurfaced_at: number | null;
 }
 
 /** How an item is named in activity summaries and the Bulletin. */
@@ -58,7 +59,7 @@ export class LibrarianActions {
   private item(id: string): Promise<ItemState | null> {
     return this.db
       .prepare(
-        "SELECT id, title, url, queued, queued_by, queue_rank, dismissed FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+        "SELECT id, title, url, shelf, shelf_changed_at, shelf_changed_by, resurfaced_at FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
       )
       .bind(this.userId, id)
       .first<ItemState>();
@@ -82,21 +83,17 @@ export class LibrarianActions {
   }
 
   /**
-   * Moves a queued item to the Stacks: kept and searchable, no longer queued (decision 41). The
-   * item counts as decided, so enrichment does not queue it again.
+   * Ages a Reading item the owner has not touched for 30 days into the Stacks (decision 207): kept
+   * and searchable, a weak "not now". The only shelf move the Librarian makes on its own.
    */
-  async moveToStacks(itemId: string, reason: string, at = now()): Promise<ActionResult> {
+  async ageToStacks(itemId: string, reason: string, at = now()): Promise<ActionResult> {
     const item = await this.item(itemId);
     if (!item) return { error: "no such item" };
-    if (!item.queued) return { error: "the item is not in the queue" };
+    if (item.shelf !== "reading") return { error: "only Reading items age into the Stacks" };
     return this.commit(
       [
-        this.db
-          .prepare(
-            "UPDATE items SET queued = 0, queued_by = 'owner', queue_rank = NULL, updated_at = ? WHERE user_id = ? AND id = ?",
-          )
-          .bind(at, this.userId, itemId),
-        this.itemChange(itemId, { queued: false, queueRank: null }, at),
+        ...new Library(this.db, this.userId).shelfStatements(itemId, "stacks", "librarian", at),
+        this.event("aged", itemId, at),
       ],
       {
         action: "move_to_stacks",
@@ -109,83 +106,55 @@ export class LibrarianActions {
             op: "set",
             table: "items",
             id: itemId,
-            values: { queued: 1, queued_by: item.queued_by, queue_rank: item.queue_rank },
-          },
-        ],
-      },
-      at,
-    );
-  }
-
-  /** Puts an item from the Stacks back in the queue. */
-  async returnToQueue(itemId: string, reason: string, at = now()): Promise<ActionResult> {
-    const item = await this.item(itemId);
-    if (!item) return { error: "no such item" };
-    if (item.queued) return { error: "the item is already in the queue" };
-    return this.commit(
-      [
-        this.db
-          .prepare(
-            "UPDATE items SET queued = 1, queued_by = 'owner', dismissed = 0, updated_at = ? WHERE user_id = ? AND id = ?",
-          )
-          .bind(at, this.userId, itemId),
-        this.itemChange(itemId, { queued: true, dismissed: false }, at),
-      ],
-      {
-        action: "return_to_queue",
-        targetType: "item",
-        targetId: itemId,
-        summary: `Put “${itemLabel(item)}” back in the queue`,
-        reason,
-        undo: [
-          {
-            op: "set",
-            table: "items",
-            id: itemId,
-            values: { queued: 0, queued_by: item.queued_by, dismissed: item.dismissed },
-          },
-        ],
-      },
-      at,
-    );
-  }
-
-  /** Dismisses an item: it stays in the library and in search, out of the queue. */
-  async dismiss(itemId: string, reason: string, at = now()): Promise<ActionResult> {
-    const item = await this.item(itemId);
-    if (!item) return { error: "no such item" };
-    if (item.dismissed) return { error: "the item is already dismissed" };
-    return this.commit(
-      [
-        this.db
-          .prepare(
-            "UPDATE items SET dismissed = 1, queued = 0, queued_by = 'owner', queue_rank = NULL, updated_at = ? WHERE user_id = ? AND id = ?",
-          )
-          .bind(at, this.userId, itemId),
-        this.itemChange(itemId, { dismissed: true, queued: false, queueRank: null }, at),
-      ],
-      {
-        action: "dismiss_item",
-        targetType: "item",
-        targetId: itemId,
-        summary: `Dismissed “${itemLabel(item)}”`,
-        reason,
-        undo: [
-          {
-            op: "set",
-            table: "items",
-            id: itemId,
             values: {
-              dismissed: 0,
-              queued: item.queued,
-              queued_by: item.queued_by,
-              queue_rank: item.queue_rank,
+              shelf: item.shelf,
+              shelf_changed_at: item.shelf_changed_at,
+              shelf_changed_by: item.shelf_changed_by,
+              resurfaced_at: item.resurfaced_at,
             },
           },
         ],
       },
       at,
     );
+  }
+
+  /**
+   * Brings a Stacks item back to Up next, because the owner finished or highlighted something
+   * closely related (decision 207). It stays in the Stacks until the owner opens it.
+   */
+  async resurface(itemId: string, reason: string, at = now()): Promise<ActionResult> {
+    const item = await this.item(itemId);
+    if (!item) return { error: "no such item" };
+    if (item.shelf !== "stacks") return { error: "only Stacks items are resurfaced" };
+    if (item.resurfaced_at !== null) return { error: "the item is already resurfaced" };
+    return this.commit(
+      [
+        this.db
+          .prepare(
+            "UPDATE items SET resurfaced_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+          )
+          .bind(at, at, this.userId, itemId),
+        this.itemChange(itemId, { resurfaced: true }, at),
+      ],
+      {
+        action: "resurface",
+        targetType: "item",
+        targetId: itemId,
+        summary: `Brought “${itemLabel(item)}” back to Up next`,
+        reason,
+        undo: [{ op: "set", table: "items", id: itemId, values: { resurfaced_at: null } }],
+      },
+      at,
+    );
+  }
+
+  private event(kind: string, itemId: string, at: number): D1PreparedStatement {
+    return this.db
+      .prepare(
+        "INSERT INTO events (id, user_id, kind, target_type, target_id, data, created_at) VALUES (?, ?, ?, 'item', ?, NULL, ?)",
+      )
+      .bind(newId(), this.userId, kind, itemId, at);
   }
 
   /**
@@ -399,49 +368,6 @@ export class LibrarianActions {
         summary: `Added the link type “${name}”`,
         reason,
         undo: [{ op: "set", table: "relation_types", id, values: { status: "retired" } }],
-      },
-      at,
-    );
-  }
-
-  /** Writes a new queue order. `order` lists queued item ids, first to read first. */
-  async rerankQueue(order: string[], reason: string, at = now()): Promise<ActionResult> {
-    const { results } = await this.db
-      .prepare(
-        "SELECT id, queue_rank FROM items WHERE user_id = ? AND queued = 1 AND deleted_at IS NULL",
-      )
-      .bind(this.userId)
-      .all<{ id: string; queue_rank: number | null }>();
-    const before = new Map(results.map((r) => [r.id, r.queue_rank]));
-    const ranked = order.filter((id, i) => before.has(id) && order.indexOf(id) === i);
-    // Queued items the order leaves out go after it, as they were.
-    const rest = results
-      .filter((r) => !ranked.includes(r.id))
-      .sort((a, b) => (a.queue_rank ?? Infinity) - (b.queue_rank ?? Infinity))
-      .map((r) => r.id);
-    const statements: D1PreparedStatement[] = [];
-    const undo: UndoStep[] = [];
-    [...ranked, ...rest].forEach((id, index) => {
-      const rank = index + 1;
-      if (before.get(id) === rank) return;
-      statements.push(
-        this.db
-          .prepare("UPDATE items SET queue_rank = ?, updated_at = ? WHERE user_id = ? AND id = ?")
-          .bind(rank, at, this.userId, id),
-        this.itemChange(id, { queueRank: rank }, at),
-      );
-      undo.push({ op: "set", table: "items", id, values: { queue_rank: before.get(id) ?? null } });
-    });
-    if (!undo.length) return { error: "the queue is already in this order" };
-    return this.commit(
-      statements,
-      {
-        action: "rerank_queue",
-        targetType: "queue",
-        targetId: this.userId,
-        summary: `Re-ranked the queue (${undo.length} of ${results.length} items moved)`,
-        reason,
-        undo,
       },
       at,
     );

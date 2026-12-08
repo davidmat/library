@@ -2,7 +2,7 @@ import type { Me } from "@library/schema";
 import { useEffect, useState } from "react";
 import type { Api } from "./api";
 import { config } from "./config";
-import { Library } from "./Library";
+import { Library, type LibraryView } from "./Library";
 
 /**
  * Where to go after signing in, from `?continue=`: only the API's sign-in hand-off, which takes the
@@ -26,9 +26,12 @@ export function continueTo(search: string, apiUrl = config.apiUrl): string | nul
 export function Home({
   api,
   navigate = (url) => window.location.assign(url),
+  view,
 }: {
   api: Api;
   navigate?: (url: string) => void;
+  /** The Library view to show; read from the address when not given. */
+  view?: LibraryView;
 }) {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +51,8 @@ export function Home({
 
   if (me === undefined) return <p>Loading…</p>;
   if (me && next) return <p>Signed in. Taking you back to connect your assistant…</p>;
-  if (me) return <Library api={api} me={me} onSignOut={() => setMe(null)} />;
+  if (me)
+    return <Library api={api} me={me} onSignOut={() => setMe(null)} {...(view ? { view } : {})} />;
   return (
     <section>
       <p>

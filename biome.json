@@ -10,6 +10,8 @@
       "!**/test/fixtures/**/*.html",
       "!packages/sources/test/fixtures",
       "!**/routeTree.gen.ts",
+      "!**/schema.gen.ts",
+      "!packages/api-client/openapi.json",
       "!**/worker-configuration.d.ts"
     ]
   },

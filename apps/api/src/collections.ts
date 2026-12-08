@@ -7,6 +7,7 @@
 import type { Collection, CollectionUpdate, Item } from "@library/schema";
 import { changeRow } from "./changes";
 import { ITEM_COLUMNS, type ItemRow, toItem } from "./library";
+import { touchStatements } from "./touch";
 import { newId, now } from "./util";
 
 interface CollectionRow {
@@ -181,6 +182,7 @@ export class Collections {
           createdAt: at,
           updatedAt: at,
         }),
+        ...touchStatements(this.db, this.userId, itemId, at),
       ],
     };
   }

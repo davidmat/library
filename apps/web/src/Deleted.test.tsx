@@ -18,9 +18,13 @@ const item = (over: Partial<Item>): Item => ({
   progress: "unread",
   readingOffset: null,
   readingFraction: 0,
-  queued: true,
-  queueRank: null,
-  dismissed: false,
+  shelf: "reading",
+  shelfChangedAt: 1,
+  shelfChangedBy: "system",
+  touchedAt: 1,
+  resurfaced: false,
+  mediaPosition: null,
+  page: null,
   triageScore: null,
   notForPublication: false,
   doNotProcess: false,
@@ -34,7 +38,10 @@ afterEach(cleanup);
 
 describe("deleting from the library", () => {
   it("deletes a row and offers Undo, which restores it", async () => {
-    let items = [item({ id: "1", title: "Keep me" }), item({ id: "2", title: "Delete me" })];
+    let items = [
+      item({ id: "1", title: "Keep me", shelf: "stacks" }),
+      item({ id: "2", title: "Delete me", shelf: "stacks" }),
+    ];
     const api = {
       ...emptyApi(),
       listItems: vi.fn(async () => ({ items, next: null })),
@@ -42,14 +49,12 @@ describe("deleting from the library", () => {
         items = items.filter((i) => i.id !== id);
       }),
       restoreItem: vi.fn(async (id: string) => {
-        const restored = item({ id, title: "Delete me" });
+        const restored = item({ id, title: "Delete me", shelf: "stacks" });
         items = [...items, restored];
         return restored;
       }),
     };
-    render(
-      <Library api={api} me={{ id: "u", name: "David", admin: false }} onSignOut={() => {}} />,
-    );
+    render(<Library api={api} view="stacks" />);
     const list = await screen.findByRole("list", { name: "Saved items" });
     fireEvent.click(within(list).getByRole("button", { name: "Delete Delete me" }));
     const notice = await screen.findByRole("status");

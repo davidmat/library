@@ -1,0 +1,81 @@
+/**
+ * Saving from the Add dialog and from drag and drop (decision 209): one or more links, and PDF or
+ * EPUB files. Dropping on a Collection also adds what was saved to it. Every save goes through
+ * the API, which decides the shelf.
+ */
+import type { Api } from "./api";
+
+/** Every http(s) link in a pasted or dropped text, each once, in order. */
+export function linksIn(text: string): string[] {
+  const found = text.match(/https?:\/\/[^\s<>"'`]+/g) ?? [];
+  return [...new Set(found.map((link) => link.replace(/[),.;:!?\]]+$/, "")))];
+}
+
+/** Files the API takes: PDF and EPUB. */
+export function isDocument(file: File): boolean {
+  return (
+    file.type === "application/pdf" ||
+    file.type === "application/epub+zip" ||
+    /\.(pdf|epub)$/i.test(file.name)
+  );
+}
+
+export interface SaveOutcome {
+  saved: string[];
+  failed: { what: string; error: string }[];
+  /** Files that are not PDF or EPUB, and so were not sent. */
+  skipped: string[];
+}
+
+/** Saves links and files one by one, and adds each saved item to a Collection when given one. */
+export async function saveAll(
+  api: Api,
+  links: string[],
+  files: File[],
+  collectionId?: string,
+): Promise<SaveOutcome> {
+  const outcome: SaveOutcome = { saved: [], failed: [], skipped: [] };
+  const keep = async (what: string, save: () => Promise<{ id: string }>) => {
+    try {
+      const { id } = await save();
+      if (collectionId) await api.addToCollection(collectionId, id);
+      outcome.saved.push(id);
+    } catch (e) {
+      outcome.failed.push({ what, error: (e as Error).message });
+    }
+  };
+  for (const link of links) await keep(link, () => api.save(link));
+  for (const file of files)
+    if (isDocument(file)) await keep(file.name, () => api.upload(file));
+    else outcome.skipped.push(file.name);
+  if (outcome.saved.length) window.dispatchEvent(new Event("library:saved"));
+  return outcome;
+}
+
+/** What a drag carries that can be saved: files, or links in its text. */
+export function dropped(data: DataTransfer): { links: string[]; files: File[] } {
+  const files = Array.from(data.files ?? []);
+  const text = data.getData("text/uri-list") || data.getData("text/plain") || "";
+  return { links: files.length ? [] : linksIn(text), files };
+}
+
+/** Whether a drag can be saved: it carries files, links or text. */
+export function canSave(data: DataTransfer | null): boolean {
+  if (!data) return false;
+  const types = Array.from(data.types ?? []);
+  return types.includes("Files") || types.includes("text/uri-list") || types.includes("text/plain");
+}
+
+/** A short line on what a save did, for the dialog and the drop overlay. */
+export function describe(outcome: SaveOutcome): string {
+  const parts: string[] = [];
+  if (outcome.saved.length)
+    parts.push(`Saved ${outcome.saved.length} item${outcome.saved.length === 1 ? "" : "s"}.`);
+  if (outcome.failed.length)
+    parts.push(
+      `${outcome.failed.length} could not be saved: ${outcome.failed.map((f) => `${f.what} (${f.error})`).join(", ")}.`,
+    );
+  if (outcome.skipped.length)
+    parts.push(`Only PDF and EPUB files can be saved; skipped ${outcome.skipped.join(", ")}.`);
+  return parts.join(" ") || "Nothing to save: paste links, or choose PDF or EPUB files.";
+}

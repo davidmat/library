@@ -16,6 +16,7 @@ import type {
 } from "@library/schema";
 import { changeRow } from "./changes";
 import { indexStatements, unindexStatement } from "./search";
+import { touchStatements } from "./touch";
 import { newId, now } from "./util";
 
 interface HighlightRow {
@@ -193,6 +194,7 @@ export class Highlights {
           "INSERT INTO events (id, user_id, kind, target_type, target_id, created_at) VALUES (?, ?, 'highlighted', 'highlight', ?, ?)",
         )
         .bind(newId(), this.userId, highlight.id, at),
+      ...touchStatements(this.db, this.userId, itemId, at),
       ...extra(highlight, note),
     ]);
     return { highlight, note };
@@ -362,7 +364,11 @@ export class Highlights {
       updatedAt: at,
     };
     try {
-      await this.db.batch([...this.noteInsert(note), ...extra(note)]);
+      await this.db.batch([
+        ...this.noteInsert(note),
+        ...(itemId ? touchStatements(this.db, this.userId, itemId, at) : []),
+        ...extra(note),
+      ]);
     } catch (error) {
       // A concurrent request added the highlight's note first (unique index).
       if (/UNIQUE/i.test((error as Error).message)) return "exists";

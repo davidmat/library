@@ -136,6 +136,12 @@ export class PdfView {
     return this.shown;
   }
 
+  /** The page at the top of the window, from 0: the PDF's reading position. */
+  pageAtTop(top = 0): number {
+    const index = this.pages.findIndex(({ box }) => box.getBoundingClientRect().bottom > top);
+    return index === -1 ? Math.max(0, this.pages.length - 1) : index;
+  }
+
   offsetAtTop(top = 0): number {
     return offsetAtTop(this.root, top);
   }

@@ -1,4 +1,9 @@
-/** Calls to the Library API. The session is an HttpOnly cookie, so every request includes credentials. */
+/**
+ * The web app's calls to the Library API, all through the generated client in
+ * `@library/api-client` (decision 204): no other module calls the API. Answers are checked
+ * against the contract's schemas, which also fill in their defaults.
+ */
+import { ApiError, createClient, unwrap } from "@library/api-client";
 import {
   Acquisition,
   AcquisitionAccepted,
@@ -29,6 +34,7 @@ import {
   EntryList,
   type EntryQuery,
   EntrySaved,
+  Health,
   type Highlight,
   HighlightCreated,
   Interest,
@@ -58,29 +64,23 @@ import {
   SaveResponse,
   type SearchQuery,
   SearchResponse,
+  type Shelf,
+  ShelfCounts,
   Source,
   SourceList,
   TopicList,
+  UpNext,
   UsageSummary,
   WebSearchTrial,
 } from "@library/schema";
 import {
-  type AuthenticationResponseJSON,
   type PublicKeyCredentialCreationOptionsJSON,
   type PublicKeyCredentialRequestOptionsJSON,
-  type RegistrationResponseJSON,
   startAuthentication,
   startRegistration,
 } from "@simplewebauthn/browser";
 
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export { ApiError };
 
 export interface Api {
   me(): Promise<Me | null>;
@@ -96,12 +96,21 @@ export interface Api {
   layout(id: string): Promise<PdfLayout>;
   /** An item's stored file (a PDF's original). */
   file(id: string): Promise<ArrayBuffer>;
-  /** The library, newest first, or the queue (in the Librarian's order) or the Stacks. */
+  /** The API's commit and environment (`GET /health`). */
+  health(): Promise<Health>;
+  /** One shelf, every shelf (All, without `shelf`) or Deleted; newest save first. */
   listItems(page?: {
     limit?: number;
     before?: string;
-    view?: "queue" | "stacks" | "deleted";
+    shelf?: Shelf;
+    view?: "deleted";
   }): Promise<{ items: Item[]; next: string | null }>;
+  /** How many items each Library view holds. */
+  shelves(): Promise<ShelfCounts>;
+  /** The five highest-ranked Reading items, each with a reason. */
+  upNext(): Promise<UpNext>;
+  /** Done, Archive (the Stacks), Keep as reference or Back to Reading. */
+  moveToShelf(id: string, shelf: Shelf): Promise<Item>;
   /** Moves an item to Deleted, where it can be restored. */
   deleteItem(id: string): Promise<void>;
   /** Brings an item back from Deleted. */
@@ -113,7 +122,8 @@ export interface Api {
   getContent(id: string): Promise<ItemContent>;
   /** `keepalive` lets the request finish while the page unloads. */
   saveProgress(id: string, update: ProgressUpdate, keepalive?: boolean): Promise<Item>;
-  opened(id: string): Promise<void>;
+  /** Records the opening; a resurfaced Stacks item comes back to Reading. */
+  opened(id: string): Promise<Item>;
   listHighlights(itemId: string): Promise<ItemHighlights>;
   createHighlight(
     itemId: string,
@@ -136,6 +146,7 @@ export interface Api {
   itemCollections(itemId: string): Promise<string[]>;
   setItemCollections(itemId: string, collectionIds: string[]): Promise<string[]>;
   removeFromCollection(collectionId: string, itemId: string): Promise<void>;
+  addToCollection(collectionId: string, itemId: string): Promise<void>;
   search(query: SearchQuery): Promise<SearchResponse>;
   topics(): Promise<TopicList>;
   topic(id: string): Promise<ItemsOfTopic>;
@@ -196,372 +207,397 @@ export interface Api {
   signOut(): Promise<void>;
 }
 
+/**
+ * A body typed from the contract's zod schemas, where an optional field may hold `undefined`, as
+ * the generated client expects it: without. JSON leaves undefined fields out either way.
+ */
+type Defined<T> = T extends readonly unknown[]
+  ? T
+  : T extends object
+    ? { [K in keyof T]: Defined<Exclude<T[K], undefined>> }
+    : T;
+const json = <T>(value: T) => value as Defined<T>;
+
 export function createApi(
   baseUrl: string,
   webauthn = { startRegistration, startAuthentication },
-  fetchImpl: typeof fetch = (...args) => fetch(...args),
+  fetchImpl: (input: Request) => Promise<Response> = (input) => fetch(input),
 ): Api {
-  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const response = await fetchImpl(new URL(path, baseUrl), {
-      ...init,
-      credentials: "include",
-      headers: init.body ? { "Content-Type": "application/json" } : {},
-    });
-    if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as { error?: string };
-      throw new ApiError(response.status, body.error ?? `Request failed (${response.status})`);
-    }
-    // 204 and 202 answers may have no body.
-    const text = response.status === 204 ? "" : await response.text();
-    return (text ? JSON.parse(text) : undefined) as T;
-  }
-  const post = <T>(path: string, body: unknown = {}) =>
-    request<T>(path, { method: "POST", body: JSON.stringify(body) });
-  async function raw(path: string, init: RequestInit = {}): Promise<Response> {
-    const response = await fetchImpl(new URL(path, baseUrl), { ...init, credentials: "include" });
-    if (!response.ok) {
-      const body = (await response.json().catch(() => ({}))) as { error?: string };
-      throw new ApiError(response.status, body.error ?? `Request failed (${response.status})`);
-    }
-    return response;
-  }
+  const client = createClient(baseUrl, { fetch: fetchImpl });
+  const id = (value: string) => ({ params: { path: { id: value } } });
 
   return {
+    async health() {
+      return Health.parse(await unwrap(client.GET("/health")));
+    },
     async upload(file) {
       const type =
         file.type || (/\.epub$/i.test(file.name) ? "application/epub+zip" : "application/pdf");
-      const response = await raw(`/uploads?name=${encodeURIComponent(file.name)}`, {
-        method: "POST",
-        body: file,
-        headers: { "Content-Type": type },
-      });
-      return SaveResponse.parse(await response.json());
+      return SaveResponse.parse(
+        await unwrap(
+          client.POST("/uploads", {
+            params: { query: { name: file.name } },
+            body: file as unknown as string,
+            bodySerializer: (body) => body,
+            headers: { "Content-Type": type },
+          }),
+        ),
+      );
     },
-    async media(id) {
-      return ItemMedia.parse(await request(`/items/${encodeURIComponent(id)}/media`));
+    async media(itemId) {
+      return ItemMedia.parse(await unwrap(client.GET("/items/{id}/media", id(itemId))));
     },
-    async requestTranscript(id) {
-      await post(`/items/${encodeURIComponent(id)}/transcript`);
+    async requestTranscript(itemId) {
+      await unwrap(client.POST("/items/{id}/transcript", id(itemId)));
     },
-    async requestVisualPass(id) {
-      await post(`/items/${encodeURIComponent(id)}/visual-pass`);
+    async requestVisualPass(itemId) {
+      await unwrap(client.POST("/items/{id}/visual-pass", id(itemId)));
     },
-    async layout(id) {
-      return PdfLayout.parse(await request(`/items/${encodeURIComponent(id)}/layout`));
+    async layout(itemId) {
+      return PdfLayout.parse(await unwrap(client.GET("/items/{id}/layout", id(itemId))));
     },
-    async file(id) {
-      return (await raw(`/items/${encodeURIComponent(id)}/file`)).arrayBuffer();
+    async file(itemId) {
+      return unwrap(client.GET("/items/{id}/file", { ...id(itemId), parseAs: "arrayBuffer" }));
     },
     async me() {
       try {
-        return Me.parse(await request("/me"));
+        return Me.parse(await unwrap(client.GET("/me")));
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) return null;
         throw error;
       }
     },
     async listItems(page = {}) {
-      const query = new URLSearchParams();
-      if (page.limit) query.set("limit", String(page.limit));
-      if (page.before) query.set("before", page.before);
-      if (page.view) query.set("view", page.view);
-      return ItemList.parse(await request(`/items${query.size ? `?${query}` : ""}`));
+      return ItemList.parse(await unwrap(client.GET("/items", { params: { query: page } })));
     },
-    async save(url) {
-      return SaveResponse.parse(await post("/items", { url }));
+    async shelves() {
+      return ShelfCounts.parse(await unwrap(client.GET("/shelves")));
     },
-    async getItem(id) {
-      return Item.parse(await request(`/items/${encodeURIComponent(id)}`));
+    async upNext() {
+      return UpNext.parse(await unwrap(client.GET("/up-next")));
     },
-    async getContent(id) {
-      return ItemContent.parse(await request(`/items/${encodeURIComponent(id)}/content`));
-    },
-    async saveProgress(id, update, keepalive = false) {
+    async moveToShelf(itemId, shelf) {
       return Item.parse(
-        await request(`/items/${encodeURIComponent(id)}/progress`, {
-          method: "PUT",
-          body: JSON.stringify(update),
-          keepalive,
-        }),
+        await unwrap(client.PUT("/items/{id}/shelf", { ...id(itemId), body: { shelf } })),
       );
     },
-    async opened(id) {
-      await post(`/items/${encodeURIComponent(id)}/opened`);
+    async save(url) {
+      return SaveResponse.parse(await unwrap(client.POST("/items", { body: { url } })));
+    },
+    async getItem(itemId) {
+      return Item.parse(await unwrap(client.GET("/items/{id}", id(itemId))));
+    },
+    async getContent(itemId) {
+      return ItemContent.parse(await unwrap(client.GET("/items/{id}/content", id(itemId))));
+    },
+    async saveProgress(itemId, update, keepalive = false) {
+      return Item.parse(
+        await unwrap(
+          client.PUT("/items/{id}/progress", { ...id(itemId), body: json(update), keepalive }),
+        ),
+      );
+    },
+    async opened(itemId) {
+      return Item.parse(await unwrap(client.POST("/items/{id}/opened", id(itemId))));
     },
     async listHighlights(itemId) {
-      return ItemHighlights.parse(await request(`/items/${encodeURIComponent(itemId)}/highlights`));
+      return ItemHighlights.parse(await unwrap(client.GET("/items/{id}/highlights", id(itemId))));
     },
     async createHighlight(itemId, highlight) {
       return HighlightCreated.parse(
-        await post(`/items/${encodeURIComponent(itemId)}/highlights`, highlight),
+        await unwrap(
+          client.POST("/items/{id}/highlights", { ...id(itemId), body: json(highlight) }),
+        ),
       );
     },
-    async deleteItem(id) {
-      await request(`/items/${encodeURIComponent(id)}`, { method: "DELETE" });
+    async deleteItem(itemId) {
+      await unwrap(client.DELETE("/items/{id}", id(itemId)));
     },
-    async restoreItem(id) {
-      return Item.parse(
-        await request(`/items/${encodeURIComponent(id)}/restore`, { method: "POST" }),
+    async restoreItem(itemId) {
+      return Item.parse(await unwrap(client.POST("/items/{id}/restore", id(itemId))));
+    },
+    async deleteItemPermanently(itemId) {
+      await unwrap(
+        client.DELETE("/items/{id}", {
+          params: { path: { id: itemId }, query: { permanently: "true" } },
+        }),
       );
     },
-    async deleteItemPermanently(id) {
-      await request(`/items/${encodeURIComponent(id)}?permanently=true`, { method: "DELETE" });
-    },
-    async deleteHighlight(id) {
-      await request(`/highlights/${encodeURIComponent(id)}`, { method: "DELETE" });
+    async deleteHighlight(highlightId) {
+      await unwrap(client.DELETE("/highlights/{id}", id(highlightId)));
     },
     async addNote(note) {
-      return Note.parse(await post("/notes", note));
+      return Note.parse(await unwrap(client.POST("/notes", { body: json(note) })));
     },
-    async editNote(id, body) {
+    async editNote(noteId, body) {
       return Note.parse(
-        await request(`/notes/${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: JSON.stringify({ body }),
-        }),
+        await unwrap(client.PATCH("/notes/{id}", { ...id(noteId), body: { body } })),
       );
     },
-    async deleteNote(id) {
-      await request(`/notes/${encodeURIComponent(id)}`, { method: "DELETE" });
+    async deleteNote(noteId) {
+      await unwrap(client.DELETE("/notes/{id}", id(noteId)));
     },
-    async updateItem(id, update) {
+    async updateItem(itemId, update) {
       return Item.parse(
-        await request(`/items/${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: JSON.stringify(update),
-        }),
+        await unwrap(client.PATCH("/items/{id}", { ...id(itemId), body: json(update) })),
       );
     },
-    async getEnrichment(id) {
-      return ItemEnrichment.parse(await request(`/items/${encodeURIComponent(id)}/enrichment`));
+    async getEnrichment(itemId) {
+      return ItemEnrichment.parse(await unwrap(client.GET("/items/{id}/enrichment", id(itemId))));
     },
-    async itemLinks(id) {
-      return LinkList.parse(await request(`/items/${encodeURIComponent(id)}/links`));
+    async itemLinks(itemId) {
+      return LinkList.parse(await unwrap(client.GET("/items/{id}/links", id(itemId))));
     },
-    async dismissLink(id) {
-      await request(`/links/${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        body: JSON.stringify({ dismissed: true }),
-      });
+    async dismissLink(linkId) {
+      await unwrap(client.PATCH("/links/{id}", { ...id(linkId), body: { dismissed: true } }));
     },
     async listCollections(forItem) {
-      const query = forItem ? `?for=${encodeURIComponent(forItem)}` : "";
-      return CollectionList.parse(await request(`/collections${query}`));
-    },
-    async createCollection(name) {
-      return Collection.parse(await post("/collections", { name }));
-    },
-    async getCollection(id) {
-      return CollectionDetail.parse(await request(`/collections/${encodeURIComponent(id)}`));
-    },
-    async updateCollection(id, update) {
-      return Collection.parse(
-        await request(`/collections/${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: JSON.stringify(update),
-        }),
+      return CollectionList.parse(
+        await unwrap(
+          client.GET("/collections", { params: { query: forItem ? { for: forItem } : {} } }),
+        ),
       );
     },
-    async deleteCollection(id) {
-      await request(`/collections/${encodeURIComponent(id)}`, { method: "DELETE" });
+    async createCollection(name) {
+      return Collection.parse(await unwrap(client.POST("/collections", { body: { name } })));
+    },
+    async getCollection(collectionId) {
+      return CollectionDetail.parse(
+        await unwrap(client.GET("/collections/{id}", id(collectionId))),
+      );
+    },
+    async updateCollection(collectionId, update) {
+      return Collection.parse(
+        await unwrap(
+          client.PATCH("/collections/{id}", { ...id(collectionId), body: json(update) }),
+        ),
+      );
+    },
+    async deleteCollection(collectionId) {
+      await unwrap(client.DELETE("/collections/{id}", id(collectionId)));
+    },
+    async addToCollection(collectionId, itemId) {
+      await unwrap(
+        client.POST("/collections/{id}/items", { ...id(collectionId), body: { itemId } }),
+      );
     },
     async itemCollections(itemId) {
-      return ItemCollections.parse(
-        await request(`/items/${encodeURIComponent(itemId)}/collections`),
-      ).collectionIds;
+      return ItemCollections.parse(await unwrap(client.GET("/items/{id}/collections", id(itemId))))
+        .collectionIds;
     },
     async setItemCollections(itemId, collectionIds) {
       return ItemCollections.parse(
-        await request(`/items/${encodeURIComponent(itemId)}/collections`, {
-          method: "PUT",
-          body: JSON.stringify({ collectionIds }),
-        }),
+        await unwrap(
+          client.PUT("/items/{id}/collections", { ...id(itemId), body: { collectionIds } }),
+        ),
       ).collectionIds;
     },
     async removeFromCollection(collectionId, itemId) {
-      await request(
-        `/collections/${encodeURIComponent(collectionId)}/items/${encodeURIComponent(itemId)}`,
-        { method: "DELETE" },
+      await unwrap(
+        client.DELETE("/collections/{id}/items/{itemId}", {
+          params: { path: { id: collectionId, itemId } },
+        }),
       );
     },
     async search(query) {
-      const params = new URLSearchParams();
-      for (const [key, value] of Object.entries(query))
-        if (value !== undefined && value !== "") params.set(key, String(value));
-      return SearchResponse.parse(await request(`/search?${params}`));
+      const params = Object.fromEntries(
+        Object.entries(query).filter(([, value]) => value !== undefined && value !== ""),
+      ) as Defined<typeof query> & { limit?: number };
+      return SearchResponse.parse(
+        await unwrap(client.GET("/search", { params: { query: params } })),
+      );
     },
     async topics() {
-      return TopicList.parse(await request("/topics"));
+      return TopicList.parse(await unwrap(client.GET("/topics")));
     },
-    async topic(id) {
-      return ItemsOfTopic.parse(await request(`/topics/${encodeURIComponent(id)}`));
+    async topic(topicId) {
+      return ItemsOfTopic.parse(await unwrap(client.GET("/topics/{id}", id(topicId))));
     },
     async concepts() {
-      return ConceptPageList.parse(await request("/concepts"));
+      return ConceptPageList.parse(await unwrap(client.GET("/concepts")));
     },
-    async concept(id) {
-      return ConceptPage.parse(await request(`/concepts/${encodeURIComponent(id)}`));
+    async concept(conceptId) {
+      return ConceptPage.parse(await unwrap(client.GET("/concepts/{id}", id(conceptId))));
     },
     async usage() {
-      return UsageSummary.parse(await request("/usage"));
+      return UsageSummary.parse(await unwrap(client.GET("/usage")));
     },
     async connectors() {
-      return ConnectorList.parse(await request("/connectors"));
+      return ConnectorList.parse(await unwrap(client.GET("/connectors")));
     },
     async sources() {
-      return SourceList.parse(await request("/sources"));
+      return SourceList.parse(await unwrap(client.GET("/sources")));
     },
     async subscribe(kind, settings) {
-      return Source.parse(await post("/sources", { kind, settings }));
+      return Source.parse(await unwrap(client.POST("/sources", { body: { kind, settings } })));
     },
-    async unsubscribe(id) {
-      await request(`/sources/${encodeURIComponent(id)}`, { method: "DELETE" });
+    async unsubscribe(sourceId) {
+      await unwrap(client.DELETE("/sources/{id}", id(sourceId)));
     },
-    async checkSource(id) {
-      await post(`/sources/${encodeURIComponent(id)}/check`);
+    async checkSource(sourceId) {
+      await unwrap(client.POST("/sources/{id}/check", id(sourceId)));
     },
     async entries(query = {}) {
-      const params = new URLSearchParams();
-      for (const [key, value] of Object.entries(query))
-        if (value !== undefined && value !== "") params.set(key, String(value));
-      return EntryList.parse(await request(`/entries${params.size ? `?${params}` : ""}`));
+      const params = Object.fromEntries(
+        Object.entries(query).filter(([, value]) => value !== undefined && value !== ""),
+      );
+      return EntryList.parse(await unwrap(client.GET("/entries", { params: { query: params } })));
     },
-    async saveEntry(id) {
-      return EntrySaved.parse(await post(`/entries/${encodeURIComponent(id)}/save`));
+    async saveEntry(entryId) {
+      return EntrySaved.parse(await unwrap(client.POST("/entries/{id}/save", id(entryId))));
     },
     async activity(before) {
-      const query = before ? `?before=${encodeURIComponent(before)}` : "";
-      return ActivityList.parse(await request(`/activity${query}`));
+      return ActivityList.parse(
+        await unwrap(client.GET("/activity", { params: { query: before ? { before } : {} } })),
+      );
     },
-    async undo(id) {
-      return Activity.parse(await post(`/activity/${encodeURIComponent(id)}/undo`));
+    async undo(activityId) {
+      return Activity.parse(await unwrap(client.POST("/activity/{id}/undo", id(activityId))));
     },
     async bulletin(before) {
-      const query = before ? `?before=${encodeURIComponent(before)}` : "";
-      return BulletinList.parse(await request(`/bulletin${query}`));
+      return BulletinList.parse(
+        await unwrap(client.GET("/bulletin", { params: { query: before ? { before } : {} } })),
+      );
     },
-    async reply(id, body) {
-      return BulletinEntry.parse(await post(`/bulletin/${encodeURIComponent(id)}/reply`, { body }));
+    async reply(entryId, body) {
+      return BulletinEntry.parse(
+        await unwrap(client.POST("/bulletin/{id}/reply", { ...id(entryId), body: { body } })),
+      );
     },
     async acquisitions(state) {
-      const query = state ? `?state=${state}` : "";
-      return AcquisitionList.parse(await request(`/acquisitions${query}`));
-    },
-    async acceptAcquisition(id) {
-      return AcquisitionAccepted.parse(
-        await post(`/acquisitions/${encodeURIComponent(id)}/accept`),
+      return AcquisitionList.parse(
+        await unwrap(client.GET("/acquisitions", { params: { query: state ? { state } : {} } })),
       );
     },
-    async declineAcquisition(id) {
-      return Acquisition.parse(await post(`/acquisitions/${encodeURIComponent(id)}/decline`));
+    async acceptAcquisition(acquisitionId) {
+      return AcquisitionAccepted.parse(
+        await unwrap(client.POST("/acquisitions/{id}/accept", id(acquisitionId))),
+      );
+    },
+    async declineAcquisition(acquisitionId) {
+      return Acquisition.parse(
+        await unwrap(client.POST("/acquisitions/{id}/decline", id(acquisitionId))),
+      );
     },
     async pitches() {
-      return PitchList.parse(await request("/pitches"));
+      return PitchList.parse(await unwrap(client.GET("/pitches")));
     },
-    async dismissPitch(id) {
-      return Pitch.parse(await post(`/pitches/${encodeURIComponent(id)}/dismiss`));
+    async dismissPitch(pitchId) {
+      return Pitch.parse(await unwrap(client.POST("/pitches/{id}/dismiss", id(pitchId))));
     },
     async requestDraft(pitchId) {
-      return Draft.parse(await post(`/pitches/${encodeURIComponent(pitchId)}/draft`));
+      return Draft.parse(await unwrap(client.POST("/pitches/{id}/draft", id(pitchId))));
     },
     async drafts() {
-      return DraftList.parse(await request("/drafts"));
+      return DraftList.parse(await unwrap(client.GET("/drafts")));
     },
-    async draft(id) {
-      return Draft.parse(await request(`/drafts/${encodeURIComponent(id)}`));
+    async draft(draftId) {
+      return Draft.parse(await unwrap(client.GET("/drafts/{id}", id(draftId))));
     },
     async createDraft(draft) {
-      return Draft.parse(await post("/drafts", draft));
+      return Draft.parse(await unwrap(client.POST("/drafts", { body: json(draft) })));
     },
-    async updateDraft(id, update) {
+    async updateDraft(draftId, update) {
       return Draft.parse(
-        await request(`/drafts/${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          body: JSON.stringify(update),
-        }),
+        await unwrap(client.PATCH("/drafts/{id}", { ...id(draftId), body: json(update) })),
       );
     },
-    async deleteDraft(id) {
-      await request(`/drafts/${encodeURIComponent(id)}`, { method: "DELETE" });
+    async deleteDraft(draftId) {
+      await unwrap(client.DELETE("/drafts/{id}", id(draftId)));
     },
-    async publishDraft(id, url) {
-      const path = `/drafts/${encodeURIComponent(id)}/publish`;
+    async publishDraft(draftId, url) {
       return Draft.parse(
-        url === null ? await request(path, { method: "DELETE" }) : await post(path, { url }),
+        await unwrap(
+          url === null
+            ? client.DELETE("/drafts/{id}/publish", id(draftId))
+            : client.POST("/drafts/{id}/publish", { ...id(draftId), body: { url } }),
+        ),
       );
     },
     async aiSettings() {
-      return AiSettings.parse(await request("/admin/ai"));
+      return AiSettings.parse(await unwrap(client.GET("/admin/ai")));
     },
     async setAiSetting(workload, setting) {
       return AiSettings.parse(
-        await request(`/admin/ai/${workload}`, { method: "PUT", body: JSON.stringify(setting) }),
+        await unwrap(
+          client.PUT("/admin/ai/{workload}", {
+            params: { path: { workload } },
+            body: json(setting),
+          }),
+        ),
       );
     },
     async resetAiSetting(workload) {
-      return AiSettings.parse(await request(`/admin/ai/${workload}`, { method: "DELETE" }));
+      return AiSettings.parse(
+        await unwrap(client.DELETE("/admin/ai/{workload}", { params: { path: { workload } } })),
+      );
     },
     async restartReembed() {
-      return AiSettings.parse(await post("/admin/ai/reembed"));
+      return AiSettings.parse(await unwrap(client.POST("/admin/ai/reembed")));
     },
     async tryWebSearch(query) {
-      return WebSearchTrial.parse(await post("/admin/ai/websearch/try", { query }));
+      return WebSearchTrial.parse(
+        await unwrap(client.POST("/admin/ai/websearch/try", { body: { query } })),
+      );
     },
     async invites() {
-      return InviteList.parse(await request("/admin/invites"));
+      return InviteList.parse(await unwrap(client.GET("/admin/invites")));
     },
     async createInvite(body) {
-      return CreatedInvite.parse(await post("/admin/invites", body));
+      return CreatedInvite.parse(await unwrap(client.POST("/admin/invites", { body: json(body) })));
     },
-    async revokeInvite(id) {
-      return Invite.parse(
-        await request(`/admin/invites/${encodeURIComponent(id)}`, { method: "DELETE" }),
-      );
+    async revokeInvite(inviteId) {
+      return Invite.parse(await unwrap(client.DELETE("/admin/invites/{id}", id(inviteId))));
     },
     async membership() {
-      return Membership.parse(await request("/membership"));
+      return Membership.parse(await unwrap(client.GET("/membership")));
     },
     async updateMembership(update) {
-      return Membership.parse(
-        await request("/membership", { method: "PATCH", body: JSON.stringify(update) }),
-      );
+      return Membership.parse(await unwrap(client.PATCH("/membership", { body: json(update) })));
     },
     async interests() {
-      return InterestProfile.parse(await request("/interests"));
+      return InterestProfile.parse(await unwrap(client.GET("/interests")));
     },
     async correctInterest(kind, key, correction) {
       return Interest.parse(
-        await request("/interests", {
-          method: "PUT",
-          body: JSON.stringify({ kind, key, correction }),
-        }),
+        await unwrap(client.PUT("/interests", { body: { kind, key, correction } })),
       );
     },
     async ask(question) {
-      return LibrarianAnswer.parse(await post("/librarian/ask", { question }));
+      return LibrarianAnswer.parse(
+        await unwrap(client.POST("/librarian/ask", { body: { question } })),
+      );
     },
     async register(token, name) {
-      const { challengeId, options } = await post<{
-        challengeId: string;
-        options: PublicKeyCredentialCreationOptionsJSON;
-      }>("/auth/register/options", { token, name });
-      const response: RegistrationResponseJSON = await webauthn.startRegistration({
-        optionsJSON: options,
+      const { challengeId, options } = await unwrap(
+        client.POST("/auth/register/options", { body: { token, name } }),
+      );
+      const response = await webauthn.startRegistration({
+        optionsJSON: options as unknown as PublicKeyCredentialCreationOptionsJSON,
       });
-      return Me.parse(await post("/auth/register/verify", { challengeId, response, name }));
+      return Me.parse(
+        await unwrap(
+          client.POST("/auth/register/verify", {
+            body: { challengeId, response: response as unknown as Record<string, unknown>, name },
+          }),
+        ),
+      );
     },
     async signIn() {
-      const { challengeId, options } = await post<{
-        challengeId: string;
-        options: PublicKeyCredentialRequestOptionsJSON;
-      }>("/auth/sign-in/options");
-      const response: AuthenticationResponseJSON = await webauthn.startAuthentication({
-        optionsJSON: options,
+      const { challengeId, options } = await unwrap(client.POST("/auth/sign-in/options"));
+      const response = await webauthn.startAuthentication({
+        optionsJSON: options as unknown as PublicKeyCredentialRequestOptionsJSON,
       });
-      return Me.parse(await post("/auth/sign-in/verify", { challengeId, response }));
+      return Me.parse(
+        await unwrap(
+          client.POST("/auth/sign-in/verify", {
+            body: { challengeId, response: response as unknown as Record<string, unknown> },
+          }),
+        ),
+      );
     },
     async signOut() {
-      await post("/auth/sign-out");
+      await unwrap(client.POST("/auth/sign-out"));
     },
   };
 }

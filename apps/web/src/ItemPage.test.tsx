@@ -28,9 +28,13 @@ const ITEM: Item = {
   progress: "unread",
   readingOffset: null,
   readingFraction: 0,
-  queued: true,
-  queueRank: null,
-  dismissed: false,
+  shelf: "reading",
+  shelfChangedAt: 1,
+  shelfChangedBy: "system",
+  touchedAt: 1,
+  resurfaced: false,
+  mediaPosition: null,
+  page: null,
   triageScore: null,
   notForPublication: false,
   doNotProcess: false,
@@ -88,7 +92,7 @@ function fakeApi(over: Partial<Api> = {}): Api {
       readingFraction: update.fraction,
       progress: update.progress ?? "in_progress",
     })),
-    opened: vi.fn(async () => {}),
+    opened: vi.fn(async () => ITEM),
     listHighlights: vi.fn(async () => ({ highlights: [], notes: [] })),
     createHighlight: vi.fn(async (itemId, body) => ({
       highlight: highlight({
@@ -337,5 +341,64 @@ describe("item page", () => {
       }),
     );
     await within(itemNotes).findByText("Also see the follow-up");
+  });
+});
+
+describe("shelf moves in the reader", () => {
+  it("marks the item Done and undoes it", async () => {
+    const moveToShelf = vi.fn(async (_id: string, shelf: Item["shelf"]) => ({ ...ITEM, shelf }));
+    await open(fakeApi({ moveToShelf }));
+    expect(screen.getByTestId("shelf").textContent).toBe("Reading");
+    const actions = screen.getByText("More").closest(".item-actions") as HTMLElement;
+    expect(
+      within(actions)
+        .getAllByRole("button")
+        .map((b) => b.textContent),
+    ).toEqual(["Done", "Archive", "Keep as reference", "Delete"]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    });
+    expect(moveToShelf).toHaveBeenCalledWith("item1", "done");
+    expect(screen.getByTestId("shelf").textContent).toBe("Done");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    });
+    expect(moveToShelf).toHaveBeenLastCalledWith("item1", "reading");
+    expect(screen.getByTestId("shelf").textContent).toBe("Reading");
+  });
+
+  it("does not move an item read to the end, but asks whether it is Done", async () => {
+    const moveToShelf = vi.fn(async (_id: string, shelf: Item["shelf"]) => ({ ...ITEM, shelf }));
+    const api = fakeApi({
+      moveToShelf,
+      saveProgress: vi.fn(async () => ({
+        ...ITEM,
+        readingFraction: 1,
+        progress: "finished" as const,
+      })),
+    });
+    await open(api);
+    vi.useFakeTimers();
+    try {
+      fireEvent.scroll(window);
+      await act(async () => {
+        vi.advanceTimersByTime(PROGRESS_SAVE_MS);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await screen.findByText("You reached the end. Finished with it?")).toBeTruthy();
+    expect(screen.getByTestId("shelf").textContent).toBe("Reading");
+    expect(moveToShelf).not.toHaveBeenCalled();
+  });
+
+  it("shows a resurfaced Stacks item back on Reading once opened", async () => {
+    await open(
+      fakeApi({
+        getItem: vi.fn(async () => ({ ...ITEM, shelf: "stacks" as const, resurfaced: true })),
+        opened: vi.fn(async () => ({ ...ITEM, shelf: "reading" as const })),
+      }),
+    );
+    await vi.waitFor(() => expect(screen.getByTestId("shelf").textContent).toBe("Reading"));
   });
 });

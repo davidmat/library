@@ -10,7 +10,7 @@ Version one is built for a single owner. The system is multi-tenant from the sta
 
 Success test for version one: the owner uses nothing else for 30 days.
 
-The concept was realigned with the owner on 08/12/2026 (decisions 203 to 232). The parts that changed are built in milestones 11 to 14 of the roadmap (`docs/roadmap.md`), and WebMCP in milestone 17; until a milestone is merged, the app still behaves as the earlier decisions describe.
+The concept was realigned with the owner on 08/12/2026 (decisions 203 to 232). The Library's shelves, Up next, the Add dialog, drag and drop and the generated API client are built (milestone 11). The other parts that changed are built in milestones 12 to 14 of the roadmap (`docs/roadmap.md`), and WebMCP in milestone 17; until a milestone is merged, the app still behaves as the earlier decisions describe.
 
 ## Principles
 
@@ -119,11 +119,11 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 
 ## The Library
 
-- **Views:** four tabs inside the Library: Reading (the default), Reference, Stacks and All, each with its count. All includes Done items and filters by shelf, type and Collection. Switching tabs keeps the search and filters.
+- **Views:** four tabs inside the Library: Reading (the default), Reference, Stacks and All, each with its count. All includes Done items and names each row's shelf. Filters in All by shelf, type and Collection, kept when switching tabs, are planned for the design milestone (decision 255).
 - **Order:** newest save first.
 - **Progress:** every row shows a thin progress bar. Reaching the end of an item never moves it; the reader then offers Done, and the row shows "Finished?" beside the bar.
 - **Up next:** a block of five beside the list on desktop and above it on a phone, with a one-line reason each. It ranks the Reading shelf, may include a Stacks item worth a second look, and is re-ranked whenever the Library changes. It is never a Bulletin card.
-- **Row actions:** Done, Archive, Keep as reference or Move to Reading, Add to Collection.
+- **Row actions:** Done, Archive, Keep as reference or Move to Reading, and Delete on Stacks rows; each move can be undone at once. Add to Collection is in the reader for now (decision 255).
 
 ## Reading
 

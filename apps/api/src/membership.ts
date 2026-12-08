@@ -53,14 +53,21 @@ function toInterest(row: InterestRow): Interest {
   };
 }
 
-/** Events and how much each says about interest in what it touched. */
-const EVENT_WEIGHTS: Record<string, number> = {
+/**
+ * Events and how much each says about interest in what it touched. Done is the strongest positive
+ * the owner gives; Archive is a clear negative, and aging into the Stacks a much weaker one
+ * (decision 219). `dismissed` is kept for events recorded before shelves (decision 220).
+ */
+export const EVENT_WEIGHTS: Record<string, number> = {
   saved: 1,
   opened: 0.5,
   progress: 0.5,
   highlighted: 2,
+  done: 3,
   accepted: 1,
   declined: -1.5,
+  archived: -2,
+  aged: -0.5,
   dismissed: -2,
 };
 

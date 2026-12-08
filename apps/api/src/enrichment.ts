@@ -154,7 +154,6 @@ export async function enrichItem(
       itemId,
       {
         ...(type ? { type } : {}),
-        queued: decision.queued,
         triageScore: Number(decision.triage.toFixed(3)),
         enrichment: "done",
       },

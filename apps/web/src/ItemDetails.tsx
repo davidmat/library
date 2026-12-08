@@ -7,7 +7,7 @@ export const ENRICHMENT_POLL_MS = 3000;
 
 /**
  * What the system and the owner add to an item: summary, key points, "why this matters to you",
- * tags and Topics; the queue, publication and processing switches; Collections; typed links.
+ * tags and Topics; the publication and processing switches; Collections; typed links.
  */
 export function ItemDetails({
   api,
@@ -132,14 +132,6 @@ export function ItemDetails({
       )}
 
       <fieldset className="plain" style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
-        <label>
-          <input
-            type="checkbox"
-            checked={item.queued}
-            onChange={(e) => void setFlag({ queued: e.target.checked })}
-          />{" "}
-          In the queue
-        </label>
         <label>
           <input
             type="checkbox"

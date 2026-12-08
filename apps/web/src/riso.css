@@ -427,20 +427,6 @@ th {
   background: rgba(255, 255, 255, 0.12);
 }
 
-.quick-save {
-  display: grid;
-  gap: 6px;
-  padding: 0 4px;
-}
-
-.quick-save input {
-  width: 100%;
-}
-
-.quick-save small {
-  color: var(--on-plate);
-}
-
 .nav-section {
   display: flex;
   flex-direction: column;
@@ -1082,6 +1068,11 @@ footer {
   .split-side {
     position: static;
   }
+
+  /* On one column, Up next comes before the list. */
+  .split > .up-next {
+    order: -1;
+  }
 }
 
 .cards.tiles {
@@ -1267,20 +1258,6 @@ textarea.draft-body {
   padding: 8px 12px;
 }
 
-/* Library: the save bar above the list. */
-
-.save-bar-form {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-
-.save-bar-form input[type="url"] {
-  flex: 1 1 16rem;
-}
-
 .upload {
   align-items: center;
   border: 2px dashed var(--ink-line);
@@ -1332,4 +1309,190 @@ textarea.draft-body {
 
 .item-marks h2 {
   font-size: 28px;
+}
+
+/* Library views (milestone 11): tabs for Reading, Reference, Stacks and All, with counts. */
+
+.view-tabs {
+  border-bottom: 2px solid var(--ink-line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 20px;
+}
+
+.view-tabs a {
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-note) var(--radius-note) 0 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  margin-bottom: -2px;
+  padding: 6px 14px;
+  text-decoration: none;
+}
+
+.view-tabs a[aria-current="page"] {
+  background: var(--paper-raised);
+  border-color: var(--ink-line);
+}
+
+.view-tabs .count {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+/* Progress: a thin bar on rows, in Up next and in the reader; "Finished?" at the end. */
+
+.progress {
+  align-items: center;
+  display: inline-flex;
+  gap: 8px;
+  vertical-align: middle;
+}
+
+.progress-bar {
+  background: var(--paper);
+  border: 1px solid var(--ink-line);
+  border-radius: var(--radius-pill);
+  display: inline-block;
+  height: 6px;
+  overflow: hidden;
+  width: 80px;
+}
+
+.progress-bar > span {
+  background: var(--plate);
+  display: block;
+  height: 100%;
+}
+
+.progress .finished {
+  color: var(--focus);
+  font-weight: 600;
+}
+
+/* Up next: the Librarian's five, beside Reading. */
+
+.up-next .rank {
+  flex: none;
+}
+
+.up-next .item-row {
+  display: grid;
+  gap: 4px;
+}
+
+/* Drag and drop: a full-page overlay while something savable is dragged over the page. */
+
+.drop-overlay {
+  align-items: center;
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  border: 4px dashed var(--ink-line);
+  display: flex;
+  inset: 12px;
+  justify-content: center;
+  pointer-events: none;
+  position: fixed;
+  z-index: 50;
+}
+
+.drop-overlay p {
+  background: var(--paper-raised);
+  border: 2px solid var(--ink-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--offset);
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  padding: 16px 24px;
+}
+
+.drop-result {
+  bottom: 20px;
+  position: fixed;
+  right: 20px;
+  z-index: 40;
+}
+
+/* The Add dialog: links and files, from the Add button anywhere. */
+
+.dialog-backdrop {
+  align-items: flex-start;
+  background: color-mix(in srgb, var(--ink) 25%, transparent);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 10vh 16px 16px;
+  position: fixed;
+  z-index: 60;
+}
+
+.add-dialog {
+  display: grid;
+  gap: 14px;
+  max-width: 560px;
+  width: 100%;
+}
+
+.add-dialog h2 {
+  margin: 0;
+}
+
+.add-dialog label {
+  display: grid;
+  gap: 6px;
+}
+
+.add-dialog textarea {
+  font: inherit;
+  width: 100%;
+}
+
+.drop-area {
+  border: 2px dashed var(--ink-line);
+  border-radius: var(--radius-note);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 12px;
+}
+
+.drop-area[data-over="true"] {
+  background: var(--paper);
+  border-color: var(--focus);
+}
+
+/* The reader's shelf moves, with Keep as reference and Delete under More. */
+
+.item-actions {
+  align-items: center;
+}
+
+.item-menu {
+  position: relative;
+}
+
+.item-menu summary {
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  padding: 6px 10px;
+}
+
+.item-menu > .card {
+  display: grid;
+  gap: 6px;
+  min-width: 200px;
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+}
+
+.end-of-item {
+  margin-top: 32px;
 }

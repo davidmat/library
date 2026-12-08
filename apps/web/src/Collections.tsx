@@ -1,6 +1,7 @@
 import type { Collection, CollectionDetail } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { DropZone } from "./DropZone";
 import { ItemRow } from "./ItemRow";
 import { Empty, PageHeader } from "./Layout";
 
@@ -114,7 +115,7 @@ export function CollectionPage({ api, collectionId }: { api: Api; collectionId: 
         <a href="/collections">All Collections</a>
       </p>
     );
-  return (
+  const page = (
     <section>
       <p className="back">
         <a href="/collections">← Collections</a>
@@ -194,5 +195,15 @@ export function CollectionPage({ api, collectionId }: { api: Api; collectionId: 
         </>
       )}
     </section>
+  );
+  // Links and files dropped here are saved and added to this Collection (decision 209).
+  return (
+    <DropZone
+      api={api}
+      collection={{ id: collectionId, name: detail?.collection.name ?? "this Collection" }}
+      onSaved={() => void refresh()}
+    >
+      {page}
+    </DropZone>
   );
 }
