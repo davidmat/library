@@ -177,7 +177,8 @@ describe("the agent runtime", () => {
       eager: true,
     });
     for (const [file, text] of Object.entries(sources)) {
-      if (/\/agent\/(pi|tools|host)\.ts$/.test(file) || file.endsWith("/index.ts")) continue;
+      if (/\/agent\/(pi|tools|publicist|host)\.ts$/.test(file) || file.endsWith("/index.ts"))
+        continue;
       expect(text, file).not.toMatch(/from "(agents|@earendil-works\/[a-z-]+)(\/[^"]*)?"/);
     }
     expect(sources["../src/index.ts"]).toMatch(/export \{ Librarian \} from "\.\/agent\/pi"/);

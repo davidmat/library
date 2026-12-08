@@ -3,7 +3,7 @@
  * 37). The API, the scheduler and the pipeline only use `AgentRuntime`, so Pi Durable on PiHarness
  * (./pi.ts) can be replaced without touching them.
  */
-import type { LibrarianAnswer } from "@library/schema";
+import type { Draft, LibrarianAnswer } from "@library/schema";
 
 /** Work handed to a user's Librarian. Events and schedules start it (decision 36). */
 export type AgentTask =
@@ -14,7 +14,11 @@ export type AgentTask =
   /** Follow the references cited in a new highlight. */
   | { kind: "references"; highlightId: string }
   /** The owner replied to a Bulletin entry. */
-  | { kind: "reply"; bulletinId: string };
+  | { kind: "reply"; bulletinId: string }
+  /** The Publicist looks for pitches, as many as recent reading earns (decision 51). */
+  | { kind: "pitches" }
+  /** The Librarian checks a new pitch's claims before it is shown (decision 45). */
+  | { kind: "grounding"; pitchId: string };
 
 export type AgentTaskKind = AgentTask["kind"];
 
@@ -36,6 +40,11 @@ export interface AgentRuntime {
   run(userId: string, task: AgentTask, operationId?: string): Promise<RunReceipt>;
   /** Asks the Librarian a question and waits for its answer. Throws `BudgetRefused` at 100%. */
   ask(userId: string, question: string): Promise<LibrarianAnswer>;
+  /**
+   * Asks the Publicist for the starter draft of a pitch and waits for it (decision 46). Throws
+   * `AgentBudgetRefused` at 100% and `DraftNotWritten` when the run ends without a draft.
+   */
+  draft(userId: string, pitchId: string): Promise<Draft>;
 }
 
 /** The runtime this Worker uses. */
@@ -51,8 +60,19 @@ export function agentRuntime(env: Pick<Env, "LIBRARIAN">): AgentRuntime {
       if ("refused" in answer) throw new AgentBudgetRefused(answer.refused);
       return answer;
     },
+    draft: async (userId, pitchId) => {
+      const result = await env.LIBRARIAN.get(env.LIBRARIAN.idFromName(userId)).draft(
+        userId,
+        pitchId,
+      );
+      if ("refused" in result) throw new AgentBudgetRefused(result.refused);
+      if ("failed" in result) throw new DraftNotWritten(result.failed);
+      return result;
+    },
   };
 }
 
 /** The budget does not allow this agent work now. */
 export class AgentBudgetRefused extends Error {}
+/** The Publicist's run ended without a draft. */
+export class DraftNotWritten extends Error {}

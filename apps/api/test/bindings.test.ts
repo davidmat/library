@@ -15,6 +15,7 @@ describe("bindings", () => {
       "0006_media_and_documents.sql",
       "0007_periodicals.sql",
       "0008_librarian.sql",
+      "0009_publicist.sql",
     ]);
   });
 

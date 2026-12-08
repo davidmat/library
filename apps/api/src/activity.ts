@@ -21,6 +21,8 @@ const UNDO_TABLES = {
   interests: "interest",
   memberships: "membership",
   bulletin_entries: "bulletin_entry",
+  pitches: "pitch",
+  drafts: "draft",
 } as const satisfies Record<string, SyncedEntity>;
 export type UndoTable = keyof typeof UNDO_TABLES;
 
@@ -34,6 +36,8 @@ const SOFT_DELETE = new Set<UndoTable>([
   "acquisitions",
   "entries",
   "bulletin_entries",
+  "pitches",
+  "drafts",
 ]);
 
 export type UndoStep =

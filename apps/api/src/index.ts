@@ -19,8 +19,11 @@ import {
   type ConceptPageList,
   type ConnectorList,
   CreateCollection,
+  CreateDraft,
   CreateHighlight,
   CreateNote,
+  type DraftList,
+  DraftUpdate,
   type Entry,
   EntryQuery,
   type EntrySaved,
@@ -36,7 +39,9 @@ import {
   MAX_UPLOAD_BYTES,
   Me,
   MembershipUpdate,
+  type PitchList,
   ProgressUpdate,
+  PublishDraft,
   SaveRequest,
   type SaveResponse,
   SearchQuery,
@@ -49,8 +54,8 @@ import { connectorList } from "@library/sources";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { Activities } from "./activity";
-import { AgentBudgetRefused, agentRuntime } from "./agent/runtime";
-import { librarianSchedule } from "./agent/schedule";
+import { AgentBudgetRefused, agentRuntime, DraftNotWritten } from "./agent/runtime";
+import { librarianSchedule, publicistSchedule } from "./agent/schedule";
 import { modelsFor } from "./ai";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { Acquisitions, Bulletin } from "./bulletin";
@@ -72,6 +77,7 @@ import {
   queueVisualPass,
   sendTranscribe,
 } from "./pipeline";
+import { WritingDesk } from "./publicist";
 import { search } from "./search";
 
 const app = new Hono<AppEnv>();
@@ -823,6 +829,101 @@ api.post("/librarian/ask", async (c) => {
   }
 });
 
+/** The Writing desk: pitches the Librarian has checked, newest first (decision 45). */
+api.get("/pitches", async (c) =>
+  c.json({
+    pitches: await new WritingDesk(c.env.DB, c.var.userId).pitches(),
+  } satisfies PitchList),
+);
+
+api.get("/pitches/:id", async (c) => {
+  const pitch = await new WritingDesk(c.env.DB, c.var.userId).pitch(c.req.param("id"));
+  return pitch ? c.json(pitch) : c.json({ error: "not found" }, 404);
+});
+
+/** The owner sets a pitch aside. */
+api.post("/pitches/:id/dismiss", async (c) => {
+  const result = await new WritingDesk(c.env.DB, c.var.userId).dismissPitch(c.req.param("id"));
+  if (result === "missing") return c.json({ error: "not found" }, 404);
+  if (result === "conflict") return c.json({ error: "the pitch already has a draft" }, 409);
+  return c.json(result);
+});
+
+/** The owner asks for a starter draft; only then does the Publicist write one (decision 46). */
+api.post("/pitches/:id/draft", async (c) => {
+  const desk = new WritingDesk(c.env.DB, c.var.userId);
+  const pitch = await desk.pitch(c.req.param("id"));
+  if (!pitch) return c.json({ error: "not found" }, 404);
+  if (pitch.draftId) return c.json(await desk.draft(pitch.draftId));
+  try {
+    return c.json(await agentRuntime(c.env).draft(c.var.userId, pitch.id), 201);
+  } catch (error) {
+    if (error instanceof AgentBudgetRefused) return c.json({ error: error.message }, 429);
+    if (error instanceof DraftNotWritten) return c.json({ error: error.message }, 502);
+    throw error;
+  }
+});
+
+api.get("/drafts", async (c) =>
+  c.json({ drafts: await new WritingDesk(c.env.DB, c.var.userId).drafts() } satisfies DraftList),
+);
+
+/** A draft of the owner's own, without a pitch. */
+api.post("/drafts", async (c) => {
+  const body = CreateDraft.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  return c.json(await new WritingDesk(c.env.DB, c.var.userId).createDraft(body.data), 201);
+});
+
+api.get("/drafts/:id", async (c) => {
+  const draft = await new WritingDesk(c.env.DB, c.var.userId).draft(c.req.param("id"));
+  return draft ? c.json(draft) : c.json({ error: "not found" }, 404);
+});
+
+/** The owner edits a draft. */
+api.patch("/drafts/:id", async (c) => {
+  const body = DraftUpdate.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const draft = await new WritingDesk(c.env.DB, c.var.userId).updateDraft(
+    c.req.param("id"),
+    body.data,
+  );
+  return draft ? c.json(draft) : c.json({ error: "not found" }, 404);
+});
+
+api.delete("/drafts/:id", async (c) => {
+  const removed = await new WritingDesk(c.env.DB, c.var.userId).removeDraft(c.req.param("id"));
+  return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
+});
+
+/**
+ * The owner marks a draft published and pastes its link (decision 52). Nothing is sent anywhere:
+ * the owner published it themselves. A draft citing material now marked "not for publication" is
+ * refused with the citations to remove.
+ */
+api.post("/drafts/:id/publish", async (c) => {
+  const body = PublishDraft.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const result = await new WritingDesk(c.env.DB, c.var.userId).publish(
+    c.req.param("id"),
+    body.data.url,
+  );
+  if (result === "missing") return c.json({ error: "not found" }, 404);
+  if ("blocked" in result)
+    return c.json(
+      { error: 'the draft cites material marked "not for publication"', citations: result.blocked },
+      409,
+    );
+  return c.json(result);
+});
+
+/** Takes back "published": the topic may be pitched again. */
+api.delete("/drafts/:id/publish", async (c) => {
+  const result = await new WritingDesk(c.env.DB, c.var.userId).publish(c.req.param("id"), null);
+  if (result === "missing") return c.json({ error: "not found" }, 404);
+  return c.json(result);
+});
+
 /** This month's model spend against the budget. */
 api.get("/usage", async (c) => c.json(await new Ledger(c.env.DB, c.var.userId).summary()));
 
@@ -859,6 +960,8 @@ export default {
     await runSchedule(env);
     // The Librarian's daily reviews and Periodicals reading (decision 36).
     await librarianSchedule(env);
+    // The Publicist's daily look for pitches, and grounding checks that did not finish.
+    await publicistSchedule(env);
   },
 } satisfies ExportedHandler<Env>;
 

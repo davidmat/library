@@ -14,13 +14,15 @@ import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { createModels, type Provider } from "@earendil-works/pi-ai/models";
 import {
   createRegistry,
+  defineExtension,
+  type Extension,
   GenerationTask,
   Harness,
   hook,
   type ModelRef,
 } from "@earendil-works/pi-durable";
 import { costMicroEur, type Priority } from "@library/ai";
-import type { LibrarianAnswer } from "@library/schema";
+import type { Draft, LibrarianAnswer } from "@library/schema";
 import { PiHarness } from "agents/harness/pi";
 import { Lifecycle } from "agents/lifecycle";
 import { workloadConfig } from "../ai";
@@ -31,12 +33,31 @@ import { Ledger } from "../ledger";
 import { excludedBy } from "../librarian";
 import { Library } from "../library";
 import { interestWeight, Members } from "../membership";
+import {
+  describeSource,
+  MATERIAL_WINDOW_MS,
+  PublicistActions,
+  pitchQuota,
+  pitchRefs,
+  publishableItemSql,
+  resolveSources,
+  sourceProblem,
+  WritingDesk,
+} from "../publicist";
 import { freshReferences } from "../references";
 import { reviewQueue } from "../review";
 import { newId, now } from "../util";
 import { withCitations } from "./answer";
 import { agentHost } from "./host";
 import { contextSections, LIBRARIAN_INSTRUCTIONS } from "./prompts";
+import {
+  FORMAT_RULES,
+  GROUNDING_INSTRUCTIONS,
+  groundingTools,
+  PUBLICIST_INSTRUCTIONS,
+  publicistSections,
+  publicistTools,
+} from "./publicist";
 import type { AgentTask, RunReceipt } from "./runtime";
 import { librarianTools } from "./tools";
 
@@ -46,17 +67,46 @@ const AGENT_ROUTE = "dynamic/agent";
 const MAX_TURNS = 16;
 /** Periodicals entries one reading run looks at. */
 const ENTRIES_PER_RUN = 40;
+/** Recent highlights a pitch run is shown. */
+const MATERIAL_PER_RUN = 40;
+const DAY = 24 * 3600_000;
 
-/** Each kind of run and the budget priority of its model calls (decision 125). */
+/**
+ * Each kind of run and the budget priority of its model calls (decision 125). Pitching and its
+ * check are discovery, so they stop at 80%; a draft the owner asked for is standard.
+ */
 const PRIORITY: Record<string, Priority> = {
   insights: "optional",
   periodicals: "optional",
   references: "optional",
   reply: "standard",
   ask: "standard",
+  pitches: "optional",
+  grounding: "optional",
+  draft: "standard",
 };
 
-type RunKind = "insights" | "periodicals" | "references" | "reply" | "ask";
+type RunKind =
+  | "insights"
+  | "periodicals"
+  | "references"
+  | "reply"
+  | "ask"
+  | "pitches"
+  | "grounding"
+  | "draft";
+
+/** The role whose instructions and tools a run uses (decision 45: two roles on one runtime). */
+const ROLE_OF: Record<RunKind, "librarian" | "publicist" | "grounding"> = {
+  insights: "librarian",
+  periodicals: "librarian",
+  references: "librarian",
+  reply: "librarian",
+  ask: "librarian",
+  pitches: "publicist",
+  draft: "publicist",
+  grounding: "grounding",
+};
 
 interface RunRow {
   id: string;
@@ -65,11 +115,15 @@ interface RunRow {
   kind: RunKind;
   priority: Priority;
   highlight_id: string | null;
+  pitch_id: string | null;
 }
 
 export class Librarian extends DurableObject<Env> {
   private readonly registry = createRegistry();
-  private installed = false;
+  private extensions: Record<
+    "metering" | "librarian" | "publicist" | "grounding",
+    Extension
+  > | null = null;
   private gateway: Promise<{ provider: Provider; model: ModelRef }> | null = null;
 
   readonly harness = new PiHarness({
@@ -92,6 +146,13 @@ export class Librarian extends DurableObject<Env> {
          id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, session TEXT NOT NULL,
          kind TEXT NOT NULL, priority TEXT NOT NULL, highlight_id TEXT, created_at INTEGER NOT NULL)`,
     );
+    // Milestone 9: runs about a pitch (the grounding check, a draft) remember which one.
+    const columns = ctx.storage.sql
+      .exec<{ name: string }>("SELECT name FROM pragma_table_info('librarian_runs')")
+      .toArray()
+      .map((c) => c.name);
+    if (!columns.includes("pitch_id"))
+      ctx.storage.sql.exec("ALTER TABLE librarian_runs ADD COLUMN pitch_id TEXT");
   }
 
   /** The bindings to use: the object's own, or a test's replacements. */
@@ -115,7 +176,7 @@ export class Librarian extends DurableObject<Env> {
   private runFor(session: string): RunRow | null {
     const rows = this.ctx.storage.sql
       .exec<Record<string, string | null>>(
-        "SELECT id, operation_id, session, kind, priority, highlight_id FROM librarian_runs WHERE session = ?",
+        "SELECT id, operation_id, session, kind, priority, highlight_id, pitch_id FROM librarian_runs WHERE session = ?",
         session,
       )
       .toArray();
@@ -142,40 +203,79 @@ export class Librarian extends DurableObject<Env> {
     return this.gateway;
   }
 
-  /** The Librarian's extension: instructions, the context loaded on every request, tools, metering. */
-  private installExtension(): void {
-    if (this.installed) return;
-    this.installed = true;
-    const sections = async () => contextSections(this.hostEnv().DB, this.userId());
-    this.registry.install({
-      name: "librarian",
-      sections: [
-        { key: "librarian_role", render: () => LIBRARIAN_INSTRUCTIONS, tag: false },
-        { key: "membership", render: async () => (await sections()).membership },
-        { key: "notes_to_the_librarian", render: async () => (await sections()).notes },
-        { key: "interest_profile", render: async () => (await sections()).profile },
-        { key: "owner_replies", render: async () => (await sections()).replies },
-      ],
-      tools: librarianTools({
-        env: () => this.hostEnv(),
-        userId: () => this.userId(),
-        run: (session) => {
-          const run = this.runFor(session);
-          return run
-            ? { id: run.id, kind: run.kind as never, highlightId: run.highlight_id }
-            : null;
-        },
+  /**
+   * The roles' extensions: the Librarian's, the Publicist's and the Librarian's grounding check,
+   * each with its instructions, the context loaded on every request and its tools, and one that
+   * meters every model call. Each run selects the metering extension and its role's.
+   */
+  private installExtension(): NonNullable<typeof this.extensions> {
+    if (this.extensions) return this.extensions;
+    const db = () => this.hostEnv().DB;
+    const sections = async () => contextSections(db(), this.userId());
+    const publicist = async () => publicistSections(db(), this.userId());
+    const runOf = (session: string) => {
+      const run = this.runFor(session);
+      return run
+        ? { id: run.id, kind: run.kind, highlightId: run.highlight_id, pitchId: run.pitch_id }
+        : null;
+    };
+    const host = {
+      env: () => this.hostEnv(),
+      userId: () => this.userId(),
+      run: runOf,
+    };
+    const role = { key: "librarian_role", render: () => LIBRARIAN_INSTRUCTIONS, tag: false };
+    this.extensions = {
+      metering: defineExtension({
+        name: "metering",
+        hooks: [
+          hook(GenerationTask, {
+            // Every agent model call is metered into the user's ledger (decision 125).
+            afterResponse: async (message: AssistantMessage, api) => {
+              const run = this.runFor(String(api.conversationId));
+              await this.meter(message, run?.priority ?? "standard");
+            },
+          }),
+        ],
       }),
-      hooks: [
-        hook(GenerationTask, {
-          // Every agent model call is metered into the user's ledger (decision 125).
-          afterResponse: async (message: AssistantMessage, api) => {
-            const run = this.runFor(String(api.conversationId));
-            await this.meter(message, run?.priority ?? "standard");
+      librarian: defineExtension({
+        name: "librarian",
+        sections: [
+          role,
+          { key: "membership", render: async () => (await sections()).membership },
+          { key: "notes_to_the_librarian", render: async () => (await sections()).notes },
+          { key: "interest_profile", render: async () => (await sections()).profile },
+          { key: "owner_replies", render: async () => (await sections()).replies },
+        ],
+        tools: librarianTools({
+          ...host,
+          run: (session) => {
+            const run = runOf(session);
+            return run ? { ...run, kind: run.kind as never } : null;
           },
         }),
-      ],
-    });
+      }),
+      publicist: defineExtension({
+        name: "publicist",
+        sections: [
+          { key: "publicist_role", render: () => PUBLICIST_INSTRUCTIONS, tag: false },
+          { key: "publicist_membership", render: async () => (await publicist()).settings },
+          { key: "published_topics", render: async () => (await publicist()).published },
+          { key: "pitched_topics", render: async () => (await publicist()).pitched },
+        ],
+        tools: publicistTools(host),
+      }),
+      grounding: defineExtension({
+        name: "grounding",
+        sections: [
+          role,
+          { key: "grounding_check", render: () => GROUNDING_INSTRUCTIONS, tag: false },
+        ],
+        tools: groundingTools(host),
+      }),
+    };
+    for (const extension of Object.values(this.extensions)) this.registry.install(extension);
+    return this.extensions;
   }
 
   private async meter(message: AssistantMessage, priority: Priority): Promise<void> {
@@ -206,29 +306,34 @@ export class Librarian extends DurableObject<Env> {
     kind: RunKind,
     operationId: string,
     prompt: string,
-    highlightId: string | null = null,
+    subject: { highlightId?: string; pitchId?: string } = {},
   ): Promise<RunReceipt> {
     const existing = this.ctx.storage.sql
       .exec<{ id: string }>("SELECT id FROM librarian_runs WHERE operation_id = ?", operationId)
       .toArray()[0];
     if (existing) return { runId: existing.id, status: "submitted", reason: "already submitted" };
+    const extensions = this.installExtension();
     const session = await this.harness.sessions.create({
-      agent: { model: (await this.models()).model },
+      agent: {
+        model: (await this.models()).model,
+        extensions: [extensions.metering, extensions[ROLE_OF[kind]]],
+      },
     });
     const runId = newId();
     this.ctx.storage.sql.exec(
-      "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, highlight_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, highlight_id, pitch_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       runId,
       operationId,
       session.id,
       kind,
       PRIORITY[kind] ?? "standard",
-      highlightId,
+      subject.highlightId ?? null,
+      subject.pitchId ?? null,
       now(),
     );
     await session.submit(prompt, {
       operationId,
-      entry: { kind: `app.librarian.${kind}`, data: { runId } },
+      entry: { kind: `app.${ROLE_OF[kind]}.${kind}`, data: { runId } },
     });
     return { runId, status: "submitted" };
   }
@@ -246,6 +351,10 @@ export class Librarian extends DurableObject<Env> {
         return this.followReferences(opId, task.highlightId);
       case "reply":
         return this.answerReply(opId, task.bulletinId);
+      case "pitches":
+        return this.pitches(opId);
+      case "grounding":
+        return this.ground(opId, task.pitchId);
     }
   }
 
@@ -365,7 +474,7 @@ export class Librarian extends DurableObject<Env> {
         .join(
           "\n",
         )}\n\nA highlighted citation is a strong sign of interest. Suggest the references worth reading with propose_acquisition (url, a title if you can tell it, and a reason that names the passage). Skip ones that are not worth it, such as navigation or the author's own home page.`,
-      highlightId,
+      { highlightId },
     );
   }
 
@@ -380,6 +489,171 @@ export class Librarian extends DurableObject<Env> {
       "reply",
       operationId,
       `The owner replied in the Bulletin.\n\nYour entry (${entry.kind}):\n${entry.body}\n\nTheir reply:\n${entry.reply}\n\nDo what the reply asks. If it tells you what they want more or less of, record it with adjust_interest so your next runs follow it. If it asks a question, answer it with a short Bulletin entry.`,
+    );
+  }
+
+  /**
+   * The Publicist looks for pitches (decision 51): as many as the last week's reading and
+   * highlighting earns, from publishable material only. A quiet week earns none, and no model is
+   * asked. The next look is a day later.
+   */
+  private async pitches(operationId: string): Promise<RunReceipt> {
+    const env = this.hostEnv();
+    const userId = this.userId();
+    const at = now();
+    await env.DB.prepare("UPDATE users SET publicist_pitch_at = ? WHERE id = ?")
+      .bind(at + DAY, userId)
+      .run();
+    const membership = await new Members(env.DB, userId).get();
+    const quota = await pitchQuota(env.DB, userId, membership.settings.publicist, at);
+    if (quota.earned === 0)
+      return {
+        runId: "",
+        status: "skipped",
+        reason: "quiet period: the last seven days' reading and highlighting earn no pitch",
+      };
+    if (!(await this.admits("pitches")))
+      return { runId: "", status: "skipped", reason: "budget: no pitches above 80%" };
+    if (quota.remaining === 0)
+      return { runId: "", status: "skipped", reason: "this week's pitches are written" };
+    const since = at - MATERIAL_WINDOW_MS;
+    const [highlights, notes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT h.id, h.quote, h.item_id, COALESCE(NULLIF(TRIM(i.title), ''), i.url) AS title, n.id AS note_id, n.body AS note
+         FROM highlights h JOIN items i ON i.id = h.item_id
+         LEFT JOIN notes n ON n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL
+         WHERE h.user_id = ? AND h.deleted_at IS NULL AND h.created_at > ? AND ${publishableItemSql("i")}
+         ORDER BY h.created_at DESC LIMIT ?`,
+      )
+        .bind(userId, since, MATERIAL_PER_RUN)
+        .all<{
+          id: string;
+          quote: string;
+          item_id: string;
+          title: string;
+          note_id: string | null;
+          note: string | null;
+        }>(),
+      env.DB.prepare(
+        `SELECT n.id, n.body, n.item_id, COALESCE(NULLIF(TRIM(i.title), ''), i.url) AS title
+         FROM notes n JOIN items i ON i.id = n.item_id
+         WHERE n.user_id = ? AND n.target_type = 'item' AND n.deleted_at IS NULL AND n.created_at > ? AND ${publishableItemSql("i")}
+         ORDER BY n.created_at DESC LIMIT 20`,
+      )
+        .bind(userId, since)
+        .all<{ id: string; body: string; item_id: string; title: string }>(),
+    ]);
+    if (!highlights.results.length && !notes.results.length)
+      return { runId: "", status: "skipped", reason: "nothing recent may be published" };
+    const material = [
+      ...highlights.results.flatMap((h) => [
+        `- [highlight:${h.id}] "${h.quote.slice(0, 600)}" (in “${h.title}” [item:${h.item_id}])`,
+        ...(h.note_id
+          ? [`  [note:${h.note_id}] the owner's note on it: "${h.note?.slice(0, 600)}"`]
+          : []),
+      ]),
+      ...notes.results.map(
+        (n) =>
+          `- [note:${n.id}] the owner's note on “${n.title}” [item:${n.item_id}]: "${n.body.slice(0, 600)}"`,
+      ),
+    ].join("\n");
+    return this.submit(
+      "pitches",
+      operationId,
+      `The owner's recent highlights and notes:\n${material}\n\nThis week's reading earns ${quota.remaining} more pitch${
+        quota.remaining === 1 ? "" : "es"
+      } at most. Look for pieces the owner could write: a point their highlights support, a disagreement between sources, a pattern across what they read, an opinion their notes already hold. Read items or search the library when it helps. Call propose_pitch for each pitch worth writing, up to that number, and fewer if the material does not support more. Use only the formats Membership allows, and skip topics already published or pitched.`,
+    );
+  }
+
+  /**
+   * The Librarian's grounding check of a pitch (decision 45). A claim without a source, or a
+   * pitch using material that may not be published, is withheld without asking the model; the
+   * rest are checked claim by claim against what they cite.
+   */
+  private async ground(operationId: string, pitchId: string): Promise<RunReceipt> {
+    const env = this.hostEnv();
+    const userId = this.userId();
+    const pitch = await new WritingDesk(env.DB, userId).storedPitch(pitchId);
+    if (pitch?.state !== "checking")
+      return { runId: "", status: "skipped", reason: "the pitch is not waiting for a check" };
+    const sources = await resolveSources(env.DB, userId, pitchRefs(pitch));
+    const problem =
+      sourceProblem(pitchRefs(pitch), sources) ??
+      (pitch.claims.some((c) => !c.refs.length) ? "a claim cites no source" : null);
+    if (problem) {
+      const result = await new PublicistActions(env.DB, userId).recordCheck(
+        pitch,
+        [],
+        `Withheld without a check: ${problem}.`,
+      );
+      return { runId: "id" in result ? result.activityId : "", status: "done", reason: problem };
+    }
+    if (!(await this.admits("grounding")))
+      return { runId: "", status: "skipped", reason: "budget: no pitches above 80%" };
+    const claims = pitch.claims
+      .map(
+        (claim, i) =>
+          `Claim ${i + 1}: ${claim.text}\nIt cites:\n${claim.refs
+            .map((r) => {
+              const source = sources.get(`${r.type}:${r.id}`);
+              return source ? describeSource(source) : `[${r.type}:${r.id}] (not found)`;
+            })
+            .join("\n")}`,
+      )
+      .join("\n\n");
+    return this.submit(
+      "grounding",
+      operationId,
+      `Check this pitch before the owner sees it.\n\nAngle: ${pitch.angle}\nWhy now: ${pitch.whyNow}\n\n${claims}\n\nRead any cited item with read_item, then call record_grounding with a verdict for each of the ${pitch.claims.length} claims.`,
+      { pitchId },
+    );
+  }
+
+  /**
+   * Writes the starter draft of a pitch, only because the owner asked (decision 46), and waits
+   * for it. A pitch that already has a draft returns that draft.
+   */
+  async draft(
+    userId: string,
+    pitchId: string,
+  ): Promise<Draft | { refused: string } | { failed: string }> {
+    this.remember(userId);
+    const env = this.hostEnv();
+    const desk = new WritingDesk(env.DB, userId);
+    const shown = await desk.pitch(pitchId);
+    if (!shown) return { failed: "no such pitch" };
+    const existing = await desk.draftOfPitch(pitchId);
+    if (existing) return existing;
+    if (!(await this.admits("draft"))) return { refused: "the monthly model budget is used up" };
+    const material = [...shown.support, ...shown.claims.flatMap((c) => c.sources)];
+    const seen = new Set<string>();
+    const sources = material
+      .filter((s) => !seen.has(`${s.type}:${s.id}`) && seen.add(`${s.type}:${s.id}`))
+      .map(describeSource)
+      .join("\n");
+    const operationId = `draft:${pitchId}:${newId()}`;
+    const { runId } = await this.submit(
+      "draft",
+      operationId,
+      `The owner asked for a starter draft of this pitch.\n\nAngle: ${shown.angle}\nWhy now: ${shown.whyNow}\nTopic: ${shown.topic}\nFormat: ${FORMAT_RULES[shown.format]}\n\nClaims, checked by the Librarian:\n${shown.claims
+        .map(
+          (c, i) =>
+            `${i + 1}. ${c.text} (${c.sources.map((s) => `[${s.type}:${s.id}]`).join(" ")})`,
+        )
+        .join(
+          "\n",
+        )}\n\nMaterial:\n${sources}\n\nWrite the draft in that format. Put a citation mark such as [highlight:<id>] or [item:<id>] right after every factual claim, citing only the material above. Keep what sources say apart from what the owner thinks: the owner's views come from their notes, cited as [note:<id>]; where their view is missing, leave a line starting "Your take:" for them to fill in. Then save it with write_draft.`,
+      { pitchId },
+    );
+    const run = this.ctx.storage.sql
+      .exec<{ session: string }>("SELECT session FROM librarian_runs WHERE id = ?", runId)
+      .toArray()[0];
+    await this.harness.session(run?.session).wait(operationId);
+    return (
+      (await desk.draftOfPitch(pitchId)) ?? {
+        failed: "The Publicist did not write a draft just now. Try again later.",
+      }
     );
   }
 

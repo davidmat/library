@@ -35,6 +35,8 @@ export type PipelineMessage =
   | { stage: "visual"; userId: string; itemId: string; requested: boolean }
   | { stage: "connect"; userId: string; itemId: string; highlightId: string }
   | { stage: "index"; userId: string; noteId: string }
+  /** The Librarian's grounding check of a new pitch (decision 45); `check` counts the tries. */
+  | { stage: "ground"; userId: string; pitchId: string; check: number }
   | CheckMessage;
 
 /** Must match max_retries of the queue consumer in wrangler.jsonc. */
@@ -111,6 +113,14 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   const models = modelsFor(env, message.userId, runner);
   if (message.stage === "index") {
     await indexNote(env.DB, env.VECTORS, models, message.userId, message.noteId);
+    return;
+  }
+  if (message.stage === "ground") {
+    await agentRuntime(env).run(
+      message.userId,
+      { kind: "grounding", pitchId: message.pitchId },
+      `grounding:${message.pitchId}:${message.check}`,
+    );
     return;
   }
   const item = await library.getItem(message.itemId);
@@ -311,7 +321,7 @@ export async function handleBatch(
       const final = message.attempts >= MAX_ATTEMPTS || error instanceof StageSkipped;
       const reason = error instanceof Error ? error.message : String(error);
       const body = message.body;
-      if (body.stage === "index" || body.stage === "check") {
+      if (body.stage === "index" || body.stage === "check" || body.stage === "ground") {
         if (message.attempts >= MAX_ATTEMPTS) message.ack();
         else message.retry({ delaySeconds: 10 * 2 ** (message.attempts - 1) });
         continue;

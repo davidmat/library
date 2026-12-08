@@ -75,5 +75,14 @@ export function emptyApi(): Api {
     register: fail("register"),
     signIn: fail("signIn"),
     signOut: vi.fn(async () => {}),
+    pitches: vi.fn(async () => ({ pitches: [] })),
+    dismissPitch: fail("dismissPitch"),
+    requestDraft: fail("requestDraft"),
+    drafts: vi.fn(async () => ({ drafts: [] })),
+    draft: fail("draft"),
+    createDraft: fail("createDraft"),
+    updateDraft: fail("updateDraft"),
+    deleteDraft: vi.fn(async () => {}),
+    publishDraft: fail("publishDraft"),
   };
 }
