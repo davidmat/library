@@ -1,7 +1,9 @@
-name: Create invite
+name: Create first invite
 
-# Makes a one-time invite link for a new account and writes it to this run's summary
-# (decision 86). Cloudflare credentials stay in Actions.
+# The first invite of an environment that has no account yet (decision 241); every later invite is
+# made on the admin page. Run `node scripts/create-invite.ts token <environment>` on your own
+# computer first: it prints the link to keep and the hash to paste here. Only the hash passes
+# through Actions, so nothing in this run's output can be used to register.
 on:
   workflow_dispatch:
     inputs:
@@ -9,11 +11,11 @@ on:
         description: Where the account is created
         type: choice
         options: [staging, production]
-        default: production
-      days:
-        description: Days until the link expires
-        type: number
-        default: 7
+        default: staging
+      token_hash:
+        description: The hash printed by scripts/create-invite.ts token
+        type: string
+        required: true
 
 concurrency:
   group: invite-${{ inputs.environment }}
@@ -21,12 +23,15 @@ concurrency:
 
 jobs:
   invite:
-    name: Create an invite for ${{ inputs.environment }}
+    name: First invite for ${{ inputs.environment }}
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: ${{ inputs.environment }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      TOKEN_HASH: ${{ inputs.token_hash }}
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -38,6 +43,6 @@ jobs:
       # Idempotent; here it only looks up the D1 database ID and writes it into the workspace config.
       - name: Find the environment's database
         run: node scripts/provision.ts ${{ inputs.environment }} apps/api/wrangler.jsonc
-      - name: Create the invite
+      - name: Store the first invite
         working-directory: apps/api
-        run: node ../../scripts/create-invite.ts ${{ inputs.environment }} wrangler.jsonc ${{ inputs.days }}
+        run: node ../../scripts/create-invite.ts insert ${{ inputs.environment }} wrangler.jsonc "$TOKEN_HASH"

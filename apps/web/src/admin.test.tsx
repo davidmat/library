@@ -1,7 +1,7 @@
 import type { AiSetting, AiSettings } from "@library/schema";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AdminPage } from "./Admin";
+import { AdminPage, Invites } from "./Admin";
 import { emptyApi } from "./testing";
 
 afterEach(cleanup);
@@ -257,5 +257,70 @@ describe("trying web search", () => {
         ),
       ).toBeTruthy(),
     );
+  });
+});
+
+describe("invites on the admin page", () => {
+  const open = {
+    id: "i1",
+    note: "for Ada",
+    createdAt: 1,
+    expiresAt: Date.now() + 86_400_000,
+    usedAt: null,
+    usedBy: null,
+    revoked: false,
+  };
+
+  it("creates an invite and shows its link once, then lists it with a way to withdraw it", async () => {
+    let list = [] as (typeof open)[];
+    const createInvite = vi.fn(async () => {
+      list = [open];
+      return { invite: open, link: "https://library.test/register#invite=abc" };
+    });
+    const revokeInvite = vi.fn(async () => {
+      list = [{ ...open, revoked: true }];
+      return list[0] as typeof open;
+    });
+    render(
+      <Invites
+        api={{
+          ...emptyApi(),
+          invites: vi.fn(async () => ({ invites: list })),
+          createInvite,
+          revokeInvite,
+        }}
+      />,
+    );
+    const section = await screen.findByRole("region", { name: "Invites" });
+    fireEvent.change(within(section).getByLabelText("For (optional)"), {
+      target: { value: "for Ada" },
+    });
+    fireEvent.click(within(section).getByRole("button", { name: "Create invite" }));
+    await waitFor(() => expect(createInvite).toHaveBeenCalledWith({ note: "for Ada", days: 7 }));
+    expect((await within(section).findByTestId("invite-link")).textContent).toBe(
+      "https://library.test/register#invite=abc",
+    );
+    expect(await within(section).findByText(/for Ada · Open until/)).toBeTruthy();
+
+    fireEvent.click(within(section).getByRole("button", { name: "Withdraw" }));
+    await waitFor(() => expect(revokeInvite).toHaveBeenCalledWith("i1"));
+    expect(await within(section).findByText("for Ada · Withdrawn")).toBeTruthy();
+    // The link is gone with it.
+    expect(within(section).queryByTestId("invite-link")).toBeNull();
+  });
+
+  it("shows who used an invite", async () => {
+    render(
+      <Invites
+        api={{
+          ...emptyApi(),
+          invites: vi.fn(async () => ({
+            invites: [{ ...open, usedAt: 5, usedBy: "Ada" }],
+          })),
+        }}
+      />,
+    );
+    expect(await screen.findByText("for Ada · Used by Ada")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
   });
 });
