@@ -53,9 +53,9 @@ Whether you're selecting files, browsing command history, previewing data, navig
   - Executing external programs
   - Turning into a different process
   - Reloading the candidate list
-    - 1. Update the list of processes by pressing CTRL-R
-    - 2. Switch between sources by pressing CTRL-D or CTRL-F
-    - 3. Interactive ripgrep integration
+    - 1\. Update the list of processes by pressing CTRL-R
+    - 2\. Switch between sources by pressing CTRL-D or CTRL-F
+    - 3\. Interactive ripgrep integration
   - Preview window
   - Previewing an image
 - Tips
@@ -523,6 +523,7 @@ vim ../fzf**<TAB>
 
 # Files under your home directory
 vim ~/**<TAB>
+
 
 # Directories under current directory (single-selection)
 cd **<TAB>

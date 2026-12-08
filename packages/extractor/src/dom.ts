@@ -69,6 +69,11 @@ export function normaliseCodeBlocks(document: Document): void {
   }
   for (const pre of Array.from(document.querySelectorAll("pre"))) {
     if (pre.parentElement?.closest("pre")) continue;
+    // A hidden copy (GitHub Docs keeps one for its copy button) is never shown.
+    if (pre.hasAttribute("hidden")) {
+      pre.remove();
+      continue;
+    }
     const language = codeLanguage(pre);
     const text = codeText(pre);
     const code = document.createElement("code");
@@ -105,8 +110,23 @@ export function normaliseWidgets(document: Document): void {
 /** Note callouts: Starlight's asides, GitHub Docs' alerts, any element marked as a note. */
 const CALLOUTS = '[role="note"], [data-container="alert"], .ghd-alert';
 
+/**
+ * Defuddle reads every link to `#footnote…` as a footnote reference and drops what it points at.
+ * A footnote's back-link points at the reference mark in the text, so Defuddle drops the
+ * paragraph (on docutils pages, the whole section) that holds the mark. Back-links, links whose
+ * target is itself an inline reference mark, lose their href: the text keeps its mark.
+ */
+export function normaliseFootnoteBacklinks(document: Document): void {
+  for (const link of Array.from(document.querySelectorAll('a[href^="#"]'))) {
+    const id = decodeURIComponent((link.getAttribute("href") ?? "").slice(1));
+    const target = id ? document.getElementById(id) : null;
+    if (target && /^(?:a|sup)$/i.test(target.tagName)) link.removeAttribute("href");
+  }
+}
+
 /** Every normalisation a generic extractor's input gets. */
 export function prepareForExtraction(document: Document): void {
+  normaliseFootnoteBacklinks(document);
   normaliseWidgets(document);
   normaliseCodeBlocks(document);
 }

@@ -17,7 +17,7 @@ By removing these arbitrary constraints htmx completes HTML as a hypertext
 
 ## quick start
 
-```html-basic
+```html
   <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js"
           integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg"
           crossorigin="anonymous"></script>

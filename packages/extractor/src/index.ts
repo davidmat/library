@@ -289,7 +289,7 @@ function withSourceCode(blocks: Block[], html: string): Block[] {
         const candidates = source.get(codeKey(block.text));
         const original = candidates && candidates.length > 1 ? candidates.shift() : candidates?.[0];
         return original
-          ? { ...block, text: original.text, language: original.language ?? block.language }
+          ? { ...block, text: original.text, language: original.language }
           : block;
       }
       if (block.type === "list") return { ...block, items: block.items.map(visit) };
@@ -304,6 +304,17 @@ function codeKey(text: string): string {
   return text.replace(/\s+/g, "");
 }
 
+/** A heading's text without its permalink mark ("First Steps¶"). */
+function headingText(heading: Element): string {
+  const clone = heading.cloneNode(true) as Element;
+  for (const link of Array.from(clone.querySelectorAll("a.headerlink, a.anchor, .anchor-link")))
+    link.remove();
+  return (clone.textContent ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*[¶§#🔗]$/u, "")
+    .trim();
+}
+
 /** The page's own metadata, independent of which extractor wins. */
 function metadata(html: string, url: string) {
   const document = parseDocument(html);
@@ -313,7 +324,7 @@ function metadata(html: string, url: string) {
   // The visible article title: the first <h1> whose text the document title contains.
   const heading =
     Array.from(document.querySelectorAll("h1"))
-      .map((h1) => (h1.textContent ?? "").replace(/\s+/g, " ").trim())
+      .map((h1) => headingText(h1))
       .filter((text) => text.length > 0 && pageTitle.toLowerCase().includes(text.toLowerCase()))
       .sort((a, b) => b.length - a.length)[0] ??
     // Some pages show their title as an image: its alt text is the title.
