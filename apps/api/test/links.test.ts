@@ -1,5 +1,5 @@
 import { env } from "cloudflare:test";
-import { ConceptPage, ConceptPageList, LinkList, Note, RelationType } from "@library/schema";
+import { LinkList, RelationType } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { call, createUser, drainQueue, queued, resetModels } from "./helpers";
 import { article, clearQueue, highlightPassage, saveAndProcess } from "./intelligence";
@@ -158,58 +158,3 @@ describe("typed links", () => {
   });
 });
 
-describe("concept pages", () => {
-  it("are generated from linked highlights and regenerated as highlights arrive, keeping the owner's notes", async () => {
-    const { cookie } = await createUser();
-    const first = await saveAndProcess(cookie, "https://example.com/link-rot", FIRST);
-    const second = await saveAndProcess(cookie, "https://example.com/archives", SECOND);
-    const third = await saveAndProcess(cookie, "https://example.com/preservation", THIRD);
-    await highlightPassage(cookie, first, Q1);
-    await highlightPassage(cookie, second, Q2);
-    // Linked to two highlights and filed under no page yet: the passages found a concept page.
-    await highlightPassage(cookie, third, Q3);
-
-    let list = ConceptPageList.parse(await (await call("/concepts", { cookie })).json());
-    expect(list.conceptPages).toHaveLength(1);
-    const pageId = list.conceptPages[0]?.id as string;
-    let page = ConceptPage.parse(await (await call(`/concepts/${pageId}`, { cookie })).json());
-    expect(page).toMatchObject({ title: "Saving Things", version: 1 });
-    expect(page.passages).toHaveLength(3);
-    expect(page.body).toContain("Generated from 3 passages");
-
-    // The owner writes on the page.
-    const ownerNote = "My own view: archive at save time, never later.";
-    const noteResponse = await call("/notes", {
-      method: "POST",
-      cookie,
-      body: JSON.stringify({ targetType: "concept_page", targetId: pageId, body: ownerNote }),
-    });
-    expect(noteResponse.status).toBe(201);
-    const note = Note.parse(await noteResponse.json());
-    expect(note.itemId).toBeNull();
-
-    // A new highlight bears on the concept: the page is regenerated around the note.
-    const fourth = await saveAndProcess(
-      cookie,
-      "https://example.com/more",
-      article("More", [
-        "Archiving a snapshot of every saved page again, from another angle entirely.",
-      ]),
-    );
-    await highlightPassage(cookie, fourth, "Archiving a snapshot of every saved page again");
-    page = ConceptPage.parse(await (await call(`/concepts/${pageId}`, { cookie })).json());
-    expect(page.version).toBe(2);
-    expect(page.passages).toHaveLength(4);
-    expect(page.body).toContain("Generated from 4 passages");
-    expect(page.body).not.toContain(ownerNote);
-    expect(page.notes.map((n) => n.body)).toEqual([ownerNote]);
-    const versions = await env.DB.prepare(
-      "SELECT version FROM concept_page_versions WHERE concept_page_id = ? ORDER BY version",
-    )
-      .bind(pageId)
-      .all<{ version: number }>();
-    expect(versions.results.map((v) => v.version)).toEqual([1]);
-    list = ConceptPageList.parse(await (await call("/concepts", { cookie })).json());
-    expect(list.conceptPages[0]).toMatchObject({ version: 2, highlights: 4 });
-  });
-});

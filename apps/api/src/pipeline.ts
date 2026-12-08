@@ -13,6 +13,8 @@ import { effectiveConfig, gatewayRunner, modelsFor } from "./ai";
 import { saveThreadArticles } from "./captures";
 import { connectHighlight, indexNote } from "./connect";
 import { extractFile, fileItemType, fileSnapshotKey, hashObject } from "./documents";
+import { pendingStatements } from "./encyclopedia/pending";
+import { writeSourcePage } from "./encyclopedia/sources";
 import { enrichItem } from "./enrichment";
 import { Ledger } from "./ledger";
 import { Library } from "./library";
@@ -26,7 +28,7 @@ import {
 import { type CheckMessage, Periodicals, sourceIo } from "./periodicals";
 import { type ReembedMessage, reembedBatch } from "./reembed";
 import { freshReferences } from "./references";
-import { sha256Hex } from "./util";
+import { now, sha256Hex } from "./util";
 
 /**
  * A pipeline queue message. Item stages carry the item; connect carries the new highlight; index
@@ -145,6 +147,9 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   if (message.stage === "enrich") {
     if (claim !== "claimed") return;
     await enrichItem(env.DB, env.VECTORS, library, models, item.id);
+    // The item's source page, written without a model, and a mark for the next compile run.
+    await writeSourcePage(env.DB, library.userId, item.id);
+    await env.DB.batch(pendingStatements(env.DB, library.userId, "item", item.id, "saved", now()));
     // A queued video gets its visual pass without being asked (decision 16).
     const enriched = await library.getItem(item.id);
     if (enriched && visualPassAutomatic(enriched))

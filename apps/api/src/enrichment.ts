@@ -56,12 +56,12 @@ export async function enrichItem(
   };
   const owner = await ownerContext(db, userId);
 
-  // Renditions are standard work: at 100% of the budget they are skipped and the essential
-  // decisions below still run on what extraction produced.
+  // A new save's summary is essential enrichment: at the monthly cap it is still written, and
+  // only Encyclopedia page writing waits (decision 230).
   let renditions: Renditions | null = null;
   try {
     renditions = Renditions.parse(
-      await models.chatJson("summarise", summariseMessages(input, owner), "standard", {
+      await models.chatJson("summarise", summariseMessages(input, owner), "essential", {
         maxTokens: 1_200,
       }),
     );

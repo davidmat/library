@@ -21,6 +21,7 @@ import {
   type ShelfMover,
 } from "@library/schema";
 import { changeRow } from "./changes";
+import { pendingStatements, sourcePageInsert } from "./encyclopedia/pending";
 import { Highlights } from "./highlights";
 import { indexStatements } from "./search";
 import { touchStatements } from "./touch";
@@ -176,6 +177,10 @@ export class Library {
     await this.db.batch([
       ...this.shelfStatements(itemId, shelf, "owner", at),
       this.event(SHELF_EVENT[shelf], itemId, at, { from: item.shelf }),
+      // Done and Reference raise an item's weight as evidence: its pages take it in again.
+      ...(shelf === "done" || shelf === "reference"
+        ? pendingStatements(this.db, this.userId, "item", itemId, `moved to ${shelf}`, at)
+        : []),
     ]);
     return {
       ...item,
@@ -292,6 +297,8 @@ export class Library {
           at,
         ),
       ...indexStatements(this.db, this.userId, "item", item.id, item.id, item.title ?? "", url),
+      // Every item has its source page from the moment it is saved (decision 214).
+      ...sourcePageInsert(this.db, this.userId, item.id, item.title?.trim() || url, at),
       changeRow(this.db, this.userId, "item", item.id, itemFields(item)),
       this.jobRow(item.id, "snapshot", "queued", at),
       this.db

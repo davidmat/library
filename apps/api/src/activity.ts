@@ -13,6 +13,7 @@ import type {
 } from "@library/schema";
 import { changeRow } from "./changes";
 import { type ItemRow, toItem } from "./library";
+import { reindexPageStatements } from "./search";
 import { newId, now } from "./util";
 
 /** Tables an undo may write, with the synced entity each holds. */
@@ -34,6 +35,9 @@ const UNDO_TABLES = {
   collections: "collection",
   collection_items: "collection_item",
   relation_types: "relation_type",
+  pages: "page",
+  page_kinds: "page_kind",
+  page_links: "page_link",
 } as const satisfies Record<string, SyncedEntity>;
 export type UndoTable = keyof typeof UNDO_TABLES;
 
@@ -53,6 +57,9 @@ const SOFT_DELETE = new Set<UndoTable>([
   "notes",
   "collections",
   "collection_items",
+  "pages",
+  "page_kinds",
+  "page_links",
 ]);
 
 export type UndoStep =
@@ -61,7 +68,12 @@ export type UndoStep =
   /** Soft-delete a row the action created. */
   | { op: "remove"; table: UndoTable; id: string }
   /** Undelete a row the action soft-deleted. */
-  | { op: "restore"; table: UndoTable; id: string };
+  | { op: "restore"; table: UndoTable; id: string }
+  /**
+   * Bring an item back from Deleted with everything that went with it, as the owner's Restore
+   * does (an item the Librarian moved to Deleted on the owner's instruction, decision 227).
+   */
+  | { op: "restore_item"; table: "items"; id: string };
 
 export interface ActivityDraft {
   role?: ActivityRole;
@@ -195,16 +207,21 @@ export class Activities {
    * Undoes an action with one tap: applies its undo steps in reverse order and marks it undone,
    * in one transaction, writing change rows for every synced row it touches.
    */
-  async undo(id: string): Promise<Activity | "missing" | "already"> {
+  async undo(id: string): Promise<Activity | "missing" | "already" | "restore"> {
     const row = await this.row(id);
     if (!row) return "missing";
     if (row.undone_at !== null) return "already";
+    // Pages revised because an item was deleted come back when the item is restored, not before:
+    // a page must not cite something in Deleted (decision 224).
+    if (row.action === "withdraw_sources") return "restore";
     const steps = JSON.parse(row.undo) as UndoStep[];
+    const restoreItems = steps.filter((s) => s.op === "restore_item").map((s) => s.id);
     const at = now();
     const statements: D1PreparedStatement[] = [];
     const touched = new Map<string, { table: UndoTable; id: string }>();
     for (const step of [...steps].reverse()) {
       if (!(step.table in UNDO_TABLES)) throw new Error(`cannot undo writes to ${step.table}`);
+      if (step.op === "restore_item") continue;
       touched.set(`${step.table}:${step.id}`, step);
       const scope = step.table === "memberships" ? "user_id = ?" : "user_id = ? AND id = ?";
       const keys = step.table === "memberships" ? [this.userId] : [this.userId, step.id];
@@ -233,6 +250,13 @@ export class Activities {
       changeRow(this.db, this.userId, "activity", id, { undoneAt: at }),
     );
     await this.db.batch(statements);
+    if (restoreItems.length) {
+      const { restoreItem } = await import("./encyclopedia/items");
+      for (const itemId of restoreItems) await restoreItem(this.db, this.userId, itemId);
+    }
+    // Pages are searched by their current revision: put the index back in step with it.
+    const pages = [...touched.values()].filter((t) => t.table === "pages").map((t) => t.id);
+    if (pages.length) await this.db.batch(pages.flatMap((pageId) => reindexPageStatements(this.db, this.userId, pageId)));
     // The change log gets each touched row as it is now.
     const changes: D1PreparedStatement[] = [];
     for (const { table, id: rowId } of touched.values()) {

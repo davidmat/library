@@ -6,7 +6,7 @@
  * Every change is written to the activity log in the same transaction, with the role `assistant`,
  * its origin (the MCP client the owner authorised) and the steps that undo it (decision 172).
  */
-import type { ActivityOrigin, Highlight, Item, Note } from "@library/schema";
+import type { Highlight, Item, McpOrigin, Note } from "@library/schema";
 import { highlightQuote, type QuoteSelection, startProcessing } from "./actions";
 import { Activities, type ActivityDraft } from "./activity";
 import { Collections } from "./collections";
@@ -30,7 +30,7 @@ export class AssistantActions {
   constructor(
     private readonly env: Env,
     readonly userId: string,
-    readonly origin: ActivityOrigin,
+    readonly origin: McpOrigin,
   ) {
     this.activities = new Activities(env.DB, userId);
     this.library = new Library(env.DB, userId);

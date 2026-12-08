@@ -1,0 +1,278 @@
+/**
+ * The text rules of a generated page, without the database: how a body is split into sections and
+ * sentences, the citations each sentence carries, and the checks a body must pass before it is
+ * stored (decision 214: every sentence cites; decision 231: English, quotes in their own
+ * language). Kept pure so the same rules run in tests, in the tools and in the API.
+ */
+import type { CitationType } from "@library/schema";
+
+/** A citation mark in a body: `[item:<id>]`, `[highlight:<id>]` or `[note:<id>]`. */
+export const CITATION = /\[(item|highlight|note):([A-Za-z0-9-]+)\]/g;
+
+/** The most characters a page's body may hold; a longer page is split (decision 215). */
+export const MAX_PAGE_CHARS = 12_000;
+
+export interface CitationRef {
+  type: CitationType;
+  id: string;
+}
+
+export const refKey = (ref: CitationRef) => `${ref.type}:${ref.id}`;
+
+export function citationsIn(text: string): CitationRef[] {
+  const seen = new Set<string>();
+  const refs: CitationRef[] = [];
+  for (const [, type, id] of text.matchAll(CITATION)) {
+    const ref = { type: type as CitationType, id: id as string };
+    if (seen.has(refKey(ref))) continue;
+    seen.add(refKey(ref));
+    refs.push(ref);
+  }
+  return refs;
+}
+
+/** One section of a page: the lead (heading "") or a `## ` section. */
+export interface Section {
+  heading: string;
+  text: string;
+}
+
+export function sections(body: string): Section[] {
+  const out: Section[] = [];
+  let current: Section = { heading: "", text: "" };
+  const lines: string[] = [];
+  const flush = () => {
+    current.text = lines.join("\n").trim();
+    if (current.heading || current.text) out.push(current);
+    lines.length = 0;
+  };
+  for (const line of body.split("\n")) {
+    const heading = /^##\s+(.+?)\s*$/.exec(line);
+    if (heading && !line.startsWith("###")) {
+      flush();
+      current = { heading: heading[1] as string, text: "" };
+    } else lines.push(line);
+  }
+  flush();
+  return out;
+}
+
+export function joinSections(parts: Section[]): string {
+  return parts
+    .filter((s) => s.text.trim() || s.heading)
+    .map((s) => (s.heading ? `## ${s.heading}\n\n${s.text.trim()}` : s.text.trim()))
+    .join("\n\n")
+    .trim();
+}
+
+const sameHeading = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The body with one section replaced (or added at the end when it is new, or removed when the new
+ * text is empty). Every other section is kept exactly as it was.
+ */
+export function replaceSection(body: string, heading: string, text: string): string {
+  const parts = sections(body);
+  const at = parts.findIndex((s) => sameHeading(s.heading, heading));
+  const next = { heading: heading.trim(), text: text.trim() };
+  if (at < 0) return next.text ? joinSections([...parts, next]) : body;
+  if (!next.text) return joinSections(parts.filter((_, i) => i !== at));
+  parts[at] = { heading: parts[at]?.heading ?? next.heading, text: next.text };
+  return joinSections(parts);
+}
+
+/** A sentence of a body and the sources it cites. */
+export interface Sentence {
+  text: string;
+  refs: CitationRef[];
+}
+
+const MARK_SOURCE = "\\[(?:item|highlight|note):[A-Za-z0-9-]+\\]";
+/**
+ * Sentence ends: terminal punctuation, maybe a closing quote, maybe citation marks, then space,
+ * and a next sentence that starts like one (a capital, a digit, a quote) rather than a citation.
+ */
+const SENTENCE_END = new RegExp(
+  `(?<=[.!?…][)"”’»]*(?:\\s*${MARK_SOURCE})*)\\s+(?!${MARK_SOURCE})(?=[\\p{Lu}\\p{N}"“‘«(*_])`,
+  "u",
+);
+
+/** Every sentence of a body: headings are skipped, list markers and quote markers taken off. */
+export function sentencesOf(body: string): Sentence[] {
+  const out: Sentence[] = [];
+  for (const raw of body.split("\n")) {
+    const line = raw
+      .trim()
+      .replace(/^(?:[-*+]|\d+[.)]|>)\s+/, "")
+      .trim();
+    if (!line || /^#{1,6}\s/.test(line) || /^(?:-{3,}|\*{3,})$/.test(line)) continue;
+    for (const part of line.split(SENTENCE_END)) {
+      const text = part.trim();
+      // A fragment with no words (a lone citation, punctuation) is not a sentence.
+      if ((text.replace(CITATION, "").match(/\p{L}/gu) ?? []).length < 3) continue;
+      out.push({ text, refs: citationsIn(text) });
+    }
+  }
+  return out;
+}
+
+/** Passages a body quotes: text in quotation marks, long enough to be a quote, not a name. */
+export function quotesIn(text: string): string[] {
+  const quotes: string[] = [];
+  for (const match of text.matchAll(/[“"«„]([^”"»“]{12,})[”"»“]/g))
+    if (match[1]) quotes.push(match[1]);
+  return quotes;
+}
+
+export const normalise = (text: string) =>
+  text.replace(/\s+/g, " ").replace(/[‘’]/g, "'").trim().toLowerCase();
+
+const ENGLISH = new Set(
+  "the of and to in is that it for on as with are was be by this which from or an at not have has but their they its can more these also than been were one when how what there such into".split(
+    " ",
+  ),
+);
+/** Common words of the other languages the owner reads, which English text rarely uses. */
+const OTHER = new Set(
+  "le la les des et est une dans pour sur qui que pas avec sont du au aux der die das und ist nicht mit sich auf ein eine den dem zu el los las del por una con para es como pero het een van dat zijn niet ook voor op il della sono non per gli uma não os em para".split(
+    " ",
+  ),
+);
+
+/**
+ * Whether a body reads as English (decision 231), leaving out quotes and citations, which stay in
+ * their own language. A short text cannot tell, and passes.
+ */
+export function readsAsEnglish(body: string): boolean {
+  const prose = body
+    .replace(CITATION, " ")
+    .replace(/[“"«„][^”"»“]*[”"»“]/g, " ")
+    .replace(/^#.*$/gm, " ");
+  const words = (prose.toLowerCase().match(/\p{L}+/gu) ?? []) as string[];
+  if (words.length < 20) return true;
+  let english = 0;
+  let other = 0;
+  for (const word of words) {
+    if (ENGLISH.has(word)) english++;
+    else if (OTHER.has(word)) other++;
+  }
+  return english >= other;
+}
+
+/** A source's text, as the body's quotes are checked against it. */
+export interface SourceText {
+  ref: CitationRef;
+  text: string;
+}
+
+export interface BodyProblems {
+  uncited: string[];
+  unknown: string[];
+  misquoted: string[];
+  notEnglish: boolean;
+  tooLong: boolean;
+}
+
+/**
+ * What is wrong with a body, given the sources it may cite (resolved by the caller: only the
+ * owner's highlights and notes on items, and items, that exist). Empty lists mean it may be
+ * stored. A source page's body is written from the item in its own language (decision 256), so
+ * the language check is the caller's to skip.
+ */
+export function checkBody(
+  body: string,
+  sources: Map<string, SourceText>,
+  options: { english?: boolean } = {},
+): BodyProblems {
+  const uncited: string[] = [];
+  const unknown = new Set<string>();
+  const misquoted: string[] = [];
+  for (const sentence of sentencesOf(body)) {
+    if (!sentence.refs.length) {
+      uncited.push(sentence.text);
+      continue;
+    }
+    const cited = sentence.refs
+      .map((ref) => {
+        const source = sources.get(refKey(ref));
+        if (!source) unknown.add(refKey(ref));
+        return source;
+      })
+      .filter((s): s is SourceText => Boolean(s));
+    for (const quote of quotesIn(sentence.text))
+      if (!cited.some((s) => normalise(s.text).includes(normalise(quote))))
+        misquoted.push(quote);
+  }
+  return {
+    uncited,
+    unknown: [...unknown],
+    misquoted,
+    notEnglish: options.english !== false && !readsAsEnglish(body),
+    tooLong: body.length > MAX_PAGE_CHARS,
+  };
+}
+
+export function problemCount(p: BodyProblems): number {
+  return (
+    p.uncited.length + p.unknown.length + p.misquoted.length + (p.notEnglish ? 1 : 0) + (p.tooLong ? 1 : 0)
+  );
+}
+
+/** The problems as one message for the model or the API. */
+export function describeProblems(p: BodyProblems): string {
+  const parts: string[] = [];
+  if (p.uncited.length)
+    parts.push(
+      `${p.uncited.length} sentence${p.uncited.length === 1 ? "" : "s"} cite nothing (every sentence needs [highlight:<id>], [note:<id>] or [item:<id>] from the material you were given), such as: "${p.uncited[0]?.slice(0, 160)}"`,
+    );
+  if (p.unknown.length)
+    parts.push(
+      `these citations name nothing you may cite (only the owner's highlights, their notes on items and highlights, and items in the library): ${p.unknown.slice(0, 5).join(", ")}`,
+    );
+  if (p.misquoted.length)
+    parts.push(
+      `these quotes are not word for word in the sources they cite (quote in the source's own language, exactly): "${p.misquoted[0]?.slice(0, 120)}"`,
+    );
+  if (p.notEnglish) parts.push("the page is not written in English (only quotes stay in their own language)");
+  if (p.tooLong)
+    parts.push(`the page would pass ${MAX_PAGE_CHARS} characters: split it with split_page instead`);
+  return parts.join("; ");
+}
+
+/**
+ * The body without the given sources (decision 224): their citation marks are taken out, and a
+ * sentence left with no citation is dropped, as is a section left empty.
+ */
+export function withoutSources(body: string, gone: Set<string>): string {
+  const out: Section[] = [];
+  for (const section of sections(body)) {
+    const lines: string[] = [];
+    for (const raw of section.text.split("\n")) {
+      const marker = /^(\s*(?:[-*+]|\d+[.)]|>)\s+)/.exec(raw)?.[1] ?? "";
+      const line = raw.slice(marker.length);
+      if (!line.trim()) {
+        lines.push("");
+        continue;
+      }
+      const kept: string[] = [];
+      for (const part of line.split(SENTENCE_END)) {
+        const refs = citationsIn(part);
+        const remaining = refs.filter((r) => !gone.has(refKey(r)));
+        if (refs.length && !remaining.length) continue;
+        kept.push(
+          part
+            .replace(CITATION, (mark, type: string, id: string) =>
+              gone.has(`${type}:${id}`) ? "" : mark,
+            )
+            .replace(/[ \t]+([.,;:!?])/g, "$1")
+            .replace(/[ \t]{2,}/g, " ")
+            .trim(),
+        );
+      }
+      if (kept.length) lines.push(`${marker}${kept.join(" ")}`);
+    }
+    const text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    if (text && sentencesOf(text).length) out.push({ heading: section.heading, text });
+  }
+  return joinSections(out);
+}

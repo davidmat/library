@@ -2,6 +2,7 @@ export * from "./admin";
 export * from "./api";
 export * from "./assistant";
 export * from "./content";
+export * from "./encyclopedia";
 export * from "./health";
 export * from "./knowledge";
 export * from "./librarian";

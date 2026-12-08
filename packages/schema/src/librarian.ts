@@ -17,13 +17,24 @@ export const ActivityRole = z.enum(["librarian", "publicist", "assistant"]);
 export type ActivityRole = z.infer<typeof ActivityRole>;
 
 /** How an action reached the library, for actions that did not come from an agent run. */
-export const ActivityOrigin = z.object({
+export const McpOrigin = z.object({
   via: z.literal("mcp"),
   /** The OAuth client the owner authorised. */
   clientId: z.string(),
   /** The name the client gave when it registered; self-asserted unless the client ID is a URL. */
   clientName: z.string(),
 });
+export type McpOrigin = z.infer<typeof McpOrigin>;
+
+/**
+ * How an action arrived when no agent run started it on its own: an outside assistant over MCP
+ * (decision 172), or the owner's comment on an Encyclopedia page that told the Librarian to act
+ * (decision 227).
+ */
+export const ActivityOrigin = z.discriminatedUnion("via", [
+  McpOrigin,
+  z.object({ via: z.literal("comment"), commentId: z.string(), pageId: z.string() }),
+]);
 export type ActivityOrigin = z.infer<typeof ActivityOrigin>;
 
 /** One action an agent role or an external assistant took on the library, with its reason. Every one can be undone. */
@@ -50,7 +61,7 @@ export type ActivityList = z.infer<typeof ActivityList>;
 
 /** What a Bulletin entry points at. */
 export const BulletinRef = z.object({
-  type: z.enum(["item", "highlight", "topic", "acquisition", "activity", "entry"]),
+  type: z.enum(["item", "highlight", "topic", "acquisition", "activity", "entry", "page"]),
   id: z.string(),
   /** A title or quote to show, resolved when the Bulletin is read. */
   label: z.string().nullable().optional(),

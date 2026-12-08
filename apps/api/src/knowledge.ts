@@ -1,10 +1,9 @@
 /**
- * Reading the knowledge layer: links, the relationship catalogue, concept pages and Topics. The
- * pipeline writes them (enrichment.ts, connect.ts); the owner can dismiss a link.
+ * Reading the knowledge layer: links, the relationship catalogue and Topics. The pipeline writes
+ * them (enrichment.ts, connect.ts); the owner can dismiss a link. Encyclopedia pages are in
+ * `./encyclopedia/`.
  */
 import type {
-  ConceptPage,
-  ConceptPageSummary,
   Item,
   Link,
   LinkEnd,
@@ -13,15 +12,17 @@ import type {
   Topic,
 } from "@library/schema";
 import { changeRow } from "./changes";
-import { Highlights } from "./highlights";
 import { ITEM_COLUMNS, type ItemRow, toItem } from "./library";
 import { now } from "./util";
 
+/** Links stored before milestone 12 name pages 'concept_page', the value the table allows. */
+type StoredEndType = "highlight" | "item" | "concept_page";
+
 interface LinkRow {
   id: string;
-  source_type: LinkEndType;
+  source_type: StoredEndType;
   source_id: string;
-  target_type: LinkEndType;
+  target_type: StoredEndType;
   target_id: string;
   key: string;
   name: string;
@@ -79,7 +80,8 @@ export class Knowledge {
           "((l.source_type = ? AND l.source_id = ?) OR (l.target_type = ? AND l.target_id = ?))",
       )
       .join(" OR ");
-    const params = ends.flatMap((e) => [e.type, e.id, e.type, e.id]);
+    const stored = (type: LinkEndType): StoredEndType => (type === "page" ? "concept_page" : type);
+    const params = ends.flatMap((e) => [stored(e.type), e.id, stored(e.type), e.id]);
     const { results } = await this.db
       .prepare(
         `SELECT l.id, l.source_type, l.source_id, l.target_type, l.target_id, r.key, r.name, l.explanation,
@@ -127,7 +129,8 @@ export class Knowledge {
     ]);
   }
 
-  private async end(type: LinkEndType, id: string): Promise<LinkEnd | null> {
+  private async end(stored: StoredEndType, id: string): Promise<LinkEnd | null> {
+    const type: LinkEndType = stored === "concept_page" ? "page" : stored;
     if (type === "highlight") {
       const row = await this.db
         .prepare(
@@ -147,7 +150,7 @@ export class Knowledge {
     }
     const row = await this.db
       .prepare(
-        "SELECT title FROM concept_pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+        "SELECT title FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL AND status = 'active'",
       )
       .bind(this.userId, id)
       .first<{ title: string }>();
@@ -174,77 +177,6 @@ export class Knowledge {
         .bind(crypto.randomUUID(), this.userId, dismissed ? "dismissed" : "restored", id, at),
     ]);
     return true;
-  }
-
-  async conceptPages(): Promise<ConceptPageSummary[]> {
-    const { results } = await this.db
-      .prepare(
-        `SELECT p.id, p.title, p.description, p.version, p.updated_at,
-           (SELECT COUNT(*) FROM concept_page_highlights m JOIN highlights h ON h.id = m.highlight_id
-            WHERE m.concept_page_id = p.id AND m.deleted_at IS NULL AND h.deleted_at IS NULL) AS highlights
-         FROM concept_pages p WHERE p.user_id = ? AND p.deleted_at IS NULL ORDER BY p.updated_at DESC`,
-      )
-      .bind(this.userId)
-      .all<{
-        id: string;
-        title: string;
-        description: string;
-        version: number;
-        updated_at: number;
-        highlights: number;
-      }>();
-    return results.map((r) => ({
-      id: r.id,
-      title: r.title,
-      description: r.description,
-      version: r.version,
-      highlights: r.highlights,
-      updatedAt: r.updated_at,
-    }));
-  }
-
-  async conceptPage(id: string): Promise<ConceptPage | null> {
-    const page = await this.db
-      .prepare(
-        `SELECT id, title, description, body, version, generated_at, created_at, updated_at
-         FROM concept_pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
-      )
-      .bind(this.userId, id)
-      .first<{
-        id: string;
-        title: string;
-        description: string;
-        body: string;
-        version: number;
-        generated_at: number | null;
-        created_at: number;
-        updated_at: number;
-      }>();
-    if (!page) return null;
-    // Passages in the order the body cites them: the generator numbers them oldest first.
-    const { results } = await this.db
-      .prepare(
-        `SELECT h.id, h.item_id, h.quote, i.title FROM concept_page_highlights m
-         JOIN highlights h ON h.id = m.highlight_id JOIN items i ON i.id = h.item_id
-         WHERE m.user_id = ? AND m.concept_page_id = ? AND m.deleted_at IS NULL AND h.deleted_at IS NULL
-         ORDER BY m.created_at DESC LIMIT 30`,
-      )
-      .bind(this.userId, id)
-      .all<{ id: string; item_id: string; quote: string; title: string | null }>();
-    return {
-      id: page.id,
-      title: page.title,
-      description: page.description,
-      body: page.body,
-      version: page.version,
-      generatedAt: page.generated_at,
-      passages: results
-        .reverse()
-        .map((r) => ({ highlightId: r.id, itemId: r.item_id, itemTitle: r.title, quote: r.quote })),
-      notes: await new Highlights(this.db, this.userId).conceptNotes(id),
-      createdAt: page.created_at,
-      updatedAt: page.updated_at,
-    };
   }
 
   async topics(): Promise<(Topic & { items: number })[]> {

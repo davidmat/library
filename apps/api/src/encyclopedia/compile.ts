@@ -1,0 +1,394 @@
+/**
+ * What the Librarian's compile and upkeep runs are shown (decisions 214 and 215). Nothing reads an
+ * index of everything: a compile run is given the new material (a bounded number of items, each
+ * with a bounded amount of evidence) and the pages it touches, found through the citations index,
+ * the item's Topics and keyword search; upkeep looks at what changed plus a rotating slice of the
+ * rest. Every bound here is fixed, so the work for one new item does not grow with the library.
+ */
+import type { Shelf } from "@library/schema";
+import { changeRow } from "../changes";
+import { ftsQuery, unindexStatement } from "../search";
+import { newId } from "../util";
+import { Encyclopedia, evidenceWeight, pageColumns, type PageRow } from "./pages";
+import { sections } from "./text";
+
+/** Items with new material one compile run takes in. */
+export const ITEMS_PER_COMPILE = 6;
+/** Pages one compile run is shown, at most, whatever the size of the library. */
+export const PAGES_PER_COMPILE = 12;
+/** Pages one run may read in full with read_page. */
+export const PAGE_READS_PER_RUN = 16;
+/** Pages one upkeep run looks at: what changed since the last one, then the rotating slice. */
+export const CHANGED_PER_UPKEEP = 10;
+export const SLICE_PER_UPKEEP = 10;
+const HIGHLIGHTS_PER_ITEM = 15;
+const NOTES_PER_ITEM = 5;
+const PAGES_PER_ITEM = 4;
+
+/** One piece of evidence, with its weight (decision 214). */
+export interface Evidence {
+  ref: string;
+  weight: number;
+  label: string;
+  text: string;
+}
+
+export interface CompileItem {
+  id: string;
+  title: string;
+  shelf: Shelf;
+  progress: string;
+  topics: string[];
+  sourcePageId: string | null;
+  evidence: Evidence[];
+}
+
+export interface CompilePlan {
+  pendingIds: string[];
+  items: CompileItem[];
+  pages: PageRow[];
+  /** Pages marked for a rewrite of their own (a migrated concept page or Topic). */
+  rewrite: string[];
+}
+
+/** Topic pages follow their Topics: one per Topic, named as it is, retired with it. */
+export async function syncTopicPages(db: D1Database, userId: string, at = Date.now()): Promise<void> {
+  const { results } = await db
+    .prepare(
+      `SELECT t.id, t.name, t.description, t.deleted_at, p.id AS page_id, p.title, p.status FROM topics t
+       LEFT JOIN pages p ON p.user_id = t.user_id AND p.topic_id = t.id AND p.deleted_at IS NULL
+       WHERE t.user_id = ? AND (
+         (t.deleted_at IS NULL AND (p.id IS NULL OR p.title <> t.name))
+         OR (t.deleted_at IS NOT NULL AND p.status = 'active'))
+       LIMIT 200`,
+    )
+    .bind(userId)
+    .all<{
+      id: string;
+      name: string;
+      description: string;
+      deleted_at: number | null;
+      page_id: string | null;
+      title: string | null;
+      status: string | null;
+    }>();
+  const statements: D1PreparedStatement[] = [];
+  for (const topic of results) {
+    if (!topic.page_id) {
+      const id = newId();
+      statements.push(
+        db
+          .prepare(
+            `INSERT INTO pages (id, user_id, kind, title, summary, topic_id, created_at, updated_at)
+             VALUES (?, ?, 'topic', ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`,
+          )
+          .bind(id, userId, topic.name, topic.description, topic.id, at, at),
+        changeRow(db, userId, "page", id, {
+          kind: "topic",
+          title: topic.name,
+          topicId: topic.id,
+          status: "active",
+          revision: 0,
+          createdAt: at,
+          updatedAt: at,
+        }),
+      );
+    } else if (topic.deleted_at !== null) {
+      statements.push(
+        db
+          .prepare("UPDATE pages SET status = 'retired', updated_at = ? WHERE user_id = ? AND id = ?")
+          .bind(at, userId, topic.page_id),
+        changeRow(db, userId, "page", topic.page_id, { status: "retired", updatedAt: at }),
+        unindexStatement(db, userId, "page", topic.page_id),
+      );
+    } else {
+      statements.push(
+        db
+          .prepare("UPDATE pages SET title = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+          .bind(topic.name, at, userId, topic.page_id),
+        changeRow(db, userId, "page", topic.page_id, { title: topic.name, updatedAt: at }),
+      );
+    }
+  }
+  if (statements.length) await db.batch(statements);
+}
+
+/** The evidence one item offers, strongest first: highlights and notes, then its key points. */
+async function itemEvidence(
+  db: D1Database,
+  userId: string,
+  item: { id: string; shelf: Shelf; progress: string },
+): Promise<Evidence[]> {
+  const [highlights, notes, points] = await Promise.all([
+    db
+      .prepare(
+        `SELECT h.id, h.quote, n.id AS note_id, n.body AS note FROM highlights h
+         LEFT JOIN notes n ON n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL
+         WHERE h.user_id = ? AND h.item_id = ? AND h.deleted_at IS NULL ORDER BY h.created_at DESC LIMIT ?`,
+      )
+      .bind(userId, item.id, HIGHLIGHTS_PER_ITEM)
+      .all<{ id: string; quote: string; note_id: string | null; note: string | null }>(),
+    db
+      .prepare(
+        `SELECT id, body FROM notes WHERE user_id = ? AND item_id = ? AND target_type = 'item' AND deleted_at IS NULL
+         ORDER BY created_at DESC LIMIT ?`,
+      )
+      .bind(userId, item.id, NOTES_PER_ITEM)
+      .all<{ id: string; body: string }>(),
+    db
+      .prepare(
+        `SELECT (SELECT data FROM renditions r WHERE r.item_id = ? AND r.kind = 'key_points' AND r.deleted_at IS NULL) AS points,
+           (SELECT data FROM renditions r WHERE r.item_id = ? AND r.kind = 'summary' AND r.deleted_at IS NULL) AS summary`,
+      )
+      .bind(item.id, item.id)
+      .first<{ points: string | null; summary: string | null }>(),
+  ]);
+  const evidence: Evidence[] = [];
+  for (const h of highlights.results) {
+    evidence.push({
+      ref: `highlight:${h.id}`,
+      weight: evidenceWeight("highlight", item),
+      label: "the owner's highlight",
+      text: h.quote.slice(0, 800),
+    });
+    if (h.note_id && h.note)
+      evidence.push({
+        ref: `note:${h.note_id}`,
+        weight: evidenceWeight("note", item),
+        label: "the owner's note on that highlight",
+        text: h.note.slice(0, 800),
+      });
+  }
+  for (const n of notes.results)
+    evidence.push({
+      ref: `note:${n.id}`,
+      weight: evidenceWeight("note", item),
+      label: "the owner's note on the item",
+      text: n.body.slice(0, 800),
+    });
+  const keyPoints = points?.points ? (JSON.parse(points.points) as string[]) : [];
+  const summary = points?.summary ? (JSON.parse(points.summary) as string) : null;
+  if (keyPoints.length || summary)
+    evidence.push({
+      ref: `item:${item.id}`,
+      weight: evidenceWeight("item", item),
+      label: `the item's key points (${weightLabel(item)})`,
+      text: [summary, ...keyPoints.map((p) => `- ${p}`)].filter(Boolean).join("\n").slice(0, 1600),
+    });
+  return evidence.sort((a, b) => b.weight - a.weight);
+}
+
+function weightLabel(item: { shelf: Shelf; progress: string }): string {
+  if (item.shelf === "done") return "Done: full weight";
+  if (item.shelf === "reference") return "Reference: middle weight";
+  if (item.shelf === "stacks") return "in the Stacks: low weight";
+  return item.progress === "unread" ? "unread: low weight" : "being read: low weight";
+}
+
+/**
+ * What one compile run takes in: the oldest pending marks, their items' evidence, and the pages
+ * that material touches. Items marked "do not process" are left out entirely: nothing of them
+ * reaches a model.
+ */
+export async function planCompile(db: D1Database, userId: string): Promise<CompilePlan> {
+  await syncTopicPages(db, userId);
+  const { results: pending } = await db
+    .prepare(
+      `SELECT id, target_type, target_id FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL
+       ORDER BY created_at, id LIMIT ?`,
+    )
+    .bind(userId, ITEMS_PER_COMPILE)
+    .all<{ id: string; target_type: "item" | "page"; target_id: string }>();
+  const pages = new Encyclopedia(db, userId);
+  const items: CompileItem[] = [];
+  const candidates: string[] = [];
+  const rewrite: string[] = [];
+  for (const mark of pending) {
+    if (mark.target_type === "page") {
+      rewrite.push(mark.target_id);
+      continue;
+    }
+    const item = await db
+      .prepare(
+        `SELECT id, COALESCE(NULLIF(TRIM(title), ''), url) AS title, shelf, progress FROM items
+         WHERE user_id = ? AND id = ? AND deleted_at IS NULL AND do_not_process = 0`,
+      )
+      .bind(userId, mark.target_id)
+      .first<{ id: string; title: string; shelf: Shelf; progress: string }>();
+    if (!item) continue;
+    const [evidence, topics, source] = await Promise.all([
+      itemEvidence(db, userId, item),
+      db
+        .prepare(
+          `SELECT t.name, p.id AS page_id FROM item_topics it JOIN topics t ON t.id = it.topic_id
+           LEFT JOIN pages p ON p.topic_id = t.id AND p.deleted_at IS NULL AND p.status = 'active'
+           WHERE it.user_id = ? AND it.item_id = ? AND it.deleted_at IS NULL AND t.deleted_at IS NULL LIMIT 3`,
+        )
+        .bind(userId, item.id)
+        .all<{ name: string; page_id: string | null }>(),
+      pages.sourcePageOf(item.id),
+    ]);
+    if (!evidence.length) continue;
+    items.push({
+      ...item,
+      topics: topics.results.map((t) => t.name),
+      sourcePageId: source?.id ?? null,
+      evidence,
+    });
+    candidates.push(...(await pages.pagesCiting([item.id], PAGES_PER_ITEM)));
+    candidates.push(...topics.results.map((t) => t.page_id).filter((id): id is string => Boolean(id)));
+    candidates.push(...(await keywordPages(db, userId, item.title, PAGES_PER_ITEM)));
+  }
+  const seen = new Set<string>();
+  const chosen: PageRow[] = [];
+  for (const id of [...rewrite, ...candidates]) {
+    if (seen.has(id) || chosen.length >= PAGES_PER_COMPILE) continue;
+    seen.add(id);
+    const row = await pages.row(id);
+    if (row && row.status === "active" && row.kind !== "source") chosen.push(row);
+  }
+  return {
+    pendingIds: pending.map((p) => p.id),
+    items,
+    pages: chosen,
+    rewrite: rewrite.filter((id) => chosen.some((p) => p.id === id)),
+  };
+}
+
+/** Pages (not source pages) whose title or text shares the words of a title, best first. */
+async function keywordPages(db: D1Database, userId: string, title: string, limit: number): Promise<string[]> {
+  const words = (title.match(/[\p{L}\p{N}]{4,}/gu) ?? []).slice(0, 6);
+  if (!words.length) return [];
+  const match = words.map((w) => `"${w}"`).join(" OR ");
+  if (!ftsQuery(title)) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT s.target_id FROM search_index s JOIN pages p ON p.id = s.target_id
+       WHERE search_index MATCH ? AND s.user_id = ? AND s.kind = 'page' AND p.kind <> 'source'
+       ORDER BY rank LIMIT ?`,
+    )
+    .bind(match, userId, limit)
+    .all<{ target_id: string }>();
+  return results.map((r) => r.target_id);
+}
+
+/** A page as a compile or upkeep run is first shown it: an outline, not its body. */
+export function outline(page: PageRow, extra = ""): string {
+  const heads = sections(page.body)
+    .map((s) => s.heading)
+    .filter(Boolean);
+  return `- [page:${page.id}] ${page.kind} “${page.title}”${page.summary ? `: ${page.summary}` : ""} (revision ${page.revision}, ${page.body.length} characters${heads.length ? `; sections: ${heads.join(" | ")}` : page.body ? "" : "; no body yet"})${extra}`;
+}
+
+/** The prompt of a compile run. */
+export function compilePrompt(plan: CompilePlan): string {
+  const material = plan.items
+    .map(
+      (item) =>
+        `[item:${item.id}] “${item.title}” (${weightLabel(item)}${item.topics.length ? `; Topics: ${item.topics.join(", ")}` : ""})\n${item.evidence
+          .map((e) => `  - [${e.ref}] ${e.label}, weight ${e.weight}: ${e.text.replace(/\n/g, "\n    ")}`)
+          .join("\n")}`,
+    )
+    .join("\n\n");
+  const pageLines = plan.pages
+    .map((p) => outline(p, plan.rewrite.includes(p.id) ? " — rewrite this page: its body predates citations per sentence" : ""))
+    .join("\n");
+  return `Compile the Encyclopedia: take in new material.
+
+New material, strongest evidence first:
+${material || "(none: only the pages below need attention)"}
+
+Pages this material touches (read a page with read_page before you change it):
+${pageLines || "(none yet)"}
+
+Work like this:
+- Fold the material into the pages it bears on, rewriting only the sections it changes, with write_section. Leave every other page and section as it is.
+- Create a page (create_page) only when the material supports it: a concept, technology, organisation or person needs several sources about it, not one mention or an author's byline. File a new page under its Topic or parent pages (parents; several are fine) with part_of, and link makers with made_by.
+- Every sentence ends with the citation it rests on: [highlight:<id>], [note:<id>] or [item:<id>] from the material above or from pages you read. Write only what those sources say: nothing from your own knowledge and nothing from the web. Prefer the owner's highlights and notes, then Done items, then Reference, then unread items. Say so when a page rests only on unread sources.
+- Write in English whatever the sources' language; quote word for word, in the original language.
+- Split a page that would pass the size limit (split_page); merge pages that cover the same thing (merge_pages); retire a page nothing supports (retire_page).
+- Post to the Bulletin only when a change is notable (a contradiction between sources, a new page worth reading). Otherwise say nothing.`;
+}
+
+export interface UpkeepPlan {
+  pages: (PageRow & { orphan: boolean; oversize: boolean })[];
+}
+
+/**
+ * The pages one upkeep run checks: those changed since the last run, then the ones checked
+ * longest ago. They are marked checked now, so the slice rotates through the whole Encyclopedia.
+ */
+export async function planUpkeep(
+  db: D1Database,
+  userId: string,
+  since: number,
+  at = Date.now(),
+): Promise<UpkeepPlan> {
+  const [changed, slice] = await Promise.all([
+    db
+      .prepare(
+        `SELECT ${pageColumns("p")} FROM pages p WHERE p.user_id = ? AND p.deleted_at IS NULL AND p.status = 'active'
+           AND p.kind <> 'source' AND p.updated_at > ? ORDER BY p.updated_at DESC LIMIT ?`,
+      )
+      .bind(userId, since, CHANGED_PER_UPKEEP)
+      .all<PageRow>(),
+    db
+      .prepare(
+        `SELECT ${pageColumns("p")} FROM pages p WHERE p.user_id = ? AND p.deleted_at IS NULL AND p.status = 'active'
+           AND p.kind <> 'source' ORDER BY COALESCE(p.checked_at, 0), p.id LIMIT ?`,
+      )
+      .bind(userId, SLICE_PER_UPKEEP + CHANGED_PER_UPKEEP)
+      .all<PageRow>(),
+  ]);
+  const chosen = new Map<string, PageRow>();
+  for (const page of changed.results) chosen.set(page.id, page);
+  let added = 0;
+  for (const page of slice.results) {
+    if (added >= SLICE_PER_UPKEEP) break;
+    if (chosen.has(page.id)) continue;
+    chosen.set(page.id, page);
+    added++;
+  }
+  const ids = [...chosen.keys()];
+  if (!ids.length) return { pages: [] };
+  const marks = ids.map(() => "?").join(", ");
+  const { results: linked } = await db
+    .prepare(
+      `SELECT source_page_id AS id FROM page_links WHERE user_id = ? AND deleted_at IS NULL AND source_page_id IN (${marks})
+       UNION SELECT target_page_id AS id FROM page_links WHERE user_id = ? AND deleted_at IS NULL AND target_page_id IN (${marks})`,
+    )
+    .bind(userId, ...ids, userId, ...ids)
+    .all<{ id: string }>();
+  const hasLinks = new Set(linked.map((l) => l.id));
+  await db.batch(
+    ids.map((id) =>
+      db.prepare("UPDATE pages SET checked_at = ? WHERE user_id = ? AND id = ?").bind(at, userId, id),
+    ),
+  );
+  return {
+    pages: [...chosen.values()].map((p) => ({
+      ...p,
+      orphan: p.kind !== "topic" && !hasLinks.has(p.id),
+      oversize: p.body.length > 0.9 * 12_000,
+    })),
+  };
+}
+
+export function upkeepPrompt(plan: UpkeepPlan, searches: number): string {
+  return `Encyclopedia upkeep. Check these pages (read each with read_page):
+${plan.pages
+  .map((p) =>
+    outline(
+      p,
+      `${p.orphan ? " — orphan: no page links to it or from it" : ""}${p.oversize ? " — near the size limit: split it" : ""}`,
+    ),
+  )
+  .join("\n")}
+
+Look for:
+- Contradictions: pages or sources that disagree. Say so on the page (citing both sides) and post an insight to the Bulletin.
+- Stale claims: a claim from an older source that a newer source in the library supersedes. Revise the section, citing the newer source.
+- Orphans: link the page under its Topic or parent with link_pages, merge it into the page it duplicates, or retire it if nothing supports it.
+- Gaps: a subject the pages keep mentioning that the library has too little on. Search the web for it (search_web, at most ${searches} searches) and suggest the best results with propose_acquisition; they count only once the owner accepts them. Never write web results into a page.
+Post each finding worth the owner's attention as one short Bulletin entry that names the page ([page:<id>] in refs). If everything holds up, say nothing.`;
+}

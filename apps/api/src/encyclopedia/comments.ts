@@ -1,0 +1,246 @@
+/**
+ * The owner's comments on pages (decision 216). A comment is on a passage, anchored by its quote
+ * and the text around it like a highlight so it is found again after a revision, or on the whole
+ * page; a Topic is commented on through its Topic page. The Librarian answers with a revision and
+ * a reply, which closes the thread; a reply from the owner reopens it.
+ */
+import { anchor } from "@library/reader/text";
+import type {
+  ActivityOrigin,
+  CommentKind,
+  CommentMark,
+  CommentMessage,
+  CommentState,
+  PageComment,
+} from "@library/schema";
+import { changeRow } from "../changes";
+import { newId, now } from "../util";
+
+interface CommentRow {
+  id: string;
+  page_id: string;
+  kind: CommentKind;
+  mark: CommentMark | null;
+  quote: string | null;
+  prefix: string;
+  suffix: string;
+  body: string;
+  author: "owner" | "assistant";
+  origin: string | null;
+  state: CommentState;
+  created_at: number;
+  updated_at: number;
+}
+
+const COLUMNS =
+  "id, page_id, kind, mark, quote, prefix, suffix, body, author, origin, state, created_at, updated_at";
+
+export interface NewComment {
+  kind: CommentKind;
+  mark?: CommentMark | undefined;
+  body: string;
+  passage?: { quote: string; prefix: string; suffix: string } | undefined;
+}
+
+export class Comments {
+  constructor(
+    private readonly db: D1Database,
+    readonly userId: string,
+  ) {}
+
+  async row(id: string): Promise<CommentRow | null> {
+    return this.db
+      .prepare(`SELECT ${COLUMNS} FROM page_comments WHERE user_id = ? AND id = ? AND deleted_at IS NULL`)
+      .bind(this.userId, id)
+      .first<CommentRow>();
+  }
+
+  /** The comments on a page, each re-anchored in the page's current body. */
+  async forPage(pageId: string, body: string): Promise<PageComment[]> {
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM page_comments WHERE user_id = ? AND page_id = ? AND deleted_at IS NULL ORDER BY created_at`,
+      )
+      .bind(this.userId, pageId)
+      .all<CommentRow>();
+    if (!results.length) return [];
+    const { results: messages } = await this.db
+      .prepare(
+        `SELECT m.id, m.comment_id, m.author, m.body, m.revision, m.created_at FROM page_comment_messages m
+         JOIN page_comments c ON c.id = m.comment_id
+         WHERE m.user_id = ? AND c.page_id = ? ORDER BY m.created_at, m.id`,
+      )
+      .bind(this.userId, pageId)
+      .all<{
+        id: string;
+        comment_id: string;
+        author: CommentMessage["author"];
+        body: string;
+        revision: number | null;
+        created_at: number;
+      }>();
+    return results.map((row) =>
+      toComment(
+        row,
+        body,
+        messages
+          .filter((m) => m.comment_id === row.id)
+          .map((m) => ({
+            id: m.id,
+            author: m.author,
+            body: m.body,
+            revision: m.revision,
+            createdAt: m.created_at,
+          })),
+      ),
+    );
+  }
+
+  async get(id: string): Promise<PageComment | null> {
+    const row = await this.row(id);
+    if (!row) return null;
+    const page = await this.db
+      .prepare("SELECT body FROM pages WHERE user_id = ? AND id = ?")
+      .bind(this.userId, row.page_id)
+      .first<{ body: string }>();
+    return (await this.forPage(row.page_id, page?.body ?? "")).find((c) => c.id === id) ?? null;
+  }
+
+  /** Adds a comment from the owner, or from an outside assistant (an MCP client, decision 221). */
+  async create(
+    pageId: string,
+    input: NewComment,
+    author: "owner" | "assistant" = "owner",
+    origin: ActivityOrigin | null = null,
+  ): Promise<PageComment | "missing"> {
+    const page = await this.db
+      .prepare("SELECT id, body FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
+      .bind(this.userId, pageId)
+      .first<{ id: string; body: string }>();
+    if (!page) return "missing";
+    const at = now();
+    const id = newId();
+    const mark = input.kind === "mark" ? (input.mark ?? "key") : null;
+    await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO page_comments (id, user_id, page_id, kind, mark, quote, prefix, suffix, body, author, origin, state, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?)`,
+        )
+        .bind(
+          id,
+          this.userId,
+          pageId,
+          input.kind,
+          mark,
+          input.passage?.quote ?? null,
+          input.passage?.prefix ?? "",
+          input.passage?.suffix ?? "",
+          input.body,
+          author,
+          origin ? JSON.stringify(origin) : null,
+          at,
+          at,
+        ),
+      this.message(id, author, input.body, null, at),
+      changeRow(this.db, this.userId, "page_comment", id, {
+        pageId,
+        kind: input.kind,
+        mark,
+        quote: input.passage?.quote ?? null,
+        body: input.body,
+        author,
+        state: "open",
+        createdAt: at,
+        updatedAt: at,
+      }),
+    ]);
+    return (await this.get(id)) as PageComment;
+  }
+
+  /** The owner's reply: it reopens the thread, and the Librarian answers again. */
+  async reply(commentId: string, body: string): Promise<PageComment | "missing"> {
+    const row = await this.row(commentId);
+    if (!row) return "missing";
+    const at = now();
+    await this.db.batch([
+      this.message(commentId, "owner", body, null, at),
+      ...this.setState(commentId, "reopened", at),
+    ]);
+    return (await this.get(commentId)) as PageComment;
+  }
+
+  /** The Librarian's answer: its reply, the revision it answered with, and the thread closes. */
+  async answer(commentId: string, reply: string): Promise<PageComment | "missing"> {
+    const row = await this.row(commentId);
+    if (!row) return "missing";
+    const page = await this.db
+      .prepare("SELECT revision FROM pages WHERE user_id = ? AND id = ?")
+      .bind(this.userId, row.page_id)
+      .first<{ revision: number }>();
+    const at = now();
+    await this.db.batch([
+      this.message(commentId, "librarian", reply, page?.revision ?? null, at),
+      ...this.setState(commentId, "answered", at),
+    ]);
+    return (await this.get(commentId)) as PageComment;
+  }
+
+  private message(
+    commentId: string,
+    author: CommentMessage["author"],
+    body: string,
+    revision: number | null,
+    at: number,
+  ): D1PreparedStatement {
+    return this.db
+      .prepare(
+        "INSERT INTO page_comment_messages (id, user_id, comment_id, author, body, revision, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .bind(newId(), this.userId, commentId, author, body, revision, at);
+  }
+
+  private setState(commentId: string, state: CommentState, at: number): D1PreparedStatement[] {
+    return [
+      this.db
+        .prepare("UPDATE page_comments SET state = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(state, at, this.userId, commentId),
+      changeRow(this.db, this.userId, "page_comment", commentId, { state, updatedAt: at }),
+    ];
+  }
+
+  /** Open comments on any of these pages, oldest first (for the runs that answer them). */
+  async open(pageIds: string[]): Promise<CommentRow[]> {
+    if (!pageIds.length) return [];
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM page_comments WHERE user_id = ? AND deleted_at IS NULL AND state <> 'answered'
+           AND page_id IN (${pageIds.map(() => "?").join(", ")}) ORDER BY created_at LIMIT 20`,
+      )
+      .bind(this.userId, ...pageIds)
+      .all<CommentRow>();
+    return results;
+  }
+}
+
+function toComment(row: CommentRow, body: string, messages: CommentMessage[]): PageComment {
+  const position = row.quote
+    ? anchor(body, { quote: row.quote, prefix: row.prefix, suffix: row.suffix, position: null })
+    : null;
+  return {
+    id: row.id,
+    pageId: row.page_id,
+    kind: row.kind,
+    mark: row.mark,
+    quote: row.quote,
+    anchored: position !== null,
+    start: position?.start ?? null,
+    end: position?.end ?? null,
+    author: row.author,
+    origin: row.origin ? (JSON.parse(row.origin) as ActivityOrigin) : null,
+    state: row.state,
+    messages,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}

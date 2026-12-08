@@ -20,7 +20,13 @@ export type AgentTask =
   /** The Publicist looks for pitches, as many as recent reading earns (decision 51). */
   | { kind: "pitches" }
   /** The Librarian checks a new pitch's claims before it is shown (decision 45). */
-  | { kind: "grounding"; pitchId: string };
+  | { kind: "grounding"; pitchId: string }
+  /** Take new material into the Encyclopedia, once activity has settled (decision 214). */
+  | { kind: "compile" }
+  /** Check pages for contradictions, stale claims, orphans and gaps (decision 214). */
+  | { kind: "upkeep" }
+  /** Answer the owner's comment on a page, or an outside assistant's (decision 216). */
+  | { kind: "comment"; commentId: string };
 
 export type AgentTaskKind = AgentTask["kind"];
 

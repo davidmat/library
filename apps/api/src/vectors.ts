@@ -1,9 +1,10 @@
 /**
  * Vectors in Vectorize (docs/architecture.md, "Search": vector entries are namespaced per user).
- * Each vector's ID is `<kind>:<id>` so one index holds items, highlights, notes and concept pages.
+ * Each vector's ID is `<kind>:<id>` so one index holds items, highlights, notes and pages.
  */
 
-export type VectorKind = "item" | "highlight" | "note" | "concept_page";
+/** `concept_page` names vectors written before milestone 12; they are pages now. */
+export type VectorKind = "item" | "highlight" | "note" | "page" | "concept_page";
 
 export function vectorId(kind: VectorKind, id: string): string {
   return `${kind}:${id}`;
@@ -13,7 +14,7 @@ export function parseVectorId(vectorId: string): { kind: VectorKind; id: string 
   const colon = vectorId.indexOf(":");
   if (colon < 1) return null;
   const kind = vectorId.slice(0, colon) as VectorKind;
-  if (!["item", "highlight", "note", "concept_page"].includes(kind)) return null;
+  if (!["item", "highlight", "note", "page", "concept_page"].includes(kind)) return null;
   return { kind, id: vectorId.slice(colon + 1) };
 }
 
@@ -49,4 +50,9 @@ export async function queryVectors(
     const parsed = parseVectorId(match.id);
     return parsed ? [{ ...parsed, score: match.score }] : [];
   });
+}
+
+/** The text a page is embedded from: its title, summary and the start of its body, without marks. */
+export function pageEmbeddingText(page: { title: string; summary: string; body: string }): string {
+  return `${page.title}\n${page.summary}\n${page.body.replace(/\[(?:item|highlight|note):[A-Za-z0-9-]+\]/g, "").slice(0, 4_000)}`;
 }

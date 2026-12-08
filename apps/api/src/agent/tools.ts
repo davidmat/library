@@ -24,13 +24,18 @@ export interface ToolHost {
   env(): Env;
   userId(): string;
   /** The run a conversation belongs to. */
-  run(
-    conversation: string,
-  ): { id: string; kind: AgentTaskKind | "ask" | "insights"; highlightId: string | null } | null;
+  run(conversation: string): {
+    id: string;
+    kind: AgentTaskKind | "ask" | "insights";
+    highlightId: string | null;
+    commentId?: string | null;
+  } | null;
 }
 
 /** Most web searches one discovery run may make (decision 186). */
 export const SEARCHES_PER_RUN = 6;
+/** Most web searches one upkeep run may make to fill the gaps it finds (decision 214). */
+export const GAP_SEARCHES_PER_RUN = 3;
 
 /** Most Acquisitions one run may propose, by Membership boldness. */
 export const PROPOSALS_PER_RUN: Record<Boldness, number> = { cautious: 3, balanced: 5, bold: 10 };
@@ -61,7 +66,7 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
   const searchLibrary: ToolRegistration<typeof SearchArgs> = {
     name: "search_library",
     description:
-      "Search the owner's library (items, highlights, notes, transcripts, concept pages) by keyword and meaning.",
+      "Search the owner's library (items, highlights, notes, transcripts, Encyclopedia pages) by keyword and meaning.",
     parameters: SearchArgs,
     replay: "safe",
     async execute({ query, limit }) {
@@ -76,13 +81,17 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
         limit ?? 8,
       );
       return text(
-        response.results.map((r) => ({
-          kind: r.kind,
-          id: r.id,
-          itemId: r.itemId,
-          title: r.title,
-          snippet: r.snippet,
-        })),
+        response.results
+          // The owner's notes on pages are theirs alone and never reach a model (decision 213).
+          .filter((r) => !(r.kind === "note" && !r.itemId))
+          .map((r) => ({
+            kind: r.kind,
+            ...(r.pageKind ? { pageKind: r.pageKind } : {}),
+            id: r.id,
+            itemId: r.itemId,
+            title: r.title,
+            snippet: r.snippet,
+          })),
       );
     },
   };
@@ -138,16 +147,16 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
   });
   const searchWeb: ToolRegistration<typeof WebArgs> = {
     name: "search_web",
-    description: `Search the web (only in a discovery run, at most ${SEARCHES_PER_RUN} searches a run). Returns addresses with a title and a description; each says whether it is already in the library, already suggested or declined.`,
+    description: `Search the web (only in a discovery run, at most ${SEARCHES_PER_RUN} searches, or to fill a gap in an upkeep run, at most ${GAP_SEARCHES_PER_RUN}). Returns addresses with a title and a description; each says whether it is already in the library, already suggested or declined. Results never go into a page: suggest them as Acquisitions.`,
     parameters: WebArgs,
     replay: "safe",
     async execute({ query }, api) {
       const run = host.run(String(api.conversationId));
-      if (run?.kind !== "discover")
-        return text("Not done: web search is only for discovery runs.", true);
+      if (run?.kind !== "discover" && run?.kind !== "upkeep")
+        return text("Not done: web search is only for discovery and upkeep runs.", true);
       const made = searches.get(run.id) ?? 0;
-      if (made >= SEARCHES_PER_RUN)
-        return text(`Not done: at most ${SEARCHES_PER_RUN} searches per run.`, true);
+      const cap = run.kind === "upkeep" ? GAP_SEARCHES_PER_RUN : SEARCHES_PER_RUN;
+      if (made >= cap) return text(`Not done: at most ${cap} searches per run.`, true);
       searches.set(run.id, made + 1);
       const env = host.env();
       let results: WebResult[];
@@ -461,7 +470,15 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
     refs: opt(
       arr(
         obj({
-          type: oneOf(["item", "highlight", "topic", "acquisition", "activity", "entry"] as const),
+          type: oneOf([
+            "item",
+            "highlight",
+            "topic",
+            "acquisition",
+            "activity",
+            "entry",
+            "page",
+          ] as const),
           id: str(),
         }),
         { maxItems: 20 },

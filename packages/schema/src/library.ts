@@ -297,13 +297,16 @@ export const HighlightCreated = z.object({
 export type HighlightCreated = z.infer<typeof HighlightCreated>;
 
 /** What a note is attached to (decision 23). */
-export const NoteTarget = z.enum(["item", "highlight", "concept_page"]);
+export const NoteTarget = z.enum(["item", "highlight", "page"]);
 export type NoteTarget = z.infer<typeof NoteTarget>;
 
-/** The owner's writing on a highlight (at most one each), an item or a concept page. */
+/**
+ * The owner's writing on a highlight (at most one each), an item or an Encyclopedia page. Notes on
+ * a page are the owner's own section of it and never reach a model (decision 213).
+ */
 export const Note = z.object({
   id: z.string(),
-  /** The item the note is on or under; null for a note on a concept page. */
+  /** The item the note is on or under; null for a note on a page. */
   itemId: z.string().nullable(),
   targetType: NoteTarget,
   targetId: z.string(),
@@ -388,7 +391,12 @@ export const SyncedEntity = z.enum([
   "item_topic",
   "link",
   "relation_type",
+  /** Retired with milestone 12: older change rows name it; pages replaced concept pages. */
   "concept_page",
+  "page",
+  "page_kind",
+  "page_link",
+  "page_comment",
   "source",
   "entry",
   "activity",
