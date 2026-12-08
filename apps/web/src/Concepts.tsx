@@ -24,9 +24,9 @@ export function ConceptsPage({ api }: { api: Api }) {
       ) : pages.length === 0 ? (
         <p>No concept pages yet. They appear once related highlights accumulate.</p>
       ) : (
-        <ul aria-label="Concept pages" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Concept pages" className="cards">
           {pages.map((p) => (
-            <li key={p.id} style={{ padding: "0.4rem 0" }}>
+            <li key={p.id}>
               <a href={`/concepts/${encodeURIComponent(p.id)}`}>{p.title}</a>{" "}
               <small>
                 {p.highlights} highlights{p.description ? ` · ${p.description}` : ""}
@@ -109,10 +109,7 @@ export function ConceptPageView({ api, conceptId }: { api: Api; conceptId: strin
         <>
           <h1>{page.title}</h1>
           {page.description && <p>{page.description}</p>}
-          <section
-            aria-label="Your notes"
-            style={{ borderLeft: "3px solid GrayText", paddingLeft: "0.75rem" }}
-          >
+          <section aria-label="Your notes" className="note-body">
             <h2>Your notes</h2>
             <p>
               <small>Kept as you wrote them. Regenerating the page never changes them.</small>

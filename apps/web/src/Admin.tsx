@@ -217,7 +217,7 @@ function FeatureSection({
   }
 
   return (
-    <section aria-label={feature.name} style={{ borderTop: "1px solid #ddd", paddingTop: "1rem" }}>
+    <section aria-label={feature.name} className="card">
       <h2 style={{ marginBottom: "0.25rem" }}>{feature.name}</h2>
       <p style={{ marginTop: 0 }}>
         <small>{feature.does}</small>
@@ -341,7 +341,7 @@ function FeatureSection({
         </Row>
       ) : null}
       <Row>
-        <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+        <fieldset className="plain">
           <legend>
             <small>Price, in {PRICE_UNIT[state.kind]}, for the monthly budget</small>
           </legend>

@@ -146,12 +146,9 @@ export function Search({ api }: { api: Api }) {
         (response.results.length === 0 ? (
           <p>No matches.</p>
         ) : (
-          <ol aria-label="Search results" style={{ listStyle: "none", padding: 0 }}>
+          <ol aria-label="Search results" className="cards">
             {response.results.map((result) => (
-              <li
-                key={`${result.kind}:${result.id}`}
-                style={{ padding: "0.5rem 0", borderBottom: "1px solid #ddd" }}
-              >
+              <li key={`${result.kind}:${result.id}`}>
                 <small>{KIND_LABEL[result.kind]}</small>{" "}
                 <a href={hrefFor(result)}>{result.title ?? "(untitled)"}</a>
                 {result.snippet && <p style={{ margin: "0.25rem 0" }}>{result.snippet}</p>}

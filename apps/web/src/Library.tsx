@@ -92,7 +92,7 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
           Sign out
         </button>
       </p>
-      <form onSubmit={save} style={{ display: "flex", gap: "0.5rem" }}>
+      <form onSubmit={save} style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
         <input
           type="url"
           required
@@ -100,7 +100,7 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
           aria-label="Address to save"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          style={{ flex: 1 }}
+          style={{ flex: "1 1 14rem" }}
         />
         <button type="submit">Save</button>
         <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
@@ -123,13 +123,13 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
       ) : items.length === 0 ? (
         <p>Nothing saved yet.</p>
       ) : (
-        <ul aria-label="Saved items" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Saved items" className="cards">
           {items.map((item) => (
-            <li key={item.id} style={{ padding: "0.5rem 0", borderBottom: "1px solid #ddd" }}>
-              <div>
-                <a href={`/items/${encodeURIComponent(item.id)}`}>{item.title ?? item.url}</a>
-              </div>
-              <small>
+            <li key={item.id} className="item-row">
+              <a className="item-title" href={`/items/${encodeURIComponent(item.id)}`}>
+                {item.title ?? item.url}
+              </a>
+              <small className="meta">
                 <a href={item.url} rel="noopener noreferrer">
                   {item.site}
                 </a>{" "}

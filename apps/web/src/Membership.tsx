@@ -13,6 +13,7 @@ import {
   type PublicistSettings,
 } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { AppearanceSetting } from "./Appearance";
 import type { Api } from "./api";
 
 const lines = (text: string) =>
@@ -58,7 +59,7 @@ function InterestProfileSection({ api }: { api: Api }) {
       </p>
       {error ? <p role="alert">{error}</p> : null}
       {interests?.length === 0 ? <p>Nothing learned yet.</p> : null}
-      <ul style={{ listStyle: "none", padding: 0 }}>
+      <ul className="cards">
         {interests?.map((i) => (
           <li key={i.id} aria-label={`${KIND_LABEL[i.kind]} ${i.key}`}>
             {KIND_LABEL[i.kind]}: <strong>{i.key}</strong> {i.weight >= 0 ? "+" : ""}
@@ -174,12 +175,14 @@ export function MembershipPage({ api }: { api: Api }) {
     return (
       <div>
         <h1>Membership</h1>
+        <AppearanceSetting />
         {error ? <p role="alert">{error}</p> : <p>Loading…</p>}
       </div>
     );
   return (
     <div>
       <h1>Membership</h1>
+      <AppearanceSetting />
       <form onSubmit={save} style={{ display: "grid", gap: "1rem" }}>
         <label>
           Interests (one per line)

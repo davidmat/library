@@ -119,9 +119,7 @@ export function ItemDetails({
         </p>
       )}
 
-      <fieldset
-        style={{ border: "none", padding: 0, display: "flex", gap: "1rem", flexWrap: "wrap" }}
-      >
+      <fieldset className="plain" style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
         <label>
           <input
             type="checkbox"
@@ -148,7 +146,7 @@ export function ItemDetails({
         </label>
       </fieldset>
 
-      <fieldset style={{ border: "none", padding: 0, margin: "0.75rem 0" }}>
+      <fieldset className="plain" style={{ margin: "0.75rem 0" }}>
         <legend>Collections</legend>
         {collections.map((c) => (
           <button
@@ -177,7 +175,7 @@ export function ItemDetails({
       {links.length > 0 && (
         <section aria-label="Links">
           <h2>Links</h2>
-          <ul style={{ listStyle: "none", padding: 0 }}>
+          <ul className="cards">
             {links.map((link) => {
               const other = link.source.itemId === item.id ? link.target : link.source;
               const href =

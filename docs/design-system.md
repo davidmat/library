@@ -16,7 +16,7 @@ Tokens are in `docs/design/riso-tokens.json`, the source of truth for both the w
 
 ## Appearance
 
-Follows the system setting by default. Light and Dark can be forced in Membership. Every token has a light and a dark value.
+Follows the system setting by default. Light and Dark can be forced in Membership; on the web the choice is kept per browser (decision 194). Every token has a light and a dark value. The web app's styles are in `apps/web/src/riso.css`; change a token in `docs/design/riso-tokens.json` first, then mirror it there.
 
 ## Type
 

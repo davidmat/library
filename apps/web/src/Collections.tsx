@@ -52,9 +52,9 @@ export function CollectionsPage({ api }: { api: Api }) {
       ) : collections.length === 0 ? (
         <p>No Collections yet.</p>
       ) : (
-        <ul aria-label="Collections" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Collections" className="cards">
           {collections.map((c) => (
-            <li key={c.id} style={{ padding: "0.4rem 0" }}>
+            <li key={c.id}>
               <a href={`/collections/${encodeURIComponent(c.id)}`}>{c.name}</a>
               {c.notForPublication && (
                 <small data-testid="not-for-publication"> · Not for publication</small>
@@ -160,9 +160,9 @@ export function CollectionPage({ api, collectionId }: { api: Api; collectionId: 
           {detail.items.length === 0 ? (
             <p>No items in this Collection yet.</p>
           ) : (
-            <ul aria-label="Items in Collection" style={{ listStyle: "none", padding: 0 }}>
+            <ul aria-label="Items in Collection" className="cards">
               {detail.items.map((item) => (
-                <li key={item.id} style={{ padding: "0.5rem 0", borderBottom: "1px solid #ddd" }}>
+                <li key={item.id}>
                   <ItemRow item={item} />
                   <button
                     type="button"

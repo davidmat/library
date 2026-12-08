@@ -286,9 +286,9 @@ export function ActivityPage({ api }: { api: Api }) {
       {error ? <p role="alert">{error}</p> : null}
       {activities === null ? <p>Loading…</p> : null}
       {activities?.length === 0 ? <p>Nothing has been changed for you yet.</p> : null}
-      <ul style={{ listStyle: "none", padding: 0 }}>
+      <ul className="cards">
         {activities?.map((a) => (
-          <li key={a.id} style={{ marginBottom: "1rem" }}>
+          <li key={a.id}>
             <div>{a.summary}</div>
             <small>
               {DATE.format(a.createdAt)} · {actorOf(a)} · {a.reason}

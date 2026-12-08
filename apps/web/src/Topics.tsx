@@ -25,9 +25,9 @@ export function TopicsPage({ api }: { api: Api }) {
       ) : topics.length === 0 ? (
         <p>No Topics yet. They appear as saved items are processed.</p>
       ) : (
-        <ul aria-label="Topics" style={{ listStyle: "none", padding: 0 }}>
+        <ul aria-label="Topics" className="cards">
           {topics.map((t) => (
-            <li key={t.id} style={{ padding: "0.3rem 0" }}>
+            <li key={t.id}>
               <a href={`/topics/${encodeURIComponent(t.id)}`}>{t.name}</a>{" "}
               <small>({t.items})</small>
             </li>
@@ -53,9 +53,9 @@ export function TopicPage({ api, topicId }: { api: Api; topicId: string }) {
       {topic && (
         <>
           <h1>{topic.topic.name}</h1>
-          <ul aria-label="Items in Topic" style={{ listStyle: "none", padding: 0 }}>
+          <ul aria-label="Items in Topic" className="cards">
             {topic.items.map((item) => (
-              <li key={item.id} style={{ padding: "0.4rem 0" }}>
+              <li key={item.id}>
                 <ItemRow item={item} />
               </li>
             ))}
