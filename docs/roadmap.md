@@ -4,14 +4,14 @@ Last updated: 08/12/2026
 
 ## Current milestone
 
-**Milestone 11.** Update this line in the pull request that completes a milestone. After milestone 15 it names the phase: Design refresh, then Acceptance.
+**Milestone 11.** Update this line in the pull request that completes a milestone. After milestone 15 it names the phase: Design refresh, then Acceptance, then AI optimisation.
 
 ## Rules
 
 - Work on one milestone at a time, on its own branch, in one pull request.
 - A milestone is complete when every acceptance criterion below is demonstrated by an automated test or a recorded check in the pull request description, and CI is green.
 - Scope is what the milestone lists. Anything else waits for its own milestone.
-- Milestones 1 to 15 and the two phases after them are built in the cloud. Milestones 16 and 17 are built on the owner's Mac and are parked until the owner accepts the web app: the web app is built, redesigned and accepted first (decisions 203, 233).
+- Milestones 1 to 15 and the three phases after them are built in the cloud. Milestones 16 and 17 are built on the owner's Mac and are parked until the AI optimisation round is complete: the web app is built, redesigned, accepted and brought to the current state of AI practice first (decisions 203, 233, 234).
 - Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 203 to 232). They are built with the design system as it stands: a new screen is laid out from the existing components and patterns and gets no design canvas of its own, because every screen is redesigned in the design refresh that follows milestone 15 (decision 233).
 
 ## Milestone 1: Foundation
@@ -281,11 +281,37 @@ Acceptance criteria:
 
 - The owner has walked through every screen and the five walkthroughs on production. Each note is recorded and becomes a small pull request, merged when green, showing before and after.
 - Every gap still open from earlier milestones is closed, or deferred by the owner with a decision.
-- The phase is complete when the owner says the web app is accepted, recorded in `docs/decisions.md`. Milestone 16 does not start before that.
+- The phase is complete when the owner says the web app is accepted, recorded in `docs/decisions.md`. The AI optimisation round starts after that.
+
+## AI optimisation
+
+A phase, not a numbered milestone. Starts when the owner has accepted the web app. Each idea is its own pull request.
+
+Scope: bring the Librarian, the Encyclopedia and the outside-assistant surfaces to the current state of AI-native practice, from the ranked list in the gap analysis of 08/12/2026 (https://claude.ai/artifact/1rUj2G1d4ZPG9wFZYuAiwa; decision 234). In rank order:
+
+1. Trace and score every Librarian run: agent tracing on the API Worker, spans for Pi runs, and scorers for the Encyclopedia's citations, outside knowledge, contradictions, page churn and cost per article.
+2. Library UI inside outside assistants through MCP Apps, built from the same components as Chat's cards.
+3. A typed memory of the owner for the Librarian: facts, events, instructions and tasks, superseded when they change, which the owner can see and correct.
+4. Code mode for compile and upkeep runs, if a spike shows it lowers the cost per article.
+5. An Agent Skill that teaches outside assistants to use the Library connector.
+6. The MCP features of the specification current at the time: tasks for long calls, follow-up questions within a call, trace context and client metadata documents.
+7. Multimodal embeddings for captures, video moments and PDF regions.
+8. Time-aware claims in the Encyclopedia: when a claim was true and when a later source superseded it.
+9. Voice: talking to the Librarian, in the same conversation as Chat.
+10. Active recall: Review cards that ask about what the owner has read.
+11. WebMCP changes since milestone 15 (declarative form tools and the inspector), where milestone 15 did not already adopt them.
+
+Acceptance criteria:
+
+- At the start of the phase the list is checked against what is current then: ideas that have moved on are updated, new ones are added, and the owner picks which are built. His choice is recorded in `docs/decisions.md`.
+- Every picked idea is built in its own pull request with its acceptance criteria in the description, and each new dependency or service has a decision entry.
+- Quality and cost are measured before and after on the recorded Encyclopedia runs and the test corpus, and no picked idea ships if it lowers the scores or raises the cost per article without the owner's agreement.
+- The read-and-add rule for outside assistants, the activity log with undo, and the budget ceiling hold for everything built in the phase (tested).
+- The phase is complete when every picked idea is merged or deferred by the owner, recorded in `docs/decisions.md`. Milestone 16 does not start before that.
 
 ## Milestone 16: Sync and iOS
 
-Parked until the owner accepts the web app. Built on the owner's Mac.
+Parked until the AI optimisation round is complete. Built on the owner's Mac.
 
 Scope: the sync endpoints, the generated Swift client, the iOS app, the share extension, Sign in with Apple.
 
