@@ -2,7 +2,7 @@
 
 A personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `library.davidmat.com`.
 
-Status: milestone 1 (foundation) in place. See `docs/roadmap.md`.
+Status: milestones 1 to 10 are built and live. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
 
 ## Documents
 
@@ -13,7 +13,8 @@ Status: milestone 1 (foundation) in place. See `docs/roadmap.md`.
 | `docs/architecture.md` | Services, data flow, platform choices |
 | `docs/data-model.md` | Entities and relationships |
 | `docs/decisions.md` | Every settled decision and its reason |
-| `docs/roadmap.md` | Milestones with acceptance criteria |
+| `docs/roadmap.md` | The rules and order of the milestones; each milestone is a GitHub issue |
+| `docs/design-system.md` | The Riso design system that code follows |
 | `docs/test-corpus.md` | Extraction test corpus rules |
 | `docs/cloud-setup.md` | Claude Code cloud environment settings and session prompts |
 

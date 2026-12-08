@@ -168,7 +168,7 @@ Where the browser exposes WebMCP (`document.modelContext`, a W3C community group
 
 ## Native apps
 
-In the backlog, without a milestone: nothing starts before the web app has been through every milestone of `docs/roadmap.md`, up to scaling (decision 235).
+In the backlog, without a milestone: nothing starts before the web app has been through every milestone of the roadmap, up to scaling (decision 235).
 
 SwiftUI, one codebase for iOS and macOS. Navigation, lists, gestures, menus, selection and settings are native. The article body renders in a web view using `packages/reader`. Acceptance: the owner cannot tell where the web view starts; if that fails on a device, the body gets a native renderer.
 
