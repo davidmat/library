@@ -169,7 +169,7 @@ Acceptance criteria:
 
 - Every item is on exactly one shelf (Reading, Reference, Done, Stacks). A migration places existing items, and a test covers each case, including dismissed items moving to the Stacks.
 - A newly saved repo or tool goes to Reference and everything else to Reading; the owner can move an item between the two.
-- The Library has Reading, Reference, Stacks and All views, ordered newest save first. The Queue and Stacks pages are gone and their addresses redirect.
+- The Library has Reading, Reference, Stacks and All views as tabs, ordered newest save first. The Queue and Stacks pages are gone and their addresses redirect.
 - Done and Archive are owner actions on Library rows and in the reader, and each can be undone. Reading an item to the end does not change its shelf (tested).
 - Progress is recorded for articles, EPUBs, PDFs, video and audio, and shown as a bar on Library rows and in Up next.
 - Up next shows the five highest-ranked Reading items with a reason each and is re-ranked after the Library changes. Ranking writes no Bulletin entry (tested).

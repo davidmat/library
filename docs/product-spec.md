@@ -117,7 +117,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 
 ## The Library
 
-- **Views:** Reading (the default), Reference, Stacks and All. All includes Done items and filters by shelf, type and Collection.
+- **Views:** four tabs inside the Library: Reading (the default), Reference, Stacks and All, each with its count. All includes Done items and filters by shelf, type and Collection. Switching tabs keeps the search and filters.
 - **Order:** newest save first.
 - **Progress:** every row shows a thin progress bar. Reaching the end of an item never moves it; the reader then offers Done, and the row shows "Finished?" beside the bar.
 - **Up next:** a block of five beside the list on desktop and above it on a phone, with a one-line reason each. It ranks the Reading shelf, may include a Stacks item worth a second look, and is re-ranked whenever the Library changes. It is never a Bulletin card.
