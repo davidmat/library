@@ -13,6 +13,7 @@ import type {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
 import { ItemRow } from "./ItemRow";
+import { Empty, PageHeader } from "./Layout";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -51,13 +52,19 @@ function Refs({ refs }: { refs: BulletinRef[] }) {
   const shown = refs.filter((ref) => ref.label || refHref(ref));
   if (shown.length === 0) return null;
   return (
-    <ul aria-label="Referenced">
+    <ul aria-label="Referenced" className="chips">
       {shown.map((ref) => {
         const href = refHref(ref);
         const label = ref.label ?? ref.type;
         return (
           <li key={`${ref.type}:${ref.id}`}>
-            {href ? <a href={href}>{label}</a> : <q>{label}</q>}
+            {href ? (
+              <a className="chip" href={href}>
+                {label}
+              </a>
+            ) : (
+              <q className="chip">{label}</q>
+            )}
           </li>
         );
       })}
@@ -78,22 +85,25 @@ function BulletinCard({ entry, api }: { entry: BulletinEntry; api: Api }) {
     });
   }
   return (
-    <article aria-label={KIND_LABEL[shown.kind]} style={{ marginBottom: "1.5rem" }}>
-      <small>
-        {KIND_LABEL[shown.kind]} · {DATE.format(shown.createdAt)}
-      </small>
-      <p style={{ whiteSpace: "pre-wrap" }}>{shown.body}</p>
+    <article aria-label={KIND_LABEL[shown.kind]} className="card">
+      <div className="card-head">
+        <span className="chip filled">{KIND_LABEL[shown.kind]}</span>
+        <time>{DATE.format(shown.createdAt)}</time>
+      </div>
+      <p className="prose">{shown.body}</p>
       <Refs refs={shown.refs} />
       {shown.reply ? (
         <p>
           <strong>You replied:</strong> {shown.reply}
         </p>
       ) : null}
-      <form onSubmit={reply}>
-        <label>
-          {shown.reply ? "Reply again" : "Reply"}{" "}
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} />
-        </label>{" "}
+      <form onSubmit={reply} className="inline-form">
+        <input
+          aria-label={shown.reply ? "Reply again" : "Reply"}
+          placeholder={shown.reply ? "Reply again" : "Reply to steer the Librarian"}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+        />
         <button type="submit" disabled={!draft.trim()}>
           Send
         </button>
@@ -117,19 +127,25 @@ function AskLibrarian({ api }: { api: Api }) {
     setBusy(false);
   }
   return (
-    <section aria-label="Questions" style={{ marginBottom: "2rem" }}>
+    <section aria-label="Questions" className="ask">
       <form onSubmit={ask}>
-        <label>
-          Ask the Librarian <input value={question} onChange={(e) => setQuestion(e.target.value)} />
-        </label>{" "}
-        <button type="submit" disabled={busy || !question.trim()}>
-          {busy ? "Asking…" : "Ask"}
-        </button>
+        <label htmlFor="ask-librarian">Ask the Librarian</label>
+        <div className="inline-form" style={{ marginTop: 0 }}>
+          <input
+            id="ask-librarian"
+            placeholder="What have I saved about…"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+          />
+          <button type="submit" disabled={busy || !question.trim()}>
+            {busy ? "Asking…" : "Ask"}
+          </button>
+        </div>
       </form>
       {error ? <p role="alert">{error}</p> : null}
       {answer ? (
         <div>
-          <p style={{ whiteSpace: "pre-wrap" }}>{answer.answer}</p>
+          <p className="prose">{answer.answer}</p>
           {answer.citations.length > 0 ? (
             <ol aria-label="Sources">
               {answer.citations.map((c) => (
@@ -169,14 +185,19 @@ export function BulletinPage({ api }: { api: Api }) {
   }, [run, load]);
   return (
     <div>
-      <h1>Bulletin</h1>
+      <PageHeader
+        title="Bulletin"
+        lede="What the Librarian found and did. Reply to any entry to steer it."
+      />
       <AskLibrarian api={api} />
       {error ? <p role="alert">{error}</p> : null}
       {entries === null ? <p>Loading…</p> : null}
-      {entries?.length === 0 ? <p>The Librarian has nothing to report yet.</p> : null}
-      {entries?.map((entry) => (
-        <BulletinCard key={entry.id} entry={entry} api={api} />
-      ))}
+      {entries?.length === 0 ? <Empty>The Librarian has nothing to report yet.</Empty> : null}
+      <div className="cards">
+        {entries?.map((entry) => (
+          <BulletinCard key={entry.id} entry={entry} api={api} />
+        ))}
+      </div>
       {next ? (
         <button type="button" onClick={() => void run(() => load(next))}>
           More
@@ -212,40 +233,47 @@ export function AcquisitionsPage({ api }: { api: Api }) {
     });
   return (
     <div>
-      <h1>Acquisitions</h1>
+      <PageHeader
+        title="Acquisitions"
+        lede="What the Librarian suggests adding. Nothing enters your library until you accept it."
+      />
       {error ? <p role="alert">{error}</p> : null}
       {pending === null ? <p>Loading…</p> : null}
-      {pending?.length === 0 ? <p>No suggestions waiting.</p> : null}
-      {pending?.map((a) => {
-        const outcome = decided[a.id];
-        return (
-          <article key={a.id} aria-label={a.title ?? a.url} style={{ marginBottom: "1.5rem" }}>
-            <a href={a.url} rel="noreferrer" target="_blank">
-              {a.title ?? a.url}
-            </a>
-            <div>
-              <small>{ORIGIN_LABEL[a.origin]}</small>
-            </div>
-            <p>{a.reason}</p>
-            {outcome === undefined ? (
-              <>
-                <button type="button" onClick={() => void accept(a)}>
-                  Accept
-                </button>{" "}
-                <button type="button" onClick={() => void decline(a)}>
-                  Decline
-                </button>
-              </>
-            ) : outcome ? (
-              <p>
-                Added to the library. <a href={`/items/${encodeURIComponent(outcome)}`}>Open</a>
-              </p>
-            ) : (
-              <p>Declined. The Librarian will not suggest it again.</p>
-            )}
-          </article>
-        );
-      })}
+      {pending?.length === 0 ? <Empty>No suggestions waiting.</Empty> : null}
+      <div className="cards">
+        {pending?.map((a) => {
+          const outcome = decided[a.id];
+          return (
+            <article key={a.id} aria-label={a.title ?? a.url} className="card">
+              <div className="card-head">
+                <span className="chip">{ORIGIN_LABEL[a.origin]}</span>
+              </div>
+              <div className="item-row" style={{ marginTop: 8 }}>
+                <a className="item-title" href={a.url} rel="noreferrer" target="_blank">
+                  {a.title ?? a.url}
+                </a>
+              </div>
+              <p className="prose">{a.reason}</p>
+              {outcome === undefined ? (
+                <div className="row-actions">
+                  <button type="button" className="primary" onClick={() => void accept(a)}>
+                    Accept
+                  </button>
+                  <button type="button" onClick={() => void decline(a)}>
+                    Decline
+                  </button>
+                </div>
+              ) : outcome ? (
+                <p>
+                  Added to the library. <a href={`/items/${encodeURIComponent(outcome)}`}>Open</a>
+                </p>
+              ) : (
+                <p>Declined. The Librarian will not suggest it again.</p>
+              )}
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -282,19 +310,25 @@ export function ActivityPage({ api }: { api: Api }) {
     });
   return (
     <div>
-      <h1>Activity</h1>
+      <PageHeader
+        title="Activity"
+        lede="Everything the Librarian, the Publicist and connected assistants changed, with the reason. Any of it can be undone."
+      />
       {error ? <p role="alert">{error}</p> : null}
       {activities === null ? <p>Loading…</p> : null}
-      {activities?.length === 0 ? <p>Nothing has been changed for you yet.</p> : null}
-      <ul className="cards">
+      {activities?.length === 0 ? <Empty>Nothing has been changed for you yet.</Empty> : null}
+      <ul className="timeline">
         {activities?.map((a) => (
-          <li key={a.id}>
-            <div>{a.summary}</div>
-            <small>
-              {DATE.format(a.createdAt)} · {actorOf(a)} · {a.reason}
-            </small>{" "}
+          <li key={a.id} className={a.undoneAt ? "undone" : undefined}>
+            <time>{DATE.format(a.createdAt)}</time>
+            <div>
+              <div style={{ fontWeight: 600 }}>{a.summary}</div>
+              <small>
+                {actorOf(a)}: {a.reason}
+              </small>
+            </div>
             {a.undoneAt ? (
-              <small>· Undone</small>
+              <small>Undone</small>
             ) : (
               <button
                 type="button"
@@ -330,26 +364,38 @@ export function ShelfPage({ api, view }: { api: Api; view: "queue" | "stacks" })
     });
   return (
     <div>
-      <h1>{view === "queue" ? "Queue" : "Stacks"}</h1>
-      <p>
-        <small>
-          {view === "queue"
-            ? "Ranked by the Librarian every day."
-            : "Kept and searchable, no longer queued."}
-        </small>
-      </p>
+      <PageHeader
+        title={view === "queue" ? "Queue" : "Stacks"}
+        lede={
+          view === "queue"
+            ? `${items?.length ?? "…"} to read, ranked by the Librarian every day.`
+            : "Kept and searchable, no longer queued. The Librarian moves items here after 90 days untouched."
+        }
+      />
       {error ? <p role="alert">{error}</p> : null}
       {items === null ? <p>Loading…</p> : null}
       {items?.length === 0 ? (
-        <p>{view === "queue" ? "The queue is empty." : "Nothing in the Stacks."}</p>
+        <Empty>
+          {view === "queue"
+            ? "The queue is empty. Save something, or accept an Acquisition."
+            : "Nothing in the Stacks."}
+        </Empty>
       ) : null}
-      <ol>
-        {items?.map((item) => (
-          <li key={item.id}>
-            <ItemRow item={item} />
-            <button type="button" onClick={() => void move(item)}>
-              {view === "queue" ? "Move to the Stacks" : "Return to the queue"}
-            </button>
+      <ol className="cards">
+        {items?.map((item, index) => (
+          <li
+            key={item.id}
+            className={view === "queue" && index === 0 ? "card-row first" : "card-row"}
+          >
+            {view === "queue" ? <span className="rank">{index + 1}</span> : null}
+            <div className="grow">
+              <ItemRow item={item} />
+            </div>
+            <div className="row-actions">
+              <button type="button" className="small" onClick={() => void move(item)}>
+                {view === "queue" ? "Move to the Stacks" : "Return to the queue"}
+              </button>
+            </div>
           </li>
         ))}
       </ol>

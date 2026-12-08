@@ -2,6 +2,7 @@ import type { ItemsOfTopic, TopicList } from "@library/schema";
 import { useEffect, useState } from "react";
 import type { Api } from "./api";
 import { ItemRow } from "./ItemRow";
+import { Empty, PageHeader } from "./Layout";
 
 /** Topics the system maintains, largest first. */
 export function TopicsPage({ api }: { api: Api }) {
@@ -15,21 +16,25 @@ export function TopicsPage({ api }: { api: Api }) {
   }, [api]);
   return (
     <section>
-      <h1>Topics</h1>
-      <p>
-        <small>Topics are kept up to date automatically as you save.</small>
-      </p>
+      <PageHeader
+        title="Topics"
+        lede="Groupings the Librarian keeps up to date as you save. Largest first."
+      />
       {error && <p role="alert">{error}</p>}
       {topics === null ? (
         !error && <p>Loading…</p>
       ) : topics.length === 0 ? (
-        <p>No Topics yet. They appear as saved items are processed.</p>
+        <Empty>No Topics yet. They appear as saved items are processed.</Empty>
       ) : (
-        <ul aria-label="Topics" className="cards">
+        <ul aria-label="Topics" className="cards tiles">
           {topics.map((t) => (
             <li key={t.id}>
-              <a href={`/topics/${encodeURIComponent(t.id)}`}>{t.name}</a>{" "}
-              <small>({t.items})</small>
+              <a className="tile-title" href={`/topics/${encodeURIComponent(t.id)}`}>
+                {t.name}
+              </a>
+              <small className="meta">
+                {t.items} {t.items === 1 ? "item" : "items"}
+              </small>
             </li>
           ))}
         </ul>
@@ -46,13 +51,13 @@ export function TopicPage({ api, topicId }: { api: Api; topicId: string }) {
   }, [api, topicId]);
   return (
     <section>
-      <p>
+      <p className="back">
         <a href="/topics">← Topics</a>
       </p>
       {error && <p role="alert">{error}</p>}
       {topic && (
         <>
-          <h1>{topic.topic.name}</h1>
+          <PageHeader title={topic.topic.name} lede={topic.topic.description || undefined} />
           <ul aria-label="Items in Topic" className="cards">
             {topic.items.map((item) => (
               <li key={item.id}>

@@ -210,8 +210,12 @@ button.primary:hover {
   box-shadow: var(--offset);
 }
 
-button:disabled {
+button:disabled,
+button[type="submit"]:disabled,
+button.primary:disabled {
+  background: transparent;
   border-style: dashed;
+  box-shadow: none;
   color: var(--ink-muted);
   cursor: default;
 }
@@ -786,15 +790,465 @@ footer {
   font-size: 12px;
 }
 
-/* Deleting: destructive buttons in the danger colour; the notice after a delete offers Undo. */
+/* Section layouts (Layout.tsx): page header, chips, row cards, timelines. */
+
+.page-header {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.page-header h1 {
+  font-size: clamp(40px, 6vw, 56px);
+  margin: 0;
+}
+
+.page-header .lede {
+  color: var(--ink-muted);
+  font-size: 16px;
+  margin: 0;
+  max-width: 560px;
+}
+
+.page-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.empty {
+  border: 2px dashed var(--ink-line);
+  border-radius: var(--radius-card);
+  color: var(--ink-muted);
+  padding: 20px;
+  text-align: center;
+}
+
+.chip {
+  border: 2px solid var(--ink-line);
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 10px;
+  text-decoration: none;
+}
+
+.chip.filled {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: #10163a;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.card-head {
+  align-items: center;
+  color: var(--ink-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.cards > li.card-row,
+.card-row {
+  align-items: center;
+  display: flex;
+  gap: 14px;
+}
+
+.card-row > .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.card-row .item-row {
+  margin: 0;
+}
+
+.row-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rank {
+  color: var(--ink-muted);
+  flex: none;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  min-width: 1.6em;
+  text-align: right;
+}
+
+.cards > li.first {
+  box-shadow: var(--offset-selected);
+}
+
+.prose {
+  color: var(--ink-reading);
+  font-family: var(--font-reading);
+  font-size: 18px;
+  line-height: 1.55;
+  margin: 10px 0;
+  white-space: pre-wrap;
+}
+
+.inline-form {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.inline-form input:not([type="checkbox"], [type="radio"]) {
+  flex: 1 1 14rem;
+}
+
+.ask {
+  background: var(--paper-raised);
+  border: 2px solid var(--ink-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--offset);
+  margin-bottom: 28px;
+  padding: 14px 16px;
+}
+
+.ask label {
+  display: block;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline > li {
+  border-bottom: 2px dashed var(--ink-line);
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  padding: 12px 0;
+}
+
+.timeline time {
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.timeline .undone {
+  opacity: 0.6;
+}
+
+@media (max-width: 800px) {
+  .cards > li.card-row,
+  .card-row {
+    align-items: start;
+    display: grid;
+    gap: 10px 12px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cards > li.card-row:has(> .rank) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .card-row:has(> .rank) > .row-actions {
+    grid-column: 2;
+  }
+
+  .timeline > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .timeline time {
+    grid-column: 1 / -1;
+  }
+}
+
+.search-box {
+  font-size: 18px;
+  min-height: 52px;
+  width: 100%;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 20px;
+}
+
+/* Two columns on wide screens: the main list, and a narrower side column for managing it. */
+
+.content > :has(> .split) {
+  max-width: 1080px;
+}
+
+.split {
+  align-items: start;
+  display: grid;
+  gap: 32px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+.split-side {
+  display: grid;
+  gap: 12px;
+  position: sticky;
+  top: 24px;
+}
+
+.split h2 {
+  font-size: 20px;
+  margin: 0 0 12px;
+}
+
+.split-side h2 {
+  margin: 0;
+}
+
+.split-side .cards {
+  margin: 0;
+}
+
+.split-side > * + h2 {
+  margin-top: 16px;
+}
+
+.cards.compact {
+  gap: 10px;
+}
+
+.cards.compact > li {
+  padding: 10px 12px;
+}
+
+.row-actions.small button,
+.row-actions button.small {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+.stack-form {
+  display: grid;
+  gap: 10px;
+}
+
+.stack-form label {
+  display: grid;
+  font-weight: 600;
+  gap: 4px;
+}
+
+.summary {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 6px 0 10px;
+}
+
+@media (max-width: 1000px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .split-side {
+    position: static;
+  }
+}
+
+.cards.tiles {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.cards.tiles > li {
+  display: grid;
+  align-content: space-between;
+  gap: 10px;
+  min-height: 72px;
+}
+
+.tile-title {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.tiles .chip {
+  justify-self: start;
+}
+
+.back {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.title-form {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+input.title-input {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  flex: 1;
+  font-size: clamp(32px, 5vw, 48px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  min-height: 0;
+  padding: 2px 8px;
+}
+
+input.title-input:hover,
+input.title-input:focus {
+  border-color: var(--ink-line);
+}
+
+.toggle {
+  align-items: center;
+  display: inline-flex;
+  font-weight: 600;
+  gap: 8px;
+}
 
 button.danger {
   border-color: var(--danger);
   color: var(--danger);
 }
 
+/* A concept page's generated text reads like the reader. */
+
+.generated {
+  color: var(--ink-reading);
+  font-family: var(--font-reading);
+  font-size: 19px;
+  line-height: 1.65;
+  margin-bottom: 32px;
+}
+
+.generated h2,
+.generated h3 {
+  color: var(--ink);
+  font-family: var(--font-display);
+}
+
+.generated .meta {
+  font-family: var(--font-display);
+}
+
+/* Writing desk. */
+
+.pitch-angle {
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 10px 0 0;
+}
+
+.pitch details {
+  margin: 8px 0;
+}
+
+.pitch summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.draft-form {
+  display: grid;
+  gap: 12px;
+}
+
+.draft-form .title-input {
+  font-size: clamp(28px, 4vw, 40px);
+}
+
+textarea.draft-body {
+  box-shadow: var(--offset);
+  color: var(--ink-reading);
+  font-family: var(--font-reading);
+  font-size: 18px;
+  line-height: 1.6;
+  min-height: 420px;
+  padding: 18px 20px;
+}
+
+.citations {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+}
+
+.split-side .card h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+
+/* Settings forms (Membership): grouped in cards, with the Save button kept in reach. */
+
+.settings fieldset {
+  margin: 0;
+}
+
+.stack-form label:has(> input[type="checkbox"]) {
+  align-items: center;
+  display: flex;
+  font-weight: 600;
+  gap: 8px;
+}
+
+.save-bar {
+  background: var(--paper);
+  border-top: 2px solid var(--ink-line);
+  bottom: 0;
+  padding: 12px 0;
+  position: sticky;
+  z-index: 5;
+}
+
+@media (max-width: 800px) {
+  .save-bar {
+    bottom: 76px;
+  }
+}
+
+/* Deleting: the notice after a delete offers Undo (button.danger is above). */
+
 .row-actions {
   margin: 6px 0 0;
+}
+
+.card-row > .row-actions {
+  margin: 0;
 }
 
 .undo-notice {

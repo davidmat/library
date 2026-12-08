@@ -221,7 +221,7 @@ describe("the activity log", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Undo: Moved “Forgotten essay” to the Stacks" }),
     );
-    expect(await screen.findByText("· Undone")).toBeTruthy();
+    expect(await screen.findByText("Undone")).toBeTruthy();
     expect(undo).toHaveBeenCalledWith("x1");
   });
 });
