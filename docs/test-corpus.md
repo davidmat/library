@@ -1,6 +1,6 @@
 # Extraction test corpus
 
-Last updated: 07/12/2026
+Last updated: 08/12/2026
 
 Extraction quality decides whether the reader is usable, so it is tested against real pages saved in the repository.
 
@@ -47,6 +47,6 @@ The suite is `packages/extractor/test/corpus.test.ts`. Pages that pass on every 
 
 ## Adding a page
 
-1. Capture the page the way a client would (rendered content from a browser).
+1. Capture the page the way a client would (rendered content from a browser): in the owner's Chrome, or by listing it in `corpus/capture.txt` and adding the `capture` label to the pull request, which captures it with headless Chromium in GitHub Actions (decision 135). Pages that block automated browsers are skipped, not worked around.
 2. Write `expected.md` by hand from the page, not from extractor output.
 3. Run the suite. If the page fails, fix the extractor or add a site-specific extractor; keep the page either way.

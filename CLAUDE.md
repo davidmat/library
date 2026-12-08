@@ -38,3 +38,6 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - The API Worker imports the extractor from `@library/extractor/server`; add any new export there too (`src/server.d.ts`).
 - The extension's content script must not import `@library/schema` values (they pull in zod); use `@library/schema/urls` and `@library/schema/inline`, and types.
 - Extension tests need Playwright's Chromium (`pnpm --filter @library/extension exec playwright install chromium`); with another Chromium, set `PLAYWRIGHT_CHROMIUM_PATH`.
+- `pnpm --filter @library/ai eval <workload> --model <model>` scores a model on `packages/ai/eval/<workload>.json`. It needs Cloudflare credentials, so live runs happen in the "Evaluate models" workflow (label `evaluate` on a pull request, candidates in `packages/ai/eval/candidates.json`); `--recorded <file>` replays saved replies offline.
+- Threads have no web access: to add corpus pages, list them in `corpus/capture.txt` and add the `capture` label to the pull request; the workflow commits `source.html` and `meta.json`, and `expected.md` is written by hand.
+- `packages/ai` runs as plain Node too (the eval command), so it may only use erasable syntax and must import with `.ts` extensions.

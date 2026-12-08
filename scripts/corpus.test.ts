@@ -7,8 +7,8 @@ const corpus = new URL("../corpus/", import.meta.url).pathname;
 const pages = readdirSync(corpus).filter((name) => statSync(join(corpus, name)).isDirectory());
 
 describe("corpus", () => {
-  it("has at least 40 pages", () => {
-    expect(pages.length).toBeGreaterThanOrEqual(40);
+  it("has at least 150 pages", () => {
+    expect(pages.length).toBeGreaterThanOrEqual(150);
   });
 
   describe.each(pages)("%s", (slug) => {

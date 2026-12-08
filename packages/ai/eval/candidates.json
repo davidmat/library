@@ -83,37 +83,62 @@
     },
     {
       "workload": "summarise",
-      "model": "@cf/moonshotai/kimi-k2.6",
-      "args": ""
-    },
-    {
-      "workload": "summarise",
-      "model": "@cf/qwen/qwen3-30b-a3b-fp8",
-      "args": ""
-    },
-    {
-      "workload": "summarise",
       "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
       "args": ""
     },
     {
-      "workload": "relate",
-      "model": "@cf/moonshotai/kimi-k2.6",
+      "workload": "summarise",
+      "model": "@cf/qwen/qwen3.8-27b",
+      "args": ""
+    },
+    {
+      "workload": "summarise",
+      "model": "@cf/thinkingmachines/inkling-2-small",
       "args": ""
     },
     {
       "workload": "relate",
-      "model": "@cf/qwen/qwen3-30b-a3b-fp8",
+      "model": "@cf/qwen/qwen3.8-27b",
+      "args": ""
+    },
+    {
+      "workload": "relate",
+      "model": "@cf/thinkingmachines/inkling-2-small",
+      "args": ""
+    },
+    {
+      "workload": "relate",
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
       "args": ""
     },
     {
       "workload": "repair",
-      "model": "@cf/moonshotai/kimi-k2.6",
+      "model": "@cf/qwen/qwen3.8-27b",
+      "args": ""
+    },
+    {
+      "workload": "repair",
+      "model": "@cf/thinkingmachines/inkling-2-small",
+      "args": ""
+    },
+    {
+      "workload": "repair",
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
       "args": ""
     },
     {
       "workload": "agent",
-      "model": "@cf/moonshotai/kimi-k2.6",
+      "model": "@cf/qwen/qwen3.8-27b",
+      "args": ""
+    },
+    {
+      "workload": "agent",
+      "model": "@cf/thinkingmachines/inkling-2-small",
+      "args": ""
+    },
+    {
+      "workload": "agent",
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
       "args": ""
     }
   ]
