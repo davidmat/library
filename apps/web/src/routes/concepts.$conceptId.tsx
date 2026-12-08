@@ -1,10 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ConceptPageView } from "../Concepts";
-import { api } from "../config";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
+/** A concept page kept its id when it moved into the Encyclopedia (migration 0016). */
 export const Route = createFileRoute("/concepts/$conceptId")({
-  component: function ConceptRoute() {
-    const { conceptId } = Route.useParams();
-    return <ConceptPageView api={api} conceptId={conceptId} />;
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      href: `/encyclopedia/${encodeURIComponent(params.conceptId)}`,
+      replace: true,
+    });
   },
 });

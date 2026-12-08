@@ -25,6 +25,8 @@ import { Route as CollectionsCollectionIdRouteImport } from './routes/collection
 import { Route as ConceptsIndexRouteImport } from './routes/concepts.index'
 import { Route as ConceptsConceptIdRouteImport } from './routes/concepts.$conceptId'
 import { Route as DeskIndexRouteImport } from './routes/desk.index'
+import { Route as EncyclopediaIndexRouteImport } from './routes/encyclopedia.index'
+import { Route as EncyclopediaPageIdRouteImport } from './routes/encyclopedia.$pageId'
 import { Route as ItemsItemIdRouteImport } from './routes/items.$itemId'
 import { Route as PeriodicalsIndexRouteImport } from './routes/periodicals.index'
 import { Route as TopicsIndexRouteImport } from './routes/topics.index'
@@ -111,6 +113,16 @@ const DeskIndexRoute = DeskIndexRouteImport.update({
   path: '/desk/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EncyclopediaIndexRoute = EncyclopediaIndexRouteImport.update({
+  id: '/encyclopedia/',
+  path: '/encyclopedia/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EncyclopediaPageIdRoute = EncyclopediaPageIdRouteImport.update({
+  id: '/encyclopedia/$pageId',
+  path: '/encyclopedia/$pageId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ItemsItemIdRoute = ItemsItemIdRouteImport.update({
   id: '/items/$itemId',
   path: '/items/$itemId',
@@ -151,11 +163,13 @@ export interface FileRoutesByFullPath {
   '/stacks': typeof StacksRoute
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/concepts/$conceptId': typeof ConceptsConceptIdRoute
+  '/encyclopedia/$pageId': typeof EncyclopediaPageIdRoute
   '/items/$itemId': typeof ItemsItemIdRoute
   '/topics/$topicId': typeof TopicsTopicIdRoute
   '/collections/': typeof CollectionsIndexRoute
   '/concepts/': typeof ConceptsIndexRoute
   '/desk/': typeof DeskIndexRoute
+  '/encyclopedia/': typeof EncyclopediaIndexRoute
   '/periodicals/': typeof PeriodicalsIndexRoute
   '/topics/': typeof TopicsIndexRoute
   '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
@@ -174,11 +188,13 @@ export interface FileRoutesByTo {
   '/stacks': typeof StacksRoute
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/concepts/$conceptId': typeof ConceptsConceptIdRoute
+  '/encyclopedia/$pageId': typeof EncyclopediaPageIdRoute
   '/items/$itemId': typeof ItemsItemIdRoute
   '/topics/$topicId': typeof TopicsTopicIdRoute
   '/collections': typeof CollectionsIndexRoute
   '/concepts': typeof ConceptsIndexRoute
   '/desk': typeof DeskIndexRoute
+  '/encyclopedia': typeof EncyclopediaIndexRoute
   '/periodicals': typeof PeriodicalsIndexRoute
   '/topics': typeof TopicsIndexRoute
   '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
@@ -198,11 +214,13 @@ export interface FileRoutesById {
   '/stacks': typeof StacksRoute
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/concepts/$conceptId': typeof ConceptsConceptIdRoute
+  '/encyclopedia/$pageId': typeof EncyclopediaPageIdRoute
   '/items/$itemId': typeof ItemsItemIdRoute
   '/topics/$topicId': typeof TopicsTopicIdRoute
   '/collections/': typeof CollectionsIndexRoute
   '/concepts/': typeof ConceptsIndexRoute
   '/desk/': typeof DeskIndexRoute
+  '/encyclopedia/': typeof EncyclopediaIndexRoute
   '/periodicals/': typeof PeriodicalsIndexRoute
   '/topics/': typeof TopicsIndexRoute
   '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
@@ -223,11 +241,13 @@ export interface FileRouteTypes {
     | '/stacks'
     | '/collections/$collectionId'
     | '/concepts/$conceptId'
+    | '/encyclopedia/$pageId'
     | '/items/$itemId'
     | '/topics/$topicId'
     | '/collections/'
     | '/concepts/'
     | '/desk/'
+    | '/encyclopedia/'
     | '/periodicals/'
     | '/topics/'
     | '/desk/drafts/$draftId'
@@ -246,11 +266,13 @@ export interface FileRouteTypes {
     | '/stacks'
     | '/collections/$collectionId'
     | '/concepts/$conceptId'
+    | '/encyclopedia/$pageId'
     | '/items/$itemId'
     | '/topics/$topicId'
     | '/collections'
     | '/concepts'
     | '/desk'
+    | '/encyclopedia'
     | '/periodicals'
     | '/topics'
     | '/desk/drafts/$draftId'
@@ -269,11 +291,13 @@ export interface FileRouteTypes {
     | '/stacks'
     | '/collections/$collectionId'
     | '/concepts/$conceptId'
+    | '/encyclopedia/$pageId'
     | '/items/$itemId'
     | '/topics/$topicId'
     | '/collections/'
     | '/concepts/'
     | '/desk/'
+    | '/encyclopedia/'
     | '/periodicals/'
     | '/topics/'
     | '/desk/drafts/$draftId'
@@ -293,11 +317,13 @@ export interface RootRouteChildren {
   StacksRoute: typeof StacksRoute
   CollectionsCollectionIdRoute: typeof CollectionsCollectionIdRoute
   ConceptsConceptIdRoute: typeof ConceptsConceptIdRoute
+  EncyclopediaPageIdRoute: typeof EncyclopediaPageIdRoute
   ItemsItemIdRoute: typeof ItemsItemIdRoute
   TopicsTopicIdRoute: typeof TopicsTopicIdRoute
   CollectionsIndexRoute: typeof CollectionsIndexRoute
   ConceptsIndexRoute: typeof ConceptsIndexRoute
   DeskIndexRoute: typeof DeskIndexRoute
+  EncyclopediaIndexRoute: typeof EncyclopediaIndexRoute
   PeriodicalsIndexRoute: typeof PeriodicalsIndexRoute
   TopicsIndexRoute: typeof TopicsIndexRoute
   DeskDraftsDraftIdRoute: typeof DeskDraftsDraftIdRoute
@@ -417,6 +443,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/encyclopedia/': {
+      id: '/encyclopedia/'
+      path: '/encyclopedia'
+      fullPath: '/encyclopedia/'
+      preLoaderRoute: typeof EncyclopediaIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/encyclopedia/$pageId': {
+      id: '/encyclopedia/$pageId'
+      path: '/encyclopedia/$pageId'
+      fullPath: '/encyclopedia/$pageId'
+      preLoaderRoute: typeof EncyclopediaPageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/items/$itemId': {
       id: '/items/$itemId'
       path: '/items/$itemId'
@@ -469,11 +509,13 @@ const rootRouteChildren: RootRouteChildren = {
   StacksRoute: StacksRoute,
   CollectionsCollectionIdRoute: CollectionsCollectionIdRoute,
   ConceptsConceptIdRoute: ConceptsConceptIdRoute,
+  EncyclopediaPageIdRoute: EncyclopediaPageIdRoute,
   ItemsItemIdRoute: ItemsItemIdRoute,
   TopicsTopicIdRoute: TopicsTopicIdRoute,
   CollectionsIndexRoute: CollectionsIndexRoute,
   ConceptsIndexRoute: ConceptsIndexRoute,
   DeskIndexRoute: DeskIndexRoute,
+  EncyclopediaIndexRoute: EncyclopediaIndexRoute,
   PeriodicalsIndexRoute: PeriodicalsIndexRoute,
   TopicsIndexRoute: TopicsIndexRoute,
   DeskDraftsDraftIdRoute: DeskDraftsDraftIdRoute,

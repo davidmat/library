@@ -1140,7 +1140,7 @@ button.danger {
   color: var(--danger);
 }
 
-/* A concept page's generated text reads like the reader. */
+/* An Encyclopedia page's text reads like the reader. */
 
 .generated {
   color: var(--ink-reading);
@@ -1495,4 +1495,144 @@ textarea.draft-body {
 
 .end-of-item {
   margin-top: 32px;
+}
+
+/* The Encyclopedia (milestone 12). */
+
+.visually-hidden {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.search-form {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.search-form label {
+  flex: 1;
+}
+
+.search-form input[type="search"] {
+  width: 100%;
+}
+
+.chips.kinds {
+  margin-bottom: 24px;
+}
+
+.chips.kinds small {
+  font-weight: 400;
+  margin-left: 4px;
+}
+
+.page-links p {
+  margin: 0 0 4px;
+}
+
+.page-links {
+  margin: 0 0 20px;
+}
+
+.notice {
+  border: 2px dashed var(--ink-line);
+  border-radius: var(--radius-note);
+  padding: 8px 12px;
+}
+
+.source-item {
+  margin-bottom: 24px;
+}
+
+.cite {
+  font-family: var(--font-display);
+  font-size: 0.6em;
+  font-weight: 700;
+  margin-left: 1px;
+}
+
+.cite a {
+  text-decoration: none;
+}
+
+.cite + .cite::before {
+  content: ",";
+}
+
+.sources {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.sources q {
+  font-style: italic;
+}
+
+.comments .comment blockquote {
+  border-left: 3px solid var(--mark);
+  margin: 6px 0;
+  padding-left: 10px;
+}
+
+.comments .messages {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+
+.comments .messages li {
+  margin-bottom: 6px;
+}
+
+.comments .messages li p {
+  margin: 0;
+}
+
+.comments .messages li.librarian {
+  border-left: 3px solid var(--pink);
+  padding-left: 10px;
+}
+
+.comments .reply,
+.comment-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.comment-form {
+  flex-direction: column;
+  margin: 16px 0 28px;
+}
+
+.comment-form textarea,
+.comments .reply label {
+  flex: 1;
+  width: 100%;
+}
+
+.comment-form .chip:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button.link {
+  background: none;
+  border: 0;
+  color: var(--link);
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.revisions {
+  margin: 24px 0;
 }

@@ -1,9 +1,8 @@
-import type { Collection, ConceptPage, Item, Link, Note } from "@library/schema";
+import type { Collection, Item, Link } from "@library/schema";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { CollectionPage, CollectionsPage } from "./Collections";
-import { ConceptPageView, renderBody } from "./Concepts";
 import { ItemDetails } from "./ItemDetails";
 import { hrefFor, SEARCH_DEBOUNCE_MS, Search } from "./Search";
 import { emptyApi } from "./testing";
@@ -74,7 +73,7 @@ describe("search", () => {
             score: 1,
           },
           {
-            kind: "concept_page" as const,
+            kind: "page" as const,
             id: "p1",
             itemId: null,
             title: "Error handling",
@@ -98,7 +97,9 @@ describe("search", () => {
     expect(within(results).getByText("Errors are values").getAttribute("href")).toBe(
       "/items/item1",
     );
-    expect(within(results).getByText("Error handling").getAttribute("href")).toBe("/concepts/p1");
+    expect(within(results).getByText("Error handling").getAttribute("href")).toBe(
+      "/encyclopedia/p1",
+    );
     expect(
       within(results)
         .getAllByTestId("matched-by")
@@ -119,9 +120,9 @@ describe("search", () => {
     expect(screen.getByText(/keyword matches only/)).toBeTruthy();
   });
 
-  it("links notes on concept pages to the concept pages", () => {
+  it("links notes on Encyclopedia pages to the Encyclopedia", () => {
     expect(hrefFor({ kind: "highlight", id: "h1", itemId: "i1" })).toBe("/items/i1");
-    expect(hrefFor({ kind: "note", id: "n1", itemId: null })).toBe("/concepts");
+    expect(hrefFor({ kind: "note", id: "n1", itemId: null })).toBe("/encyclopedia");
   });
 });
 
@@ -259,78 +260,5 @@ describe("the item's details", () => {
     await flush();
     expect(api.updateItem).toHaveBeenCalledWith("item1", { notForPublication: true });
     expect(onItem).toHaveBeenCalledWith(expect.objectContaining({ notForPublication: true }));
-  });
-});
-
-describe("concept pages", () => {
-  const note: Note = {
-    id: "n1",
-    itemId: null,
-    targetType: "concept_page",
-    targetId: "p1",
-    body: "My own view.",
-    createdAt: 1,
-    updatedAt: 1,
-  };
-  const PAGE: ConceptPage = {
-    id: "p1",
-    title: "Errors as values",
-    description: "Handling errors with ordinary values.",
-    body: "## Overview\n\nGo treats errors as values [1].\n\n- One\n- Two",
-    version: 3,
-    generatedAt: 1,
-    passages: [
-      {
-        highlightId: "h1",
-        itemId: "item1",
-        itemTitle: "Errors are values",
-        quote: "errors are values",
-      },
-    ],
-    notes: [note],
-    createdAt: 1,
-    updatedAt: 1,
-  };
-
-  it("shows the generated body apart from the owner's notes, and adds a note", async () => {
-    let page = PAGE;
-    const api: Api = {
-      ...emptyApi(),
-      concept: vi.fn(async () => page),
-      addNote: vi.fn(async (body) => {
-        const added = { ...note, id: "n2", body: body.body };
-        page = { ...page, notes: [...page.notes, added] };
-        return added;
-      }),
-    };
-    render(<ConceptPageView api={api} conceptId="p1" />);
-    await flush();
-    const notes = screen.getByRole("region", { name: "Your notes" });
-    expect(within(notes).getByText("My own view.")).toBeTruthy();
-    const generated = screen.getByRole("region", { name: "Generated page" });
-    expect(within(generated).getByText("Overview")).toBeTruthy();
-    expect(within(generated).queryByText("My own view.")).toBeNull();
-
-    fireEvent.click(within(notes).getByText("Add a note to this page"));
-    fireEvent.change(within(notes).getByLabelText("Note"), {
-      target: { value: "Second thought." },
-    });
-    fireEvent.click(within(notes).getByText("Save note"));
-    await flush();
-    expect(api.addNote).toHaveBeenCalledWith({
-      targetType: "concept_page",
-      targetId: "p1",
-      body: "Second thought.",
-    });
-    expect(within(notes).getByText("Second thought.")).toBeTruthy();
-  });
-
-  it("renders headings, lists and paragraphs as text, never HTML", () => {
-    const { container } = render(
-      <div>{renderBody("## Title\n\n<b>bold</b> text\n\n- a\n- b")}</div>,
-    );
-    expect(container.querySelector("h3")?.textContent).toBe("Title");
-    expect(container.querySelectorAll("li")).toHaveLength(2);
-    expect(container.querySelector("b")).toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * Drag and drop in a real browser (milestone 11): dragging links or a file over the Library or a
- * Collection shows the overlay, and releasing saves through the API client; on a Collection the
+ * Drag and drop in a real browser (milestones 11 and 12): dragging links or a file over the
+ * Library, a Collection or the Encyclopedia shows the overlay, and releasing saves through the API client; on a Collection the
  * saved item is also added to it. The API is answered by Playwright, so the test runs offline.
  */
 import { fileURLToPath } from "node:url";
@@ -83,6 +83,8 @@ async function open(hash = ""): Promise<{ page: Page; calls: Call[] }> {
     if (url.pathname === "/shelves")
       return json({ reading: 0, reference: 0, done: 0, stacks: 0, all: 0 });
     if (url.pathname === "/up-next") return json({ entries: [] });
+    if (url.pathname === "/encyclopedia")
+      return json({ kinds: [], topics: [], recent: [], total: 0 });
     if (url.pathname === "/collections/c1" && request.method() === "GET")
       return json({
         collection: {
@@ -179,6 +181,25 @@ describe("dropping onto a Collection", () => {
     await page.getByText("Saved 1 item.").waitFor();
     const added = calls.find((c) => c.method === "POST" && c.path === "/collections/c1/items");
     expect(JSON.parse(added?.body ?? "{}")).toEqual({ itemId: "new1" });
+    await page.close();
+  });
+});
+
+describe("dropping onto the Encyclopedia", () => {
+  it("saves the link to the Library", async () => {
+    const { page, calls } = await open("#encyclopedia");
+    await page.getByRole("form", { name: "Search the Encyclopedia" }).waitFor();
+    const data = await transfer(page, { links: ["https://example.com/wiki"] });
+    await drag(page, data);
+    const overlay = page.getByTestId("drop-overlay");
+    await overlay.waitFor();
+    expect(await overlay.textContent()).toBe("Drop to save to your Library");
+    await page.dispatchEvent("body", "drop", { dataTransfer: data });
+    await page.getByText("Saved 1 item.").waitFor();
+    const saves = calls.filter((c) => c.method === "POST" && c.path === "/items");
+    expect(saves.map((c) => JSON.parse(c.body ?? "{}"))).toEqual([
+      { url: "https://example.com/wiki" },
+    ]);
     await page.close();
   });
 });

@@ -17,16 +17,17 @@ const KIND_LABEL: Record<SearchKind, string> = {
   item: "Item",
   highlight: "Highlight",
   note: "Note",
-  concept_page: "Concept page",
+  page: "Encyclopedia page",
 };
 
 export function hrefFor(result: { kind: SearchKind; id: string; itemId: string | null }): string {
-  if (result.kind === "concept_page") return `/concepts/${encodeURIComponent(result.id)}`;
-  if (result.kind === "note" && !result.itemId) return "/concepts";
+  if (result.kind === "page") return `/encyclopedia/${encodeURIComponent(result.id)}`;
+  // A note on a page (the owner's own) has no item: it opens the Encyclopedia.
+  if (result.kind === "note" && !result.itemId) return "/encyclopedia";
   return `/items/${encodeURIComponent(result.itemId ?? result.id)}`;
 }
 
-/** One search box over items, highlights, notes and concept pages, with filters. */
+/** One search box over items, highlights, notes and Encyclopedia pages, with filters. */
 export function Search({ api }: { api: Api }) {
   const [q, setQ] = useState("");
   const [type, setType] = useState<ItemType | "">("");

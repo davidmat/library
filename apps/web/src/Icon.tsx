@@ -2,6 +2,7 @@
 const PATHS = {
   queue: "M4 6h16M4 12h16M4 18h10",
   library: "M5 4v16M10 4v16M15 5l4 15",
+  book: "M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z",
   bulletin: "M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0",
   pen: "M4 20l4-1 11-11-3-3L5 16z",
   search: "M16 16l4.5 4.5M5 11a6 6 0 1 0 12 0a6 6 0 1 0 -12 0",

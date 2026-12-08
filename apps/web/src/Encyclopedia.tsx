@@ -1,0 +1,737 @@
+/**
+ * The Encyclopedia (milestone 12; decisions 213 to 216): the knowledge base the Librarian writes
+ * from the library. Its home lists pages by kind and Topic with the latest changes; a page shows
+ * its body with a citation after every sentence, the sources, links to other pages, the owner's
+ * comments and their threads, the owner's own notes, and its revisions. The owner never edits a
+ * page: a comment asks the Librarian to revise it.
+ */
+import type {
+  CommentKind,
+  CommentMark,
+  EncyclopediaIndex,
+  Item,
+  Note,
+  Page,
+  PageCitation,
+  PageComment,
+  PageSummary,
+  Shelf,
+} from "@library/schema";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import type { Api } from "./api";
+import { DropZone } from "./DropZone";
+import { ItemRow } from "./ItemRow";
+import { Empty, PageHeader } from "./Layout";
+import { movesFor } from "./Library";
+import { NoteEditor } from "./NoteEditor";
+
+export const pageHref = (id: string) => `/encyclopedia/${encodeURIComponent(id)}`;
+
+const CAUSES: Record<string, string> = {
+  migration: "carried over",
+  source: "written from the item",
+  compile: "new material",
+  upkeep: "upkeep",
+  comment: "your comment",
+  chat: "Chat",
+  deletion: "a source was deleted",
+  restore: "a source was restored",
+  split: "split",
+  merge: "merged",
+};
+
+const when = (at: number) =>
+  new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+/** The Encyclopedia's home: search, pages by kind, Topics and the latest changes. */
+export function EncyclopediaHome({ api, kind }: { api: Api; kind?: string | undefined }) {
+  const [index, setIndex] = useState<EncyclopediaIndex | null>(null);
+  const [listed, setListed] = useState<PageSummary[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(() => {
+    api.encyclopedia().then(setIndex, (e: Error) => setError(e.message));
+  }, [api]);
+  useEffect(refresh, [refresh]);
+  useEffect(() => {
+    setListed(null);
+    if (!kind) return;
+    api.pages({ kind, limit: 200 }).then(
+      (list) => setListed(list.pages),
+      (e: Error) => setError(e.message),
+    );
+  }, [api, kind]);
+
+  const kindName = index?.kinds.find((k) => k.key === kind)?.name;
+
+  return (
+    <DropZone api={api} onSaved={refresh}>
+      <section>
+        <PageHeader
+          title="Encyclopedia"
+          lede="What your library knows, written by the Librarian from what you saved, highlighted and noted. Every sentence cites its source."
+        />
+        <search>
+          <form
+            className="search-form"
+            action="/search"
+            method="get"
+            aria-label="Search the Encyclopedia"
+          >
+            <input type="hidden" name="kind" value="page" />
+            <label>
+              <span className="visually-hidden">Search the Encyclopedia</span>
+              <input type="search" name="q" placeholder="Search the Encyclopedia" required />
+            </label>
+            <button type="submit">Search</button>
+          </form>
+        </search>
+        {error && <p role="alert">{error}</p>}
+        {index === null ? (
+          !error && <p>Loading…</p>
+        ) : (
+          <>
+            <nav aria-label="Kinds of page" className="chips kinds">
+              <a className={`chip${kind ? "" : " filled"}`} href="/encyclopedia">
+                All <small>{index.total}</small>
+              </a>
+              {index.kinds
+                .filter((k) => k.pages > 0)
+                .map((k) => (
+                  <a
+                    key={k.key}
+                    className={`chip${kind === k.key ? " filled" : ""}`}
+                    href={`/encyclopedia?kind=${encodeURIComponent(k.key)}`}
+                    aria-current={kind === k.key ? "page" : undefined}
+                  >
+                    {k.name} <small>{k.pages}</small>
+                  </a>
+                ))}
+            </nav>
+            {kind ? (
+              <section aria-label={kindName ?? kind}>
+                <h2>{kindName ?? kind}</h2>
+                {listed === null ? (
+                  <p>Loading…</p>
+                ) : listed.length === 0 ? (
+                  <Empty>No pages of this kind yet.</Empty>
+                ) : (
+                  <PageTiles pages={listed} label={`${kindName ?? kind} pages`} />
+                )}
+              </section>
+            ) : index.total === 0 ? (
+              <Empty>
+                The Encyclopedia is empty. It grows as you save, highlight and finish what you read:
+                drop a link or a file here to save it.
+              </Empty>
+            ) : (
+              <>
+                <section aria-label="Topics">
+                  <h2>Topics</h2>
+                  {index.topics.length === 0 ? (
+                    <Empty>No Topics yet.</Empty>
+                  ) : (
+                    <ul className="cards tiles">
+                      {index.topics.map((t) => (
+                        <li key={t.page.id}>
+                          <a className="tile-title" href={pageHref(t.page.id)}>
+                            {t.page.title}
+                          </a>
+                          {t.pages.length ? (
+                            <span className="summary">
+                              {t.pages
+                                .slice(0, 4)
+                                .map((p) => p.title)
+                                .join(" · ")}
+                            </span>
+                          ) : null}
+                          <small className="meta">
+                            {t.items} {t.items === 1 ? "item" : "items"} · {t.pages.length}{" "}
+                            {t.pages.length === 1 ? "page" : "pages"}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+                <section aria-label="Recent changes">
+                  <h2>Recent changes</h2>
+                  <ol className="cards compact">
+                    {index.recent.map((r) => (
+                      <li key={`${r.page.id}-${r.createdAt}`}>
+                        <a href={pageHref(r.page.id)}>{r.page.title}</a>{" "}
+                        <small className="meta">
+                          {r.page.kind} · {CAUSES[r.cause] ?? r.cause} · {when(r.createdAt)}
+                        </small>
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </DropZone>
+  );
+}
+
+function PageTiles({ pages, label }: { pages: PageSummary[]; label: string }) {
+  return (
+    <ul aria-label={label} className="cards tiles">
+      {pages.map((p) => (
+        <li key={p.id}>
+          <a className="tile-title" href={pageHref(p.id)}>
+            {p.title}
+          </a>
+          {p.summary ? <span className="summary">{p.summary}</span> : null}
+          <small className="meta">
+            {p.kind}
+            {p.unreadOnly ? " · rests on unread sources" : ""}
+          </small>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Where a citation leads: the item, at the highlight or note when it is one. */
+function citationHref(c: PageCitation): string | null {
+  if (!c.itemId) return null;
+  const item = `/items/${encodeURIComponent(c.itemId)}`;
+  return c.type === "item" ? item : `${item}#${c.type}-${encodeURIComponent(c.id)}`;
+}
+
+const CITE = /\[(item|highlight|note):([A-Za-z0-9-]+)\]/g;
+
+/**
+ * A page body: ## headings, - lists and paragraphs, shown as text (never as HTML), with each
+ * citation as a numbered link to its source.
+ */
+export function PageBody({ body, citations }: { body: string; citations: PageCitation[] }) {
+  const order = new Map<string, number>();
+  const byKey = new Map(citations.map((c) => [`${c.type}:${c.id}`, c]));
+  const number = (key: string) => {
+    if (!order.has(key)) order.set(key, order.size + 1);
+    return order.get(key) ?? 0;
+  };
+  const inline = (text: string, key: string): ReactNode[] => {
+    const out: ReactNode[] = [];
+    let last = 0;
+    for (const match of text.matchAll(CITE)) {
+      const at = match.index ?? 0;
+      if (at > last) out.push(text.slice(last, at).replace(/\s+$/, ""));
+      const ref = `${match[1]}:${match[2]}`;
+      const n = number(ref);
+      const source = byKey.get(ref);
+      const href = source ? citationHref(source) : null;
+      out.push(
+        <sup key={`${key}-${at}`} className="cite">
+          {href ? (
+            <a href={href} title={source?.title ?? undefined}>
+              {n}
+            </a>
+          ) : (
+            n
+          )}
+        </sup>,
+      );
+      last = at + match[0].length;
+    }
+    if (last < text.length) out.push(text.slice(last));
+    return out;
+  };
+
+  const nodes: ReactNode[] = [];
+  let list: string[] = [];
+  const flush = () => {
+    if (list.length) {
+      const k = `l${nodes.length}`;
+      nodes.push(
+        <ul key={k}>
+          {list.map((entry, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: static text
+            <li key={i}>{inline(entry, `${k}-${i}`)}</li>
+          ))}
+        </ul>,
+      );
+    }
+    list = [];
+  };
+  for (const block of body.split(/\n{2,}/)) {
+    for (const line of block.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed) continue;
+      if (/^[-*] /.test(trimmed)) {
+        list.push(trimmed.slice(2));
+        continue;
+      }
+      flush();
+      const heading = /^(#{1,6}) (.*)$/.exec(trimmed);
+      const k = `n${nodes.length}`;
+      if (heading) nodes.push(<h2 key={k}>{heading[2]}</h2>);
+      else nodes.push(<p key={k}>{inline(trimmed.replace(/\*\*(.+?)\*\*/g, "$1"), k)}</p>);
+    }
+    flush();
+  }
+  const cited = [...order.entries()].map(([key, n]) => ({ n, source: byKey.get(key), key }));
+  return (
+    <>
+      <div className="page-body prose">{nodes}</div>
+      {cited.length ? (
+        <section aria-label="Sources" className="sources">
+          <h2>Sources</h2>
+          <ol>
+            {cited.map(({ n, source, key }) => {
+              const href = source ? citationHref(source) : null;
+              return (
+                <li key={key} value={n}>
+                  {source?.quote ? <q>{source.quote}</q> : null}{" "}
+                  {href ? (
+                    <a href={href}>{source?.title ?? "Item"}</a>
+                  ) : (
+                    <span>{source?.title ?? "No longer in the library"}</span>
+                  )}
+                  {source ? (
+                    <small className="meta">
+                      {" "}
+                      · {source.type === "item" ? "the item" : `your ${source.type}`}
+                      {source.shelf ? ` · ${source.shelf}` : ""}
+                    </small>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/** The plain text of a body, as a comment's passage is found in it. */
+const plain = (body: string) => body.replace(CITE, "").replace(/^#+ /gm, "");
+
+const KINDS: { kind: CommentKind; mark?: CommentMark; label: string }[] = [
+  { kind: "correction", label: "Correction" },
+  { kind: "suggestion", label: "Suggestion" },
+  { kind: "question", label: "Question" },
+  { kind: "mark", mark: "key", label: "Mark as key" },
+  { kind: "mark", mark: "doubt", label: "Mark as doubtful" },
+];
+
+function CommentForm({
+  passage,
+  onClear,
+  onSend,
+}: {
+  passage: { quote: string; prefix: string; suffix: string } | null;
+  onClear: () => void;
+  onSend: (choice: (typeof KINDS)[number], body: string) => Promise<void>;
+}) {
+  const [choice, setChoice] = useState(0);
+  const [body, setBody] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const picked = KINDS[choice];
+    if (!picked || !body.trim()) return;
+    setBusy(true);
+    try {
+      await onSend(picked, body.trim());
+      setBody("");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="comment-form card" onSubmit={submit} aria-label="New comment">
+      <p className="meta">
+        {passage ? (
+          <>
+            On the passage <q>{passage.quote}</q>{" "}
+            <button type="button" className="link" onClick={onClear}>
+              Comment on the whole page instead
+            </button>
+          </>
+        ) : (
+          "On the whole page. Select a passage to comment on it."
+        )}
+      </p>
+      <fieldset className="chips">
+        <legend className="visually-hidden">Kind of comment</legend>
+        {KINDS.map((k, i) => (
+          <label key={k.label} className={`chip${choice === i ? " filled" : ""}`}>
+            <input
+              type="radio"
+              name="comment-kind"
+              className="visually-hidden"
+              checked={choice === i}
+              onChange={() => setChoice(i)}
+            />
+            {k.label}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        <span className="visually-hidden">Your comment</span>
+        <textarea
+          rows={3}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="What should the Librarian know or change? To archive, mark Done or delete an item, say so."
+        />
+      </label>
+      <button type="submit" disabled={busy || !body.trim()}>
+        {busy ? "Sending…" : "Send to the Librarian"}
+      </button>
+    </form>
+  );
+}
+
+function CommentThread({
+  comment,
+  onReply,
+}: {
+  comment: PageComment;
+  onReply: (body: string) => Promise<void>;
+}) {
+  const [reply, setReply] = useState("");
+  const label = KINDS.find(
+    (k) => k.kind === comment.kind && (k.mark ?? null) === comment.mark,
+  )?.label;
+  return (
+    <li className={`comment ${comment.state}`}>
+      <p className="meta">
+        <strong>{label ?? comment.kind}</strong>
+        {comment.author === "assistant"
+          ? ` · from ${comment.origin?.via === "mcp" ? comment.origin.clientName : "an outside assistant"}`
+          : ""}{" "}
+        · {comment.state === "answered" ? "answered" : "waiting for the Librarian"}
+      </p>
+      {comment.quote ? (
+        <blockquote>
+          {comment.quote}
+          {comment.anchored ? null : <small className="meta"> (no longer in the page)</small>}
+        </blockquote>
+      ) : null}
+      <ol className="messages">
+        {comment.messages.map((m) => (
+          <li key={m.id} className={m.author}>
+            <small className="meta">
+              {m.author === "librarian" ? "Librarian" : m.author === "owner" ? "You" : "Assistant"}
+              {m.revision ? ` · revision ${m.revision}` : ""}
+            </small>
+            <p>{m.body}</p>
+          </li>
+        ))}
+      </ol>
+      <form
+        className="reply"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!reply.trim()) return;
+          await onReply(reply.trim());
+          setReply("");
+        }}
+      >
+        <label>
+          <span className="visually-hidden">Reply</span>
+          <input value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Reply" />
+        </label>
+        <button type="submit" disabled={!reply.trim()}>
+          Reply
+        </button>
+      </form>
+    </li>
+  );
+}
+
+const SHELF_DONE: Record<Shelf, string> = {
+  reading: "Moved back to Reading.",
+  reference: "Kept as reference.",
+  done: "Marked Done.",
+  stacks: "Archived to the Stacks.",
+};
+
+/** A source page's item and its own actions (decision 224). */
+function SourceItem({ api, item, onChange }: { api: Api; item: Item; onChange: () => void }) {
+  const [message, setMessage] = useState<string | null>(null);
+  return (
+    <section aria-label="The item" className="card source-item">
+      <ItemRow item={item} />
+      <div className="page-actions">
+        {movesFor(item.shelf).map((move) => (
+          <button
+            key={move.to}
+            type="button"
+            onClick={async () => {
+              await api.moveToShelf(item.id, move.to);
+              setMessage(SHELF_DONE[move.to]);
+              onChange();
+            }}
+          >
+            {move.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="danger"
+          onClick={async () => {
+            await api.deleteItem(item.id);
+            setMessage("Moved to Deleted. Restore it from Deleted to bring its pages back.");
+            onChange();
+          }}
+        >
+          Delete
+        </button>
+      </div>
+      {message ? <p role="status">{message}</p> : null}
+    </section>
+  );
+}
+
+/** One page of the Encyclopedia. */
+export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) {
+  const [page, setPage] = useState<Page | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [passage, setPassage] = useState<{ quote: string; prefix: string; suffix: string } | null>(
+    null,
+  );
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(
+    () => api.page(pageId).then(setPage, (e: Error) => setError(e.message)),
+    [api, pageId],
+  );
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  /** A selection inside the body becomes the passage the next comment is on. */
+  function pickPassage() {
+    const selection = window.getSelection();
+    const quote = selection?.toString().replace(/\s+/g, " ").trim() ?? "";
+    if (
+      !page ||
+      !quote ||
+      !selection?.anchorNode ||
+      !bodyRef.current?.contains(selection.anchorNode)
+    )
+      return;
+    const text = plain(page.body).replace(/\s+/g, " ");
+    const at = text.indexOf(quote);
+    setPassage({
+      quote: quote.slice(0, 2000),
+      prefix: at > 0 ? text.slice(Math.max(0, at - 40), at) : "",
+      suffix: at >= 0 ? text.slice(at + quote.length, at + quote.length + 40) : "",
+    });
+  }
+
+  async function saveNote(existing: Note | null, body: string) {
+    try {
+      if (existing) await api.editNote(existing.id, body);
+      else await api.addNote({ targetType: "page", targetId: pageId, body });
+      await refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const groups = new Map<string, Page["links"]>();
+  for (const link of page?.links ?? []) {
+    const name =
+      link.relation.key === "part_of"
+        ? link.direction === "out"
+          ? "Part of"
+          : "Parts"
+        : link.relation.key === "made_by"
+          ? link.direction === "out"
+            ? "Made by"
+            : "Makes"
+          : link.direction === "out"
+            ? link.relation.name
+            : `${link.relation.name} (from)`;
+    groups.set(name, [...(groups.get(name) ?? []), link]);
+  }
+
+  return (
+    <article className="encyclopedia-page">
+      <p className="back">
+        <a href="/encyclopedia">← Encyclopedia</a>
+      </p>
+      {error && <p role="alert">{error}</p>}
+      {page && (
+        <>
+          <PageHeader title={page.title} lede={page.summary || undefined} />
+          <p className="meta">
+            <small>
+              {page.kind} · revision {page.revision}
+              {page.updatedAt ? ` · ${when(page.updatedAt)}` : ""}
+            </small>
+          </p>
+          {page.status === "retired" ? (
+            <p className="notice" role="note">
+              This page is retired
+              {page.mergedInto ? (
+                <>
+                  : it was merged into <a href={pageHref(page.mergedInto)}>another page</a>
+                </>
+              ) : (
+                ": nothing in the library supports it any more"
+              )}
+              .
+            </p>
+          ) : null}
+          {page.unreadOnly ? (
+            <p className="notice" role="note">
+              Everything this page cites is still unread or in the Stacks: it is a first sketch.
+            </p>
+          ) : null}
+          {page.item ? (
+            <SourceItem api={api} item={page.item} onChange={() => void refresh()} />
+          ) : null}
+          {groups.size ? (
+            <nav aria-label="Related pages" className="page-links">
+              {[...groups.entries()].map(([name, links]) => (
+                <p key={name}>
+                  <strong>{name}:</strong>{" "}
+                  {links.map((l, i) => (
+                    <span key={l.id}>
+                      {i ? ", " : ""}
+                      <a href={pageHref(l.page.id)} title={l.explanation}>
+                        {l.page.title}
+                      </a>
+                    </span>
+                  ))}
+                </p>
+              ))}
+            </nav>
+          ) : null}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: selecting text is the interaction */}
+          <div ref={bodyRef} onMouseUp={pickPassage} onKeyUp={pickPassage} className="generated">
+            {page.body ? (
+              <PageBody body={page.body} citations={page.citations} />
+            ) : (
+              <Empty>The Librarian has not written this page yet.</Empty>
+            )}
+          </div>
+          {page.topicItems.length ? (
+            <section aria-label="Items in this Topic">
+              <h2>Items in this Topic</h2>
+              <ul className="cards">
+                {page.topicItems.map((item) => (
+                  <li key={item.id}>
+                    <ItemRow item={item} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <section aria-label="Comments" className="comments">
+            <h2>Comments</h2>
+            <p>
+              <small>
+                You do not edit a page: comment, and the Librarian revises it from your library and
+                answers here.
+              </small>
+            </p>
+            {page.comments.length ? (
+              <ol className="cards">
+                {page.comments.map((c) => (
+                  <CommentThread
+                    key={c.id}
+                    comment={c}
+                    onReply={async (body) => {
+                      await api.replyToComment(c.id, body);
+                      await refresh();
+                    }}
+                  />
+                ))}
+              </ol>
+            ) : null}
+            <CommentForm
+              passage={passage}
+              onClear={() => setPassage(null)}
+              onSend={async (choice, body) => {
+                try {
+                  await api.commentOnPage(pageId, {
+                    kind: choice.kind,
+                    ...(choice.mark ? { mark: choice.mark } : {}),
+                    body,
+                    ...(passage ? { passage } : {}),
+                  });
+                  setPassage(null);
+                  await refresh();
+                } catch (e) {
+                  setError((e as Error).message);
+                }
+              }}
+            />
+          </section>
+          <section aria-label="Your notes" className="card">
+            <h2>Your notes</h2>
+            <p>
+              <small>Yours alone: the Librarian never reads or changes them.</small>
+            </p>
+            {page.notes.map((note) => (
+              <NoteEditor
+                key={note.id}
+                note={note}
+                label="Add note"
+                onSave={(body) => saveNote(note, body)}
+                onRemove={async () => {
+                  await api.deleteNote(note.id);
+                  await refresh();
+                }}
+              />
+            ))}
+            <NoteEditor
+              key={`new-${page.notes.length}`}
+              note={null}
+              label="Add a note to this page"
+              onSave={(body) => saveNote(null, body)}
+            />
+          </section>
+          {page.revisions.length ? (
+            <details className="revisions">
+              <summary>Revisions</summary>
+              <ol reversed>
+                {page.revisions.map((r) => (
+                  <li key={r.revision}>
+                    Revision {r.revision} · {CAUSES[r.cause] ?? r.cause} · {when(r.createdAt)}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          ) : null}
+        </>
+      )}
+    </article>
+  );
+}
+
+/**
+ * The old Topic address: finds the Topic's page and goes there (the Topics page is gone,
+ * decision 213).
+ */
+export function TopicRedirect({ api, topicId }: { api: Api; topicId: string }) {
+  const [missing, setMissing] = useState(false);
+  useEffect(() => {
+    api.pages({ kind: "topic", limit: 200 }).then(
+      (list) => {
+        const page = list.pages.find((p) => p.topicId === topicId);
+        if (page) window.location.replace(pageHref(page.id));
+        else setMissing(true);
+      },
+      () => setMissing(true),
+    );
+  }, [api, topicId]);
+  return missing ? (
+    <Empty>
+      This Topic is not in the Encyclopedia. <a href="/encyclopedia">Open the Encyclopedia</a>.
+    </Empty>
+  ) : (
+    <p>Opening the Topic…</p>
+  );
+}
