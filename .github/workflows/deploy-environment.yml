@@ -12,6 +12,8 @@ jobs:
   deploy:
     name: Deploy to ${{ inputs.environment }}
     runs-on: ubuntu-latest
+    # A deploy takes about two minutes; the post-deploy check alone may wait six.
+    timeout-minutes: 20
     # No approval step: the owner's merge to main is the approval. Production runs only after
     # staging has deployed and passed the post-deploy check below.
     environment:
@@ -39,15 +41,18 @@ jobs:
         working-directory: apps/api
         run: pnpm exec wrangler d1 migrations apply DB --env ${{ inputs.environment }} --remote
 
+      # Deploys go through scripts/retry.ts, which runs a call again only when Cloudflare's
+      # API failed with a transient error (code 10013, 5xx, network); any other failure stops here.
+      # Migrations are not retried: a failed migration needs a person.
       - name: Deploy API
         working-directory: apps/api
-        run: pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
+        run: node ../../scripts/retry.ts pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
 
       # After the API: its AssistantService entrypoint is what the MCP Worker's binding calls
       # (decision 183).
       - name: Deploy MCP Worker
         working-directory: apps/mcp
-        run: pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
+        run: node ../../scripts/retry.ts pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
 
       - name: Build and deploy web app
         working-directory: apps/web
@@ -57,7 +62,7 @@ jobs:
           VITE_COMMIT: ${{ github.sha }}
         run: |
           pnpm exec vite build
-          pnpm exec wrangler deploy
+          node ../../scripts/retry.ts pnpm exec wrangler deploy
 
       - name: Install Chromium for the browser check
         run: pnpm --filter @library/scripts exec playwright install --with-deps chromium

@@ -13,6 +13,8 @@ jobs:
   check:
     name: Lint, type-check and test
     runs-on: ubuntu-latest
+    # A full run takes about five minutes; a hung test should not hold the runner for six hours.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
