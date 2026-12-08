@@ -307,7 +307,7 @@ function codeKey(text: string): string {
 /** A heading's text without its permalink mark ("First Steps¶"). */
 function headingText(heading: Element): string {
   const clone = heading.cloneNode(true) as Element;
-  for (const link of Array.from(clone.querySelectorAll("a.headerlink, a.anchor, .anchor-link")))
+  for (const link of Array.from(clone.querySelectorAll("a.headerlink, a.anchor, .anchor-link, a.header-anchor")))
     link.remove();
   return (clone.textContent ?? "")
     .replace(/\s+/g, " ")

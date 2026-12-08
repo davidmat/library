@@ -2,6 +2,7 @@ import { arxiv } from "./arxiv";
 import { hackerNews } from "./hacker-news";
 import { mdn } from "./mdn";
 import { selectorSites } from "./selectors";
+import { stackOverflow } from "./stack-overflow";
 import type { SiteExtractor } from "./types";
 import { wikipedia } from "./wikipedia";
 import { xThread } from "./x";
@@ -14,6 +15,7 @@ export const siteExtractors: SiteExtractor[] = [
   youtube,
   mdn,
   hackerNews,
+  stackOverflow,
   arxiv,
   ...selectorSites,
 ];

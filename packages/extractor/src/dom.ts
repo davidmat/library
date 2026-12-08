@@ -174,8 +174,11 @@ export function normaliseWidgets(document: Document): void {
   for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
   // mdBook repeats the book's name in its menu bar as an <h1>.
   for (const el of Array.from(document.querySelectorAll("h1.menu-title"))) el.remove();
-  // mdBook's "Filename: src/lib.rs" line over a listing is a span, which Defuddle drops.
-  for (const name of Array.from(document.querySelectorAll("figure > span.file-name"))) {
+  // A code block's file name set in a span (mdBook's "Filename: src/lib.rs", VitePress's
+  // title bar) is dropped by Defuddle; it becomes a paragraph.
+  for (const name of Array.from(
+    document.querySelectorAll("figure > span.file-name, span.vp-code-block-title-text"),
+  )) {
     const label = document.createElement("p");
     for (const child of Array.from(name.childNodes)) label.appendChild(child);
     name.replaceWith(label);
