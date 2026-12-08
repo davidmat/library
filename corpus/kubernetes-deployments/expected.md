@@ -237,7 +237,7 @@ Get more details on your updated Deployment:
   kubectl get rs
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME                          DESIRED   CURRENT   READY   AGE
@@ -365,7 +365,7 @@ A Deployment's revision is created when a Deployment's rollout is triggered. Thi
   kubectl set image deployment/nginx-deployment nginx=nginx:1.161
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment image updated
@@ -376,7 +376,7 @@ The output is similar to this:
   kubectl rollout status deployment/nginx-deployment
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   Waiting for rollout to finish: 1 out of 3 new replicas have been updated...
@@ -391,7 +391,7 @@ The output is similar to this:
   kubectl get rs
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME                          DESIRED   CURRENT   READY   AGE
@@ -558,7 +558,7 @@ For more details about rollout related commands, read `kubectl rollout`.
    kubectl get deployment nginx-deployment
    ```
 
-The output is similar to this:
+   The output is similar to this:
 
    ```
    NAME               READY   UP-TO-DATE   AVAILABLE   AGE
@@ -653,7 +653,7 @@ For example, you are running a Deployment with 10 replicas, maxSurge=3, and maxU
   kubectl get deploy
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME                 DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE
@@ -665,7 +665,7 @@ The output is similar to this:
   kubectl set image deployment/nginx-deployment nginx=nginx:sometag
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment image updated
@@ -677,7 +677,7 @@ The output is similar to this:
   kubectl get rs
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME                          DESIRED   CURRENT   READY     AGE
@@ -755,7 +755,7 @@ The output is similar to this:
   kubectl rollout pause deployment/nginx-deployment
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment paused
@@ -766,7 +766,7 @@ The output is similar to this:
   kubectl set image deployment/nginx-deployment nginx=nginx:1.16.1
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment image updated
@@ -777,7 +777,7 @@ The output is similar to this:
   kubectl rollout history deployment/nginx-deployment
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployments "nginx"
@@ -790,7 +790,7 @@ The output is similar to this:
   kubectl get rs
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME               DESIRED   CURRENT   READY     AGE
@@ -816,7 +816,7 @@ deployment.apps/nginx-deployment resource requirements updated
   kubectl rollout resume deployment/nginx-deployment
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment resumed
@@ -827,7 +827,7 @@ The output is similar to this:
   kubectl get rs --watch
   ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME               DESIRED   CURRENT   READY     AGE

@@ -71,7 +71,12 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   };
 
   const finish = (candidate: Candidate): Extraction => ({
-    blocks: ensureTitle(candidate.blocks, meta.heading),
+    blocks: ensureTitle(
+      candidate.blocks,
+      // A page without any <h1> shows its title only in <title>; site extractors decide their own.
+      meta.heading ??
+        (meta.hasH1 || candidate.extractor.name.startsWith("site-") ? null : meta.title),
+    ),
     title: candidate.title ?? meta.heading ?? meta.title,
     author: candidate.author ?? meta.author,
     language: meta.language,
@@ -268,17 +273,21 @@ function proseList(list: Block & { type: "list" }): boolean {
  * matches.
  */
 function withSourceCode(blocks: Block[], html: string): Block[] {
-  const source = new Map<string, { text: string; language: string | null }>();
+  // Identical code can appear more than once with different labels (a JavaScript and a
+  // TypeScript tab): each block takes the next unused source block with its text.
+  const source = new Map<string, { text: string; language: string | null }[]>();
   const page = parseDocument(html);
   prepareForExtraction(page);
   for (const pre of Array.from(page.querySelectorAll("pre"))) {
     const text = codeText(pre);
-    source.set(codeKey(text), { text, language: codeLanguage(pre) });
+    const key = codeKey(text);
+    source.set(key, [...(source.get(key) ?? []), { text, language: codeLanguage(pre) }]);
   }
   const visit = (list: Block[]): Block[] =>
     list.map((block) => {
       if (block.type === "code") {
-        const original = source.get(codeKey(block.text));
+        const candidates = source.get(codeKey(block.text));
+        const original = candidates && candidates.length > 1 ? candidates.shift() : candidates?.[0];
         return original
           ? { ...block, text: original.text, language: original.language ?? block.language }
           : block;
@@ -316,12 +325,19 @@ function metadata(html: string, url: string) {
     const result = new Defuddle(document, { url, useAsync: false }).parse();
     return {
       heading,
+      hasH1: document.querySelector("h1") !== null,
       title: result.title || null,
       author: result.author || null,
       language: result.language || null,
     };
   } catch {
-    return { heading, title: pageTitle || null, author: null, language: null };
+    return {
+      heading,
+      hasH1: document.querySelector("h1") !== null,
+      title: pageTitle || null,
+      author: null,
+      language: null,
+    };
   }
 }
 

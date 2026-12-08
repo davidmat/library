@@ -93,12 +93,17 @@ export function normaliseWidgets(document: Document): void {
     panel.removeAttribute("aria-hidden");
   }
   for (const list of Array.from(document.querySelectorAll('[role="tablist"]'))) list.remove();
-  for (const aside of Array.from(document.querySelectorAll('aside[role="note"]'))) {
+  // A code block's title bar repeats its language after the file name ("index.jsjs").
+  for (const label of Array.from(document.querySelectorAll(".nb-code-title-lang"))) label.remove();
+  for (const callout of Array.from(document.querySelectorAll(CALLOUTS))) {
     const div = document.createElement("div");
-    for (const child of Array.from(aside.childNodes)) div.appendChild(child);
-    aside.replaceWith(div);
+    for (const child of Array.from(callout.childNodes)) div.appendChild(child);
+    callout.replaceWith(div);
   }
 }
+
+/** Note callouts: Starlight's asides, GitHub Docs' alerts, any element marked as a note. */
+const CALLOUTS = '[role="note"], [data-container="alert"], .ghd-alert';
 
 /** Every normalisation a generic extractor's input gets. */
 export function prepareForExtraction(document: Document): void {
