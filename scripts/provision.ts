@@ -1,12 +1,12 @@
 /**
- * Creates the Cloudflare resources an environment needs, if they do not exist yet, and writes the
- * D1 database ID and KV namespace IDs into the API's Wrangler config in the CI workspace (never
- * committed).
+ * Creates the Cloudflare resources a Worker needs in an environment, if they do not exist yet, and
+ * writes the D1 database ID and KV namespace IDs into its Wrangler config in the CI workspace
+ * (never committed). Runs once per Worker: the API (apps/api) and the MCP Worker (apps/mcp).
  *
  * Runs only in GitHub Actions, with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID from secrets.
  * Usage: node scripts/provision.ts <staging|production> [path/to/wrangler.jsonc]
  *
- * Resource names come from the environment's section of apps/api/wrangler.jsonc, so that file
+ * Resource names come from the environment's section of the Worker's wrangler.jsonc, so that file
  * stays the single source of truth. Endpoints match the ones Wrangler itself calls.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -17,7 +17,8 @@ export const VECTORIZE_DIMENSIONS = 1024;
 export const VECTORIZE_METRIC = "cosine";
 
 export type Resources = {
-  d1: string;
+  /** The D1 database, or null for a Worker without one (the MCP Worker). */
+  d1: string | null;
   r2: string[];
   queues: string[];
   vectorize: string[];
@@ -42,8 +43,7 @@ export function resourcesFor(configText: string, environment: string): Resources
   const config = parse(configText) as { env?: Record<string, EnvConfig> };
   const env = config.env?.[environment];
   if (!env) throw new Error(`No "${environment}" environment in wrangler config`);
-  const d1 = env.d1_databases?.[0]?.database_name;
-  if (!d1) throw new Error(`Environment "${environment}" has no D1 database`);
+  const d1 = env.d1_databases?.[0]?.database_name ?? null;
   const queues = new Set([
     ...(env.queues?.producers ?? []).map((q) => q.queue),
     ...(env.queues?.consumers ?? []).map((q) => q.queue),
@@ -87,25 +87,28 @@ export function cloudflareApi(token: string, accountId: string, fetchImpl = fetc
 type Log = (line: string) => void;
 
 export type Provisioned = {
-  databaseId: string;
+  databaseId: string | null;
   /** KV namespace IDs by binding. */
   kvIds: Record<string, string>;
 };
 
 /** Ensures every resource exists. Returns the IDs the config needs. Safe to run on every deploy. */
 export async function provision(api: Api, resources: Resources, log: Log): Promise<Provisioned> {
-  const databases = (await api("GET", `/d1/database?name=${encodeURIComponent(resources.d1)}`))
-    .result as { name: string; uuid: string }[];
-  let databaseId = databases.find((db) => db.name === resources.d1)?.uuid;
-  if (databaseId) {
-    log(`D1 ${resources.d1}: exists`);
-  } else {
-    databaseId = (
-      (await api("POST", "/d1/database", { name: resources.d1 })).result as {
-        uuid: string;
-      }
-    ).uuid;
-    log(`D1 ${resources.d1}: created`);
+  let databaseId: string | null = null;
+  if (resources.d1) {
+    const databases = (await api("GET", `/d1/database?name=${encodeURIComponent(resources.d1)}`))
+      .result as { name: string; uuid: string }[];
+    databaseId = databases.find((db) => db.name === resources.d1)?.uuid ?? null;
+    if (databaseId) {
+      log(`D1 ${resources.d1}: exists`);
+    } else {
+      databaseId = (
+        (await api("POST", "/d1/database", { name: resources.d1 })).result as {
+          uuid: string;
+        }
+      ).uuid;
+      log(`D1 ${resources.d1}: created`);
+    }
   }
 
   for (const bucket of resources.r2) {
@@ -206,11 +209,11 @@ async function main() {
     resources,
     console.log,
   );
-  writeFileSync(
-    configPath,
-    withKvIds(withDatabaseId(configText, environment, databaseId), environment, kvIds),
-  );
-  console.log(`Wrote D1 database and KV namespace IDs for ${environment} into ${configPath}`);
+  const withDatabase = databaseId
+    ? withDatabaseId(configText, environment, databaseId)
+    : configText;
+  writeFileSync(configPath, withKvIds(withDatabase, environment, kvIds));
+  console.log(`Wrote resource IDs for ${environment} into ${configPath}`);
 }
 
 if (import.meta.main) {

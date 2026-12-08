@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { type Api, provision, resourcesFor, withDatabaseId, withKvIds } from "./provision.ts";
 
 const config = readFileSync(new URL("../apps/api/wrangler.jsonc", import.meta.url), "utf8");
+const mcpConfig = readFileSync(new URL("../apps/mcp/wrangler.jsonc", import.meta.url), "utf8");
 
 describe("resourcesFor", () => {
   it.each(["staging", "production"])("reads the %s resources from the API config", (env) => {
@@ -11,9 +12,23 @@ describe("resourcesFor", () => {
       r2: [`library-${env}-snapshots`],
       queues: [`library-${env}-ingest`],
       vectorize: [`library-${env}-items`],
-      kv: [{ binding: "OAUTH_KV", title: `library-${env}-oauth-kv` }],
+      kv: [],
     });
   });
+
+  it.each(["staging", "production"])(
+    "reads the %s resources from the MCP Worker's config",
+    (env) => {
+      // Only OAuth's KV namespace: the library's data stays with the API (decision 179).
+      expect(resourcesFor(mcpConfig, env)).toEqual({
+        d1: null,
+        r2: [],
+        queues: [],
+        vectorize: [],
+        kv: [{ binding: "OAUTH_KV", title: `library-${env}-oauth-kv` }],
+      });
+    },
+  );
 
   it("rejects an unknown environment", () => {
     expect(() => resourcesFor(config, "preview")).toThrow(/preview/);
@@ -59,7 +74,10 @@ function fakeAccount(existing: {
 }
 
 describe("provision", () => {
-  const resources = resourcesFor(config, "staging");
+  const resources = {
+    ...resourcesFor(config, "staging"),
+    kv: resourcesFor(mcpConfig, "staging").kv,
+  };
 
   it("creates every missing resource, with a 1024-dimension cosine index", async () => {
     const { api, calls } = fakeAccount({});
@@ -84,6 +102,15 @@ describe("provision", () => {
     });
     expect(calls.filter((c) => c.startsWith("POST"))).toEqual([]);
   });
+
+  it("looks for no database when the Worker has none", async () => {
+    const { api, calls } = fakeAccount({ kv: true });
+    expect(await provision(api, resourcesFor(mcpConfig, "staging"), () => {})).toEqual({
+      databaseId: null,
+      kvIds: { OAUTH_KV: "old-kv" },
+    });
+    expect(calls.some((c) => c.includes("/d1/"))).toBe(false);
+  });
 });
 
 describe("withDatabaseId", () => {
@@ -98,9 +125,9 @@ describe("withDatabaseId", () => {
 
 describe("withKvIds", () => {
   it("sets only the chosen environment's KV namespace IDs", () => {
-    const updated = withKvIds(config, "production", { OAUTH_KV: "kv-123" });
+    const updated = withKvIds(mcpConfig, "production", { OAUTH_KV: "kv-123" });
     expect(updated.match(/"id": "kv-123"/g)).toHaveLength(1);
     expect(updated).toMatch(/"production"[\s\S]*"id": "kv-123"/);
-    expect(() => withKvIds(config, "staging", {})).toThrow(/OAUTH_KV/);
+    expect(() => withKvIds(mcpConfig, "staging", {})).toThrow(/OAUTH_KV/);
   });
 });

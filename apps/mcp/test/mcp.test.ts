@@ -1,0 +1,389 @@
+/**
+ * The MCP Worker (decision 179): a real MCP client (the official SDK) authorises with OAuth
+ * through the sign-in hand-off and the consent page, then calls the tools. Every request goes to
+ * the Worker in-process; the library behind the `LIBRARY` binding is a stand-in (test/library.ts).
+ */
+import { env } from "cloudflare:test";
+import {
+  Client,
+  type OAuthClientProvider,
+  StreamableHTTPClientTransport,
+} from "@modelcontextprotocol/client";
+import { describe, expect, it } from "vitest";
+import { handle } from "../src/index";
+import { SIGN_IN_PARAM } from "../src/oauth";
+import { READ_TOOLS, WRITE_TOOLS } from "../src/server";
+import { FakeLibrary } from "./library";
+
+const ORIGIN = env.MCP_ORIGIN;
+const MCP_URL = new URL("/mcp", ORIGIN);
+const ctx = {
+  waitUntil() {},
+  passThroughOnException() {},
+  props: {},
+} as unknown as ExecutionContext;
+
+const library = new FakeLibrary();
+const testEnv = { ...env, LIBRARY: library } as unknown as Env;
+
+/** Fetch into the Worker, as an MCP client or a browser would (over HTTP, with a Host header). */
+const worker = (input: string | URL | Request, init?: RequestInit) => {
+  const request = new Request(input, init);
+  const headers = new Headers(request.headers);
+  headers.set("Host", new URL(request.url).host);
+  return handle(new Request(request, { headers }), testEnv, ctx);
+};
+
+/** An MCP client's OAuth state, kept in memory, as a desktop app would keep it. */
+class TestClient implements OAuthClientProvider {
+  readonly redirectUrl = "http://127.0.0.1:33418/callback";
+  info: Awaited<ReturnType<OAuthClientProvider["clientInformation"]>>;
+  saved: Awaited<ReturnType<OAuthClientProvider["tokens"]>>;
+  verifier = "";
+  discovery: unknown;
+  authorizationUrl: URL | null = null;
+  constructor(readonly name = "Test assistant") {}
+  get clientMetadata() {
+    return {
+      client_name: this.name,
+      redirect_uris: [this.redirectUrl],
+      grant_types: ["authorization_code", "refresh_token"],
+      response_types: ["code"],
+      token_endpoint_auth_method: "none",
+      application_type: "native",
+    };
+  }
+  clientInformation() {
+    return this.info;
+  }
+  saveClientInformation(info: NonNullable<TestClient["info"]>) {
+    this.info = info;
+  }
+  tokens() {
+    return this.saved;
+  }
+  saveTokens(tokens: NonNullable<TestClient["saved"]>) {
+    this.saved = tokens;
+  }
+  redirectToAuthorization(url: URL) {
+    this.authorizationUrl = url;
+  }
+  saveCodeVerifier(verifier: string) {
+    this.verifier = verifier;
+  }
+  codeVerifier() {
+    return this.verifier;
+  }
+  saveDiscoveryState(state: unknown) {
+    this.discovery = state;
+  }
+  discoveryState() {
+    return this.discovery as ReturnType<NonNullable<OAuthClientProvider["discoveryState"]>>;
+  }
+}
+
+const transportFor = (provider: TestClient) =>
+  new StreamableHTTPClientTransport(MCP_URL, { authProvider: provider, fetch: worker });
+
+/**
+ * The browser's trip through the sign-in hand-off: the Worker sends it to the API, which (signed
+ * in as `userId`) comes back with a ticket for this request.
+ */
+async function signIn(authorizationUrl: URL, userId: string): Promise<URL> {
+  const first = await worker(authorizationUrl, { redirect: "manual" });
+  expect(first.status).toBe(302);
+  const handOff = new URL(first.headers.get("Location") ?? "");
+  expect(handOff.origin).toBe(new URL(env.API_ORIGIN).origin);
+  expect(handOff.pathname).toBe("/assistant-sign-in");
+  const request = handOff.searchParams.get("continue") ?? "";
+  const back = new URL(request);
+  back.searchParams.set(SIGN_IN_PARAM, library.issueTicket(userId, request));
+  return back;
+}
+
+/** Signs in, opens the consent page and answers it. Returns the page and the client's callback. */
+async function consent(
+  provider: TestClient,
+  userId: string,
+  answer: { decision: "approve" | "deny"; write?: boolean } = { decision: "approve" },
+): Promise<{ page: string; callback: URL }> {
+  if (!provider.authorizationUrl) throw new Error("the client did not ask to authorise");
+  const shown = await worker(await signIn(provider.authorizationUrl, userId));
+  expect(shown.status).toBe(200);
+  const page = await shown.text();
+  const field = (name: string) =>
+    new RegExp(`name="${name}" value="([^"]+)"`).exec(page)?.[1]?.replaceAll("&#38;", "&");
+  const handle = field("handle");
+  if (!handle) throw new Error("no consent form");
+  // The consent cookie binds the form to this browser.
+  const consentCookie = shown.headers
+    .getSetCookie()
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  const form = new URLSearchParams({
+    handle,
+    [SIGN_IN_PARAM]: field(SIGN_IN_PARAM) ?? "",
+    request: field("request") ?? "",
+    decision: answer.decision,
+    scope: "library:read",
+  });
+  if (answer.write !== false) form.append("scope", "library:write");
+  const sent = await worker(new URL("/authorize", ORIGIN), {
+    method: "POST",
+    headers: {
+      Cookie: consentCookie,
+      "Content-Type": "application/x-www-form-urlencoded",
+      Origin: ORIGIN,
+    },
+    body: form,
+    redirect: "manual",
+  });
+  expect(sent.status).toBe(302);
+  return { page, callback: new URL(sent.headers.get("Location") ?? "") };
+}
+
+/** Connects a client for a user through the whole OAuth flow, as Claude or ChatGPT would. */
+async function connect(userId: string, options: { name?: string; write?: boolean } = {}) {
+  const provider = new TestClient(options.name);
+  const client = new Client({ name: "test", version: "1.0.0" });
+  await expect(client.connect(transportFor(provider))).rejects.toThrow();
+  const { page, callback } = await consent(provider, userId, {
+    decision: "approve",
+    write: options.write ?? true,
+  });
+  const transport = transportFor(provider);
+  await transport.finishAuth(callback.searchParams);
+  await client.connect(transport);
+  return { client, provider, page };
+}
+
+type ToolText = { content: { type: string; text?: string }[]; isError?: boolean };
+const textOf = (result: unknown) => (result as ToolText).content[0]?.text ?? "";
+const jsonOf = <T>(result: unknown): T => JSON.parse(textOf(result)) as T;
+
+describe("the MCP Worker", () => {
+  it("reports its build at /health", async () => {
+    expect(await (await worker(new URL("/health", ORIGIN))).json()).toEqual({
+      status: "ok",
+      commit: "local",
+      environment: "local",
+    });
+    expect((await worker(new URL("/items", ORIGIN))).status).toBe(404);
+  });
+});
+
+describe("OAuth", () => {
+  it("publishes discovery for the MCP server and its authorisation server", async () => {
+    const resource = await worker(new URL("/.well-known/oauth-protected-resource/mcp", ORIGIN));
+    expect(await resource.json()).toMatchObject({
+      resource: MCP_URL.href,
+      authorization_servers: [ORIGIN],
+      scopes_supported: ["library:read", "library:write"],
+    });
+    const server = await worker(new URL("/.well-known/oauth-authorization-server", ORIGIN));
+    expect(await server.json()).toMatchObject({
+      issuer: ORIGIN,
+      authorization_endpoint: `${ORIGIN}/authorize`,
+      code_challenge_methods_supported: ["S256"],
+      authorization_response_iss_parameter_supported: true,
+    });
+  });
+
+  it("refuses MCP requests without a token, pointing at the metadata", async () => {
+    const response = await worker(MCP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    expect(response.status).toBe(401);
+    expect(response.headers.get("WWW-Authenticate")).toContain(
+      `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp"`,
+    );
+    const forged = await worker(MCP_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer not-a-token" },
+      body: "{}",
+    });
+    expect(forged.status).toBe(401);
+  });
+
+  it("asks the API who the owner is, and accepts only a ticket for this request", async () => {
+    const owner = library.addUser(crypto.randomUUID());
+    const provider = new TestClient();
+    await expect(
+      new Client({ name: "t", version: "1" }).connect(transportFor(provider)),
+    ).rejects.toThrow();
+    const authorizationUrl = provider.authorizationUrl as URL;
+    // No ticket, or one issued for another request: back to the API to sign in.
+    for (const ticket of ["", library.issueTicket(owner, `${ORIGIN}/authorize?client_id=other`)]) {
+      const url = new URL(authorizationUrl);
+      if (ticket) url.searchParams.set(SIGN_IN_PARAM, ticket);
+      const response = await worker(url, { redirect: "manual" });
+      expect(response.status).toBe(302);
+      const location = new URL(response.headers.get("Location") ?? "");
+      expect(`${location.origin}${location.pathname}`).toBe(`${env.API_ORIGIN}/assistant-sign-in`);
+      expect(location.searchParams.get("continue")).toBe(authorizationUrl.href);
+    }
+  });
+
+  it("authorises a client for exactly one user after consent", async () => {
+    const owner = library.addUser(crypto.randomUUID(), "Owner");
+    const other = library.addUser(crypto.randomUUID(), "Someone else");
+    library.items.set("mine", { userId: owner, title: "Ponds in winter" });
+    library.items.set("theirs", { userId: other, title: "Not yours" });
+
+    const { client, page } = await connect(owner, { name: "Claude <script>" });
+    // The page names the client (escaped), where access goes, and the user.
+    expect(page).toContain("Claude &#60;script&#62;");
+    expect(page).not.toContain("<script>");
+    expect(page).toContain("127.0.0.1");
+    expect(page).toContain("Owner");
+
+    const read = await client.callTool({ name: "read_item", arguments: { itemId: "mine" } });
+    expect(jsonOf<{ title: string }>(read).title).toBe("Ponds in winter");
+    const foreign = await client.callTool({ name: "read_item", arguments: { itemId: "theirs" } });
+    expect((foreign as ToolText).isError).toBe(true);
+    const found = await client.callTool({ name: "search", arguments: { query: "pond" } });
+    const ids = jsonOf<{ results: { itemId: string }[] }>(found).results.map((r) => r.itemId);
+    expect(ids).toEqual(["mine"]);
+  });
+
+  it("spends the ticket: the consent page cannot be answered twice", async () => {
+    const owner = library.addUser(crypto.randomUUID());
+    const provider = new TestClient();
+    await expect(
+      new Client({ name: "t", version: "1" }).connect(transportFor(provider)),
+    ).rejects.toThrow();
+    await consent(provider, owner);
+    const used = [...library.tickets.values()].filter((t) => t.userId === owner);
+    expect(used.map((t) => t.used)).toEqual([true]);
+  });
+
+  it("gives the client nothing when the owner denies", async () => {
+    const owner = library.addUser(crypto.randomUUID());
+    const provider = new TestClient();
+    await expect(
+      new Client({ name: "t", version: "1" }).connect(transportFor(provider)),
+    ).rejects.toThrow();
+    const { callback } = await consent(provider, owner, { decision: "deny" });
+    expect(callback.searchParams.get("error")).toBe("access_denied");
+    expect(callback.searchParams.get("code")).toBeNull();
+  });
+
+  it("asks for the write scope again when the owner granted reading only", async () => {
+    const owner = library.addUser(crypto.randomUUID());
+    library.items.set("read-only", { userId: owner, title: "Ponds" });
+    const { client, provider } = await connect(owner, { write: false });
+    expect(
+      (await client.callTool({ name: "read_item", arguments: { itemId: "read-only" } })).isError,
+    ).toBeFalsy();
+    provider.authorizationUrl = null;
+    await expect(
+      client.callTool({ name: "tag", arguments: { itemId: "read-only", tags: ["winter"] } }),
+    ).rejects.toThrow();
+    // Step-up: the client is sent back to the consent page for library:write.
+    const stepUp = provider.authorizationUrl as URL | null;
+    expect(stepUp?.searchParams.get("scope")).toContain("library:write");
+    expect(library.calls.filter((c) => c.method === "tag" && c.caller !== owner)).toEqual([]);
+  });
+
+  it("keeps a removed user's tokens from working", async () => {
+    const owner = library.addUser(crypto.randomUUID());
+    const { client } = await connect(owner);
+    library.users.set(owner, { name: "Owner", active: false });
+    await expect(client.listTools()).rejects.toThrow();
+  });
+});
+
+describe("the tools", () => {
+  it("are search, read item, read highlights, save, tag, highlight, annotate and add to Collection, and none archives, dismisses or deletes", async () => {
+    const owner = library.addUser(crypto.randomUUID());
+    const { client } = await connect(owner);
+    const { tools } = await client.listTools();
+    const names = tools.map((t) => t.name).sort();
+    expect(names).toEqual([...READ_TOOLS, ...WRITE_TOOLS].sort());
+    for (const required of [
+      "search",
+      "read_item",
+      "read_highlights",
+      "save",
+      "tag",
+      "highlight",
+      "annotate",
+      "add_to_collection",
+    ])
+      expect(names).toContain(required);
+    const forbidden = /archive|dismiss|delete|remove|trash|purge|destroy|erase|clear|undo|untag/i;
+    for (const tool of tools) {
+      expect(tool.name).not.toMatch(forbidden);
+      expect(tool.annotations?.destructiveHint ?? false).toBe(false);
+      // No tool takes an argument that could switch it to removing.
+      expect(JSON.stringify(tool.inputSchema)).not.toMatch(/"(remove|delete|archive|dismiss)/i);
+    }
+    for (const name of READ_TOOLS)
+      expect(tools.find((t) => t.name === name)?.annotations?.readOnlyHint).toBe(true);
+  });
+
+  it("pass each change to the library as the user and the client the owner authorised", async () => {
+    const owner = library.addUser(crypto.randomUUID());
+    library.items.set("pond", { userId: owner, title: "Ponds" });
+    const { client } = await connect(owner, { name: "Claude" });
+    const before = library.calls.length;
+
+    expect(
+      jsonOf(
+        await client.callTool({
+          name: "save",
+          arguments: { url: "https://example.com/essay", reason: "Asked to keep it" },
+        }),
+      ),
+    ).toEqual({ itemId: "saved", status: "pending", alreadySaved: false });
+    expect(
+      textOf(
+        await client.callTool({ name: "tag", arguments: { itemId: "pond", tags: ["winter"] } }),
+      ),
+    ).toBe("Done: Tagged with winter.");
+    const refused = await client.callTool({
+      name: "tag",
+      arguments: { itemId: "missing", tags: ["x"] },
+    });
+    expect(refused).toMatchObject({ isError: true });
+    expect(textOf(refused)).toBe("Not done: no such item.");
+    await client.callTool({
+      name: "highlight",
+      arguments: { itemId: "pond", quote: "Ice", note: "Cold" },
+    });
+    await client.callTool({
+      name: "annotate",
+      arguments: { target: "item", id: "pond", note: "Again" },
+    });
+    expect(
+      jsonOf(
+        await client.callTool({
+          name: "add_to_collection",
+          arguments: { itemId: "pond", collection: "Seasons" },
+        }),
+      ),
+    ).toEqual({ collectionId: "c1", createdCollection: true });
+
+    const calls = library.calls.slice(before);
+    expect(calls.map((c) => c.method)).toEqual([
+      "save",
+      "tag",
+      "tag",
+      "highlight",
+      "annotate",
+      "addToCollection",
+    ]);
+    for (const call of calls)
+      expect(call.caller).toEqual({
+        userId: owner,
+        clientId: expect.any(String),
+        clientName: "Claude",
+      });
+    expect(calls[0]?.input).toEqual({
+      url: "https://example.com/essay",
+      reason: "Asked to keep it",
+    });
+  });
+});

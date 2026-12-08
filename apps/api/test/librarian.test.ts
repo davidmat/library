@@ -179,10 +179,7 @@ describe("the agent runtime", () => {
     for (const [file, text] of Object.entries(sources)) {
       if (/\/agent\/(pi|tools|publicist|host)\.ts$/.test(file) || file.endsWith("/index.ts"))
         continue;
-      // agents/mcp/server is the MCP handler (milestone 10), not the agent runtime.
-      expect(text, file).not.toMatch(
-        /from "(agents(?!\/mcp\/)|@earendil-works\/[a-z-]+)(\/[^"]*)?"/,
-      );
+      expect(text, file).not.toMatch(/from "(agents|@earendil-works\/[a-z-]+)(\/[^"]*)?"/);
     }
     expect(sources["../src/index.ts"]).toMatch(/export \{ Librarian \} from "\.\/agent\/pi"/);
   });

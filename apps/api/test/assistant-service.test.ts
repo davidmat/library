@@ -1,0 +1,290 @@
+/**
+ * The internal API the MCP Worker uses (decision 179): the `AssistantService` entrypoint and the
+ * sign-in hand-off. The MCP protocol and OAuth are tested in apps/mcp; the two together run end to
+ * end in the MCP conformance check (scripts/mcp-conformance.ts).
+ */
+import { env } from "cloudflare:test";
+import { ActivityList, type AssistantCaller, type Block } from "@library/schema";
+import { describe, expect, it } from "vitest";
+import { AssistantService, SIGN_IN_PARAM, SIGN_IN_TTL_MS } from "../src/assistant-service";
+import { Library } from "../src/library";
+import { call, createUser, testEnv } from "./helpers";
+
+const ctx = {
+  waitUntil() {},
+  passThroughOnException() {},
+  props: {},
+} as unknown as ExecutionContext;
+
+const service = () => new AssistantService(ctx, testEnv);
+
+/** An MCP client's authorisation request, as the MCP Worker's /authorize receives it. */
+const authorizeUrl = (clientId = "https://claude.ai/oauth/client") => {
+  const url = new URL("/authorize", env.MCP_ORIGIN);
+  url.search = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    redirect_uri: "https://claude.ai/callback",
+    code_challenge: "abc",
+    code_challenge_method: "S256",
+    state: "xyz",
+  }).toString();
+  return url.href;
+};
+
+const handOff = (continueTo: string, cookie?: string) =>
+  call(`/assistant-sign-in?continue=${encodeURIComponent(continueTo)}`, {
+    redirect: "manual",
+    ...(cookie ? { cookie } : {}),
+  });
+
+/** Signs in through the hand-off and returns the ticket the MCP Worker receives. */
+async function ticketFor(cookie: string, request = authorizeUrl()): Promise<string> {
+  const response = await handOff(request, cookie);
+  expect(response.status).toBe(302);
+  const back = new URL(response.headers.get("Location") ?? "");
+  const ticket = back.searchParams.get(SIGN_IN_PARAM);
+  if (!ticket) throw new Error("no ticket");
+  back.searchParams.delete(SIGN_IN_PARAM);
+  expect(back.href).toBe(request);
+  return ticket;
+}
+
+const para = (text: string): Block => ({ type: "paragraph", content: [{ text }] });
+
+async function readyItem(userId: string, url = "https://example.com/ponds") {
+  const library = new Library(env.DB, userId);
+  const item = await library.createItem(url);
+  await library.recordContent(item.id, {
+    blocks: [
+      { type: "heading", level: 1, content: [{ text: "Ponds in winter" }] },
+      para("Ice forms first at the edges, where the water is shallow and still."),
+      para("Fish slow down and gather in the deepest part of the pond."),
+    ],
+    extractor: { name: "test", version: "1" },
+    quality: 1,
+    trace: [],
+    title: "Ponds in winter",
+    author: null,
+    language: "en",
+  });
+  return item;
+}
+
+describe("the sign-in hand-off", () => {
+  it("sends a signed-out owner to sign in on the web app and back", async () => {
+    const response = await handOff(authorizeUrl());
+    expect(response.status).toBe(302);
+    const location = new URL(response.headers.get("Location") ?? "");
+    expect(location.origin).toBe(new URL(env.WEB_ORIGIN).origin);
+    const back = new URL(location.searchParams.get("continue") ?? "");
+    expect(back.pathname).toBe("/assistant-sign-in");
+    expect(back.searchParams.get("continue")).toBe(authorizeUrl());
+  });
+
+  it("returns only to the MCP Worker's authorisation page", async () => {
+    const owner = await createUser();
+    for (const target of [
+      "https://evil.example/authorize",
+      new URL("/mcp", env.MCP_ORIGIN).href,
+      "not a url",
+    ])
+      expect((await handOff(target, owner.cookie)).status).toBe(400);
+  });
+
+  it("issues a one-time ticket for one authorisation request", async () => {
+    const owner = await createUser("Owner");
+    const ticket = await ticketFor(owner.cookie);
+    const library = service();
+    // Showing the consent page does not spend it; approving does, once.
+    expect(await library.signIn(ticket, authorizeUrl(), false)).toEqual({
+      userId: owner.id,
+      name: "Owner",
+    });
+    expect(await library.signIn(ticket, authorizeUrl("https://other.example/client"), false)).toBe(
+      null,
+    );
+    expect(await library.signIn("not-a-ticket", authorizeUrl(), false)).toBe(null);
+    expect(await library.signIn(ticket, authorizeUrl(), true)).toMatchObject({ userId: owner.id });
+    expect(await library.signIn(ticket, authorizeUrl(), true)).toBe(null);
+    expect(await library.signIn(ticket, authorizeUrl(), false)).toBe(null);
+  });
+
+  it("refuses an expired ticket and a removed user's", async () => {
+    const owner = await createUser();
+    const expired = await ticketFor(owner.cookie);
+    await env.DB.prepare("UPDATE assistant_sign_ins SET expires_at = ? WHERE user_id = ?")
+      .bind(Date.now() - 1, owner.id)
+      .run();
+    expect(await service().signIn(expired, authorizeUrl(), false)).toBe(null);
+
+    const removed = await createUser();
+    const ticket = await ticketFor(removed.cookie);
+    await env.DB.prepare("UPDATE users SET deleted_at = ? WHERE id = ?")
+      .bind(Date.now(), removed.id)
+      .run();
+    expect(await service().signIn(ticket, authorizeUrl(), false)).toBe(null);
+    expect(await service().userActive(removed.id)).toBe(false);
+    expect(await service().userActive(owner.id)).toBe(true);
+    expect(SIGN_IN_TTL_MS).toBeLessThanOrEqual(10 * 60_000);
+  });
+});
+
+describe("the assistant's library", () => {
+  it("is scoped to one user", async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const mine = await readyItem(owner.id, "https://example.com/mine");
+    const theirs = await readyItem(other.id, "https://example.com/theirs");
+    const library = service();
+
+    expect(await library.readItem(owner.id, { itemId: mine.id })).toMatchObject({
+      title: "Ponds in winter",
+      text: expect.stringContaining("Ice forms first"),
+    });
+    expect(await library.readItem(owner.id, { itemId: theirs.id })).toEqual({
+      error: "No such item.",
+    });
+    expect(await library.readHighlights(owner.id, { itemId: theirs.id })).toEqual({
+      error: "No such item.",
+    });
+    const caller: AssistantCaller = { userId: owner.id, clientId: "c", clientName: "Claude" };
+    expect(await library.tag(caller, { itemId: theirs.id, tags: ["x"] })).toHaveProperty("error");
+    const found = await library.search(owner.id, { query: "pond" });
+    const ids = found.results.map((r) => r.itemId);
+    expect(ids).toContain(mine.id);
+    expect(ids).not.toContain(theirs.id);
+  });
+
+  it("saves, tags, highlights, annotates and adds to Collections, each logged with its origin and undoable", async () => {
+    const owner = await createUser();
+    const item = await readyItem(owner.id);
+    const library = service();
+    const caller: AssistantCaller = {
+      userId: owner.id,
+      clientId: "https://claude.ai/oauth/client",
+      clientName: "Claude",
+    };
+
+    const saved = await library.save(caller, {
+      url: "https://example.com/new-essay",
+      reason: "The user asked to keep it",
+    });
+    if ("error" in saved) throw new Error(saved.error);
+    expect(saved.alreadySaved).toBe(false);
+    expect(await library.save(caller, { url: "https://example.com/new-essay" })).toMatchObject({
+      itemId: saved.itemId,
+      alreadySaved: true,
+    });
+
+    expect(await library.tag(caller, { itemId: item.id, tags: ["winter", "nature"] })).toEqual({
+      summary: expect.stringContaining("winter"),
+    });
+    const highlighted = await library.highlight(caller, {
+      itemId: item.id,
+      quote: "Fish slow down and gather in the deepest part of the pond.",
+      note: "Like people in winter",
+    });
+    if ("error" in highlighted) throw new Error(highlighted.error);
+    expect(
+      await library.highlight(caller, { itemId: item.id, quote: "This sentence is not there." }),
+    ).toHaveProperty("error");
+    const annotated = await library.annotate(caller, {
+      target: "item",
+      id: item.id,
+      note: "Read again in December",
+    });
+    expect(annotated).toHaveProperty("noteId");
+    expect(
+      await library.addToCollection(caller, { itemId: item.id, collection: "Seasons" }),
+    ).toMatchObject({ createdCollection: true });
+
+    expect(await library.readHighlights(owner.id, { itemId: item.id })).toMatchObject({
+      highlights: [{ id: highlighted.highlightId, note: "Like people in winter" }],
+    });
+    const read = await library.readItem(owner.id, { itemId: item.id });
+    if ("error" in read) throw new Error(read.error);
+    expect(read.tags.sort()).toEqual(["nature", "winter"]);
+    expect(read.collections.map((c) => c.name)).toEqual(["Seasons"]);
+    expect(await library.listCollections(owner.id)).toEqual({
+      collections: [expect.objectContaining({ name: "Seasons" })],
+    });
+    expect(await library.readHighlights(owner.id, {})).toMatchObject({
+      highlights: [{ itemId: item.id, itemTitle: "Ponds in winter" }],
+    });
+
+    // The activity log has every change, with its origin; the second save changed nothing.
+    const log = ActivityList.parse(
+      await (await call("/activity", { cookie: owner.cookie })).json(),
+    );
+    expect(log.activities.map((a) => a.action).sort()).toEqual(
+      ["add_to_collection", "annotate", "highlight", "save", "set_tags"].sort(),
+    );
+    for (const activity of log.activities) {
+      expect(activity.role).toBe("assistant");
+      expect(activity.origin).toEqual({
+        via: "mcp",
+        clientId: "https://claude.ai/oauth/client",
+        clientName: "Claude",
+      });
+    }
+    expect(log.activities.find((a) => a.action === "save")?.reason).toBe(
+      "The user asked to keep it",
+    );
+    expect(log.activities.find((a) => a.action === "annotate")?.reason).toBe("Asked in Claude");
+
+    // Each can be undone by the owner.
+    for (const activity of log.activities) {
+      const undone = await call(`/activity/${activity.id}/undo`, {
+        method: "POST",
+        cookie: owner.cookie,
+      });
+      expect(undone.status).toBe(200);
+    }
+    const left = await env.DB.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM items WHERE user_id = ?1 AND id = ?2 AND deleted_at IS NULL) AS saved,
+        (SELECT COUNT(*) FROM highlights WHERE user_id = ?1 AND deleted_at IS NULL) AS highlights,
+        (SELECT COUNT(*) FROM notes WHERE user_id = ?1 AND deleted_at IS NULL) AS notes,
+        (SELECT COUNT(*) FROM item_tags WHERE user_id = ?1 AND deleted_at IS NULL) AS tags,
+        (SELECT COUNT(*) FROM collection_items WHERE user_id = ?1 AND deleted_at IS NULL) AS memberships`,
+    )
+      .bind(owner.id, saved.itemId)
+      .first();
+    expect(left).toEqual({ saved: 0, highlights: 0, notes: 0, tags: 0, memberships: 0 });
+  });
+
+  it("offers no method that archives, dismisses or deletes", () => {
+    const methods = Object.getOwnPropertyNames(AssistantService.prototype).filter(
+      (name) => name !== "constructor",
+    );
+    expect(methods.sort()).toEqual(
+      [
+        "actions",
+        "addToCollection",
+        "annotate",
+        "highlight",
+        "listCollections",
+        "readHighlights",
+        "readItem",
+        "save",
+        "search",
+        "signIn",
+        "tag",
+        "userActive",
+      ].sort(),
+    );
+  });
+});
+
+describe("the old MCP address on the API host", () => {
+  it("says where the MCP server moved", async () => {
+    for (const path of ["/mcp", "/authorize"]) {
+      const response = await call(path, { method: "POST", body: "{}" });
+      expect(response.status).toBe(410);
+      expect(
+        ((await response.json()) as { error_description: string }).error_description,
+      ).toContain(`${env.MCP_ORIGIN}/mcp`);
+    }
+  });
+});

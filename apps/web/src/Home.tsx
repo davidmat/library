@@ -5,15 +5,18 @@ import { config } from "./config";
 import { Library } from "./Library";
 
 /**
- * Where to go after signing in, from `?continue=`: only the API's OAuth authorisation page, where
- * an MCP client sent the owner to connect it (decision 171). Anything else is ignored.
+ * Where to go after signing in, from `?continue=`: only the API's sign-in hand-off, which takes the
+ * owner back to the consent page of the MCP client that asked to connect (decision 179). Anything
+ * else is ignored.
  */
 export function continueTo(search: string, apiUrl = config.apiUrl): string | null {
   const target = new URLSearchParams(search).get("continue");
   if (!target) return null;
   try {
     const url = new URL(target);
-    return url.origin === new URL(apiUrl).origin && url.pathname === "/authorize" ? url.href : null;
+    return url.origin === new URL(apiUrl).origin && url.pathname === "/assistant-sign-in"
+      ? url.href
+      : null;
   } catch {
     return null;
   }

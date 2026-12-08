@@ -11,7 +11,13 @@ import { connectorList } from "../src";
 import { counterConnector } from "../src/testing";
 
 const ROOT = fileURLToPath(new URL("../../../", import.meta.url));
-const OUTSIDE = ["apps/api/src", "apps/web/src", "apps/extension/src", "packages/schema/src"];
+const OUTSIDE = [
+  "apps/api/src",
+  "apps/mcp/src",
+  "apps/web/src",
+  "apps/extension/src",
+  "packages/schema/src",
+];
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

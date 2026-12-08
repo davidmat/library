@@ -1,0 +1,331 @@
+/**
+ * The API Worker's side of the internal API to the MCP Worker (`AssistantApi` in
+ * `@library/schema`; docs/architecture.md, "MCP"; decision 179). The MCP Worker speaks MCP and
+ * OAuth to outside assistants; this entrypoint is how it reads and adds to the library. It is a
+ * named `WorkerEntrypoint`, reachable only through a Service Binding, never from the internet.
+ *
+ * Every method is scoped to the user named, who the MCP Worker took from a verified OAuth token,
+ * and every change goes through `AssistantActions`, which logs it with its origin and undo steps
+ * (decision 172). Nothing here archives, dismisses or deletes (decision 44).
+ *
+ * The sign-in hand-off lives here too: `GET /assistant-sign-in` on the API host checks the owner's
+ * Library session and issues a one-time ticket for one authorisation request, which the MCP Worker
+ * redeems with `signIn`.
+ */
+import { WorkerEntrypoint } from "cloudflare:workers";
+import { contentText } from "@library/reader/text";
+import type {
+  AssistantApi,
+  AssistantCaller,
+  AssistantItem,
+  AssistantItemHighlights,
+  AssistantRecentHighlights,
+  AssistantRefusal,
+  AssistantSearchResult,
+  AssistantSignIn,
+  ItemType,
+} from "@library/schema";
+import type { Context } from "hono";
+import { getCookie } from "hono/cookie";
+import { modelsFor } from "./ai";
+import { AssistantActions } from "./assistant";
+import { type AppEnv, SESSION_COOKIE, sessionUser } from "./auth";
+import { Collections } from "./collections";
+import { itemEnrichment } from "./enrichment";
+import { Highlights } from "./highlights";
+import { Library } from "./library";
+import { search } from "./search";
+import { now, randomToken, sha256Hex } from "./util";
+
+/** How long a sign-in ticket lasts: long enough to read the consent page and answer it. */
+export const SIGN_IN_TTL_MS = 10 * 60_000;
+
+/** The query parameter the MCP Worker's `/authorize` receives the ticket in. */
+export const SIGN_IN_PARAM = "library_sign_in";
+
+/**
+ * The authorisation request a ticket is for: the MCP Worker's `/authorize` URL, without a ticket.
+ * Returns null for any other URL, so the hand-off can only send the owner back to the MCP Worker.
+ */
+export function authorizeRequest(env: Pick<Env, "MCP_ORIGIN">, value: string | undefined) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.origin !== new URL(env.MCP_ORIGIN).origin || url.pathname !== "/authorize") return null;
+    url.searchParams.delete(SIGN_IN_PARAM);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * `GET /assistant-sign-in?continue=<the MCP Worker's /authorize URL>`. Signed in: back to the
+ * consent page with a one-time ticket for that request. Signed out: to the web app's sign-in,
+ * which comes back here.
+ */
+export async function assistantSignIn(c: Context<AppEnv>): Promise<Response> {
+  const request = authorizeRequest(c.env, c.req.query("continue"));
+  if (!request) return c.json({ error: "not an assistant's authorisation request" }, 400);
+  const user = await sessionUser(c.env.DB, getCookie(c, SESSION_COOKIE));
+  if (!user) {
+    const signIn = new URL("/", c.env.WEB_ORIGIN);
+    signIn.searchParams.set("continue", c.req.url);
+    return c.redirect(signIn.href, 302);
+  }
+  const ticket = randomToken();
+  const at = now();
+  await c.env.DB.batch([
+    c.env.DB.prepare("DELETE FROM assistant_sign_ins WHERE expires_at < ?").bind(at),
+    c.env.DB.prepare(
+      "INSERT INTO assistant_sign_ins (ticket_hash, user_id, request_hash, expires_at, created_at) VALUES (?, ?, ?, ?, ?)",
+    ).bind(
+      await sha256Hex(ticket),
+      user.id,
+      await sha256Hex(request.href),
+      at + SIGN_IN_TTL_MS,
+      at,
+    ),
+  ]);
+  request.searchParams.set(SIGN_IN_PARAM, ticket);
+  c.header("Cache-Control", "no-store");
+  c.header("Referrer-Policy", "no-referrer");
+  return c.redirect(request.href, 302);
+}
+
+const iso = (at: number) => new Date(at).toISOString();
+
+export class AssistantService extends WorkerEntrypoint<Env> implements AssistantApi {
+  async signIn(
+    ticket: string,
+    authorizeUrl: string,
+    consume: boolean,
+  ): Promise<AssistantSignIn | null> {
+    const request = authorizeRequest(this.env, authorizeUrl);
+    if (!ticket || !request) return null;
+    const [ticketHash, requestHash, at] = [
+      await sha256Hex(ticket),
+      await sha256Hex(request.href),
+      now(),
+    ];
+    const user = await this.env.DB.prepare(
+      `SELECT u.id, u.name FROM assistant_sign_ins t JOIN users u ON u.id = t.user_id AND u.deleted_at IS NULL
+       WHERE t.ticket_hash = ? AND t.request_hash = ? AND t.expires_at > ? AND t.used_at IS NULL`,
+    )
+      .bind(ticketHash, requestHash, at)
+      .first<{ id: string; name: string }>();
+    if (!user) return null;
+    if (consume) {
+      const spent = await this.env.DB.prepare(
+        "UPDATE assistant_sign_ins SET used_at = ? WHERE ticket_hash = ? AND used_at IS NULL",
+      )
+        .bind(at, ticketHash)
+        .run();
+      if (spent.meta.changes !== 1) return null;
+    }
+    return { userId: user.id, name: user.name };
+  }
+
+  async userActive(userId: string): Promise<boolean> {
+    const user = await this.env.DB.prepare(
+      "SELECT id FROM users WHERE id = ? AND deleted_at IS NULL",
+    )
+      .bind(userId)
+      .first();
+    return user !== null;
+  }
+
+  async search(
+    userId: string,
+    query: { query: string; type?: ItemType; limit?: number },
+  ): Promise<{ results: AssistantSearchResult[] }> {
+    const response = await search(
+      this.env.DB,
+      this.env.VECTORS,
+      modelsFor(this.env, userId),
+      userId,
+      query.query,
+      query.type ? { type: query.type } : {},
+      query.limit ?? 10,
+    );
+    return {
+      results: response.results.map((r) => ({
+        kind: r.kind,
+        id: r.id,
+        itemId: r.itemId,
+        title: r.title,
+        snippet: r.snippet,
+      })),
+    };
+  }
+
+  async readItem(
+    userId: string,
+    query: { itemId: string; offset?: number; maxLength?: number },
+  ): Promise<AssistantItem | AssistantRefusal> {
+    const library = new Library(this.env.DB, userId);
+    const item = await library.getItem(query.itemId);
+    if (!item) return { error: "No such item." };
+    const collections = new Collections(this.env.DB, userId);
+    const [enrichment, content, collectionIds, all] = await Promise.all([
+      itemEnrichment(this.env.DB, userId, item.id),
+      library.getContent(item.id),
+      collections.ofItem(item.id),
+      collections.list(),
+    ]);
+    const text = content ? contentText(content.blocks) : null;
+    const start = Math.min(query.offset ?? 0, text?.length ?? 0);
+    const end = Math.min(start + (query.maxLength ?? 20_000), text?.length ?? 0);
+    return {
+      id: item.id,
+      type: item.type,
+      title: item.title,
+      url: item.url,
+      author: item.author,
+      site: item.site,
+      status: item.status,
+      progress: item.progress,
+      savedAt: iso(item.createdAt),
+      summary: enrichment.summary,
+      keyPoints: enrichment.keyPoints,
+      tags: enrichment.tags.map((t) => t.name),
+      topics: enrichment.topics.map((t) => t.name),
+      collections: all
+        .filter((c) => collectionIds.includes(c.id))
+        .map((c) => ({ id: c.id, name: c.name })),
+      text: text === null ? null : text.slice(start, end),
+      textLength: text?.length ?? 0,
+      nextOffset: text !== null && end < text.length ? end : null,
+    };
+  }
+
+  async readHighlights(
+    userId: string,
+    query: { itemId?: string; limit?: number },
+  ): Promise<AssistantItemHighlights | AssistantRecentHighlights | AssistantRefusal> {
+    const { itemId } = query;
+    if (itemId) {
+      if (!(await new Library(this.env.DB, userId).getItem(itemId)))
+        return { error: "No such item." };
+      const highlights = new Highlights(this.env.DB, userId);
+      const [list, notes] = await Promise.all([highlights.list(itemId), highlights.notes(itemId)]);
+      return {
+        itemId,
+        highlights: list.map((h) => ({
+          id: h.id,
+          quote: h.quote,
+          note:
+            notes.find((n) => n.targetType === "highlight" && n.targetId === h.id)?.body ?? null,
+          createdAt: iso(h.createdAt),
+        })),
+        notes: notes
+          .filter((n) => n.targetType === "item")
+          .map((n) => ({ id: n.id, body: n.body, createdAt: iso(n.createdAt) })),
+      };
+    }
+    const { results } = await this.env.DB.prepare(
+      `SELECT h.id, h.item_id, h.quote, h.created_at, i.title, i.url, n.body AS note
+       FROM highlights h JOIN items i ON i.id = h.item_id AND i.user_id = h.user_id AND i.deleted_at IS NULL
+       LEFT JOIN notes n ON n.user_id = h.user_id AND n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL
+       WHERE h.user_id = ? AND h.deleted_at IS NULL ORDER BY h.created_at DESC LIMIT ?`,
+    )
+      .bind(userId, query.limit ?? 50)
+      .all<{
+        id: string;
+        item_id: string;
+        quote: string;
+        created_at: number;
+        title: string | null;
+        url: string;
+        note: string | null;
+      }>();
+    return {
+      highlights: results.map((h) => ({
+        id: h.id,
+        itemId: h.item_id,
+        itemTitle: h.title ?? h.url,
+        quote: h.quote,
+        note: h.note,
+        createdAt: iso(h.created_at),
+      })),
+    };
+  }
+
+  async listCollections(userId: string): Promise<{ collections: { id: string; name: string }[] }> {
+    const collections = await new Collections(this.env.DB, userId).list();
+    return { collections: collections.map((c) => ({ id: c.id, name: c.name })) };
+  }
+
+  /** The actions of one caller, logged with the client the owner authorised. */
+  private actions(caller: AssistantCaller): AssistantActions {
+    return new AssistantActions(this.env, caller.userId, {
+      via: "mcp",
+      clientId: caller.clientId,
+      clientName: caller.clientName,
+    });
+  }
+
+  async save(
+    caller: AssistantCaller,
+    input: { url: string; reason?: string },
+  ): Promise<{ itemId: string; status: string; alreadySaved: boolean } | AssistantRefusal> {
+    const saved = await this.actions(caller).save(input.url, input.reason);
+    if ("error" in saved) return { error: saved.error };
+    return { itemId: saved.item.id, status: saved.item.status, alreadySaved: saved.existing };
+  }
+
+  async tag(
+    caller: AssistantCaller,
+    input: { itemId: string; tags: string[]; reason?: string },
+  ): Promise<{ summary: string } | AssistantRefusal> {
+    const result = await this.actions(caller).tag(input.itemId, input.tags, input.reason);
+    return "ok" in result ? { summary: result.summary } : { error: result.error };
+  }
+
+  async highlight(
+    caller: AssistantCaller,
+    input: {
+      itemId: string;
+      quote: string;
+      prefix?: string;
+      suffix?: string;
+      note?: string;
+      reason?: string;
+    },
+  ): Promise<{ highlightId: string; noteId: string | null } | AssistantRefusal> {
+    const { itemId, quote, prefix, suffix, note, reason } = input;
+    const result = await this.actions(caller).highlight(
+      itemId,
+      { quote, prefix, suffix, note },
+      reason,
+    );
+    if ("error" in result) return { error: result.error };
+    return { highlightId: result.highlight.id, noteId: result.note?.id ?? null };
+  }
+
+  async annotate(
+    caller: AssistantCaller,
+    input: { target: "item" | "highlight"; id: string; note: string; reason?: string },
+  ): Promise<{ noteId: string } | AssistantRefusal> {
+    const result = await this.actions(caller).annotate(
+      { type: input.target, id: input.id },
+      input.note,
+      input.reason,
+    );
+    if ("error" in result) return { error: result.error };
+    return { noteId: result.note.id };
+  }
+
+  async addToCollection(
+    caller: AssistantCaller,
+    input: { itemId: string; collection: string; reason?: string },
+  ): Promise<{ collectionId: string; createdCollection: boolean } | AssistantRefusal> {
+    const result = await this.actions(caller).addToCollection(
+      input.itemId,
+      input.collection,
+      input.reason,
+    );
+    if ("error" in result) return { error: result.error };
+    return { collectionId: result.collectionId, createdCollection: result.created };
+  }
+}
