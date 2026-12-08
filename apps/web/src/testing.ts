@@ -14,6 +14,7 @@ export function emptyApi(): Api {
     setAiSetting: fail("setAiSetting"),
     resetAiSetting: fail("resetAiSetting"),
     restartReembed: fail("restartReembed"),
+    tryWebSearch: fail("tryWebSearch"),
     upload: fail("upload"),
     media: fail("media"),
     requestTranscript: vi.fn(async () => {}),

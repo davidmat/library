@@ -11,12 +11,13 @@ import {
   AiSetting,
   type AiSettings,
   type AiWorkload,
+  type WebSearchTrial,
 } from "@library/schema";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import catalogueFile from "../config/models.json";
-import { effectiveConfig, forgetSettings, storedSettings, workloadConfig } from "./ai";
+import { effectiveConfig, forgetSettings, modelsFor, storedSettings, workloadConfig } from "./ai";
 import type { AppEnv } from "./auth";
 import { reembedProgress, startReembed } from "./reembed";
 
@@ -100,6 +101,38 @@ admin.delete("/ai/:workload", async (c) => {
   const workload = c.req.param("workload");
   if (!isAiWorkload(workload)) return c.json({ error: "no such workload" }, 404);
   return save(c.env, c.var.userId, workload, null);
+});
+
+/**
+ * Makes one real web search with the provider in use, metered to the admin like any search, so
+ * the admin can see that the provider's key in the gateway works.
+ */
+admin.post("/ai/websearch/try", async (c) => {
+  const body = z
+    .object({ query: z.string().trim().min(2).max(300) })
+    .safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "give a query of 2 to 300 characters" }, 400);
+  const config = await effectiveConfig(c.env, { fresh: true });
+  const query = body.data.query;
+  const trial = { provider: config.websearch.model, query };
+  try {
+    const results = await (await modelsFor(c.env, c.var.userId)).webSearch(query, "standard", {
+      limit: 3,
+    });
+    return c.json({
+      ...trial,
+      ok: true,
+      results: results.map((r) => ({ url: r.url, title: r.title })),
+      error: null,
+    } satisfies WebSearchTrial);
+  } catch (error) {
+    return c.json({
+      ...trial,
+      ok: false,
+      results: [],
+      error: (error as Error).message,
+    } satisfies WebSearchTrial);
+  }
 });
 
 /** Starts re-embedding again with the model in use, for a run that stopped. */

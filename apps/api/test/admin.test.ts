@@ -1,5 +1,5 @@
 import { env } from "cloudflare:test";
-import { AiSettings, Me, SearchResponse } from "@library/schema";
+import { AiSettings, Me, SearchResponse, WebSearchTrial } from "@library/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { forgetSettings, workloadConfig } from "../src/ai";
 import { call, createUser, drainQueue, queued, resetModels } from "./helpers";
@@ -94,6 +94,42 @@ describe("admin page for AI settings", () => {
       limit: base.websearch.limit,
       price: base.prices.websearch,
     });
+  });
+
+  it("tries one real web search with the provider in use, for admins only", async () => {
+    const { id, cookie } = await createAdmin();
+    const member = await createUser();
+    const ask = (who: string, query: string) =>
+      call("/admin/ai/websearch/try", {
+        cookie: who,
+        method: "POST",
+        body: JSON.stringify({ query }),
+      });
+    expect((await ask(member.cookie, "queues")).status).toBe(403);
+    expect((await ask(cookie, "q")).status).toBe(400);
+
+    const response = await ask(cookie, "message queue backpressure");
+    expect(response.status).toBe(200);
+    const trial = WebSearchTrial.parse(await response.json());
+    expect(trial).toMatchObject({ provider: "exa", ok: true, error: null });
+    expect(trial.results.map((r) => r.url)).toEqual([
+      "https://queues.example/backpressure-in-practice",
+      "https://blog.example/delivery",
+      "https://news.example/top-10-queue-tools",
+    ]);
+    const used = await env.DB.prepare(
+      "SELECT priority FROM usage WHERE user_id = ? AND workload = 'websearch'",
+    )
+      .bind(id)
+      .all<{ priority: string }>();
+    expect(used.results).toEqual([{ priority: "standard" }]);
+
+    // A key the gateway refuses is shown, not thrown.
+    gateway.webSearchStatus = 400;
+    const failed = WebSearchTrial.parse(await (await ask(cookie, "queues")).json());
+    expect(failed).toMatchObject({ ok: false, results: [] });
+    expect(failed.error).toMatch(/web search failed \(400\)/);
+    gateway.webSearchStatus = 200;
   });
 
   it("switches the web search provider, and refuses a setting of another kind", async () => {

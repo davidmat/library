@@ -58,6 +58,7 @@ import {
   SourceList,
   TopicList,
   UsageSummary,
+  WebSearchTrial,
 } from "@library/schema";
 import {
   type AuthenticationResponseJSON,
@@ -154,6 +155,7 @@ export interface Api {
   setAiSetting(workload: AiWorkload, setting: AiSetting): Promise<AiSettings>;
   resetAiSetting(workload: AiWorkload): Promise<AiSettings>;
   restartReembed(): Promise<AiSettings>;
+  tryWebSearch(query: string): Promise<WebSearchTrial>;
   membership(): Promise<Membership>;
   updateMembership(update: MembershipUpdate): Promise<Membership>;
   /** The learned interest profile. */
@@ -474,6 +476,9 @@ export function createApi(
     },
     async restartReembed() {
       return AiSettings.parse(await post("/admin/ai/reembed"));
+    },
+    async tryWebSearch(query) {
+      return WebSearchTrial.parse(await post("/admin/ai/websearch/try", { query }));
     },
     async membership() {
       return Membership.parse(await request("/membership"));

@@ -116,6 +116,19 @@ export const ReembedProgress = z.object({
 });
 export type ReembedProgress = z.infer<typeof ReembedProgress>;
 
+/**
+ * Response of `POST /admin/ai/websearch/try`: one real search with the provider in use, so an
+ * admin can see that its key works. `error` is the provider's or gateway's answer when it failed.
+ */
+export const WebSearchTrial = z.object({
+  provider: z.string(),
+  query: z.string(),
+  ok: z.boolean(),
+  results: z.array(z.object({ url: z.string(), title: z.string() })),
+  error: z.string().nullable(),
+});
+export type WebSearchTrial = z.infer<typeof WebSearchTrial>;
+
 /** Response of `GET /admin/ai` and of every change to it. */
 export const AiSettings = z.object({
   workloads: z.array(AiWorkloadState),

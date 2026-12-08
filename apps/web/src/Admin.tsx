@@ -10,6 +10,7 @@ import type {
   AiSettings,
   AiWorkload,
   AiWorkloadState,
+  WebSearchTrial,
 } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
@@ -405,6 +406,67 @@ function FeatureSection({
   );
 }
 
+/** One real search with the provider in use, to see that its key in the gateway works. */
+function TryWebSearch({ api }: { api: Api }) {
+  const [query, setQuery] = useState("personal knowledge management");
+  const [busy, setBusy] = useState(false);
+  const [trial, setTrial] = useState<WebSearchTrial | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  async function run() {
+    setBusy(true);
+    setError(null);
+    try {
+      setTrial(await api.tryWebSearch(query));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Row>
+      <label>
+        Try a search{" "}
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          style={{ width: "18rem" }}
+        />
+      </label>{" "}
+      <button type="button" disabled={busy || query.trim().length < 2} onClick={() => void run()}>
+        {busy ? "Searching…" : "Search"}
+      </button>
+      <small style={{ display: "block" }}>One real search, counted in your budget.</small>
+      {error ? <p role="alert">{error}</p> : null}
+      {trial ? (
+        <div role="status" aria-label="Search result">
+          {trial.ok ? (
+            <>
+              <p>
+                {trial.provider} answered with {trial.results.length} result
+                {trial.results.length === 1 ? "" : "s"}:
+              </p>
+              <ul>
+                {trial.results.map((r) => (
+                  <li key={r.url}>
+                    <a href={r.url} target="_blank" rel="noreferrer">
+                      {r.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p>
+              {trial.provider} failed: {trial.error}
+            </p>
+          )}
+        </div>
+      ) : null}
+    </Row>
+  );
+}
+
 function ReembedStatus({ settings, onRestart }: { settings: AiSettings; onRestart: () => void }) {
   const run = settings.reembed;
   if (!run) return null;
@@ -461,6 +523,7 @@ export function AdminPage({ api }: { api: Api }) {
             onSave={async (setting) => setSettings(await api.setAiSetting(state.workload, setting))}
             onReset={async () => setSettings(await api.resetAiSetting(state.workload))}
           />
+          {state.workload === "websearch" ? <TryWebSearch api={api} /> : null}
           {state.workload === "embed" ? (
             <ReembedStatus
               settings={settings}
