@@ -16,6 +16,7 @@ describe("bindings", () => {
       "0007_periodicals.sql",
       "0008_librarian.sql",
       "0009_publicist.sql",
+      "0010_mcp.sql",
     ]);
   });
 

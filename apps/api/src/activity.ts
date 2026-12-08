@@ -4,7 +4,13 @@
  * the steps that undo it. Undo is generic: it puts back column values, soft-deletes rows the action
  * created and restores rows it soft-deleted. Nothing here, or in any agent tool, deletes a row.
  */
-import type { Activity, ActivityList, AgentRole, SyncedEntity } from "@library/schema";
+import type {
+  Activity,
+  ActivityList,
+  ActivityOrigin,
+  ActivityRole,
+  SyncedEntity,
+} from "@library/schema";
 import { changeRow } from "./changes";
 import { type ItemRow, toItem } from "./library";
 import { newId, now } from "./util";
@@ -23,6 +29,10 @@ const UNDO_TABLES = {
   bulletin_entries: "bulletin_entry",
   pitches: "pitch",
   drafts: "draft",
+  highlights: "highlight",
+  notes: "note",
+  collections: "collection",
+  collection_items: "collection_item",
 } as const satisfies Record<string, SyncedEntity>;
 export type UndoTable = keyof typeof UNDO_TABLES;
 
@@ -38,6 +48,10 @@ const SOFT_DELETE = new Set<UndoTable>([
   "bulletin_entries",
   "pitches",
   "drafts",
+  "highlights",
+  "notes",
+  "collections",
+  "collection_items",
 ]);
 
 export type UndoStep =
@@ -49,7 +63,9 @@ export type UndoStep =
   | { op: "restore"; table: UndoTable; id: string };
 
 export interface ActivityDraft {
-  role?: AgentRole;
+  role?: ActivityRole;
+  /** How the action arrived when it did not come from an agent run (an MCP client). */
+  origin?: ActivityOrigin | null;
   action: string;
   targetType: string;
   targetId: string;
@@ -61,7 +77,8 @@ export interface ActivityDraft {
 
 interface ActivityRow {
   id: string;
-  role: AgentRole;
+  role: ActivityRole;
+  origin: string | null;
   action: string;
   target_type: string;
   target_id: string;
@@ -76,6 +93,7 @@ function toActivity(row: ActivityRow): Activity {
   return {
     id: row.id,
     role: row.role,
+    origin: row.origin ? (JSON.parse(row.origin) as ActivityOrigin) : null,
     action: row.action,
     targetType: row.target_type,
     targetId: row.target_id,
@@ -99,18 +117,20 @@ export class Activities {
     if (!draft.reason.trim()) throw new Error("an agent action needs a reason");
     const id = newId();
     const role = draft.role ?? "librarian";
+    const origin = draft.origin ?? null;
     return {
       id,
       statements: [
         this.db
           .prepare(
-            `INSERT INTO activities (id, user_id, role, action, target_type, target_id, summary, reason, undo, run_id, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO activities (id, user_id, role, origin, action, target_type, target_id, summary, reason, undo, run_id, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           )
           .bind(
             id,
             this.userId,
             role,
+            origin ? JSON.stringify(origin) : null,
             draft.action,
             draft.targetType,
             draft.targetId,
@@ -123,6 +143,7 @@ export class Activities {
           ),
         changeRow(this.db, this.userId, "activity", id, {
           role,
+          origin,
           action: draft.action,
           targetType: draft.targetType,
           targetId: draft.targetId,
@@ -140,7 +161,7 @@ export class Activities {
     const [at, id] = before ? splitCursor(before) : [Number.MAX_SAFE_INTEGER, ""];
     const { results } = await this.db
       .prepare(
-        `SELECT id, role, action, target_type, target_id, summary, reason, undo, undone_at, created_at
+        `SELECT id, role, origin, action, target_type, target_id, summary, reason, undo, undone_at, created_at
          FROM activities WHERE user_id = ? AND (created_at < ? OR (created_at = ? AND id > ?))
          ORDER BY created_at DESC, id LIMIT ?`,
       )
@@ -162,7 +183,7 @@ export class Activities {
   private row(id: string): Promise<ActivityRow | null> {
     return this.db
       .prepare(
-        `SELECT id, role, action, target_type, target_id, summary, reason, undo, undone_at, created_at
+        `SELECT id, role, origin, action, target_type, target_id, summary, reason, undo, undone_at, created_at
          FROM activities WHERE user_id = ? AND id = ?`,
       )
       .bind(this.userId, id)

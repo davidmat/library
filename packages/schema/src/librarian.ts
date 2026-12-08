@@ -9,10 +9,28 @@ import { PublicistSettings } from "./publicist";
 export const AgentRole = z.enum(["librarian", "publicist"]);
 export type AgentRole = z.infer<typeof AgentRole>;
 
-/** One action an agent role took on the library, with its reason. Every one can be undone. */
+/**
+ * Who took an action in the activity log: an agent role, or an external assistant acting for the
+ * owner over MCP (docs/product-spec.md, "External assistants").
+ */
+export const ActivityRole = z.enum(["librarian", "publicist", "assistant"]);
+export type ActivityRole = z.infer<typeof ActivityRole>;
+
+/** How an action reached the library, for actions that did not come from an agent run. */
+export const ActivityOrigin = z.object({
+  via: z.literal("mcp"),
+  /** The OAuth client the owner authorised. */
+  clientId: z.string(),
+  /** The name the client gave when it registered; self-asserted unless the client ID is a URL. */
+  clientName: z.string(),
+});
+export type ActivityOrigin = z.infer<typeof ActivityOrigin>;
+
+/** One action an agent role or an external assistant took on the library, with its reason. Every one can be undone. */
 export const Activity = z.object({
   id: z.string(),
-  role: AgentRole,
+  role: ActivityRole,
+  origin: ActivityOrigin.nullable(),
   action: z.string(),
   targetType: z.string(),
   targetId: z.string(),

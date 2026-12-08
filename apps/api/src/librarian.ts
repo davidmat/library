@@ -4,7 +4,14 @@
  * undo it, in the same transaction as the change. Nothing here deletes a row: removing means
  * setting `deleted_at`, which undo clears again (decision 35).
  */
-import type { AcquisitionOrigin, BulletinKind, BulletinRef, InterestKind } from "@library/schema";
+import type {
+  AcquisitionOrigin,
+  ActivityOrigin,
+  ActivityRole,
+  BulletinKind,
+  BulletinRef,
+  InterestKind,
+} from "@library/schema";
 import { Activities, type UndoStep } from "./activity";
 import { changeRow } from "./changes";
 import { Members } from "./membership";
@@ -35,6 +42,11 @@ export class LibrarianActions {
     readonly userId: string,
     /** The agent run the actions belong to, when there is one. */
     private readonly runId: string | null = null,
+    /** Who acts, when it is not the Librarian: an external assistant over MCP (decision 172). */
+    private readonly actor: { role: ActivityRole; origin: ActivityOrigin | null } = {
+      role: "librarian",
+      origin: null,
+    },
   ) {
     this.activities = new Activities(db, userId);
   }
@@ -57,7 +69,10 @@ export class LibrarianActions {
     draft: Omit<Parameters<Activities["record"]>[0], "runId">,
     at: number,
   ): Promise<ActionResult> {
-    const { id, statements: log } = this.activities.record({ ...draft, runId: this.runId }, at);
+    const { id, statements: log } = this.activities.record(
+      { role: this.actor.role, origin: this.actor.origin, ...draft, runId: this.runId },
+      at,
+    );
     await this.db.batch([...statements, ...log]);
     return { ok: true, activityId: id, summary: draft.summary };
   }

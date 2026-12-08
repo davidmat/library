@@ -250,7 +250,14 @@ export function AcquisitionsPage({ api }: { api: Api }) {
   );
 }
 
-/** Every action the Librarian took, with its reason and one-tap undo. */
+/** Who took an action: an agent role, or an assistant connected over MCP. */
+export function actorOf(activity: Activity): string {
+  if (activity.role === "assistant")
+    return `${activity.origin?.clientName ?? "An assistant"} (connected assistant)`;
+  return activity.role === "publicist" ? "Publicist" : "Librarian";
+}
+
+/** Every action the Librarian, the Publicist or a connected assistant took, with its reason and one-tap undo. */
 export function ActivityPage({ api }: { api: Api }) {
   const [activities, setActivities] = useState<Activity[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -278,13 +285,13 @@ export function ActivityPage({ api }: { api: Api }) {
       <h1>Activity</h1>
       {error ? <p role="alert">{error}</p> : null}
       {activities === null ? <p>Loading…</p> : null}
-      {activities?.length === 0 ? <p>The Librarian has not changed anything yet.</p> : null}
+      {activities?.length === 0 ? <p>Nothing has been changed for you yet.</p> : null}
       <ul style={{ listStyle: "none", padding: 0 }}>
         {activities?.map((a) => (
           <li key={a.id} style={{ marginBottom: "1rem" }}>
             <div>{a.summary}</div>
             <small>
-              {DATE.format(a.createdAt)} · {a.reason}
+              {DATE.format(a.createdAt)} · {actorOf(a)} · {a.reason}
             </small>{" "}
             {a.undoneAt ? (
               <small>· Undone</small>

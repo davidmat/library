@@ -229,18 +229,26 @@ auth.post("/sign-out", async (c) => {
   return c.body(null, 204);
 });
 
+/** The signed-in user a session token belongs to, or null. */
+export async function sessionUser(
+  db: D1Database,
+  token: string | undefined,
+): Promise<{ id: string; name: string } | null> {
+  if (!token) return null;
+  return db
+    .prepare(
+      `SELECT u.id, u.name FROM sessions s JOIN users u ON u.id = s.user_id AND u.deleted_at IS NULL
+       WHERE s.token_hash = ? AND s.expires_at > ?`,
+    )
+    .bind(await sha256Hex(token), now())
+    .first<{ id: string; name: string }>();
+}
+
 /** Rejects requests without a valid session; sets `userId` for the handlers that follow. */
 export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
-  const token = getCookie(c, SESSION_COOKIE);
-  if (!token) return c.json({ error: "sign in first" }, 401);
-  const session = await c.env.DB.prepare(
-    `SELECT s.user_id FROM sessions s JOIN users u ON u.id = s.user_id AND u.deleted_at IS NULL
-     WHERE s.token_hash = ? AND s.expires_at > ?`,
-  )
-    .bind(await sha256Hex(token), now())
-    .first<{ user_id: string }>();
-  if (!session) return c.json({ error: "sign in first" }, 401);
-  c.set("userId", session.user_id);
+  const user = await sessionUser(c.env.DB, getCookie(c, SESSION_COOKIE));
+  if (!user) return c.json({ error: "sign in first" }, 401);
+  c.set("userId", user.id);
   await next();
 };
 

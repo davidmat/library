@@ -1,12 +1,35 @@
 import type { Me } from "@library/schema";
 import { useEffect, useState } from "react";
 import type { Api } from "./api";
+import { config } from "./config";
 import { Library } from "./Library";
 
+/**
+ * Where to go after signing in, from `?continue=`: only the API's OAuth authorisation page, where
+ * an MCP client sent the owner to connect it (decision 171). Anything else is ignored.
+ */
+export function continueTo(search: string, apiUrl = config.apiUrl): string | null {
+  const target = new URLSearchParams(search).get("continue");
+  if (!target) return null;
+  try {
+    const url = new URL(target);
+    return url.origin === new URL(apiUrl).origin && url.pathname === "/authorize" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Shows the library when signed in, and a passkey sign-in button otherwise. */
-export function Home({ api }: { api: Api }) {
+export function Home({
+  api,
+  navigate = (url) => window.location.assign(url),
+}: {
+  api: Api;
+  navigate?: (url: string) => void;
+}) {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const next = continueTo(window.location.search);
 
   useEffect(() => {
     api.me().then(setMe, (e: Error) => {
@@ -15,11 +38,21 @@ export function Home({ api }: { api: Api }) {
     });
   }, [api]);
 
+  // Signed in with somewhere to continue to: back to the app that asked to connect.
+  useEffect(() => {
+    if (me && next) navigate(next);
+  }, [me, next, navigate]);
+
   if (me === undefined) return <p>Loading…</p>;
+  if (me && next) return <p>Signed in. Taking you back to connect your assistant…</p>;
   if (me) return <Library api={api} me={me} onSignOut={() => setMe(null)} />;
   return (
     <section>
-      <p>Sign in with the passkey you created from your invite.</p>
+      <p>
+        {next
+          ? "Sign in to connect an assistant to your library."
+          : "Sign in with the passkey you created from your invite."}
+      </p>
       <button
         type="button"
         onClick={async () => {

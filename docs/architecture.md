@@ -145,6 +145,8 @@ Hybrid: keyword search in D1 full-text indexes and meaning-based search in Vecto
 
 A remote MCP server on Workers, authorised with OAuth. Tools: search, read item, read highlights, save, tag, highlight, annotate, add to Collection. No archive, dismiss or delete tools. Follow the current MCP specification at build time.
 
+Built in milestone 10 against MCP 2026-07-28 (decisions 170 to 173): the server answers at `/mcp` on the API host, inside the API Worker, and the API host is the OAuth issuer (discovery, `/authorize`, `/oauth/token`, `/oauth/register`). A token belongs to one user and one client; every change it makes is in the activity log with that client as its origin.
+
 ## Native apps
 
 SwiftUI, one codebase for iOS and macOS. Navigation, lists, gestures, menus, selection and settings are native. The article body renders in a web view using `packages/reader`. Acceptance: the owner cannot tell where the web view starts; if that fails on a device, the body gets a native renderer.

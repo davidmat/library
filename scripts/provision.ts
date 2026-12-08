@@ -1,6 +1,7 @@
 /**
  * Creates the Cloudflare resources an environment needs, if they do not exist yet, and writes the
- * D1 database ID into the API's Wrangler config in the CI workspace (never committed).
+ * D1 database ID and KV namespace IDs into the API's Wrangler config in the CI workspace (never
+ * committed).
  *
  * Runs only in GitHub Actions, with CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID from secrets.
  * Usage: node scripts/provision.ts <staging|production> [path/to/wrangler.jsonc]
@@ -20,13 +21,21 @@ export type Resources = {
   r2: string[];
   queues: string[];
   vectorize: string[];
+  /** KV namespaces by binding, with the title the namespace is found by. */
+  kv: { binding: string; title: string }[];
 };
+
+/** A KV namespace's title: `library-<environment>-<binding>`, such as `library-staging-oauth-kv`. */
+export function kvTitle(environment: string, binding: string): string {
+  return `library-${environment}-${binding.toLowerCase().replaceAll("_", "-")}`;
+}
 
 type EnvConfig = {
   d1_databases?: { database_name: string }[];
   r2_buckets?: { bucket_name: string }[];
   queues?: { producers?: { queue: string }[]; consumers?: { queue: string }[] };
   vectorize?: { index_name: string }[];
+  kv_namespaces?: { binding: string }[];
 };
 
 export function resourcesFor(configText: string, environment: string): Resources {
@@ -44,6 +53,10 @@ export function resourcesFor(configText: string, environment: string): Resources
     r2: (env.r2_buckets ?? []).map((b) => b.bucket_name),
     queues: [...queues],
     vectorize: (env.vectorize ?? []).map((v) => v.index_name),
+    kv: (env.kv_namespaces ?? []).map((n) => ({
+      binding: n.binding,
+      title: kvTitle(environment, n.binding),
+    })),
   };
 }
 
@@ -73,8 +86,14 @@ export function cloudflareApi(token: string, accountId: string, fetchImpl = fetc
 
 type Log = (line: string) => void;
 
-/** Ensures every resource exists. Returns the D1 database ID. Safe to run on every deploy. */
-export async function provision(api: Api, resources: Resources, log: Log): Promise<string> {
+export type Provisioned = {
+  databaseId: string;
+  /** KV namespace IDs by binding. */
+  kvIds: Record<string, string>;
+};
+
+/** Ensures every resource exists. Returns the IDs the config needs. Safe to run on every deploy. */
+export async function provision(api: Api, resources: Resources, log: Log): Promise<Provisioned> {
   const databases = (await api("GET", `/d1/database?name=${encodeURIComponent(resources.d1)}`))
     .result as { name: string; uuid: string }[];
   let databaseId = databases.find((db) => db.name === resources.d1)?.uuid;
@@ -122,7 +141,25 @@ export async function provision(api: Api, resources: Resources, log: Log): Promi
     }
   }
 
-  return databaseId;
+  const kvIds: Record<string, string> = {};
+  for (const { binding, title } of resources.kv) {
+    let id: string | undefined;
+    for (let page = 1; !id; page++) {
+      const found = (await api("GET", `/storage/kv/namespaces?per_page=100&page=${page}`))
+        .result as { id: string; title: string }[];
+      id = found.find((n) => n.title === title)?.id;
+      if (found.length < 100) break;
+    }
+    if (id) {
+      log(`KV ${title}: exists`);
+    } else {
+      id = ((await api("POST", "/storage/kv/namespaces", { title })).result as { id: string }).id;
+      log(`KV ${title}: created`);
+    }
+    kvIds[binding] = id;
+  }
+
+  return { databaseId, kvIds };
 }
 
 /** Writes the D1 database ID into the environment's section, keeping comments and formatting. */
@@ -134,6 +171,22 @@ export function withDatabaseId(configText: string, environment: string, database
     {},
   );
   return applyEdits(configText, edits);
+}
+
+/** Writes KV namespace IDs into the environment's section, by binding. */
+export function withKvIds(configText: string, environment: string, ids: Record<string, string>) {
+  const config = parse(configText) as { env?: Record<string, EnvConfig> };
+  const namespaces = config.env?.[environment]?.kv_namespaces ?? [];
+  let text = configText;
+  namespaces.forEach((namespace, index) => {
+    const id = ids[namespace.binding];
+    if (!id) throw new Error(`No KV namespace ID for ${namespace.binding}`);
+    text = applyEdits(
+      text,
+      modify(text, ["env", environment, "kv_namespaces", index, "id"], id, {}),
+    );
+  });
+  return text;
 }
 
 async function main() {
@@ -148,9 +201,16 @@ async function main() {
 
   const configText = readFileSync(configPath, "utf8");
   const resources = resourcesFor(configText, environment);
-  const databaseId = await provision(cloudflareApi(token, accountId), resources, console.log);
-  writeFileSync(configPath, withDatabaseId(configText, environment, databaseId));
-  console.log(`Wrote D1 database ID for ${environment} into ${configPath}`);
+  const { databaseId, kvIds } = await provision(
+    cloudflareApi(token, accountId),
+    resources,
+    console.log,
+  );
+  writeFileSync(
+    configPath,
+    withKvIds(withDatabaseId(configText, environment, databaseId), environment, kvIds),
+  );
+  console.log(`Wrote D1 database and KV namespace IDs for ${environment} into ${configPath}`);
 }
 
 if (import.meta.main) {
