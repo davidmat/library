@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 app = FastAPI()
 
+
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -21,7 +22,38 @@ FastAPI has an official extension for VS Code (and Cursor), which provides a lot
 Run the live server:
 
 ```
-<font color="#4E9A06">uv run fastapi</font> devuv run fastapi dev   FastAPI   Starting development server 🚀             Searching for package file structure from directories             with __init__.py files             Importing from /home/user/code/awesomeapp    module   🐍 main.py      code   Importing the FastAPI app object from the module with             the following code:             from main import app       app   Using import string: main:app    server   Server started at http://127.0.0.1:8000    server   Documentation at http://127.0.0.1:8000/docs       tip   Running in development mode, for production use:             fastapi run             Logs:      INFO   Will watch for changes in these directories:             ['/home/user/code/awesomeapp']      INFO   Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C             to quit)      INFO   Started reloader process [383138] using WatchFiles      INFO   Started server process [383153]      INFO   Waiting for application startup.      INFO   Application startup complete.
+<font color="#4E9A06">uv run fastapi</font> devuv run fastapi dev
+   FastAPI   Starting development server 🚀
+
+             Searching for package file structure from directories
+             with __init__.py files
+             Importing from /home/user/code/awesomeapp
+
+    module   🐍 main.py
+
+      code   Importing the FastAPI app object from the module with
+             the following code:
+
+             from main import app
+
+       app   Using import string: main:app
+
+    server   Server started at http://127.0.0.1:8000
+    server   Documentation at http://127.0.0.1:8000/docs
+
+       tip   Running in development mode, for production use:
+             fastapi run
+
+             Logs:
+
+      INFO   Will watch for changes in these directories:
+             ['/home/user/code/awesomeapp']
+      INFO   Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C
+             to quit)
+      INFO   Started reloader process [383138] using WatchFiles
+      INFO   Started server process [383153]
+      INFO   Waiting for application startup.
+      INFO   Application startup complete.
 ```
 
 In the output, there's a line with something like:
@@ -101,6 +133,8 @@ It will show a JSON starting with something like:
                         "description": "Successful Response",
                         "content": {
                             "application/json": {
+
+
 
 ...
 ```
@@ -189,6 +223,7 @@ from fastapi import FastAPI
 
 app = FastAPI()
 
+
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -208,6 +243,7 @@ You can use all the Starlette functionality with `FastAPI` too.
 from fastapi import FastAPI
 
 app = FastAPI()
+
 
 @app.get("/")
 async def root():
@@ -282,6 +318,7 @@ from fastapi import FastAPI
 
 app = FastAPI()
 
+
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -340,6 +377,7 @@ from fastapi import FastAPI
 
 app = FastAPI()
 
+
 @app.get("/")
 async def root():
     return {"message": "Hello World"}
@@ -360,6 +398,7 @@ from fastapi import FastAPI
 
 app = FastAPI()
 
+
 @app.get("/")
 def root():
     return {"message": "Hello World"}
@@ -373,6 +412,7 @@ If you don't know the difference, check the Async: *"In a hurry?"*.
 from fastapi import FastAPI
 
 app = FastAPI()
+
 
 @app.get("/")
 async def root():

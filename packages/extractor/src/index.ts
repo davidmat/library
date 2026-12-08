@@ -113,16 +113,18 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   if (allowed.has("defuddle")) {
     const info = { name: "defuddle", version: DEFUDDLE_VERSION };
     try {
-      const page = parseDocument(input.html);
-      prepareForExtraction(page);
-      const result = new Defuddle(page, {
-        url: input.url,
-        useAsync: false,
-      }).parse();
-      const blocks = withSourceCode(
-        htmlToBlocks(parseFragment(result.content), { baseUrl: input.url }),
-        input.html,
-      );
+      const result = runDefuddle(input.html, input.url, true);
+      let blocks = htmlToBlocks(parseFragment(result.content), { baseUrl: input.url });
+      const removals = result.debug?.removals ?? [];
+      if (removals.some((r) => RESTORED.has(r.reason ?? ""))) {
+        const full = runDefuddle(input.html, input.url, false);
+        blocks = restoreRemovals(
+          blocks,
+          htmlToBlocks(parseFragment(full.content), { baseUrl: input.url }),
+          removals,
+        );
+      }
+      blocks = withSourceCode(blocks, input.html);
       if (consider("defuddle", info, blocks, result.title || null) && best) return finish(best);
     } catch (error) {
       trace.push({ stage: "defuddle", extractor: info, outcome: "failed", error: String(error) });
@@ -175,6 +177,89 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
     quality: 0,
   };
   return finish(fallback);
+}
+
+const RESTORED = new Set(["trailing thin section", "table of contents"]);
+
+function runDefuddle(html: string, url: string, contentPatterns: boolean) {
+  const page = parseDocument(html);
+  prepareForExtraction(page);
+  return new Defuddle(page, {
+    url,
+    useAsync: false,
+    debug: contentPatterns,
+    removeContentPatterns: contentPatterns,
+  }).parse();
+}
+
+/**
+ * Two of Defuddle's content patterns remove real content on documentation pages: a "trailing
+ * thin section" (a short last section, such as "Security" or "License") and a "table of
+ * contents" (any early list whose links point into the page, such as a list of use cases that
+ * each link to their section). Those blocks are taken back from a run without content patterns:
+ * a trailing section when it starts with a heading, a list when its items are mostly prose.
+ */
+function restoreRemovals(
+  blocks: Block[],
+  full: Block[],
+  removals: { reason?: string; text?: string }[],
+): Block[] {
+  // Content patterns also tidy spacing, so blocks are compared without whitespace.
+  const squash = (text: string) => text.replace(/\s+/g, "");
+  const key = (block: Block) => squash(JSON.stringify(block));
+  const previews = removals
+    .filter((r) => RESTORED.has(r.reason ?? ""))
+    .map((r) => squash(r.text ?? "").replace(/(?:\.\.\.|…)$/, ""))
+    .filter((text) => text.length > 0);
+  if (!previews.length) return blocks;
+  const removed = (block: Block) => {
+    const text = squash(blockText(block));
+    return text.length > 0 && previews.some((p) => p.startsWith(text) || text.startsWith(p));
+  };
+  const keys = blocks.map(key);
+  const out: Block[] = [];
+  let j = 0;
+  for (const block of full) {
+    const at = keys.indexOf(key(block), j);
+    if (at !== -1) {
+      // Blocks only the first run has (content patterns rewrote them) stay where they were.
+      out.push(...blocks.slice(j, at + 1));
+      j = at + 1;
+    } else if (removed(block) && (block.type !== "list" || proseList(block))) {
+      // After the last shared block, only a section (starting with its heading) comes back.
+      if (j === blocks.length && out.length === j && block.type !== "heading") break;
+      out.push(block);
+    }
+  }
+  out.push(...blocks.slice(j));
+  return out;
+}
+
+function blockText(block: Block): string {
+  switch (block.type) {
+    case "paragraph":
+    case "heading":
+      return inlineText(block.content);
+    case "list":
+      return block.items.map((item) => item.map(blockText).join("")).join("");
+    case "quote":
+      return block.blocks.map(blockText).join("");
+    case "code":
+      return block.text;
+    default:
+      return "";
+  }
+}
+
+/**
+ * A list whose items are sentences rather than section titles, so it is not a table of contents.
+ * (Links into the page lose their href in blocks, so the words are what tell them apart.)
+ */
+function proseList(list: Block & { type: "list" }): boolean {
+  const words = list.items.map(
+    (item) => item.map(blockText).join(" ").split(/\s+/).filter(Boolean).length,
+  );
+  return words.reduce((sum, n) => sum + n, 0) / Math.max(1, words.length) >= 8;
 }
 
 /**

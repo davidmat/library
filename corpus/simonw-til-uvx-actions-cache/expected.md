@@ -37,17 +37,17 @@ jobs:
           cache-dependency-glob: ""
           cache-suffix: "tools-${{ env.UV_EXCLUDE_NEWER }}"
           prune-cache: false
-    
+
       - name: Require cache-only uv on cache hits
         if: steps.setup-uv.outputs.cache-hit == 'true'
         run: echo "UV_OFFLINE=1" >> "$GITHUB_ENV"
-    
+
       - name: Run sqlite-utils
         run: uvx sqlite-utils --version
-    
+
       - name: Run datasette
         run: uvx --pre datasette --version
-    
+
       - name: Run LLM
         run: uvx llm --version
 ```

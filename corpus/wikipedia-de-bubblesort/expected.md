@@ -23,7 +23,7 @@ bubbleSort(Array A)
       if (A[i] > A[i + 1]) {
         A.swap(i, i + 1)
       }
-    } 
+    }
   }
 ```
 

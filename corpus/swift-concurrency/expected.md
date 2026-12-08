@@ -100,6 +100,7 @@ The `listPhotos(inGallery:)` function in the previous section asynchronously ret
 ```
 import Foundation
 
+
 let handle = FileHandle.standardInput
 for try await line in handle.bytes.lines {
     print(line)
@@ -119,6 +120,7 @@ let firstPhoto = await downloadPhoto(named: photoNames[0])
 let secondPhoto = await downloadPhoto(named: photoNames[1])
 let thirdPhoto = await downloadPhoto(named: photoNames[2])
 
+
 let photos = [firstPhoto, secondPhoto, thirdPhoto]
 show(photos)
 ```
@@ -131,6 +133,7 @@ To call an asynchronous function and let it run in parallel with code around it,
 async let firstPhoto = downloadPhoto(named: photoNames[0])
 async let secondPhoto = downloadPhoto(named: photoNames[1])
 async let thirdPhoto = downloadPhoto(named: photoNames[2])
+
 
 let photos = await [firstPhoto, secondPhoto, thirdPhoto]
 show(photos)
@@ -171,6 +174,7 @@ await withTaskGroup(of: Data.self) { group in
         }
     }
 
+
     for await photo in group {
         show(photo)
     }
@@ -190,10 +194,12 @@ let photos = await withTaskGroup(of: Data.self) { group in
         }
     }
 
+
     var results: [Data] = []
     for await photo in group {
         results.append(photo)
     }
+
 
     return results
 }
@@ -221,6 +227,7 @@ let photos = await withTaskGroup { group in
         guard added else { break }
     }
 
+
     var results: [Data] = []
     for await photo in group {
         if let photo { results.append(photo) }
@@ -246,6 +253,7 @@ let task = Task {
         print("Canceled!")
     }
 }
+
 
 // ... some time later...
 task.cancel()  // Prints "Canceled!"
@@ -330,6 +338,7 @@ When you’re building on top of a framework, that framework’s protocols and b
 @MainActor
 protocol View { /* ... */ }
 
+
 // Implicitly @MainActor
 struct PhotoGalleryView: View { /* ... */ }
 ```
@@ -342,6 +351,7 @@ In the examples above, `PhotoGallery` protects the entire structure on the main 
 struct PhotoGallery {
     @MainActor var photoNames: [String]
     var hasCachedPhotos = false
+
 
     @MainActor func drawUI() { /* ... UI code ... */ }
     func cachePhotos() { /* ... networking code ... */ }
@@ -363,6 +373,7 @@ actor TemperatureLogger {
     let label: String
     var measurements: [Int]
     private(set) var max: Int
+
 
     init(label: String, measurement: Int) {
         self.label = label
@@ -462,11 +473,13 @@ struct TemperatureReading: Sendable {
     var measurement: Int
 }
 
+
 extension TemperatureLogger {
     func addReading(from reading: TemperatureReading) {
         measurements.append(reading.measurement)
     }
 }
+
 
 let logger = TemperatureLogger(label: "Tea kettle", measurement: 85)
 let reading = TemperatureReading(measurement: 45)
@@ -487,6 +500,7 @@ To explicitly mark a type as not being sendable, write an unavailable conformanc
 struct FileDescriptor {
     let rawValue: Int
 }
+
 
 @available(*, unavailable)
 extension FileDescriptor: Sendable {}

@@ -2,7 +2,7 @@ import { type Block, inlineText } from "@library/schema";
 
 /**
  * Corpus scoring from docs/test-corpus.md. Compares extractor output with the expected blocks.
- * Images are not scored: expected.md files hold text content only.
+ * Images are not scored, but their captions are: expected.md files hold text content only.
  */
 
 export const TARGETS = {
@@ -26,7 +26,7 @@ export interface PageScore {
 }
 
 interface Unit {
-  kind: "text" | "heading" | "code" | "math" | "row";
+  kind: "text" | "heading" | "code" | "math" | "row" | "caption";
   text: string;
   norm: string;
   language?: string | null;
@@ -67,6 +67,9 @@ export function units(blocks: Block[]): Unit[] {
             add("row", row.cells.map((cell) => inlineText(cell.content)).join(" | "));
           break;
         case "image":
+          // A caption is text the reader sees, so it can supply expected text. It is part of its
+          // picture, never boilerplate, so it does not count towards leakage.
+          if (block.caption) add("caption", inlineText(block.caption));
           break;
       }
     }
@@ -248,7 +251,10 @@ export function scorePage(expectedBlocks: Block[], outputBlocks: Block[]): PageS
   const { expectedFound, outputExpected } = match(expected, output);
 
   const missing = expected.filter((_, i) => !expectedFound[i]).map((unit) => unit.text);
-  const leaked = output.filter((_, i) => !outputExpected[i]).map((unit) => unit.text);
+  const leaked = output
+    .filter((unit, i) => !outputExpected[i] && unit.kind !== "caption")
+    .map((unit) => unit.text);
+  const scoredOutput = output.filter((unit) => unit.kind !== "caption").length;
 
   const expectedCode = expected.filter((unit) => unit.kind === "code");
   const outputCode = output.filter((unit) => unit.kind === "code");
@@ -266,7 +272,7 @@ export function scorePage(expectedBlocks: Block[], outputBlocks: Block[]): PageS
 
   return {
     recall: expected.length ? (expected.length - missing.length) / expected.length : 1,
-    leakage: output.length ? leaked.length / output.length : 0,
+    leakage: scoredOutput ? leaked.length / scoredOutput : 0,
     codeFidelity: expectedCode.length
       ? (expectedCode.length - codeMismatches.length) / expectedCode.length
       : 1,

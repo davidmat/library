@@ -138,8 +138,10 @@ I got back this—it tried `sqrt()` first, then when that didn’t work switched
 Tool call: simple_eval({'expression': '1234 * 4346 / 32414'})
   165.45208860368976
 
+
 Tool call: simple_eval({'expression': 'sqrt(1234 * 4346 / 32414)'})
   Error: Function 'sqrt' not defined, for expression 'sqrt(1234 * 4346 / 32414)'.
+
 
 Tool call: simple_eval({'expression': '(1234 * 4346 / 32414) ** 0.5'})
   12.862818066181678

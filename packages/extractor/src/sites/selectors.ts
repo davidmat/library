@@ -34,6 +34,14 @@ export function selectorSite(site: SelectorSite): SiteExtractor {
 
 export const selectorSites: SiteExtractor[] = [
   selectorSite({
+    // Repository pages: the README is the article. Generic extractors take its license and
+    // author sections for page furniture.
+    name: "github",
+    hosts: /^github\.com$/,
+    content: "article.markdown-body",
+    remove: ["a.anchor"],
+  }),
+  selectorSite({
     name: "postgresql",
     hosts: /^www\.postgresql\.org$/,
     content: "#docContent .sect1, #docContent .chapter, #docContent .sect2",

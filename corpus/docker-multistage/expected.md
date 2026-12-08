@@ -10,31 +10,21 @@ The following Dockerfile has two separate stages: one for building a binary, and
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-
 FROM golang:1.26
-
 WORKDIR /src
-
 COPY <<EOF ./main.go
-
 package main
 
 import "fmt"
 
 func main() {
-
   fmt.Println("hello, world")
-
 }
-
 EOF
-
 RUN go build -o /bin/hello ./main.go
 
 FROM scratch
-
 COPY --from=0 /bin/hello /bin/hello
-
 CMD ["/bin/hello"]
 ```
 
@@ -54,31 +44,21 @@ By default, the stages aren't named, and you refer to them by their integer numb
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-
 FROM golang:1.26 AS build
-
 WORKDIR /src
-
 COPY <<EOF /src/main.go
-
 package main
 
 import "fmt"
 
 func main() {
-
   fmt.Println("hello, world")
-
 }
-
 EOF
-
 RUN go build -o /bin/hello ./main.go
 
 FROM scratch
-
 COPY --from=build /bin/hello /bin/hello
-
 CMD ["/bin/hello"]
 ```
 
@@ -104,11 +84,8 @@ The built-in `TARGETSTAGE` argument contains the name of the requested target st
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-
 FROM alpine AS base
-
 ARG TARGETSTAGE
-
 RUN echo "Building target: $TARGETSTAGE"
 
 FROM base AS development
@@ -134,19 +111,14 @@ You can pick up where a previous stage left off by referring to it when using th
 # syntax=docker/dockerfile:1
 
 FROM alpine:latest AS builder
-
 RUN apk --no-cache add build-base
 
 FROM builder AS build1
-
 COPY source1.cpp source.cpp
-
 RUN g++ -o /binary source.cpp
 
 FROM builder AS build2
-
 COPY source2.cpp source.cpp
-
 RUN g++ -o /binary source.cpp
 ```
 
@@ -160,17 +132,13 @@ For example, given the following Dockerfile:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-
 FROM ubuntu AS base
-
 RUN echo "base"
 
 FROM base AS stage1
-
 RUN echo "stage1"
 
 FROM base AS stage2
-
 RUN echo "stage2"
 ```
 
@@ -178,29 +146,17 @@ With BuildKit enabled, building the `stage2` target in this Dockerfile means onl
 
 ```console
 $ DOCKER_BUILDKIT=1 docker build --no-cache -f Dockerfile --target stage2 .
-
 [+] Building 0.4s (7/7) FINISHED
-
  => [internal] load build definition from Dockerfile                                            0.0s
-
  => => transferring dockerfile: 36B                                                             0.0s
-
  => [internal] load .dockerignore                                                               0.0s
-
  => => transferring context: 2B                                                                 0.0s
-
  => [internal] load metadata for docker.io/library/ubuntu:latest                                0.0s
-
  => CACHED [base 1/2] FROM docker.io/library/ubuntu                                             0.0s
-
  => [base 2/2] RUN echo "base"                                                                  0.1s
-
  => [stage2 1/1] RUN echo "stage2"                                                              0.2s
-
  => exporting to image                                                                          0.0s
-
  => => exporting layers                                                                         0.0s
-
  => => writing image sha256:f55003b607cef37614f607f0728e6fd4d113a4bf7ef12210da338c716f2cfd15    0.0s
 ```
 
@@ -208,51 +164,28 @@ On the other hand, building the same target without BuildKit results in all stag
 
 ```console
 $ DOCKER_BUILDKIT=0 docker build --no-cache -f Dockerfile --target stage2 .
-
 Sending build context to Docker daemon  219.1kB
-
 Step 1/6 : FROM ubuntu AS base
-
  ---> a7870fd478f4
-
 Step 2/6 : RUN echo "base"
-
  ---> Running in e850d0e42eca
-
 base
-
 Removing intermediate container e850d0e42eca
-
  ---> d9f69f23cac8
-
 Step 3/6 : FROM base AS stage1
-
  ---> d9f69f23cac8
-
 Step 4/6 : RUN echo "stage1"
-
  ---> Running in 758ba6c1a9a3
-
 stage1
-
 Removing intermediate container 758ba6c1a9a3
-
  ---> 396baa55b8c3
-
 Step 5/6 : FROM base AS stage2
-
  ---> d9f69f23cac8
-
 Step 6/6 : RUN echo "stage2"
-
  ---> Running in bbc025b93175
-
 stage2
-
 Removing intermediate container bbc025b93175
-
  ---> 09fc3770a9c4
-
 Successfully built 09fc3770a9c4
 ```
 

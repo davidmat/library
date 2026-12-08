@@ -1,3 +1,4 @@
+import type { Block } from "@library/schema";
 import { htmlToBlocks } from "../blocks";
 import type { SiteExtractor } from "./types";
 
@@ -44,8 +45,64 @@ const REMOVE = [
 ];
 
 /** End-matter sections, by heading, in the languages the corpus holds. */
-const END_MATTER =
-  /^(references|see also|external links|further reading|notes|sources|bibliography|citations|footnotes|voir aussi|notes et références|références|liens externes|bibliographie|articles connexes|zie ook|externe links?|referenties|bronnen|literatuur|literatur|weblinks|einzelnachweise|siehe auch|anmerkungen|véase también|referencias|enlaces externos|bibliografía|notas)$/i;
+const END_MATTER = new RegExp(
+  `^(?:${[
+    // English
+    "references",
+    "references and notes",
+    "notes and references",
+    "see also",
+    "external links",
+    "external links and suggested reading",
+    "further reading",
+    "notes",
+    "sources",
+    "bibliography",
+    "citations",
+    "footnotes",
+    // French
+    "voir aussi",
+    "notes et références",
+    "références",
+    "liens externes",
+    "bibliographie",
+    "articles connexes",
+    "annexes",
+    // Dutch
+    "zie ook",
+    "externe links?",
+    "referenties",
+    "bronnen",
+    "literatuur",
+    // German
+    "literatur",
+    "weblinks",
+    "einzelnachweise",
+    "siehe auch",
+    "anmerkungen",
+    // Spanish
+    "véase también",
+    "referencias",
+    "enlaces externos",
+    "bibliografía",
+    "notas",
+    // Italian
+    "note",
+    "bibliografia",
+    "voci correlate",
+    "altri progetti",
+    "collegamenti esterni",
+    // Japanese
+    "脚注",
+    "注釈",
+    "出典",
+    "参考文献",
+    "書籍",
+    "関連項目",
+    "外部リンク",
+  ].join("|")})$`,
+  "i",
+);
 
 export const wikipedia: SiteExtractor = {
   name: "site-wikipedia",
@@ -79,9 +136,18 @@ export const wikipedia: SiteExtractor = {
       }
     }
     const title = document.querySelector("#firstHeading")?.textContent?.trim();
-    const blocks = htmlToBlocks(root, { baseUrl: url.toString() });
+    const blocks = withoutEmptySections(htmlToBlocks(root, { baseUrl: url.toString() }));
     return title
       ? { blocks: [{ type: "heading", level: 1, content: [{ text: title }] }, ...blocks], title }
       : { blocks };
   },
 };
+
+/** A section left with nothing but its heading (its only content was a hatnote) is dropped. */
+function withoutEmptySections(blocks: Block[]): Block[] {
+  return blocks.filter((block, i) => {
+    if (block.type !== "heading") return true;
+    const next = blocks[i + 1];
+    return next !== undefined && !(next.type === "heading" && next.level <= block.level);
+  });
+}

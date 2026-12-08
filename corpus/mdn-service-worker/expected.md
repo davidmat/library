@@ -167,7 +167,11 @@ Now you've got your site assets cached, you need to tell service workers to do s
    ```
 3. We could start by responding with the resource whose URL matches that of the network request, in each case:
 
-```js self.addEventListener("fetch", (event) => { event.respondWith(caches.match(event.request)); }); ```
+  ```js
+  self.addEventListener("fetch", (event) => {
+    event.respondWith(caches.match(event.request));
+  });
+  ```
 
 `caches.match(event.request)` allows us to match each resource requested from the network with the equivalent resource available in the cache, if there is a matching one available. The matching is done via URL and various headers, just like with normal HTTP requests.
 

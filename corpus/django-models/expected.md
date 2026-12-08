@@ -17,6 +17,7 @@ This example model defines a `Person`, which has a `first_name` and `last_name`:
 ```
 from django.db import models
 
+
 class Person(models.Model):
     first_name = models.CharField(max_length=30)
     last_name = models.CharField(max_length=30)
@@ -70,10 +71,12 @@ Example:
 ```
 from django.db import models
 
+
 class Musician(models.Model):
     first_name = models.CharField(max_length=50)
     last_name = models.CharField(max_length=50)
     instrument = models.CharField(max_length=100)
+
 
 class Album(models.Model):
     artist = models.ForeignKey(Musician, on_delete=models.CASCADE)
@@ -136,6 +139,7 @@ Given a model instance, the display value for a field with `choices` can be acce
 ```
 from django.db import models
 
+
 class Person(models.Model):
     SHIRT_SIZES = {
         "S": "Small",
@@ -159,6 +163,7 @@ You can also use enumeration classes to define `choices` in a concise way:
 
 ```
 from django.db import models
+
 
 class Runner(models.Model):
     MedalType = models.TextChoices("MedalType", "GOLD SILVER BRONZE")
@@ -192,6 +197,7 @@ The primary key field is read-only. If you change the value of the primary key o
 
 ```
 from django.db import models
+
 
 class Fruit(models.Model):
     name = models.CharField(max_length=100, primary_key=True)
@@ -272,9 +278,11 @@ For example, if a `Car` model has a `Manufacturer` – that is, a `Manufacturer`
 ```
 from django.db import models
 
+
 class Manufacturer(models.Model):
     # ...
     pass
+
 
 class Car(models.Model):
     manufacturer = models.ForeignKey(Manufacturer, on_delete=models.CASCADE)
@@ -313,9 +321,11 @@ For example, if a `Pizza` has multiple `Topping` objects – that is, a `Topping
 ```
 from django.db import models
 
+
 class Topping(models.Model):
     # ...
     pass
+
 
 class Pizza(models.Model):
     # ...
@@ -347,11 +357,13 @@ For these situations, Django allows you to specify the model that will be used t
 ```
 from django.db import models
 
+
 class Person(models.Model):
     name = models.CharField(max_length=128)
 
     def __str__(self):
         return self.name
+
 
 class Group(models.Model):
     name = models.CharField(max_length=128)
@@ -359,6 +371,7 @@ class Group(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class Membership(models.Model):
     person = models.ForeignKey(Person, on_delete=models.CASCADE)
@@ -532,6 +545,7 @@ It’s perfectly OK to relate a model to one from another app. To do this, impor
 from django.db import models
 from geography.models import ZipCode
 
+
 class Restaurant(models.Model):
     # ...
     zip_code = models.ForeignKey(
@@ -546,6 +560,7 @@ Alternatively, you can use a lazy reference to the related model, specified as a
 
 ```
 from django.db import models
+
 
 class Restaurant(models.Model):
     # ...
@@ -596,6 +611,7 @@ Give your model metadata by using an inner `class Meta`, like so:
 ```
 from django.db import models
 
+
 class Ox(models.Model):
     horn_length = models.IntegerField()
 
@@ -624,6 +640,7 @@ For example, this model has a few custom methods:
 
 ```
 from django.db import models
+
 
 class Person(models.Model):
     first_name = models.CharField(max_length=50)
@@ -674,6 +691,7 @@ A classic use-case for overriding the built-in methods is if you want something 
 ```
 from django.db import models
 
+
 class Blog(models.Model):
     name = models.CharField(max_length=100)
     tagline = models.TextField()
@@ -688,6 +706,7 @@ You can also prevent saving:
 
 ```
 from django.db import models
+
 
 class Blog(models.Model):
     name = models.CharField(max_length=100)
@@ -709,6 +728,7 @@ If you wish to update a field value in the `save()` method, you may also want to
 ```
 from django.db import models
 from django.utils.text import slugify
+
 
 class Blog(models.Model):
     name = models.CharField(max_length=100)
@@ -763,12 +783,14 @@ An example:
 ```
 from django.db import models
 
+
 class CommonInfo(models.Model):
     name = models.CharField(max_length=100)
     age = models.PositiveIntegerField()
 
     class Meta:
         abstract = True
+
 
 class Student(CommonInfo):
     home_group = models.CharField(max_length=5)
@@ -787,11 +809,13 @@ When an abstract base class is created, Django makes any Meta inner class you de
 ```
 from django.db import models
 
+
 class CommonInfo(models.Model):
     # ...
     class Meta:
         abstract = True
         ordering = ["name"]
+
 
 class Student(CommonInfo):
     # ...
@@ -808,6 +832,7 @@ Due to the way Python inheritance works, if a child class inherits from multiple
 ```
 from django.db import models
 
+
 class CommonInfo(models.Model):
     name = models.CharField(max_length=100)
     age = models.PositiveIntegerField()
@@ -816,10 +841,12 @@ class CommonInfo(models.Model):
         abstract = True
         ordering = ["name"]
 
+
 class Unmanaged(models.Model):
     class Meta:
         abstract = True
         managed = False
+
 
 class Student(CommonInfo, Unmanaged):
     home_group = models.CharField(max_length=5)
@@ -846,6 +873,7 @@ For example, given an app `common/models.py`:
 ```
 from django.db import models
 
+
 class Base(models.Model):
     m2m = models.ManyToManyField(
         OtherModel,
@@ -856,8 +884,10 @@ class Base(models.Model):
     class Meta:
         abstract = True
 
+
 class ChildA(Base):
     pass
+
 
 class ChildB(Base):
     pass
@@ -867,6 +897,7 @@ Along with another app `rare/models.py`:
 
 ```
 from common.models import Base
+
 
 class ChildB(Base):
     pass
@@ -883,9 +914,11 @@ The second type of model inheritance supported by Django is when each model in t
 ```
 from django.db import models
 
+
 class Place(models.Model):
     name = models.CharField(max_length=50)
     address = models.CharField(max_length=80)
+
 
 class Restaurant(Place):
     serves_hot_dogs = models.BooleanField(default=False)
@@ -979,9 +1012,11 @@ For example, suppose you want to add a method to the `Person` model. You can do 
 ```
 from django.db import models
 
+
 class Person(models.Model):
     first_name = models.CharField(max_length=30)
     last_name = models.CharField(max_length=30)
+
 
 class MyPerson(Person):
     class Meta:
@@ -1030,9 +1065,11 @@ Continuing our example from above, you could change the default manager used whe
 ```
 from django.db import models
 
+
 class NewManager(models.Manager):
     # ...
     pass
+
 
 class MyPerson(Person):
     objects = NewManager()
@@ -1050,6 +1087,7 @@ class ExtraManagers(models.Model):
 
     class Meta:
         abstract = True
+
 
 class MyPerson(Person, ExtraManagers):
     class Meta:
@@ -1090,9 +1128,11 @@ class Article(models.Model):
     article_id = models.AutoField(primary_key=True)
     ...
 
+
 class Book(models.Model):
     book_id = models.AutoField(primary_key=True)
     ...
+
 
 class BookReview(Book, Article):
     pass
@@ -1104,15 +1144,18 @@ Or use a common ancestor to hold the `AutoField`. This requires using an explici
 class Piece(models.Model):
     pass
 
+
 class Article(Piece):
     article_piece = models.OneToOneField(
         Piece, on_delete=models.CASCADE, parent_link=True
     )
     ...
 
+
 class Book(Piece):
     book_piece = models.OneToOneField(Piece, on_delete=models.CASCADE, parent_link=True)
     ...
+
 
 class BookReview(Book, Article):
     pass
