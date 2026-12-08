@@ -17,7 +17,7 @@ describe("api client", () => {
       { startRegistration: vi.fn(), startAuthentication },
       fetchImpl as typeof fetch,
     );
-    expect(await api.signIn()).toEqual({ id: "u1", name: "David" });
+    expect(await api.signIn()).toEqual({ id: "u1", name: "David", admin: false });
     expect(startAuthentication).toHaveBeenCalledWith({ optionsJSON: { challenge: "abc" } });
     expect(calls.map(([url]) => url)).toEqual([
       "https://api.test/auth/sign-in/options",

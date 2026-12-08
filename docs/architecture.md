@@ -31,7 +31,7 @@ Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyper
 ## Environments
 
 - **Local:** the Workers runtime on the developer machine with local D1, R2 and Queues.
-- **Staging:** `library.stage.davidmat.com`, `api.library.stage.davidmat.com` and `mcp.library.stage.davidmat.com` (decisions 81 and 179). Deployed automatically on merge to `main`.
+- **Staging:** `library.stage.davidmat.com`, `api.library.stage.davidmat.com` and `mcp.library.stage.davidmat.com` (decisions 81 and 183). Deployed automatically on merge to `main`.
 - **Production:** `library.davidmat.com`, `api.library.davidmat.com` and `mcp.library.davidmat.com`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
 
 Coding agents never hold Cloudflare credentials. Deployment happens only in GitHub Actions.
@@ -43,7 +43,7 @@ A workspace monorepo.
 ```
 apps/
   api/          Workers API, queue consumers, Durable Objects
-  mcp/          MCP server and its OAuth server, for outside assistants (decision 179)
+  mcp/          MCP server and its OAuth server, for outside assistants (decision 183)
   web/          Web app
   extension/    Chrome extension
   apple/        SwiftUI app for iOS and macOS (milestone 11 onward)
@@ -88,7 +88,7 @@ Each stage is idempotent and retryable. A failed stage leaves the item usable wi
 
 ## Models
 
-All model calls go through AI Gateway. Application code names a **workload alias**; the gateway maps it to a model.
+All model calls go through AI Gateway. Application code names a **workload alias**; configuration maps it to a model. The defaults are in the API Worker's `WORKLOADS` variable, and an admin changes any alias's model, fallback and price on the admin page, which stores them in D1 over the defaults (decision 179).
 
 | Alias | Purpose | Class of model |
 |---|---|---|
@@ -146,7 +146,7 @@ Hybrid: keyword search in D1 full-text indexes and meaning-based search in Vecto
 
 A remote MCP server on Workers, authorised with OAuth. Tools: search, read item, read highlights, save, tag, highlight, annotate, add to Collection. No archive, dismiss or delete tools. Follow the current MCP specification at build time.
 
-Built in milestone 10 against MCP 2026-07-28 (decisions 171 to 173) and moved to its own Worker (decisions 177, 179 to 181). The MCP Worker answers at `/mcp` on `mcp.library.davidmat.com` and is the OAuth issuer for that origin (discovery, `/authorize`, `/oauth/token`, `/oauth/register`). It holds OAuth clients, grants and tokens and no library data: it reads and adds through a Service Binding to the API Worker's `AssistantService` entrypoint, the internal API, which scopes every call to the token's user and logs every change. Who the owner is stays the identity service's answer: `/authorize` hands the browser to the API's `/assistant-sign-in`, which returns a one-time ticket for that request. A token belongs to one user and one client; every change it makes is in the activity log with that client as its origin.
+Built in milestone 10 against MCP 2026-07-28 (decisions 171 to 173) and moved to its own Worker (decisions 177, 183 to 185). The MCP Worker answers at `/mcp` on `mcp.library.davidmat.com` and is the OAuth issuer for that origin (discovery, `/authorize`, `/oauth/token`, `/oauth/register`). It holds OAuth clients, grants and tokens and no library data: it reads and adds through a Service Binding to the API Worker's `AssistantService` entrypoint, the internal API, which scopes every call to the token's user and logs every change. Who the owner is stays the identity service's answer: `/authorize` hands the browser to the API's `/assistant-sign-in`, which returns a one-time ticket for that request. A token belongs to one user and one client; every change it makes is in the activity log with that client as its origin.
 
 ## Native apps
 

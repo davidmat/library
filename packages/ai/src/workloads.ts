@@ -1,9 +1,7 @@
 /**
  * Workload aliases (docs/architecture.md, "Models"). Application code names a workload; which
- * model serves it lives in configuration: an AI Gateway dynamic route for chat workloads, and the
- * `WORKLOADS` variable of the API Worker for decision, embedding, video and speech workloads,
- * whose requests are not in the chat-completions shape that gateway routes accept (decisions 124
- * and 138).
+ * model serves it lives in configuration: the API Worker's `WORKLOADS` variable for the defaults,
+ * and the admin page's settings over them (decision 179).
  */
 
 export const WORKLOADS = [

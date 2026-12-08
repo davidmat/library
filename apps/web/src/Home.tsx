@@ -6,7 +6,7 @@ import { Library } from "./Library";
 
 /**
  * Where to go after signing in, from `?continue=`: only the API's sign-in hand-off, which takes the
- * owner back to the consent page of the MCP client that asked to connect (decision 179). Anything
+ * owner back to the consent page of the MCP client that asked to connect (decision 183). Anything
  * else is ignored.
  */
 export function continueTo(search: string, apiUrl = config.apiUrl): string | null {

@@ -1,4 +1,4 @@
-// MCP Worker (decision 179): the remote MCP server and its OAuth authorisation server. Bindings are
+// MCP Worker (decision 183): the remote MCP server and its OAuth authorisation server. Bindings are
 // repeated per environment because Wrangler does not inherit them. Staging and production KV IDs
 // are not committed: scripts/provision.ts writes them into this file in the CI workspace only.
 {

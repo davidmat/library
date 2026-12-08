@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { evalModels, providerBody, recordingRunner, runEvaluation } from "../scripts/eval.ts";
 import { admits, budgetLevel } from "../src/budget.ts";
 import { cascade } from "../src/cascade.ts";
-import type { WorkloadConfig } from "../src/config.ts";
+import { applySettings, settingOf, type WorkloadConfig } from "../src/config.ts";
 import { findQuote } from "../src/links.ts";
 import { visualPass, watchTranscript } from "../src/media.ts";
 import {
@@ -365,5 +365,96 @@ Last`;
       { start: 3, end: 5, text: "and more" },
       { start: 65.5, end: 67.25, text: "Last" },
     ]);
+  });
+});
+
+describe("admin page settings (decision 179)", () => {
+  it("lay a workload's model and price over the configuration, ignoring a setting of the wrong kind", () => {
+    const applied = applySettings(config, {
+      summarise: {
+        kind: "chat",
+        model: "chat-b",
+        fallback: "chat-c",
+        price: { input: 2, output: 3 },
+      },
+      embed: {
+        kind: "embedding",
+        model: "embedding-b",
+        protocol: "openai",
+        dimensions: 3,
+        minSimilarity: 0.3,
+        price: { input: 4, output: 0 },
+      },
+      decide: { kind: "chat", model: "wrong", price: { input: 9, output: 9 } },
+    });
+    expect(applied.summarise).toEqual({ model: "chat-b", fallback: "chat-c" });
+    expect(applied.prices.summarise).toEqual({ input: 2, output: 3 });
+    expect(applied.embed).toMatchObject({ model: "embedding-b", protocol: "openai" });
+    expect(applied.decide).toEqual(config.decide);
+    expect(applied.prices.decide).toEqual(config.prices.decide);
+    // The configuration itself is unchanged.
+    expect(config.summarise).toBeUndefined();
+  });
+
+  it("describe a chat alias without a model as its gateway route", () => {
+    expect(settingOf(config, "relate")).toEqual({
+      kind: "chat",
+      model: "dynamic/relate",
+      price: { input: 1, output: 1 },
+    });
+    expect(settingOf(config, "transcribe")).toMatchObject({ kind: "speech", chunkBytes: 1024 });
+  });
+
+  it("try the fallback model when the first one fails, and meter the call once", async () => {
+    const tried: string[] = [];
+    const runner: Runner = async (model) => {
+      tried.push(model);
+      if (model === "chat-a") throw new Error("provider down");
+      return chatReply("from the fallback");
+    };
+    const g = gate();
+    const models = new Models(
+      applySettings(config, {
+        summarise: {
+          kind: "chat",
+          model: "chat-a",
+          fallback: "chat-b",
+          price: { input: 1, output: 1 },
+        },
+      }),
+      runner,
+      g.gate,
+    );
+    expect(await models.chat("summarise", [{ role: "user", content: "hi" }], "standard")).toBe(
+      "from the fallback",
+    );
+    expect(tried).toEqual(["chat-a", "chat-b"]);
+    expect(g.recorded).toHaveLength(1);
+  });
+
+  it("send an Anthropic model called by name its own request shape", async () => {
+    const bodies: unknown[] = [];
+    const models = new Models(
+      applySettings(config, {
+        relate: { kind: "chat", model: "anthropic/x", price: { input: 1, output: 1 } },
+      }),
+      async (_model, body) => {
+        bodies.push(body);
+        return {
+          content: [{ type: "text", text: "ok" }],
+          usage: { input_tokens: 1, output_tokens: 1 },
+        };
+      },
+      gate().gate,
+    );
+    await models.chat(
+      "relate",
+      [
+        { role: "system", content: "s" },
+        { role: "user", content: "u" },
+      ],
+      "standard",
+    );
+    expect(bodies[0]).toMatchObject({ system: "s", messages: [{ role: "user", content: "u" }] });
   });
 });

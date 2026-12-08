@@ -1,5 +1,5 @@
 /**
- * The MCP Worker (decision 179): a real MCP client (the official SDK) authorises with OAuth
+ * The MCP Worker (decision 183): a real MCP client (the official SDK) authorises with OAuth
  * through the sign-in hand-off and the consent page, then calls the tools. Every request goes to
  * the Worker in-process; the library behind the `LIBRARY` binding is a stand-in (test/library.ts).
  */

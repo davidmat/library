@@ -1,5 +1,5 @@
 /**
- * The internal API the MCP Worker uses (decision 179): the `AssistantService` entrypoint and the
+ * The internal API the MCP Worker uses (decision 183): the `AssistantService` entrypoint and the
  * sign-in hand-off. The MCP protocol and OAuth are tested in apps/mcp; the two together run end to
  * end in the MCP conformance check (scripts/mcp-conformance.ts).
  */

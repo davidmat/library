@@ -63,10 +63,12 @@ An Entry becomes an Item only when the owner saves it or accepts it from Acquisi
 | Change | Sync change log | per-user cursor, entity, field-level change |
 | Job | Pipeline stage state | item, stage, status, attempts, error |
 | Usage | Model spend ledger | user, workload alias, tokens or units, cost, time |
+| AI setting | The model behind a workload alias, set on the admin page; applies to every account | workload alias, model and request options, price, changed by, time |
+| Re-embed | Progress of re-embedding one account after the embedding model changed | user, model, kind and cursor reached, done, total, started, finished |
 
 ## Rules
 
-- **Scoping:** every read and write is scoped to the user.
+- **Scoping:** every read and write is scoped to the user. AI settings are the exception: they belong to the deployment and only admins change them (decision 179).
 - **Change log:** every mutation of a synced entity writes a Change in the same transaction.
 - **Events:** record them from the first milestone that produces them. Resurfacing, triage and the interest profile depend on this history.
 - **Deletion:** soft by default. Permanent deletion is an explicit owner action and removes the R2 objects too.

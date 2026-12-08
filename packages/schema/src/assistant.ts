@@ -1,6 +1,6 @@
 /**
  * The internal API between the MCP Worker and the API Worker (docs/architecture.md, "MCP";
- * decision 179). The API Worker implements it as the `AssistantService` entrypoint; the MCP Worker
+ * decision 183). The API Worker implements it as the `AssistantService` entrypoint; the MCP Worker
  * reaches it through a Service Binding, so it is never on the public internet.
  *
  * The MCP Worker speaks MCP and OAuth to outside assistants and holds no library data. The API

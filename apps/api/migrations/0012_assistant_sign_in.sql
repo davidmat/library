@@ -1,4 +1,4 @@
--- Migration 0011: sign-in hand-off to the MCP Worker (decision 179). The MCP Worker runs on its own
+-- Migration 0012: sign-in hand-off to the MCP Worker (decision 183). The MCP Worker runs on its own
 -- host, so it cannot read the Library session cookie. When an assistant asks to connect, the API
 -- checks the session on its own host and issues a one-time ticket for that one authorisation
 -- request; the MCP Worker redeems it over its Service Binding to show and accept the consent page.

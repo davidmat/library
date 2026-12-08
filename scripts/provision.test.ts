@@ -19,7 +19,7 @@ describe("resourcesFor", () => {
   it.each(["staging", "production"])(
     "reads the %s resources from the MCP Worker's config",
     (env) => {
-      // Only OAuth's KV namespace: the library's data stays with the API (decision 179).
+      // Only OAuth's KV namespace: the library's data stays with the API (decision 183).
       expect(resourcesFor(mcpConfig, env)).toEqual({
         d1: null,
         r2: [],

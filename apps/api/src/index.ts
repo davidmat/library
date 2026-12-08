@@ -47,6 +47,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { highlightQuote, startProcessing } from "./actions";
 import { Activities } from "./activity";
+import { admin } from "./admin";
 import { AgentBudgetRefused, agentRuntime, DraftNotWritten } from "./agent/runtime";
 import { librarianSchedule, publicistSchedule } from "./agent/schedule";
 import { modelsFor } from "./ai";
@@ -84,11 +85,11 @@ app.get("/health", (c) => {
 
 app.route("/auth", auth);
 
-/** The sign-in hand-off for an assistant connecting through the MCP Worker (decision 179). */
+/** The sign-in hand-off for an assistant connecting through the MCP Worker (decision 183). */
 app.get("/assistant-sign-in", assistantSignIn);
 
 /**
- * The MCP server and its OAuth server moved to their own Worker (decision 179). A connector still
+ * The MCP server and its OAuth server moved to their own Worker (decision 183). A connector still
  * set to this host is told where to go instead of being asked to sign in.
  */
 for (const path of ["/mcp", "/authorize"])
@@ -106,10 +107,10 @@ const api = new Hono<AppEnv>();
 api.use("*", requireUser);
 
 api.get("/me", async (c) => {
-  const user = await c.env.DB.prepare("SELECT id, name FROM users WHERE id = ?")
+  const user = await c.env.DB.prepare("SELECT id, name, admin FROM users WHERE id = ?")
     .bind(c.var.userId)
-    .first<Me>();
-  return c.json(Me.parse(user));
+    .first<{ id: string; name: string; admin: number }>();
+  return c.json(Me.parse(user ? { ...user, admin: user.admin === 1 } : null));
 });
 
 /**
@@ -545,7 +546,7 @@ api.get("/search", async (c) => {
     await search(
       c.env.DB,
       c.env.VECTORS,
-      modelsFor(c.env, c.var.userId),
+      await modelsFor(c.env, c.var.userId),
       c.var.userId,
       q,
       { type, topic, collection, kind },
@@ -892,6 +893,7 @@ api.get("/changes", async (c) => {
   return c.json(await changesSince(c.env.DB, c.var.userId, cursor, limit));
 });
 
+api.route("/admin", admin);
 app.route("/", api);
 
 /** Queues a check of a source. A queue that is down only delays it to the next scheduled run. */

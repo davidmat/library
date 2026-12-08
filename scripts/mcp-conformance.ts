@@ -1,5 +1,5 @@
 /**
- * MCP conformance check (roadmap, milestone 10; decisions 173 and 179). Runs the official MCP
+ * MCP conformance check (roadmap, milestone 10; decisions 173 and 183). Runs the official MCP
  * conformance suite, `@modelcontextprotocol/conformance`, against the MCP Worker and the API
  * Worker running locally, joined by the MCP Worker's Service Binding:
  *

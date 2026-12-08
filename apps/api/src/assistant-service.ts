@@ -1,6 +1,6 @@
 /**
  * The API Worker's side of the internal API to the MCP Worker (`AssistantApi` in
- * `@library/schema`; docs/architecture.md, "MCP"; decision 179). The MCP Worker speaks MCP and
+ * `@library/schema`; docs/architecture.md, "MCP"; decision 183). The MCP Worker speaks MCP and
  * OAuth to outside assistants; this entrypoint is how it reads and adds to the library. It is a
  * named `WorkerEntrypoint`, reachable only through a Service Binding, never from the internet.
  *
@@ -142,7 +142,7 @@ export class AssistantService extends WorkerEntrypoint<Env> implements Assistant
     const response = await search(
       this.env.DB,
       this.env.VECTORS,
-      modelsFor(this.env, userId),
+      await modelsFor(this.env, userId),
       userId,
       query.query,
       query.type ? { type: query.type } : {},

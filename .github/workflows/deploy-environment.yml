@@ -44,7 +44,7 @@ jobs:
         run: pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
 
       # After the API: its AssistantService entrypoint is what the MCP Worker's binding calls
-      # (decision 179).
+      # (decision 183).
       - name: Deploy MCP Worker
         working-directory: apps/mcp
         run: pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}

@@ -5,6 +5,7 @@
  */
 import { BudgetRefused, type Models } from "@library/ai";
 import type { ItemType, SearchKind, SearchResponse, SearchResult } from "@library/schema";
+import { reembedding } from "./reembed";
 import { queryVectors, type VectorKind } from "./vectors";
 
 /** Index bodies longer than this are cut: the full-text index does not need whole books. */
@@ -95,7 +96,8 @@ export async function search(
   const keyword = await keywordHits(db, userId, q, filters.kind, pool);
   let meaning: Hit[] = [];
   let usedMeaning = false;
-  if (models) {
+  // While the library is re-embedded with a new model, old and new vectors cannot be compared.
+  if (models && !(await reembedding(db, userId))) {
     try {
       const [vector] = await models.embed([q], "standard");
       if (vector) {

@@ -64,7 +64,7 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
       const response = await search(
         env.DB,
         env.VECTORS,
-        modelsFor(env, host.userId()),
+        await modelsFor(env, host.userId()),
         host.userId(),
         query,
         {},

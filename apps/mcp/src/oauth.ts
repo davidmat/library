@@ -196,7 +196,7 @@ async function authorize(request: Request, env: Env): Promise<Response> {
       const ticket = new URL(request.url).searchParams.get(SIGN_IN_PARAM);
       const original = withoutTicket(request.url);
       const user = ticket ? await library.signIn(ticket, original.href, false) : null;
-      // Not signed in here yet, or the ticket expired: ask the identity service (decision 179).
+      // Not signed in here yet, or the ticket expired: ask the identity service (decision 183).
       if (!user) return signInFirst(env, original);
       const details = await oauth.describeConsent(authRequest);
       const consent = await oauth.beginConsent(authRequest);

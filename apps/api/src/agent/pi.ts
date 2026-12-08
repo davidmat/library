@@ -21,11 +21,11 @@ import {
   hook,
   type ModelRef,
 } from "@earendil-works/pi-durable";
-import { costMicroEur, type Priority } from "@library/ai";
+import { chatModel, costMicroEur, type Priority } from "@library/ai";
 import type { Draft, LibrarianAnswer } from "@library/schema";
 import { PiHarness } from "agents/harness/pi";
 import { Lifecycle } from "agents/lifecycle";
-import { workloadConfig } from "../ai";
+import { effectiveConfig } from "../ai";
 import { Bulletin } from "../bulletin";
 import { changeRow } from "../changes";
 import { Highlights } from "../highlights";
@@ -61,8 +61,6 @@ import {
 import type { AgentTask, RunReceipt } from "./runtime";
 import { librarianTools } from "./tools";
 
-/** The workload alias every agent model call names (docs/architecture.md, "Models"). */
-const AGENT_ROUTE = "dynamic/agent";
 /** Most tool rounds in one run. */
 const MAX_TURNS = 16;
 /** Periodicals entries one reading run looks at. */
@@ -124,7 +122,10 @@ export class Librarian extends DurableObject<Env> {
     "metering" | "librarian" | "publicist" | "grounding",
     Extension
   > | null = null;
-  private gateway: Promise<{ provider: Provider; model: ModelRef }> | null = null;
+  private gateway: Promise<{
+    provider: Provider;
+    model: (name: string) => { provider: string; id: string };
+  }> | null = null;
 
   readonly harness = new PiHarness({
     agentName: "librarian",
@@ -185,22 +186,25 @@ export class Librarian extends DurableObject<Env> {
 
   /**
    * The model provider and the `agent` workload's model: AI Gateway through the `AI` binding,
-   * naming the gateway's dynamic route (decision 124), or a test's provider. The Agents SDK's
-   * pi-ai adapter is loaded only when it is used.
+   * naming the model the admin page (or the Worker's configuration) sets for `agent`, read again
+   * for every new session so a change applies to the next run (decision 179); or a test's
+   * provider. The Agents SDK's pi-ai adapter is loaded only when it is used.
    */
-  private models(): Promise<{ provider: Provider; model: ModelRef }> {
+  private async models(): Promise<{ provider: Provider; model: ModelRef }> {
     const test = agentHost.provider;
     if (test)
-      return Promise.resolve({
+      return {
         provider: test.provider,
         model: { provider: test.model.provider, modelId: test.model.id },
-      });
+      };
     this.gateway ??= import("agents/models/pi-ai").then(({ createAI }) => {
       const ai = createAI({ binding: this.env.AI, id: this.env.AI_GATEWAY_ID });
-      const model = ai(AGENT_ROUTE);
-      return { provider: ai.provider, model: { provider: model.provider, modelId: model.id } };
+      return { provider: ai.provider, model: (name: string) => ai(name) };
     });
-    return this.gateway;
+    const gateway = await this.gateway;
+    const { model: name } = chatModel(await effectiveConfig(this.env), "agent");
+    const model = gateway.model(name);
+    return { provider: gateway.provider, model: { provider: model.provider, modelId: model.id } };
   }
 
   /**
@@ -284,7 +288,7 @@ export class Librarian extends DurableObject<Env> {
       input: message.usage.input + message.usage.cacheRead + message.usage.cacheWrite,
       output: message.usage.output,
     };
-    const config = workloadConfig(env);
+    const config = await effectiveConfig(env);
     await new Ledger(env.DB, this.userId()).record(
       "agent",
       priority,

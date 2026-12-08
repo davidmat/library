@@ -1,5 +1,5 @@
 /**
- * The MCP Worker (docs/architecture.md, "MCP"; decision 179): the remote MCP server and its OAuth
+ * The MCP Worker (docs/architecture.md, "MCP"; decision 183): the remote MCP server and its OAuth
  * authorisation server, on their own host. It holds OAuth clients, grants and tokens (`OAUTH_KV`)
  * and no library data: it reads and adds to the library through the `LIBRARY` Service Binding to
  * the API Worker's `AssistantService`.
