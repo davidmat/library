@@ -13,6 +13,7 @@ import {
   type ItemType,
   type ItemUpdate,
   itemTypeForUrl,
+  type PdfLayout,
   type Progress,
   type ProgressUpdate,
 } from "@library/schema";
@@ -44,7 +45,7 @@ export interface ItemRow {
 }
 
 /** Pipeline stages with a job row (docs/architecture.md, "Capture and ingestion flow"). */
-export type Stage = "snapshot" | "extract" | "enrich" | "connect";
+export type Stage = "snapshot" | "extract" | "transcribe" | "enrich" | "connect" | "visual";
 
 /** A running stage older than this is presumed dead (Queue consumers stop after 15 minutes). */
 const STAGE_LEASE_MS = 16 * 60 * 1000;
@@ -128,18 +129,21 @@ export class Library {
 
   /**
    * Creates an item, its first pipeline job, its change-log row and the "saved" event in one
-   * transaction.
+   * transaction. An upload passes its type and a title (the file's name).
    */
-  async createItem(url: string): Promise<Item> {
+  async createItem(
+    url: string,
+    options: { type?: ItemType; title?: string } = {},
+  ): Promise<Item> {
     const at = now();
-    const type = itemTypeForUrl(url);
+    const type = options.type ?? itemTypeForUrl(url);
     const item: Item = {
       id: newId(),
       type,
       url,
-      title: null,
+      title: options.title ?? null,
       author: null,
-      site: siteOf(url),
+      site: siteOf(url) || null,
       language: null,
       status: "queued",
       error: null,
@@ -157,13 +161,14 @@ export class Library {
     await this.db.batch([
       this.db
         .prepare(
-          "INSERT INTO items (id, user_id, type, url, site, status, queued, type_settled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO items (id, user_id, type, url, title, site, status, queued, type_settled, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .bind(
           item.id,
           this.userId,
           item.type,
           url,
+          item.title,
           item.site,
           item.status,
           item.queued ? 1 : 0,
@@ -171,7 +176,7 @@ export class Library {
           at,
           at,
         ),
-      ...indexStatements(this.db, this.userId, "item", item.id, item.id, "", url),
+      ...indexStatements(this.db, this.userId, "item", item.id, item.id, item.title ?? "", url),
       changeRow(this.db, this.userId, "item", item.id, itemFields(item)),
       this.jobRow(item.id, "snapshot", "queued", at),
       this.db
@@ -258,6 +263,8 @@ export class Library {
       language: string | null;
       /** Set when the extractor decided the item's type (a site extractor). */
       type?: ItemType | null;
+      /** A PDF's page layout: highlights get their rectangles from it. */
+      layout?: PdfLayout | null;
     },
   ): Promise<{ enrich: boolean }> {
     const at = now();
@@ -290,6 +297,8 @@ export class Library {
       itemId,
       text,
       at,
+      content.blocks,
+      content.layout ?? null,
     );
     await this.db.batch([
       ...settled,
@@ -466,7 +475,7 @@ export class Library {
   /**
    * Marks a stage as failed for good. The item stays usable with what earlier stages produced: a
    * failed snapshot or extraction fails the item, a failed enrichment only its enrichment, and a
-   * failed connect stage only its job.
+   * failed transcript, visual pass or connect stage only its job.
    */
   async recordFailure(itemId: string, stage: Stage, error: string, target = ""): Promise<void> {
     const at = now();
@@ -601,7 +610,12 @@ export function queuedByDefault(type: ItemType): boolean {
   return type !== "repo" && type !== "tool";
 }
 
-/** The host a URL belongs to, without "www.". */
+/** The host a URL belongs to, without "www."; empty for an upload. */
 export function siteOf(url: string): string {
   return new URL(url).hostname.replace(/^www\./, "");
+}
+
+/** The address an uploaded file is saved under: its name, as it was uploaded. */
+export function uploadUrl(name: string): string {
+  return `upload:${encodeURIComponent(name)}`;
 }

@@ -261,3 +261,69 @@
     color: #ffdcd7;
   }
 }
+
+/* Transcripts: each passage shows its time in the margin and plays from there when clicked. */
+.reader p.reader-timed {
+  cursor: pointer;
+  position: relative;
+}
+
+.reader p.reader-timed::before {
+  color: var(--reader-muted);
+  content: attr(data-time);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  left: -3.5rem;
+  position: absolute;
+  text-align: right;
+  top: 0.3rem;
+  user-select: none;
+  width: 3rem;
+}
+
+/* PDF pages: the rendered page, an invisible text layer to select, and highlight boxes. */
+.pdf-page {
+  margin: 0 auto 1rem;
+  position: relative;
+}
+
+.pdf-page canvas {
+  display: block;
+  height: 100%;
+  width: 100%;
+}
+
+.pdf-text-layer,
+.pdf-highlights {
+  inset: 0;
+  position: absolute;
+}
+
+.pdf-highlights {
+  pointer-events: none;
+}
+
+.pdf-text-layer span {
+  color: transparent;
+  line-height: 1;
+  position: absolute;
+  transform-origin: 0 0;
+  white-space: pre;
+}
+
+.pdf-text-layer span::selection {
+  background: rgba(0, 96, 223, 0.3);
+}
+
+.pdf-highlight {
+  background: var(--reader-highlight, rgba(255, 213, 79, 0.45));
+  mix-blend-mode: multiply;
+  pointer-events: auto;
+  cursor: pointer;
+  position: absolute;
+}
+
+.pdf-highlight.has-note {
+  border-bottom: 2px solid rgba(180, 120, 0, 0.8);
+}

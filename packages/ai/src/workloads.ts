@@ -1,8 +1,9 @@
 /**
  * Workload aliases (docs/architecture.md, "Models"). Application code names a workload; which
  * model serves it lives in configuration: an AI Gateway dynamic route for chat workloads, and the
- * `WORKLOADS` variable of the API Worker for decision and embedding workloads, whose requests are
- * not in the chat-completions shape that gateway routes accept (decision 124).
+ * `WORKLOADS` variable of the API Worker for decision, embedding, video and speech workloads,
+ * whose requests are not in the chat-completions shape that gateway routes accept (decisions 124
+ * and 138).
  */
 
 export const WORKLOADS = [
@@ -11,20 +12,22 @@ export const WORKLOADS = [
   "summarise",
   "relate",
   "watch",
+  "transcribe",
   "embed",
   "agent",
 ] as const;
 export type Workload = (typeof WORKLOADS)[number];
 
 /** The request shape a workload's model speaks. */
-export type WorkloadKind = "decision" | "chat" | "embedding";
+export type WorkloadKind = "decision" | "chat" | "embedding" | "video" | "speech";
 
 export const WORKLOAD_KIND: Record<Workload, WorkloadKind> = {
   decide: "decision",
   repair: "chat",
   summarise: "chat",
   relate: "chat",
-  watch: "chat",
+  watch: "video",
+  transcribe: "speech",
   embed: "embedding",
   agent: "chat",
 };

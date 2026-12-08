@@ -19,8 +19,17 @@ export const Inline = z.union([
 ]);
 export type Inline = z.infer<typeof Inline>;
 
+/**
+ * Where a passage of a video or audio transcript is in the media, in seconds. Not part of the text
+ * model: it only says what to play.
+ */
+export interface TimeRange {
+  start: number;
+  end: number;
+}
+
 export type Block =
-  | { type: "paragraph"; content: Inline[] }
+  | { type: "paragraph"; content: Inline[]; time?: TimeRange }
   | { type: "heading"; level: 1 | 2 | 3 | 4 | 5 | 6; content: Inline[] }
   | { type: "code"; language: string | null; text: string }
   | { type: "list"; ordered: boolean; start?: number; items: Block[][] }
@@ -43,13 +52,19 @@ export const BlockType = z.enum([
 ]);
 export type BlockType = z.infer<typeof BlockType>;
 
+const TimeRangeSchema = z.object({ start: z.number().nonnegative(), end: z.number().nonnegative() });
+
 const TableRowSchema = z.object({
   cells: z.array(z.object({ header: z.boolean(), content: z.array(Inline) })),
 });
 
 export const Block: z.ZodType<Block> = z.lazy(() =>
   z.discriminatedUnion("type", [
-    z.object({ type: z.literal("paragraph"), content: z.array(Inline) }),
+    z.object({
+      type: z.literal("paragraph"),
+      content: z.array(Inline),
+      time: TimeRangeSchema.optional(),
+    }),
     z.object({
       type: z.literal("heading"),
       level: z.union([
@@ -87,5 +102,7 @@ export const ExtractorInfo = z.object({
   version: z.string().min(1),
 });
 export type ExtractorInfo = z.infer<typeof ExtractorInfo>;
+
+export const TimeRange: z.ZodType<TimeRange> = TimeRangeSchema;
 
 export { inlineText } from "./inline";

@@ -20,6 +20,8 @@ export interface ShownHighlight {
 export interface ReaderOptions extends RenderOptions {
   /** Called when the reader clicks or taps a highlight. */
   onHighlightClick?: (id: string, mark: HTMLElement) => void;
+  /** Called with a transcript passage's start, in seconds, when the reader clicks the passage. */
+  onTimeClick?: (seconds: number) => void;
 }
 
 /**
@@ -34,8 +36,15 @@ export class ReaderView {
     const mark = (event.target as Element | null)?.closest?.<HTMLElement>(
       `mark.${HIGHLIGHT_CLASS}`,
     );
-    if (mark?.dataset.highlight && this.root.contains(mark))
+    if (mark?.dataset.highlight && this.root.contains(mark)) {
       this.options.onHighlightClick?.(mark.dataset.highlight, mark);
+      return;
+    }
+    // A click (not the end of a selection) on a transcript passage plays it.
+    const timed = (event.target as Element | null)?.closest?.<HTMLElement>("p[data-start]");
+    const selection = this.root.ownerDocument.getSelection();
+    if (timed && this.root.contains(timed) && (!selection || selection.isCollapsed))
+      this.options.onTimeClick?.(Number(timed.dataset.start));
   };
 
   constructor(

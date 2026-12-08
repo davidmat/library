@@ -5,7 +5,14 @@ import { z } from "zod";
 import { Item, ItemType, Note } from "./library";
 
 /** Renditions of an item (decision 28). Version one kinds; more arrive without a schema change. */
-export const RenditionKind = z.enum(["summary", "key_points", "why_it_matters", "transcript"]);
+export const RenditionKind = z.enum([
+  "summary",
+  "key_points",
+  "why_it_matters",
+  "transcript",
+  "visual",
+  "page_layout",
+]);
 export type RenditionKind = z.infer<typeof RenditionKind>;
 
 export const Tag = z.object({ id: z.string(), name: z.string() });

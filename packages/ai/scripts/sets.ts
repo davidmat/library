@@ -1,7 +1,6 @@
 /**
  * Builds the evaluation sets of the workloads scored on required content: repair (corpus pages
- * and their expected Markdown), watch (videos and what they say) and agent (questions over a small
- * library, answered with citations).
+ * and their expected Markdown) and agent (questions over a small library, answered with citations).
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -63,25 +62,6 @@ export function loadMentionSet(workload: string): MentionSet {
           mentions: sampleLines(readFileSync(join(CORPUS_DIR, slug, "expected.md"), "utf8"), 12),
         };
       }),
-    };
-  }
-  if (workload === "watch") {
-    const { cases } = read<{ cases: { id: string; url: string; mentions: string[] }[] }>(
-      join(EVAL_DIR, "watch.json"),
-    );
-    return {
-      cases: cases.map((c) => ({
-        id: c.id,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You watch videos for a personal library. Describe what is said and shown, in order, with the main claims, names and on-screen text.",
-          },
-          { role: "user", content: c.url },
-        ],
-        mentions: c.mentions,
-      })),
     };
   }
   if (workload === "agent") {

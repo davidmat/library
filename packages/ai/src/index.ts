@@ -7,3 +7,4 @@ export * from "./links.ts";
 export * from "./models.ts";
 export * from "./repair.ts";
 export * from "./workloads.ts";
+export * from "./media.ts";

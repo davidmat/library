@@ -10,7 +10,7 @@
  * - "\n" between blocks, between list items and between the blocks inside a list item or quote;
  * - "\t" between table cells and "\n" between table rows.
  */
-import type { Block, Inline } from "@library/schema";
+import type { Block, Inline, TimeRange } from "@library/schema";
 import { inlineText } from "@library/schema/inline";
 import search from "approx-string-match";
 
@@ -217,4 +217,31 @@ export function anchorIgnoringWhitespace(
   const start = squeezed.at[found.start];
   const last = squeezed.at[found.end - 1];
   return start === undefined || last === undefined ? null : { start, end: last + 1 };
+}
+
+/**
+ * The part of the media a span of a transcript is spoken in: from the transcript passages
+ * (paragraphs with a time) it overlaps, interpolating by characters inside a passage. Null when
+ * the span touches no timed passage.
+ */
+export function timeAt(blocks: Block[], position: Position): TimeRange | null {
+  let offset = 0;
+  let start: number | null = null;
+  let end: number | null = null;
+  blocks.forEach((block, i) => {
+    if (i > 0) offset += 1;
+    const length = blockText(block).length;
+    const from = offset;
+    offset += length;
+    if (block.type !== "paragraph" || !block.time) return;
+    if (position.end <= from || position.start >= from + length) return;
+    const span = block.time.end - block.time.start;
+    const at = (o: number) =>
+      block.time ? block.time.start + (length ? (span * Math.min(length, Math.max(0, o - from))) / length : 0) : 0;
+    if (start === null) start = at(position.start);
+    end = at(position.end);
+  });
+  if (start === null || end === null) return null;
+  const round = (n: number) => Math.round(n * 10) / 10;
+  return { start: round(start), end: round(Math.max(start, end)) };
 }

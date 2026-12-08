@@ -1,0 +1,168 @@
+/**
+ * Uploaded and fetched files (docs/product-spec.md, "Uploads"; decision 17): PDFs keep their
+ * original pages, with the text extracted for search, enrichment and highlights and its page
+ * layout stored beside it; EPUBs become ordinary content and reflow in the reading view; audio and
+ * video files get their transcript in the transcribe stage.
+ */
+import {
+  EPUB_EXTRACTOR,
+  extractEpub,
+  extractPdf,
+  PDF_EXTRACTOR,
+} from "@library/extractor/documents";
+import { type Block, type ItemType, PdfLayout, UPLOAD_TYPES } from "@library/schema";
+import { changeRow } from "./changes";
+import type { Library, SnapshotRecord } from "./library";
+import { now, sha256Hex } from "./util";
+
+/** Where an uploaded or fetched file is stored: the item's snapshot. */
+export function fileSnapshotKey(userId: string, itemId: string): string {
+  return `snapshots/${userId}/${itemId}/original`;
+}
+
+export function layoutKey(userId: string, itemId: string): string {
+  return `renditions/${userId}/${itemId}/page_layout.json`;
+}
+
+/** The item type a stored file's media type means, if it is a file the library reads. */
+export function fileItemType(contentType: string): ItemType | null {
+  const type = contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (type in UPLOAD_TYPES) return UPLOAD_TYPES[type as keyof typeof UPLOAD_TYPES];
+  if (type.startsWith("audio/")) return "audio";
+  if (type.startsWith("video/")) return "video";
+  return null;
+}
+
+/** The media type of an upload, from what the client said or else from the file's name. */
+export function uploadMediaType(declared: string | undefined, name: string): string | null {
+  const type = declared?.split(";")[0]?.trim().toLowerCase();
+  if (type && type in UPLOAD_TYPES) return type;
+  if (/\.pdf$/i.test(name)) return "application/pdf";
+  if (/\.epub$/i.test(name)) return "application/epub+zip";
+  return null;
+}
+
+/** SHA-256 of a stored object, read as a stream so large files never sit in memory. */
+export async function hashObject(bucket: R2Bucket, key: string): Promise<string> {
+  const object = await bucket.get(key);
+  if (!object) throw new Error(`${key} is missing from R2`);
+  const digest = new crypto.DigestStream("SHA-256");
+  await object.body.pipeTo(digest);
+  return [...new Uint8Array(await digest.digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export { sha256Hex };
+
+/** A file's name from its address or upload name, without the extension, as a first title. */
+export function titleFromName(name: string): string {
+  const last = decodeURIComponent(name.split(/[/:]/).pop() ?? name);
+  return last.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_]+/g, " ").trim() || last;
+}
+
+/**
+ * Extracts a stored file. Returns null when the snapshot is a web page (the normal extraction
+ * chain handles it).
+ */
+export async function extractFile(
+  env: Pick<Env, "DB" | "SNAPSHOTS">,
+  library: Library,
+  itemId: string,
+  url: string,
+  snapshot: SnapshotRecord,
+): Promise<{ enrich: boolean; type: ItemType } | null> {
+  const type = fileItemType(snapshot.contentType);
+  if (!type) return null;
+  const object = await env.SNAPSHOTS.get(snapshot.key);
+  if (!object) throw new Error(`snapshot ${snapshot.key} is missing from R2`);
+  const title = titleFromName(url.replace(/^upload:/, ""));
+  if (type === "audio" || type === "video") {
+    // The content starts empty; the transcribe stage adds the transcript.
+    return {
+      type,
+      ...(await library.recordContent(itemId, {
+        blocks: [],
+        extractor: { name: "media", version: "1" },
+        quality: 1,
+        trace: { file: snapshot.contentType },
+        title,
+        author: null,
+        language: null,
+        type,
+      })),
+    };
+  }
+  const bytes = new Uint8Array(await object.arrayBuffer());
+  if (type === "epub") {
+    const book = extractEpub(bytes);
+    return {
+      type,
+      ...(await library.recordContent(itemId, {
+        blocks: book.blocks,
+        extractor: EPUB_EXTRACTOR,
+        quality: book.blocks.length ? 1 : 0,
+        trace: { file: snapshot.contentType },
+        title: book.title ?? title,
+        author: book.author,
+        language: book.language,
+        type,
+      })),
+    };
+  }
+  const pdf = await extractPdf(bytes);
+  const layout = PdfLayout.parse(pdf.layout);
+  await env.SNAPSHOTS.put(layoutKey(library.userId, itemId), JSON.stringify(layout), {
+    httpMetadata: { contentType: "application/json" },
+  });
+  const at = now();
+  const id = `${itemId}:page_layout`;
+  const data = { pages: layout.pages.length };
+  await env.DB.batch([
+    env.DB.prepare(
+      `INSERT INTO renditions (id, user_id, item_id, kind, generator, status, data, r2_key, created_at, updated_at)
+       VALUES (?, ?, ?, 'page_layout', ?, 'ready', ?, ?, ?, ?)
+       ON CONFLICT (item_id, kind) DO UPDATE SET generator = excluded.generator, status = 'ready',
+         data = excluded.data, r2_key = excluded.r2_key, updated_at = excluded.updated_at, deleted_at = NULL`,
+    ).bind(
+      id,
+      library.userId,
+      itemId,
+      `${PDF_EXTRACTOR.name}@${PDF_EXTRACTOR.version}`,
+      JSON.stringify(data),
+      layoutKey(library.userId, itemId),
+      at,
+      at,
+    ),
+    changeRow(env.DB, library.userId, "rendition", id, {
+      itemId,
+      kind: "page_layout",
+      generator: `${PDF_EXTRACTOR.name}@${PDF_EXTRACTOR.version}`,
+      status: "ready",
+      data,
+      updatedAt: at,
+    }),
+  ]);
+  return {
+    type,
+    ...(await library.recordContent(itemId, {
+      blocks: pdf.blocks as Block[],
+      extractor: PDF_EXTRACTOR,
+      quality: pdf.blocks.length ? 1 : 0,
+      trace: { file: snapshot.contentType, pages: layout.pages.length },
+      title: pdf.title ?? title,
+      author: pdf.author,
+      language: pdf.language,
+      type,
+      layout,
+    })),
+  };
+}
+
+/** A PDF item's page layout, if it has one. */
+export async function pageLayout(
+  bucket: R2Bucket,
+  userId: string,
+  itemId: string,
+): Promise<PdfLayout | null> {
+  const object = await bucket.get(layoutKey(userId, itemId));
+  return object ? PdfLayout.parse(await object.json()) : null;
+}

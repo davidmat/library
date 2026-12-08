@@ -12,6 +12,7 @@ describe("bindings", () => {
       "0003_reading_and_highlights.sql",
       "0004_item_types_and_collections.sql",
       "0005_enrichment_search_links.sql",
+      "0006_media_and_documents.sql",
     ]);
   });
 

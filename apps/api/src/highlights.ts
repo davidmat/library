@@ -2,8 +2,18 @@
  * Highlights and notes for one user's library. Every query filters on the user, and every write
  * is in a D1 batch with its change-log row (docs/data-model.md, "Rules").
  */
-import { reanchor, type Selector } from "@library/reader/text";
-import type { Highlight, Note, NoteTarget, Position } from "@library/schema";
+import { rectsFor } from "@library/reader/layout";
+import { reanchor, type Selector, timeAt } from "@library/reader/text";
+import type {
+  Block,
+  Highlight,
+  Note,
+  NoteTarget,
+  PageRect,
+  PdfLayout,
+  Position,
+  TimeRange,
+} from "@library/schema";
 import { changeRow } from "./changes";
 import { indexStatements, unindexStatement } from "./search";
 import { newId, now } from "./util";
@@ -16,6 +26,9 @@ interface HighlightRow {
   suffix: string;
   start_offset: number | null;
   end_offset: number | null;
+  time_start: number | null;
+  time_end: number | null;
+  rects: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -31,7 +44,7 @@ interface NoteRow {
 }
 
 const HIGHLIGHT_COLUMNS =
-  "id, item_id, quote, prefix, suffix, start_offset, end_offset, created_at, updated_at";
+  "id, item_id, quote, prefix, suffix, start_offset, end_offset, time_start, time_end, rects, created_at, updated_at";
 const NOTE_COLUMNS = "id, item_id, target_type, target_id, body, created_at, updated_at";
 
 function toHighlight(row: HighlightRow): Highlight {
@@ -45,6 +58,11 @@ function toHighlight(row: HighlightRow): Highlight {
       row.start_offset === null || row.end_offset === null
         ? null
         : { start: row.start_offset, end: row.end_offset },
+    time:
+      row.time_start === null || row.time_end === null
+        ? null
+        : { start: row.time_start, end: row.time_end },
+    rects: row.rects ? (JSON.parse(row.rects) as PageRect[]) : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -95,11 +113,15 @@ export class Highlights {
     return row ? toHighlight(row) : null;
   }
 
-  /** Creates a highlight at a selector already found in the content, with an optional note. */
+  /**
+   * Creates a highlight at a selector already found in the content, with an optional note.
+   * `place` is where the passage is in the media (a transcript) or on the pages (a PDF).
+   */
   async create(
     itemId: string,
     selector: Selector & { position: Position },
     noteBody?: string,
+    place: { time?: TimeRange | null; rects?: PageRect[] | null } = {},
   ): Promise<{ highlight: Highlight; note: Note | null }> {
     const at = now();
     const highlight: Highlight = {
@@ -109,6 +131,8 @@ export class Highlights {
       prefix: selector.prefix,
       suffix: selector.suffix,
       position: selector.position,
+      time: place.time ?? null,
+      rects: place.rects?.length ? place.rects : null,
       createdAt: at,
       updatedAt: at,
     };
@@ -126,8 +150,8 @@ export class Highlights {
     await this.db.batch([
       this.db
         .prepare(
-          `INSERT INTO highlights (id, user_id, item_id, quote, prefix, suffix, start_offset, end_offset, created_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO highlights (id, user_id, item_id, quote, prefix, suffix, start_offset, end_offset, time_start, time_end, rects, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           highlight.id,
@@ -138,6 +162,9 @@ export class Highlights {
           highlight.suffix,
           selector.position.start,
           selector.position.end,
+          highlight.time?.start ?? null,
+          highlight.time?.end ?? null,
+          highlight.rects ? JSON.stringify(highlight.rects) : null,
           at,
           at,
         ),
@@ -189,23 +216,40 @@ export class Highlights {
 
   /**
    * Statements that move an item's highlights onto regenerated content, given its new text
-   * model. Highlights whose passage is gone keep their quote and lose their position.
+   * model and blocks. Highlights whose passage is gone keep their quote and lose their position.
+   * Their time follows the blocks (transcripts); their rectangles follow `layout` (PDFs), or stay
+   * as they were when there is none.
    */
-  async reanchorStatements(itemId: string, text: string, at: number) {
+  async reanchorStatements(
+    itemId: string,
+    text: string,
+    at: number,
+    blocks: Block[] = [],
+    layout: PdfLayout | null = null,
+  ) {
     const statements: D1PreparedStatement[] = [];
     for (const highlight of await this.list(itemId)) {
       const moved = reanchor(text, highlight);
+      const time = moved.position ? timeAt(blocks, moved.position) : null;
+      const rects = layout
+        ? moved.position
+          ? rectsFor(layout, moved.position)
+          : null
+        : highlight.rects;
       const same =
         moved.quote === highlight.quote &&
         moved.prefix === highlight.prefix &&
         moved.suffix === highlight.suffix &&
         moved.position?.start === highlight.position?.start &&
-        moved.position?.end === highlight.position?.end;
+        moved.position?.end === highlight.position?.end &&
+        JSON.stringify(time) === JSON.stringify(highlight.time) &&
+        JSON.stringify(rects) === JSON.stringify(highlight.rects);
       if (same) continue;
       statements.push(
         this.db
           .prepare(
-            `UPDATE highlights SET quote = ?, prefix = ?, suffix = ?, start_offset = ?, end_offset = ?, updated_at = ?
+            `UPDATE highlights SET quote = ?, prefix = ?, suffix = ?, start_offset = ?, end_offset = ?,
+               time_start = ?, time_end = ?, rects = ?, updated_at = ?
              WHERE user_id = ? AND id = ?`,
           )
           .bind(
@@ -214,6 +258,9 @@ export class Highlights {
             moved.suffix,
             moved.position?.start ?? null,
             moved.position?.end ?? null,
+            time?.start ?? null,
+            time?.end ?? null,
+            rects?.length ? JSON.stringify(rects) : null,
             at,
             this.userId,
             highlight.id,
@@ -232,6 +279,8 @@ export class Highlights {
           prefix: moved.prefix,
           suffix: moved.suffix,
           position: moved.position,
+          time,
+          rects: rects?.length ? rects : null,
           updatedAt: at,
         }),
       );

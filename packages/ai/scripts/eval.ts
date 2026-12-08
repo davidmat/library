@@ -34,6 +34,8 @@ import {
   scoreEmbed,
   scoreMentions,
   scoreRelate,
+  scoreTranscripts,
+  type MediaSet,
   scoreSummarise,
 } from "../src/eval/index.ts";
 import { type Gate, Models, type Runner } from "../src/models.ts";
@@ -42,6 +44,13 @@ import { loadMentionSet } from "./sets.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const EVAL_DIR = join(here, "..", "eval");
+
+/** Downloads an audio file for the `transcribe` set (evaluations run where there is network). */
+async function fetchBytes(url: string): Promise<Uint8Array> {
+  const response = await fetch(url, { redirect: "follow" });
+  if (!response.ok) throw new Error(`${url} returned ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
 
 /** Evaluation needs no budget: every call is admitted and nothing is recorded. */
 const openGate: Gate = { admit: async () => true, record: async () => {} };
@@ -92,6 +101,8 @@ export function evalModels(
       dimensions: options.dimensions ?? 1024,
       minSimilarity: 0.5,
     },
+    watch: { model, protocol: "gemini" },
+    transcribe: { model, chunkBytes: 1_048_576 },
   };
   return new Models(config, runner, openGate, { [workload]: model });
 }
@@ -112,6 +123,9 @@ export async function runEvaluation(
       return scoreSummarise(models, read<SummariseSet>("summarise"), model);
     case "relate":
       return scoreRelate(models, read<RelateSet>("relate"), model);
+    case "watch":
+    case "transcribe":
+      return scoreTranscripts(models, workload, read<MediaSet>(workload), model, fetchBytes);
     default:
       return scoreMentions(models, workload, loadMentionSet(workload) as MentionSet, model);
   }

@@ -1,0 +1,15 @@
+{
+  "comment": "Public-domain speech on Wikimedia Commons. The eval sends the first piece of each file (chunkBytes) to the speech model; mentions are phrases from the opening.",
+  "cases": [
+    {
+      "id": "armstrong-small-step",
+      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Neil_Armstrong_small_step.wav",
+      "mentions": ["small step", "giant leap"]
+    },
+    {
+      "id": "kennedy-american-university-1963",
+      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Jfk_American_University_4654_06-10-63.ogg",
+      "mentions": ["President Anderson", "faculty", "trustees"]
+    }
+  ]
+}
