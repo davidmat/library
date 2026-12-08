@@ -56,6 +56,7 @@ import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { Acquisitions, Bulletin } from "./bulletin";
 import { changesSince } from "./changes";
 import { Collections } from "./collections";
+import { Deletion } from "./deletion";
 import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
 import { itemEnrichment } from "./enrichment";
 import { Highlights } from "./highlights";
@@ -169,12 +170,17 @@ api.get("/items", async (c) => {
   if (!Number.isInteger(limit) || limit < 1 || limit > 500)
     return c.json({ error: "invalid limit" }, 400);
   const view = c.req.query("view");
+  if (view === "deleted")
+    return c.json({
+      items: await new Deletion(c.env.DB, c.var.userId).listDeleted(limit),
+      next: null,
+    } satisfies ItemList);
   if (view === "queue" || view === "stacks")
     return c.json({
       items: await new Library(c.env.DB, c.var.userId).listView(view, limit),
       next: null,
     } satisfies ItemList);
-  if (view !== undefined) return c.json({ error: "view is queue or stacks" }, 400);
+  if (view !== undefined) return c.json({ error: "view is queue, stacks or deleted" }, 400);
   try {
     return c.json(
       await new Library(c.env.DB, c.var.userId).listItems(limit, c.req.query("before")),
@@ -188,6 +194,32 @@ api.get("/items", async (c) => {
 api.get("/items/:id", async (c) => {
   const item = await new Library(c.env.DB, c.var.userId).getItem(c.req.param("id"));
   return item ? c.json(item) : c.json({ error: "not found" }, 404);
+});
+
+/**
+ * Deletes an item (decision 197). Without `permanently`, the item moves to Deleted with its
+ * highlights, notes and links, and can be restored. `?permanently=true` deletes an item already in
+ * Deleted for good, its stored files and search entries included.
+ */
+api.delete("/items/:id", async (c) => {
+  const deletion = new Deletion(c.env.DB, c.var.userId);
+  if (c.req.query("permanently") === "true") {
+    const result = await deletion.purge(c.env, c.req.param("id"));
+    if (result === "missing") return c.json({ error: "not found" }, 404);
+    if (result === "not deleted")
+      return c.json({ error: "only an item in Deleted can be deleted permanently" }, 409);
+    return c.body(null, 204);
+  }
+  const item = await deletion.softDelete(c.req.param("id"));
+  return item ? c.body(null, 204) : c.json({ error: "not found" }, 404);
+});
+
+/** Brings an item back from Deleted. */
+api.post("/items/:id/restore", async (c) => {
+  const result = await new Deletion(c.env.DB, c.var.userId).restore(c.req.param("id"));
+  if (result === "missing") return c.json({ error: "not found" }, 404);
+  if (result === "not deleted") return c.json({ error: "the item is not in Deleted" }, 409);
+  return c.json(result);
 });
 
 api.get("/items/:id/content", async (c) => {

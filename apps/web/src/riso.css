@@ -551,3 +551,26 @@ footer {
   color: var(--ink-muted);
   font-size: 12px;
 }
+
+/* Deleting: destructive buttons in the danger colour; the notice after a delete offers Undo. */
+
+button.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.row-actions {
+  margin: 6px 0 0;
+}
+
+.undo-notice {
+  align-items: center;
+  background: var(--paper-raised);
+  border: 2px solid var(--ink-line);
+  border-radius: var(--radius-note);
+  box-shadow: var(--offset);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+}
