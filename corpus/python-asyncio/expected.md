@@ -6,8 +6,6 @@ This section outlines high-level asyncio APIs to work with coroutines and Tasks.
 
 **Source code:** Lib/asyncio/coroutines.py
 
----
-
 Coroutines declared with the async/await syntax is the preferred way of writing asyncio applications. For example, the following snippet of code prints “hello”, waits 1 second, and then prints “world”:
 
 ```python3
@@ -32,25 +30,30 @@ Note that simply calling a coroutine will not schedule it to be executed:
 
 To actually run a coroutine, asyncio provides the following mechanisms:
 
-- The `asyncio.run()` function to run the top-level
-  entry point “main()” function (see the above example.)
-- Awaiting on a coroutine. The following snippet of code will
-  print “hello” after waiting for 1 second, and then print “world”
-  after waiting for *another* 2 seconds:
+- The `asyncio.run()` function to run the top-level entry point “main()” function (see the above example.)
 
-```python3 import asyncio import time
+- Awaiting on a coroutine. The following snippet of code will print “hello” after waiting for 1 second, and then print “world” after waiting for *another* 2 seconds:
 
-async def say_after(delay, what): await asyncio.sleep(delay) print(what)
+  ```python3
+  import asyncio
+  import time
 
-async def main(): print(f"started at {time.strftime('%X')}")
+  async def say_after(delay, what):
+      await asyncio.sleep(delay)
+      print(what)
 
-await say_after(1, 'hello') await say_after(2, 'world')
+  async def main():
+      print(f"started at {time.strftime('%X')}")
 
-print(f"finished at {time.strftime('%X')}")
+      await say_after(1, 'hello')
+      await say_after(2, 'world')
 
-asyncio.run(main()) ```
+      print(f"finished at {time.strftime('%X')}")
 
-Expected output:
+  asyncio.run(main())
+  ```
+
+  Expected output:
 
   ```python3
   started at 17:13:52
@@ -58,25 +61,30 @@ Expected output:
   world
   finished at 17:13:55
   ```
-- The `asyncio.create_task()` function to run coroutines
-  concurrently as asyncio `Tasks`.
 
-Let’s modify the above example and run two `say_after` coroutines *concurrently*:
+- The `asyncio.create_task()` function to run coroutines concurrently as asyncio `Tasks`.
 
-```python3 async def main(): task1 = asyncio.create_task( say_after(1, 'hello'))
+  Let’s modify the above example and run two `say_after` coroutines *concurrently*:
 
-task2 = asyncio.create_task( say_after(2, 'world'))
+  ```python3
+  async def main():
+      task1 = asyncio.create_task(
+          say_after(1, 'hello'))
 
-print(f"started at {time.strftime('%X')}")
+      task2 = asyncio.create_task(
+          say_after(2, 'world'))
+
+      print(f"started at {time.strftime('%X')}")
 
       # Wait until both tasks are completed (should take
       # around 2 seconds.)
       await task1
       await task2
 
-print(f"finished at {time.strftime('%X')}") ```
+      print(f"finished at {time.strftime('%X')}")
+  ```
 
-Note that expected output now shows that the snippet runs 1 second faster than before:
+  Note that expected output now shows that the snippet runs 1 second faster than before:
 
   ```python3
   started at 17:14:32
@@ -84,23 +92,28 @@ Note that expected output now shows that the snippet runs 1 second faster than b
   world
   finished at 17:14:34
   ```
-- The `asyncio.TaskGroup` class provides a more modern
-  alternative to `create_task()`.
-  Using this API, the last example becomes:
 
-```python3 async def main(): async with asyncio.TaskGroup() as tg: task1 = tg.create_task( say_after(1, 'hello'))
+- The `asyncio.TaskGroup` class provides a more modern alternative to `create_task()`. Using this API, the last example becomes:
 
-task2 = tg.create_task( say_after(2, 'world'))
+  ```python3
+  async def main():
+      async with asyncio.TaskGroup() as tg:
+          task1 = tg.create_task(
+              say_after(1, 'hello'))
 
-print(f"started at {time.strftime('%X')}")
+          task2 = tg.create_task(
+              say_after(2, 'world'))
+
+          print(f"started at {time.strftime('%X')}")
 
       # The await is implicit when the context manager exits.
 
-print(f"finished at {time.strftime('%X')}") ```
+      print(f"finished at {time.strftime('%X')}")
+  ```
 
-The timing and output should be the same as for the previous version.
+  The timing and output should be the same as for the previous version.
 
-Added in version 3.11: `asyncio.TaskGroup`.
+  Added in version 3.11: `asyncio.TaskGroup`.
 
 ## Awaitables
 
@@ -130,11 +143,12 @@ async def main():
 asyncio.run(main())
 ```
 
+Important
+
 In this documentation the term “coroutine” can be used for two closely related concepts:
 
 - a *coroutine function*: an `async def` function;
-- a *coroutine object*: an object returned by calling a
-  *coroutine function*.
+- a *coroutine object*: an object returned by calling a *coroutine function*.
 
 Tasks
 
@@ -159,6 +173,8 @@ async def main():
 
 asyncio.run(main())
 ```
+
+Futures
 
 A `Future` is a special **low-level** awaitable object that represents an **eventual result** of an asynchronous operation.
 
@@ -187,9 +203,7 @@ A good example of a low-level function that returns a Future object is `loop.run
 
 **Source code:** Lib/asyncio/tasks.py
 
----
-
-**asyncio.create_task(*coro*, ***, *name=None*, *context=None*, *eager_start=None*, ***kwargs*)**
+**asyncio.create_task(*coro*, *\**, *name=None*, *context=None*, *eager_start=None*, *\*\*kwargs*)**
 
 Wrap the *coro* coroutine into a `Task` and schedule its execution. Return the Task object.
 
@@ -258,7 +272,7 @@ An asynchronous context manager holding a group of tasks. Tasks can be added to 
 
 Added in version 3.11.
 
-**create_task(*coro*, ***, *name=None*, *context=None*, *eager_start=None*, ***kwargs*)**
+**create_task(*coro*, *\**, *name=None*, *context=None*, *eager_start=None*, *\*\*kwargs*)**
 
 Create a task in this task group. The signature matches that of `asyncio.create_task()`. If the task group is inactive (e.g. not yet entered, already finished, or in the process of shutting down), we will close the given `coro` and raise `RuntimeError`.
 
@@ -279,10 +293,8 @@ If `cancel()` is called before entering the task group, the group will be cancel
 Some ways to use `cancel()`:
 
 - call it from the task group body based on some condition or event
-- pass the task group instance to child tasks via `create_task()`, allowing a child
-  task to conditionally cancel the entire group
-- pass the task group instance or bound `cancel()` method to some other task *before*
-  opening the task group, allowing remote cancellation
+- pass the task group instance to child tasks via `create_task()`, allowing a child task to conditionally cancel the entire group
+- pass the task group instance or bound `cancel()` method to some other task *before* opening the task group, allowing remote cancellation
 
 Added in version 3.15.
 
@@ -352,7 +364,7 @@ Changed in version 3.13: Raises `ValueError` if *delay* is `nan`.
 
 ## Running tasks concurrently
 
-**awaitable asyncio.gather(**aws*, *return_exceptions=False*)**
+**awaitable asyncio.gather(*\*aws*, *return_exceptions=False*)**
 
 Run awaitable objects in the *aws* sequence *concurrently*.
 
@@ -398,6 +410,7 @@ async def main():
 asyncio.run(main())
 
 # Expected output:
+#
 #     Task A: Compute factorial(2), currently i=2...
 #     Task B: Compute factorial(3), currently i=2...
 #     Task C: Compute factorial(4), currently i=2...
@@ -410,6 +423,8 @@ asyncio.run(main())
 #     [2, 6, 24]
 ```
 
+Note
+
 If *return_exceptions* is false, cancelling gather() after it has been marked done won’t cancel any submitted awaitables. For instance, gather can be marked done after propagating an exception to the caller, therefore, calling `gather.cancel()` after catching an exception (raised by one of the awaitables) from gather won’t cancel any other awaitables.
 
 Changed in version 3.7: If the *gather* itself is cancelled, the cancellation is propagated regardless of *return_exceptions*.
@@ -420,7 +435,7 @@ Deprecated since version 3.10: Deprecation warning is emitted if no positional a
 
 ## Eager task factory
 
-**asyncio.eager_task_factory(*loop*, *coro*, ***, *name=None*, *context=None*)**
+**asyncio.eager_task_factory(*loop*, *coro*, *\**, *name=None*, *context=None*)**
 
 A task factory for eager task execution.
 
@@ -479,6 +494,8 @@ except CancelledError:
     res = None
 ```
 
+Important
+
 Save a reference to tasks passed to this function, to avoid a task disappearing mid-execution. The event loop only keeps weak references to tasks. A task that isn’t referenced elsewhere may get garbage collected at any time, even before it’s done.
 
 Changed in version 3.10: Removed the *loop* parameter.
@@ -533,22 +550,19 @@ Prefer using `asyncio.timeout()` or `asyncio.timeout_at()` rather than instantia
 `when` should be an absolute time at which the context should time out, as measured by the event loop’s clock:
 
 - If `when` is `None`, the timeout will never trigger.
-- If `when < loop.time()`, the timeout will trigger on the next
-  iteration of the event loop.
+- If `when < loop.time()`, the timeout will trigger on the next iteration of the event loop.
 
 > **when() → float | None**
 >
-> Return the current deadline, or `None` if the current
-> deadline is not set.
+> Return the current deadline, or `None` if the current deadline is not set.
 >
-> **reschedule(*when: float | None*)**
+> **reschedule(*when:* *float* *|* *None*)**
 >
 > Reschedule the timeout.
 >
 > **expired() → bool**
 >
-> Return whether the context manager has exceeded its deadline
-> (expired).
+> Return whether the context manager has exceeded its deadline (expired).
 
 Example:
 
@@ -626,6 +640,7 @@ async def main():
 asyncio.run(main())
 
 # Expected output:
+#
 #     timeout!
 ```
 
@@ -639,7 +654,7 @@ Changed in version 3.12: Implemented using `asyncio.timeout()`, a coroutine pass
 
 ## Waiting primitives
 
-**async asyncio.wait(*aws*, ***, *timeout=None*, *return_when=ALL_COMPLETED*)**
+**async asyncio.wait(*aws*, *\**, *timeout=None*, *return_when=ALL_COMPLETED*)**
 
 Run `Future` and `Task` instances in the *aws* iterable concurrently and block until the condition specified by *return_when*.
 
@@ -660,10 +675,10 @@ Note that this function does not raise `TimeoutError`. Futures or Tasks that are
 *return_when* indicates when this function should return. It must be one of the following constants:
 
 | Constant | Description |
-| --- | --- |
-| **asyncio.FIRST_COMPLETED** | The function will return when any future finishes or is cancelled. |
-| **asyncio.FIRST_EXCEPTION** | The function will return when any future finishes by raising an exception. If no future raises an exception then it is equivalent to `ALL_COMPLETED`. |
-| **asyncio.ALL_COMPLETED** | The function will return when all futures finish or are cancelled. |
+|---|---|
+| asyncio.FIRST_COMPLETED | The function will return when any future finishes or is cancelled. |
+| asyncio.FIRST_EXCEPTION | The function will return when any future finishes by raising an exception. If no future raises an exception then it is equivalent to `ALL_COMPLETED`. |
+| asyncio.ALL_COMPLETED | The function will return when all futures finish or are cancelled. |
 
 Unlike `wait_for()`, `wait()` does not cancel the futures when a timeout occurs.
 
@@ -675,7 +690,7 @@ Changed in version 3.11: Passing coroutine objects to `wait()` directly is forbi
 
 Changed in version 3.12: Added support for generators yielding tasks.
 
-**asyncio.as_completed(*aws*, ***, *timeout=None*)**
+**asyncio.as_completed(*aws*, *\**, *timeout=None*)**
 
 Run awaitable objects in the *aws* iterable concurrently. The returned object can be iterated to obtain the results of the awaitables as they finish.
 
@@ -727,11 +742,11 @@ Changed in version 3.13: The result can now be used as either an asynchronous it
 
 ## Running in threads
 
-**async asyncio.to_thread(*func*, */*, **args*, ***kwargs*)**
+**async asyncio.to_thread(*func*, */*, *\*args*, *\*\*kwargs*)**
 
 Asynchronously run function *func* in a separate thread.
 
-Any *args and **kwargs supplied for this function are directly passed to *func*. Also, the current `contextvars.Context` is propagated, allowing context variables from the event loop thread to be accessed in the separate thread.
+Any \*args and \*\*kwargs supplied for this function are directly passed to *func*. Also, the current `contextvars.Context` is propagated, allowing context variables from the event loop thread to be accessed in the separate thread.
 
 Return a coroutine that can be awaited to get the eventual result of *func*.
 
@@ -754,9 +769,11 @@ async def main():
 
     print(f"finished main at {time.strftime('%X')}")
 
+
 asyncio.run(main())
 
 # Expected output:
+#
 # started main at 19:50:53
 # start blocking_io at 19:50:53
 # blocking_io complete at 19:50:54
@@ -885,7 +902,7 @@ Added in version 3.4.
 
 ## Task object
 
-**class asyncio.Task(*coro*, ***, *loop=None*, *name=None*, *context=None*, *eager_start=False*)**
+**class asyncio.Task(*coro*, *\**, *loop=None*, *name=None*, *context=None*, *eager_start=False*)**
 
 A `Future-like` object that runs a Python coroutine. Not thread-safe.
 
@@ -943,7 +960,7 @@ If the Task has been *cancelled*, this method raises a `CancelledError` exceptio
 
 If the Task isn’t *done* yet, this method raises an `InvalidStateError` exception.
 
-**add_done_callback(*callback*, ***, *context=None*)**
+**add_done_callback(*callback*, *\**, *context=None*)**
 
 Add a callback to be run when the Task is *done*.
 
@@ -959,7 +976,7 @@ This method should only be used in low-level callback-based code.
 
 See the documentation of `Future.remove_done_callback()` for more details.
 
-**get_stack(***, *limit=None*)**
+**get_stack(*\**, *limit=None*)**
 
 Return the list of stack frames for this Task.
 
@@ -971,7 +988,7 @@ Only one stack frame is returned for a suspended coroutine.
 
 The optional *limit* argument sets the maximum number of frames to return; by default all available frames are returned. The ordering of the returned list differs depending on whether a stack or a traceback is returned: the newest frames of a stack are returned, but the oldest frames of a traceback are returned. (This matches the behavior of the traceback module.)
 
-**print_stack(***, *limit=None*, *file=None*)**
+**print_stack(*\**, *limit=None*, *file=None*)**
 
 Print the stack or traceback for this Task.
 
@@ -1064,6 +1081,7 @@ async def main():
 asyncio.run(main())
 
 # Expected output:
+#
 #     cancel_me(): before sleep
 #     cancel_me(): cancel sleep
 #     cancel_me(): after sleep

@@ -1,6 +1,14 @@
 # Attention? Attention!
 
-[Updated on 2018-10-28: Add Pointer Network and the link to my implementation of Transformer.] [Updated on 2018-11-06: Add a link to the implementation of Transformer model.] [Updated on 2018-11-18: Add Neural Turing Machines.] [Updated on 2019-07-18: Correct the mistake on using the term “self-attention” when introducing the show-attention-tell paper; moved it to Self-Attention section.] [Updated on 2020-04-07: A follow-up post on improved Transformer models is here.]
+[Updated on 2018-10-28: Add Pointer Network and the link to my implementation of Transformer.]
+
+[Updated on 2018-11-06: Add a link to the implementation of Transformer model.]
+
+[Updated on 2018-11-18: Add Neural Turing Machines.]
+
+[Updated on 2019-07-18: Correct the mistake on using the term “self-attention” when introducing the show-attention-tell paper; moved it to Self-Attention section.]
+
+[Updated on 2020-04-07: A follow-up post on improved Transformer models is here.]
 
 Attention is, to some extent, motivated by how we pay visual attention to different regions of an image or correlate words in one sentence. Take the picture of a Shiba Inu in Fig. 1 as an example.
 
@@ -43,25 +51,33 @@ The encoder-decoder model with additive attention mechanism in Bahdanau et al., 
 
 ## Definition
 
-Now let’s define the attention mechanism introduced in NMT in a scientific way. Say, we have a source sequence x of length n and try to output a target sequence y of length m:
+Now let’s define the attention mechanism introduced in NMT in a scientific way. Say, we have a source sequence $\mathbf{x}$ of length $n$ and try to output a target sequence $\mathbf{y}$ of length $m$:
 
-x=[x1,x2,…,xn]y=[y1,y2,…,ym]
+$$
+\begin{matrix}\mathbf{x} & =[x_1,x_2,\dots,x_n] \\ \mathbf{y} & =[y_1,y_2,\dots,y_m]\end{matrix}
+$$
 
 (Variables in bold indicate that they are vectors; same for everything else in this post.)
 
-The encoder is a bidirectional RNN (or other recurrent network setting of your choice) with a forward hidden state h→i and a backward one h←i. A simple concatenation of two represents the encoder state. The motivation is to include both the preceding and following words in the annotation of one word.
+The encoder is a bidirectional RNN (or other recurrent network setting of your choice) with a forward hidden state ${\vec{\mathbf{h}}}_i$ and a backward one ${\mathbf{h}^\leftarrow}_i$. A simple concatenation of two represents the encoder state. The motivation is to include both the preceding and following words in the annotation of one word.
 
-hi=[h→i⊤;h←i⊤]⊤,i=1,…,n
+$$
+\mathbf{h}_i=[{\vec{\mathbf{h}}}_i^\top;{\mathbf{h}^\leftarrow}_i^\top{]}^\top,i=1,\dots,n
+$$
 
-The decoder network has hidden state st=f(st−1,yt−1,ct) for the output word at position t, t=1,…,m, where the context vector ct is a sum of hidden states of the input sequence, weighted by alignment scores:
+The decoder network has hidden state $\mathbf{s}_t=f(\mathbf{s}_{t-1},y_{t-1},\mathbf{c}_t)$ for the output word at position t, $t=1,\dots,m$, where the context vector $\mathbf{c}_t$ is a sum of hidden states of the input sequence, weighted by alignment scores:
 
-ct=∑i=1nαt,ihi; Context vector for output ytαt,i=align(yt,xi); How well two words yt and xi are aligned.=exp⁡(score(st−1,hi))∑i′=1nexp⁡(score(st−1,hi′)); Softmax of some predefined alignment score..
+$$
+\begin{matrix}\mathbf{c}_t & =\sum_{i=1}^n\alpha_{t,i}\mathbf{h}_i & \text{; Context vector for output }y_t \\ \alpha_{t,i} & =\text{align}(y_t,x_i) & \text{; How well two words }y_t\text{ and }x_i\text{ are aligned.} \\ & =\frac{\exp(\text{score}(\mathbf{s}_{t-1},\mathbf{h}_i))}{\sum_{i^{′}=1}^n\exp(\text{score}(\mathbf{s}_{t-1},\mathbf{h}_{i^{′}}))} & \text{; Softmax of some predefined alignment score.}.\end{matrix}
+$$
 
-The alignment model assigns a score αt,i to the pair of input at position i and output at position t, (yt,xi), based on how well they match. The set of {αt,i} are weights defining how much of each source hidden state should be considered for each output. In Bahdanau’s paper, the alignment score α is parametrized by a **feed-forward network** with a single hidden layer and this network is jointly trained with other parts of the model. The score function is therefore in the following form, given that tanh is used as the non-linear activation function:
+The alignment model assigns a score $\alpha_{t,i}$ to the pair of input at position i and output at position t, $(y_t,x_i)$, based on how well they match. The set of ${\alpha_{t,i}}$ are weights defining how much of each source hidden state should be considered for each output. In Bahdanau’s paper, the alignment score $\alpha$ is parametrized by a **feed-forward network** with a single hidden layer and this network is jointly trained with other parts of the model. The score function is therefore in the following form, given that tanh is used as the non-linear activation function:
 
-score(st,hi)=va⊤tanh⁡(Wa[st;hi])
+$$
+\text{score}(\mathbf{s}_t,\mathbf{h}_i)=\mathbf{v}_a^\top\tanh(\mathbf{W}_a[\mathbf{s}_t;\mathbf{h}_i])
+$$
 
-where both va and Wa are weight matrices to be learned in the alignment model.
+where both $\mathbf{v}_a$ and $\mathbf{W}_a$ are weight matrices to be learned in the alignment model.
 
 The matrix of alignment scores is a nice byproduct to explicitly show the correlation between source and target words.
 
@@ -78,20 +94,21 @@ With the help of the attention, the dependencies between source and target seque
 Below is a summary table of several popular attention mechanisms and corresponding alignment score functions:
 
 | Name | Alignment score function | Citation |
-| --- | --- | --- |
-| Content-base attention | score(st,hi)=cosine[st,hi] | Graves2014 |
-| Additive(*) | score(st,hi)=va⊤tanh⁡(Wa[st−1;hi]) | Bahdanau2015 |
-| Location-Base | αt,i=softmax(Wast) Note: This simplifies the softmax alignment to only depend on the target position. | Luong2015 |
-| General | score(st,hi)=st⊤Wahi where Wa is a trainable weight matrix in the attention layer. | Luong2015 |
-| Dot-Product | score(st,hi)=st⊤hi | Luong2015 |
-| Scaled Dot-Product(^) | score(st,hi)=st⊤hin Note: very similar to the dot-product attention except for a scaling factor; where n is the dimension of the source hidden state. | Vaswani2017 |
+|---|---|---|
+| Content-base attention | $\text{score}(\mathbf{s}_t,\mathbf{h}_i)=\text{cosine}[\mathbf{s}_t,\mathbf{h}_i]$ | Graves2014 |
+| Additive(*) | $\text{score}(\mathbf{s}_t,\mathbf{h}_i)=\mathbf{v}_a^\top\tanh(\mathbf{W}_a[\mathbf{s}_{t-1};\mathbf{h}_i])$ | Bahdanau2015 |
+| Location-Base | $\alpha_{t,i}=\text{softmax}(\mathbf{W}_a\mathbf{s}_t)$\ Note: This simplifies the softmax alignment to only depend on the target position. | Luong2015 |
+| General | $\text{score}(\mathbf{s}_t,\mathbf{h}_i)=\mathbf{s}_t^\top\mathbf{W}_a\mathbf{h}_i$\ where $\mathbf{W}_a$ is a trainable weight matrix in the attention layer. | Luong2015 |
+| Dot-Product | $\text{score}(\mathbf{s}_t,\mathbf{h}_i)=\mathbf{s}_t^\top\mathbf{h}_i$ | Luong2015 |
+| Scaled Dot-Product(^) | $\text{score}(\mathbf{s}_t,\mathbf{h}_i)=\frac{\mathbf{s}_t^\top\mathbf{h}_i}{\sqrt{n}}$\ Note: very similar to the dot-product attention except for a scaling factor; where n is the dimension of the source hidden state. | Vaswani2017 |
 
-(*) Referred to as “concat” in Luong, et al., 2015 and as “additive attention” in Vaswani, et al., 2017. (^) It adds a scaling factor 1/n, motivated by the concern when the input is large, the softmax function may have an extremely small gradient, hard for efficient learning.
+(*) Referred to as “concat” in Luong, et al., 2015 and as “additive attention” in Vaswani, et al., 2017.\
+(^) It adds a scaling factor $1/\sqrt{n}$, motivated by the concern when the input is large, the softmax function may have an extremely small gradient, hard for efficient learning.
 
 Here are a summary of broader categories of attention mechanisms:
 
 | Name | Definition | Citation |
-| --- | --- | --- |
+|---|---|---|
 | Self-Attention(&) | Relating different positions of the same input sequence. Theoretically the self-attention can adopt any score functions above, but just replace the target sequence with the same input sequence. | Cheng2016 |
 | Global/Soft | Attending to the entire input state space. | Xu2015 |
 | Local/Hard | Attending to the part of input state space; i.e. a patch of the input image. | Xu2015; Luong2015 |
@@ -115,9 +132,12 @@ In the show, attend and tell paper, attention mechanism is applied to images to 
 This paper first proposed the distinction between “soft” vs “hard” attention, based on whether the attention has access to the entire image or only a patch:
 
 - **Soft** Attention: the alignment weights are learned and placed “softly” over all patches in the source image; essentially the same type of attention as in Bahdanau et al., 2015.
+
   - *Pro*: the model is smooth and differentiable.
   - *Con*: expensive when the source input is large.
+
 - **Hard** Attention: only selects one patch of the image to attend to at a time.
+
   - *Pro*: less calculation at the inference time.
   - *Con*: the model is non-differentiable and requires more complicated techniques such as variance reduction or reinforcement learning to train. (Luong, et al., 2015)
 
@@ -135,7 +155,7 @@ How a Turing machine looks like: a tape + a head that handles the tape. (Image s
 
 **Neural Turing Machine** (**NTM**, Graves, Wayne & Danihelka, 2014) is a model architecture for coupling a neural network with external memory storage. The memory mimics the Turing machine tape and the neural network controls the operation heads to read from or write to the tape. However, the memory in NTM is finite, and thus it probably looks more like a “Neural von Neumann Machine”.
 
-NTM contains two major components, a *controller* neural network and a *memory* bank. Controller: is in charge of executing operations on the memory. It can be any type of neural network, feed-forward or recurrent. Memory: stores processed information. It is a matrix of size N×M, containing N vector rows and each has M dimensions.
+NTM contains two major components, a *controller* neural network and a *memory* bank. Controller: is in charge of executing operations on the memory. It can be any type of neural network, feed-forward or recurrent. Memory: stores processed information. It is a matrix of size $N\times M$, containing N vector rows and each has $M$ dimensions.
 
 In one update iteration, the controller processes the input and interacts with the memory bank accordingly to generate output. The interaction is handled by a set of parallel *read* and *write* heads. Both read and write operations are “blurry” by softly attending to all the memory addresses.
 
@@ -143,45 +163,55 @@ Fig 10. Neural Turing Machine Architecture.
 
 ## Reading and Writing
 
-When reading from the memory at time t, an attention vector of size N, wt controls how much attention to assign to different memory locations (matrix rows). The read vector rt is a sum weighted by attention intensity:
+When reading from the memory at time t, an attention vector of size $N$, $\mathbf{w}_t$ controls how much attention to assign to different memory locations (matrix rows). The read vector $\mathbf{r}_t$ is a sum weighted by attention intensity:
 
-rt=∑i=1Nwt(i)Mt(i), where ∑i=1Nwt(i)=1,∀i:0≤wt(i)≤1
+$$
+\mathbf{r}_t=\sum_{i=1}^Nw_t(i)\mathbf{M}_t(i)\text{, where }\sum_{i=1}^Nw_t(i)=1,\forall i:0\le w_t(i)\le 1
+$$
 
-where wt(i) is the i-th element in wt and Mt(i) is the i-th row vector in the memory.
+where $w_t(i)$ is the $i$-th element in $\mathbf{w}_t$ and $\mathbf{M}_t(i)$ is the $i$-th row vector in the memory.
 
-When writing into the memory at time t, as inspired by the input and forget gates in LSTM, a write head first wipes off some old content according to an erase vector et and then adds new information by an add vector at.
+When writing into the memory at time t, as inspired by the input and forget gates in LSTM, a write head first wipes off some old content according to an erase vector $\mathbf{e}_t$ and then adds new information by an add vector $\mathbf{a}_t$.
 
-M~t(i)=Mt−1(i)[1−wt(i)et]; eraseMt(i)=M~t(i)+wt(i)at; add
+$$
+\begin{matrix}{\tilde{\mathbf{M}}}_t(i) & =\mathbf{M}_{t-1}(i)[1-w_t(i)\mathbf{e}_t] & \text{; erase} \\ \mathbf{M}_t(i) & ={\tilde{\mathbf{M}}}_t(i)+w_t(i)\mathbf{a}_t & \text{; add}\end{matrix}
+$$
 
 ## Attention Mechanisms
 
-In Neural Turing Machine, how to generate the attention distribution wt depends on the addressing mechanisms: NTM uses a mixture of content-based and location-based addressings.
+In Neural Turing Machine, how to generate the attention distribution $\mathbf{w}_t$ depends on the addressing mechanisms: NTM uses a mixture of content-based and location-based addressings.
 
 **Content-based addressing**
 
-The content-addressing creates attention vectors based on the similarity between the key vector kt extracted by the controller from the input and memory rows. The content-based attention scores are computed as cosine similarity and then normalized by softmax. In addition, NTM adds a strength multiplier βt to amplify or attenuate the focus of the distribution.
+The content-addressing creates attention vectors based on the similarity between the key vector $\mathbf{k}_t$ extracted by the controller from the input and memory rows. The content-based attention scores are computed as cosine similarity and then normalized by softmax. In addition, NTM adds a strength multiplier $\beta_t$ to amplify or attenuate the focus of the distribution.
 
-wtc(i)=softmax(βt⋅cosine[kt,Mt(i)])=exp⁡(βtkt⋅Mt(i)‖kt‖⋅‖Mt(i)‖)∑j=1Nexp⁡(βtkt⋅Mt(j)‖kt‖⋅‖Mt(j)‖)
+$$
+w_t^c(i)=\text{softmax}(\beta_t\cdot\text{cosine}[\mathbf{k}_t,\mathbf{M}_t(i)])=\frac{\exp(\beta_t\frac{\mathbf{k}_t\cdot\mathbf{M}_t(i)}{\|\mathbf{k}_t\|\cdot\|\mathbf{M}_t(i)\|})}{\sum_{j=1}^N\exp(\beta_t\frac{\mathbf{k}_t\cdot\mathbf{M}_t(j)}{\|\mathbf{k}_t\|\cdot\|\mathbf{M}_t(j)\|})}
+$$
 
 **Interpolation**
 
-Then an interpolation gate scalar gt is used to blend the newly generated content-based attention vector with the attention weights in the last time step:
+Then an interpolation gate scalar $g_t$ is used to blend the newly generated content-based attention vector with the attention weights in the last time step:
 
-wtg=gtwtc+(1−gt)wt−1
+$$
+\mathbf{w}_t^g=g_t\mathbf{w}_t^c+(1-g_t)\mathbf{w}_{t-1}
+$$
 
 **Location-based addressing**
 
-The location-based addressing sums up the values at different positions in the attention vector, weighted by a weighting distribution over allowable integer shifts. It is equivalent to a 1-d convolution with a kernel st(.), a function of the position offset. There are multiple ways to define this distribution. See for inspiration.
+The location-based addressing sums up the values at different positions in the attention vector, weighted by a weighting distribution over allowable integer shifts. It is equivalent to a 1-d convolution with a kernel $\mathbf{s}_t(.)$, a function of the position offset. There are multiple ways to define this distribution. See for inspiration.
 
-Two ways to represent the shift weighting distribution s_t.
+Two ways to represent the shift weighting distribution $\mathbf{s}_t$.
 
-Finally the attention distribution is enhanced by a sharpening scalar γt≥1.
-
-w~t(i)=∑j=1Nwtg(j)st(i−j); circular convolutionwt(i)=w~t(i)γt∑j=1Nw~t(j)γt; sharpen
-
-The complete process of generating the attention vector wt at time step t is illustrated in All the parameters produced by the controller are unique for each head. If there are multiple read and write heads in parallel, the controller would output multiple sets.
+Finally the attention distribution is enhanced by a sharpening scalar $\gamma_t\ge 1$.
 
 Flow diagram of the addressing mechanisms in Neural Turing Machine. (Image source: Graves, Wayne & Danihelka, 2014)
+
+$$
+\begin{matrix}\tilde{w}_t(i) & =\sum_{j=1}^Nw_t^g(j)s_t(i-j) & \text{; circular convolution} \\ w_t(i) & =\frac{\tilde{w}_t(i{)}^{\gamma_t}}{\sum_{j=1}^N\tilde{w}_t(j{)}^{\gamma_t}} & \text{; sharpen}\end{matrix}
+$$
+
+The complete process of generating the attention vector $\mathbf{w}_t$ at time step t is illustrated in All the parameters produced by the controller are unique for each head. If there are multiple read and write heads in parallel, the controller would output multiple sets.
 
 # Pointer Network
 
@@ -189,9 +219,11 @@ In problems like sorting or travelling salesman, both input and output are seque
 
 The architecture of a Pointer Network model. (Image source: Vinyals, et al. 2015)
 
-The Ptr-Net outputs a sequence of integer indices, c=(c1,…,cm) given a sequence of input vectors x=(x1,…,xn) and 1≤ci≤n. The model still embraces an encoder-decoder framework. The encoder and decoder hidden states are denoted as (h1,…,hn) and (s1,…,sm), respectively. Note that si is the output gate after cell activation in the decoder. The Ptr-Net applies additive attention between states and then normalizes it by softmax to model the output conditional probability:
+The Ptr-Net outputs a sequence of integer indices, $\mathbf{c}=(c_1,\dots,c_m)$ given a sequence of input vectors $\mathbf{x}=(x_1,\dots,x_n)$ and $1\le c_i\le n$. The model still embraces an encoder-decoder framework. The encoder and decoder hidden states are denoted as $(\mathbf{h}_1,\dots,\mathbf{h}_n)$ and $(\mathbf{s}_1,\dots,\mathbf{s}_m)$, respectively. Note that $\mathbf{s}_i$ is the output gate after cell activation in the decoder. The Ptr-Net applies additive attention between states and then normalizes it by softmax to model the output conditional probability:
 
-yi=p(ci|c1,…,ci−1,x)=softmax(score(st;hi))=softmax(va⊤tanh⁡(Wa[st;hi]))
+$$
+\begin{matrix}y_i & =p(c_i|c_1,\dots,c_{i-1},\mathbf{x}) \\ & =\text{softmax}(\text{score}(\mathbf{s}_t;\mathbf{h}_i))=\text{softmax}(\mathbf{v}_a^\top\tanh(\mathbf{W}_a[\mathbf{s}_t;\mathbf{h}_i]))\end{matrix}
+$$
 
 The attention mechanism is simplified, as Ptr-Net does not blend the encoder states into the output with attention weights. In this way, the output only responds to the positions but not the input content.
 
@@ -203,21 +235,25 @@ The secret recipe is carried in its model architecture.
 
 ## Key, Value and Query
 
-The major component in the transformer is the unit of *multi-head self-attention mechanism*. The transformer views the encoded representation of the input as a set of **key**-**value** pairs, (K,V), both of dimension n (input sequence length); in the context of NMT, both the keys and values are the encoder hidden states. In the decoder, the previous output is compressed into a **query** (Q of dimension m) and the next output is produced by mapping this query and the set of keys and values.
+The major component in the transformer is the unit of *multi-head self-attention mechanism*. The transformer views the encoded representation of the input as a set of **key**-**value** pairs, $(\mathbf{K},\mathbf{V})$, both of dimension $n$ (input sequence length); in the context of NMT, both the keys and values are the encoder hidden states. In the decoder, the previous output is compressed into a **query** ($\mathbf{Q}$ of dimension $m$) and the next output is produced by mapping this query and the set of keys and values.
 
 The transformer adopts the scaled dot-product attention: the output is a weighted sum of the values, where the weight assigned to each value is determined by the dot-product of the query with all the keys:
 
-Attention(Q,K,V)=softmax(QK⊤n)V
+$$
+\text{Attention}(\mathbf{Q},\mathbf{K},\mathbf{V})=\text{softmax}(\frac{\mathbf{Q}\mathbf{K}^\top}{\sqrt{n}})\mathbf{V}
+$$
 
 ## Multi-Head Self-Attention
 
 Multi-head scaled dot-product attention mechanism. (Image source: Fig 2 in Vaswani, et al., 2017)
 
-Rather than only computing the attention once, the multi-head mechanism runs through the scaled dot-product attention multiple times in parallel. The independent attention outputs are simply concatenated and linearly transformed into the expected dimensions. I assume the motivation is because ensembling always helps? ;) According to the paper, *“multi-head attention allows the model to jointly attend to information from different representation **subspaces** at different positions. With a single attention head, averaging inhibits this.”*
+Rather than only computing the attention once, the multi-head mechanism runs through the scaled dot-product attention multiple times in parallel. The independent attention outputs are simply concatenated and linearly transformed into the expected dimensions. I assume the motivation is because ensembling always helps? ;) According to the paper, *“multi-head attention allows the model to jointly attend to information from different representation* ***subspaces*** *at different positions. With a single attention head, averaging inhibits this.”*
 
-MultiHead(Q,K,V)=[head1;…;headh]WOwhere headi=Attention(QWiQ,KWiK,VWiV)
+$$
+\begin{matrix}\text{MultiHead}(\mathbf{Q},\mathbf{K},\mathbf{V}) & =[\text{head}_1;\dots;\text{head}_h]\mathbf{W}^O \\ \text{where head}_i & =\text{Attention}(\mathbf{Q}\mathbf{W}_i^Q,\mathbf{K}\mathbf{W}_i^K,\mathbf{V}\mathbf{W}_i^V)\end{matrix}
+$$
 
-where WiQ, WiK, WiV, and WO are parameter matrices to be learned.
+where $\mathbf{W}_i^Q$, $\mathbf{W}_i^K$, $\mathbf{W}_i^V$, and $\mathbf{W}^O$ are parameter matrices to be learned.
 
 ## Encoder
 
@@ -227,8 +263,7 @@ The encoder generates an attention-based representation with capability to locat
 
 - A stack of N=6 identical layers.
 - Each layer has a **multi-head self-attention layer** and a simple position-wise **fully connected feed-forward network**.
-- Each sub-layer adopts a **residual** connection and a layer **normalization**.
-  All the sub-layers output data of the same dimension dmodel=512.
+- Each sub-layer adopts a **residual** connection and a layer **normalization**. All the sub-layers output data of the same dimension $d_\text{model}=512$.
 
 ## Decoder
 
@@ -245,7 +280,7 @@ The decoder is able to retrieval from the encoded representation.
 
 Finally here is the complete view of the transformer’s architecture:
 
-- Both the source and target sequences first go through embedding layers to produce data of the same dimension dmodel=512.
+- Both the source and target sequences first go through embedding layers to produce data of the same dimension $d_\text{model}=512$.
 - To preserve the position information, a sinusoid-wave-based positional encoding is applied and summed with the embedding output.
 - A softmax and linear layer are added to the final decoder output.
 
@@ -257,7 +292,7 @@ Try to implement the transformer model is an interesting experience, here is min
 
 The transformer has no recurrent or convolutional structure, even with the positional encoding added to the embedding vector, the sequential order is only weakly incorporated. For problems sensitive to the positional dependency like reinforcement learning, this can be a big problem.
 
-The **Simple Neural Attention Meta-Learner** (**SNAIL**) (Mishra et al., 2017) was developed partially to resolve the problem with positioning in the transformer model by combining the self-attention mechanism in transformer with temporal convolutions. It has been demonstrated to be good at both supervised learning and reinforcement learning tasks.
+The **Simple Neural Attention** **Meta-Learner** (**SNAIL**) (Mishra et al., 2017) was developed partially to resolve the problem with positioning in the transformer model by combining the self-attention mechanism in transformer with temporal convolutions. It has been demonstrated to be good at both supervised learning and reinforcement learning tasks.
 
 SNAIL model architecture (Image source: Mishra et al., 2017)
 
@@ -273,24 +308,72 @@ As the (soft) self-attention in the vision context is designed to explicitly lea
 
 Convolution operation and self-attention have access to regions of very different sizes.
 
-The SAGAN adopts the non-local neural network to apply the attention computation. The convolutional image feature maps x is branched out into three copies, corresponding to the concepts of key, value, and query in the transformer:
+The SAGAN adopts the non-local neural network to apply the attention computation. The convolutional image feature maps $\mathbf{x}$ is branched out into three copies, corresponding to the concepts of key, value, and query in the transformer:
 
-- Key: f(x)=Wfx
-- Query: g(x)=Wgx
-- Value: h(x)=Whx
+- Key: $f(\mathbf{x})=\mathbf{W}_f\mathbf{x}$
+- Query: $g(\mathbf{x})=\mathbf{W}_g\mathbf{x}$
+- Value: $h(\mathbf{x})=\mathbf{W}_h\mathbf{x}$
 
 Then we apply the dot-product attention to output the self-attention feature maps:
 
-αi,j=softmax(f(xi)⊤g(xj))oj=Wv(∑i=1Nαi,jh(xi))
-
 The self-attention mechanism in SAGAN. (Image source: Fig. 2 in Zhang et al., 2018)
 
-Note that αi,j is one entry in the attention map, indicating how much attention the model should pay to the i-th position when synthesizing the j-th location. Wf, Wg, and Wh are all 1x1 convolution filters. If you feel that 1x1 conv sounds like a weird concept (i.e., isn’t it just to multiply the whole feature map with one number?), watch this short tutorial by Andrew Ng. The output oj is a column vector of the final output o=(o1,o2,…,oj,…,oN).
+$$
+\begin{matrix}\alpha_{i,j} & =\text{softmax}(f(\mathbf{x}_i{)}^\top g(\mathbf{x}_j)) \\ \mathbf{o}_j & =\mathbf{W}_v(\sum_{i=1}^N\alpha_{i,j}h(\mathbf{x}_i))\end{matrix}
+$$
+
+Note that $\alpha_{i,j}$ is one entry in the attention map, indicating how much attention the model should pay to the $i$-th position when synthesizing the $j$-th location. $\mathbf{W}_f$, $\mathbf{W}_g$, and $\mathbf{W}_h$ are all 1x1 convolution filters. If you feel that 1x1 conv sounds like a weird concept (i.e., isn’t it just to multiply the whole feature map with one number?), watch this short tutorial by Andrew Ng. The output $\mathbf{o}_j$ is a column vector of the final output $\mathbf{o}=(\mathbf{o}_1,\mathbf{o}_2,\dots,\mathbf{o}_j,\dots,\mathbf{o}_N)$.
 
 Furthermore, the output of the attention layer is multiplied by a scale parameter and added back to the original input feature map:
 
-y=xi+γoi
+$$
+\mathbf{y}=\mathbf{x}_i+\gamma\mathbf{o}_i
+$$
 
-While the scaling parameter γ is increased gradually from 0 during the training, the network is configured to first rely on the cues in the local regions and then gradually learn to assign more weight to the regions that are further away.
+While the scaling parameter $\gamma$ is increased gradually from 0 during the training, the network is configured to first rely on the cues in the local regions and then gradually learn to assign more weight to the regions that are further away.
 
 128×128 example images generated by SAGAN for different classes. (Image source: Partial Fig. 6 in Zhang et al., 2018)
+
+Cited as:
+
+```
+@article{weng2018attention,
+  title   = "Attention? Attention!",
+  author  = "Weng, Lilian",
+  journal = "lilianweng.github.io",
+  year    = "2018",
+  url     = "https://lilianweng.github.io/posts/2018-06-24-attention/"
+}
+```
+
+# References
+
+[1] “Attention and Memory in Deep Learning and NLP.” - Jan 3, 2016 by Denny Britz
+
+[2] “Neural Machine Translation (seq2seq) Tutorial”
+
+[3] Dzmitry Bahdanau, Kyunghyun Cho, and Yoshua Bengio. “Neural machine translation by jointly learning to align and translate.” ICLR 2015.
+
+[4] Kelvin Xu, Jimmy Ba, Ryan Kiros, Kyunghyun Cho, Aaron Courville, Ruslan Salakhudinov, Rich Zemel, and Yoshua Bengio. “Show, attend and tell: Neural image caption generation with visual attention.” ICML, 2015.
+
+[5] Ilya Sutskever, Oriol Vinyals, and Quoc V. Le. “Sequence to sequence learning with neural networks.” NIPS 2014.
+
+[6] Thang Luong, Hieu Pham, Christopher D. Manning. “Effective Approaches to Attention-based Neural Machine Translation.” EMNLP 2015.
+
+[7] Denny Britz, Anna Goldie, Thang Luong, and Quoc Le. “Massive exploration of neural machine translation architectures.” ACL 2017.
+
+[8] Ashish Vaswani, et al. “Attention is all you need.” NIPS 2017.
+
+[9] Jianpeng Cheng, Li Dong, and Mirella Lapata. “Long short-term memory-networks for machine reading.” EMNLP 2016.
+
+[10] Xiaolong Wang, et al. “Non-local Neural Networks.” CVPR 2018
+
+[11] Han Zhang, Ian Goodfellow, Dimitris Metaxas, and Augustus Odena. “Self-Attention Generative Adversarial Networks.” arXiv preprint arXiv:1805.08318 (2018).
+
+[12] Nikhil Mishra, Mostafa Rohaninejad, Xi Chen, and Pieter Abbeel. “A simple neural attentive meta-learner.” ICLR 2018.
+
+[13] “WaveNet: A Generative Model for Raw Audio” - Sep 8, 2016 by DeepMind.
+
+[14] Oriol Vinyals, Meire Fortunato, and Navdeep Jaitly. “Pointer networks.” NIPS 2015.
+
+[15] Alex Graves, Greg Wayne, and Ivo Danihelka. “Neural turing machines.” arXiv preprint arXiv:1410.5401 (2014).
