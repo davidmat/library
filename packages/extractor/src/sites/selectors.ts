@@ -1,4 +1,5 @@
 import { htmlToBlocks } from "../blocks";
+import { normaliseCodeBlocks } from "../dom";
 import type { SiteExtractor } from "./types";
 
 interface SelectorSite {
@@ -25,6 +26,7 @@ export function selectorSite(site: SelectorSite): SiteExtractor {
       for (const selector of site.remove ?? [])
         for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
       site.clean?.(root);
+      normaliseCodeBlocks(document);
       const title = site.title
         ? document.querySelector(site.title)?.textContent?.replace(/\s+/g, " ").trim()
         : undefined;
@@ -44,6 +46,20 @@ export const selectorSites: SiteExtractor[] = [
     content: "article.markdown-body",
     remove: ["a.anchor"],
     clean: withoutHeaderLinkRows,
+  }),
+  selectorSite({
+    // The page's main element also holds the sponsor list, a Patreon box and another article.
+    name: "fasterthanlime",
+    hosts: /^fasterthanli\.me$/,
+    content: ".page-markup",
+    title: "h1",
+    remove: ["h1", ".byline", ".language-tag", ".page-metadata", ".old-page-note", "details.inline-toc"],
+    clean: (root) => {
+      // A short bar marks the end of the article; sponsors and a Patreon box follow it.
+      const end = root.querySelector(".article-end");
+      while (end?.nextElementSibling) end.nextElementSibling.remove();
+      end?.remove();
+    },
   }),
   selectorSite({
     name: "postgresql",

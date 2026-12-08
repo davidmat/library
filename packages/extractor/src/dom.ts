@@ -67,6 +67,12 @@ export function normaliseCodeBlocks(document: Document): void {
     if (language) pre.setAttribute("data-lang", language === "javascript" ? "js" : language);
     (content.closest(".cm-editor") ?? content).replaceWith(pre);
   }
+  // Some sites set a code block as a bare <code> in a <figure>, without a <pre>.
+  for (const code of Array.from(document.querySelectorAll("figure > code"))) {
+    const pre = document.createElement("pre");
+    code.replaceWith(pre);
+    pre.appendChild(code);
+  }
   for (const pre of Array.from(document.querySelectorAll("pre"))) {
     if (pre.parentElement?.closest("pre")) continue;
     // A hidden copy (GitHub Docs keeps one for its copy button) is never shown.
@@ -100,6 +106,19 @@ export function normaliseWidgets(document: Document): void {
   for (const list of Array.from(document.querySelectorAll('[role="tablist"]'))) list.remove();
   // A code block's title bar repeats its language after the file name ("index.jsjs").
   for (const label of Array.from(document.querySelectorAll(".nb-code-title-lang"))) label.remove();
+  // Icon-font glyphs (a language logo in a code block's corner) are private-use characters.
+  for (const el of Array.from(document.querySelectorAll("span, i"))) {
+    const text = el.textContent ?? "";
+    if (text && /^[\s\uE000-\uF8FF]+$/u.test(text) && /\S/.test(text)) el.remove();
+  }
+  // "Next post ↑ / Previous post ↓" links set as a definition list after the article.
+  for (const term of Array.from(document.querySelectorAll("dt"))) {
+    const text = (term.textContent ?? "").trim();
+    if (!/^(next|previous|prev|older|newer)\s+(post|article|entry)\b/i.test(text)) continue;
+    const next = term.nextElementSibling;
+    if (next?.tagName === "DD") next.remove();
+    term.remove();
+  }
   for (const callout of Array.from(document.querySelectorAll(CALLOUTS))) {
     const div = document.createElement("div");
     for (const child of Array.from(callout.childNodes)) div.appendChild(child);

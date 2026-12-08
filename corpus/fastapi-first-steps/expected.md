@@ -1,5 +1,15 @@
 # First Steps
 
+AI coding agents
+
+Use the official FastAPI skill for your installed version. Install it from your project directory:
+
+```
+uvx library-skills
+```
+
+See Develop with AI.
+
 The simplest FastAPI file could look like this:
 
 ```
@@ -272,6 +282,8 @@ https://example.com/items/foo
 /items/foo
 ```
 
+Note
+
 A "path" is also commonly called an "endpoint" or a "route".
 
 While building an API, the "path" is the main way to separate "concerns" and "resources".
@@ -403,6 +415,8 @@ app = FastAPI()
 def root():
     return {"message": "Hello World"}
 ```
+
+Note
 
 If you don't know the difference, check the Async: *"In a hurry?"*.
 
