@@ -1,3 +1,3 @@
 # apps/apple
 
-SwiftUI app for iOS and macOS. Built on the owner's Mac from milestone 16; see `docs/roadmap.md`.
+SwiftUI app for iOS and macOS. In the backlog of `docs/roadmap.md`, not scheduled; when started, built on the owner's Mac.
