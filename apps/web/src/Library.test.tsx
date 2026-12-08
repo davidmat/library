@@ -179,7 +179,7 @@ describe("Home", () => {
       fireEvent.click(button);
     });
     expect(api.signIn).toHaveBeenCalled();
-    expect(await screen.findByText(/Signed in as David/)).toBeTruthy();
+    expect(await screen.findByLabelText("Address to save")).toBeTruthy();
   });
 
   it("shows why sign-in failed", async () => {

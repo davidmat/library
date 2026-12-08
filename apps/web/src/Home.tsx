@@ -62,6 +62,7 @@ export function Home({
           setError(null);
           try {
             setMe(await api.signIn());
+            window.dispatchEvent(new Event("library:signed-in"));
           } catch (e) {
             setError((e as Error).message);
           }

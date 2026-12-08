@@ -371,7 +371,7 @@ export function ItemPage({
 
   return (
     <article>
-      <p>
+      <p className="back">
         <a href="/">← Library</a>
       </p>
       {error && <p role="alert">{error}</p>}
@@ -414,7 +414,11 @@ export function ItemPage({
           {item.status === "ready" && (item.type === "video" || item.type === "audio") && (
             <MediaPanel ref={mediaRef} api={api} item={item} onTranscript={reloadContent} />
           )}
-          {item.status === "ready" && <ItemDetails api={api} item={item} onItem={setItem} />}
+          {item.status === "ready" && (
+            <div className="item-about">
+              <ItemDetails api={api} item={item} onItem={setItem} />
+            </div>
+          )}
           {item.status !== "ready" && (
             <p>
               {item.status === "failed"
@@ -482,7 +486,7 @@ export function ItemPage({
         </aside>
       )}
 
-      <section aria-label="Highlights and notes" style={{ marginTop: "3rem" }}>
+      <section aria-label="Highlights and notes" className="item-marks">
         <h2>Highlights and notes</h2>
         <h3>Notes on this item</h3>
         <ul aria-label="Item notes" className="cards">
