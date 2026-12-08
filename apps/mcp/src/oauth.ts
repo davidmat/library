@@ -114,6 +114,21 @@ export async function routeOAuth(
   return null;
 }
 
+/**
+ * The Riso look (decision 194, docs/design/riso-tokens.json), inline because these pages allow no
+ * other style source. The web fonts are not served here, so the system font stands in.
+ */
+const RISO = `:root{--paper:#f7f3ea;--raised:#fff;--ink:#1f3fb0;--muted:#3a55b8;--line:#1f3fb0;--pink:#ff7fb6;--on-pink:#1f3fb0;--danger:#c4271f;--focus:#d6337a;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#10163a;--raised:#18205a;--ink:#f7f3ea;--muted:#c9c6e8;--line:#8fa2ff;--on-pink:#10163a;--danger:#ff8a7a;--focus:#ff9cc8;color-scheme:dark}}
+body{background:var(--paper);color:var(--ink);font:16px/1.5 "Bricolage Grotesque",system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.01em;text-shadow:3px 2px 0 var(--pink)}
+.box{background:var(--raised);border:2px solid var(--line);border-radius:14px;box-shadow:3px 3px 0 var(--line);padding:1rem;margin:1rem 0}
+.warn{border-color:var(--danger);box-shadow:3px 3px 0 var(--danger)}
+button{font:600 15px/1 inherit;font-family:inherit;min-height:40px;padding:0 18px;margin-right:.5rem;border:2px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+button[value=approve]{background:var(--pink);color:var(--on-pink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+input[type=checkbox]{accent-color:var(--pink)}`;
+
 const html = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 function page(title: string, body: string, status = 200, headers = new Headers()): Response {
@@ -130,9 +145,7 @@ function page(title: string, body: string, status = 200, headers = new Headers()
   return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>${html(title)}</title>
-<style>body{font-family:system-ui,sans-serif;max-width:34rem;margin:3rem auto;padding:0 1rem;line-height:1.5}
-.box{border:1px solid #ccc;border-radius:8px;padding:1rem;margin:1rem 0}.warn{background:#fff4e5}
-button{font:inherit;padding:.5rem 1rem;margin-right:.5rem}</style></head><body>${body}</body></html>`,
+<style>${RISO}</style></head><body>${body}</body></html>`,
     { status, headers },
   );
 }

@@ -1,5 +1,5 @@
 /* Highlights on live pages are drawn with the CSS Custom Highlight API: no page markup changes. */
 ::highlight(library-highlight) {
-  background-color: rgb(255 214 0 / 0.45);
+  background-color: rgb(255 127 182 / 0.45); /* Riso pink, see-through so page text stays legible */
   color: inherit;
 }
