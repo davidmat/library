@@ -2,7 +2,7 @@
 
 Last updated: 08/12/2026
 
-The owner chose the Riso direction on 08/12/2026 from twelve explored directions (decision 193). This file is the summary that code follows. The full reference, with component previews, is the "Library Riso" design system artifact: https://claude.ai/artifact/SpG3TBodJ34fF2eXDkbB36. The exploration canvas is https://claude.ai/artifact/7TWS41y5WEX7obFqS86srv.
+The owner chose the Riso direction on 08/12/2026 from twelve explored directions (decision 194). This file is the summary that code follows. The full reference, with component previews, is the "Library Riso" design system artifact: https://claude.ai/artifact/SpG3TBodJ34fF2eXDkbB36. The exploration canvas is https://claude.ai/artifact/7TWS41y5WEX7obFqS86srv.
 
 Tokens are in `docs/design/riso-tokens.json`, the source of truth for both the web app and the Apple apps. Change a value there first, then in code.
 
@@ -16,7 +16,7 @@ Tokens are in `docs/design/riso-tokens.json`, the source of truth for both the w
 
 ## Appearance
 
-Follows the system setting by default. Light and Dark can be forced in Membership; on the web the choice is kept per browser (decision 194). Every token has a light and a dark value. The web app's styles are in `apps/web/src/riso.css`; change a token in `docs/design/riso-tokens.json` first, then mirror it there.
+Follows the system setting by default. Light and Dark can be forced in Membership; on the web the choice is kept per browser (decision 195). Every token has a light and a dark value. The web app's styles are in `apps/web/src/riso.css`; change a token in `docs/design/riso-tokens.json` first, then mirror it there.
 
 ## Type
 

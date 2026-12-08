@@ -263,6 +263,8 @@ class InlineBuilder {
 
   text(value: string, marks: Mark[], href: string | undefined) {
     if (!value) return;
+    // A text node that is only a newline is white space; a line break comes from lineBreak().
+    if (value === "\n" && !marks.includes("code")) value = " ";
     const last = this.parts.at(-1);
     if (
       last &&
@@ -276,6 +278,13 @@ class InlineBuilder {
       return;
     }
     const part: Inline = { text: value };
+    if (marks.length) part.marks = [...marks];
+    if (href) part.href = href;
+    this.parts.push(part);
+  }
+
+  lineBreak(marks: Mark[], href: string | undefined) {
+    const part: Inline = { text: "\n" };
     if (marks.length) part.marks = [...marks];
     if (href) part.href = href;
     this.parts.push(part);
@@ -307,6 +316,8 @@ class InlineBuilder {
       previousEndsWithSpace = text.endsWith(" ");
       result.push({ ...part, text });
     }
+    // A line break before any text shows nothing.
+    while (result[0] && "text" in result[0] && result[0].text === "\n") result.shift();
     // Trim the end.
     while (result.length) {
       const last = result.at(-1);
@@ -334,7 +345,7 @@ function splitOnBlankLines(content: Inline[]): Inline[][] {
     }
     const current = paragraphs.at(-1) ?? [];
     if (breaks >= 2 && current.length) paragraphs.push([]);
-    else if (breaks === 1) (paragraphs.at(-1) ?? []).push({ text: "\n" });
+    else if (breaks === 1 && current.length) current.push({ text: "\n" });
     breaks = 0;
     (paragraphs.at(-1) ?? []).push(part);
   }
@@ -409,7 +420,7 @@ class Converter {
     }
 
     if (name === "br") {
-      this.inline.text("\n", marks, href);
+      this.inline.lineBreak(marks, href);
       return;
     }
     if (name === "math") {
@@ -615,7 +626,7 @@ export function inlineContent(el: Element, baseUrl?: string, flattenBlocks = fal
     const child = node as Element;
     const name = tag(child);
     if (SKIP.has(name)) return;
-    if (name === "br") return builder.text("\n", marks, href);
+    if (name === "br") return builder.lineBreak(marks, href);
     if (name === "math") return builder.math(mathLatex(child));
     if (name === "img") return;
     if (name === "pre") {

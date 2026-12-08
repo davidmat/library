@@ -1,7 +1,7 @@
 /*
- * Library Riso: the web app's look (decision 193, docs/design-system.md).
+ * Library Riso: the web app's look (decision 194, docs/design-system.md).
  * Token values come from docs/design/riso-tokens.json; change them there first.
- * Appearance follows the system unless <html data-theme="light|dark"> forces one (decision 194).
+ * Appearance follows the system unless <html data-theme="light|dark"> forces one (decision 195).
  */
 
 @import "@fontsource-variable/bricolage-grotesque/opsz.css";

@@ -20,65 +20,21 @@ suspend fun greet() {
 
 You can only call a suspending function from another suspending function. To call suspending functions at the entry point of a Kotlin application, mark the `main()` function with the `suspend` keyword:
 
-`suspend fun main() { showUserInfo() } suspend fun showUserInfo() { println("Loading user...") greet() println("User: John Smith") } suspend fun greet() { println("Hello world from a suspending function") }`
-
-```
-xxxxxxxxxx
-```
-
-```
+```kotlin
 suspend fun main() {
-```
-
-```
     showUserInfo()
-```
-
-```
 }
-```
 
-```
-
-```
-
-```
 suspend fun showUserInfo() {
-```
-
-```
     println("Loading user...")
-```
-
-```
     greet()
-```
-
-```
     println("User: John Smith")
-```
-
-```
 }
-```
 
-```
-
-```
-
-```
 suspend fun greet() {
-```
-
-```
     println("Hello world from a suspending function")
-```
-
-```
 }
 ```
-
-Open in Playground →
 
 This example doesn't use concurrency yet, but by marking the functions with the `suspend` keyword, you allow them to call other suspending functions and run concurrent code inside.
 
@@ -126,8 +82,6 @@ dependencies {
 
 ## Create your first coroutines
 
-> ### note
->
 > The examples on this page use the explicit `this` expression with the coroutine builder functions `CoroutineScope.launch()` and `CoroutineScope.async()`. These coroutine builders are extension functions on `CoroutineScope`, and the `this` expression refers to the current `CoroutineScope` as the receiver.
 >
 > For a practical example, see Extract coroutine builders from the coroutine scope.
@@ -146,15 +100,19 @@ Let's look at an example that uses multiple coroutines in a multithreaded enviro
    ```kotlin
    import kotlinx.coroutines.*
    ```
+
 2. Mark functions that can pause and resume with the `suspend` keyword:
 
-```kotlin suspend fun greet() { println("The greet() on the thread: ${Thread.currentThread().name}") }
+   ```kotlin
+   suspend fun greet() {
+       println("The greet() on the thread: ${Thread.currentThread().name}")
+   }
 
-suspend fun main() {} ```
+   suspend fun main() {}
+   ```
 
-   > ### note
-   >
    > While you can mark the `main()` function as `suspend` in some projects, it may not be possible when integrating with existing code or using a framework. In that case, check the framework's documentation to see if it supports calling suspending functions. If not, use `runBlocking()` to call them by blocking the current thread.
+
 3. Add the `delay()` function to simulate a suspending task, such as fetching data or writing to a database:
 
    ```kotlin
@@ -163,15 +121,21 @@ suspend fun main() {} ```
        delay(1000L)
    }
    ```
+
 4. Use `withContext(Dispatchers.Default)` to define an entry point for multithreaded concurrent code that runs on a shared thread pool:
 
-```kotlin suspend fun main() { withContext(Dispatchers.Default) { // Add the coroutine builders here } } ```
+   ```kotlin
+   suspend fun main() {
+       withContext(Dispatchers.Default) {
+           // Add the coroutine builders here
+       }
+   }
+   ```
 
-   > ### note
-   >
    > The suspending `withContext()` function is typically used for context switching, but in this example, it also defines a non-blocking entry point for concurrent code. It uses the `Dispatchers.Default` dispatcher to run code on a shared thread pool for multithreaded execution. By default, this pool uses up to as many threads as there are CPU cores available at runtime, with a minimum of two threads.
    >
    > The coroutines launched inside the `withContext()` block share the same coroutine scope, which ensures structured concurrency.
+
 5. Use a coroutine builder function like `CoroutineScope.launch()` to start the coroutine:
 
    ```kotlin
@@ -183,84 +147,47 @@ suspend fun main() {} ```
        }
    }
    ```
+
 6. Combine these pieces to run multiple coroutines at the same time on a shared pool of threads:
 
-`// Imports the coroutines library import kotlinx.coroutines.* // Imports the kotlin.time.Duration to express duration in seconds import kotlin.time.Duration.Companion.seconds // Defines a suspending function suspend fun greet() { println("The greet() on the thread: ${Thread.currentThread().name}") // Suspends for 1 second and releases the thread delay(1.seconds) // The delay() function simulates a suspending API call here // You can add suspending API calls here like a network request } suspend fun main() { // Runs the code inside this block on a shared thread pool withContext(Dispatchers.Default) { // this: CoroutineScope this.launch() { greet() } // Starts another coroutine this.launch() { println("The CoroutineScope.launch() on the thread: ${Thread.currentThread().name}") delay(1.seconds) // The delay function simulates a suspending API call here // You can add suspending API calls here like a network request } println("The withContext() on the thread: ${Thread.currentThread().name}") } }`
+   ```kotlin
+   // Imports the coroutines library
+   import kotlinx.coroutines.*
 
-``` xxxxxxxxxx ```
+   // Imports the kotlin.time.Duration to express duration in seconds
+   import kotlin.time.Duration.Companion.seconds
 
-``` // Imports the coroutines library ```
+   // Defines a suspending function
+   suspend fun greet() {
+       println("The greet() on the thread: ${Thread.currentThread().name}")
+       // Suspends for 1 second and releases the thread
+       delay(1.seconds)
+       // The delay() function simulates a suspending API call here
+       // You can add suspending API calls here like a network request
+   }
 
-``` import kotlinx.coroutines.* ```
+   suspend fun main() {
+       // Runs the code inside this block on a shared thread pool
+       withContext(Dispatchers.Default) { // this: CoroutineScope
+           this.launch() {
+               greet()
+           }
 
-```  ```
+           // Starts another coroutine
+           this.launch() {
+               println("The CoroutineScope.launch() on the thread: ${Thread.currentThread().name}")
+               delay(1.seconds)
+               // The delay function simulates a suspending API call here
+               // You can add suspending API calls here like a network request
+           }
 
-``` // Imports the kotlin.time.Duration to express duration in seconds ```
-
-``` import kotlin.time.Duration.Companion.seconds ```
-
-```  ```
-
-``` // Defines a suspending function ```
-
-``` suspend fun greet() { ```
-
-``` println("The greet() on the thread: ${Thread.currentThread().name}") ```
-
-``` // Suspends for 1 second and releases the thread ```
-
-``` delay(1.seconds) ```
-
-``` // The delay() function simulates a suspending API call here ```
-
-``` // You can add suspending API calls here like a network request ```
-
-``` } ```
-
-```  ```
-
-``` suspend fun main() { ```
-
-``` // Runs the code inside this block on a shared thread pool ```
-
-``` withContext(Dispatchers.Default) { // this: CoroutineScope ```
-
-``` this.launch() { ```
-
-``` greet() ```
-
-``` } ```
-
-```  ```
-
-``` // Starts another coroutine ```
-
-``` this.launch() { ```
-
-``` println("The CoroutineScope.launch() on the thread: ${Thread.currentThread().name}") ```
-
-``` delay(1.seconds) ```
-
-``` // The delay function simulates a suspending API call here ```
-
-``` // You can add suspending API calls here like a network request ```
-
-``` } ```
-
-```  ```
-
-``` println("The withContext() on the thread: ${Thread.currentThread().name}") ```
-
-``` } ```
-
-``` } ```
-
-Open in Playground →
+           println("The withContext() on the thread: ${Thread.currentThread().name}")
+       }
+   }
+   ```
 
 Try running the example multiple times. You may notice that the output order and thread names may change each time you run the program, because the OS decides when threads run.
 
-> ### tip
->
 > You can display coroutine names next to thread names in the output of your code for additional information. To do so, pass the `-Dkotlinx.coroutines.debug` VM option in your build tool or IDE run configuration.
 >
 > See Debug coroutines for more information.
@@ -283,85 +210,26 @@ To create a new coroutine scope with the current coroutine context, use the `cor
 
 Here's an example:
 
-`// Imports the kotlin.time.Duration to express duration in seconds import kotlin.time.Duration.Companion.seconds import kotlinx.coroutines.* // If the coroutine context doesn't specify a dispatcher, // CoroutineScope.launch() uses Dispatchers.Default //sampleStart suspend fun main() { // Root of the coroutine subtree coroutineScope { // this: CoroutineScope this.launch { this.launch { delay(2.seconds) println("Child of the enclosing coroutine completed") } println("Child coroutine 1 completed") } this.launch { delay(1.seconds) println("Child coroutine 2 completed") } } // Runs only after all children in the coroutineScope have completed println("Coroutine scope completed") } //sampleEnd`
-
-```
-xxxxxxxxxx
-```
-
-```
+```kotlin
 suspend fun main() {
-```
-
-```
     // Root of the coroutine subtree
-```
-
-```
     coroutineScope { // this: CoroutineScope
-```
-
-```
         this.launch {
-```
-
-```
             this.launch {
-```
-
-```
                 delay(2.seconds)
-```
-
-```
                 println("Child of the enclosing coroutine completed")
-```
-
-```
             }
-```
-
-```
             println("Child coroutine 1 completed")
-```
-
-```
         }
-```
-
-```
         this.launch {
-```
-
-```
             delay(1.seconds)
-```
-
-```
             println("Child coroutine 2 completed")
-```
-
-```
         }
-```
-
-```
     }
-```
-
-```
     // Runs only after all children in the coroutineScope have completed
-```
-
-```
     println("Coroutine scope completed")
-```
-
-```
 }
 ```
-
-Open in Playground →
 
 Since no dispatcher is specified in this example, the `CoroutineScope.launch()` builder functions in the `coroutineScope()` block inherit the current context. If that context doesn't have a specified dispatcher, `CoroutineScope.launch()` uses `Dispatchers.Default`, which runs on a shared pool of threads.
 
@@ -381,8 +249,6 @@ suspend fun main() {
 }
 ```
 
-> ### tip
->
 > You can also write `this.launch` without the explicit `this` expression, as `launch`. These examples use explicit `this` expressions to highlight that it's an extension function on `CoroutineScope`.
 >
 > For more information on how lambdas with receivers work in Kotlin, see Function literals with receiver.
@@ -391,57 +257,19 @@ The `coroutineScope()` function takes a lambda with a `CoroutineScope` receiver.
 
 To extract the coroutine builders into another function, that function must declare a `CoroutineScope` receiver, otherwise a compilation error occurs:
 
-`import kotlinx.coroutines.* //sampleStart suspend fun main() { coroutineScope { launchAll() } } fun CoroutineScope.launchAll() { // this: CoroutineScope // Calls .launch() on CoroutineScope this.launch { println("1") } this.launch { println("2") } } //sampleEnd /* -- Calling launch without declaring CoroutineScope as the receiver results in a compilation error -- fun launchAll() { // Compilation error: this is not defined this.launch { println("1") } this.launch { println("2") } } */`
-
-```
-xxxxxxxxxx
-```
-
-```
+```kotlin
 suspend fun main() {
-```
-
-```
     coroutineScope {
-```
-
-```
         launchAll()
-```
-
-```
     }
-```
-
-```
 }
-```
 
-```
-
-```
-
-```
 fun CoroutineScope.launchAll() { // this: CoroutineScope
-```
-
-```
     // Calls .launch() on CoroutineScope
-```
-
-```
     this.launch { println("1") }
-```
-
-```
     this.launch { println("2") }
-```
-
-```
 }
 ```
-
-Open in Playground →
 
 In this example, the `launchAll()` function doesn't need the `suspend` keyword, because it only starts the coroutines in the current `CoroutineScope` and then returns immediately. Only mark functions with `suspend` when it makes sense for them to pause and resume before returning.
 
@@ -463,143 +291,47 @@ The `CoroutineScope.launch()` coroutine builder function is an extension functio
 
 Use `CoroutineScope.launch()` to run a task alongside other work when the result isn't needed or you don't want to wait for it:
 
-`// Imports the kotlin.time.Duration to enable expressing duration in milliseconds import kotlin.time.Duration.Companion.milliseconds import kotlinx.coroutines.* suspend fun main() { withContext(Dispatchers.Default) { performBackgroundWork() } } //sampleStart suspend fun performBackgroundWork() = coroutineScope { // this: CoroutineScope // Starts a coroutine that runs without blocking the scope this.launch { // Suspends to simulate background work delay(100.milliseconds) println("Sending notification in background") } // Main coroutine continues while a previous one suspends println("Scope continues") } //sampleEnd`
-
-```
-xxxxxxxxxx
-```
-
-```
+```kotlin
 suspend fun performBackgroundWork() = coroutineScope { // this: CoroutineScope
-```
-
-```
     // Starts a coroutine that runs without blocking the scope
-```
-
-```
     this.launch {
-```
-
-```
         // Suspends to simulate background work
-```
-
-```
         delay(100.milliseconds)
-```
-
-```
         println("Sending notification in background")
-```
-
-```
     }
-```
 
-```
-
-```
-
-```
     // Main coroutine continues while a previous one suspends
-```
-
-```
     println("Scope continues")
-```
-
-```
 }
 ```
 
-Open in Playground →
-
 After running this example, you can see that the `main()` function isn't blocked by `CoroutineScope.launch()` and keeps running other code while the coroutine works in the background.
 
-> ### tip
->
 > The `CoroutineScope.launch()` function returns a `Job` handle. Use this handle to wait for the launched coroutine to complete. For more information, see Cancellation and timeouts.
 
 ### `CoroutineScope.async()`
 
 The `CoroutineScope.async()` coroutine builder function is an extension function on `CoroutineScope`. It starts a concurrent computation inside an existing coroutine scope and returns a `Deferred` handle that represents an eventual result. Use the `.await()` function to suspend the code until the result is ready:
 
-`// Imports the kotlin.time.Duration to enable expressing duration in milliseconds import kotlin.time.Duration.Companion.milliseconds import kotlinx.coroutines.* //sampleStart suspend fun main() = withContext(Dispatchers.Default) { // this: CoroutineScope // Starts downloading the first page val firstPage = this.async { delay(50.milliseconds) "First page" } // Starts downloading the second page in parallel val secondPage = this.async { delay(100.milliseconds) "Second page" } // Awaits both results and compares them val pagesAreEqual = firstPage.await() == secondPage.await() println("Pages are equal: $pagesAreEqual") } //sampleEnd`
-
-```
-xxxxxxxxxx
-```
-
-```
+```kotlin
 suspend fun main() = withContext(Dispatchers.Default) { // this: CoroutineScope
-```
-
-```
     // Starts downloading the first page
-```
-
-```
     val firstPage = this.async {
-```
-
-```
         delay(50.milliseconds)
-```
-
-```
         "First page"
-```
-
-```
     }
-```
 
-```
-
-```
-
-```
     // Starts downloading the second page in parallel
-```
-
-```
     val secondPage = this.async {
-```
-
-```
         delay(100.milliseconds)
-```
-
-```
         "Second page"
-```
-
-```
     }
-```
 
-```
-
-```
-
-```
     // Awaits both results and compares them
-```
-
-```
     val pagesAreEqual = firstPage.await() == secondPage.await()
-```
-
-```
     println("Pages are equal: $pagesAreEqual")
-```
-
-```
 }
 ```
-
-Open in Playground →
 
 ### `runBlocking()`
 
@@ -635,14 +367,10 @@ suspend fun myReadItem(): Int {
 
 A coroutine dispatcher controls which thread or thread pool coroutines use for their execution. Coroutines aren't always tied to a single thread. They can pause on one thread and resume on another, depending on the dispatcher. This lets you run many coroutines at the same time without allocating a separate thread for every coroutine.
 
-> ### tip
->
 > Even though coroutines can suspend and resume on different threads, values written before the coroutine suspends are still guaranteed to be available within the same coroutine when it resumes.
 
 A dispatcher works together with the coroutine scope to define when coroutines run and where they run. While the coroutine scope controls the coroutine's lifecycle, the dispatcher controls which threads are used for execution.
 
-> ### note
->
 > You don't have to specify a dispatcher for every coroutine. By default, coroutines inherit the dispatcher from their parent scope. You can specify a dispatcher to run a coroutine in a different context.
 >
 > If the coroutine context doesn't include a dispatcher, coroutine builders use `Dispatchers.Default`.
@@ -661,97 +389,29 @@ suspend fun runWithDispatcher() = coroutineScope { // this: CoroutineScope
 
 Alternatively, you can use a `withContext()` block to run all code in it on a specified dispatcher:
 
-`// Imports the kotlin.time.Duration to enable expressing duration in milliseconds import kotlin.time.Duration.Companion.milliseconds import kotlinx.coroutines.* //sampleStart suspend fun main() = withContext(Dispatchers.Default) { // this: CoroutineScope println("Running withContext block on ${Thread.currentThread().name}") val one = this.async { println("First calculation starting on ${Thread.currentThread().name}") val sum = (1L..500_000L).sum() delay(200L) println("First calculation done on ${Thread.currentThread().name}") sum } val two = this.async { println("Second calculation starting on ${Thread.currentThread().name}") val sum = (500_001L..1_000_000L).sum() println("Second calculation done on ${Thread.currentThread().name}") sum } // Waits for both calculations and prints the result println("Combined total: ${one.await() + two.await()}") } //sampleEnd`
-
-```
-xxxxxxxxxx
-```
-
-```
+```kotlin
 suspend fun main() = withContext(Dispatchers.Default) { // this: CoroutineScope
-```
-
-```
     println("Running withContext block on ${Thread.currentThread().name}")
-```
 
-```
-
-```
-
-```
     val one = this.async {
-```
-
-```
         println("First calculation starting on ${Thread.currentThread().name}")
-```
-
-```
         val sum = (1L..500_000L).sum()
-```
-
-```
         delay(200L)
-```
-
-```
         println("First calculation done on ${Thread.currentThread().name}")
-```
-
-```
         sum
-```
-
-```
     }
-```
 
-```
-
-```
-
-```
     val two = this.async {
-```
-
-```
         println("Second calculation starting on ${Thread.currentThread().name}")
-```
-
-```
         val sum = (500_001L..1_000_000L).sum()
-```
-
-```
         println("Second calculation done on ${Thread.currentThread().name}")
-```
-
-```
         sum
-```
-
-```
     }
-```
 
-```
-
-```
-
-```
     // Waits for both calculations and prints the result
-```
-
-```
     println("Combined total: ${one.await() + two.await()}")
-```
-
-```
 }
 ```
-
-Open in Playground →
 
 To learn more about coroutine dispatchers and their uses, including other dispatchers like `Dispatchers.IO` and `Dispatchers.Main`, see Coroutine context and dispatchers.
 
@@ -765,99 +425,32 @@ On the other hand, a coroutine isn't bound to a specific thread. It can suspend 
 
 Let's look at an example where 50,000 coroutines each wait five seconds and then print a period (`.`):
 
-`import kotlin.time.Duration.Companion.seconds import kotlinx.coroutines.* suspend fun main() { withContext(Dispatchers.Default) { // Launches 50,000 coroutines that each wait five seconds, then print a period printPeriods() } } //sampleStart suspend fun printPeriods() = coroutineScope { // this: CoroutineScope // Launches 50,000 coroutines that each wait five seconds, then print a period repeat(50_000) { this.launch { delay(5.seconds) print(".") } } } //sampleEnd`
-
-```
-xxxxxxxxxx
-```
-
-```
+```kotlin
 suspend fun printPeriods() = coroutineScope { // this: CoroutineScope
-```
-
-```
     // Launches 50,000 coroutines that each wait five seconds, then print a period
-```
-
-```
     repeat(50_000) {
-```
-
-```
         this.launch {
-```
-
-```
             delay(5.seconds)
-```
-
-```
             print(".")
-```
-
-```
         }
-```
-
-```
     }
-```
-
-```
 }
 ```
-
-Open in Playground →
 
 Now let's look at the same example using JVM threads:
 
-`import kotlin.concurrent.thread fun main() { repeat(50_000) { thread { Thread.sleep(5000L) print(".") } } }`
-
-```
-xxxxxxxxxx
-```
-
-```
+```kotlin
 import kotlin.concurrent.thread
-```
 
-```
-
-```
-
-```
 fun main() {
-```
-
-```
     repeat(50_000) {
-```
-
-```
         thread {
-```
-
-```
             Thread.sleep(5000L)
-```
-
-```
             print(".")
-```
-
-```
         }
-```
-
-```
     }
-```
-
-```
 }
 ```
-
-Open in Playground →
 
 Running this version uses much more memory because each thread needs its own memory stack. For 50,000 threads, that can be up to 100 GB, compared to roughly 500 MB for the same number of coroutines.
 

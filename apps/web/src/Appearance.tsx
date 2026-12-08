@@ -1,5 +1,5 @@
 /**
- * Appearance (decision 194): follow the system, or force light or dark on this browser.
+ * Appearance (decision 195): follow the system, or force light or dark on this browser.
  * index.html applies the stored choice before the first paint; this control changes it live.
  */
 import { useState } from "react";

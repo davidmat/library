@@ -1,4 +1,4 @@
-# useEffect
+## useEffect
 
 `useEffect` is a React Hook that lets you synchronize a component with an external system.
 
@@ -7,26 +7,18 @@ useEffect(setup, dependencies?)
 ```
 
 - Reference
+
   - `useEffect(setup, dependencies?)`
+
 - Usage
-  - Connecting to an external system
-  - Wrapping Effects in custom Hooks
-  - Controlling a non-React widget
-  - Fetching data with Effects
-  - Specifying reactive dependencies
-  - Updating state based on previous state from an Effect
-  - Removing unnecessary object dependencies
-  - Removing unnecessary function dependencies
-  - Reading the latest props and state from an Effect
-  - Displaying different content on the server and the client
+
 - Troubleshooting
+
   - My Effect runs twice when the component mounts
   - My Effect runs after every re-render
   - My Effect keeps re-running in an infinite cycle
   - My cleanup logic runs even though my component didn’t unmount
   - My Effect does something visual, and I see a flicker before it runs
-
----
 
 ## Reference
 
@@ -35,7 +27,21 @@ useEffect(setup, dependencies?)
 Call `useEffect` at the top level of your component to declare an Effect:
 
 ```
-import { useState, useEffect } from 'react';import { createConnection } from './chat.js';function ChatRoom({ roomId }) {  const [serverUrl, setServerUrl] = useState('https://localhost:1234');  useEffect(() => {    const connection = createConnection(serverUrl, roomId);    connection.connect();    return () => {      connection.disconnect();    };  }, [serverUrl, roomId]);  // ...}
+import { useState, useEffect } from 'react';
+import { createConnection } from './chat.js';
+
+function ChatRoom({ roomId }) {
+  const [serverUrl, setServerUrl] = useState('https://localhost:1234');
+
+  useEffect(() => {
+    const connection = createConnection(serverUrl, roomId);
+    connection.connect();
+    return () => {
+      connection.disconnect();
+    };
+  }, [serverUrl, roomId]);
+  // ...
+}
 ```
 
 See more examples below.
@@ -60,8 +66,6 @@ See more examples below.
 - Even if your Effect was caused by an interaction (like a click), **React may allow the browser to repaint the screen before processing the state updates inside your Effect.** Usually, this works as expected. However, if you must block the browser from repainting the screen, you need to replace `useEffect` with `useLayoutEffect`.
 - Effects **only run on the client.** They don’t run during server rendering.
 
----
-
 ## Usage
 
 ### Connecting to an external system
@@ -71,21 +75,40 @@ Some components need to stay connected to the network, some browser API, or a th
 To connect your component to some external system, call `useEffect` at the top level of your component:
 
 ```
-import { useState, useEffect } from 'react';import { createConnection } from './chat.js';function ChatRoom({ roomId }) {  const [serverUrl, setServerUrl] = useState('https://localhost:1234');  useEffect(() => {  	const connection = createConnection(serverUrl, roomId);    connection.connect();  	return () => {      connection.disconnect();  	};  }, [serverUrl, roomId]);  // ...}
+import { useState, useEffect } from 'react';
+import { createConnection } from './chat.js';
+
+function ChatRoom({ roomId }) {
+  const [serverUrl, setServerUrl] = useState('https://localhost:1234');
+
+  useEffect(() => {
+  	const connection = createConnection(serverUrl, roomId);
+    connection.connect();
+  	return () => {
+      connection.disconnect();
+  	};
+  }, [serverUrl, roomId]);
+  // ...
+}
 ```
 
 You need to pass two arguments to `useEffect`:
 
 1. A *setup function* with setup code that connects to that system.
+
    - It should return a *cleanup function* with cleanup code that disconnects from that system.
+
 2. A list of dependencies including every value from your component used inside of those functions.
 
 **React calls your setup and cleanup functions whenever it’s necessary, which may happen multiple times:**
 
 1. Your setup code runs when your component is added to the page *(mounts)*.
+
 2. After every commit of your component where the dependencies have changed:
+
    - First, your cleanup code runs with the old props and state.
    - Then, your setup code runs with the new props and state.
+
 3. Your cleanup code runs one final time after your component is removed from the page *(unmounts).*
 
 **Let’s illustrate this sequence for the example above.**
@@ -112,71 +135,44 @@ An Effect lets you keep your component synchronized with some external system (l
 
 In this example, the `ChatRoom` component uses an Effect to stay connected to an external system defined in `chat.js`. Press “Open chat” to make the `ChatRoom` component appear. This sandbox runs in development mode, so there is an extra connect-and-disconnect cycle, as explained here. Try changing the `roomId` and `serverUrl` using the dropdown and the input, and see how the Effect re-connects to the chat. Press “Close chat” to see the Effect disconnect one last time.
 
+```js
 import { useState, useEffect } from 'react';
-
 import { createConnection } from './chat.js';
 
 function ChatRoom({ roomId }) {
+  const [serverUrl, setServerUrl] = useState('https://localhost:1234');
 
-const [serverUrl, setServerUrl] = useState('https://localhost:1234');
+  useEffect(() => {
+    const connection = createConnection(serverUrl, roomId);
+    connection.connect();
+    return () => {
+      connection.disconnect();
+    };
+  }, [roomId, serverUrl]);
 
-useEffect(() => {
-
-const connection = createConnection(serverUrl, roomId);
-
-connection.connect();
-
-return () => {
-
-connection.disconnect();
-
-};
-
-}, [roomId, serverUrl]);
-
-return (
-
-<>
-
-<label>
-
-Server URL:{' '}
-
-<input
-
-value={serverUrl}
-
-onChange={e => setServerUrl(e.target.value)}
-
-/>
-
-</label>
-
-<h1>Welcome to the {roomId} room!</h1>
-
-</>
-
-);
-
+  return (
+    <>
+      <label>
+        Server URL:{' '}
+        <input
+          value={serverUrl}
+          onChange={e => setServerUrl(e.target.value)}
+        />
+      </label>
+      <h1>Welcome to the {roomId} room!</h1>
+    </>
+  );
 }
 
 export default function App() {
-
-const [roomId, setRoomId] = useState('general');
-
-const [show, setShow] = useState(false);
-
-return (
-
-<>
-
-<label>
-
-Choose the chat room:{' '}
-
-<select
-
----
+  const [roomId, setRoomId] = useState('general');
+  const [show, setShow] = useState(false);
+  return (
+    <>
+      <label>
+        Choose the chat room:{' '}
+        <select
+```
 
 ### Wrapping Effects in custom Hooks
 
@@ -221,71 +217,44 @@ Learn more about wrapping Effects in custom Hooks.
 
 This example is identical to one of the earlier examples, but the logic is extracted to a custom Hook.
 
+```js
 import { useState } from 'react';
-
 import { useChatRoom } from './useChatRoom.js';
 
 function ChatRoom({ roomId }) {
+  const [serverUrl, setServerUrl] = useState('https://localhost:1234');
 
-const [serverUrl, setServerUrl] = useState('https://localhost:1234');
+  useChatRoom({
+    roomId: roomId,
+    serverUrl: serverUrl
+  });
 
-useChatRoom({
-
-roomId: roomId,
-
-serverUrl: serverUrl
-
-});
-
-return (
-
-<>
-
-<label>
-
-Server URL:{' '}
-
-<input
-
-value={serverUrl}
-
-onChange={e => setServerUrl(e.target.value)}
-
-/>
-
-</label>
-
-<h1>Welcome to the {roomId} room!</h1>
-
-</>
-
-);
-
+  return (
+    <>
+      <label>
+        Server URL:{' '}
+        <input
+          value={serverUrl}
+          onChange={e => setServerUrl(e.target.value)}
+        />
+      </label>
+      <h1>Welcome to the {roomId} room!</h1>
+    </>
+  );
 }
 
 export default function App() {
-
-const [roomId, setRoomId] = useState('general');
-
-const [show, setShow] = useState(false);
-
-return (
-
-<>
-
-<label>
-
-Choose the chat room:{' '}
-
-<select
-
-value={roomId}
-
-onChange={e => setRoomId(e.target.value)}
-
->
-
----
+  const [roomId, setRoomId] = useState('general');
+  const [show, setShow] = useState(false);
+  return (
+    <>
+      <label>
+        Choose the chat room:{' '}
+        <select
+          value={roomId}
+          onChange={e => setRoomId(e.target.value)}
+        >
+```
 
 ### Controlling a non-React widget
 
@@ -293,47 +262,33 @@ Sometimes, you want to keep an external system synchronized to some prop or stat
 
 For example, if you have a third-party map widget or a video player component written without React, you can use an Effect to call methods on it that make its state match the current state of your React component. This Effect creates an instance of a `MapWidget` class defined in `map-widget.js`. When you change the `zoomLevel` prop of the `Map` component, the Effect calls the `setZoom()` on the class instance to keep it synchronized:
 
+```js
 import { useRef, useEffect } from 'react';
-
 import { MapWidget } from './map-widget.js';
 
 export default function Map({ zoomLevel }) {
+  const containerRef = useRef(null);
+  const mapRef = useRef(null);
 
-const containerRef = useRef(null);
+  useEffect(() => {
+    if (mapRef.current === null) {
+      mapRef.current = new MapWidget(containerRef.current);
+    }
 
-const mapRef = useRef(null);
+    const map = mapRef.current;
+    map.setZoom(zoomLevel);
+  }, [zoomLevel]);
 
-useEffect(() => {
-
-if (mapRef.current === null) {
-
-mapRef.current = new MapWidget(containerRef.current);
-
+  return (
+    <div
+      style={{ width: 200, height: 200 }}
+      ref={containerRef}
+    />
+  );
 }
-
-const map = mapRef.current;
-
-map.setZoom(zoomLevel);
-
-}, [zoomLevel]);
-
-return (
-
-<div
-
-style={{ width: 200, height: 200 }}
-
-ref={containerRef}
-
-/>
-
-);
-
-}
+```
 
 In this example, a cleanup function is not needed because the `MapWidget` class manages only the DOM node that was passed to it. After the `Map` React component is removed from the tree, both the DOM node and the `MapWidget` class instance will be automatically garbage-collected by the browser JavaScript engine.
-
----
 
 ### Fetching data with Effects
 
@@ -367,135 +322,82 @@ export default function Page() {
 
 Note the `ignore` variable which is initialized to `false`, and is set to `true` during cleanup. This ensures your code doesn’t suffer from “race conditions”: network responses may arrive in a different order than you sent them.
 
+```js
 import { useState, useEffect } from 'react';
-
 import { fetchBio } from './api.js';
 
 export default function Page() {
+  const [person, setPerson] = useState('Alice');
+  const [bio, setBio] = useState(null);
+  useEffect(() => {
+    let ignore = false;
+    setBio(null);
+    fetchBio(person).then(result => {
+      if (!ignore) {
+        setBio(result);
+      }
+    });
+    return () => {
+      ignore = true;
+    }
+  }, [person]);
 
-const [person, setPerson] = useState('Alice');
-
-const [bio, setBio] = useState(null);
-
-useEffect(() => {
-
-let ignore = false;
-
-setBio(null);
-
-fetchBio(person).then(result => {
-
-if (!ignore) {
-
-setBio(result);
-
+  return (
+    <>
+      <select value={person} onChange={e => {
+        setPerson(e.target.value);
+      }}>
+        <option value="Alice">Alice</option>
+        <option value="Bob">Bob</option>
+        <option value="Taylor">Taylor</option>
+      </select>
+      <hr />
+      <p><i>{bio ?? 'Loading...'}</i></p>
+    </>
+  );
 }
-
-});
-
-return () => {
-
-ignore = true;
-
-}
-
-}, [person]);
-
-return (
-
-<>
-
-<select value={person} onChange={e => {
-
-setPerson(e.target.value);
-
-}}>
-
-<option value="Alice">Alice</option>
-
-<option value="Bob">Bob</option>
-
-<option value="Taylor">Taylor</option>
-
-</select>
-
-<hr />
-
-<p><i>{bio ?? 'Loading...'}</i></p>
-
-</>
-
-);
-
-}
+```
 
 You can also rewrite using the `async` / `await` syntax, but you still need to provide a cleanup function:
 
+```js
 import { useState, useEffect } from 'react';
-
 import { fetchBio } from './api.js';
 
 export default function Page() {
+  const [person, setPerson] = useState('Alice');
+  const [bio, setBio] = useState(null);
+  useEffect(() => {
+    async function startFetching() {
+      setBio(null);
+      const result = await fetchBio(person);
+      if (!ignore) {
+        setBio(result);
+      }
+    }
 
-const [person, setPerson] = useState('Alice');
+    let ignore = false;
+    startFetching();
+    return () => {
+      ignore = true;
+    }
+  }, [person]);
 
-const [bio, setBio] = useState(null);
-
-useEffect(() => {
-
-async function startFetching() {
-
-setBio(null);
-
-const result = await fetchBio(person);
-
-if (!ignore) {
-
-setBio(result);
-
+  return (
+    <>
+      <select value={person} onChange={e => {
+        setPerson(e.target.value);
+      }}>
+        <option value="Alice">Alice</option>
+        <option value="Bob">Bob</option>
+        <option value="Taylor">Taylor</option>
+      </select>
+      <hr />
+      <p><i>{bio ?? 'Loading...'}</i></p>
+    </>
+  );
 }
-
-}
-
-let ignore = false;
-
-startFetching();
-
-return () => {
-
-ignore = true;
-
-}
-
-}, [person]);
-
-return (
-
-<>
-
-<select value={person} onChange={e => {
-
-setPerson(e.target.value);
-
-}}>
-
-<option value="Alice">Alice</option>
-
-<option value="Bob">Bob</option>
-
-<option value="Taylor">Taylor</option>
-
-</select>
-
-<hr />
-
-<p><i>{bio ?? 'Loading...'}</i></p>
-
-</>
-
-);
-
-}
+```
 
 Writing data fetching directly in Effects gets repetitive and makes it difficult to add optimizations like caching and server rendering later. It’s easier to use a custom Hook—either your own or maintained by the community.
 
@@ -516,8 +418,6 @@ This list of downsides is not specific to React. It applies to fetching data on 
 - **Otherwise, consider using or building a client-side cache.** Popular open source solutions include TanStack Query, useSWR, and React Router. You can build your own solution too, in which case you would use Effects under the hood but also add logic for deduplicating requests, caching responses, and avoiding network waterfalls (by preloading data or hoisting data requirements to routes).
 
 You can continue fetching data directly in Effects if neither of these approaches suit you.
-
----
 
 ### Specifying reactive dependencies
 
@@ -614,71 +514,44 @@ useEffect(() => {
 
 In the below example, `serverUrl` and `roomId` are reactive values, so they both must be specified as dependencies. As a result, selecting a different room in the dropdown or editing the server URL input causes the chat to re-connect. However, since `message` isn’t used in the Effect (and so it isn’t a dependency), editing the message doesn’t re-connect to the chat.
 
+```js
 import { useState, useEffect } from 'react';
-
 import { createConnection } from './chat.js';
 
 function ChatRoom({ roomId }) {
+  const [serverUrl, setServerUrl] = useState('https://localhost:1234');
+  const [message, setMessage] = useState('');
 
-const [serverUrl, setServerUrl] = useState('https://localhost:1234');
+  useEffect(() => {
+    const connection = createConnection(serverUrl, roomId);
+    connection.connect();
+    return () => {
+      connection.disconnect();
+    };
+  }, [serverUrl, roomId]);
 
-const [message, setMessage] = useState('');
-
-useEffect(() => {
-
-const connection = createConnection(serverUrl, roomId);
-
-connection.connect();
-
-return () => {
-
-connection.disconnect();
-
-};
-
-}, [serverUrl, roomId]);
-
-return (
-
-<>
-
-<label>
-
-Server URL:{' '}
-
-<input
-
-value={serverUrl}
-
-onChange={e => setServerUrl(e.target.value)}
-
-/>
-
-</label>
-
-<h1>Welcome to the {roomId} room!</h1>
-
-<label>
-
-Your message:{' '}
-
-<input value={message} onChange={e => setMessage(e.target.value)} />
-
-</label>
-
-</>
-
-);
-
+  return (
+    <>
+      <label>
+        Server URL:{' '}
+        <input
+          value={serverUrl}
+          onChange={e => setServerUrl(e.target.value)}
+        />
+      </label>
+      <h1>Welcome to the {roomId} room!</h1>
+      <label>
+        Your message:{' '}
+        <input value={message} onChange={e => setMessage(e.target.value)} />
+      </label>
+    </>
+  );
 }
 
 export default function App() {
-
-const [show, setShow] = useState(false);
-
-const [roomId, setRoomId] = useState('general');
-
----
+  const [show, setShow] = useState(false);
+  const [roomId, setRoomId] = useState('general');
+```
 
 ### Updating state based on previous state from an Effect
 
@@ -702,31 +575,24 @@ Since `count` is a reactive value, it must be specified in the list of dependenc
 
 To fix this, pass the `c => c + 1` state updater to `setCount`:
 
+```js
 import { useState, useEffect } from 'react';
 
 export default function Counter() {
+  const [count, setCount] = useState(0);
 
-const [count, setCount] = useState(0);
+  useEffect(() => {
+    const intervalId = setInterval(() => {
+      setCount(c => c + 1); // ✅ Pass a state updater
+    }, 1000);
+    return () => clearInterval(intervalId);
+  }, []); // ✅ Now count is not a dependency
 
-useEffect(() => {
-
-const intervalId = setInterval(() => {
-
-setCount(c => c + 1); // ✅ Pass a state updater
-
-}, 1000);
-
-return () => clearInterval(intervalId);
-
-}, []); // ✅ Now count is not a dependency
-
-return <h1>{count}</h1>;
-
+  return <h1>{count}</h1>;
 }
+```
 
 Now that you’re passing `c => c + 1` instead of `count + 1`, your Effect no longer needs to depend on `count`. As a result of this fix, it won’t need to cleanup and setup the interval again every time the `count` changes.
-
----
 
 ### Removing unnecessary object dependencies
 
@@ -753,67 +619,44 @@ function ChatRoom({ roomId }) {
 
 Avoid using an object created during rendering as a dependency. Instead, create the object inside the Effect:
 
+```js
 import { useState, useEffect } from 'react';
-
 import { createConnection } from './chat.js';
 
 const serverUrl = 'https://localhost:1234';
 
 function ChatRoom({ roomId }) {
+  const [message, setMessage] = useState('');
 
-const [message, setMessage] = useState('');
+  useEffect(() => {
+    const options = {
+      serverUrl: serverUrl,
+      roomId: roomId
+    };
+    const connection = createConnection(options);
+    connection.connect();
+    return () => connection.disconnect();
+  }, [roomId]);
 
-useEffect(() => {
-
-const options = {
-
-serverUrl: serverUrl,
-
-roomId: roomId
-
-};
-
-const connection = createConnection(options);
-
-connection.connect();
-
-return () => connection.disconnect();
-
-}, [roomId]);
-
-return (
-
-<>
-
-<h1>Welcome to the {roomId} room!</h1>
-
-<input value={message} onChange={e => setMessage(e.target.value)} />
-
-</>
-
-);
-
+  return (
+    <>
+      <h1>Welcome to the {roomId} room!</h1>
+      <input value={message} onChange={e => setMessage(e.target.value)} />
+    </>
+  );
 }
 
 export default function App() {
-
-const [roomId, setRoomId] = useState('general');
-
-return (
-
-<>
-
-<label>
-
-Choose the chat room:{' '}
-
-<select
-
-value={roomId}
-
-onChange={e => setRoomId(e.target.value)}
-
->
+  const [roomId, setRoomId] = useState('general');
+  return (
+    <>
+      <label>
+        Choose the chat room:{' '}
+        <select
+          value={roomId}
+          onChange={e => setRoomId(e.target.value)}
+        >
+```
 
 ✅ Connecting to "general" room at https://localhost:1234...
 
@@ -824,8 +667,6 @@ onChange={e => setRoomId(e.target.value)}
 Now that you create the `options` object inside the Effect, the Effect itself only depends on the `roomId` string.
 
 With this fix, typing into the input doesn’t reconnect the chat. Unlike an object which gets re-created, a string like `roomId` doesn’t change unless you set it to another value. Read more about removing dependencies.
-
----
 
 ### Removing unnecessary function dependencies
 
@@ -855,65 +696,44 @@ By itself, creating a function from scratch on every re-render is not a problem.
 
 Avoid using a function created during rendering as a dependency. Instead, declare it inside the Effect:
 
+```js
 import { useState, useEffect } from 'react';
-
 import { createConnection } from './chat.js';
 
 const serverUrl = 'https://localhost:1234';
 
 function ChatRoom({ roomId }) {
+  const [message, setMessage] = useState('');
 
-const [message, setMessage] = useState('');
+  useEffect(() => {
+    function createOptions() {
+      return {
+        serverUrl: serverUrl,
+        roomId: roomId
+      };
+    }
 
-useEffect(() => {
+    const options = createOptions();
+    const connection = createConnection(options);
+    connection.connect();
+    return () => connection.disconnect();
+  }, [roomId]);
 
-function createOptions() {
-
-return {
-
-serverUrl: serverUrl,
-
-roomId: roomId
-
-};
-
-}
-
-const options = createOptions();
-
-const connection = createConnection(options);
-
-connection.connect();
-
-return () => connection.disconnect();
-
-}, [roomId]);
-
-return (
-
-<>
-
-<h1>Welcome to the {roomId} room!</h1>
-
-<input value={message} onChange={e => setMessage(e.target.value)} />
-
-</>
-
-);
-
+  return (
+    <>
+      <h1>Welcome to the {roomId} room!</h1>
+      <input value={message} onChange={e => setMessage(e.target.value)} />
+    </>
+  );
 }
 
 export default function App() {
-
-const [roomId, setRoomId] = useState('general');
-
-return (
-
-<>
-
-<label>
-
-Choose the chat room:{' '}
+  const [roomId, setRoomId] = useState('general');
+  return (
+    <>
+      <label>
+        Choose the chat room:{' '}
+```
 
 ✅ Connecting to "general" room at https://localhost:1234...
 
@@ -922,8 +742,6 @@ Choose the chat room:{' '}
 ✅ Connecting to "general" room at https://localhost:1234...
 
 Now that you define the `createOptions` function inside the Effect, the Effect itself only depends on the `roomId` string. With this fix, typing into the input doesn’t reconnect the chat. Unlike a function which gets re-created, a string like `roomId` doesn’t change unless you set it to another value. Read more about removing dependencies.
-
----
 
 ### Reading the latest props and state from an Effect
 
@@ -959,8 +777,6 @@ function Page({ url, shoppingCart }) {
 
 Read more about how Effect Events let you separate reactive and non-reactive code.
 
----
-
 ### Displaying different content on the server and the client
 
 If your app uses server rendering (either directly or via a framework), your component will render in two different environments. On the server, it will render to produce the initial HTML. On the client, React will run the rendering code again so that it can attach your event handlers to that HTML. This is why, for hydration to work, your initial render output must be identical on the client and the server.
@@ -987,8 +803,6 @@ While the app is loading, the user will see the initial render output. Then, whe
 
 Use this pattern sparingly. Keep in mind that users with a slow connection will see the initial content for quite a bit of time—potentially, many seconds—so you don’t want to make jarring changes to your component’s appearance. In many cases, you can avoid the need for this by conditionally showing different things with CSS.
 
----
-
 ## Troubleshooting
 
 ### My Effect runs twice when the component mounts
@@ -998,8 +812,6 @@ When Strict Mode is on, in development, React runs setup and cleanup one extra t
 This is a stress-test that verifies your Effect’s logic is implemented correctly. If this causes visible issues, your cleanup function is missing some logic. The cleanup function should stop or undo whatever the setup function was doing. The rule of thumb is that the user shouldn’t be able to distinguish between the setup being called once (as in production) and a setup → cleanup → setup sequence (as in development).
 
 Read more about how this helps find bugs and how to fix your logic.
-
----
 
 ### My Effect runs after every re-render
 
@@ -1040,8 +852,6 @@ When you find the dependency that is different on every re-render, you can usual
 
 As a last resort (if these methods didn’t help), wrap its creation with `useMemo` or `useCallback` (for functions).
 
----
-
 ### My Effect keeps re-running in an infinite cycle
 
 If your Effect runs in an infinite cycle, these two things must be true:
@@ -1056,8 +866,6 @@ If there is no external system, consider whether removing the Effect altogether 
 If you’re genuinely synchronizing with some external system, think about why and under what conditions your Effect should update the state. Has something changed that affects your component’s visual output? If you need to keep track of some data that isn’t used by rendering, a ref (which doesn’t trigger re-renders) might be more appropriate. Verify your Effect doesn’t update the state (and trigger re-renders) more than needed.
 
 Finally, if your Effect is updating the state at the right time, but there is still a loop, it’s because that state update leads to one of the Effect’s dependencies changing. Read how to debug dependency changes.
-
----
 
 ### My cleanup logic runs even though my component didn’t unmount
 
@@ -1087,8 +895,6 @@ Your cleanup logic should be “symmetrical” to the setup logic, and should st
 ```
 
 Learn how the Effect lifecycle is different from the component’s lifecycle.
-
----
 
 ### My Effect does something visual, and I see a flicker before it runs
 
