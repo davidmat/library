@@ -9,6 +9,8 @@ import { type PageRenderer, PdfView, pdfRenderer } from "./PdfView";
 
 /** Quiet time after scrolling before the reading position is saved. */
 export const PROGRESS_SAVE_MS = 1000;
+/** How often an item that is still being processed is checked again. */
+export const PROCESSING_POLL_MS = 3000;
 
 const PROGRESS_LABEL: Record<Item["progress"], string> = {
   unread: "Unread",
@@ -118,21 +120,34 @@ export function ItemPage({
 
   useEffect(() => {
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // An item opened while it is still being processed is checked again until it is ready or
+    // has failed, then its content is loaded.
+    const showWhenReady = async (loaded: Item) => {
+      if (cancelled) return;
+      setItem(loaded);
+      if (loaded.status === "ready") {
+        const body = await api.getContent(itemId);
+        if (!cancelled) setContent(body);
+      } else if (loaded.status !== "failed") {
+        timer = setTimeout(
+          () => void api.getItem(itemId).then(showWhenReady).catch(fail),
+          PROCESSING_POLL_MS,
+        );
+      }
+    };
     Promise.all([api.getItem(itemId), api.listHighlights(itemId)])
       .then(async ([loaded, annotations]) => {
         if (cancelled) return;
-        setItem(loaded);
         setHighlights(annotations.highlights);
         setNotes(annotations.notes);
-        if (loaded.status === "ready") {
-          const body = await api.getContent(itemId);
-          if (!cancelled) setContent(body);
-        }
+        await showWhenReady(loaded);
       })
       .catch(fail);
     api.opened(itemId).catch(() => {});
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, [api, itemId, fail]);
 

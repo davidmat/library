@@ -190,7 +190,14 @@ function FeatureSection({
   const [draft, setDraft] = useState<AiSetting>(state.current);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => setDraft(state.current), [state.current]);
+  // When the saved setting changes (after a save, a reset or a reload of the page's data), the
+  // form starts again from it. Done during render rather than in an effect: an effect that ran
+  // late, such as the one after mounting, would wipe an edit made in the meantime.
+  const [saved, setSaved] = useState<AiSetting>(state.current);
+  if (!same(saved, state.current)) {
+    setSaved(state.current);
+    setDraft(state.current);
+  }
   const models = settings.catalogue.filter((m) => m.kind === state.kind);
   const entry = settings.catalogue.find((m) => m.model === draft.model);
   const changed = !same(draft, state.current);

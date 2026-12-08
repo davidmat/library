@@ -104,3 +104,30 @@ describe("corpus pages", () => {
     30_000,
   );
 });
+
+describe("links and code labels from saved pages", () => {
+  it("renders only http, https and mailto links; other schemes become plain text", () => {
+    const view = mount([
+      {
+        type: "paragraph",
+        content: [
+          { text: "safe", href: "https://example.com/" },
+          { text: " mail", href: "mailto:a@example.com" },
+          { text: " bad", href: "JavaScript:alert(1)" },
+          { text: " data", href: "data:text/html,<script>alert(1)</script>" },
+          { text: " relative", href: "/somewhere" },
+        ],
+      },
+    ]);
+    const hrefs = Array.from(view.root.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["https://example.com/", "mailto:a@example.com"]);
+    expect(view.root.textContent).toContain("bad");
+  });
+
+  it("renders a code block whose language label has a space", () => {
+    const view = mount([{ type: "code", language: "shell script", text: "echo hi" }]);
+    const code = view.root.querySelector("code") as HTMLElement;
+    expect(code.dataset.language).toBe("shell script");
+    expect(code.textContent).toContain("echo hi");
+  });
+});
