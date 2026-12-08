@@ -72,7 +72,9 @@ export function normaliseCodeBlocks(document: Document): void {
   for (const layer of Array.from(document.querySelectorAll(".ace_text-layer"))) {
     const editor = layer.closest(".ace_editor");
     if (!editor) continue;
-    const lines = Array.from(layer.querySelectorAll("div.ace_line")).map((line) => line.textContent ?? "");
+    const lines = Array.from(layer.querySelectorAll("div.ace_line")).map(
+      (line) => line.textContent ?? "",
+    );
     editor.textContent = lines.join("\n");
   }
   // Some sites set a code block as a bare <code> in a <figure>, without a <pre>.
@@ -129,7 +131,9 @@ export function normaliseWidgets(document: Document): void {
   }
   // A heading whose words link to itself keeps the words: Defuddle drops such links as
   // permalink marks ("example 3: " in "example 3: www.maths.ox.ac.uk").
-  for (const heading of Array.from(document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]"))) {
+  for (const heading of Array.from(
+    document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]"),
+  )) {
     for (const link of Array.from(heading.querySelectorAll("a"))) {
       if (link.getAttribute("href") !== `#${heading.getAttribute("id")}`) continue;
       if (!/[\p{L}\p{N}]/u.test(link.textContent ?? "")) continue;
@@ -157,14 +161,19 @@ export function normaliseWidgets(document: Document): void {
   }
   // Defuddle drops anything whose id starts with "ad-" as an advert, such as a heading about
   // "Ad-hoc tools".
-  for (const el of Array.from(document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]")))
+  for (const el of Array.from(
+    document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]"),
+  ))
     if (/^ad-/i.test(el.getAttribute("id") ?? "")) el.removeAttribute("id");
   // Documentation footers: "Edit this page" links to the source repository, a link to the
   // page's llms.txt, and empty "previous next" pagers.
   for (const link of Array.from(document.querySelectorAll("a[href]"))) {
     const href = link.getAttribute("href") ?? "";
     const text = (link.textContent ?? "").trim();
-    if ((/\/edit\//.test(href) && /^edit\b/i.test(text)) || (/llms\.txt$/.test(href) && text === "llms.txt"))
+    if (
+      (/\/edit\//.test(href) && /^edit\b/i.test(text)) ||
+      (/llms\.txt$/.test(href) && text === "llms.txt")
+    )
       link.remove();
   }
   for (const el of Array.from(document.querySelectorAll("div, nav"))) {

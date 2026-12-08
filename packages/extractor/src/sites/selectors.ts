@@ -53,7 +53,14 @@ export const selectorSites: SiteExtractor[] = [
     hosts: /^fasterthanli\.me$/,
     content: ".page-markup",
     title: "h1",
-    remove: ["h1", ".byline", ".language-tag", ".page-metadata", ".old-page-note", "details.inline-toc"],
+    remove: [
+      "h1",
+      ".byline",
+      ".language-tag",
+      ".page-metadata",
+      ".old-page-note",
+      "details.inline-toc",
+    ],
     clean: (root) => {
       // A short bar marks the end of the article; sponsors and a Patreon box follow it.
       const end = root.querySelector(".article-end");
@@ -75,7 +82,14 @@ export const selectorSites: SiteExtractor[] = [
     hosts: /^(www\.)?sqlite\.org$/,
     content: ".fancy",
     title: ".fancy_title",
-    remove: [".fancy_title", "details.fancy_toc"],
+    remove: [".fancy_title", "details.fancy_toc", '[style*="display:none"]'],
+    clean: (root) => {
+      // Labels of syntax diagrams that are folded away, each with a "show" button.
+      for (const button of Array.from(root.querySelectorAll('button[onclick^="hideorshow"]')))
+        if (button.textContent?.trim() === "show") button.closest("p")?.remove();
+      for (const p of Array.from(root.querySelectorAll("p")))
+        if (/^This page was last updated/.test(p.textContent?.trim() ?? "")) p.remove();
+    },
   }),
   selectorSite({
     name: "postgresql",

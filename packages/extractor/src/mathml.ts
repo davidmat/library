@@ -9,39 +9,39 @@ const TEXT_NODE = 3;
 
 /** Characters whose LaTeX command differs from the character itself. */
 const SYMBOLS: Record<string, string> = {
-  "α": "\\alpha",
-  "β": "\\beta",
-  "γ": "\\gamma",
-  "δ": "\\delta",
-  "ε": "\\epsilon",
-  "ϵ": "\\epsilon",
-  "ζ": "\\zeta",
-  "η": "\\eta",
-  "θ": "\\theta",
-  "ι": "\\iota",
-  "κ": "\\kappa",
-  "λ": "\\lambda",
-  "μ": "\\mu",
-  "ν": "\\nu",
-  "ξ": "\\xi",
-  "π": "\\pi",
-  "ρ": "\\rho",
-  "σ": "\\sigma",
-  "τ": "\\tau",
-  "φ": "\\phi",
-  "ϕ": "\\phi",
-  "χ": "\\chi",
-  "ψ": "\\psi",
-  "ω": "\\omega",
-  "Γ": "\\Gamma",
-  "Δ": "\\Delta",
-  "Θ": "\\Theta",
-  "Λ": "\\Lambda",
-  "Π": "\\Pi",
-  "Σ": "\\Sigma",
-  "Φ": "\\Phi",
-  "Ψ": "\\Psi",
-  "Ω": "\\Omega",
+  α: "\\alpha",
+  β: "\\beta",
+  γ: "\\gamma",
+  δ: "\\delta",
+  ε: "\\epsilon",
+  ϵ: "\\epsilon",
+  ζ: "\\zeta",
+  η: "\\eta",
+  θ: "\\theta",
+  ι: "\\iota",
+  κ: "\\kappa",
+  λ: "\\lambda",
+  μ: "\\mu",
+  ν: "\\nu",
+  ξ: "\\xi",
+  π: "\\pi",
+  ρ: "\\rho",
+  σ: "\\sigma",
+  τ: "\\tau",
+  φ: "\\phi",
+  ϕ: "\\phi",
+  χ: "\\chi",
+  ψ: "\\psi",
+  ω: "\\omega",
+  Γ: "\\Gamma",
+  Δ: "\\Delta",
+  Θ: "\\Theta",
+  Λ: "\\Lambda",
+  Π: "\\Pi",
+  Σ: "\\Sigma",
+  Φ: "\\Phi",
+  Ψ: "\\Psi",
+  Ω: "\\Omega",
   "∑": "\\sum",
   "∏": "\\prod",
   "∫": "\\int",
@@ -168,7 +168,7 @@ function convert(node: Node): string {
     case "mfrac":
       return `\\frac{${arg(0)}}{${arg(1)}}`;
     case "msqrt":
-      return `\\sqrt{${kids.map(convert).join("")}}`;
+      return `\\sqrt{${joinTex(kids.map(convert))}}`;
     case "mroot":
       return `\\sqrt[${arg(1)}]{${arg(0)}}`;
     case "mfenced": {
@@ -183,10 +183,17 @@ function convert(node: Node): string {
       return kids.map(convert).join(" & ");
     default:
       // math, mrow, mstyle, mpadded, mphantom, semantics, mtd and anything unknown.
-      return kids.length
-        ? kids.map(convert).join("")
-        : symbols((el.textContent ?? "").trim());
+      return kids.length ? joinTex(kids.map(convert)) : symbols((el.textContent ?? "").trim());
   }
+}
+
+/** Joins LaTeX pieces, keeping a command apart from a letter that follows it ("\\sin x"). */
+function joinTex(parts: string[]): string {
+  return parts.reduce(
+    (out, part) =>
+      /\\[a-zA-Z]+$/.test(out) && /^[a-zA-Z0-9]/.test(part) ? `${out} ${part}` : out + part,
+    "",
+  );
 }
 
 /** LaTeX for a MathML element. */

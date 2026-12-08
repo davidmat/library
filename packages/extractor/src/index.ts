@@ -288,9 +288,7 @@ function withSourceCode(blocks: Block[], html: string): Block[] {
       if (block.type === "code") {
         const candidates = source.get(codeKey(block.text));
         const original = candidates && candidates.length > 1 ? candidates.shift() : candidates?.[0];
-        return original
-          ? { ...block, text: original.text, language: original.language }
-          : block;
+        return original ? { ...block, text: original.text, language: original.language } : block;
       }
       if (block.type === "list") return { ...block, items: block.items.map(visit) };
       if (block.type === "quote") return { ...block, blocks: visit(block.blocks) };
@@ -307,7 +305,9 @@ function codeKey(text: string): string {
 /** A heading's text without its permalink mark ("First Steps¶"). */
 function headingText(heading: Element): string {
   const clone = heading.cloneNode(true) as Element;
-  for (const link of Array.from(clone.querySelectorAll("a.headerlink, a.anchor, .anchor-link, a.header-anchor")))
+  for (const link of Array.from(
+    clone.querySelectorAll("a.headerlink, a.anchor, .anchor-link, a.header-anchor"),
+  ))
     link.remove();
   return (clone.textContent ?? "")
     .replace(/\s+/g, " ")
@@ -368,7 +368,9 @@ function ensureTitle(blocks: Block[], title: string | null): Block[] {
   // The title is there when the article opens with it, or has it as its first top heading. A
   // section heading further down that repeats the title does not count.
   const first =
-    blocks[0]?.type === "heading" ? blocks[0] : blocks.find((b) => b.type === "heading" && b.level === 1);
+    blocks[0]?.type === "heading"
+      ? blocks[0]
+      : blocks.find((b) => b.type === "heading" && b.level === 1);
   const same = (text: string) =>
     text.trim().replace(/\s+/g, " ").toLowerCase() ===
     title.trim().replace(/\s+/g, " ").toLowerCase();
