@@ -18,6 +18,7 @@ describe("bindings", () => {
       "0009_publicist.sql",
       "0010_mcp.sql",
       "0011_admin_ai_settings.sql",
+      "0012_assistant_sign_in.sql",
     ]);
   });
 

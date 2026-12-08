@@ -1,13 +1,16 @@
 /**
- * The identity service as the OAuth authorisation server for MCP clients (docs/architecture.md,
- * "Identity"; decisions 65, 170 and 171), with Workers OAuth Provider 1.x.
+ * The OAuth authorisation server for MCP clients (docs/architecture.md, "Identity" and "MCP";
+ * decisions 65, 171 and 179), with Workers OAuth Provider 1.x.
  *
- * - The authorisation server's issuer is the API's origin. It serves discovery, the token endpoint
- *   and client registration (Client ID Metadata Documents, and Dynamic Client Registration for
- *   older clients); grants and tokens live in the `OAUTH_KV` namespace, stored as hashes.
- * - `/authorize` is ours: the owner must be signed in to Library (the passkey session on the API
- *   host); if not, the web app signs them in and sends them back. The consent page names the
- *   client, where access goes, and the scopes. Approving binds the grant to that one user.
+ * - The authorisation server's issuer is this Worker's origin. It serves discovery, the token
+ *   endpoint and client registration (Client ID Metadata Documents, and Dynamic Client
+ *   Registration for older clients); grants and tokens live in the `OAUTH_KV` namespace, stored as
+ *   hashes.
+ * - `/authorize` is ours. Who the owner is stays the identity service's answer: this Worker sends
+ *   the browser to the API's `/assistant-sign-in`, which checks the Library session (signing the
+ *   owner in on the web app first if needed) and comes back with a one-time ticket for this one
+ *   request; the ticket is redeemed over the Service Binding. The consent page names the client,
+ *   where access goes, and the scopes. Approving binds the grant to that one user.
  * - `/mcp` is the protected resource. Every request needs a token issued for it; the MCP server
  *   then acts only in the library of the user the token was issued to.
  */
@@ -19,9 +22,10 @@ import {
   OAuthAuthorizationServer,
   OAuthResourceServer,
 } from "@cloudflare/workers-oauth-provider";
-import { parse as parseCookies } from "hono/utils/cookie";
-import { SESSION_COOKIE, sessionUser } from "./auth";
-import { MCP_PATH, type McpProps, mcpHandler, SCOPES } from "./mcp";
+import { libraryOf, MCP_PATH, type McpProps, mcpHandler, SCOPES } from "./server";
+
+/** The query parameter the API's sign-in hand-off returns its one-time ticket in. */
+export const SIGN_IN_PARAM = "library_sign_in";
 
 /** Every scope the authorisation server grants. */
 const SCOPES_SUPPORTED = [SCOPES.read, SCOPES.write];
@@ -40,15 +44,15 @@ interface Servers {
 const servers = new Map<string, Servers>();
 
 /** The MCP server's canonical resource: the URL clients connect to. */
-export function mcpResource(env: Pick<Env, "API_ORIGIN">): string {
-  return `${env.API_ORIGIN}${MCP_PATH}`;
+export function mcpResource(env: Pick<Env, "MCP_ORIGIN">): string {
+  return `${env.MCP_ORIGIN}${MCP_PATH}`;
 }
 
 /** The authorisation and resource servers for an environment (both fixed at construction). */
 export function oauthServers(env: Env): Servers {
-  let found = servers.get(env.API_ORIGIN);
+  let found = servers.get(env.MCP_ORIGIN);
   if (found) return found;
-  const issuer = env.API_ORIGIN;
+  const issuer = env.MCP_ORIGIN;
   const resource = mcpResource(env);
   const authorization = new OAuthAuthorizationServer<Env>({
     issuer,
@@ -78,12 +82,7 @@ export function oauthServers(env: Env): Servers {
           if (!ctx.auth.scope.includes(SCOPES.read))
             return insufficientScope(ctx.auth, [SCOPES.read]);
           // A removed user's tokens stop working at once.
-          const user = await env.DB.prepare(
-            "SELECT id FROM users WHERE id = ? AND deleted_at IS NULL",
-          )
-            .bind(ctx.props.userId)
-            .first();
-          if (!user)
+          if (!(await libraryOf(env).userActive(ctx.props.userId)))
             return Response.json(
               { error: "invalid_token", error_description: "the account no longer exists" },
               { status: 401 },
@@ -93,14 +92,11 @@ export function oauthServers(env: Env): Servers {
       },
     }),
   };
-  servers.set(env.API_ORIGIN, found);
+  servers.set(env.MCP_ORIGIN, found);
   return found;
 }
 
-/**
- * Answers OAuth and MCP requests, before the API's own routes (they have their own CORS and
- * origin rules). Returns null for every other path.
- */
+/** Answers OAuth and MCP requests. Returns null for every other path. */
 export async function routeOAuth(
   request: Request,
   env: Env,
@@ -129,6 +125,8 @@ function page(title: string, body: string, status = 200, headers = new Headers()
     "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
   );
   headers.set("X-Frame-Options", "DENY");
+  // The page's address carries a sign-in ticket: never send it on.
+  headers.set("Referrer-Policy", "no-referrer");
   return new Response(
     `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>${html(title)}</title>
@@ -140,7 +138,11 @@ button{font:inherit;padding:.5rem 1rem;margin-right:.5rem}</style></head><body>$
 }
 
 /** What the consent page shows: who asks, where access goes, and what it may do. */
-export function consentPage(details: ConsentDescription, handle: string, userName: string): string {
+export function consentPage(
+  details: ConsentDescription,
+  form: { handle: string; ticket: string; request: string },
+  userName: string,
+): string {
   const name = html(details.clientName);
   const origin = details.clientDomain
     ? `Published by <strong>${html(details.clientDomain)}</strong>.`
@@ -161,32 +163,50 @@ export function consentPage(details: ConsentDescription, handle: string, userNam
 <p>Access will be sent to <strong>${html(details.redirectHost)}</strong>.</p>
 ${local}
 <form method="post" action="/authorize">
-<input type="hidden" name="handle" value="${html(handle)}">
+<input type="hidden" name="handle" value="${html(form.handle)}">
+<input type="hidden" name="${SIGN_IN_PARAM}" value="${html(form.ticket)}">
+<input type="hidden" name="request" value="${html(form.request)}">
 <div class="box"><p>${name} will be able to:</p><ul>${scopes}</ul>
 <p>Everything it changes appears in your activity log, where you can undo it.</p></div>
 <p><button name="decision" value="approve">Allow</button><button name="decision" value="deny">Deny</button></p>
 </form>`;
 }
 
-/** The authorisation endpoint: sign-in check, consent, and completing the grant. */
+/** The authorisation request a ticket belongs to: this request's URL without the ticket. */
+function withoutTicket(url: string): URL {
+  const request = new URL(url);
+  request.searchParams.delete(SIGN_IN_PARAM);
+  return request;
+}
+
+/** Sends the browser to the API, which signs the owner in and comes back with a ticket. */
+function signInFirst(env: Env, request: URL): Response {
+  const handOff = new URL("/assistant-sign-in", env.API_ORIGIN);
+  handOff.searchParams.set("continue", request.href);
+  return Response.redirect(handOff.href, 302);
+}
+
+/** The authorisation endpoint: sign-in hand-off, consent, and completing the grant. */
 async function authorize(request: Request, env: Env): Promise<Response> {
   const oauth = oauthServers(env).authorization.getOAuthApi(env);
+  const library = libraryOf(env);
   try {
-    const cookies = parseCookies(request.headers.get("Cookie") ?? "", SESSION_COOKIE);
-    const user = await sessionUser(env.DB, cookies[SESSION_COOKIE]);
     if (request.method === "GET") {
       const authRequest = await oauth.parseAuthRequest(request);
-      if (!user) {
-        // Sign in on the web app, which brings the owner back here (decision 171).
-        const signIn = new URL("/", env.WEB_ORIGIN);
-        signIn.searchParams.set("continue", request.url);
-        return Response.redirect(signIn.href, 302);
-      }
+      const ticket = new URL(request.url).searchParams.get(SIGN_IN_PARAM);
+      const original = withoutTicket(request.url);
+      const user = ticket ? await library.signIn(ticket, original.href, false) : null;
+      // Not signed in here yet, or the ticket expired: ask the identity service (decision 183).
+      if (!user) return signInFirst(env, original);
       const details = await oauth.describeConsent(authRequest);
       const consent = await oauth.beginConsent(authRequest);
       return page(
         `Connect ${details.clientName}`,
-        consentPage(details, consent.handle, user.name),
+        consentPage(
+          details,
+          { handle: consent.handle, ticket: ticket ?? "", request: original.href },
+          user.name,
+        ),
         200,
         consent.headers,
       );
@@ -194,6 +214,11 @@ async function authorize(request: Request, env: Env): Promise<Response> {
     if (request.method !== "POST") return new Response(null, { status: 405 });
     const form = await request.formData();
     const handle = String(form.get("handle") ?? "");
+    const user = await library.signIn(
+      String(form.get(SIGN_IN_PARAM) ?? ""),
+      String(form.get("request") ?? ""),
+      form.get("decision") === "approve",
+    );
     if (form.get("decision") !== "approve" || !user) {
       const denied = await oauth.denyConsent(request, handle);
       denied.headers.set("Location", denied.redirectTo);
@@ -203,14 +228,20 @@ async function authorize(request: Request, env: Env): Promise<Response> {
     const scope = SCOPES_SUPPORTED.filter((s) => chosen.includes(s));
     if (!scope.includes(SCOPES.read)) scope.unshift(SCOPES.read);
     const approved = await oauth.approveConsent(request, handle, { scope });
+    // The ticket was issued for one authorisation request: it must be the one being approved.
+    const ticketed = new URL(String(form.get("request")));
+    if (ticketed.searchParams.get("client_id") !== approved.request.clientId)
+      throw new AuthorizationError("access_denied", {
+        description: "This sign-in was for another app.",
+      });
     const client = await oauth.lookupClient(approved.request.clientId);
     const { redirectTo } = await oauth.completeAuthorization({
       request: approved.request,
-      userId: user.id,
+      userId: user.userId,
       metadata: { clientName: client?.clientName ?? approved.request.clientId },
       scope: approved.request.scope,
       props: {
-        userId: user.id,
+        userId: user.userId,
         clientName: client?.clientName ?? approved.request.clientId,
       } satisfies McpProps,
     });

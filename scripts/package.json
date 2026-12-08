@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Repository tooling run in CI: Cloudflare provisioning, the corpus layout check and the MCP conformance check. Depends on @library/api so that changes to its Wrangler config re-run the provisioning tests.",
+  "description": "Repository tooling run in CI: Cloudflare provisioning, the corpus layout check and the MCP conformance check. Depends on @library/api and @library/mcp so that changes to their Wrangler configs re-run the provisioning tests.",
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run",
@@ -15,6 +15,7 @@
   },
   "devDependencies": {
     "@library/api": "workspace:*",
+    "@library/mcp": "workspace:*",
     "@modelcontextprotocol/conformance": "0.2.0-alpha.12",
     "@types/node": "^22.19.0",
     "typescript": "^5.9.3",

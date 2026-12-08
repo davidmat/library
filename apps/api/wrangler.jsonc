@@ -6,8 +6,8 @@
   "name": "library-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  // global_fetch_strictly_public: fetches always leave through the public internet, which the
-  // OAuth server needs to fetch MCP clients' metadata documents safely (decision 171).
+  // global_fetch_strictly_public: fetches always leave through the public internet, so fetching a
+  // saved page cannot reach Cloudflare-internal addresses.
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
   // Periodicals: queues due source checks and expires entries (decision 150).
@@ -16,8 +16,9 @@
     "ENVIRONMENT": "local",
     "COMMIT": "local",
     "WEB_ORIGIN": "http://localhost:5173",
-    // The API's own origin: the OAuth issuer, and with /mcp the MCP server's resource (decision 170).
-    "API_ORIGIN": "http://localhost:8787",
+    // The MCP Worker's origin (apps/mcp): the only place the assistant sign-in hand-off returns to
+    // (decision 183).
+    "MCP_ORIGIN": "http://localhost:8788",
     // The Chrome extension's ID is fixed by the public key in apps/extension/manifest.json.
     "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
     "AI_GATEWAY_ID": "library",
@@ -68,9 +69,6 @@
     }
   ],
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-local-snapshots" }],
-  // OAuth clients, grants and tokens for MCP clients (decision 171). Staging and production IDs are
-  // written in CI by scripts/provision.ts, like D1's; the namespace is titled library-<env>-oauth-kv.
-  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "library-local-oauth" }],
   "queues": {
     "producers": [{ "binding": "INGEST", "queue": "library-local-ingest" }],
     "consumers": [{ "queue": "library-local-ingest", "max_retries": 5 }]
@@ -86,7 +84,7 @@
         "ENVIRONMENT": "staging",
         "COMMIT": "unknown",
         "WEB_ORIGIN": "https://library.stage.davidmat.com",
-        "API_ORIGIN": "https://api.library.stage.davidmat.com",
+        "MCP_ORIGIN": "https://mcp.library.stage.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
         "AI_GATEWAY_ID": "library",
         // Workload aliases: the default model behind every alias and its price in US dollars per
@@ -134,7 +132,6 @@
         }
       ],
       "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-staging-snapshots" }],
-      "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "PROVISIONED_IN_CI" }],
       "queues": {
         "producers": [{ "binding": "INGEST", "queue": "library-staging-ingest" }],
         "consumers": [{ "queue": "library-staging-ingest", "max_retries": 5 }]
@@ -150,7 +147,7 @@
         "ENVIRONMENT": "production",
         "COMMIT": "unknown",
         "WEB_ORIGIN": "https://library.davidmat.com",
-        "API_ORIGIN": "https://api.library.davidmat.com",
+        "MCP_ORIGIN": "https://mcp.library.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
         "AI_GATEWAY_ID": "library",
         // Workload aliases: the default model behind every alias and its price in US dollars per
@@ -198,7 +195,6 @@
         }
       ],
       "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-production-snapshots" }],
-      "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "PROVISIONED_IN_CI" }],
       "queues": {
         "producers": [{ "binding": "INGEST", "queue": "library-production-ingest" }],
         "consumers": [{ "queue": "library-production-ingest", "max_retries": 5 }]

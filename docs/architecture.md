@@ -31,8 +31,8 @@ Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyper
 ## Environments
 
 - **Local:** the Workers runtime on the developer machine with local D1, R2 and Queues.
-- **Staging:** `library.stage.davidmat.com` and `api.library.stage.davidmat.com` (decision 81). Deployed automatically on merge to `main`.
-- **Production:** `library.davidmat.com` and `api.library.davidmat.com`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
+- **Staging:** `library.stage.davidmat.com`, `api.library.stage.davidmat.com` and `mcp.library.stage.davidmat.com` (decisions 81 and 183). Deployed automatically on merge to `main`.
+- **Production:** `library.davidmat.com`, `api.library.davidmat.com` and `mcp.library.davidmat.com`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
 
 Coding agents never hold Cloudflare credentials. Deployment happens only in GitHub Actions.
 
@@ -43,6 +43,7 @@ A workspace monorepo.
 ```
 apps/
   api/          Workers API, queue consumers, Durable Objects
+  mcp/          MCP server and its OAuth server, for outside assistants (decision 183)
   web/          Web app
   extension/    Chrome extension
   apple/        SwiftUI app for iOS and macOS (milestone 11 onward)
@@ -145,7 +146,7 @@ Hybrid: keyword search in D1 full-text indexes and meaning-based search in Vecto
 
 A remote MCP server on Workers, authorised with OAuth. Tools: search, read item, read highlights, save, tag, highlight, annotate, add to Collection. No archive, dismiss or delete tools. Follow the current MCP specification at build time.
 
-Built in milestone 10 against MCP 2026-07-28 (decisions 170 to 173): the server answers at `/mcp` on the API host, inside the API Worker, and the API host is the OAuth issuer (discovery, `/authorize`, `/oauth/token`, `/oauth/register`). A token belongs to one user and one client; every change it makes is in the activity log with that client as its origin.
+Built in milestone 10 against MCP 2026-07-28 (decisions 171 to 173) and moved to its own Worker (decisions 177, 183 to 185). The MCP Worker answers at `/mcp` on `mcp.library.davidmat.com` and is the OAuth issuer for that origin (discovery, `/authorize`, `/oauth/token`, `/oauth/register`). It holds OAuth clients, grants and tokens and no library data: it reads and adds through a Service Binding to the API Worker's `AssistantService` entrypoint, the internal API, which scopes every call to the token's user and logs every change. Who the owner is stays the identity service's answer: `/authorize` hands the browser to the API's `/assistant-sign-in`, which returns a one-time ticket for that request. A token belongs to one user and one client; every change it makes is in the activity log with that client as its origin.
 
 ## Native apps
 

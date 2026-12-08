@@ -51,6 +51,7 @@ import { admin } from "./admin";
 import { AgentBudgetRefused, agentRuntime, DraftNotWritten } from "./agent/runtime";
 import { librarianSchedule, publicistSchedule } from "./agent/schedule";
 import { modelsFor } from "./ai";
+import { assistantSignIn } from "./assistant-service";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { Acquisitions, Bulletin } from "./bulletin";
 import { changesSince } from "./changes";
@@ -63,7 +64,6 @@ import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
 import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
 import { Members } from "./membership";
-import { routeOAuth } from "./oauth";
 import { Periodicals, runSchedule } from "./periodicals";
 import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
 import { WritingDesk } from "./publicist";
@@ -84,6 +84,24 @@ app.get("/health", (c) => {
 });
 
 app.route("/auth", auth);
+
+/** The sign-in hand-off for an assistant connecting through the MCP Worker (decision 183). */
+app.get("/assistant-sign-in", assistantSignIn);
+
+/**
+ * The MCP server and its OAuth server moved to their own Worker (decision 183). A connector still
+ * set to this host is told where to go instead of being asked to sign in.
+ */
+for (const path of ["/mcp", "/authorize"])
+  app.all(path, (c) =>
+    c.json(
+      {
+        error: "moved",
+        error_description: `The Library's MCP server moved to ${c.env.MCP_ORIGIN}/mcp. Remove this connector and add that address.`,
+      },
+      410,
+    ),
+  );
 
 const api = new Hono<AppEnv>();
 api.use("*", requireUser);
@@ -892,16 +910,8 @@ async function indexNoteLater(env: Env, userId: string, noteId: string): Promise
   );
 }
 
-/**
- * The Worker's requests: OAuth and the MCP server first (they have their own CORS and origin
- * rules, decision 171), then the API.
- */
-export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  return (await routeOAuth(request, env, ctx)) ?? app.fetch(request, env, ctx);
-}
-
 export default {
-  fetch: handle,
+  fetch: app.fetch,
   queue: (batch, env) => handleBatch(batch as MessageBatch<PipelineMessage>, env),
   // Periodicals: due source checks and entry expiry (the cron trigger in wrangler.jsonc).
   scheduled: async (_controller, env) => {
@@ -914,4 +924,5 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 export { Librarian } from "./agent/pi";
+export { AssistantService } from "./assistant-service";
 export { app };

@@ -1,26 +1,21 @@
 /**
- * The remote MCP server (docs/architecture.md, "MCP"; decision 170). Assistants such as Claude and
- * ChatGPT search, read, save, tag, highlight, annotate and add to Collections in the library of the
- * person who authorised them. There is no tool that archives, dismisses or deletes (decision 44); a
- * test enumerates the tools to prove it.
+ * The remote MCP server (docs/architecture.md, "MCP"; decisions 172 and 179). Assistants such as
+ * Claude and ChatGPT search, read, save, tag, highlight, annotate and add to Collections in the
+ * library of the person who authorised them. There is no tool that archives, dismisses or deletes
+ * (decision 44); a test enumerates the tools to prove it.
  *
- * The server is stateless (MCP 2026-07-28): `createMcpHandler` builds a fresh `McpServer` for every
- * request, and the user comes from the OAuth token the resource server verified (`oauth.ts`).
+ * This Worker speaks MCP; the library is the API Worker's, reached through the `LIBRARY` Service
+ * Binding (`AssistantApi` in `@library/schema`), which scopes every call to the user and logs every
+ * change. The server is stateless (MCP 2026-07-28): `createMcpHandler` builds a fresh `McpServer`
+ * for every request, and the user comes from the OAuth token the resource server verified
+ * (`oauth.ts`).
  */
 
-import { contentText } from "@library/reader/text";
-import { ItemType } from "@library/schema";
+import { type AssistantApi, type AssistantCaller, ItemType } from "@library/schema";
 import { McpServer, requireScopes } from "@modelcontextprotocol/server";
 import { createMcpHandler, getMcpAuthContext } from "agents/mcp/server";
 import { z } from "zod";
 import pkg from "../package.json";
-import { modelsFor } from "./ai";
-import { AssistantActions } from "./assistant";
-import { Collections } from "./collections";
-import { itemEnrichment } from "./enrichment";
-import { Highlights } from "./highlights";
-import { Library } from "./library";
-import { search } from "./search";
 
 export const MCP_PATH = "/mcp";
 
@@ -36,6 +31,11 @@ export interface McpProps {
 /** Tools that read, and tools that add. Nothing else is registered. */
 export const READ_TOOLS = ["search", "read_item", "read_highlights", "list_collections"] as const;
 export const WRITE_TOOLS = ["save", "tag", "highlight", "annotate", "add_to_collection"] as const;
+
+/** The library, through the Service Binding to the API Worker's `AssistantService`. */
+export function libraryOf(env: Env): AssistantApi {
+  return env.LIBRARY as unknown as AssistantApi;
+}
 
 const INSTRUCTIONS = `This is the user's personal Library: articles, videos, tweets, PDFs, repos and tools they saved to come back to, with their highlights and notes.
 Use search to find items, highlights and notes; read_item to read an item's text, summary, tags and Topics; read_highlights for what the user highlighted.
@@ -59,36 +59,27 @@ const failure = (message: string): Content => ({
   content: [{ type: "text", text: message }],
   isError: true,
 });
+const refused = (value: object): value is { error: string } => "error" in value;
 
 /** The user and client of the current request, from the verified token. */
-function caller(clientId: string | undefined): {
-  userId: string;
-  clientId: string;
-  clientName: string;
-} {
+function caller(clientId: string | undefined): AssistantCaller {
   const props = getMcpAuthContext()?.props as Partial<McpProps> | undefined;
   if (!props?.userId) throw new Error("no authorised user");
   const id = clientId ?? "unknown";
   return { userId: props.userId, clientId: id, clientName: props.clientName || id };
 }
 
+type ToolContext = { http?: { authInfo?: { clientId?: string } } };
+const who = (ctx: ToolContext) => caller(ctx.http?.authInfo?.clientId);
+
 /** Builds the server for one request. */
-export function createLibraryServer(env: Env): McpServer {
+export function createLibraryServer(library: AssistantApi): McpServer {
   const server = new McpServer(
     { name: "library", title: "Library", version: pkg.version },
     // The tool list is fixed, so the server never announces a change to it.
     { instructions: INSTRUCTIONS, capabilities: { tools: { listChanged: false } } },
   );
   const writeScope = requireScopes(SCOPES.write);
-  const actionsFor = (clientId: string | undefined) => {
-    const who = caller(clientId);
-    return new AssistantActions(env, who.userId, {
-      via: "mcp",
-      clientId: who.clientId,
-      clientName: who.clientName,
-    });
-  };
-  const userOf = (clientId: string | undefined) => caller(clientId).userId;
 
   server.registerTool(
     "search",
@@ -103,27 +94,8 @@ export function createLibraryServer(env: Env): McpServer {
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ query, type, limit }, ctx) => {
-      const userId = userOf(ctx.http?.authInfo?.clientId);
-      const response = await search(
-        env.DB,
-        env.VECTORS,
-        await modelsFor(env, userId),
-        userId,
-        query,
-        type ? { type } : {},
-        limit ?? 10,
-      );
-      return reply({
-        results: response.results.map((r) => ({
-          kind: r.kind,
-          id: r.id,
-          itemId: r.itemId,
-          title: r.title,
-          snippet: r.snippet,
-        })),
-      });
-    },
+    async ({ query, type, limit }, ctx) =>
+      reply(await library.search(who(ctx).userId, { query, type, limit })),
   );
 
   server.registerTool(
@@ -140,40 +112,8 @@ export function createLibraryServer(env: Env): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ itemId, offset, maxLength }, ctx) => {
-      const userId = userOf(ctx.http?.authInfo?.clientId);
-      const library = new Library(env.DB, userId);
-      const item = await library.getItem(itemId);
-      if (!item) return failure("No such item.");
-      const [enrichment, content, collectionIds, collections] = await Promise.all([
-        itemEnrichment(env.DB, userId, itemId),
-        library.getContent(itemId),
-        new Collections(env.DB, userId).ofItem(itemId),
-        new Collections(env.DB, userId).list(),
-      ]);
-      const text = content ? contentText(content.blocks) : null;
-      const start = Math.min(offset ?? 0, text?.length ?? 0);
-      const end = Math.min(start + (maxLength ?? 20_000), text?.length ?? 0);
-      return reply({
-        id: item.id,
-        type: item.type,
-        title: item.title,
-        url: item.url,
-        author: item.author,
-        site: item.site,
-        status: item.status,
-        progress: item.progress,
-        savedAt: new Date(item.createdAt).toISOString(),
-        summary: enrichment.summary,
-        keyPoints: enrichment.keyPoints,
-        tags: enrichment.tags.map((t) => t.name),
-        topics: enrichment.topics.map((t) => t.name),
-        collections: collections
-          .filter((c) => collectionIds.includes(c.id))
-          .map((c) => ({ id: c.id, name: c.name })),
-        text: text === null ? null : text.slice(start, end),
-        textLength: text?.length ?? 0,
-        nextOffset: text !== null && end < text.length ? end : null,
-      });
+      const item = await library.readItem(who(ctx).userId, { itemId, offset, maxLength });
+      return refused(item) ? failure(item.error) : reply(item);
     },
   );
 
@@ -190,58 +130,8 @@ export function createLibraryServer(env: Env): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ itemId, limit }, ctx) => {
-      const userId = userOf(ctx.http?.authInfo?.clientId);
-      const highlights = new Highlights(env.DB, userId);
-      if (itemId) {
-        if (!(await new Library(env.DB, userId).getItem(itemId))) return failure("No such item.");
-        const [list, notes] = await Promise.all([
-          highlights.list(itemId),
-          highlights.notes(itemId),
-        ]);
-        return reply({
-          itemId,
-          highlights: list.map((h) => ({
-            id: h.id,
-            quote: h.quote,
-            note:
-              notes.find((n) => n.targetType === "highlight" && n.targetId === h.id)?.body ?? null,
-            createdAt: new Date(h.createdAt).toISOString(),
-          })),
-          notes: notes
-            .filter((n) => n.targetType === "item")
-            .map((n) => ({
-              id: n.id,
-              body: n.body,
-              createdAt: new Date(n.createdAt).toISOString(),
-            })),
-        });
-      }
-      const { results } = await env.DB.prepare(
-        `SELECT h.id, h.item_id, h.quote, h.created_at, i.title, i.url, n.body AS note
-         FROM highlights h JOIN items i ON i.id = h.item_id AND i.user_id = h.user_id AND i.deleted_at IS NULL
-         LEFT JOIN notes n ON n.user_id = h.user_id AND n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL
-         WHERE h.user_id = ? AND h.deleted_at IS NULL ORDER BY h.created_at DESC LIMIT ?`,
-      )
-        .bind(userId, limit ?? 50)
-        .all<{
-          id: string;
-          item_id: string;
-          quote: string;
-          created_at: number;
-          title: string | null;
-          url: string;
-          note: string | null;
-        }>();
-      return reply({
-        highlights: results.map((h) => ({
-          id: h.id,
-          itemId: h.item_id,
-          itemTitle: h.title ?? h.url,
-          quote: h.quote,
-          note: h.note,
-          createdAt: new Date(h.created_at).toISOString(),
-        })),
-      });
+      const highlights = await library.readHighlights(who(ctx).userId, { itemId, limit });
+      return refused(highlights) ? failure(highlights.error) : reply(highlights);
     },
   );
 
@@ -253,11 +143,7 @@ export function createLibraryServer(env: Env): McpServer {
       inputSchema: z.object({}),
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (_args, ctx) => {
-      const userId = userOf(ctx.http?.authInfo?.clientId);
-      const collections = await new Collections(env.DB, userId).list();
-      return reply({ collections: collections.map((c) => ({ id: c.id, name: c.name })) });
-    },
+    async (_args, ctx) => reply(await library.listCollections(who(ctx).userId)),
   );
 
   const writeHints = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
@@ -276,13 +162,8 @@ export function createLibraryServer(env: Env): McpServer {
       scopeChallenge: writeScope,
     },
     async ({ url, reason: why }, ctx) => {
-      const saved = await actionsFor(ctx.http?.authInfo?.clientId).save(url, why);
-      if ("error" in saved) return failure(`Not saved: ${saved.error}.`);
-      return reply({
-        itemId: saved.item.id,
-        status: saved.item.status,
-        alreadySaved: saved.existing,
-      });
+      const saved = await library.save(who(ctx), { url, reason: why });
+      return refused(saved) ? failure(`Not saved: ${saved.error}.`) : reply(saved);
     },
   );
 
@@ -300,10 +181,10 @@ export function createLibraryServer(env: Env): McpServer {
       scopeChallenge: writeScope,
     },
     async ({ itemId, tags, reason: why }, ctx) => {
-      const result = await actionsFor(ctx.http?.authInfo?.clientId).tag(itemId, tags, why);
-      return "ok" in result
-        ? reply(`Done: ${result.summary}.`)
-        : failure(`Not done: ${result.error}.`);
+      const result = await library.tag(who(ctx), { itemId, tags, reason: why });
+      return refused(result)
+        ? failure(`Not done: ${result.error}.`)
+        : reply(`Done: ${result.summary}.`);
     },
   );
 
@@ -325,13 +206,15 @@ export function createLibraryServer(env: Env): McpServer {
       scopeChallenge: writeScope,
     },
     async ({ itemId, quote, prefix, suffix, note, reason: why }, ctx) => {
-      const result = await actionsFor(ctx.http?.authInfo?.clientId).highlight(
+      const result = await library.highlight(who(ctx), {
         itemId,
-        { quote, prefix, suffix, note },
-        why,
-      );
-      if ("error" in result) return failure(`Not highlighted: ${result.error}.`);
-      return reply({ highlightId: result.highlight.id, noteId: result.note?.id ?? null });
+        quote,
+        prefix,
+        suffix,
+        note,
+        reason: why,
+      });
+      return refused(result) ? failure(`Not highlighted: ${result.error}.`) : reply(result);
     },
   );
 
@@ -351,13 +234,8 @@ export function createLibraryServer(env: Env): McpServer {
       scopeChallenge: writeScope,
     },
     async ({ target, id, note, reason: why }, ctx) => {
-      const result = await actionsFor(ctx.http?.authInfo?.clientId).annotate(
-        { type: target, id },
-        note,
-        why,
-      );
-      if ("error" in result) return failure(`Not added: ${result.error}.`);
-      return reply({ noteId: result.note.id });
+      const result = await library.annotate(who(ctx), { target, id, note, reason: why });
+      return refused(result) ? failure(`Not added: ${result.error}.`) : reply(result);
     },
   );
 
@@ -376,13 +254,12 @@ export function createLibraryServer(env: Env): McpServer {
       scopeChallenge: writeScope,
     },
     async ({ itemId, collection, reason: why }, ctx) => {
-      const result = await actionsFor(ctx.http?.authInfo?.clientId).addToCollection(
+      const result = await library.addToCollection(who(ctx), {
         itemId,
         collection,
-        why,
-      );
-      if ("error" in result) return failure(`Not added: ${result.error}.`);
-      return reply({ collectionId: result.collectionId, createdCollection: result.created });
+        reason: why,
+      });
+      return refused(result) ? failure(`Not added: ${result.error}.`) : reply(result);
     },
   );
 
@@ -395,10 +272,10 @@ export function createLibraryServer(env: Env): McpServer {
  * one handler per isolate.
  */
 export function mcpHandler(env: Env): ReturnType<typeof createMcpHandler> {
-  const api = new URL(env.API_ORIGIN).hostname;
-  return createMcpHandler(() => createLibraryServer(env), {
+  const host = new URL(env.MCP_ORIGIN).hostname;
+  return createMcpHandler(() => createLibraryServer(libraryOf(env)), {
     route: MCP_PATH,
-    allowedHostnames: [api],
-    allowedOriginHostnames: [api, new URL(env.WEB_ORIGIN).hostname],
+    allowedHostnames: [host],
+    allowedOriginHostnames: [host, new URL(env.WEB_ORIGIN).hostname],
   });
 }
