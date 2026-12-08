@@ -19,6 +19,7 @@ describe("bindings", () => {
       "0010_mcp.sql",
       "0011_admin_ai_settings.sql",
       "0012_assistant_sign_in.sql",
+      "0013_capture_links.sql",
     ]);
   });
 
