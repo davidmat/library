@@ -10,7 +10,7 @@ Version one is built for a single owner. The system is multi-tenant from the sta
 
 Success test for version one: the owner uses nothing else for 30 days.
 
-The concept was realigned with the owner on 08/12/2026 (decisions 202 to 222). The parts that changed are built in milestones 11 to 15 of `docs/roadmap.md`; until a milestone is merged, the app still behaves as the earlier decisions describe.
+The concept was realigned with the owner on 08/12/2026 (decisions 202 to 224). The parts that changed are built in milestones 11 to 15 of `docs/roadmap.md`; until a milestone is merged, the app still behaves as the earlier decisions describe.
 
 ## Principles
 

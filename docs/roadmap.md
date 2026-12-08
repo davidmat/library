@@ -12,7 +12,7 @@ Last updated: 08/12/2026
 - A milestone is complete when every acceptance criterion below is demonstrated by an automated test or a recorded check in the pull request description, and CI is green.
 - Scope is what the milestone lists. Anything else waits for its own milestone.
 - Milestones 1 to 15 are built in the cloud. Milestones 16 and 17 are built on the owner's Mac and are parked until milestone 15 is merged: the web app is completed first (decision 202).
-- Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 202 to 222).
+- Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 202 to 224).
 
 ## Milestone 1: Foundation
 
