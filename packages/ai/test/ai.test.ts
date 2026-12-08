@@ -293,6 +293,16 @@ describe("evaluation", () => {
     expect(summarise.score).toBe(0);
   });
 
+  it("reads answers wrapped in a completed result, as Google's Decisions API sends them", async () => {
+    const runner: Runner = async () => ({
+      state: "Completed",
+      result: { answers: { keep: { type: "noul", noul: 0.99, confidence: 0.99 } } },
+    });
+    const models = new Models(config, runner, gate().gate);
+    const answers = await models.decide("case", { keep: { type: "noul" } } as never, "essential");
+    expect(answers.keep?.value).toBe(true);
+  });
+
   it("passes --provider on as the candidate author's pinned provider", async () => {
     const routes: unknown[] = [];
     const runner: Runner = async (_model, _body, _workload, route) => {
