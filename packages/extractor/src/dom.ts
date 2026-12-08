@@ -155,6 +155,10 @@ export function normaliseWidgets(document: Document): void {
       .join("");
     if (blocks.length && own.trim()) for (const block of blocks) block.remove();
   }
+  // Defuddle drops anything whose id starts with "ad-" as an advert, such as a heading about
+  // "Ad-hoc tools".
+  for (const el of Array.from(document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]")))
+    if (/^ad-/i.test(el.getAttribute("id") ?? "")) el.removeAttribute("id");
   // Sphinx's permalink marks ("¶") after headings and API entries.
   for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
   // mdBook repeats the book's name in its menu bar as an <h1>.

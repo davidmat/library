@@ -23,13 +23,13 @@ export function selectorSite(site: SelectorSite): SiteExtractor {
     extract(document, url) {
       const root = document.querySelector(site.content);
       if (!root) return null;
+      const title = site.title
+        ? document.querySelector(site.title)?.textContent?.replace(/\s+/g, " ").trim()
+        : undefined;
       for (const selector of site.remove ?? [])
         for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
       site.clean?.(root);
       normaliseCodeBlocks(document);
-      const title = site.title
-        ? document.querySelector(site.title)?.textContent?.replace(/\s+/g, " ").trim()
-        : undefined;
       const blocks = htmlToBlocks(root, { baseUrl: url.toString() });
       if (title) blocks.unshift({ type: "heading", level: 1, content: [{ text: title }] });
       return title ? { blocks, title } : { blocks };
@@ -68,6 +68,14 @@ export const selectorSites: SiteExtractor[] = [
     content: ".ArticleText",
     title: ".PageHeadline h1",
     remove: ["blockquote.ad", ".FeatureByline", "table.IndexEntries", "details.CommentBox"],
+  }),
+  selectorSite({
+    // SQLite's documentation: the page sits in `.fancy`, its title in a <div>.
+    name: "sqlite",
+    hosts: /^(www\.)?sqlite\.org$/,
+    content: ".fancy",
+    title: ".fancy_title",
+    remove: [".fancy_title", "details.fancy_toc"],
   }),
   selectorSite({
     name: "postgresql",

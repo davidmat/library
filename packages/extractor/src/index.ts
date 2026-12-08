@@ -323,11 +323,17 @@ function metadata(html: string, url: string) {
     .replace(/\s+/g, " ")
     .trim();
   // The visible article title: the first <h1> whose text the document title contains.
+  const inTitle = (text: string) =>
+    text.length > 0 && pageTitle.toLowerCase().includes(text.toLowerCase());
   const heading =
     Array.from(document.querySelectorAll("h1"))
       .map((h1) => headingText(h1))
-      .filter((text) => text.length > 0 && pageTitle.toLowerCase().includes(text.toLowerCase()))
+      .filter(inTitle)
       .sort((a, b) => b.length - a.length)[0] ??
+    // Blogs that keep <h1> for the site's name set the post's title as an <h2>.
+    Array.from(document.querySelectorAll("h2"))
+      .map((h2) => headingText(h2))
+      .find((text) => inTitle(text) && text.length * 2 >= pageTitle.length) ??
     // Some pages show their title as an image: its alt text is the title.
     Array.from(document.querySelectorAll("img[alt]"))
       .map((img) => (img.getAttribute("alt") ?? "").trim())
