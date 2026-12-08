@@ -65,7 +65,7 @@ describe("Shell", () => {
 
   it("saves a link from the sidebar", async () => {
     const a = await renderShell("/queue");
-    fireEvent.click(screen.getAllByRole("button", { name: /Save/ })[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
     fireEvent.change(screen.getByLabelText("Link to save"), {
       target: { value: "https://example.com/a" },
     });
