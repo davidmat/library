@@ -23,7 +23,7 @@ export type Command =
       itemId: string;
       itemType: ItemType;
       collections: Collection[];
-      /** Up to three Collections that fit the item, best first (decision 199). */
+      /** Up to three Collections that fit the item, best first (decision 200). */
       suggested: string[];
       collectionIds: string[];
       dismissAfterMs: number;

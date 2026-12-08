@@ -49,7 +49,7 @@ export const api = {
   highlights: (itemId: string) => call(ItemHighlights, `/items/${itemId}/highlights`),
   createHighlight: (itemId: string, selector: { quote: string; prefix: string; suffix: string }) =>
     call(HighlightCreated, `/items/${itemId}/highlights`, { method: "POST", body: selector }),
-  /** Collections; for an item (and the page's title), with suggestions (decision 199). */
+  /** Collections; for an item (and the page's title), with suggestions (decision 200). */
   collections: (forItem?: string, title?: string) =>
     call(
       CollectionList,

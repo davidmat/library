@@ -143,7 +143,7 @@ describe("Collections end to end", () => {
   });
 });
 
-describe("suggested Collections (decision 199)", () => {
+describe("suggested Collections (decision 200)", () => {
   const add = (cookie: string, collectionId: string, itemId: string) =>
     call(`/collections/${collectionId}/items`, { method: "POST", cookie, ...json({ itemId }) });
 

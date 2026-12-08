@@ -1,4 +1,4 @@
-/** The Librarian's upkeep of the library itself: merging duplicates and growing the link catalogue (decision 200). */
+/** The Librarian's upkeep of the library itself: merging duplicates and growing the link catalogue (decision 201). */
 import { env } from "cloudflare:test";
 import { Activity, ItemHighlights, RelationType } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";

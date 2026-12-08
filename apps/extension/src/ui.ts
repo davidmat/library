@@ -96,7 +96,7 @@ export class PageUi {
   showConfirmation(options: {
     title: string;
     collections: Collection[];
-    /** Shown first and marked, but not selected: the owner decides (decision 199). */
+    /** Shown first and marked, but not selected: the owner decides (decision 200). */
     suggested?: string[];
     selected: string[];
     dismissAfterMs: number;

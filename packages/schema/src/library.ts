@@ -279,7 +279,7 @@ export type Collection = z.infer<typeof Collection>;
 
 /**
  * Body of `GET /collections`: most recently used first, so clients can offer them as chips. With
- * `?for=<item>`, `suggested` names up to three that fit the item, best first (decision 199).
+ * `?for=<item>`, `suggested` names up to three that fit the item, best first (decision 200).
  */
 export const CollectionList = z.object({
   collections: z.array(Collection),

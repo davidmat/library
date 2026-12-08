@@ -189,7 +189,7 @@ export class LibrarianActions {
   }
 
   /**
-   * Merges a duplicate into the item it duplicates (decision 200): the duplicate's highlights,
+   * Merges a duplicate into the item it duplicates (decision 201): the duplicate's highlights,
    * notes and Collections move over and the duplicate is removed (soft-deleted, so undo brings it
    * back). Refused when a highlight cannot be found in the kept item's content, so nothing the
    * owner marked is lost, and for PDFs, whose highlights are drawn on pages.
@@ -354,7 +354,7 @@ export class LibrarianActions {
   }
 
   /**
-   * Adds a relationship type to the owner's catalogue when a pattern recurs (decision 200). New
+   * Adds a relationship type to the owner's catalogue when a pattern recurs (decision 201). New
    * links can use it from then on; undo retires it.
    */
   async addRelationType(

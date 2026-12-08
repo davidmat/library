@@ -46,7 +46,7 @@ export class Collections {
   }
 
   /**
-   * Collections that fit an item, best first, at most three (decision 199). A Collection scores
+   * Collections that fit an item, best first, at most three (decision 200). A Collection scores
    * two points for each Topic its items share with the item, one for each of its items from the
    * same site (at most three), and three when a word of its name is in the item's title. Those
    * scoring under two, and those holding the item already, are left out. No model is asked: this

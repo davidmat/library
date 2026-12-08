@@ -42,7 +42,7 @@ export function ItemDetails({
 
   useEffect(() => {
     api.listCollections(item.id).then((list) => {
-      // Suggested Collections come first (decision 199).
+      // Suggested Collections come first (decision 200).
       const suggested = list.suggested ?? [];
       setSuggested(suggested);
       setCollections(
