@@ -8,6 +8,10 @@ Extraction quality decides whether the reader is usable, so it is tested against
 
 Live pages change. A test against a live page can fail with no code change, and the fix then damages working code. Fetch from the internet when adding to the corpus; run tests only against the saved copies.
 
+## Rights to the saved pages
+
+The repository is public, so the saved pages are visible to anyone. Each page belongs to its author or publisher, not to this project, and is kept only as a test fixture, the way extraction libraries such as Mozilla Readability keep theirs. A page is removed on request: contact the repository owner. A licence for this project's code never covers `corpus/`.
+
 ## Layout
 
 ```
