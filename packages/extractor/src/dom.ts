@@ -179,6 +179,13 @@ export function normaliseWidgets(document: Document): void {
   for (const el of Array.from(document.querySelectorAll("div, nav"))) {
     if (/^(previous|prev)\s+next$/i.test((el.textContent ?? "").trim())) el.remove();
   }
+  // A rendered preview of an example, set beside its code in the same figure, repeats the
+  // example's output, not the article (decision 192).
+  for (const figure of Array.from(document.querySelectorAll("figure"))) {
+    if (!figure.querySelector("pre")) continue;
+    for (const child of Array.from(figure.children))
+      if (child.classList.contains("not-prose") && !child.querySelector("pre")) child.remove();
+  }
   // Sphinx's permalink marks ("¶") after headings and API entries.
   for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
   // mdBook repeats the book's name in its menu bar as an <h1>.

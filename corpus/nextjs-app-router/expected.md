@@ -243,23 +243,3 @@ Good to know
 ## API Reference
 
 Learn more about the features mentioned in this page by reading the API Reference.
-
-### Linking and Navigating
-
-Learn how the built-in navigation optimizations work, including prefetching, prerendering, and client-side navigation, and how to optimize navigation for dynamic routes and slow networks.
-
-### layout.js
-
-API reference for the layout.js file.
-
-### page.js
-
-API reference for the page.js file.
-
-### Link Component
-
-Enable fast client-side navigation with the built-in `next/link` component.
-
-### Dynamic Segments
-
-Use Dynamic Segments to read URL path params and generate routes from dynamic data.

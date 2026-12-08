@@ -56,7 +56,7 @@ The suite is `packages/extractor/test/corpus.test.ts`. Pages that pass on every 
 These conventions settle the cases that came up while fixing the milestone 5 pages (decision 189). Write the page as a reader sees it on screen:
 
 - Keep everything the author wrote in the article, including epigraphs, date lines, pull quotes, footnotes, reference lists, revision notes, collapsed `<details>` boxes and code-block file names.
-- Leave out navigation and promotion: tables of contents, links to the previous or next post, related-post cards, subscribe and sponsor boxes, "Edit this page" links, bylines and "last updated" lines.
+- Leave out navigation and promotion: tables of contents, links to the previous or next post, related-post cards, link cards to other pages, rendered previews of an example beside its code (decision 192), subscribe and sponsor boxes, "Edit this page" links, bylines and "last updated" lines.
 - Leave out what the page hides: code lines mdBook folds away, live-sample sources MDN marks `hidden`, screen-reader-only text.
 - Copy code blocks from the page's `<pre>` text, keeping blank lines as they are; nest a block that sits in a list item inside that item.
 - Escape characters Markdown would read as markup when the page shows them as text: `*` and `_` in signatures, a line that starts with `- `, `1.` or `[1]:` in a plain paragraph.
