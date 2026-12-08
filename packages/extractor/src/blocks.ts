@@ -194,6 +194,9 @@ const CODE_FURNITURE = [
   "error-behind",
   "playground-link",
   "twoslash-popup-container",
+  "twoslash-popover",
+  // Twoslash query results ("let x: number") printed under a line.
+  "meta-line",
   "line-numbers-rows",
   "lineno",
   "linenos",

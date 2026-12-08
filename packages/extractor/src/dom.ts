@@ -159,6 +159,17 @@ export function normaliseWidgets(document: Document): void {
   // "Ad-hoc tools".
   for (const el of Array.from(document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]")))
     if (/^ad-/i.test(el.getAttribute("id") ?? "")) el.removeAttribute("id");
+  // Documentation footers: "Edit this page" links to the source repository, a link to the
+  // page's llms.txt, and empty "previous next" pagers.
+  for (const link of Array.from(document.querySelectorAll("a[href]"))) {
+    const href = link.getAttribute("href") ?? "";
+    const text = (link.textContent ?? "").trim();
+    if ((/\/edit\//.test(href) && /^edit\b/i.test(text)) || (/llms\.txt$/.test(href) && text === "llms.txt"))
+      link.remove();
+  }
+  for (const el of Array.from(document.querySelectorAll("div, nav"))) {
+    if (/^(previous|prev)\s+next$/i.test((el.textContent ?? "").trim())) el.remove();
+  }
   // Sphinx's permalink marks ("¶") after headings and API entries.
   for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
   // mdBook repeats the book's name in its menu bar as an <h1>.

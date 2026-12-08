@@ -184,7 +184,7 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   return finish(fallback);
 }
 
-const RESTORED = new Set(["trailing thin section", "table of contents"]);
+const RESTORED = new Set(["trailing thin section", "table of contents", "related content intro"]);
 
 function runDefuddle(html: string, url: string, contentPatterns: boolean) {
   const page = parseDocument(html);
