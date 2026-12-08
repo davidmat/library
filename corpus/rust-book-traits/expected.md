@@ -35,10 +35,6 @@ Now that we’ve defined the desired signatures of the `Summary` trait’s metho
 Filename: src/lib.rs
 
 ```rust
-pub trait Summary {
-    fn summarize(&self) -> String;
-}
-
 pub struct NewsArticle {
     pub headline: String,
     pub location: String,
@@ -109,28 +105,6 @@ pub trait Summary {
         String::from("(Read more...)")
     }
 }
-
-pub struct NewsArticle {
-    pub headline: String,
-    pub location: String,
-    pub author: String,
-    pub content: String,
-}
-
-impl Summary for NewsArticle {}
-
-pub struct SocialPost {
-    pub username: String,
-    pub content: String,
-    pub reply: bool,
-    pub repost: bool,
-}
-
-impl Summary for SocialPost {
-    fn summarize(&self) -> String {
-        format!("{}: {}", self.username, self.content)
-    }
-}
 ```
 
 Listing 10-14: Defining a `Summary` trait with a default implementation of the `summarize` method
@@ -140,9 +114,6 @@ To use a default implementation to summarize instances of `NewsArticle`, we spec
 Even though we’re no longer defining the `summarize` method on `NewsArticle` directly, we’ve provided a default implementation and specified that `NewsArticle` implements the `Summary` trait. As a result, we can still call the `summarize` method on an instance of `NewsArticle`, like this:
 
 ```rust
-use aggregator::{self, NewsArticle, Summary};
-
-fn main() {
     let article = NewsArticle {
         headline: String::from("Penguins win the Stanley Cup Championship!"),
         location: String::from("Pittsburgh, PA, USA"),
@@ -154,7 +125,6 @@ fn main() {
     };
 
     println!("New article available! {}", article.summarize());
-}
 ```
 
 This code prints `New article available! (Read more...)`.
@@ -171,39 +141,11 @@ pub trait Summary {
         format!("(Read more from {}...)", self.summarize_author())
     }
 }
-
-pub struct SocialPost {
-    pub username: String,
-    pub content: String,
-    pub reply: bool,
-    pub repost: bool,
-}
-
-impl Summary for SocialPost {
-    fn summarize_author(&self) -> String {
-        format!("@{}", self.username)
-    }
-}
 ```
 
 To use this version of `Summary`, we only need to define `summarize_author` when we implement the trait on a type:
 
 ```rust
-pub trait Summary {
-    fn summarize_author(&self) -> String;
-
-    fn summarize(&self) -> String {
-        format!("(Read more from {}...)", self.summarize_author())
-    }
-}
-
-pub struct SocialPost {
-    pub username: String,
-    pub content: String,
-    pub reply: bool,
-    pub repost: bool,
-}
-
 impl Summary for SocialPost {
     fn summarize_author(&self) -> String {
         format!("@{}", self.username)
@@ -214,9 +156,6 @@ impl Summary for SocialPost {
 After we define `summarize_author`, we can call `summarize` on instances of the `SocialPost` struct, and the default implementation of `summarize` will call the definition of `summarize_author` that we’ve provided. Because we’ve implemented `summarize_author`, the `Summary` trait has given us the behavior of the `summarize` method without requiring us to write any more code. Here’s what that looks like:
 
 ```rust
-use aggregator::{self, SocialPost, Summary};
-
-fn main() {
     let post = SocialPost {
         username: String::from("horse_ebooks"),
         content: String::from(
@@ -227,7 +166,6 @@ fn main() {
     };
 
     println!("1 new post: {}", post.summarize());
-}
 ```
 
 This code prints `1 new post: (Read more from @horse_ebooks...)`.
@@ -239,36 +177,6 @@ Note that it isn’t possible to call the default implementation from an overrid
 Now that you know how to define and implement traits, we can explore how to use traits to define functions that accept many different types. We’ll use the `Summary` trait we implemented on the `NewsArticle` and `SocialPost` types in Listing 10-13 to define a `notify` function that calls the `summarize` method on its `item` parameter, which is of some type that implements the `Summary` trait. To do this, we use the `impl Trait` syntax, like this:
 
 ```rust
-pub trait Summary {
-    fn summarize(&self) -> String;
-}
-
-pub struct NewsArticle {
-    pub headline: String,
-    pub location: String,
-    pub author: String,
-    pub content: String,
-}
-
-impl Summary for NewsArticle {
-    fn summarize(&self) -> String {
-        format!("{}, by {} ({})", self.headline, self.author, self.location)
-    }
-}
-
-pub struct SocialPost {
-    pub username: String,
-    pub content: String,
-    pub reply: bool,
-    pub repost: bool,
-}
-
-impl Summary for SocialPost {
-    fn summarize(&self) -> String {
-        format!("{}: {}", self.username, self.content)
-    }
-}
-
 pub fn notify(item: &impl Summary) {
     println!("Breaking news! {}", item.summarize());
 }
@@ -334,8 +242,6 @@ where
     T: Display + Clone,
     U: Clone + Debug,
 {
-    unimplemented!()
-}
 ```
 
 This function’s signature is less cluttered: The function name, parameter list, and return type are close together, similar to a function without lots of trait bounds.
@@ -345,36 +251,6 @@ This function’s signature is less cluttered: The function name, parameter list
 We can also use the `impl Trait` syntax in the return position to return a value of some type that implements a trait, as shown here:
 
 ```rust
-pub trait Summary {
-    fn summarize(&self) -> String;
-}
-
-pub struct NewsArticle {
-    pub headline: String,
-    pub location: String,
-    pub author: String,
-    pub content: String,
-}
-
-impl Summary for NewsArticle {
-    fn summarize(&self) -> String {
-        format!("{}, by {} ({})", self.headline, self.author, self.location)
-    }
-}
-
-pub struct SocialPost {
-    pub username: String,
-    pub content: String,
-    pub reply: bool,
-    pub repost: bool,
-}
-
-impl Summary for SocialPost {
-    fn summarize(&self) -> String {
-        format!("{}: {}", self.username, self.content)
-    }
-}
-
 fn returns_summarizable() -> impl Summary {
     SocialPost {
         username: String::from("horse_ebooks"),
@@ -394,36 +270,6 @@ The ability to specify a return type only by the trait it implements is especial
 However, you can only use `impl Trait` if you’re returning a single type. For example, this code that returns either a `NewsArticle` or a `SocialPost` with the return type specified as `impl Summary` wouldn’t work:
 
 ```rust
-pub trait Summary {
-    fn summarize(&self) -> String;
-}
-
-pub struct NewsArticle {
-    pub headline: String,
-    pub location: String,
-    pub author: String,
-    pub content: String,
-}
-
-impl Summary for NewsArticle {
-    fn summarize(&self) -> String {
-        format!("{}, by {} ({})", self.headline, self.author, self.location)
-    }
-}
-
-pub struct SocialPost {
-    pub username: String,
-    pub content: String,
-    pub reply: bool,
-    pub repost: bool,
-}
-
-impl Summary for SocialPost {
-    fn summarize(&self) -> String {
-        format!("{}: {}", self.username, self.content)
-    }
-}
-
 fn returns_summarizable(switch: bool) -> impl Summary {
     if switch {
         NewsArticle {
@@ -496,10 +342,7 @@ impl<T: Display> ToString for T {
 Because the standard library has this blanket implementation, we can call the `to_string` method defined by the `ToString` trait on any type that implements the `Display` trait. For example, we can turn integers into their corresponding `String` values like this because integers implement `Display`:
 
 ```rust
-#![allow(unused)]
-fn main() {
 let s = 3.to_string();
-}
 ```
 
 Blanket implementations appear in the documentation for the trait in the “Implementors” section.

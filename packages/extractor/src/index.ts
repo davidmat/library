@@ -318,6 +318,7 @@ function headingText(heading: Element): string {
 /** The page's own metadata, independent of which extractor wins. */
 function metadata(html: string, url: string) {
   const document = parseDocument(html);
+  prepareForExtraction(document);
   const pageTitle = (document.querySelector("title")?.textContent ?? "")
     .replace(/\s+/g, " ")
     .trim();

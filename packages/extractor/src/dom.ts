@@ -67,6 +67,14 @@ export function normaliseCodeBlocks(document: Document): void {
     if (language) pre.setAttribute("data-lang", language === "javascript" ? "js" : language);
     (content.closest(".cm-editor") ?? content).replaceWith(pre);
   }
+  // Ace editors (Rust by Example's runnable examples) hold one element per line beside a
+  // gutter of line numbers.
+  for (const layer of Array.from(document.querySelectorAll(".ace_text-layer"))) {
+    const editor = layer.closest(".ace_editor");
+    if (!editor) continue;
+    const lines = Array.from(layer.querySelectorAll("div.ace_line")).map((line) => line.textContent ?? "");
+    editor.textContent = lines.join("\n");
+  }
   // Some sites set a code block as a bare <code> in a <figure>, without a <pre>.
   for (const code of Array.from(document.querySelectorAll("figure > code"))) {
     const pre = document.createElement("pre");
@@ -149,6 +157,14 @@ export function normaliseWidgets(document: Document): void {
   }
   // Sphinx's permalink marks ("¶") after headings and API entries.
   for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
+  // mdBook repeats the book's name in its menu bar as an <h1>.
+  for (const el of Array.from(document.querySelectorAll("h1.menu-title"))) el.remove();
+  // mdBook's "Filename: src/lib.rs" line over a listing is a span, which Defuddle drops.
+  for (const name of Array.from(document.querySelectorAll("figure > span.file-name"))) {
+    const label = document.createElement("p");
+    for (const child of Array.from(name.childNodes)) label.appendChild(child);
+    name.replaceWith(label);
+  }
   // Screen-reader-only text is not shown on the page.
   for (const el of Array.from(document.querySelectorAll(".sr-only, .visually-hidden"))) el.remove();
   for (const callout of Array.from(document.querySelectorAll(CALLOUTS))) {
