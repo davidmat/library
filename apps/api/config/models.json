@@ -1,5 +1,5 @@
 {
-  "comment": "The models the admin page offers for each kind of workload, with list prices in US dollars per million tokens (per million seconds of audio for speech, per million searches for web search). Scores are from the Evaluate models runs (decision 137). Any other model can still be entered by name on the page. Prices checked 08/12/2026.",
+  "comment": "The models the admin page offers for each kind of workload, with list prices in US dollars per million tokens (per million seconds of audio for speech, per million searches for web search). Scores are from the Evaluate models runs (decisions 137 and 243). Any other model can still be entered by name on the page. Prices checked 08/12/2026.",
   "models": [
     {
       "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
@@ -7,21 +7,23 @@
       "provider": "Workers AI",
       "kind": "chat",
       "price": { "input": 0.351, "output": 0.555 },
-      "note": "Scored summarise 0.933, relate 0.858, agent 1.0"
+      "note": "Scored summarise 0.933, relate 0.908, agent 1.0"
     },
     {
       "model": "@cf/qwen/qwen3.8-27b",
       "label": "Qwen 3.8 27B",
       "provider": "Workers AI",
       "kind": "chat",
-      "price": { "input": 0.45, "output": 3.2 }
+      "price": { "input": 0.45, "output": 3.2 },
+      "note": "Scored summarise 0.4, relate 0.578"
     },
     {
       "model": "@cf/thinkingmachines/inkling-2-small",
       "label": "Inkling 2 Small",
       "provider": "Workers AI",
       "kind": "chat",
-      "price": { "input": 0.3, "output": 1 }
+      "price": { "input": 0.3, "output": 1 },
+      "note": "Scored summarise 0.067, relate 0.594"
     },
     {
       "model": "anthropic/claude-haiku-5.5",
@@ -29,7 +31,7 @@
       "provider": "Anthropic",
       "kind": "chat",
       "price": { "input": 0.1, "output": 0.5 },
-      "note": "Needs the Anthropic key in the gateway; not scored yet"
+      "note": "Scored summarise 0.987, relate 0.949, agent 1.0"
     },
     {
       "model": "anthropic/claude-sonnet-5.5",
@@ -37,7 +39,7 @@
       "provider": "Anthropic",
       "kind": "chat",
       "price": { "input": 2, "output": 10 },
-      "note": "Needs the Anthropic key in the gateway; not scored yet"
+      "note": "Scored summarise 0.983, relate 0.985, agent 1.0"
     },
     {
       "model": "openai/gpt-5.5",
@@ -45,7 +47,7 @@
       "provider": "OpenAI",
       "kind": "chat",
       "price": { "input": 5, "output": 30 },
-      "note": "Needs the OpenAI key in the gateway; not scored yet"
+      "note": "Scored summarise 0.987, relate 0.969"
     },
     {
       "model": "@cf/cloudflare/clef",
@@ -54,7 +56,7 @@
       "kind": "decision",
       "caseField": "state",
       "price": { "input": 0.24, "output": 0 },
-      "note": "Scored 0.937"
+      "note": "Scored 0.929 to 0.937"
     },
     {
       "model": "@cf/cloudflare/clef-flash",
@@ -72,7 +74,7 @@
       "kind": "decision",
       "caseField": "input",
       "price": { "input": 0.1, "output": 0 },
-      "note": "Needs the Google key in the gateway; not scored yet"
+      "note": "Scored 0.921"
     },
     {
       "model": "typesafe/jev",
@@ -114,7 +116,7 @@
       "dimensions": 1024,
       "minSimilarity": 0.3,
       "price": { "input": 0.02, "output": 0 },
-      "note": "Needs the OpenAI key in the gateway; not scored yet"
+      "note": "Scored 0.967"
     },
     {
       "model": "google/gemini-3-flash",
