@@ -180,7 +180,8 @@ class Renderer {
     const code = this.el("code", "hljs");
     if (language) {
       code.dataset.language = language;
-      code.classList.add(`language-${language}`);
+      // A label such as "shell script" is kept, but only a single word can be a class name.
+      if (/^[\w+#.-]+$/.test(language)) code.classList.add(`language-${language}`);
     }
     const html = highlightCode(text, language);
     if (html === null) code.textContent = text;
@@ -211,9 +212,10 @@ class Renderer {
       return this.leaf(span, part.math.length);
     }
     let outer: HTMLElement;
-    if (part.href) {
+    const href = safeHref(part.href);
+    if (href) {
       const a = this.el("a");
-      a.href = part.href;
+      a.href = href;
       a.rel = "noopener noreferrer";
       outer = a;
     } else outer = this.el("span");
@@ -255,4 +257,17 @@ export function renderBlocks(
   const fragment = doc.createDocumentFragment();
   renderer.blocks(blocks, fragment);
   return { fragment, length: renderer.pos };
+}
+
+/** Link schemes a saved page may use; anything else (javascript:, data:, vbscript:) is not a link. */
+const SAFE_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
+
+/** The link as given if it is absolute with a safe scheme, otherwise undefined. */
+export function safeHref(href: string | undefined | null): string | undefined {
+  if (!href) return undefined;
+  try {
+    return SAFE_PROTOCOLS.has(new URL(href).protocol) ? href : undefined;
+  } catch {
+    return undefined;
+  }
 }

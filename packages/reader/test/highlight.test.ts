@@ -103,6 +103,21 @@ describe("highlighter", () => {
     expect(onHighlightClick).toHaveBeenCalledWith("q", mark);
   });
 
+  it("opens a highlight inside a link without following the link", () => {
+    const onHighlightClick = vi.fn();
+    const view = mount(
+      [{ type: "paragraph", content: [{ text: "a linked phrase", href: "https://example.com/" }] }],
+      { onHighlightClick },
+    );
+    view.show({ id: "l", position: { start: 2, end: 8 } });
+    const mark = view.markOf("l") as HTMLElement;
+    expect(mark.closest("a")).not.toBeNull();
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    mark.dispatchEvent(click);
+    expect(onHighlightClick).toHaveBeenCalledWith("l", mark);
+    expect(click.defaultPrevented).toBe(true);
+  });
+
   it("shows overlapping highlights", () => {
     const view = mount(ALL_BLOCKS);
     const a = view.selectorFor(rangeBetween(view.root, "Plain", "bold"))?.position;

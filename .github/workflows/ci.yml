@@ -13,6 +13,8 @@ jobs:
   check:
     name: Lint, type-check and test
     runs-on: ubuntu-latest
+    # A full run takes about five minutes; a hung test should not hold the runner for six hours.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
@@ -32,6 +34,10 @@ jobs:
       # their dependents. When deploy.yml calls this on main, every package runs, so a deploy
       # never follows a partial check.
       - name: Type-check, test and build what changed
+        # Turborepo looks for the base branch as a local branch, which the checkout does not
+        # create, and silently falls back to running everything; point it at the remote one.
+        env:
+          TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: pnpm exec turbo run typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}
       # The MCP server against the official conformance suite, current specification revision
       # (decision 173). Runs the API Worker locally with wrangler dev; no Cloudflare credentials.

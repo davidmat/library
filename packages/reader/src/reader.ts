@@ -37,7 +37,11 @@ export class ReaderView {
       `mark.${HIGHLIGHT_CLASS}`,
     );
     if (mark?.dataset.highlight && this.root.contains(mark)) {
-      this.options.onHighlightClick?.(mark.dataset.highlight, mark);
+      if (this.options.onHighlightClick) {
+        // A highlight inside a link opens its dialog instead of following the link.
+        event.preventDefault();
+        this.options.onHighlightClick(mark.dataset.highlight, mark);
+      }
       return;
     }
     // A click (not the end of a selection) on a transcript passage plays it.

@@ -37,7 +37,7 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - `apps/api/wrangler.jsonc` holds `PROVISIONED_IN_CI` for staging and production D1 IDs on purpose: the deploy job fills them in. Never commit real IDs.
 - Scripts in `scripts/` are TypeScript run directly by Node (type stripping), so they may only use erasable syntax and must import with `.ts` extensions.
 - Biome does not touch Markdown; keep docs formatted by hand.
-- `docs/` is also the docs site (`@library/docs`, VitePress, decision 237): `pnpm --filter @library/docs dev` previews it on port 5174, and CI builds it and fails on a dead link. Raw HTML is off, so write plain Markdown. A new file in `docs/` needs a line in `docs/.vitepress/config.ts` and in `docs/index.md`.
+- `docs/` is also the docs site (`@library/docs`, VitePress, decision 240): `pnpm --filter @library/docs dev` previews it on port 5174, and CI builds it and fails on a dead link. Raw HTML is off, so write plain Markdown. A new file in `docs/` needs a line in `docs/.vitepress/config.ts` and in `docs/index.md`.
 - `pnpm --filter @library/extractor corpus:report` prints per-page corpus scores (see `docs/test-corpus.md`).
 - The API Worker imports the extractor from `@library/extractor/server`; add any new export there too (`src/server.d.ts`).
 - The extension's content script must not import `@library/schema` values (they pull in zod); use `@library/schema/urls` and `@library/schema/inline`, and types.

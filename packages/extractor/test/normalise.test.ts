@@ -53,6 +53,17 @@ describe("code block text", () => {
   });
 });
 
+describe("links", () => {
+  it("keeps http, https and mailto links and drops script and data links in any case", () => {
+    const document = parseDocument(
+      `<html><body><p><a href="/a">rel</a> <a href="mailto:x@example.com">mail</a> <a href="JavaScript:alert(1)">js</a> <a href=" javascript:alert(1)">js2</a> <a href="data:text/html,x">data</a></p></body></html>`,
+    );
+    const blocks = htmlToBlocks(document.body, { baseUrl: "https://example.com/page" });
+    const hrefs = JSON.stringify(blocks).match(/"href":"[^"]*"/g);
+    expect(hrefs).toEqual(['"href":"https://example.com/a"', '"href":"mailto:x@example.com"']);
+  });
+});
+
 describe("page clean-up", () => {
   it("removes hidden copies of a code block", () => {
     const document = prepared(`<pre hidden>copy</pre><pre><code>shown</code></pre>`);

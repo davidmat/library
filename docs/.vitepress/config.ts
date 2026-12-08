@@ -1,6 +1,6 @@
 import { defineConfig } from "vitepress";
 
-// The docs site is this folder, published as it is (decision 237).
+// The docs site is this folder, published as it is (decision 240).
 // A page is added here when a file is added to docs/.
 const pages = [
   { text: "Product spec", link: "/product-spec" },
