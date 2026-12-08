@@ -19,7 +19,9 @@ import {
   ConceptPageList,
   ConnectorList,
   type CreateDraft,
+  CreatedInvite,
   type CreateHighlight,
+  type CreateInvite,
   type CreateNote,
   Draft,
   DraftList,
@@ -32,6 +34,8 @@ import {
   Interest,
   type InterestKind,
   InterestProfile,
+  Invite,
+  InviteList,
   Item,
   ItemCollections,
   ItemContent,
@@ -163,6 +167,10 @@ export interface Api {
   resetAiSetting(workload: AiWorkload): Promise<AiSettings>;
   restartReembed(): Promise<AiSettings>;
   tryWebSearch(query: string): Promise<WebSearchTrial>;
+  /** Invites (admins only): the link exists only in the answer to `createInvite`. */
+  invites(): Promise<InviteList>;
+  createInvite(body: CreateInvite): Promise<CreatedInvite>;
+  revokeInvite(id: string): Promise<Invite>;
   membership(): Promise<Membership>;
   updateMembership(update: MembershipUpdate): Promise<Membership>;
   /** The learned interest profile. */
@@ -498,6 +506,17 @@ export function createApi(
     },
     async tryWebSearch(query) {
       return WebSearchTrial.parse(await post("/admin/ai/websearch/try", { query }));
+    },
+    async invites() {
+      return InviteList.parse(await request("/admin/invites"));
+    },
+    async createInvite(body) {
+      return CreatedInvite.parse(await post("/admin/invites", body));
+    },
+    async revokeInvite(id) {
+      return Invite.parse(
+        await request(`/admin/invites/${encodeURIComponent(id)}`, { method: "DELETE" }),
+      );
     },
     async membership() {
       return Membership.parse(await request("/membership"));

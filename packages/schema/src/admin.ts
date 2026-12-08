@@ -138,3 +138,37 @@ export const AiSettings = z.object({
   reembed: ReembedProgress.nullable(),
 });
 export type AiSettings = z.infer<typeof AiSettings>;
+
+/**
+ * An invite, as the admin page lists it (decision 239). The token is never stored, so a link can
+ * be shown only once, in the answer to `POST /admin/invites`.
+ */
+export const Invite = z.object({
+  id: z.string(),
+  note: z.string().nullable(),
+  createdAt: z.number(),
+  expiresAt: z.number(),
+  usedAt: z.number().nullable(),
+  /** The account it created, once used. */
+  usedBy: z.string().nullable(),
+  /** Set when an admin withdrew it before it was used. */
+  revoked: z.boolean(),
+});
+export type Invite = z.infer<typeof Invite>;
+
+export const INVITE_MAX_DAYS = 30;
+
+/** Body of `POST /admin/invites`. */
+export const CreateInvite = z.object({
+  note: z.string().trim().max(200).optional(),
+  days: z.number().int().min(1).max(INVITE_MAX_DAYS).default(7),
+});
+export type CreateInvite = z.input<typeof CreateInvite>;
+
+/** Answer of `POST /admin/invites`: the link, shown this once. */
+export const CreatedInvite = z.object({ invite: Invite, link: z.string() });
+export type CreatedInvite = z.infer<typeof CreatedInvite>;
+
+/** Answer of `GET /admin/invites`, newest first. */
+export const InviteList = z.object({ invites: z.array(Invite) });
+export type InviteList = z.infer<typeof InviteList>;

@@ -2,7 +2,7 @@
  * The admin page's API (decision 179): the model behind every workload alias. Only admins reach
  * it. Settings apply to every account, are stored in D1 over the Worker's `WORKLOADS` defaults,
  * and are in use everywhere within `SETTINGS_TTL_MS`. Changing the embedding model re-embeds
- * every library.
+ * every library. Admins also invite people (decision 239).
  */
 import { settingOf, WORKLOAD_KIND, type Workload, WorkloadSetting } from "@library/ai";
 import {
@@ -11,6 +11,10 @@ import {
   AiSetting,
   type AiSettings,
   type AiWorkload,
+  type CreatedInvite,
+  CreateInvite,
+  type Invite,
+  type InviteList,
   type WebSearchTrial,
 } from "@library/schema";
 import { Hono } from "hono";
@@ -20,6 +24,7 @@ import catalogueFile from "../config/models.json";
 import { effectiveConfig, forgetSettings, modelsFor, storedSettings, workloadConfig } from "./ai";
 import type { AppEnv } from "./auth";
 import { reembedProgress, startReembed } from "./reembed";
+import { newId, now, randomToken, sha256Hex } from "./util";
 
 const catalogue = z.object({ models: z.array(AiCatalogueModel) }).parse(catalogueFile).models;
 
@@ -163,3 +168,87 @@ async function save(
   if (embeddingChanged(before, after)) await startReembed(env, after.model);
   return Response.json(await aiSettings(env));
 }
+
+type InviteRow = {
+  id: string;
+  note: string | null;
+  created_at: number;
+  expires_at: number;
+  used_at: number | null;
+  used_by_name: string | null;
+  revoked_at: number | null;
+};
+
+const INVITE_COLUMNS =
+  "i.id, i.note, i.created_at, i.expires_at, i.used_at, i.revoked_at, u.name AS used_by_name";
+
+function invite(row: InviteRow): Invite {
+  return {
+    id: row.id,
+    note: row.note,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    usedAt: row.used_at,
+    usedBy: row.used_by_name,
+    revoked: row.revoked_at !== null,
+  };
+}
+
+async function inviteById(db: D1Database, id: string): Promise<Invite | null> {
+  const row = await db
+    .prepare(
+      `SELECT ${INVITE_COLUMNS} FROM invites i LEFT JOIN users u ON u.id = i.used_by WHERE i.id = ?`,
+    )
+    .bind(id)
+    .first<InviteRow>();
+  return row ? invite(row) : null;
+}
+
+/** Every invite, newest first. Tokens are never stored, so no link can be listed. */
+admin.get("/invites", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT ${INVITE_COLUMNS} FROM invites i LEFT JOIN users u ON u.id = i.used_by ORDER BY i.created_at DESC, i.id LIMIT 200`,
+  ).all<InviteRow>();
+  return c.json({ invites: results.map(invite) } satisfies InviteList);
+});
+
+/**
+ * Makes a one-time invite and answers with its link, the only time the link exists: only the
+ * token's SHA-256 is stored. The token is in the link's fragment, so it never reaches a server log.
+ */
+admin.post("/invites", async (c) => {
+  const body = CreateInvite.safeParse(await c.req.json().catch(() => ({})));
+  if (!body.success) return c.json({ error: "invalid invite", issues: body.error.issues }, 400);
+  const id = newId();
+  const token = randomToken();
+  const at = now();
+  await c.env.DB.prepare(
+    "INSERT INTO invites (id, token_hash, note, created_at, expires_at, created_by) VALUES (?, ?, ?, ?, ?, ?)",
+  )
+    .bind(
+      id,
+      await sha256Hex(token),
+      body.data.note || null,
+      at,
+      at + body.data.days * 86_400_000,
+      c.var.userId,
+    )
+    .run();
+  const link = new URL(`/register#invite=${token}`, c.env.WEB_ORIGIN).toString();
+  const created = await inviteById(c.env.DB, id);
+  return c.json({ invite: created as Invite, link } satisfies CreatedInvite, 201);
+});
+
+/** Withdraws an invite that has not been used yet. */
+admin.delete("/invites/:id", async (c) => {
+  const result = await c.env.DB.prepare(
+    "UPDATE invites SET revoked_at = ? WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL",
+  )
+    .bind(now(), c.req.param("id"))
+    .run();
+  const found = await inviteById(c.env.DB, c.req.param("id"));
+  if (!found) return c.json({ error: "no such invite" }, 404);
+  if (result.meta.changes !== 1 && found.usedAt !== null)
+    return c.json({ error: "This invite has already been used." }, 409);
+  return c.json(found);
+});

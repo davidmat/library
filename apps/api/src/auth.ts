@@ -43,7 +43,9 @@ const VerifyBody = z.object({
 /** Looks up an invite that can still be used. */
 async function usableInvite(db: D1Database, token: string) {
   return db
-    .prepare("SELECT id FROM invites WHERE token_hash = ? AND used_at IS NULL AND expires_at > ?")
+    .prepare(
+      "SELECT id FROM invites WHERE token_hash = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?",
+    )
     .bind(await sha256Hex(token), now())
     .first<{ id: string }>();
 }
@@ -134,7 +136,7 @@ auth.post("/register/verify", async (c) => {
   const at = now();
   // Claim the invite first: the conditional update makes a second use of the same invite fail.
   const claim = await c.env.DB.prepare(
-    "UPDATE invites SET used_at = ?, used_by = ? WHERE id = ? AND used_at IS NULL AND expires_at > ?",
+    "UPDATE invites SET used_at = ?, used_by = ? WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at > ?",
   )
     .bind(at, challenge.user_id, challenge.invite_id, at)
     .run();
@@ -155,6 +157,10 @@ auth.post("/register/verify", async (c) => {
       credentialBackedUp ? 1 : 0,
       at,
     ),
+    // The first account of an environment is its admin, who invites everyone else (decision 239).
+    c.env.DB.prepare(
+      "UPDATE users SET admin = 1 WHERE id = ? AND NOT EXISTS (SELECT 1 FROM users WHERE admin = 1 AND deleted_at IS NULL)",
+    ).bind(challenge.user_id),
   ]);
   await startSession(c, challenge.user_id);
   return c.json({ id: challenge.user_id, name: body.data.name });

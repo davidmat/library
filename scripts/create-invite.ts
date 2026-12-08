@@ -1,15 +1,21 @@
 /**
- * Creates a one-time invite for an environment and prints its link. Run by the "Create invite"
- * GitHub Actions workflow, after scripts/provision.ts has written the D1 database ID into the
- * Wrangler config; the link goes to the job summary. Only the token's SHA-256 is stored.
- * Usage: node scripts/create-invite.ts <staging|production> [path/to/wrangler.jsonc] [days]
+ * The first invite of a new environment, before it has an admin (decision 239). Every later
+ * invite is made on the admin page. The link must never appear in Actions output, which may be
+ * public, so the token is made on the owner's own computer and only its SHA-256 goes to Actions:
+ *
+ *   node scripts/create-invite.ts token <staging|production>
+ *     On your computer: prints a new link to keep, and the hash to paste into the
+ *     "Create first invite" workflow.
+ *   node scripts/create-invite.ts insert <staging|production> <wrangler.jsonc> <hash>
+ *     In that workflow: stores the hash as a one-day invite, only if the environment has no
+ *     account yet.
  */
 import { execFileSync } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { appendFileSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { parse } from "jsonc-parser";
 
-export const DEFAULT_DAYS = 7;
+export const FIRST_INVITE_DAYS = 1;
 
 export function webOrigin(configText: string, environment: string): string {
   const config = parse(configText) as { env?: Record<string, { vars?: { WEB_ORIGIN?: string } }> };
@@ -18,31 +24,42 @@ export function webOrigin(configText: string, environment: string): string {
   return origin;
 }
 
-export function newInvite(origin: string, now: number, days = DEFAULT_DAYS) {
+/** A new token, its hash, and the link that carries it (in the fragment, never sent to a server). */
+export function newToken(origin: string) {
   const token = randomBytes(32).toString("base64url");
-  const id = randomUUID();
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  const expiresAt = now + days * 24 * 60 * 60 * 1000;
-  // Every value is generated here (hex, UUID, integers), so the statement cannot be injected into.
-  const sql = `INSERT INTO invites (id, token_hash, note, created_at, expires_at) VALUES ('${id}', '${tokenHash}', 'GitHub Actions', ${now}, ${expiresAt});`;
-  // The token travels in the fragment, so it never reaches a server log.
-  const link = `${origin}/register#invite=${token}`;
-  return { id, token, tokenHash, expiresAt, sql, link };
+  return { token, tokenHash, link: `${origin}/register#invite=${token}` };
 }
 
+export function isTokenHash(value: string): boolean {
+  return /^[0-9a-f]{64}$/.test(value);
+}
+
+/** The statement that stores a first invite; it adds nothing once any account exists. */
+export function firstInviteSql(tokenHash: string, now: number, days = FIRST_INVITE_DAYS): string {
+  if (!isTokenHash(tokenHash)) throw new Error("Not a SHA-256 hash (64 lowercase hex characters)");
+  const id = randomUUID();
+  const expiresAt = now + days * 86_400_000;
+  // Every value is checked or generated here, so the statement cannot be injected into.
+  return `INSERT INTO invites (id, token_hash, note, created_at, expires_at) SELECT '${id}', '${tokenHash}', 'First invite', ${now}, ${expiresAt} WHERE NOT EXISTS (SELECT 1 FROM users);`;
+}
+
+const USAGE =
+  "Usage: node scripts/create-invite.ts token <staging|production> | insert <staging|production> <wrangler.jsonc> <hash>";
+
 function main() {
-  const [environment, configPath = "apps/api/wrangler.jsonc", days = String(DEFAULT_DAYS)] =
-    process.argv.slice(2);
-  if (environment !== "staging" && environment !== "production")
-    throw new Error(
-      "Usage: node scripts/create-invite.ts <staging|production> [wrangler.jsonc] [days]",
-    );
-  const invite = newInvite(
-    webOrigin(readFileSync(configPath, "utf8"), environment),
-    Date.now(),
-    Number(days),
-  );
-  execFileSync(
+  const [mode, environment, ...rest] = process.argv.slice(2);
+  if (environment !== "staging" && environment !== "production") throw new Error(USAGE);
+  if (mode === "token") {
+    const config = readFileSync(new URL("../apps/api/wrangler.jsonc", import.meta.url), "utf8");
+    const { link, tokenHash } = newToken(webOrigin(config, environment));
+    console.log(`Keep this link to yourself; it works once:\n\n  ${link}\n`);
+    console.log(`Paste this into the "Create first invite" workflow:\n\n  ${tokenHash}\n`);
+    return;
+  }
+  const [configPath, tokenHash] = rest;
+  if (mode !== "insert" || !configPath || !tokenHash) throw new Error(USAGE);
+  const output = execFileSync(
     "pnpm",
     [
       "exec",
@@ -55,23 +72,18 @@ function main() {
       "--remote",
       "--config",
       configPath,
+      "--json",
       "--command",
-      invite.sql,
+      firstInviteSql(tokenHash, Date.now()),
     ],
-    { stdio: ["ignore", "ignore", "inherit"] },
+    { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
   );
-  const expires = new Date(invite.expiresAt).toISOString().slice(0, 16).replace("T", " ");
-  const summary = [
-    `## Invite for ${environment}`,
-    "",
-    `Open this link in the browser where you want to create your passkey. It works once and expires ${expires} UTC.`,
-    "",
-    invite.link,
-    "",
-  ].join("\n");
-  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-  else console.log(summary);
-  console.log(`Created invite ${invite.id} for ${environment}; the link is in the job summary.`);
+  const changes = (JSON.parse(output) as { meta?: { changes?: number } }[])[0]?.meta?.changes ?? 0;
+  if (changes !== 1)
+    throw new Error(
+      `${environment} already has an account: make invites on its admin page instead.`,
+    );
+  console.log(`Stored a first invite for ${environment}, valid for one day.`);
 }
 
 if (import.meta.main) main();
