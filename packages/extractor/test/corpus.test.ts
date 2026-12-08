@@ -28,7 +28,9 @@ describe("extraction corpus", () => {
   it("lists only failing pages as pending", () => {
     const pending = readPending();
     const passingPending = pending.filter((slug) => results.find((r) => r.slug === slug)?.passed);
-    expect(passingPending, "these pages pass now: remove them from corpus/pending.json").toEqual([]);
+    expect(passingPending, "these pages pass now: remove them from corpus/pending.json").toEqual(
+      [],
+    );
     expect(pending.filter((slug) => !results.some((r) => r.slug === slug))).toEqual([]);
   });
 
