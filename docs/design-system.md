@@ -30,9 +30,9 @@ Both web fonts are under the SIL Open Font License and are bundled in the Apple 
 
 | Surface | Navigation |
 |---|---|
-| Web, desktop | `plate` sidebar with halftone dots, Queue column of offset cards, reader |
+| Web, desktop | `plate` sidebar with halftone dots, Library list with the Up next block of offset cards beside it, reader |
 | Web, mobile | Header with menu and search, chip row for sections, reader with a bottom bar (Highlight, Mark done) |
-| iOS | Large title, system search field, tab bar on `paper-raised` (Queue, Library, Feeds, Librarian, Desk) with the current tab on a pink pill; reader toolbar (Aa, highlight, ask the Librarian, Done) |
+| iOS | Large title, system search field, tab bar on `paper-raised` (Library, Periodicals, Encyclopedia, Librarian, Desk) with the current tab on a pink pill; reader toolbar (Aa, highlight, ask the Librarian, Done); Done and Archive are swipes on Library rows |
 | macOS | Source list on `plate`, unified toolbar, list and reader |
 
 ## Components

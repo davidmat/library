@@ -11,7 +11,8 @@ Last updated: 08/12/2026
 - Work on one milestone at a time, on its own branch, in one pull request.
 - A milestone is complete when every acceptance criterion below is demonstrated by an automated test or a recorded check in the pull request description, and CI is green.
 - Scope is what the milestone lists. Anything else waits for its own milestone.
-- Milestones 1 to 10 are built in the cloud. Milestones 11 and 12 are built on the owner's Mac.
+- Milestones 1 to 15 are built in the cloud. Milestones 16 and 17 are built on the owner's Mac and are parked until milestone 15 is merged: the web app is completed first (decision 202).
+- Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 202 to 222).
 
 ## Milestone 1: Foundation
 
@@ -160,9 +161,94 @@ Acceptance criteria:
 - Actions taken through MCP are recorded in the activity log with their origin.
 - The server passes a conformance check against the MCP specification current at build time.
 
-## Milestone 11: Sync and iOS
+## Milestone 11: Library, capture and the API client
 
-Built on the owner's Mac.
+Scope: shelves, the Library's views, Done and Archive, reading progress for every type, Up next, the Add dialog, drag and drop, aging into the Stacks, the OpenAPI document and the generated client (decisions 203 to 209, 218, 219).
+
+Acceptance criteria:
+
+- Every item is on exactly one shelf (Reading, Reference, Done, Stacks). A migration places existing items, and a test covers each case, including dismissed items moving to the Stacks.
+- A newly saved repo or tool goes to Reference and everything else to Reading; the owner can move an item between the two.
+- The Library has Reading, Reference, Stacks and All views, ordered newest save first. The Queue and Stacks pages are gone and their addresses redirect.
+- Done and Archive are owner actions on Library rows and in the reader, and each can be undone. Reading an item to the end does not change its shelf (tested).
+- Progress is recorded for articles, EPUBs, PDFs, video and audio, and shown as a bar on Library rows and in Up next.
+- Up next shows the five highest-ranked Reading items with a reason each and is re-ranked after the Library changes. Ranking writes no Bulletin entry (tested).
+- An unread Reading item with no open, highlight or Up next event for 30 days is moved to the Stacks by the Librarian, with an activity record and a tested undo. Items in progress and Reference items are never moved (tested).
+- Opening a Stacks item the Librarian resurfaced returns it to Reading.
+- The interest profile counts Done, Archive and aging.
+- The Add dialog saves one or more pasted links and PDF or EPUB files, and replaces the sidebar's save field and the Library's upload control.
+- Dragging a link, a list of links or a file over the Library or a Collection shows a drop overlay and saves on release; dropping on a Collection also adds the item to it (browser test).
+- Delete is offered on Stacks rows and in an item's menu.
+- The API serves an OpenAPI document generated from `packages/schema`, and `packages/api-client` is generated from it. The web app and the extension call the API only through that client. A test fails when the web app imports API internals or a route is missing from the contract.
+
+## Milestone 12: Librarian Chat and Bulletin cards
+
+Scope: the continuing conversation, the card model, Acquisitions as cards, Discuss, suggestions (decisions 210, 211, 217).
+
+Acceptance criteria:
+
+- Chat is one continuing conversation per user: messages are stored, answers are streamed through the API and cite items and highlights, and the conversation survives a reload and an interrupted agent run (tested with a recorded run).
+- The Bulletin is a board of cards with a kind, an origin, a state and actions. Existing Bulletin entries and pending Acquisitions are migrated to cards.
+- Work the Librarian starts on its own posts only to the Bulletin (tested). A card the owner asks for in Chat appears in the chat and on the board as one record, and acting on it in one place shows in the other (tested).
+- Every card has Discuss, which opens Chat with the card as its subject. Threaded replies are gone; an instruction given in Chat changes the Librarian's next run (tested with a recorded run).
+- Acquisitions are cards; the Acquisitions page is gone and its address redirects. Accepting saves the item, and a decline is remembered.
+- Accepting a source suggestion card subscribes in Periodicals. Accepting a Collection suggestion card adds its items to the Collection.
+- No Librarian tool creates, renames, adds to or removes from a Collection, and none dismisses an item (a test enumerates the tools).
+- Housekeeping is reported as one grouped changes card, at most one a day, with an undo for each action in it.
+- A card is posted only above the notability threshold, and a burst of saves leads to one synthesis run (tested).
+- Chat is standard budget priority; discovery and insight cards are optional and stop at 80% of the budget.
+
+## Milestone 13: The Encyclopedia
+
+Scope: pages and their kinds, the compile and upkeep runs, comments, the Encyclopedia home, search, the wider MCP tools, the scale test (decisions 212 to 215, 220).
+
+Acceptance criteria:
+
+- Pages are one entity with a kind from a catalogue seeded with source, Topic, concept, technology, organisation, person and answer; the catalogue is data and the Librarian can add to it. Existing concept pages and Topics migrate with their versions and the owner's notes (tested).
+- Every item gets a source page at save. A new highlight, note or Done updates the pages that draw on the item.
+- The compile run starts once activity has settled, and rewrites only the pages and sections the new material touches (tested).
+- Every sentence of a generated page carries a citation that resolves to a highlight, note or item; a page with an uncited sentence is refused (tested). Highlights and notes rank above key points, and key points above summaries, as evidence.
+- Pages link to pages with typed links; the relation catalogue is seeded with `part_of` and `made_by`; a page can have several parents.
+- The Librarian creates, splits, merges and retires pages, each with an activity record and a tested undo. A page past the size limit is split.
+- The upkeep run finds contradictions, stale claims, orphan pages and gaps, checks what changed plus a rotating slice of the rest, and turns a gap into a web search whose results arrive as Acquisition cards.
+- The owner can comment on a passage, a page or a Topic, as a correction, a suggestion, a mark or a question. The Librarian answers with a new revision and a reply, the thread closes, and a reply reopens it. Comments re-anchor after a revision (tested).
+- The owner cannot edit a generated page, and the owner's notes on a page are never passed to or written by the model (tested).
+- The Encyclopedia home lists pages by kind and Topic, shows recent changes and searches. The Topics and Concepts pages are gone and their addresses redirect. Dropping a link or file on the Encyclopedia saves it.
+- Search returns pages of every kind; an answer saved from Chat becomes an answer page.
+- MCP tools exist for reading a page, listing pages, reading the index, asking the Librarian, reading Bulletin cards, accepting an Acquisition, reading Periodicals sources and entries, subscribing to a feed, saving an entry and commenting on a page. The test that enumerates the tools still proves that none archives, marks done, unsubscribes, dismisses or deletes.
+- A test builds a synthetic library of 10,000 items and shows that the model calls and pages read for one new item stay within a fixed bound that does not grow with the library, and that search answers within the time the milestone sets.
+- The storage limits of D1, Vectorize and R2 at 10,000 items are checked against current documentation and recorded in `docs/decisions.md`.
+
+## Milestone 14: Media captures
+
+Scope: image, PDF-region and video-moment captures, and figures on pages (decision 216).
+
+Acceptance criteria:
+
+- The owner can capture an image in the reading view, a region of a PDF page, and a moment in a video (a frame at a timestamp with the transcript around it).
+- A capture is stored in R2 with its source and position, gets a generated description, is found by search, can carry a note, and is a synced entity in the change log.
+- The extension can capture an image on a live page.
+- EPUB images are kept and shown in the reading view.
+- Captures survive re-extraction of their item (tested).
+- Encyclopedia pages embed captures as figures with their citation; a video moment opens the player at that time.
+- An item marked "do not process" sends no capture to a model provider (tested).
+
+## Milestone 15: WebMCP
+
+Scope: tools the web app offers to the browser's own agent (decision 221).
+
+Acceptance criteria:
+
+- The WebMCP specification and Chrome's documentation current at build time are read, and the version built against is recorded in `docs/decisions.md`.
+- One module in the web app registers the tools when the browser exposes the API and has no effect when it does not (both tested).
+- Tools exist to search the library, save a link, read the open item and its highlights, highlight or add a note on the open item, comment on the open Encyclopedia page, ask the Librarian and read Bulletin cards.
+- Every tool calls the generated API client; a test enumerates the tools to prove that none archives, marks done, unsubscribes, dismisses or deletes.
+- Changes made through a tool are in the activity log with WebMCP as their origin.
+- The origin-trial token is build configuration per environment; a recorded check shows the tools working in Chrome on staging.
+
+## Milestone 16: Sync and iOS
+
+Parked until milestone 15 is merged. Built on the owner's Mac.
 
 Scope: the sync endpoints, the generated Swift client, the iOS app, the share extension, Sign in with Apple.
 
@@ -172,12 +258,12 @@ Acceptance criteria:
 - The iOS app launches to a usable library from its local database with no network.
 - Saving from the share sheet works offline and syncs later.
 - The share extension sends rendered page content from Safari where the system provides it; otherwise the in-app browser captures it.
-- The reader, highlights, search, Bulletin, Acquisitions, Periodicals, Writing desk and Membership are all present.
+- The Library with its views and Up next, the reader, highlights and captures, search, Periodicals, the Encyclopedia with comments, Chat, the Bulletin, the Writing desk and Membership are all present. Done and Archive are swipes.
 - The owner cannot tell where the article web view starts.
 
-## Milestone 12: macOS
+## Milestone 17: macOS
 
-Built on the owner's Mac.
+Parked until milestone 16 is merged. Built on the owner's Mac.
 
 Scope: the macOS target of the same SwiftUI codebase, its share extension, keyboard navigation and window behaviour.
 
