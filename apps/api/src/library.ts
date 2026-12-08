@@ -156,7 +156,13 @@ export class Library {
    */
   async createItem(
     url: string,
-    options: { type?: ItemType; title?: string; origin?: Record<string, string> } = {},
+    options: {
+      type?: ItemType;
+      title?: string;
+      origin?: Record<string, string>;
+      /** More statements for the same transaction, such as an activity record (decision 172). */
+      extra?: (item: Item) => D1PreparedStatement[];
+    } = {},
   ): Promise<Item> {
     const at = now();
     const type = options.type ?? itemTypeForUrl(url);
@@ -215,6 +221,7 @@ export class Library {
           options.origin ? JSON.stringify(options.origin) : null,
           at,
         ),
+      ...(options.extra?.(item) ?? []),
     ]);
     return item;
   }

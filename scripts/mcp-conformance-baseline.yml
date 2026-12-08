@@ -1,0 +1,17 @@
+# Checks of the MCP conformance suite that cannot apply to the Library's MCP server (decision 173).
+# Each needs a fixture that only the suite's reference server has; the suite itself reports the
+# first four as "Not testable". Any other failing check fails the run, and so does an entry here
+# that starts passing.
+server:
+  # Need the diagnostic tools test_missing_capability, test_streaming_elicitation and
+  # test_logging_tool. The Library's tools never ask the client for anything and never log.
+  - server-stateless:sep-2575-server-rejects-undeclared-capability
+  - server-stateless:sep-2575-missing-capability-http-400
+  - server-stateless:sep-2575-http-server-no-independent-requests-on-stream
+  - server-stateless:sep-2575-server-no-log-without-loglevel
+  # The server offers tools only, so it declares neither prompts nor resources and answers their
+  # list methods with "Method not found", as the specification requires. tools/list carries the
+  # caching hints and passes.
+  - caching:sep-2549-prompts-list-caching-hints
+  - caching:sep-2549-resources-list-caching-hints
+  - caching:sep-2549-resources-templates-list-caching-hints

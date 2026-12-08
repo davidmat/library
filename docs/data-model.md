@@ -47,7 +47,7 @@ An Entry becomes an Item only when the owner saves it or accepts it from Acquisi
 
 | Entity | Purpose | Key fields and relations |
 |---|---|---|
-| Activity | Log of every agent action | role, action, target, reason, undo data, undone flag |
+| Activity | Log of every agent action and every action an external assistant takes over MCP | role (Librarian, Publicist or assistant), origin (MCP client), action, target, reason, undo data, undone flag |
 | Bulletin entry | Something the Librarian reports | kind (insight, connection, change summary, question, answer); body; references; owner reply |
 | Acquisition | A suggested piece of content | URL or Entry; reason; origin (Periodicals, reference followed, web search); state (pending, accepted, declined) |
 | Pitch | A Publicist suggestion | angle, why now, format, topic, claims with the Highlights, Notes or Items each cites, supporting Highlights and Notes, grounding check result, state |

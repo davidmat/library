@@ -1,11 +1,3 @@
-import { rectsFor } from "@library/reader/layout";
-import {
-  anchor,
-  anchorIgnoringWhitespace,
-  contentText,
-  describe,
-  timeAt,
-} from "@library/reader/text";
 import {
   type AcquisitionAccepted,
   type AcquisitionList,
@@ -53,6 +45,7 @@ import {
 import { connectorList } from "@library/sources";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { highlightQuote, startProcessing } from "./actions";
 import { Activities } from "./activity";
 import { AgentBudgetRefused, agentRuntime, DraftNotWritten } from "./agent/runtime";
 import { librarianSchedule, publicistSchedule } from "./agent/schedule";
@@ -69,14 +62,9 @@ import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
 import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
 import { Members } from "./membership";
+import { routeOAuth } from "./oauth";
 import { Periodicals, runSchedule } from "./periodicals";
-import {
-  handleBatch,
-  incomingKey,
-  type PipelineMessage,
-  queueVisualPass,
-  sendTranscribe,
-} from "./pipeline";
+import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
 import { WritingDesk } from "./publicist";
 import { search } from "./search";
 
@@ -119,35 +107,6 @@ api.post("/items", async (c) => {
   if (failed) return c.json({ error: failed, id: item.id }, 503);
   return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
 });
-
-/**
- * Hands a new item to the pipeline: stores the client's page (if any) and queues the snapshot.
- * Returns why that failed, after saying so on the item instead of leaving it queued.
- */
-async function startProcessing(
-  env: Env,
-  library: Library,
-  itemId: string,
-  html?: string,
-): Promise<string | null> {
-  try {
-    if (html !== undefined)
-      await env.SNAPSHOTS.put(incomingKey(library.userId, itemId), html, {
-        httpMetadata: { contentType: "text/html; charset=utf-8" },
-      });
-    await env.INGEST.send({
-      stage: "snapshot",
-      userId: library.userId,
-      itemId,
-    } satisfies PipelineMessage);
-    return null;
-  } catch (error) {
-    const reason = `could not start processing: ${(error as Error).message}`;
-    await library.recordFailure(itemId, "snapshot", reason);
-    await env.SNAPSHOTS.delete(incomingKey(library.userId, itemId)).catch(() => {});
-    return reason;
-  }
-}
 
 /**
  * Uploads a PDF or EPUB (docs/product-spec.md, "Uploads"). The body is the file itself, with its
@@ -325,39 +284,18 @@ api.get("/items/:id/highlights", async (c) => {
 api.post("/items/:id/highlights", async (c) => {
   const body = CreateHighlight.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
-  const itemId = c.req.param("id");
-  const library = new Library(c.env.DB, c.var.userId);
-  const content = await library.getContent(itemId);
-  if (!content) {
-    const item = await library.getItem(itemId);
-    if (!item) return c.json({ error: "not found" }, 404);
-    return c.json({ error: "the item is still being processed", status: item.status }, 409);
-  }
-  const text = contentText(content.blocks);
-  const { quote, prefix, suffix, position, note } = body.data;
-  const selector = { quote, prefix, suffix, position: position ?? null };
-  // A selection on the live page differs from the content in whitespace only, so a quote that
-  // is not found as written is looked for again ignoring whitespace (decision 121).
-  const found =
-    position && text.slice(position.start, position.end) === quote
-      ? position
-      : (anchor(text, selector) ?? anchorIgnoringWhitespace(text, selector));
-  if (!found) return c.json({ error: "quote not found in the item's content" }, 422);
-  // On a transcript the highlight carries the time it is spoken at; on a PDF, its rectangles.
-  const layout = await pageLayout(c.env.SNAPSHOTS, c.var.userId, itemId);
-  const created = await new Highlights(c.env.DB, c.var.userId).create(
-    itemId,
-    { ...describe(text, found), position: found },
-    note,
-    { time: timeAt(content.blocks, found), rects: layout ? rectsFor(layout, found) : null },
+  const created = await highlightQuote(
+    c.env,
+    new Library(c.env.DB, c.var.userId),
+    c.req.param("id"),
+    body.data,
   );
-  // Linking runs in the pipeline; the highlight is saved whether or not the queue takes it now.
-  await c.env.INGEST.send({
-    stage: "connect",
-    userId: c.var.userId,
-    itemId,
-    highlightId: created.highlight.id,
-  } satisfies PipelineMessage).catch(() => {});
+  if ("error" in created) {
+    if (created.error === "missing") return c.json({ error: "not found" }, 404);
+    if (created.error === "processing")
+      return c.json({ error: "the item is still being processed", status: created.status }, 409);
+    return c.json({ error: "quote not found in the item's content" }, 422);
+  }
   return c.json(created, 201);
 });
 
@@ -952,8 +890,16 @@ async function indexNoteLater(env: Env, userId: string, noteId: string): Promise
   );
 }
 
+/**
+ * The Worker's requests: OAuth and the MCP server first (they have their own CORS and origin
+ * rules, decision 171), then the API.
+ */
+export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+  return (await routeOAuth(request, env, ctx)) ?? app.fetch(request, env, ctx);
+}
+
 export default {
-  fetch: app.fetch,
+  fetch: handle,
   queue: (batch, env) => handleBatch(batch as MessageBatch<PipelineMessage>, env),
   // Periodicals: due source checks and entry expiry (the cron trigger in wrangler.jsonc).
   scheduled: async (_controller, env) => {

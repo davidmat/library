@@ -8,7 +8,7 @@ import { workloadConfig } from "../src/ai";
  * variable and the gateway's dynamic routes. Application code names workload aliases.
  */
 const MODEL_ID =
-  /@cf\/|\b(openai|anthropic|google|typesafe|cloudflare|meta|mistral|qwen|baai)\/[\w.-]+|\bclaude-(opus|sonnet|haiku|fable)|\bgpt-\d|\bgemini-(\d|decision)|\bjev\b|\bclef\b|text-embedding-|\bbge-m3\b/i;
+  /@cf\/|(?<!@)\b(openai|anthropic|google|typesafe|cloudflare|meta|mistral|qwen|baai)\/[\w.-]+|\bclaude-(opus|sonnet|haiku|fable)|\bgpt-\d|\bgemini-(\d|decision)|\bjev\b|\bclef\b|text-embedding-|\bbge-m3\b/i;
 
 describe("workload aliases", () => {
   it("no model identifier appears in application code", () => {

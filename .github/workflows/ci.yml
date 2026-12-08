@@ -33,3 +33,7 @@ jobs:
       # never follows a partial check.
       - name: Type-check, test and build what changed
         run: pnpm exec turbo run typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+      # The MCP server against the official conformance suite, current specification revision
+      # (decision 173). Runs the API Worker locally with wrangler dev; no Cloudflare credentials.
+      - name: MCP conformance
+        run: pnpm --filter @library/scripts conformance

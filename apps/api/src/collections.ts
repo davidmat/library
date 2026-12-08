@@ -55,7 +55,16 @@ export class Collections {
       .bind(this.userId, name)
       .first<CollectionRow>();
     if (existing) return { collection: toCollection(existing), created: false };
-    const at = now();
+    const { collection, statements } = this.createStatements(name);
+    await this.db.batch(statements);
+    return { collection, created: true };
+  }
+
+  /** The statements that create a Collection, for a caller that batches them with others. */
+  createStatements(
+    name: string,
+    at = now(),
+  ): { collection: Collection; statements: D1PreparedStatement[] } {
     const collection: Collection = {
       id: newId(),
       name,
@@ -63,20 +72,50 @@ export class Collections {
       createdAt: at,
       updatedAt: at,
     };
-    await this.db.batch([
-      this.db
-        .prepare(
-          "INSERT INTO collections (id, user_id, name, used_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-        )
-        .bind(collection.id, this.userId, name, at, at, at),
-      changeRow(this.db, this.userId, "collection", collection.id, {
-        name,
-        notForPublication: false,
-        createdAt: at,
-        updatedAt: at,
-      }),
-    ]);
-    return { collection, created: true };
+    return {
+      collection,
+      statements: [
+        this.db
+          .prepare(
+            "INSERT INTO collections (id, user_id, name, used_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          )
+          .bind(collection.id, this.userId, name, at, at, at),
+        changeRow(this.db, this.userId, "collection", collection.id, {
+          name,
+          notForPublication: false,
+          createdAt: at,
+          updatedAt: at,
+        }),
+      ],
+    };
+  }
+
+  /** The statements that put an item in a Collection; the membership's ID is returned with them. */
+  addStatements(
+    collectionId: string,
+    itemId: string,
+    at = now(),
+  ): { id: string; statements: D1PreparedStatement[] } {
+    const id = newId();
+    return {
+      id,
+      statements: [
+        this.db
+          .prepare(
+            "INSERT INTO collection_items (id, user_id, collection_id, item_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+          )
+          .bind(id, this.userId, collectionId, itemId, at, at),
+        this.db
+          .prepare("UPDATE collections SET used_at = ? WHERE user_id = ? AND id = ?")
+          .bind(at, this.userId, collectionId),
+        changeRow(this.db, this.userId, "collection_item", id, {
+          collectionId,
+          itemId,
+          createdAt: at,
+          updatedAt: at,
+        }),
+      ],
+    };
   }
 
   /** The IDs of the Collections an item is in. */
@@ -110,25 +149,8 @@ export class Collections {
     const have = new Set(current.map((row) => row.collection_id));
     const at = now();
     const statements: D1PreparedStatement[] = [];
-    for (const collectionId of wanted.filter((id) => !have.has(id))) {
-      const id = newId();
-      statements.push(
-        this.db
-          .prepare(
-            "INSERT INTO collection_items (id, user_id, collection_id, item_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
-          )
-          .bind(id, this.userId, collectionId, itemId, at, at),
-        this.db
-          .prepare("UPDATE collections SET used_at = ? WHERE user_id = ? AND id = ?")
-          .bind(at, this.userId, collectionId),
-        changeRow(this.db, this.userId, "collection_item", id, {
-          collectionId,
-          itemId,
-          createdAt: at,
-          updatedAt: at,
-        }),
-      );
-    }
+    for (const collectionId of wanted.filter((id) => !have.has(id)))
+      statements.push(...this.addStatements(collectionId, itemId, at).statements);
     for (const row of current.filter((row) => !wanted.includes(row.collection_id)))
       statements.push(
         this.db

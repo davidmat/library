@@ -122,6 +122,8 @@ export class Highlights {
     selector: Selector & { position: Position },
     noteBody?: string,
     place: { time?: TimeRange | null; rects?: PageRect[] | null } = {},
+    /** More statements for the same transaction, such as an activity record (decision 172). */
+    extra: (highlight: Highlight, note: Note | null) => D1PreparedStatement[] = () => [],
   ): Promise<{ highlight: Highlight; note: Note | null }> {
     const at = now();
     const highlight: Highlight = {
@@ -191,6 +193,7 @@ export class Highlights {
           "INSERT INTO events (id, user_id, kind, target_type, target_id, created_at) VALUES (?, ?, 'highlighted', 'highlight', ?, ?)",
         )
         .bind(newId(), this.userId, highlight.id, at),
+      ...extra(highlight, note),
     ]);
     return { highlight, note };
   }
@@ -328,6 +331,8 @@ export class Highlights {
     targetId: string,
     body: string,
     itemExists: (id: string) => Promise<boolean>,
+    /** More statements for the same transaction, such as an activity record (decision 172). */
+    extra: (note: Note) => D1PreparedStatement[] = () => [],
   ): Promise<Note | "missing" | "exists"> {
     let itemId: string | null;
     if (targetType === "highlight") {
@@ -357,7 +362,7 @@ export class Highlights {
       updatedAt: at,
     };
     try {
-      await this.db.batch(this.noteInsert(note));
+      await this.db.batch([...this.noteInsert(note), ...extra(note)]);
     } catch (error) {
       // A concurrent request added the highlight's note first (unique index).
       if (/UNIQUE/i.test((error as Error).message)) return "exists";

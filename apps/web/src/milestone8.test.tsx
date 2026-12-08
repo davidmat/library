@@ -46,6 +46,7 @@ const acquisition = (over: Partial<Acquisition>): Acquisition => ({
 const activity = (over: Partial<Activity>): Activity => ({
   id: "x1",
   role: "librarian",
+  origin: null,
   action: "move_to_stacks",
   targetType: "item",
   targetId: "i1",
