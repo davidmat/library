@@ -2,7 +2,7 @@
 
 Last updated: 08/12/2026
 
-This file describes the target agreed on 08/12/2026 (decisions 203 to 232). The parts that changed with it (shelves, the Encyclopedia, Chat and Bulletin cards, media captures, the generated API client, WebMCP) are built in milestones 11 to 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11). The other parts that changed with it (the Encyclopedia, Chat and Bulletin cards, media captures, WebMCP) are built in milestones 12 to 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
 
 ## Principles
 
@@ -62,6 +62,12 @@ docs/
 ```
 
 Framework choices inside this layout are made in milestone 1 and recorded in `docs/decisions.md`.
+
+## API contract
+
+The contract is a list of operations in `packages/schema/src/contract.ts`: method, path, query, body and response, each a zod schema from `packages/schema`. `openApiDocument()` (`packages/schema/src/openapi.ts`) turns it into an OpenAPI 3.1 document, and the API serves it at `GET /openapi.json`. `packages/api-client` holds that document, the TypeScript types generated from it (openapi-typescript) and a small runtime client (openapi-fetch); the web app and the extension call the API only through it and still check answers with the zod schemas (decision 253).
+
+Tests keep the three in step: the API's contract test fails when a route is not in the contract or the contract names a route the API does not serve, the client's test fails when its generated files are out of date (`pnpm --filter @library/api-client generate` rewrites them), and boundary tests in the web app and the extension fail on an import of the API's code or a network call outside the client.
 
 ## Capture and ingestion flow
 

@@ -2,7 +2,7 @@
 
 Last updated: 08/12/2026
 
-This file describes the target agreed on 08/12/2026 (decisions 203 to 232). The parts that changed with it (shelves, the Encyclopedia, Chat and Bulletin cards, media captures, the generated API client, WebMCP) are built in milestones 11 to 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11). The other parts that changed with it (the Encyclopedia, Chat and Bulletin cards, media captures, WebMCP) are built in milestones 12 to 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
 
 This describes entities and relationships, not final column lists. Milestones define the exact schema in `packages/schema`. Every entity belongs to one user, carries created and updated timestamps, and is soft-deleted.
 
@@ -11,7 +11,7 @@ This describes entities and relationships, not final column lists. Milestones de
 | Entity | Purpose | Key fields and relations |
 |---|---|---|
 | User | An account | identity, invite used |
-| Item | Anything saved | type, URL, title, author, source site, language, shelf (reading, reference, done, stacks) with when and by whom it was moved, progress (a measure for every type; never changes the shelf), last touched, triage score, Up next rank, "not for publication" flag, "do not process" flag (no content sent to model providers) |
+| Item | Anything saved | type, URL, title, author, source site, language, shelf (reading, reference, done, stacks) with when and by whom it was moved, progress (unread, in progress or finished, with the share read and the text offset, PDF page or playback position; never changes the shelf), last touched, resurfaced (a Stacks item brought back to Up next), triage score, "not for publication" flag, "do not process" flag (no content sent to model providers) |
 | Snapshot | Original content at save time | belongs to Item; pointer to R2 object; capture method (client or server); content hash |
 | Content | Canonical extracted form | belongs to Item; structured blocks; extractor name and version; quality score |
 | Rendition | A derived form of an item | belongs to Item; kind (summary, key points, why-it-matters, transcript, later audio and others); generator and version; status; pointer to data |
