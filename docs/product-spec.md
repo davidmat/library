@@ -1,14 +1,26 @@
 # Product specification
 
-Last updated: 07/12/2026
+Last updated: 08/12/2026
 
 ## Purpose
 
-One place to capture anything worth coming back to, read it well, mark it up, and have the system organise it, connect it and turn it into knowledge without manual upkeep.
+One place to capture anything worth coming back to, read it well, mark it up, and have the system turn it into an encyclopedia of what the owner knows, without manual upkeep.
 
 Version one is built for a single owner. The system is multi-tenant from the start and invite-only; there is no open sign-up, billing or onboarding.
 
 Success test for version one: the owner uses nothing else for 30 days.
+
+The concept was realigned with the owner on 08/12/2026 (decisions 203 to 232). The parts that changed are built in milestones 11 to 15 of `docs/roadmap.md`; until a milestone is merged, the app still behaves as the earlier decisions describe.
+
+## Principles
+
+- **The API is the product, and front ends plug in.** Every capability is an operation in one API contract. The web app, the extension, later Apple apps and outside agents are clients of it, and no rule lives in a front end.
+- **Web first.** The web app is complete before any other front end is started.
+- **The Librarian owns the Encyclopedia, and the owner owns Collections.**
+- **The owner moves things, and the Librarian suggests.** Done, Archive and Delete happen when the owner does them or tells the Librarian to. The one automatic move, items untouched for 30 days aging into the Stacks, is logged and can be undone.
+- **The owner's words outweigh the model's.** Highlights and notes rank above generated summaries, and every sentence on a generated page cites its source.
+- **Organic growth.** Structure appears when the material calls for it. The design works with one item and with 10,000.
+- **Everything is reversible.** Every action of an agent role is logged with its reason and can be undone. Nothing is deleted for good except by the owner's own hand.
 
 ## Vocabulary
 
@@ -18,88 +30,169 @@ Use these names in code, API and UI. Plain words for core actions; the library a
 |---|---|
 | Item | Anything saved: article, video, audio, tweet thread, PDF, EPUB, repo or tool |
 | Save | The one-tap act of adding an item |
-| Queue | Items the owner intends to read, watch or listen to |
+| Add | The dialog and the drag and drop that save links and files in the web app |
+| Shelf | Where an item sits: Reading, Reference, Done or Stacks. Every item is on exactly one |
+| Reading | The shelf of items the owner means to read, watch or listen to |
+| Reference | The shelf of items the owner uses rather than reads: repos, tools, and anything kept as reference |
+| Done | The shelf of items the owner has finished, and the action that moves an item there |
+| Stacks | The shelf of items the owner archived or left untouched for 30 days; kept and searchable |
+| Archive | The owner's act of moving an item to the Stacks |
+| Up next | The Librarian's ranked five from the Reading shelf, shown in the Library |
 | Snapshot | The permanent copy of an item's original content, taken at save time |
-| Highlight | A marked passage in an item, with an optional note |
-| Collection | A manual grouping. Many-to-many, like a playlist |
-| Topic | An automatic grouping maintained by the system |
+| Highlight | A marked passage in an item, or a captured image, PDF region or video moment, with an optional note |
+| Collection | A manual grouping, managed only by the owner. Many-to-many, like a playlist |
+| Encyclopedia | The body of pages the Librarian compiles from everything the owner reads |
+| Page | One Encyclopedia page. Its kind is source, Topic, concept, technology, organisation, person or answer, or one the Librarian adds |
+| Topic | A page that gives the overview of a subject. Items are filed under Topics automatically |
+| Comment | The owner's correction, suggestion, mark or question on a page, which the Librarian acts on |
 | Link | A typed relationship between two things in the library |
-| Concept page | A generated, continuously updated page about one idea |
 | Rendition | A derived form of an item: summary, key points, transcript, and later audio or diagrams |
-| Librarian | The agent role that maintains the library and finds new material |
+| Librarian | The agent role that maintains the library, writes the Encyclopedia and finds new material |
+| Chat | The owner's continuing conversation with the Librarian |
+| Bulletin | The board of cards for what the Librarian finds and does |
+| Card | One thing on the Bulletin: a recommendation, an Acquisition, an insight, a contradiction, a suggestion or a set of changes |
+| Acquisitions | Content the Librarian suggests, as Bulletin cards; enters the library only when accepted |
 | Publicist | The agent role that pitches things for the owner to write |
-| Bulletin | Where the Librarian reports what it found and did |
-| Acquisitions | Content the Librarian suggests; enters the library only when accepted |
-| Stacks | Items kept and searchable but no longer queued |
 | Periodicals | Feed subscriptions. Entries are not items until saved |
 | Membership | The owner's preferences and notes to the agent roles |
 | Writing desk | Where the Publicist's pitches and the owner's drafts live |
 
+"Queue" and "concept page" are retired names (decision 223).
+
+## Information architecture
+
+The web app's sidebar has four groups. Library and Periodicals are the two entry points and come first.
+
+| Group | Entry | What it is |
+|---|---|---|
+| | Add | One dialog: paste one or more links, or drop or choose a PDF or EPUB |
+| | Search | One box across items, highlights, notes, transcripts and pages |
+| Read | Library | Everything saved, in four views: Reading, Reference, Stacks, All |
+| Read | Periodicals | Feeds and their entries |
+| Know | Encyclopedia | The Librarian's pages |
+| Know | Collections | The owner's own groupings |
+| Librarian | Chat | One continuing conversation |
+| Librarian | Bulletin | The board of cards |
+| Write | Writing desk | Pitches and drafts |
+| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings |
+
+There is no Queue, Acquisitions, Stacks, Topics or Concepts screen: Up next, Bulletin cards, a Library view and Encyclopedia pages replace them.
+
 ## The item model
 
-Every saved thing is one item with independent properties:
+Every saved thing is one item with these properties:
 
 - **Type:** article, video, audio, tweet, PDF, EPUB, repo, tool.
-- **Queued:** yes or no. The system sets a default from type and content; the owner can change it.
-- **Progress:** unread, in progress, done.
-- **Kept or dismissed.**
+- **Shelf:** Reading, Reference, Done or Stacks. At save the system puts repos and tools on Reference and everything else on Reading; the owner can move an item between the two.
+- **Progress:** how far the owner has read, watched or listened. It is a measure only and never changes an item's shelf.
 
-A repo is kept and not queued. An article is kept, queued and unread, then kept and done; it stays in the library. There is no separate "bookmarks" area and no inbox-to-archive pipeline.
+How an item changes shelf:
+
+| Move | Who | From and to |
+|---|---|---|
+| Done | The owner: a button on the web, a swipe on a phone | Reading to Done |
+| Archive | The owner | Reading or Reference to Stacks |
+| Aging | The Librarian, automatically | Reading to Stacks, when the owner has not touched an item for 30 days, whether or not it was started |
+| Keep as reference, Move to Reading | The owner | Between Reading and Reference |
+| Back to Reading | The owner, also by opening an item the Librarian resurfaced | Stacks or Done to Reading |
+| Delete | The owner | Stacks, or an item's menu, to Deleted; restored or deleted permanently from there |
+
+Only the owner's own actions reset the 30 days: opening, reading further, highlighting, adding a note, adding to a Collection. Being ranked in Up next does not. A Reference item never ages. Nothing is deleted or dismissed for age.
+
+The Librarian makes the other moves only when the owner tells it to, in Chat or in a comment.
+
+Each shelf is a signal to the Librarian. Every item is evidence for the Encyclopedia from the moment it is saved, at low weight while it is unread or in the Stacks, and at a middle weight on the Reference shelf. Done is the strongest signal: it raises the item's key points to full weight, beside the owner's highlights and notes. Archive is a clear "not now". Aging is a weak "interesting at a glance, not enough to read", and the Librarian may resurface such an item when the owner finishes or highlights something closely related.
 
 ## Capture
 
 - **Surfaces:** Chrome extension, iOS share sheet, macOS share sheet, and the web app.
 - **Flow:** one tap, no questions. A brief confirmation offers optional Collection chips (with suggestions) and a note field, then disappears. Saves made offline queue and sync.
+- **Add dialog (web):** one field for links, a drop area and a file picker. Several links pasted at once are each saved.
+- **Drag and drop (web):** dragging a link, a list of links or a file over the Library, the Encyclopedia or a Collection shows a full-page drop overlay; releasing saves. Dropping on a Collection also adds the item to it.
 - **Page capture:** the client sends the rendered page where it can, so paywalled and script-heavy pages are captured as the owner saw them. The server fetches only as a fallback.
 - **Snapshot:** every item gets a permanent snapshot.
 - **Tweets:** the whole thread by the author, quoted tweets, images and video links are one item. An article linked from the tweet is saved as its own item and linked to it.
 - **Video and audio:** every item gets a transcript.
 - **Uploads:** PDF and EPUB files.
 
+The three ways in are the owner's own saves, Periodicals, and the Librarian's Acquisitions.
+
+## The Library
+
+- **Views:** four tabs inside the Library: Reading (the default), Reference, Stacks and All, each with its count. All includes Done items and filters by shelf, type and Collection. Switching tabs keeps the search and filters.
+- **Order:** newest save first.
+- **Progress:** every row shows a thin progress bar. Reaching the end of an item never moves it; the reader then offers Done, and the row shows "Finished?" beside the bar.
+- **Up next:** a block of five beside the list on desktop and above it on a phone, with a one-line reason each. It ranks the Reading shelf, may include a Stacks item worth a second look, and is re-ranked whenever the Library changes. It is never a Bulletin card.
+- **Row actions:** Done, Archive, Keep as reference or Move to Reading, Add to Collection.
+
 ## Reading
 
 - **Reading view:** clean typography, with code blocks preserved exactly, syntax highlighted, horizontally scrollable and copyable.
 - **PDF:** original pages displayed with highlights drawn on top. Extracted text is used for search and enrichment.
-- **EPUB:** reflowed through the reading view.
+- **EPUB:** reflowed through the reading view, with its images.
 - **Video and audio:** player with the transcript alongside; highlights are made on the transcript and carry timestamps.
+- **Progress:** scroll position in articles and EPUBs, the page in PDFs, playback position in video and audio.
 - **Language:** English interface. Content in any language; summaries are written in the source language; search works across languages.
 
 ## Highlights and notes
 
 - One highlight style with an optional note. No colours and no manual tags.
+- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (a frame at a timestamp, with the transcript around it). A capture gets a generated description so it can be searched.
 - The snapshot is the canonical text. Each highlight stores the quoted text and its surrounding context.
 - In Chrome, the extension lets the owner highlight on the live page and shows existing highlights there by re-finding the quoted text.
 - Highlights inside code blocks keep line breaks and indentation.
-- Notes attach to a highlight, an item or a concept page. There are no standalone notes.
+- Notes attach to a highlight, an item or a page. There are no standalone notes.
+- Highlights and notes feed the Encyclopedia the moment they are made, whatever shelf the item is on.
 
 ## Organisation and search
 
-- **Collections** are manual. The system may suggest; it adds on its own only where Membership allows.
+- **Collections** are created, named, filled and emptied only by the owner. The Librarian treats a Collection as a signal of what the owner is working on, and may suggest: Collection chips at save, and Bulletin cards that add items when accepted.
 - **Topics and tags** are automatic.
-- **Search:** one box combining keyword and meaning-based matching across items, highlights, notes, transcripts and concept pages, with filters for type, Topic and Collection. Asking the Librarian a question is a separate action.
+- **Search:** one box combining keyword and meaning-based matching across items, highlights and captures, notes, transcripts and pages, with filters for type, Topic and Collection. Asking the Librarian a question is a separate action.
 
 ## Intelligence on every save
 
-Each saved item receives (unless marked "do not process"): extraction, summary, key points, "why this matters to you", tags, Topics, an embedding, a default queue decision, and a triage score for the queue.
+Each saved item receives (unless marked "do not process"): extraction, summary, key points, "why this matters to you", tags, Topics, an embedding, a shelf, a triage score for Up next, and a source page in the Encyclopedia.
 
-Each highlight is linked to related highlights, items and concept pages. Links are typed from an evolving catalogue that starts with: supports, contradicts, extends, example of, implements. Every link carries a one-sentence explanation and the quotes it rests on. The Librarian may add a relation type when a pattern recurs.
+Each highlight is linked to related highlights, items and pages. Links are typed from an evolving catalogue that starts with: supports, contradicts, extends, example of, implements, part of, made by. Every link carries a one-sentence explanation and the quotes it rests on. The Librarian may add a relation type when a pattern recurs.
 
-Concept pages are generated and regenerated as highlights arrive. The owner's notes on a concept page sit in their own section and are never rewritten.
+## The Encyclopedia
+
+The main output of the system: pages the Librarian compiles and keeps current from everything the owner reads, modelled on the "LLM wiki" pattern. Sources stay immutable; pages are the compiled, interlinked layer on top.
+
+- **Only the owner's sources:** no sentence comes from the model's own knowledge or from the web. A gap is filled by suggesting Acquisitions, which count once accepted.
+- **Language:** pages are written in English; quotes stay in their original language.
+- **Ownership:** the Librarian decides which pages exist, what kind each is, how they link, and when to split, merge or retire them. The owner steers by commenting and through Chat and does not edit pages. The owner's notes on a page sit in their own section and are never rewritten.
+- **Page kinds:** a catalogue the Librarian maintains, starting with source (one per item), Topic, concept, technology (a product, service, tool or standard), organisation, person and answer (a saved Chat answer). A page appears only when the material supports it: a person page needs several sources about that person, not an author's byline.
+- **Structure:** a graph, not a tree. A page can sit under several others through typed links (a service is part of a platform, made by a company, an example of a concept).
+- **Evidence:** highlights and notes first, then the key points, summaries, transcripts and scene descriptions of finished items, then Reference items, then unread items and anything in the Stacks. Every source counts, and reading it raises its weight. Every sentence of a generated page cites the highlight, note, capture or item it rests on. A page built only from unread sources says so.
+- **Deleting a source:** its source page is retired, its citations are removed and the Librarian revises the pages that cited it, reported in one changes card. Restore reverses this. On a source page the item's own actions are offered; elsewhere the owner comments, and the Librarian deletes the item if the comment says so, or else offers Delete in its reply.
+- **Live pages:** a snapshot is the page as saved. The library does not re-check live pages; it learns of a change from the owner's note, comment or new save.
+- **Media:** pages embed captures as figures with their citation. A video moment opens the player at that time.
+- **Comments:** the owner comments on a passage, a page or a Topic: a correction, a suggestion, a mark ("key point", "I doubt this") or a question. The Librarian answers with a new revision and a reply, and the thread closes; a reply from the owner reopens it.
+- **Revisions:** every change to a page keeps the previous revision and can be undone.
+- **Upkeep:** the Librarian checks pages in rotation for contradictions, stale claims, orphans and gaps, and turns gaps into web searches.
+- **Scale:** built to grow from one item to 10,000. The Librarian retrieves the pages a change touches instead of reading an index of everything, and rewrites only those.
+- **Home:** the Encyclopedia's first screen is its index: pages by kind and Topic, recent changes, and search.
 
 ## The Librarian
 
 An always-on agent role, one per user.
 
-- **Does:** maintains tags, Topics, links and concept pages; re-ranks the queue daily; moves items untouched for 90 days to the Stacks; reads Periodicals; follows references cited in highlighted passages; searches the web on the owner's Topics; proposes Acquisitions; answers questions about the library.
-- **Autonomy:** full. It may reorganise, merge, archive and dismiss without asking. Three conditions always hold: every action is logged with its reason, every action can be undone with one tap, and nothing is permanently deleted except by the owner.
-- **Bulletin:** insights, connections, suggestions and a summary of changes. The owner replies there to steer it. At most one push notification a day, off by default.
-- **Acquisitions:** suggestions wait on a separate shelf with the reason for each. They enter the library only when the owner accepts.
-- **Budget:** a monthly cap across all model usage, starting at 50 euros. At 80% the Librarian stops discovery and optional insights. At 100% only essential enrichment of new saves continues.
+- **Does:** writes and maintains the Encyclopedia; maintains tags, Topics and links; ranks Up next; moves unread items untouched for 30 days to the Stacks; reads Periodicals; follows references cited in highlighted passages; searches the web on the owner's Topics; proposes Acquisitions; answers questions about the library.
+- **Autonomy:** full over the Encyclopedia, tags, Topics and links. On its own, the most it does to an item is move it to the Stacks, and it never changes a Collection. Three conditions always hold: every action is logged with its reason, every action can be undone with one tap, and nothing is permanently deleted except by the owner.
+- **On instruction:** "never on its own" is the rule, not "never". When the owner tells it to, in Chat or in a comment, the Librarian archives items, marks them Done, changes Collections and deletes items. Delete moves items to Deleted; emptying Deleted stays the owner's own control. An instruction from an outside assistant is treated as a question only.
+- **Chat:** a single conversation with 7 days of scrollback. The owner asks, instructs and steers there. Answers cite pages, items and highlights, and may add what the Librarian knows or finds on the web, labelled as coming from outside the library. A good answer can be saved as a page, and a standing instruction is kept in the Librarian's notes in Membership.
+- **Bulletin:** a board of cards. Kinds: recommendation, Acquisition, insight, contradiction, connection, source suggestion, Collection suggestion, Encyclopedia update, changes, question. A recommendation is posted only when something already in the Library or the Stacks has suddenly become more relevant; routine ranking stays in Up next. Every card has its actions and "Discuss", which opens Chat with the card as the subject. A card leaves the board when acted on or dismissed, and an untouched card fades after 7 days; both stay in a card history. At most one push notification a day, off by default.
+- **No duplication:** a card is one record. Automatic work posts only to the Bulletin. A card the owner asks for in Chat is shown in the chat and on the board, and acting on it in one place updates the other. Plain conversation stays in Chat.
+- **When cards appear:** every addition updates the Encyclopedia, and a card appears only when that update finds something notable. There is no scheduled briefing. Synthesis and upkeep run once a burst of activity settles, not per item. Housekeeping is reported as one grouped changes card, at most one a day.
+- **Acquisitions:** suggestions arrive as cards with the reason for each. They enter the library only when the owner accepts. A decline is remembered; a card that fades untouched is not a decline.
+- **Budget:** a monthly cap across all model usage, a hard ceiling starting at 50 euros. At 80% the Librarian stops discovery, upkeep passes and optional insights. At 100% only essential enrichment of new saves continues, and page writing waits for the next month.
 
 ## Periodicals
 
 - Subscriptions to RSS, Atom and JSON Feed sources.
-- Entries live in Periodicals and are not items. The Librarian reads all of them and promotes its picks to Acquisitions. The owner can browse and save directly.
+- Entries live in Periodicals and are not items. The Librarian reads all of them and promotes its picks to Acquisition cards. The owner can browse and save directly.
 - Unread entries expire after 30 days.
 - Sources are built on a connector framework so that other source types can be added later without changing Periodicals or the Librarian.
 
@@ -110,6 +203,7 @@ A second agent role on the same runtime, with its own instructions and Membershi
 - **Pitches:** an angle, why now, and the highlights and notes that support it. Volume scales with how much the owner has read and highlighted, and is zero in quiet periods.
 - **Drafts:** a starter draft is produced only on request. The owner edits in a simple drafting view on the Writing desk.
 - **Formats:** X post or thread, LinkedIn post, long-form article (outline first).
+- **Sources of pitches:** highlights, notes and Encyclopedia pages, such as an insight or a contradiction. Material marked "not for publication" never reaches the Publicist, including page sentences that rest on it.
 - **Grounding:** every factual claim links to a highlight or source in the library. Drafts separate what a source says from what the owner thinks. The Librarian checks this before a pitch is shown.
 - **Publishing:** the Publicist never posts. Drafts leave through copy or the share sheet.
 - **Off-limits:** any Collection or item can be marked "not for publication" and is then never used.
@@ -117,13 +211,17 @@ A second agent role on the same runtime, with its own instructions and Membershi
 
 ## Membership
 
-- Structured settings: interests, exclusions, how bold the Librarian may be, Bulletin frequency, budget, followed sources, Publicist preferences.
+- Structured settings: interests, exclusions, how bold the Librarian may be, push notifications, budget, followed sources, Publicist preferences.
 - A free-text "Notes to the Librarian" box.
 - A view of the interest profile the system has learned, which the owner can correct.
+- "How the Encyclopedia is organised": the conventions the Librarian keeps for its pages, which the owner can read and comment on.
 
-## External assistants
+## External assistants and browser agents
 
-A read-write MCP server lets assistants such as Claude and ChatGPT search, read, save, tag, highlight, annotate and add to Collections. They cannot archive, dismiss or delete.
+- **MCP server:** lets assistants such as Claude and ChatGPT search, read items and pages, save, tag, highlight, annotate, add to Collections, ask the Librarian, read Bulletin cards, accept an Acquisition, read Periodicals, subscribe to a feed, save an entry and comment on a page. They read and add only: they cannot archive, mark done, unsubscribe, dismiss or delete.
+- **WebMCP:** where the browser supports it, the web app offers the same kind of tools to the browser's own agent for the page the owner has open, under the same read-and-add rule.
+- Every change either makes is in the activity log with its origin.
+- What an outside assistant says to the Librarian is a question, never an instruction to archive, change a Collection or delete.
 
 ## Out of scope for version one
 

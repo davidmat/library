@@ -1,6 +1,6 @@
 # Claude Code cloud setup
 
-Last updated: 07/12/2026
+Last updated: 08/12/2026
 
 For the owner. These steps happen in the owner's Claude and GitHub accounts.
 
@@ -66,6 +66,6 @@ Sign in later from the web app's home page with **Sign in with a passkey**.
 
 Model repair needs a dynamic route named `repair` in the `library` AI Gateway (decision 97). Point it at a small generative model.
 
-## 6. Milestones 11 and 12
+## 6. Milestones 16 and 17
 
 Run Claude Code locally on your Mac in a clone of this repository. The cloud environment cannot build or run Apple apps.
