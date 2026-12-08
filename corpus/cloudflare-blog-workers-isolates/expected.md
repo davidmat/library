@@ -77,3 +77,7 @@ If you can’t recompile your processes, you can’t run them in an Isolate. Thi
 I would love for you to try Workers and let us and the community know about your experience. There is still a lot for us to build, we could use your feedback.
 
 We also need engineers and product managers who think this is interesting and want to take it in new directions. If you’re in San Francisco, Austin, or London, please reach out.
+
+Interested in deploying a Cloudflare Worker without setting up a domain on Cloudflare? We’re making it easier to get started building serverless applications with custom subdomains on workers.dev. *If you’re already a Cloudflare customer, you can add Workers to your existing website* *here*.
+
+Reserve a workers.dev subdomain

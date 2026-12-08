@@ -477,17 +477,7 @@ With all that said: the basic effects underlying distributed practice and the Eb
 
 This places us in a curious situation: we have enough understanding of memory to conclude that a system like Anki should help a lot. But many of the choices needed in the design of such a system must be made in an *ad hoc* way, guided by intuition and unconfirmed hypotheses. The experiments in the scientific literature do *not* yet justify those design choices. The reason is that those experiments are mostly not intended to address those questions. They'll focus on specific types of information to memorize. Or they'll focus on relatively short periods of time – memorization over a day or a week, not for years. Such work helps us build a better theory of memory, but it's not necessarily answering the questions designers need to build systems.
 
-As a consequence, system designers must look elsewhere, to
-informal experiments and theories. Anki, for example, uses a
-spacing algorithm developed by Piotr Wozniak on the basis of
-personal experimentation** See: Piotr
-Wozniak, Repetition
-spacing algorithm used in SuperMemo 2002 through SuperMemo
-2006. Anki uses algorithm SM-2.. Although
-Wozniak has published
-a number
-of papers, they are informal reports, and don't abide by
-the norms of the conventional cognitive science literature.
+As a consequence, system designers must look elsewhere, to informal experiments and theories. Anki, for example, uses a spacing algorithm developed by Piotr Wozniak on the basis of personal experimentation** See: Piotr Wozniak, Repetition spacing algorithm used in SuperMemo 2002 through SuperMemo 2006. Anki uses algorithm SM-2.. Although Wozniak has published a number of papers, they are informal reports, and don't abide by the norms of the conventional cognitive science literature.
 
 In some sense, this is not satisfactory: we don't have a very good understanding of what spacing schedule to use. But a system has to use some schedule, and so designers do the best they can. This seems likely to work much better than naive approaches, but over the long run it'd be good to have an approach based on a detailed theory of human memory.
 
@@ -519,10 +509,7 @@ If you sum those intervals all up, it suggests the typical time between failed r
 
 If we assume the mean time between failures is 4 years, then over 20 years that means 5 failures, and reviewing 5 failures * 10 reviews per period = 50 times, for a total of 50 * 8 seconds = 400 seconds, or about 7 minutes.
 
-If instead we assume the mean time between failures is 7 years,
-then over 20 years that means roughly 3 failures, and reviewing
-3 failures * 11 reviews per period = 33 times, for a total of 33
-* 8 seconds ≈ 260 seconds, or about 4 minutes.
+If instead we assume the mean time between failures is 7 years, then over 20 years that means roughly 3 failures, and reviewing 3 failures * 11 reviews per period = 33 times, for a total of 33 * 8 seconds ≈ 260 seconds, or about 4 minutes.
 
 Note that in Anki's model a failure resets the review interval back to 10 minutes, then to 1 day, 2.4 days, and so on. In practice, that seems much too conservative. After one or two failures with a card I usually catch on, and it would be better if Anki wasn't so draconian in resetting the review schedule. A better review schedule would reduce the total study time, and I wouldn't be surprised if a typical commitment of ˜2 minutes was possible.
 

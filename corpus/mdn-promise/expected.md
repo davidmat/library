@@ -422,10 +422,6 @@ btn.addEventListener("click", testPromise);
 
 Another example using `Promise` and `XMLHttpRequest` to load an image is shown below. Each step is commented on and allows you to follow the Promise and XHR architecture closely.
 
-```html
-<h1>Promise example</h1>
-```
-
 ```js
 function imgLoad(url) {
   // Create new promise with the Promise() constructor;

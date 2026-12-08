@@ -30,45 +30,25 @@ The following is an example of a Deployment. It creates a ReplicaSet to bring up
 
 ```yaml
 apiVersion: apps/v1
-
 kind: Deployment
-
 metadata:
-
   name: nginx-deployment
-
   labels:
-
     app: nginx
-
 spec:
-
   replicas: 3
-
   selector:
-
     matchLabels:
-
       app: nginx
-
   template:
-
     metadata:
-
       labels:
-
         app: nginx
-
     spec:
-
       containers:
-
       - name: nginx
-
         image: nginx:1.14.2
-
         ports:
-
         - containerPort: 80
 ```
 
@@ -109,7 +89,10 @@ Before you begin, make sure your Kubernetes cluster is up and running. Follow th
 
 If the Deployment is still being created, the output is similar to the following:
 
-``` NAME               READY   UP-TO-DATE   AVAILABLE   AGE nginx-deployment   0/3     0            0           1s ```
+```
+NAME               READY   UP-TO-DATE   AVAILABLE   AGE
+nginx-deployment   0/3     0            0           1s
+```
 
 When you inspect the Deployments in your cluster, the following fields are displayed:
 
@@ -131,12 +114,18 @@ The output is similar to:
 4. Run the `kubectl get deployments` again a few seconds later.
    The output is similar to this:
 
-``` NAME               READY   UP-TO-DATE   AVAILABLE   AGE nginx-deployment   3/3     3            3           18s ```
+   ```
+   NAME               READY   UP-TO-DATE   AVAILABLE   AGE
+   nginx-deployment   3/3     3            3           18s
+   ```
 
    Notice that the Deployment has created all three replicas, and all replicas are up-to-date (they contain the latest Pod template) and available.
 5. To see the ReplicaSet (`rs`) created by the Deployment, run `kubectl get rs`. The output is similar to this:
 
-``` NAME                          DESIRED   CURRENT   READY   AGE nginx-deployment-75675f5897   3         3         3       18s ```
+   ```
+   NAME                          DESIRED   CURRENT   READY   AGE
+   nginx-deployment-75675f5897   3         3         3       18s
+   ```
 
 ReplicaSet output shows the following fields:
 
@@ -152,7 +141,12 @@ Notice that the name of the ReplicaSet is always formatted as `[DEPLOYMENT-NAME]
 6. To see the labels automatically generated for each Pod, run `kubectl get pods --show-labels`.
    The output is similar to:
 
-``` NAME                                READY     STATUS    RESTARTS   AGE       LABELS nginx-deployment-75675f5897-7ci7o   1/1       Running   0          18s       app=nginx,pod-template-hash=75675f5897 nginx-deployment-75675f5897-kzszj   1/1       Running   0          18s       app=nginx,pod-template-hash=75675f5897 nginx-deployment-75675f5897-qqcnn   1/1       Running   0          18s       app=nginx,pod-template-hash=75675f5897 ```
+   ```
+   NAME                                READY     STATUS    RESTARTS   AGE       LABELS
+   nginx-deployment-75675f5897-7ci7o   1/1       Running   0          18s       app=nginx,pod-template-hash=75675f5897
+   nginx-deployment-75675f5897-kzszj   1/1       Running   0          18s       app=nginx,pod-template-hash=75675f5897
+   nginx-deployment-75675f5897-qqcnn   1/1       Running   0          18s       app=nginx,pod-template-hash=75675f5897
+   ```
 
 The created ReplicaSet ensures that there are three `nginx` Pods.
 
@@ -182,21 +176,29 @@ Follow the steps given below to update your Deployment:
 
 1. Let's update the nginx Pods to use the `nginx:1.16.1` image instead of the `nginx:1.14.2` image.
 
-```shell kubectl set image deployment.v1.apps/nginx-deployment nginx=nginx:1.16.1 ```
+   ```shell
+   kubectl set image deployment.v1.apps/nginx-deployment nginx=nginx:1.16.1
+   ```
 
 or use the following command:
 
-```shell kubectl set image deployment/nginx-deployment nginx=nginx:1.16.1 ```
+```shell
+kubectl set image deployment/nginx-deployment nginx=nginx:1.16.1
+```
 
 where `deployment/nginx-deployment` indicates the Deployment, `nginx` indicates the Container the update will take place and `nginx:1.16.1` indicates the new image and its tag.
 
 The output is similar to:
 
-``` deployment.apps/nginx-deployment image updated ```
+```
+deployment.apps/nginx-deployment image updated
+```
 
 Alternatively, you can `edit` the Deployment and change `.spec.template.spec.containers[0].image` from `nginx:1.14.2` to `nginx:1.16.1`:
 
-```shell kubectl edit deployment/nginx-deployment ```
+```shell
+kubectl edit deployment/nginx-deployment
+```
 
 The output is similar to:
 
@@ -205,13 +207,19 @@ The output is similar to:
    ```
 2. To see the rollout status, run:
 
-```shell kubectl rollout status deployment/nginx-deployment ```
+   ```shell
+   kubectl rollout status deployment/nginx-deployment
+   ```
 
 The output is similar to this:
 
-``` Waiting for rollout to finish: 2 out of 3 new replicas have been updated... ```
+```
+Waiting for rollout to finish: 2 out of 3 new replicas have been updated...
+```
 
-``` deployment "nginx-deployment" successfully rolled out ```
+```
+deployment "nginx-deployment" successfully rolled out
+```
 
 Get more details on your updated Deployment:
 
@@ -225,9 +233,11 @@ Get more details on your updated Deployment:
 - Run `kubectl get rs` to see that the Deployment updated the Pods by creating a new ReplicaSet and scaling it
   up to 3 replicas, as well as scaling down the old ReplicaSet to 0 replicas.
 
-```shell kubectl get rs ```
+  ```shell
+  kubectl get rs
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME                          DESIRED   CURRENT   READY   AGE
@@ -236,11 +246,18 @@ The output is similar to this:
   ```
 - Running `get pods` should now show only the new Pods:
 
-```shell kubectl get pods ```
+  ```shell
+  kubectl get pods
+  ```
 
 The output is similar to this:
 
-``` NAME                                READY     STATUS    RESTARTS   AGE nginx-deployment-1564180365-khku8   1/1       Running   0          14s nginx-deployment-1564180365-nacti   1/1       Running   0          14s nginx-deployment-1564180365-z9gth   1/1       Running   0          14s ```
+```
+NAME                                READY     STATUS    RESTARTS   AGE
+nginx-deployment-1564180365-khku8   1/1       Running   0          14s
+nginx-deployment-1564180365-nacti   1/1       Running   0          14s
+nginx-deployment-1564180365-z9gth   1/1       Running   0          14s
+```
 
 Next time you want to update these Pods, you only need to update the Deployment's Pod template again.
 
@@ -255,11 +272,50 @@ Deployment also ensures that only a certain number of Pods are created above the
   a Deployment with 4 replicas, the number of Pods would be between 3 and 5.
 - Get details of your Deployment:
 
-```shell kubectl describe deployments ```
+  ```shell
+  kubectl describe deployments
+  ```
 
 The output is similar to this:
 
-``` Name:                   nginx-deployment Namespace:              default CreationTimestamp:      Thu, 30 Nov 2017 10:56:25 +0000 Labels:                 app=nginx Annotations:            deployment.kubernetes.io/revision=2 Selector:               app=nginx Replicas:               3 desired | 3 updated | 3 total | 3 available | 0 unavailable StrategyType:           RollingUpdate MinReadySeconds:        0 RollingUpdateStrategy:  25% max unavailable, 25% max surge Pod Template: Labels:  app=nginx Containers: nginx: Image:        nginx:1.16.1 Port:         80/TCP Environment:  <none> Mounts:       <none> Volumes:        <none> Conditions: Type           Status  Reason ----           ------  ------ Available      True    MinimumReplicasAvailable Progressing    True    NewReplicaSetAvailable OldReplicaSets:  <none> NewReplicaSet:   nginx-deployment-1564180365 (3/3 replicas created) Events: Type    Reason             Age   From                   Message ----    ------             ----  ----                   ------- Normal  ScalingReplicaSet  2m    deployment-controller  Scaled up replica set nginx-deployment-2035384211 to 3 Normal  ScalingReplicaSet  24s   deployment-controller  Scaled up replica set nginx-deployment-1564180365 to 1 Normal  ScalingReplicaSet  22s   deployment-controller  Scaled down replica set nginx-deployment-2035384211 to 2 Normal  ScalingReplicaSet  22s   deployment-controller  Scaled up replica set nginx-deployment-1564180365 to 2 Normal  ScalingReplicaSet  19s   deployment-controller  Scaled down replica set nginx-deployment-2035384211 to 1 Normal  ScalingReplicaSet  19s   deployment-controller  Scaled up replica set nginx-deployment-1564180365 to 3 Normal  ScalingReplicaSet  14s   deployment-controller  Scaled down replica set nginx-deployment-2035384211 to 0 ```
+```
+Name:                   nginx-deployment
+Namespace:              default
+CreationTimestamp:      Thu, 30 Nov 2017 10:56:25 +0000
+Labels:                 app=nginx
+Annotations:            deployment.kubernetes.io/revision=2
+Selector:               app=nginx
+Replicas:               3 desired | 3 updated | 3 total | 3 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=nginx
+   Containers:
+    nginx:
+      Image:        nginx:1.16.1
+      Port:         80/TCP
+      Environment:  <none>
+      Mounts:       <none>
+    Volumes:        <none>
+  Conditions:
+    Type           Status  Reason
+    ----           ------  ------
+    Available      True    MinimumReplicasAvailable
+    Progressing    True    NewReplicaSetAvailable
+  OldReplicaSets:  <none>
+  NewReplicaSet:   nginx-deployment-1564180365 (3/3 replicas created)
+  Events:
+    Type    Reason             Age   From                   Message
+    ----    ------             ----  ----                   -------
+    Normal  ScalingReplicaSet  2m    deployment-controller  Scaled up replica set nginx-deployment-2035384211 to 3
+    Normal  ScalingReplicaSet  24s   deployment-controller  Scaled up replica set nginx-deployment-1564180365 to 1
+    Normal  ScalingReplicaSet  22s   deployment-controller  Scaled down replica set nginx-deployment-2035384211 to 2
+    Normal  ScalingReplicaSet  22s   deployment-controller  Scaled up replica set nginx-deployment-1564180365 to 2
+    Normal  ScalingReplicaSet  19s   deployment-controller  Scaled down replica set nginx-deployment-2035384211 to 1
+    Normal  ScalingReplicaSet  19s   deployment-controller  Scaled up replica set nginx-deployment-1564180365 to 3
+    Normal  ScalingReplicaSet  14s   deployment-controller  Scaled down replica set nginx-deployment-2035384211 to 0
+```
 
 Here you see that when you first created the Deployment, it created a ReplicaSet (nginx-deployment-2035384211) and scaled it up to 3 replicas directly. When you updated the Deployment, it created a new ReplicaSet (nginx-deployment-1564180365) and scaled it up to 1 and waited for it to come up. Then it scaled down the old ReplicaSet to 2 and scaled up the new ReplicaSet to 2 so that at least 3 Pods were available and at most 4 Pods were created at all times. It then continued scaling up and down the new and the old ReplicaSet, with the same rolling update strategy. Finally, you'll have 3 available replicas in the new ReplicaSet, and the old ReplicaSet is scaled down to 0.
 
@@ -305,18 +361,22 @@ A Deployment's revision is created when a Deployment's rollout is triggered. Thi
 
 - Suppose that you made a typo while updating the Deployment, by putting the image name as `nginx:1.161` instead of `nginx:1.16.1`:
 
-```shell kubectl set image deployment/nginx-deployment nginx=nginx:1.161 ```
+  ```shell
+  kubectl set image deployment/nginx-deployment nginx=nginx:1.161
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment image updated
   ```
 - The rollout gets stuck. You can verify it by checking the rollout status:
 
-```shell kubectl rollout status deployment/nginx-deployment ```
+  ```shell
+  kubectl rollout status deployment/nginx-deployment
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   Waiting for rollout to finish: 1 out of 3 new replicas have been updated...
@@ -327,9 +387,11 @@ The output is similar to this:
   `nginx-deployment-1564180365` and `nginx-deployment-2035384211`) is 3, and the number of
   new replicas (from `nginx-deployment-3066724191`) is 1.
 
-```shell kubectl get rs ```
+  ```shell
+  kubectl get rs
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME                          DESIRED   CURRENT   READY   AGE
@@ -339,22 +401,70 @@ The output is similar to this:
   ```
 - Looking at the Pods created, you see that 1 Pod created by new ReplicaSet is stuck in an image pull loop.
 
-```shell kubectl get pods ```
+  ```shell
+  kubectl get pods
+  ```
 
 The output is similar to this:
 
-``` NAME                                READY     STATUS             RESTARTS   AGE nginx-deployment-1564180365-70iae   1/1       Running            0          25s nginx-deployment-1564180365-jbqqo   1/1       Running            0          25s nginx-deployment-1564180365-hysrc   1/1       Running            0          25s nginx-deployment-3066724191-08mng   0/1       ImagePullBackOff   0          6s ```
+```
+NAME                                READY     STATUS             RESTARTS   AGE
+nginx-deployment-1564180365-70iae   1/1       Running            0          25s
+nginx-deployment-1564180365-jbqqo   1/1       Running            0          25s
+nginx-deployment-1564180365-hysrc   1/1       Running            0          25s
+nginx-deployment-3066724191-08mng   0/1       ImagePullBackOff   0          6s
+```
 
   #### Note:
 
   The Deployment controller stops the bad rollout automatically, and stops scaling up the new ReplicaSet. This depends on the rollingUpdate parameters (`maxUnavailable` specifically) that you have specified. Kubernetes by default sets the value to 25%.
 - Get the description of the Deployment:
 
-```shell kubectl describe deployment ```
+  ```shell
+  kubectl describe deployment
+  ```
 
 The output is similar to this:
 
-``` Name:           nginx-deployment Namespace:      default CreationTimestamp:  Tue, 15 Mar 2016 14:48:04 -0700 Labels:         app=nginx Selector:       app=nginx Replicas:       3 desired | 1 updated | 4 total | 3 available | 1 unavailable StrategyType:       RollingUpdate MinReadySeconds:    0 RollingUpdateStrategy:  25% max unavailable, 25% max surge Pod Template: Labels:  app=nginx Containers: nginx: Image:        nginx:1.161 Port:         80/TCP Host Port:    0/TCP Environment:  <none> Mounts:       <none> Volumes:        <none> Conditions: Type           Status  Reason ----           ------  ------ Available      True    MinimumReplicasAvailable Progressing    True    ReplicaSetUpdated OldReplicaSets:     nginx-deployment-1564180365 (3/3 replicas created) NewReplicaSet:      nginx-deployment-3066724191 (1/1 replicas created) Events: FirstSeen LastSeen    Count   From                    SubObjectPath   Type        Reason              Message --------- --------    -----   ----                    -------------   --------    ------              ------- 1m        1m          1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-2035384211 to 3 22s       22s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-1564180365 to 1 22s       22s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled down replica set nginx-deployment-2035384211 to 2 22s       22s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-1564180365 to 2 21s       21s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled down replica set nginx-deployment-2035384211 to 1 21s       21s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-1564180365 to 3 13s       13s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled down replica set nginx-deployment-2035384211 to 0 13s       13s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-3066724191 to 1 ```
+```
+Name:           nginx-deployment
+Namespace:      default
+CreationTimestamp:  Tue, 15 Mar 2016 14:48:04 -0700
+Labels:         app=nginx
+Selector:       app=nginx
+Replicas:       3 desired | 1 updated | 4 total | 3 available | 1 unavailable
+StrategyType:       RollingUpdate
+MinReadySeconds:    0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=nginx
+  Containers:
+   nginx:
+    Image:        nginx:1.161
+    Port:         80/TCP
+    Host Port:    0/TCP
+    Environment:  <none>
+    Mounts:       <none>
+  Volumes:        <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    ReplicaSetUpdated
+OldReplicaSets:     nginx-deployment-1564180365 (3/3 replicas created)
+NewReplicaSet:      nginx-deployment-3066724191 (1/1 replicas created)
+Events:
+  FirstSeen LastSeen    Count   From                    SubObjectPath   Type        Reason              Message
+  --------- --------    -----   ----                    -------------   --------    ------              -------
+  1m        1m          1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-2035384211 to 3
+  22s       22s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-1564180365 to 1
+  22s       22s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled down replica set nginx-deployment-2035384211 to 2
+  22s       22s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-1564180365 to 2
+  21s       21s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled down replica set nginx-deployment-2035384211 to 1
+  21s       21s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-1564180365 to 3
+  13s       13s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled down replica set nginx-deployment-2035384211 to 0
+  13s       13s         1       {deployment-controller }                Normal      ScalingReplicaSet   Scaled up replica set nginx-deployment-3066724191 to 1
+```
 
 To fix this, you need to rollback to a previous revision of Deployment that is stable.
 
@@ -364,11 +474,19 @@ Follow the steps given below to check the rollout history:
 
 1. First, check the revisions of this Deployment:
 
-```shell kubectl rollout history deployment/nginx-deployment ```
+   ```shell
+   kubectl rollout history deployment/nginx-deployment
+   ```
 
 The output is similar to this:
 
-``` deployments "nginx-deployment" REVISION    CHANGE-CAUSE 1           <none> 2           <none> 3           <none> ```
+```
+deployments "nginx-deployment"
+REVISION    CHANGE-CAUSE
+1           <none>
+2           <none>
+3           <none>
+```
 
 `CHANGE-CAUSE` is copied from the Deployment annotation `kubernetes.io/change-cause` to its revisions upon creation. You can specify the`CHANGE-CAUSE` message by:
 
@@ -381,11 +499,26 @@ The output is similar to this:
    In older versions of Kubernetes, you could use the `--record` flag with kubectl commands to automatically populate the `CHANGE-CAUSE` field. This flag is deprecated and will be removed in a future release.
 2. To see the details of each revision, run:
 
-```shell kubectl rollout history deployment/nginx-deployment --revision=2 ```
+   ```shell
+   kubectl rollout history deployment/nginx-deployment --revision=2
+   ```
 
 The output is similar to this:
 
-``` deployments "nginx-deployment" revision 2 Labels:       app=nginx pod-template-hash=1159050644 Containers: nginx: Image:      nginx:1.16.1 Port:       80/TCP QoS Tier: cpu:      BestEffort memory:   BestEffort Environment Variables:      <none> No volumes. ```
+```
+deployments "nginx-deployment" revision 2
+  Labels:       app=nginx
+          pod-template-hash=1159050644
+  Containers:
+   nginx:
+    Image:      nginx:1.16.1
+    Port:       80/TCP
+     QoS Tier:
+        cpu:      BestEffort
+        memory:   BestEffort
+    Environment Variables:      <none>
+  No volumes.
+```
 
 ### Rolling Back to a Previous Revision
 
@@ -393,19 +526,27 @@ Follow the steps given below to rollback the Deployment from the current version
 
 1. Now you've decided to undo the current rollout and rollback to the previous revision:
 
-```shell kubectl rollout undo deployment/nginx-deployment ```
+   ```shell
+   kubectl rollout undo deployment/nginx-deployment
+   ```
 
 The output is similar to this:
 
-``` deployment.apps/nginx-deployment rolled back ```
+```
+deployment.apps/nginx-deployment rolled back
+```
 
 Alternatively, you can rollback to a specific revision by specifying it with `--to-revision`:
 
-```shell kubectl rollout undo deployment/nginx-deployment --to-revision=2 ```
+```shell
+kubectl rollout undo deployment/nginx-deployment --to-revision=2
+```
 
 The output is similar to this:
 
-``` deployment.apps/nginx-deployment rolled back ```
+```
+deployment.apps/nginx-deployment rolled back
+```
 
 For more details about rollout related commands, read `kubectl rollout`.
 
@@ -413,9 +554,11 @@ For more details about rollout related commands, read `kubectl rollout`.
    for rolling back to revision 2 is generated from Deployment controller.
 2. Check if the rollback was successful and the Deployment is running as expected, run:
 
-```shell kubectl get deployment nginx-deployment ```
+   ```shell
+   kubectl get deployment nginx-deployment
+   ```
 
-The output is similar to this:
+   The output is similar to this:
 
    ```
    NAME               READY   UP-TO-DATE   AVAILABLE   AGE
@@ -423,11 +566,54 @@ The output is similar to this:
    ```
 3. Get the description of the Deployment:
 
-```shell kubectl describe deployment nginx-deployment ```
+   ```shell
+   kubectl describe deployment nginx-deployment
+   ```
 
 The output is similar to this:
 
-``` Name:                   nginx-deployment Namespace:              default CreationTimestamp:      Sun, 02 Sep 2018 18:17:55 -0500 Labels:                 app=nginx Annotations:            deployment.kubernetes.io/revision=4 Selector:               app=nginx Replicas:               3 desired | 3 updated | 3 total | 3 available | 0 unavailable StrategyType:           RollingUpdate MinReadySeconds:        0 RollingUpdateStrategy:  25% max unavailable, 25% max surge Pod Template: Labels:  app=nginx Containers: nginx: Image:        nginx:1.16.1 Port:         80/TCP Host Port:    0/TCP Environment:  <none> Mounts:       <none> Volumes:        <none> Conditions: Type           Status  Reason ----           ------  ------ Available      True    MinimumReplicasAvailable Progressing    True    NewReplicaSetAvailable OldReplicaSets:  <none> NewReplicaSet:   nginx-deployment-c4747d96c (3/3 replicas created) Events: Type    Reason              Age   From                   Message ----    ------              ----  ----                   ------- Normal  ScalingReplicaSet   12m   deployment-controller  Scaled up replica set nginx-deployment-75675f5897 to 3 Normal  ScalingReplicaSet   11m   deployment-controller  Scaled up replica set nginx-deployment-c4747d96c to 1 Normal  ScalingReplicaSet   11m   deployment-controller  Scaled down replica set nginx-deployment-75675f5897 to 2 Normal  ScalingReplicaSet   11m   deployment-controller  Scaled up replica set nginx-deployment-c4747d96c to 2 Normal  ScalingReplicaSet   11m   deployment-controller  Scaled down replica set nginx-deployment-75675f5897 to 1 Normal  ScalingReplicaSet   11m   deployment-controller  Scaled up replica set nginx-deployment-c4747d96c to 3 Normal  ScalingReplicaSet   11m   deployment-controller  Scaled down replica set nginx-deployment-75675f5897 to 0 Normal  ScalingReplicaSet   11m   deployment-controller  Scaled up replica set nginx-deployment-595696685f to 1 Normal  DeploymentRollback  15s   deployment-controller  Rolled back deployment "nginx-deployment" to revision 2 Normal  ScalingReplicaSet   15s   deployment-controller  Scaled down replica set nginx-deployment-595696685f to 0 ```
+```
+Name:                   nginx-deployment
+Namespace:              default
+CreationTimestamp:      Sun, 02 Sep 2018 18:17:55 -0500
+Labels:                 app=nginx
+Annotations:            deployment.kubernetes.io/revision=4
+Selector:               app=nginx
+Replicas:               3 desired | 3 updated | 3 total | 3 available | 0 unavailable
+StrategyType:           RollingUpdate
+MinReadySeconds:        0
+RollingUpdateStrategy:  25% max unavailable, 25% max surge
+Pod Template:
+  Labels:  app=nginx
+  Containers:
+   nginx:
+    Image:        nginx:1.16.1
+    Port:         80/TCP
+    Host Port:    0/TCP
+    Environment:  <none>
+    Mounts:       <none>
+  Volumes:        <none>
+Conditions:
+  Type           Status  Reason
+  ----           ------  ------
+  Available      True    MinimumReplicasAvailable
+  Progressing    True    NewReplicaSetAvailable
+OldReplicaSets:  <none>
+NewReplicaSet:   nginx-deployment-c4747d96c (3/3 replicas created)
+Events:
+  Type    Reason              Age   From                   Message
+  ----    ------              ----  ----                   -------
+  Normal  ScalingReplicaSet   12m   deployment-controller  Scaled up replica set nginx-deployment-75675f5897 to 3
+  Normal  ScalingReplicaSet   11m   deployment-controller  Scaled up replica set nginx-deployment-c4747d96c to 1
+  Normal  ScalingReplicaSet   11m   deployment-controller  Scaled down replica set nginx-deployment-75675f5897 to 2
+  Normal  ScalingReplicaSet   11m   deployment-controller  Scaled up replica set nginx-deployment-c4747d96c to 2
+  Normal  ScalingReplicaSet   11m   deployment-controller  Scaled down replica set nginx-deployment-75675f5897 to 1
+  Normal  ScalingReplicaSet   11m   deployment-controller  Scaled up replica set nginx-deployment-c4747d96c to 3
+  Normal  ScalingReplicaSet   11m   deployment-controller  Scaled down replica set nginx-deployment-75675f5897 to 0
+  Normal  ScalingReplicaSet   11m   deployment-controller  Scaled up replica set nginx-deployment-595696685f to 1
+  Normal  DeploymentRollback  15s   deployment-controller  Rolled back deployment "nginx-deployment" to revision 2
+  Normal  ScalingReplicaSet   15s   deployment-controller  Scaled down replica set nginx-deployment-595696685f to 0
+```
 
 ## Scaling a Deployment
 
@@ -463,9 +649,11 @@ For example, you are running a Deployment with 10 replicas, maxSurge=3, and maxU
 
 - Ensure that the 10 replicas in your Deployment are running.
 
-```shell kubectl get deploy ```
+  ```shell
+  kubectl get deploy
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME                 DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE
@@ -473,9 +661,11 @@ The output is similar to this:
   ```
 - You update to a new image which happens to be unresolvable from inside the cluster.
 
-```shell kubectl set image deployment/nginx-deployment nginx=nginx:sometag ```
+  ```shell
+  kubectl set image deployment/nginx-deployment nginx=nginx:sometag
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment image updated
@@ -483,9 +673,11 @@ The output is similar to this:
 - The image update starts a new rollout with ReplicaSet nginx-deployment-1989198191, but it's blocked due to the
   `maxUnavailable` requirement that you mentioned above. Check out the rollout status:
 
-```shell kubectl get rs ```
+  ```shell
+  kubectl get rs
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME                          DESIRED   CURRENT   READY     AGE
@@ -534,15 +726,22 @@ When you update a Deployment, or plan to, you can pause rollouts for that Deploy
 
 Get the Deployment details:
 
-```shell kubectl get deploy ```
+```shell
+kubectl get deploy
+```
 
 The output is similar to this:
 
-``` NAME      DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE nginx     3         3         3            3           1m ```
+```
+NAME      DESIRED   CURRENT   UP-TO-DATE   AVAILABLE   AGE
+nginx     3         3         3            3           1m
+```
 
 Get the rollout status:
 
-```shell kubectl get rs ```
+```shell
+kubectl get rs
+```
 
 The output is similar to this:
 
@@ -552,27 +751,33 @@ The output is similar to this:
   ```
 - Pause by running the following command:
 
-```shell kubectl rollout pause deployment/nginx-deployment ```
+  ```shell
+  kubectl rollout pause deployment/nginx-deployment
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment paused
   ```
 - Then update the image of the Deployment:
 
-```shell kubectl set image deployment/nginx-deployment nginx=nginx:1.16.1 ```
+  ```shell
+  kubectl set image deployment/nginx-deployment nginx=nginx:1.16.1
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment image updated
   ```
 - Notice that no new rollout started:
 
-```shell kubectl rollout history deployment/nginx-deployment ```
+  ```shell
+  kubectl rollout history deployment/nginx-deployment
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployments "nginx"
@@ -581,9 +786,11 @@ The output is similar to this:
   ```
 - Get the rollout status to verify that the existing ReplicaSet has not changed:
 
-```shell kubectl get rs ```
+  ```shell
+  kubectl get rs
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME               DESIRED   CURRENT   READY     AGE
@@ -591,28 +798,36 @@ The output is similar to this:
   ```
 - You can make as many updates as you wish, for example, update the resources that will be used:
 
-```shell kubectl set resources deployment/nginx-deployment -c=nginx --limits=cpu=200m,memory=512Mi ```
+  ```shell
+  kubectl set resources deployment/nginx-deployment -c=nginx --limits=cpu=200m,memory=512Mi
+  ```
 
 The output is similar to this:
 
-``` deployment.apps/nginx-deployment resource requirements updated ```
+```
+deployment.apps/nginx-deployment resource requirements updated
+```
 
   The initial state of the Deployment prior to pausing its rollout will continue its function, but new updates to
   the Deployment will not have any effect as long as the Deployment rollout is paused.
 - Eventually, resume the Deployment rollout and observe a new ReplicaSet coming up with all the new updates:
 
-```shell kubectl rollout resume deployment/nginx-deployment ```
+  ```shell
+  kubectl rollout resume deployment/nginx-deployment
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   deployment.apps/nginx-deployment resumed
   ```
 - Watch the status of the rollout until it's done.
 
-```shell kubectl get rs --watch ```
+  ```shell
+  kubectl get rs --watch
+  ```
 
-The output is similar to this:
+  The output is similar to this:
 
   ```
   NAME               DESIRED   CURRENT   READY     AGE
@@ -633,11 +848,17 @@ The output is similar to this:
   ```
 - Get the status of the latest rollout:
 
-```shell kubectl get rs ```
+  ```shell
+  kubectl get rs
+  ```
 
 The output is similar to this:
 
-``` NAME               DESIRED   CURRENT   READY     AGE nginx-2142116321   0         0         0         2m nginx-3926361531   3         3         3         28s ```
+```
+NAME               DESIRED   CURRENT   READY     AGE
+nginx-2142116321   0         0         0         2m
+nginx-3926361531   3         3         3         28s
+```
 
 #### Note:
 
@@ -940,159 +1161,86 @@ Here are some Rolling Update Deployment examples that use the `maxUnavailable` a
 
 ```yaml
 apiVersion: apps/v1
-
 kind: Deployment
-
 metadata:
-
  name: nginx-deployment
-
  labels:
-
    app: nginx
-
 spec:
-
  replicas: 3
-
  selector:
-
    matchLabels:
-
      app: nginx
-
  template:
-
    metadata:
-
      labels:
-
        app: nginx
-
    spec:
-
      containers:
-
      - name: nginx
-
        image: nginx:1.14.2
-
        ports:
-
        - containerPort: 80
-
  strategy:
-
    type: RollingUpdate
-
    rollingUpdate:
-
      maxUnavailable: 1
 ```
 
 ```yaml
 apiVersion: apps/v1
-
 kind: Deployment
-
 metadata:
-
  name: nginx-deployment
-
  labels:
-
    app: nginx
-
 spec:
-
  replicas: 3
-
  selector:
-
    matchLabels:
-
      app: nginx
-
  template:
-
    metadata:
-
      labels:
-
        app: nginx
-
    spec:
-
      containers:
-
      - name: nginx
-
        image: nginx:1.14.2
-
        ports:
-
        - containerPort: 80
-
  strategy:
-
    type: RollingUpdate
-
    rollingUpdate:
-
      maxSurge: 1
 ```
 
 ```yaml
 apiVersion: apps/v1
-
 kind: Deployment
-
 metadata:
-
  name: nginx-deployment
-
  labels:
-
    app: nginx
-
 spec:
-
  replicas: 3
-
  selector:
-
    matchLabels:
-
      app: nginx
-
  template:
-
    metadata:
-
      labels:
-
        app: nginx
-
    spec:
-
      containers:
-
      - name: nginx
-
        image: nginx:1.14.2
-
        ports:
-
        - containerPort: 80
-
  strategy:
-
    type: RollingUpdate
-
    rollingUpdate:
-
      maxSurge: 1
-
      maxUnavailable: 1
 ```
 

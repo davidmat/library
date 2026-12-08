@@ -53,9 +53,9 @@ Whether you're selecting files, browsing command history, previewing data, navig
   - Executing external programs
   - Turning into a different process
   - Reloading the candidate list
-    - 1. Update the list of processes by pressing CTRL-R
-    - 2. Switch between sources by pressing CTRL-D or CTRL-F
-    - 3. Interactive ripgrep integration
+    - 1\. Update the list of processes by pressing CTRL-R
+    - 2\. Switch between sources by pressing CTRL-D or CTRL-F
+    - 3\. Interactive ripgrep integration
   - Preview window
   - Previewing an image
 - Tips
@@ -165,7 +165,11 @@ Add the following line to your shell configuration file.
   script generates a file in the autoload directory. If you didn't use the
   install script, you can manually set it up:
 
-```nu # Generate the integration script mkdir ($nu.default-config-dir | path join "autoload") fzf --nushell | save -f ($nu.default-config-dir | path join "autoload" "_fzf_integration.nu") ```
+  ```nu
+  # Generate the integration script
+  mkdir ($nu.default-config-dir | path join "autoload")
+  fzf --nushell | save -f ($nu.default-config-dir | path join "autoload" "_fzf_integration.nu")
+  ```
 
 Note
 
@@ -459,9 +463,17 @@ By setting up shell integration, you can use the following key bindings in bash,
     - Press `ALT-T` to cycle through command prefix (timestamp, date/time, none)
   - Set `FZF_CTRL_R_OPTS` to pass additional options to fzf
 
-```shell # CTRL-Y to copy the command into clipboard using pbcopy export FZF_CTRL_R_OPTS=" --bind 'ctrl-y:execute-silent(echo -n {2..} | pbcopy)+abort' --color header:italic --header 'Press CTRL-Y to copy command into clipboard'" ```
+    ```shell
+    # CTRL-Y to copy the command into clipboard using pbcopy
+    export FZF_CTRL_R_OPTS="
+      --bind 'ctrl-y:execute-silent(echo -n {2..} | pbcopy)+abort'
+      --color header:italic
+      --header 'Press CTRL-Y to copy command into clipboard'"
+    ```
 
-```fish # Fish shell: Set date/time as default prefix set -gx FZF_CTRL_R_OPTS "--with-nth 1,3.. --bind 'alt-t:change-with-nth(2..|3..|1,3..)'"
+    ```fish
+    # Fish shell: Set date/time as default prefix
+    set -gx FZF_CTRL_R_OPTS "--with-nth 1,3.. --bind 'alt-t:change-with-nth(2..|3..|1,3..)'"
 
     # Or display no prefix by default
     set -gx FZF_CTRL_R_OPTS "--with-nth 3.. --bind 'alt-t:change-with-nth(2..|1,3..|3..)'"
@@ -511,6 +523,7 @@ vim ../fzf**<TAB>
 
 # Files under your home directory
 vim ~/**<TAB>
+
 
 # Directories under current directory (single-selection)
 cd **<TAB>
@@ -744,7 +757,17 @@ Fuzzy completion in Nushell works via the external completer mechanism. There ar
   command spans, and returns either a list of candidate strings or a record
   `{ candidates: [...], opts: [...] }` for custom fzf options:
 
-```nu $env.FZF_COMPLETERS = { pacman: {|prefix, spans| let sub = $spans | skip 1 | first let candidates = (if ($sub =~ "-[SF]") { ^pacman -Slq | lines } else if ($sub =~ "-[QR]") { ^pacman -Qq | lines } else { [] }) { candidates: $candidates, opts: ["--preview", "pacman -Si {}"] } } } ```
+  ```nu
+  $env.FZF_COMPLETERS = {
+      pacman: {|prefix, spans|
+          let sub = $spans | skip 1 | first
+          let candidates = (if ($sub =~ "-[SF]") { ^pacman -Slq | lines
+          } else if ($sub =~ "-[QR]") { ^pacman -Qq | lines
+          } else { [] })
+          { candidates: $candidates, opts: ["--preview", "pacman -Si {}"] }
+      }
+  }
+  ```
 
   See shell/completion-examples.nu for more
   examples.
@@ -812,21 +835,29 @@ Compared to the seemingly equivalent command substitution `vim "$(fzf)"`, this a
   result
 - Can handle multiple selections even when they have whitespaces
 
-```shell fzf --multi --bind 'enter:become(vim {+})' ```
+  ```shell
+  fzf --multi --bind 'enter:become(vim {+})'
+  ```
 
 To be fair, running `fzf --print0 | xargs -0 -o vim` instead of `vim "$(fzf)"` resolves all of the issues mentioned. Nonetheless, `become(...)` still offers additional benefits in different scenarios.
 
 - You can set up multiple bindings to handle the result in different ways
   without any wrapping script
 
-```shell fzf --bind 'enter:become(vim {}),ctrl-e:become(emacs {})' ```
+  ```shell
+  fzf --bind 'enter:become(vim {}),ctrl-e:become(emacs {})'
+  ```
 
   - Previously, you would have to use `--expect=ctrl-e` and check the first
     line of the output of fzf
 - You can easily build the subsequent command using the field index
   expressions of fzf
 
-```shell # Open the file in Vim and go to the line git grep --line-number . | fzf --delimiter : --nth 3.. --bind 'enter:become(vim {1} +{2})' ```
+  ```shell
+  # Open the file in Vim and go to the line
+  git grep --line-number . |
+      fzf --delimiter : --nth 3.. --bind 'enter:become(vim {1} +{2})'
+  ```
 
 ### Reloading the candidate list
 

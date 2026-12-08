@@ -17,6 +17,7 @@ const REMOVE = [
   ".document-toc-container",
   ".sidebar",
   ".breadcrumbs-container",
+  "ul.prev-next",
   ".content-feedback",
   "mdn-content-feedback",
   ".metadata",

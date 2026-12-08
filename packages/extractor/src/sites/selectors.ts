@@ -1,4 +1,5 @@
 import { htmlToBlocks } from "../blocks";
+import { normaliseCodeBlocks } from "../dom";
 import type { SiteExtractor } from "./types";
 
 interface SelectorSite {
@@ -9,6 +10,8 @@ interface SelectorSite {
   /** Element holding the title, if it sits outside the content. */
   title?: string;
   remove?: string[];
+  /** Further clean-up of the content element, after `remove`. */
+  clean?: (root: Element) => void;
 }
 
 /** A site extractor described by selectors: where the article is and what to drop from it. */
@@ -20,11 +23,13 @@ export function selectorSite(site: SelectorSite): SiteExtractor {
     extract(document, url) {
       const root = document.querySelector(site.content);
       if (!root) return null;
-      for (const selector of site.remove ?? [])
-        for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
       const title = site.title
         ? document.querySelector(site.title)?.textContent?.replace(/\s+/g, " ").trim()
         : undefined;
+      for (const selector of site.remove ?? [])
+        for (const el of Array.from(root.querySelectorAll(selector))) el.remove();
+      site.clean?.(root);
+      normaliseCodeBlocks(document);
       const blocks = htmlToBlocks(root, { baseUrl: url.toString() });
       if (title) blocks.unshift({ type: "heading", level: 1, content: [{ text: title }] });
       return title ? { blocks, title } : { blocks };
@@ -33,6 +38,59 @@ export function selectorSite(site: SelectorSite): SiteExtractor {
 }
 
 export const selectorSites: SiteExtractor[] = [
+  selectorSite({
+    // Repository pages: the README is the article. Generic extractors take its license and
+    // author sections for page furniture.
+    name: "github",
+    hosts: /^github\.com$/,
+    content: "article.markdown-body",
+    remove: ["a.anchor"],
+    clean: withoutHeaderLinkRows,
+  }),
+  selectorSite({
+    // The page's main element also holds the sponsor list, a Patreon box and another article.
+    name: "fasterthanlime",
+    hosts: /^fasterthanli\.me$/,
+    content: ".page-markup",
+    title: "h1",
+    remove: [
+      "h1",
+      ".byline",
+      ".language-tag",
+      ".page-metadata",
+      ".old-page-note",
+      "details.inline-toc",
+    ],
+    clean: (root) => {
+      // A short bar marks the end of the article; sponsors and a Patreon box follow it.
+      const end = root.querySelector(".article-end");
+      while (end?.nextElementSibling) end.nextElementSibling.remove();
+      end?.remove();
+    },
+  }),
+  selectorSite({
+    // LWN articles: Defuddle keeps the reader comments that follow the article.
+    name: "lwn",
+    hosts: /^lwn\.net$/,
+    content: ".ArticleText",
+    title: ".PageHeadline h1",
+    remove: ["blockquote.ad", ".FeatureByline", "table.IndexEntries", "details.CommentBox"],
+  }),
+  selectorSite({
+    // SQLite's documentation: the page sits in `.fancy`, its title in a <div>.
+    name: "sqlite",
+    hosts: /^(www\.)?sqlite\.org$/,
+    content: ".fancy",
+    title: ".fancy_title",
+    remove: [".fancy_title", "details.fancy_toc", '[style*="display:none"]'],
+    clean: (root) => {
+      // Labels of syntax diagrams that are folded away, each with a "show" button.
+      for (const button of Array.from(root.querySelectorAll('button[onclick^="hideorshow"]')))
+        if (button.textContent?.trim() === "show") button.closest("p")?.remove();
+      for (const p of Array.from(root.querySelectorAll("p")))
+        if (/^This page was last updated/.test(p.textContent?.trim() ?? "")) p.remove();
+    },
+  }),
   selectorSite({
     name: "postgresql",
     hosts: /^www\.postgresql\.org$/,
@@ -52,3 +110,20 @@ export const selectorSites: SiteExtractor[] = [
     title: ".essay h1",
   }),
 ];
+
+/**
+ * README headers often carry a row of links (Docs • Discord • X) or a lone link styled as a
+ * heading ("Read the docs →") before the first section: navigation, not text. Drops rows
+ * made only of links that come before the first second-level heading.
+ */
+function withoutHeaderLinkRows(root: Element): void {
+  for (const el of Array.from(root.querySelectorAll("*"))) {
+    if (el.matches("h2")) break;
+    if (!el.matches("p, h3, h4, h5, h6, div[align]") || el.querySelector("h1, h2")) continue;
+    const links = Array.from(el.querySelectorAll("a"));
+    if (links.length === 0 || el.querySelector("img, pre, code")) continue;
+    let rest = el.textContent ?? "";
+    for (const link of links) rest = rest.replace(link.textContent ?? "", "");
+    if (/^[\s•·|/,-]*$/u.test(rest)) el.remove();
+  }
+}

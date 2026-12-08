@@ -37,8 +37,8 @@ Aim for 150 pages by the end of milestone 5, weighted towards technical content.
 For each page compare the extractor's output with `expected.md`. The targets are starting values; change them only with a decision record.
 
 - **Content recall:** share of expected text blocks present. Target 0.98 or higher.
-- **Boilerplate leakage:** share of output blocks that are not in the expected content. Target 0.03 or lower.
-- **Code fidelity:** every expected code block present with identical text, line breaks and indentation, and a language label where the source had one. Target: all of them.
+- **Boilerplate leakage:** share of output blocks that are not in the expected content. Target 0.03 or lower. Image captions count towards recall but not towards leakage (decision 187).
+- **Code fidelity:** every expected code block present with identical text, line breaks and indentation, and a language label where the source had one. Target: all of them. Spaces at the end of a code line are not compared (decision 188).
 - **Structure:** headings, lists and tables preserved in order. Target 0.95 or higher (decision 93).
 
 CI fails when the corpus-wide average for any measure falls below its target, or when any page that previously passed now fails. Pages listed in `corpus/pending.json` are scored and reported but left out of the averages until the extractor passes them; CI fails if a listed page passes, so the list only shrinks (decision 136).
@@ -50,3 +50,16 @@ The suite is `packages/extractor/test/corpus.test.ts`. Pages that pass on every 
 1. Capture the page the way a client would (rendered content from a browser): in the owner's Chrome, or by listing it in `corpus/capture.txt` and adding the `capture` label to the pull request, which captures it with headless Chromium in GitHub Actions (decision 135). Pages that block automated browsers are skipped, not worked around. The workflow removes the per-visit tokens GitHub embeds in signed-out pages (`csrf_tokens`, `uploadToken`, the empty `user-login` meta) so that no page carries session data.
 2. Write `expected.md` by hand from the page, not from extractor output.
 3. Run the suite. If the page fails, fix the extractor or add a site-specific extractor; keep the page either way.
+
+## What `expected.md` holds
+
+These conventions settle the cases that came up while fixing the milestone 5 pages (decision 189). Write the page as a reader sees it on screen:
+
+- Keep everything the author wrote in the article, including epigraphs, date lines, pull quotes, footnotes, reference lists, revision notes, collapsed `<details>` boxes and code-block file names.
+- Leave out navigation and promotion: tables of contents, links to the previous or next post, related-post cards, subscribe and sponsor boxes, "Edit this page" links, bylines and "last updated" lines.
+- Leave out what the page hides: code lines mdBook folds away, live-sample sources MDN marks `hidden`, screen-reader-only text.
+- Copy code blocks from the page's `<pre>` text, keeping blank lines as they are; nest a block that sits in a list item inside that item.
+- Escape characters Markdown would read as markup when the page shows them as text: `*` and `_` in signatures, a line that starts with `- `, `1.` or `[1]:` in a plain paragraph.
+- Join a paragraph's lines, or keep them under 80 characters with no line that starts like a list item.
+
+`corpus/pending.json` lists the pages that still fail and why they cannot pass yet.

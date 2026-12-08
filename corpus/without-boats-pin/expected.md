@@ -25,13 +25,9 @@ Consider this toy example:
 async fn foo<'a>(z: &'a mut i32) { ... }
 
 async fn bar(x: i32, y: i32) -> i32 {
-
     let mut z = x + y;
-
     foo(&mut z).await;
-
     z
-
 }
 ```
 
@@ -41,21 +37,15 @@ For the purposes of our example, we will call the anonymous future that `foo` ev
 
 ```rust
 enum Bar {
-
     // When it starts, it contains only its arguments
-
     Start { x: i32, y: i32 },
 
     // At the first await, it must contain `z` and the `Foo` future
-
     // that references `z`
-
     FirstAwait { z: i32, foo: Foo<'?> }
 
     // When its finished it needs no data
-
     Complete,
-
 }
 ```
 
@@ -77,17 +67,11 @@ The other non-solution that is sometimes proposed is the offset pointer. The ide
 
 ```rust
 async fn bar(x: i32, y: i32, mut z: &mut i32) {
-
     let mut z2 = x + y;
-
     if random() {
-
         z = &mut z2;
-
     }
-
     foo(z).await;
-
 }
 ```
 
@@ -133,17 +117,11 @@ Here is an example using `IntoFuture`, which assumes that the associated future 
 
 ```rust
 fn swap_into_future<T: IntoFuture>(into_f1: T, into_f2: T) {
-
     let mut f1 = into_f1.into_future();
-
     let mut f2 = into_f2.into_future();
-
     // This would become an error if you add
-
     // `type IntoFuture: ?Move` to the trait:
-
     mem::swap(&mut f1, &mut f2);
-
 }
 ```
 
@@ -151,13 +129,9 @@ This problem is widespread, because many fundamental operators involve associate
 
 ```rust
 fn swap_derefs<T: DerefMut<Target: Sized>>(mut r1: T, mut r2: T) {
-
     // This would become an error if you add
-
     // `type Target: ?Move` to the trait:
-
     mem::swap(&mut *r1, &mut *r2);
-
 }
 ```
 
@@ -189,17 +163,12 @@ A very prominent example is the notion of “reborrowing,” which normal mutabl
 
 ```rust
 fn incr(x: &mut i32) {
-
     *x += 1;
-
 }
 
 fn incr_twice(x: &mut i32) {
-
     incr(x);
-
     incr(x);
-
 }
 ```
 

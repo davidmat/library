@@ -13,14 +13,6 @@ There’s a lot to cover here, but here are the highlights:
 
 Here’s what’s covered in this post:
 
-- Trying it out
-- More interesting tools from plugins
-- Ad-hoc command-line tools with --functions
-- Tools in the LLM Python API
-- Why did this take me so long?
-- Is this agents then?
-- What’s next for tools in LLM?
-
 #### Trying it out
 First, install the latest LLM. It may not be on Homebrew yet so I suggest using `pip` or `pipx` or `uv`:
 
@@ -138,8 +130,10 @@ I got back this—it tried `sqrt()` first, then when that didn’t work switched
 Tool call: simple_eval({'expression': '1234 * 4346 / 32414'})
   165.45208860368976
 
+
 Tool call: simple_eval({'expression': 'sqrt(1234 * 4346 / 32414)'})
   Error: Function 'sqrt' not defined, for expression 'sqrt(1234 * 4346 / 32414)'.
+
 
 Tool call: simple_eval({'expression': '(1234 * 4346 / 32414) ** 0.5'})
   12.862818066181678

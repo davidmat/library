@@ -67,8 +67,29 @@ export function normaliseCodeBlocks(document: Document): void {
     if (language) pre.setAttribute("data-lang", language === "javascript" ? "js" : language);
     (content.closest(".cm-editor") ?? content).replaceWith(pre);
   }
+  // Ace editors (Rust by Example's runnable examples) hold one element per line beside a
+  // gutter of line numbers.
+  for (const layer of Array.from(document.querySelectorAll(".ace_text-layer"))) {
+    const editor = layer.closest(".ace_editor");
+    if (!editor) continue;
+    const lines = Array.from(layer.querySelectorAll("div.ace_line")).map(
+      (line) => line.textContent ?? "",
+    );
+    editor.textContent = lines.join("\n");
+  }
+  // Some sites set a code block as a bare <code> in a <figure>, without a <pre>.
+  for (const code of Array.from(document.querySelectorAll("figure > code"))) {
+    const pre = document.createElement("pre");
+    code.replaceWith(pre);
+    pre.appendChild(code);
+  }
   for (const pre of Array.from(document.querySelectorAll("pre"))) {
     if (pre.parentElement?.closest("pre")) continue;
+    // A hidden copy (GitHub Docs keeps one for its copy button) is never shown.
+    if (pre.hasAttribute("hidden")) {
+      pre.remove();
+      continue;
+    }
     const language = codeLanguage(pre);
     const text = codeText(pre);
     const code = document.createElement("code");
@@ -93,15 +114,113 @@ export function normaliseWidgets(document: Document): void {
     panel.removeAttribute("aria-hidden");
   }
   for (const list of Array.from(document.querySelectorAll('[role="tablist"]'))) list.remove();
-  for (const aside of Array.from(document.querySelectorAll('aside[role="note"]'))) {
+  // A code block's title bar repeats its language after the file name ("index.jsjs").
+  for (const label of Array.from(document.querySelectorAll(".nb-code-title-lang"))) label.remove();
+  // Icon-font glyphs (a language logo in a code block's corner) are private-use characters.
+  for (const el of Array.from(document.querySelectorAll("span, i"))) {
+    const text = el.textContent ?? "";
+    if (text && /^[\s\uE000-\uF8FF]+$/u.test(text) && /\S/.test(text)) el.remove();
+  }
+  // "Next post ↑ / Previous post ↓" links set as a definition list after the article.
+  for (const term of Array.from(document.querySelectorAll("dt"))) {
+    const text = (term.textContent ?? "").trim();
+    if (!/^(next|previous|prev|older|newer)\s+(post|article|entry)\b/i.test(text)) continue;
+    const next = term.nextElementSibling;
+    if (next?.tagName === "DD") next.remove();
+    term.remove();
+  }
+  // A heading whose words link to itself keeps the words: Defuddle drops such links as
+  // permalink marks ("example 3: " in "example 3: www.maths.ox.ac.uk").
+  for (const heading of Array.from(
+    document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]"),
+  )) {
+    for (const link of Array.from(heading.querySelectorAll("a"))) {
+      if (link.getAttribute("href") !== `#${heading.getAttribute("id")}`) continue;
+      if (!/[\p{L}\p{N}]/u.test(link.textContent ?? "")) continue;
+      link.replaceWith(...Array.from(link.childNodes));
+    }
+  }
+  // A code block's file name sits in a header bar that generic extractors drop with the
+  // copy button; it becomes a line of its own before the block.
+  for (const block of Array.from(document.querySelectorAll("[data-agent-filename]"))) {
+    const name = block.getAttribute("data-agent-filename")?.trim();
+    if (!name || !block.querySelector("pre")) continue;
+    const label = document.createElement("p");
+    label.textContent = name;
+    block.parentNode?.insertBefore(label, block);
+  }
+  // A heading that holds blocks (research!rsc puts the byline and date inside its <h1>)
+  // keeps only its own text.
+  for (const heading of Array.from(document.querySelectorAll("h1, h2, h3"))) {
+    const blocks = Array.from(heading.querySelectorAll("div"));
+    const own = Array.from(heading.childNodes)
+      .filter((node) => node.nodeType === 3)
+      .map((node) => node.textContent ?? "")
+      .join("");
+    if (blocks.length && own.trim()) for (const block of blocks) block.remove();
+  }
+  // Defuddle drops anything whose id starts with "ad-" as an advert, such as a heading about
+  // "Ad-hoc tools".
+  for (const el of Array.from(
+    document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]"),
+  ))
+    if (/^ad-/i.test(el.getAttribute("id") ?? "")) el.removeAttribute("id");
+  // Documentation footers: "Edit this page" links to the source repository, a link to the
+  // page's llms.txt, and empty "previous next" pagers.
+  for (const link of Array.from(document.querySelectorAll("a[href]"))) {
+    const href = link.getAttribute("href") ?? "";
+    const text = (link.textContent ?? "").trim();
+    if (
+      (/\/edit\//.test(href) && /^edit\b/i.test(text)) ||
+      (/llms\.txt$/.test(href) && text === "llms.txt")
+    )
+      link.remove();
+  }
+  for (const el of Array.from(document.querySelectorAll("div, nav"))) {
+    if (/^(previous|prev)\s+next$/i.test((el.textContent ?? "").trim())) el.remove();
+  }
+  // Sphinx's permalink marks ("¶") after headings and API entries.
+  for (const el of Array.from(document.querySelectorAll("a.headerlink"))) el.remove();
+  // mdBook repeats the book's name in its menu bar as an <h1>.
+  for (const el of Array.from(document.querySelectorAll("h1.menu-title"))) el.remove();
+  // A code block's file name set in a span (mdBook's "Filename: src/lib.rs", VitePress's
+  // title bar) is dropped by Defuddle; it becomes a paragraph.
+  for (const name of Array.from(
+    document.querySelectorAll("figure > span.file-name, span.vp-code-block-title-text"),
+  )) {
+    const label = document.createElement("p");
+    for (const child of Array.from(name.childNodes)) label.appendChild(child);
+    name.replaceWith(label);
+  }
+  // Screen-reader-only text is not shown on the page.
+  for (const el of Array.from(document.querySelectorAll(".sr-only, .visually-hidden"))) el.remove();
+  for (const callout of Array.from(document.querySelectorAll(CALLOUTS))) {
     const div = document.createElement("div");
-    for (const child of Array.from(aside.childNodes)) div.appendChild(child);
-    aside.replaceWith(div);
+    for (const child of Array.from(callout.childNodes)) div.appendChild(child);
+    callout.replaceWith(div);
+  }
+}
+
+/** Note callouts: Starlight's asides, GitHub Docs' alerts, any element marked as a note. */
+const CALLOUTS = '[role="note"], [data-container="alert"], .ghd-alert';
+
+/**
+ * Defuddle reads every link to `#footnote…` as a footnote reference and drops what it points at.
+ * A footnote's back-link points at the reference mark in the text, so Defuddle drops the
+ * paragraph (on docutils pages, the whole section) that holds the mark. Back-links, links whose
+ * target is itself an inline reference mark, lose their href: the text keeps its mark.
+ */
+export function normaliseFootnoteBacklinks(document: Document): void {
+  for (const link of Array.from(document.querySelectorAll('a[href^="#"]'))) {
+    const id = decodeURIComponent((link.getAttribute("href") ?? "").slice(1));
+    const target = id ? document.getElementById(id) : null;
+    if (target && /^(?:a|sup)$/i.test(target.tagName)) link.removeAttribute("href");
   }
 }
 
 /** Every normalisation a generic extractor's input gets. */
 export function prepareForExtraction(document: Document): void {
+  normaliseFootnoteBacklinks(document);
   normaliseWidgets(document);
   normaliseCodeBlocks(document);
 }

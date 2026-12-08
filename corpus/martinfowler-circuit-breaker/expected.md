@@ -113,7 +113,7 @@ class ResetCircuitBreaker...
 ```
   def state
     case
-    when (@failure_count >= @failure_threshold) && 
+    when (@failure_count >= @failure_threshold) &&
         (Time.now - @last_failure_time) > @reset_timeout
       :half_open
     when (@failure_count >= @failure_threshold)

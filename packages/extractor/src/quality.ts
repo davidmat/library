@@ -1,9 +1,23 @@
 import { type Block, inlineText } from "@library/schema";
 
+/** Chinese, Japanese and Korean script, written without spaces between words. */
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+
+/** Words in text; in CJK script, where words are not spaced, each character counts as one. */
+export function countWords(text: string): number {
+  let words = 0;
+  for (const token of text.split(/\s+/)) {
+    if (!token) continue;
+    const cjk = token.match(CJK)?.length ?? 0;
+    words += cjk ? cjk + (token.replace(CJK, "").length ? 1 : 0) : 1;
+  }
+  return words;
+}
+
 export function blockWords(blocks: Block[]): number {
   let words = 0;
   const count = (text: string) => {
-    words += text.split(/\s+/).filter(Boolean).length;
+    words += countWords(text);
   };
   const walk = (list: Block[]) => {
     for (const block of list) {
@@ -26,7 +40,7 @@ export function pageWords(document: Document): number {
   const clone = body.cloneNode(true) as Element;
   for (const el of Array.from(clone.querySelectorAll("script, style, noscript, template, svg")))
     el.remove();
-  return (clone.textContent ?? "").split(/\s+/).filter(Boolean).length;
+  return countWords(clone.textContent ?? "");
 }
 
 /** Minimum words for a result not to be thin. */

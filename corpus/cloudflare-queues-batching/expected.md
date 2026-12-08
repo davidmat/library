@@ -15,7 +15,17 @@ There are two ways to configure how messages are batched. You configure batching
 - `max_batch_size` - The maximum size of a batch delivered to a consumer (defaults to 10 messages).
 - `max_batch_timeout` - the *maximum* amount of time the queue will wait before delivering a batch to a consumer (defaults to 5 seconds)
 
+Batch size configuration
+
+Both `max_batch_size` and `max_batch_timeout` work together. Whichever limit is reached first will trigger the delivery of a batch.
+
 For example, a `max_batch_size = 30` and a `max_batch_timeout = 10` means that if 30 messages are written to the queue, the consumer will receive a batch of 30 messages. However, if it takes longer than 10 seconds for those 30 messages to be written to the queue, then the consumer will get a batch of messages that contains however many messages were on the queue at the time (somewhere between 1 and 29, in this case).
+
+Empty queues
+
+When a queue is empty, a push-based (Worker) consumer's `queue` handler will not be invoked until there are messages to deliver. A queue does not attempt to push empty batches to a consumer and thus does not invoke unnecessary reads.
+
+Pull-based consumers that attempt to pull from a queue, even when empty, will incur a read operation.
 
 When determining what size and timeout settings to configure, you will want to consider latency (how long can you wait to receive messages?), overall batch size (when writing to external systems), and cost (fewer-but-larger batches).
 
@@ -37,6 +47,8 @@ You can acknowledge individual messages within a batch by explicitly acknowledgi
 
 To explicitly acknowledge a message as delivered, call the `ack()` method on the message.
 
+index.js
+
 ```js
 export default {
 	async queue(batch, env, ctx) {
@@ -48,6 +60,8 @@ export default {
 	},
 };
 ```
+
+index.ts
 
 ```ts
 export default {
@@ -74,6 +88,8 @@ class Default(WorkerEntrypoint):
 
 You can also call `retry()` to explicitly force a message to be redelivered in a subsequent batch. This is referred to as "negative acknowledgement". This can be particularly useful when you want to process the rest of the messages in that batch without throwing an error that would force the entire batch to be redelivered.
 
+index.js
+
 ```js
 export default {
 	async queue(batch, env, ctx) {
@@ -84,6 +100,8 @@ export default {
 	},
 };
 ```
+
+index.ts
 
 ```ts
 export default {
@@ -120,7 +138,15 @@ When a message is failed to be delivered, the default behaviour is to retry deli
 
 Messages that reach the configured maximum retries will be deleted from the queue, or if a dead-letter queue (DLQ) is configured, written to the DLQ instead.
 
+Note
+
+Each retry counts as an additional read operation per Queues pricing.
+
 When a single message within a batch fails to be delivered, the entire batch is retried, unless you have explicitly acknowledged a message (or messages) within that batch. For example, if a batch of 10 messages is delivered, but the 8th message fails to be delivered, all 10 messages will be retried and thus redelivered to your consumer in full.
+
+Retried messages and consumer concurrency
+
+Retrying messages with `retry()` or calling `retryAll()` on a batch will **not** cause the consumer to autoscale down if consumer concurrency is enabled. Refer to Consumer concurrency to learn more.
 
 ## Delay messages
 
@@ -130,9 +156,15 @@ Delaying messages allows you to defer tasks until later, and/or respond to backp
 
 Messages can be delayed by up to 24 hours.
 
+Note
+
+Configuring delivery and retry delays via the `wrangler` CLI or when developing locally requires `wrangler` version `3.38.0` or greater. Use `npx wrangler@latest` to always use the latest version of `wrangler`.
+
 ### Delay on send
 
 To delay a message or batch of messages when sending to a queue, you can provide a `delaySeconds` parameter when sending a message.
+
+index.js
 
 ```js
 // Delay a singular message by 600 seconds (10 minutes)
@@ -145,6 +177,8 @@ await env.YOUR_QUEUE.sendBatch(messages, { delaySeconds: 300 });
 // If there is a global delay configured on the queue, ignore it.
 await env.YOUR_QUEUE.sendBatch(messages, { delaySeconds: 0 });
 ```
+
+index.ts
 
 ```ts
 // Delay a singular message by 600 seconds (10 minutes)
@@ -183,6 +217,8 @@ When consuming messages from a queue, you can choose to explicitly mark messages
 
 To delay an individual message within a batch:
 
+index.js
+
 ```js
 export default {
 	async queue(batch, env, ctx) {
@@ -194,6 +230,8 @@ export default {
 	},
 };
 ```
+
+index.ts
 
 ```ts
 export default {
@@ -220,6 +258,8 @@ class Default(WorkerEntrypoint):
 
 To delay a batch of messages:
 
+index.js
+
 ```js
 export default {
 	async queue(batch, env, ctx) {
@@ -229,6 +269,8 @@ export default {
 	},
 };
 ```
+
+index.ts
 
 ```ts
 export default {
@@ -317,11 +359,15 @@ Each message delivered to a consumer includes an `attempts` property that tracks
 
 For example, to generate an exponential backoff ↗︎ for a message, you can create a helper function that calculates this for you:
 
+index.js
+
 ```js
 function calculateExponentialBackoff(attempts, baseDelaySeconds) {
 	return baseDelaySeconds ** attempts;
 }
 ```
+
+index.ts
 
 ```ts
 function calculateExponentialBackoff(
@@ -338,6 +384,8 @@ def calculate_exponential_backoff(attempts, base_delay_seconds):
 ```
 
 In your consumer, you then pass the value of `msg.attempts` and your desired delay factor as the argument to `delaySeconds` when calling `retry()` on an individual message:
+
+index.js
 
 ```js
 const BASE_DELAY_SECONDS = 30;
@@ -356,6 +404,8 @@ export default {
 	},
 };
 ```
+
+index.ts
 
 ```ts
 const BASE_DELAY_SECONDS = 30;

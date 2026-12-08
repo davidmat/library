@@ -83,7 +83,7 @@ para que un árbol binario pertenezca al tipo árbol binario de búsqueda debe c
 ```python
 class nodo:
     izq , der, dato = None, None, 0
-    
+
     def __init__(self, dato):
         # crea un nodo
         self.izq = None
@@ -96,7 +96,7 @@ class arbolBinario:
     def __init__(self):
         # inicializa la raiz
         self.raiz = None
-    
+
     def agregarNodo(self, dato):
         # crea un nuevo nodo y lo devuelve
         return nodo(dato)
@@ -132,7 +132,7 @@ La búsqueda de un elemento en un ABB (Árbol Binario de Búsqueda) se puede rea
 Ejemplo de versión iterativa en el lenguaje de programación C, suponiendo que estamos buscando una clave alojada en un nodo donde está el correspondiente "dato" que precisamos encontrar:
 
 ```c
-data Buscar_ABB(abb t,clave k) 
+data Buscar_ABB(abb t,clave k)
 {
   abb p;
   dato e;
@@ -153,8 +153,8 @@ data Buscar_ABB(abb t,clave k)
         }
       if (!estaVacio(p) &&(p->d!=NULL) )
         {
-          e=copiaDato(p->d);                       
-        }                                          
+          e=copiaDato(p->d);
+        }
     }
   return e;
 }
@@ -193,7 +193,7 @@ def buscar(raiz, clave):
         print 'No se encuentra'
     else:
         if clave == raiz.dato:
-            print 'El valor ',clave,' se encuentra en el ABB' 
+            print 'El valor ',clave,' se encuentra en el ABB'
         elif clave < raiz.dato:
             # lado izquierdo
             return buscar(raiz.izq, clave)
@@ -224,12 +224,12 @@ Una especificación en maude para la operación de búsqueda quedaría de la sig
     var R R1 R2 : X$Elt .
     vars I D : ABB{X} .
     eq esta?(R, crear) = false .
-    eq esta?(R1, arbolBin(R2, I, D)) = if R1 == R2 then 
+    eq esta?(R1, arbolBin(R2, I, D)) = if R1 == R2 then
                                      true
-                                  else 
+                                  else
                                       if R1 < R2 then
                                           esta?(R1, I)
-                                      else 
+                                      else
                                           esta?(R1, D)
                                       fi
                                   fi .
@@ -264,16 +264,16 @@ INICIO
           pret <- pav
           ele = pav^.elem
           SI (clavenueva < ele.clave ) ENTONCES
-               pav <- pav^.izq 
+               pav <- pav^.izq
           EN OTRO CASO
                pav <- pav^.dch
           FINSI
       FINMIENTRAS
       ele = pret^.elem
       SI (clavenueva < ele.clave ) ENTONCES
-          pret^.izq <- nuevonodo 
+          pret^.izq <- nuevonodo
       EN OTRO CASO
-          pret^.dch <- nuevonodo 
+          pret^.dch <- nuevonodo
       FINSI
    FINSI
 FIN
@@ -363,7 +363,7 @@ Véase también un ejemplo de algoritmo recursivo de inserción en un ABB en el 
     eq insertar(R, crear) = arbolBin(R, crear, crear) .
     eq insertar(R1, arbolBin(R2, I, D)) =  if R1 < R2 then
                                                arbolBin(R2, insertar(R1, I), D)
-                                           else 
+                                           else
                                                arbolBin(R2, I, insertar(R1, D))
                                            fi .
 ```
@@ -443,7 +443,7 @@ begin
       anterior:=actual;
       if (^actual.raiz<^aBorrar.raiz) then
          actual:=^actual.dch;
-      else 
+      else
          actual:=^actual.izq;
    end;
    if (^actual.izq=nil) then
@@ -452,7 +452,7 @@ begin
       hijo:=^actual.izq;
    if (anterior=nil) then
       T:=hijo;
-   else 
+   else
       if (^anterior.raiz<^actual.raiz) then
          ^anterior.dch:=hijo;
       else
@@ -492,7 +492,7 @@ Otra operación sería por ejemplo comprobar que un árbol binario es un árbol 
    var  R : X$Elt .
    vars  I D : ABB{X} .
    eq esABB?(crear) = true .
-   eq esABB?(arbolbBin(R, I, D)) = 
+   eq esABB?(arbolbBin(R, I, D)) =
        (Max(I) < R) and (Min(D) > R) and
        (esABB?(I)) and (esABB?(D)) .
 ```

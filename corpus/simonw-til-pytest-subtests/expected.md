@@ -43,7 +43,7 @@ rootdir: /private/tmp/datasette
 configfile: pytest.ini
 plugins: anyio-4.12.0, xdist-3.8.0, timeout-2.4.0, asyncio-1.3.0
 asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
-collected 120 items                                                            
+collected 120 items
 
 tests/test_docs.py ..................................................... [ 44%]
 ...................................................................      [100%]
@@ -55,7 +55,7 @@ Porting to subtests causes each test to be reported just once:
 
 ```
 ...
-collected 9 items                                                             
+collected 9 items
 
 tests/test_docs.py .........                                            [100%]
 
@@ -66,7 +66,7 @@ But... if you add `-v` for verbose output you get back a report that *does* incl
 
 ```
 ...
-collected 9 items                                                                                                
+collected 9 items
 
 tests/test_docs.py::test_settings_are_documented SUBPASSED(setting='default_page_size')                    [ 11%]
 tests/test_docs.py::test_settings_are_documented SUBPASSED(setting='max_returned_rows')                    [ 11%]

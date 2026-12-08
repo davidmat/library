@@ -50,13 +50,13 @@ You can read more about how this works here.
 
 It sounds complicated, but it’s incredibly simple in practice, and if you play with it you’ll see that it “just works”. You run the Litestream binary on the server your database lives on in “replicate” mode:
 
-```wrapper
+```
 litestream replicate fruits.db s3://my-bukkit:9000/fruits.db
 ```
 
 And then you can “restore” it to another location:
 
-```wrapper
+```
 litestream restore -o fruits-replica.db s3://my-bukkit:9000/fruits.db
 ```
 
@@ -67,10 +67,6 @@ We’ll replicate almost anywhere: to S3, or Minio; to Azure, or Backblaze B2, o
 The ordinary way people use Litestream today is to replicate their SQLite database to S3 (it’s remarkably cheap for most SQLite databases to live-replicate to S3). That, by itself, is a huge operational win: your database is as resilient as you ask it to be, and easily moved, migrated, or mucked with.
 
 But you can do more than that with Litestream. The upcoming release of Litestream will let you live-replicate SQLite directly between databases, which means you can set up a write-leader database with distributed read replicas. Read replicas can catch writes and redirect them to the leader; most applications are read-heavy, and this setup gives those applications a globally scalable database.
-
-## Litestream SQLite, Postgres, CockroachDB, or any other database
-
-They all work on Fly.io; we do built-in persistent storage and private networking for painless clustering, so it’s easy to try new stuff out.
 
 ## You Should Take This Option More Seriously
 

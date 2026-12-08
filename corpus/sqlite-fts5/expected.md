@@ -1441,7 +1441,7 @@ If successful, xCreateTokenizer() returns SQLITE_OK. Otherwise, it returns an SQ
 
 When an FTS5 table uses the custom tokenizer, the FTS5 core calls xCreate() once to create a tokenizer, then xTokenize() zero or more times to tokenize strings, then xDelete() to free any resources allocated by xCreate(). More specifically:
 
-****xCreate:****
+**xCreate:**
 
 This function is used to allocate and initialize a tokenizer instance. A tokenizer instance is required to actually tokenize text.
 
@@ -1449,11 +1449,11 @@ The first argument passed to this function is a copy of the (void*) pointer prov
 
 The final argument is an output variable. If successful, (*ppOut) should be set to point to the new tokenizer handle and SQLITE_OK returned. If an error occurs, some value other than SQLITE_OK should be returned. In this case, fts5 assumes that the final value of *ppOut is undefined.
 
-****xDelete:****
+**xDelete:**
 
 This function is invoked to delete a tokenizer handle previously allocated using xCreate(). Fts5 guarantees that this function will be invoked exactly once for each successful call to xCreate().
 
-****xTokenize:****
+**xTokenize:**
 
 This function is expected to tokenize the nText byte string indicated by argument pText. pText may or may not be nul-terminated. The first argument passed to this function is a pointer to an Fts5Tokenizer object returned by an earlier call to xCreate().
 
@@ -1516,11 +1516,15 @@ There are several ways to approach this in FTS5:
    within the document. FTS5 then queries the index for each
    synonym individually. For example, faced with the query:
 
-``` ... MATCH 'first place' ```
+   ```
+   ... MATCH 'first place'
+   ```
 
-the tokenizer offers both "1st" and "first" as synonyms for the first token in the MATCH query and FTS5 effectively runs a query similar to:
+   the tokenizer offers both "1st" and "first" as synonyms for the first token in the MATCH query and FTS5 effectively runs a query similar to:
 
-``` ... MATCH '(first OR 1st) place' ```
+   ```
+   ... MATCH '(first OR 1st) place'
+   ```
 
    except that, for the purposes of auxiliary functions, the query
    still appears to contain just two phrases - "(first OR 1st)"
@@ -1532,7 +1536,7 @@ the tokenizer offers both "1st" and "first" as synonyms for the first token in t
    added to the FTS index for "i", "won", "first", "1st" and
    "place".
 
-This way, even if the tokenizer does not provide synonyms when tokenizing query text (it should not - to do so would be inefficient), it doesn't matter if the user queries for 'first + place' or '1st + place', as there are entries in the FTS index corresponding to both forms of the first token.
+   This way, even if the tokenizer does not provide synonyms when tokenizing query text (it should not - to do so would be inefficient), it doesn't matter if the user queries for 'first + place' or '1st + place', as there are entries in the FTS index corresponding to both forms of the first token.
 
 Whether it is parsing document or query text, any call to xToken that specifies a *tflags* argument with the FTS5_TOKEN_COLOCATED bit is considered to supply a synonym for the previous token. For example, when parsing the document "I won first place", a tokenizer that supports synonyms would call xToken() 5 times, as follows:
 
@@ -1772,21 +1776,21 @@ struct Fts5ExtensionApi {
 };
 ```
 
-****void *(*xUserData)(Fts5Context*)****
+**void \*(\*xUserData)(Fts5Context\*)**
 
 Return a copy of the pUserData pointer passed to the xCreateFunction() API when the extension function was registered.
 
-****int (*xColumnTotalSize)(Fts5Context*, int iCol, sqlite3_int64 *pnToken)****
+**int (\*xColumnTotalSize)(Fts5Context\*, int iCol, sqlite3_int64 \*pnToken)**
 
 If parameter iCol is less than zero, set output variable *pnToken to the total number of tokens in the FTS5 table. Or, if iCol is non-negative but less than the number of columns in the table, return the total number of tokens in column iCol, considering all rows in the FTS5 table.
 
 If parameter iCol is greater than or equal to the number of columns in the table, SQLITE_RANGE is returned. Or, if an error occurs (e.g. an OOM condition or IO error), an appropriate SQLite error code is returned.
 
-****int (*xColumnCount)(Fts5Context*)****
+**int (\*xColumnCount)(Fts5Context\*)**
 
 Return the number of columns in the table.
 
-****int (*xColumnSize)(Fts5Context*, int iCol, int *pnToken)****
+**int (\*xColumnSize)(Fts5Context\*, int iCol, int \*pnToken)**
 
 If parameter iCol is less than zero, set output variable *pnToken to the total number of tokens in the current row. Or, if iCol is non-negative but less than the number of columns in the table, set *pnToken to the number of tokens in column iCol of the current row.
 
@@ -1794,27 +1798,27 @@ If parameter iCol is greater than or equal to the number of columns in the table
 
 This function may be quite inefficient if used with an FTS5 table created with the "columnsize=0" option.
 
-****int (*xColumnText)(Fts5Context*, int iCol, const char **pz, int *pn)****
+**int (\*xColumnText)(Fts5Context\*, int iCol, const char \*\*pz, int \*pn)**
 
 If parameter iCol is less than zero, or greater than or equal to the number of columns in the table, SQLITE_RANGE is returned.
 
 Otherwise, this function attempts to retrieve the text of column iCol of the current document. If successful, (*pz) is set to point to a buffer containing the text in utf-8 encoding, (*pn) is set to the size in bytes (not characters) of the buffer and SQLITE_OK is returned. Otherwise, if an error occurs, an SQLite error code is returned and the final values of (*pz) and (*pn) are undefined.
 
-****int (*xPhraseCount)(Fts5Context*)****
+**int (\*xPhraseCount)(Fts5Context\*)**
 
 Returns the number of phrases in the current query expression.
 
-****int (*xPhraseSize)(Fts5Context*, int iPhrase)****
+**int (\*xPhraseSize)(Fts5Context\*, int iPhrase)**
 
 If parameter iCol is less than zero, or greater than or equal to the number of phrases in the current query, as returned by xPhraseCount, 0 is returned. Otherwise, this function returns the number of tokens in phrase iPhrase of the query. Phrases are numbered starting from zero.
 
-****int (*xInstCount)(Fts5Context*, int *pnInst)****
+**int (\*xInstCount)(Fts5Context\*, int \*pnInst)**
 
 Set *pnInst to the total number of occurrences of all phrases within the query within the current row. Return SQLITE_OK if successful, or an error code (i.e. SQLITE_NOMEM) if an error occurs.
 
 This API can be quite slow if used with an FTS5 table created with the "detail=none" or "detail=column" option. If the FTS5 table is created with either "detail=none" or "detail=column" and "content=" option (i.e. if it is a contentless table), then this API always returns 0.
 
-****int (*xInst)(Fts5Context*, int iIdx, int *piPhrase, int *piCol, int *piOff)****
+**int (\*xInst)(Fts5Context\*, int iIdx, int \*piPhrase, int \*piCol, int \*piOff)**
 
 Query for the details of phrase match iIdx within the current row. Phrase matches are numbered starting from zero, so the iIdx argument should be greater than or equal to zero and smaller than the value output by xInstCount(). If iIdx is less than zero or greater than or equal to the value returned by xInstCount(), SQLITE_RANGE is returned.
 
@@ -1822,15 +1826,15 @@ Otherwise, output parameter *piPhrase is set to the phrase number, *piCol to the
 
 This API can be quite slow if used with an FTS5 table created with the "detail=none" or "detail=column" option.
 
-****sqlite3_int64 (*xRowid)(Fts5Context*)****
+**sqlite3_int64 (\*xRowid)(Fts5Context\*)**
 
 Returns the rowid of the current row.
 
-****int (*xTokenize)(Fts5Context*, const char *pText, int nText, void *pCtx, int (*xToken)(void*, int, const char*, int, int, int) )****
+**int (\*xTokenize)(Fts5Context\*, const char \*pText, int nText, void \*pCtx, int (\*xToken)(void\*, int, const char\*, int, int, int) )**
 
 Tokenize text using the tokenizer belonging to the FTS5 table.
 
-****int (*xQueryPhrase)(Fts5Context*, int iPhrase, void *pUserData, int(*)(const Fts5ExtensionApi*,Fts5Context*,void*) )****
+**int (\*xQueryPhrase)(Fts5Context\*, int iPhrase, void \*pUserData, int(\*)(const Fts5ExtensionApi\*,Fts5Context\*,void\*) )**
 
 This API function is used to query the FTS table for phrase iPhrase of the current query. Specifically, a query equivalent to:
 
@@ -1846,7 +1850,7 @@ If the callback function returns any value other than SQLITE_OK, the query is ab
 
 If the query runs to completion without incident, SQLITE_OK is returned. Or, if some error occurs before the query completes or is aborted by the callback, an SQLite error code is returned.
 
-****int (*xSetAuxdata)(Fts5Context*, void *pAux, void(*xDelete)(void*))****
+**int (\*xSetAuxdata)(Fts5Context\*, void \*pAux, void(\*xDelete)(void\*))**
 
 Save the pointer passed as the second argument as the extension function's "auxiliary data". The pointer may then be retrieved by the current or any future invocation of the same fts5 extension function made as part of the same MATCH query using the xGetAuxdata() API.
 
@@ -1858,13 +1862,13 @@ The xDelete callback, if one is specified, is also invoked on the auxiliary data
 
 If an error (e.g. an OOM condition) occurs within this function, the auxiliary data is set to NULL and an error code returned. If the xDelete parameter was not NULL, it is invoked on the auxiliary data pointer before returning.
 
-****void *(*xGetAuxdata)(Fts5Context*, int bClear)****
+**void \*(\*xGetAuxdata)(Fts5Context\*, int bClear)**
 
 Returns the current auxiliary data pointer for the fts5 extension function. See the xSetAuxdata() method for details.
 
 If the bClear argument is non-zero, then the auxiliary data is cleared (set to NULL) before this function returns. In this case the xDelete, if any, is not invoked.
 
-****int (*xRowCount)(Fts5Context*, sqlite3_int64 *pnRow)****
+**int (\*xRowCount)(Fts5Context\*, sqlite3_int64 \*pnRow)**
 
 This function is used to retrieve the total number of rows in the table. In other words, the same value that would be returned by:
 
@@ -1872,7 +1876,7 @@ This function is used to retrieve the total number of rows in the table. In othe
 SELECT count(*) FROM ftstable;
 ```
 
-****int (*xPhraseFirst)(Fts5Context*, int iPhrase, Fts5PhraseIter*, int*, int*)****
+**int (\*xPhraseFirst)(Fts5Context\*, int iPhrase, Fts5PhraseIter\*, int\*, int\*)**
 
 This function is used, along with type Fts5PhraseIter and the xPhraseNext method, to iterate through all instances of a single query phrase within the current row. This is the same information as is accessible via the xInstCount/xInst APIs. While the xInstCount/xInst APIs are more convenient to use, this API may be faster under some circumstances. To iterate through instances of phrase iPhrase, use the following code:
 
@@ -1893,11 +1897,11 @@ This API can be quite slow if used with an FTS5 table created with the "detail=n
 
 In all cases, matches are visited in (column ASC, offset ASC) order. i.e. all those in column 0, sorted by offset, followed by those in column 1, etc.
 
-****void (*xPhraseNext)(Fts5Context*, Fts5PhraseIter*, int *piCol, int *piOff)****
+**void (\*xPhraseNext)(Fts5Context\*, Fts5PhraseIter\*, int \*piCol, int \*piOff)**
 
 See xPhraseFirst above.
 
-****int (*xPhraseFirstColumn)(Fts5Context*, int iPhrase, Fts5PhraseIter*, int*)****
+**int (\*xPhraseFirstColumn)(Fts5Context\*, int iPhrase, Fts5PhraseIter\*, int\*)**
 
 This function and xPhraseNextColumn() are similar to the xPhraseFirst() and xPhraseNext() APIs described above. The difference is that instead of iterating through all instances of a phrase in the current row, these APIs are used to iterate through the set of columns in the current row that contain one or more instances of a specified phrase. For example:
 
@@ -1916,11 +1920,11 @@ This API can be quite slow if used with an FTS5 table created with the "detail=n
 
 The information accessed using this API and its companion xPhraseFirstColumn() may also be obtained using xPhraseFirst/xPhraseNext (or xInst/xInstCount). The chief advantage of this API is that it is significantly more efficient than those alternatives when used with "detail=column" tables.
 
-****void (*xPhraseNextColumn)(Fts5Context*, Fts5PhraseIter*, int *piCol)****
+**void (\*xPhraseNextColumn)(Fts5Context\*, Fts5PhraseIter\*, int \*piCol)**
 
 See xPhraseFirstColumn above.
 
-****int (*xQueryToken)(Fts5Context*, int iPhrase, int iToken, const char **ppToken, int *pnToken )****
+**int (\*xQueryToken)(Fts5Context\*, int iPhrase, int iToken, const char \*\*ppToken, int \*pnToken )**
 
 This is used to access token iToken of phrase iPhrase of the current query. Before returning, output parameter *ppToken is set to point to a buffer containing the requested token, and *pnToken to the size of this buffer in bytes.
 
@@ -1928,7 +1932,7 @@ If iPhrase or iToken are less than zero, or if iPhrase is greater than or equal 
 
 The output text is not a copy of the query text that specified the token. It is the output of the tokenizer module. For tokendata=1 tables, this includes any embedded 0x00 and trailing data.
 
-****int (*xInstToken)(Fts5Context*, int iIdx, int iToken, const char**, int*)****
+**int (\*xInstToken)(Fts5Context\*, int iIdx, int iToken, const char\*\*, int\*)**
 
 This is used to access token iToken of phrase hit iIdx within the current row. If iIdx is less than zero or greater than or equal to the value returned by xInstCount(), SQLITE_RANGE is returned. Otherwise, output variable (*ppToken) is set to point to a buffer containing the matching document token, and (*pnToken) to the size of that buffer in bytes.
 
@@ -1940,7 +1944,7 @@ If the user knows in advance that a query may use this API for a prefix token, F
 
 This API can be quite slow if used with an FTS5 table created with the "detail=none" or "detail=column" option.
 
-****int (*xColumnLocale)(Fts5Context*, int iCol, const char **pz, int *pn)****
+**int (\*xColumnLocale)(Fts5Context\*, int iCol, const char \*\*pz, int \*pn)**
 
 If parameter iCol is less than zero, or greater than or equal to the number of columns in the table, SQLITE_RANGE is returned.
 
@@ -1948,7 +1952,7 @@ Otherwise, this function attempts to retrieve the locale associated with column 
 
 If successful, SQLITE_OK is returned. Or, if an error occurs, an SQLite error code is returned. The final value of the output parameters is undefined in this case.
 
-****int (*xTokenize_v2)(Fts5Context*, const char *pText, int nText, const char *pLocale, int nLocale, void *pCtx, int (*xToken)(void*, int, const char*, int, int, int) )****
+**int (\*xTokenize_v2)(Fts5Context\*, const char \*pText, int nText, const char \*pLocale, int nLocale, void \*pCtx, int (\*xToken)(void\*, int, const char\*, int, int, int) )**
 
 Tokenize text using the tokenizer belonging to the FTS5 table. This API is the same as the xTokenize() API, except that it allows a tokenizer locale to be specified.
 
@@ -2464,7 +2468,9 @@ CREATE VIRTUAL TABLE ft USING fts5(
    operator is slightly different. For a table with columns "a" and "b"
    and a query similar to:
 
-``` ... a MATCH 'b: string' ```
+   ```
+   ... a MATCH 'b: string'
+   ```
 
    FTS3/4 searches for matches in column "b". However, FTS5 always
    returns zero rows, as results are first filtered for column "b", then

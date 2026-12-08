@@ -148,7 +148,13 @@ If the function $f$ of a positive integer $n$ can be written as a finite sum of 
 
 ### Large powers dominate small powers
 
-For $b\ge a$, then $$ n^a = O(n^b) $$ as $n \to \infty$.
+For $b\ge a$, then
+
+$$
+n^a = O(n^b)
+$$
+
+as $n \to \infty$.
 
 ### Powers dominate logarithms
 
@@ -301,7 +307,13 @@ $$
 means that there are positive constants $M,N$
 so that $e^{M n} \le f(n) \le e^{N n}$ for all $n\ge 1$.
 
-For any domain $D$, $$ f(x) = g(x)+O(1) \Longleftrightarrow e^{f(x)} \asymp e^{g(x)}, $$ each statement being for all $x$ in $D$.
+For any domain $D$,
+
+$$
+f(x) = g(x)+O(1) \Longleftrightarrow e^{f(x)} \asymp e^{g(x)},
+$$
+
+each statement being for all $x$ in $D$.
 
 ### Asymptotic notation
 
@@ -344,13 +356,7 @@ For eventually positive, real valued functions $f, g,$ the notation $$ f(x) = \o
 
 In 1914 G. H. Hardy and J. E. Littlewood introduced the new symbol $\ \Omega,$ which is defined as follows:
 
-$$
-f(x) = \Omega(g(x)) \quad
-$$
- as
-$$
-\quad x \to \infty \quad
-$$
+$f(x) = \Omega(g(x)) \quad$ as $\quad x \to \infty \quad$
  if
 $$
 \quad \limsup_{x \to \infty}\ \left|\frac{\ f(x)\ }{ g(x) }\right| > 0 ~.
@@ -371,55 +377,25 @@ These three symbols $\ \Omega\ , \Omega_{+}\ , \Omega_{-}\ ,$ as well as $\ f(x)
 
 We have
 
-$$
-\sin x = \Omega(1) \quad
-$$
- as
-$$
-\quad x \to \infty\ ,
-$$
+$\sin x = \Omega(1) \quad$ as $\quad x \to \infty\ ,$
 
 and more precisely
 
-$$
-\sin x = \Omega_\pm(1) \quad
-$$
- as
-$$
-\quad x\to\infty, ~
-$$
+$\sin x = \Omega_\pm(1) \quad$ as $\quad x\to\infty, ~$
 
 where $\Omega_{\pm}$ means that the left side is both $\Omega_+(1)$ and $\Omega_-(1)$,
 
 We have
 
-$$
-1 + \sin x = \Omega(1) \quad
-$$
- as
-$$
-\quad x \to \infty\ ,
-$$
+$1 + \sin x = \Omega(1) \quad$ as $\quad x \to \infty\ ,$
 
 and more precisely
 
-$$
-1 + \sin x = \Omega_{+}(1) \quad
-$$
- as
-$$
-\quad x \to \infty\ ;
-$$
+$1 + \sin x = \Omega_{+}(1) \quad$ as $\quad x \to \infty\ ;$
 
 however
 
-$$
-1 + \sin x \ne \Omega_{-}(1) \quad
-$$
- as
-$$
-\quad x \to \infty ~.
-$$
+$1 + \sin x \ne \Omega_{-}(1) \quad$ as $\quad x \to \infty ~.$
 
 ### Family of Bachmann–Landau notations
 

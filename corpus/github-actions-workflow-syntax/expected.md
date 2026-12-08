@@ -1335,7 +1335,9 @@ Use `jobs.<job_id>.runs-on` to define the type of machine to run the job on.
   - A `key: value` pair using the `group` or `labels` keys
 - If you specify an array of strings or variables, your workflow will execute on any runner that matches all of the specified `runs-on` values. For example, here the job will only run on a self-hosted runner that has the labels `linux`, `x64`, and `gpu`:
 
-```yaml runs-on: [self-hosted, linux, x64, gpu] ```
+  ```yaml
+  runs-on: [self-hosted, linux, x64, gpu]
+  ```
 
   For more information, see Choosing self-hosted runners.
 - You can mix strings and variables in an array. For example:

@@ -3,7 +3,8 @@
 Flexbox is a one-dimensional layout method for arranging items in rows or columns. Items *flex* (expand) to fill additional space or shrink to fit into smaller spaces. This article explains all the fundamentals.
 
 | Prerequisites: | Structuring content with HTML, CSS Styling basics, Fundamental text and font styling, familiarity with CSS layout fundamental concepts. |
-| Learning outcomes: | - The purpose of flexbox — flexibly lay out a set of block or inline elements in one dimension. - Flex terminology — flex container, flex item, main axis, and cross axis. - Understand what `display: flex` gives you by default. - How to wrap content onto new rows and columns. - Flexible sizing and ordering of flex items. - Justifying and aligning content. |
+|---|---|
+| Learning outcomes: | The purpose of flexbox — flexibly lay out a set of block or inline elements in one dimension. Flex terminology — flex container, flex item, main axis, and cross axis. Understand what `display: flex` gives you by default. How to wrap content onto new rows and columns. Flexible sizing and ordering of flex items. Justifying and aligning content. |
 
 ## Why flexbox?
 
@@ -73,52 +74,6 @@ You'll see that we have a `<header>` element with a top level heading inside it 
 
 To start with, we need to select which elements are to be laid out as flexible boxes. To do this, we set a special value of `display` on the parent element of the elements you want to affect. In this case we want to lay out the `<article>` elements, so we set this on the `<section>`:
 
-```html
-<header>
-  <h1>Sample flexbox example</h1>
-</header>
-<section>
-  <article>
-    <h2>First article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Second article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Third article</h2>
-    <p>Content…</p>
-  </article>
-</section>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  margin: 0;
-}
-header {
-  background: purple;
-  height: 100px;
-}
-h1 {
-  text-align: center;
-  color: white;
-  line-height: 100px;
-  margin: 0;
-}
-section {
-  zoom: 0.8;
-}
-article {
-  padding: 10px;
-  margin: 10px;
-  background: aqua;
-}
-/* Add your flexbox CSS below here */
-```
-
 ```css
 section {
   display: flex;
@@ -164,119 +119,7 @@ You'll see that this puts the items back in a column layout, much like they were
 
 One issue that arises when you have a fixed width or height in your layout is that eventually your flexbox children will overflow their container, breaking the layout. In the following example we have 5 `<article>`s, which don't fit, because they have a `min-width` of `400px`, so there is a horizontal scroll.
 
-```html
-<header>
-  <h1>Sample flexbox example</h1>
-</header>
-<section>
-  <article>
-    <h2>First article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Second article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Third article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Fourth article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Fifth article</h2>
-    <p>Content…</p>
-  </article>
-</section>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  margin: 0;
-}
-header {
-  background: purple;
-  height: 100px;
-}
-h1 {
-  text-align: center;
-  color: white;
-  line-height: 100px;
-  margin: 0;
-}
-article {
-  min-width: 400px;
-  padding: 10px;
-  margin: 10px;
-  background: aqua;
-}
-section {
-  display: flex;
-  flex-direction: row;
-  zoom: 0.8;
-}
-```
-
 Here we see that the children are indeed breaking out of their container. By default, the browser tries to place all the flex items in a single row if the `flex-direction` is set to `row` or a single column if the `flex-direction` is set to `column`.
-
-```html
-<header>
-  <h1>Sample flexbox example</h1>
-</header>
-<section>
-  <article>
-    <h2>First article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Second article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Third article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Fourth article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Fifth article</h2>
-    <p>Content…</p>
-  </article>
-</section>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  margin: 0;
-}
-header {
-  background: purple;
-  height: 100px;
-}
-h1 {
-  text-align: center;
-  color: white;
-  line-height: 100px;
-  margin: 0;
-}
-article {
-  min-width: 400px;
-  padding: 10px;
-  margin: 10px;
-  background: aqua;
-}
-section {
-  display: flex;
-  flex-direction: row;
-  zoom: 0.8;
-}
-```
 
 One way in which you can fix this is to add the following declaration to your `<section>` rule:
 
@@ -309,52 +152,6 @@ flex-flow: row wrap;
 
 Let's now return to our first example and look at how we can control what proportion of space flex items take up compared to the other flex items.
 
-```html
-<header>
-  <h1>Sample flexbox example</h1>
-</header>
-<section>
-  <article>
-    <h2>First article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Second article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Third article</h2>
-    <p>Content…</p>
-  </article>
-</section>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  margin: 0;
-}
-header {
-  background: purple;
-  height: 100px;
-}
-h1 {
-  text-align: center;
-  color: white;
-  line-height: 100px;
-  margin: 0;
-}
-article {
-  padding: 10px;
-  margin: 10px;
-  background: aqua;
-}
-section {
-  zoom: 0.8;
-  display: flex;
-}
-```
-
 In your local copy, add the following rule to the bottom of your CSS:
 
 ```css
@@ -364,55 +161,6 @@ article {
 ```
 
 This is a unitless proportion value that dictates how much available space along the main axis each flex item will take up compared to other flex items. In this case, we're giving each `<article>` element the same value (a value of `1`), which means they'll all take up an equal amount of the spare space left after properties like padding and margin have been set. This value is proportionally shared among the flex items: giving each flex item a value of `400000` would have exactly the same effect.
-
-```html
-<header>
-  <h1>Sample flexbox example</h1>
-</header>
-<section>
-  <article>
-    <h2>First article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Second article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Third article</h2>
-    <p>Content…</p>
-  </article>
-</section>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  margin: 0;
-}
-header {
-  background: purple;
-  height: 100px;
-}
-h1 {
-  text-align: center;
-  color: white;
-  line-height: 100px;
-  margin: 0;
-}
-article {
-  padding: 10px;
-  margin: 10px;
-  background: aqua;
-}
-section {
-  zoom: 0.8;
-  display: flex;
-}
-article {
-  flex: 1;
-}
-```
 
 Now add the following rule below the previous one:
 
@@ -425,52 +173,6 @@ article:nth-of-type(3) {
 Now when you refresh, you'll see that the third `<article>` takes up twice as much of the available width as the other two. There are now four proportion units available in total (since 1 + 1 + 2 = 4). The first two flex items have one unit each, so they each take 1/4 of the available space. The third one has two units, so it takes up 2/4 of the available space (or one-half).
 
 You can also specify a minimum size value within the flex value. Try updating your existing article rules like so:
-
-```html
-<header>
-  <h1>Sample flexbox example</h1>
-</header>
-<section>
-  <article>
-    <h2>First article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Second article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Third article</h2>
-    <p>Content…</p>
-  </article>
-</section>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  margin: 0;
-}
-header {
-  background: purple;
-  height: 100px;
-}
-h1 {
-  text-align: center;
-  color: white;
-  line-height: 100px;
-  margin: 0;
-}
-article {
-  padding: 10px;
-  margin: 10px;
-  background: aqua;
-}
-section {
-  zoom: 0.8;
-  display: flex;
-}
-```
 
 ```css
 article {
@@ -537,35 +239,6 @@ First, take a local copy of this example.
 
 Now, add the following to the bottom of the example's CSS:
 
-```html
-<div>
-  <button>Smile</button>
-  <button>Laugh</button>
-  <button>Wink</button>
-  <button>Shrug</button>
-  <button>Blush</button>
-</div>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  width: 90%;
-  max-width: 960px;
-  margin: 10px auto;
-}
-div {
-  height: 100px;
-  border: 1px solid black;
-}
-button {
-  font-size: 18px;
-  line-height: 1.5;
-  width: 15%;
-}
-/* Add your flexbox CSS below here */
-```
-
 ```css
 div {
   display: flex;
@@ -583,40 +256,6 @@ The `align-items` property controls where the flex items sit on the cross axis.
 - You can also have values like `flex-start`, `self-start` or `start` and `flex-end`, `self-end` or `end`, which will align all items at the start and end of the cross axis respectively. The `baseline` values will line up the flex items by their baseline; basically the bottom of each flex items first line of text will be lined up with the bottom of the first line of the element with the greatest distance between the cross start and that baseline. See `align-items` for the full details.
 
 You can override the `align-items` behavior for individual flex items by applying the `align-self` property to them. For example, try adding the following to your CSS:
-
-```html
-<div>
-  <button>Smile</button>
-  <button>Laugh</button>
-  <button>Wink</button>
-  <button>Shrug</button>
-  <button>Blush</button>
-</div>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  width: 90%;
-  max-width: 960px;
-  margin: 10px auto;
-}
-div {
-  height: 100px;
-  border: 1px solid black;
-}
-button {
-  font-size: 18px;
-  line-height: 1.5;
-  width: 15%;
-}
-div {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-}
-/* Add your flexbox CSS below here */
-```
 
 ```css
 button:first-child {
@@ -671,84 +310,6 @@ While you can change the order using `order`, the tabbing order remains the same
 ## Nested flex boxes
 
 It's possible to create some pretty complex layouts with flexbox. It's perfectly OK to set a flex item to also be a flex container, so that its children are also laid out like flexible boxes.
-
-```html
-<header>
-  <h1>Complex flexbox example</h1>
-</header>
-<section>
-  <article>
-    <h2>First article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <h2>Second article</h2>
-    <p>Content…</p>
-  </article>
-  <article>
-    <div>
-      <button>Smile</button>
-      <button>Laugh</button>
-      <button>Wink</button>
-      <button>Shrug</button>
-      <button>Blush</button>
-    </div>
-    <div>
-      <p>Paragraph one content…</p>
-    </div>
-    <div>
-      <p>Paragraph two content…</p>
-    </div>
-  </article>
-</section>
-```
-
-```css
-body {
-  font-family: sans-serif;
-  margin: 0;
-}
-header {
-  background: purple;
-  height: 100px;
-}
-h1 {
-  text-align: center;
-  color: white;
-  line-height: 100px;
-  margin: 0;
-}
-article {
-  padding: 10px;
-  margin: 10px;
-  background: aqua;
-}
-section {
-  display: flex;
-  zoom: 0.8;
-}
-article {
-  flex: 1 170px;
-}
-article:nth-of-type(3) {
-  flex: 3 170px;
-  display: flex;
-  flex-flow: column;
-}
-article:nth-of-type(3) div:first-child {
-  flex: 1 100px;
-  display: flex;
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: space-around;
-}
-button {
-  flex: 1 auto;
-  margin: 5px;
-  font-size: 18px;
-  line-height: 1.5;
-}
-```
 
 This complex layout has a few flex items that are also flex containers. The HTML for this is fairly straightforward. We've got a `<section>` element containing three `<article>`s. The third `<article>` contains three `<div>`s, and the first `<div>` contains five `<button>`s:
 

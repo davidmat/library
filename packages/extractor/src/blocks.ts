@@ -1,4 +1,5 @@
 import type { Block, Inline, Mark, TableRow } from "@library/schema";
+import { mathmlToLatex } from "./mathml";
 
 /**
  * Converts cleaned article HTML into canonical blocks.
@@ -106,14 +107,17 @@ function containsBlock(el: Element): boolean {
   return false;
 }
 
-/** LaTeX for a MathML element: Defuddle's data-latex, a TeX annotation, alttext, or its text. */
+/**
+ * LaTeX for a MathML element: Defuddle's data-latex, a TeX annotation, alttext, or LaTeX converted
+ * from the MathML itself.
+ */
 export function mathLatex(el: Element): string {
   const latex =
-    el.getAttribute("data-latex") ??
+    (el.getAttribute("data-latex") || null) ??
     wikiMath(el)?.latex ??
     el.querySelector('annotation[encoding="application/x-tex"]')?.textContent ??
-    el.getAttribute("alttext") ??
-    el.textContent ??
+    (el.getAttribute("alttext") || null) ??
+    (tag(el) === "math" && el.children.length ? mathmlToLatex(el) : el.textContent) ??
     "";
   return stripDisplayStyle(latex.trim());
 }
@@ -140,9 +144,11 @@ export function isDisplayMath(el: Element): boolean {
   );
 }
 
-/** `{\displaystyle x}` only sets the rendering style; the formula is `x`. */
+/** `{\displaystyle x}` and `\displaystyle{x}` only set the rendering style; the formula is `x`. */
 function stripDisplayStyle(latex: string): string {
-  const match = /^\{\\(?:displaystyle|textstyle)\s*([\s\S]*)\}$/.exec(latex);
+  const match =
+    /^\{\\(?:displaystyle|textstyle)\s*([\s\S]*)\}$/.exec(latex) ??
+    /^\\(?:displaystyle|textstyle)\s*\{([\s\S]*)\}$/.exec(latex);
   return (match?.[1] ?? latex).trim();
 }
 
@@ -151,30 +157,81 @@ export function codeLanguage(pre: Element): string | null {
   const candidates: Element[] = [pre];
   const code = pre.querySelector("code");
   if (code) candidates.push(code);
-  if (pre.parentElement) candidates.push(pre.parentElement);
+  // Wrappers carry the label too: Sphinx puts it two levels up (`highlight-python3 > highlight > pre`).
+  for (let el = pre.parentElement, depth = 0; el && depth < 3; el = el.parentElement, depth++)
+    candidates.push(el);
   for (const el of candidates) {
     const data = el.getAttribute("data-lang") ?? el.getAttribute("data-language");
     if (data) return normaliseLanguage(data);
     const cls = el.getAttribute("class") ?? "";
     const match =
-      /(?:^|\s)(?:(?:language|lang|highlight-source|highlight-text|mw-highlight-lang)-|brush:\s*)([\w+#.-]+)/.exec(
+      /(?:^|\s)(?:(?:language|lang|highlight-source|highlight-text|mw-highlight-lang|highlight)-|brush:\s*)([\w+#.-]+)/.exec(
         cls,
       );
     if (match?.[1]) return normaliseLanguage(match[1]);
   }
+  // Shiki writes the label as the first element of the block.
+  const label = Array.from(pre.children).find((el) => hasClass(el, "language-id"))?.textContent;
+  if (label) return normaliseLanguage(label);
   return null;
 }
 
 function normaliseLanguage(value: string): string | null {
   const lang = value.trim().toLowerCase();
-  if (!lang || lang === "none" || lang === "plaintext" || lang === "nohighlight") return null;
+  // Sphinx's `highlight-default` names no language, nor does a `highlight-wrapper` box.
+  if (!lang || ["none", "plaintext", "nohighlight", "default", "wrapper"].includes(lang))
+    return null;
   // GitHub's grammar scopes name a dialect after the language ("html-basic").
   return lang.replace(/-basic$/, "");
 }
 
-/** Text of a code block with line breaks and indentation kept exactly. */
+/**
+ * Code-block furniture that is not code: Shiki's language label, Twoslash's error echo and
+ * playground link, line-number gutters.
+ */
+const CODE_FURNITURE = [
+  "language-id",
+  "error-behind",
+  "playground-link",
+  "twoslash-popup-container",
+  "twoslash-popover",
+  // Twoslash query results ("let x: number") printed under a line.
+  "meta-line",
+  "line-numbers-rows",
+  "lineno",
+  "linenos",
+];
+
+function hasClass(el: Element, name: string): boolean {
+  return ` ${el.getAttribute("class") ?? ""} `.replace(/\s+/g, " ").includes(` ${name} `);
+}
+
+/** Whether an element holds one line of code (Shiki, Sandpack, CodeMirror), shown as a block. */
+function isCodeLine(el: Element): boolean {
+  return (el.getAttribute("class") ?? "")
+    .split(/\s+/)
+    .some((cls) => cls === "line" || cls.endsWith("-line"));
+}
+
+/**
+ * Text of a code block with line breaks and indentation kept exactly. Trailing spaces on a line
+ * are not shown, so they are dropped. Some highlighters (Shiki in Tailwind's and TypeScript's
+ * docs) hold each line in an element shown as a block, with no line break in the text: those
+ * lines are joined with line breaks.
+ */
 export function codeText(pre: Element): string {
+  const plain = rawCodeText(pre, false);
+  const lines = plain.includes("\n") ? plain : rawCodeText(pre, true);
+  return lines
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t]+$/gm, "")
+    .replace(/^\n/, "")
+    .replace(/\s+$/, "");
+}
+
+function rawCodeText(pre: Element, blockLines: boolean): string {
   let out = "";
+  const twoslash = hasClass(pre, "twoslash");
   const walk = (node: Node) => {
     if (node.nodeType === TEXT_NODE) {
       out += node.textContent ?? "";
@@ -189,11 +246,16 @@ export function codeText(pre: Element): string {
     }
     if (name === "button" || name === "style" || name === "script") return;
     // mdBook hides "boring" setup lines of runnable examples.
-    if (/(?:^|\s)boring(?:\s|$)/.test(el.getAttribute("class") ?? "")) return;
+    if (hasClass(el, "boring")) return;
+    if (CODE_FURNITURE.some((cls) => hasClass(el, cls))) return;
+    // Twoslash prints compiler errors between the lines of its examples.
+    if (twoslash && hasClass(el, "error")) return;
+    const line = blockLines && el !== pre && isCodeLine(el);
+    if (line && out) out += "\n";
     for (const child of Array.from(el.childNodes)) walk(child);
   };
   walk(pre);
-  return out.replace(/\r\n?/g, "\n").replace(/^\n/, "").replace(/\s+$/, "");
+  return out;
 }
 
 class InlineBuilder {
@@ -472,6 +534,10 @@ class Converter {
         return;
       }
       case "table": {
+        // A table's caption is its title: kept as a paragraph before it.
+        const caption = Array.from(el.children).find((child) => tag(child) === "caption");
+        const title = caption ? inlineContent(caption, this.baseUrl) : [];
+        if (hasText(title)) this.blocks.push({ type: "paragraph", content: title });
         const table = this.table(el);
         if (table) this.blocks.push(table);
         return;

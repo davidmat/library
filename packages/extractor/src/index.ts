@@ -71,7 +71,12 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   };
 
   const finish = (candidate: Candidate): Extraction => ({
-    blocks: ensureTitle(candidate.blocks, meta.heading),
+    blocks: ensureTitle(
+      candidate.blocks,
+      // A page without any <h1> shows its title only in <title>; site extractors decide their own.
+      meta.heading ??
+        (meta.hasH1 || candidate.extractor.name.startsWith("site-") ? null : meta.title),
+    ),
     title: candidate.title ?? meta.heading ?? meta.title,
     author: candidate.author ?? meta.author,
     language: meta.language,
@@ -113,16 +118,18 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   if (allowed.has("defuddle")) {
     const info = { name: "defuddle", version: DEFUDDLE_VERSION };
     try {
-      const page = parseDocument(input.html);
-      prepareForExtraction(page);
-      const result = new Defuddle(page, {
-        url: input.url,
-        useAsync: false,
-      }).parse();
-      const blocks = withSourceCode(
-        htmlToBlocks(parseFragment(result.content), { baseUrl: input.url }),
-        input.html,
-      );
+      const result = runDefuddle(input.html, input.url, true);
+      let blocks = htmlToBlocks(parseFragment(result.content), { baseUrl: input.url });
+      const removals = result.debug?.removals ?? [];
+      if (removals.some((r) => RESTORED.has(r.reason ?? ""))) {
+        const full = runDefuddle(input.html, input.url, false);
+        blocks = restoreRemovals(
+          blocks,
+          htmlToBlocks(parseFragment(full.content), { baseUrl: input.url }),
+          removals,
+        );
+      }
+      blocks = withSourceCode(blocks, input.html);
       if (consider("defuddle", info, blocks, result.title || null) && best) return finish(best);
     } catch (error) {
       trace.push({ stage: "defuddle", extractor: info, outcome: "failed", error: String(error) });
@@ -177,26 +184,111 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
   return finish(fallback);
 }
 
+const RESTORED = new Set(["trailing thin section", "table of contents", "related content intro"]);
+
+function runDefuddle(html: string, url: string, contentPatterns: boolean) {
+  const page = parseDocument(html);
+  prepareForExtraction(page);
+  return new Defuddle(page, {
+    url,
+    useAsync: false,
+    debug: contentPatterns,
+    removeContentPatterns: contentPatterns,
+  }).parse();
+}
+
+/**
+ * Two of Defuddle's content patterns remove real content on documentation pages: a "trailing
+ * thin section" (a short last section, such as "Security" or "License") and a "table of
+ * contents" (any early list whose links point into the page, such as a list of use cases that
+ * each link to their section). Those blocks are taken back from a run without content patterns:
+ * a trailing section when it starts with a heading, a list when its items are mostly prose.
+ */
+function restoreRemovals(
+  blocks: Block[],
+  full: Block[],
+  removals: { reason?: string; text?: string }[],
+): Block[] {
+  // Content patterns also tidy spacing, so blocks are compared without whitespace.
+  const squash = (text: string) => text.replace(/\s+/g, "");
+  const key = (block: Block) => squash(JSON.stringify(block));
+  const previews = removals
+    .filter((r) => RESTORED.has(r.reason ?? ""))
+    .map((r) => squash(r.text ?? "").replace(/(?:\.\.\.|…)$/, ""))
+    .filter((text) => text.length > 0);
+  if (!previews.length) return blocks;
+  const removed = (block: Block) => {
+    const text = squash(blockText(block));
+    return text.length > 0 && previews.some((p) => p.startsWith(text) || text.startsWith(p));
+  };
+  const keys = blocks.map(key);
+  const out: Block[] = [];
+  let j = 0;
+  for (const block of full) {
+    const at = keys.indexOf(key(block), j);
+    if (at !== -1) {
+      // Blocks only the first run has (content patterns rewrote them) stay where they were.
+      out.push(...blocks.slice(j, at + 1));
+      j = at + 1;
+    } else if (removed(block) && (block.type !== "list" || proseList(block))) {
+      // After the last shared block, only a section (starting with its heading) comes back.
+      if (j === blocks.length && out.length === j && block.type !== "heading") break;
+      out.push(block);
+    }
+  }
+  out.push(...blocks.slice(j));
+  return out;
+}
+
+function blockText(block: Block): string {
+  switch (block.type) {
+    case "paragraph":
+    case "heading":
+      return inlineText(block.content);
+    case "list":
+      return block.items.map((item) => item.map(blockText).join("")).join("");
+    case "quote":
+      return block.blocks.map(blockText).join("");
+    case "code":
+      return block.text;
+    default:
+      return "";
+  }
+}
+
+/**
+ * A list whose items are sentences rather than section titles, so it is not a table of contents.
+ * (Links into the page lose their href in blocks, so the words are what tell them apart.)
+ */
+function proseList(list: Block & { type: "list" }): boolean {
+  const words = list.items.map(
+    (item) => item.map(blockText).join(" ").split(/\s+/).filter(Boolean).length,
+  );
+  return words.reduce((sum, n) => sum + n, 0) / Math.max(1, words.length) >= 8;
+}
+
 /**
  * Defuddle re-derives code languages (sometimes wrongly: Go labelled "markdown") and trims code
  * text, which loses the first line's indentation. The page's own code block wins when its text
  * matches.
  */
 function withSourceCode(blocks: Block[], html: string): Block[] {
-  const source = new Map<string, { text: string; language: string | null }>();
+  // Identical code can appear more than once with different labels (a JavaScript and a
+  // TypeScript tab): each block takes the next unused source block with its text.
+  const source = new Map<string, { text: string; language: string | null }[]>();
   const page = parseDocument(html);
   prepareForExtraction(page);
   for (const pre of Array.from(page.querySelectorAll("pre"))) {
     const text = codeText(pre);
-    source.set(codeKey(text), { text, language: codeLanguage(pre) });
+    const key = codeKey(text);
+    source.set(key, [...(source.get(key) ?? []), { text, language: codeLanguage(pre) }]);
   }
   const visit = (list: Block[]): Block[] =>
     list.map((block) => {
       if (block.type === "code") {
-        const original = source.get(codeKey(block.text));
-        return original
-          ? { ...block, text: original.text, language: original.language ?? block.language }
-          : block;
+        const candidates = source.get(codeKey(block.text));
+        const original = candidates && candidates.length > 1 ? candidates.shift() : candidates?.[0];
+        return original ? { ...block, text: original.text, language: original.language } : block;
       }
       if (block.type === "list") return { ...block, items: block.items.map(visit) };
       if (block.type === "quote") return { ...block, blocks: visit(block.blocks) };
@@ -210,18 +302,38 @@ function codeKey(text: string): string {
   return text.replace(/\s+/g, "");
 }
 
+/** A heading's text without its permalink mark ("First Steps¶"). */
+function headingText(heading: Element): string {
+  const clone = heading.cloneNode(true) as Element;
+  for (const link of Array.from(
+    clone.querySelectorAll("a.headerlink, a.anchor, .anchor-link, a.header-anchor"),
+  ))
+    link.remove();
+  return (clone.textContent ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/\s*[¶§#🔗]$/u, "")
+    .trim();
+}
+
 /** The page's own metadata, independent of which extractor wins. */
 function metadata(html: string, url: string) {
   const document = parseDocument(html);
+  prepareForExtraction(document);
   const pageTitle = (document.querySelector("title")?.textContent ?? "")
     .replace(/\s+/g, " ")
     .trim();
   // The visible article title: the first <h1> whose text the document title contains.
+  const inTitle = (text: string) =>
+    text.length > 0 && pageTitle.toLowerCase().includes(text.toLowerCase());
   const heading =
     Array.from(document.querySelectorAll("h1"))
-      .map((h1) => (h1.textContent ?? "").replace(/\s+/g, " ").trim())
-      .filter((text) => text.length > 0 && pageTitle.toLowerCase().includes(text.toLowerCase()))
+      .map((h1) => headingText(h1))
+      .filter(inTitle)
       .sort((a, b) => b.length - a.length)[0] ??
+    // Blogs that keep <h1> for the site's name set the post's title as an <h2>.
+    Array.from(document.querySelectorAll("h2"))
+      .map((h2) => headingText(h2))
+      .find((text) => inTitle(text) && text.length * 2 >= pageTitle.length) ??
     // Some pages show their title as an image: its alt text is the title.
     Array.from(document.querySelectorAll("img[alt]"))
       .map((img) => (img.getAttribute("alt") ?? "").trim())
@@ -231,12 +343,19 @@ function metadata(html: string, url: string) {
     const result = new Defuddle(document, { url, useAsync: false }).parse();
     return {
       heading,
+      hasH1: document.querySelector("h1") !== null,
       title: result.title || null,
       author: result.author || null,
       language: result.language || null,
     };
   } catch {
-    return { heading, title: pageTitle || null, author: null, language: null };
+    return {
+      heading,
+      hasH1: document.querySelector("h1") !== null,
+      title: pageTitle || null,
+      author: null,
+      language: null,
+    };
   }
 }
 
@@ -246,7 +365,12 @@ function metadata(html: string, url: string) {
  */
 function ensureTitle(blocks: Block[], title: string | null): Block[] {
   if (!title) return blocks;
-  const first = blocks.find((block) => block.type === "heading");
+  // The title is there when the article opens with it, or has it as its first top heading. A
+  // section heading further down that repeats the title does not count.
+  const first =
+    blocks[0]?.type === "heading"
+      ? blocks[0]
+      : blocks.find((b) => b.type === "heading" && b.level === 1);
   const same = (text: string) =>
     text.trim().replace(/\s+/g, " ").toLowerCase() ===
     title.trim().replace(/\s+/g, " ").toLowerCase();
