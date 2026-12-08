@@ -7,7 +7,7 @@ declare namespace Cloudflare {
 /** Vite's import.meta.glob, used by tests to read the Worker's sources. */
 interface ImportMeta {
   glob(
-    pattern: string,
+    pattern: string | string[],
     options: { query: "?raw"; import: "default"; eager: true },
   ): Record<string, string>;
 }

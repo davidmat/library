@@ -1,0 +1,621 @@
+/**
+ * What the Librarian can do to one user's library (docs/product-spec.md, "The Librarian"). Every
+ * method that changes the library writes its activity record, with the reason and the steps that
+ * undo it, in the same transaction as the change. Nothing here deletes a row: removing means
+ * setting `deleted_at`, which undo clears again (decision 35).
+ */
+import type { AcquisitionOrigin, BulletinKind, BulletinRef, InterestKind } from "@library/schema";
+import { Activities, type UndoStep } from "./activity";
+import { changeRow } from "./changes";
+import { Members } from "./membership";
+import { newId, now } from "./util";
+
+export type ActionResult = { ok: true; activityId: string; summary: string } | { error: string };
+
+interface ItemState {
+  id: string;
+  title: string | null;
+  url: string;
+  queued: number;
+  queued_by: string;
+  queue_rank: number | null;
+  dismissed: number;
+}
+
+/** How an item is named in activity summaries and the Bulletin. */
+export function itemLabel(item: { title: string | null; url: string }): string {
+  return item.title?.trim() || item.url;
+}
+
+export class LibrarianActions {
+  private readonly activities: Activities;
+
+  constructor(
+    private readonly db: D1Database,
+    readonly userId: string,
+    /** The agent run the actions belong to, when there is one. */
+    private readonly runId: string | null = null,
+  ) {
+    this.activities = new Activities(db, userId);
+  }
+
+  private item(id: string): Promise<ItemState | null> {
+    return this.db
+      .prepare(
+        "SELECT id, title, url, queued, queued_by, queue_rank, dismissed FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+      )
+      .bind(this.userId, id)
+      .first<ItemState>();
+  }
+
+  private itemChange(itemId: string, fields: Record<string, unknown>, at: number) {
+    return changeRow(this.db, this.userId, "item", itemId, { ...fields, updatedAt: at });
+  }
+
+  private async commit(
+    statements: D1PreparedStatement[],
+    draft: Omit<Parameters<Activities["record"]>[0], "runId">,
+    at: number,
+  ): Promise<ActionResult> {
+    const { id, statements: log } = this.activities.record({ ...draft, runId: this.runId }, at);
+    await this.db.batch([...statements, ...log]);
+    return { ok: true, activityId: id, summary: draft.summary };
+  }
+
+  /**
+   * Moves a queued item to the Stacks: kept and searchable, no longer queued (decision 41). The
+   * item counts as decided, so enrichment does not queue it again.
+   */
+  async moveToStacks(itemId: string, reason: string, at = now()): Promise<ActionResult> {
+    const item = await this.item(itemId);
+    if (!item) return { error: "no such item" };
+    if (!item.queued) return { error: "the item is not in the queue" };
+    return this.commit(
+      [
+        this.db
+          .prepare(
+            "UPDATE items SET queued = 0, queued_by = 'owner', queue_rank = NULL, updated_at = ? WHERE user_id = ? AND id = ?",
+          )
+          .bind(at, this.userId, itemId),
+        this.itemChange(itemId, { queued: false, queueRank: null }, at),
+      ],
+      {
+        action: "move_to_stacks",
+        targetType: "item",
+        targetId: itemId,
+        summary: `Moved “${itemLabel(item)}” to the Stacks`,
+        reason,
+        undo: [
+          {
+            op: "set",
+            table: "items",
+            id: itemId,
+            values: { queued: 1, queued_by: item.queued_by, queue_rank: item.queue_rank },
+          },
+        ],
+      },
+      at,
+    );
+  }
+
+  /** Puts an item from the Stacks back in the queue. */
+  async returnToQueue(itemId: string, reason: string, at = now()): Promise<ActionResult> {
+    const item = await this.item(itemId);
+    if (!item) return { error: "no such item" };
+    if (item.queued) return { error: "the item is already in the queue" };
+    return this.commit(
+      [
+        this.db
+          .prepare(
+            "UPDATE items SET queued = 1, queued_by = 'owner', dismissed = 0, updated_at = ? WHERE user_id = ? AND id = ?",
+          )
+          .bind(at, this.userId, itemId),
+        this.itemChange(itemId, { queued: true, dismissed: false }, at),
+      ],
+      {
+        action: "return_to_queue",
+        targetType: "item",
+        targetId: itemId,
+        summary: `Put “${itemLabel(item)}” back in the queue`,
+        reason,
+        undo: [
+          {
+            op: "set",
+            table: "items",
+            id: itemId,
+            values: { queued: 0, queued_by: item.queued_by, dismissed: item.dismissed },
+          },
+        ],
+      },
+      at,
+    );
+  }
+
+  /** Dismisses an item: it stays in the library and in search, out of the queue. */
+  async dismiss(itemId: string, reason: string, at = now()): Promise<ActionResult> {
+    const item = await this.item(itemId);
+    if (!item) return { error: "no such item" };
+    if (item.dismissed) return { error: "the item is already dismissed" };
+    return this.commit(
+      [
+        this.db
+          .prepare(
+            "UPDATE items SET dismissed = 1, queued = 0, queued_by = 'owner', queue_rank = NULL, updated_at = ? WHERE user_id = ? AND id = ?",
+          )
+          .bind(at, this.userId, itemId),
+        this.itemChange(itemId, { dismissed: true, queued: false, queueRank: null }, at),
+      ],
+      {
+        action: "dismiss_item",
+        targetType: "item",
+        targetId: itemId,
+        summary: `Dismissed “${itemLabel(item)}”`,
+        reason,
+        undo: [
+          {
+            op: "set",
+            table: "items",
+            id: itemId,
+            values: {
+              dismissed: 0,
+              queued: item.queued,
+              queued_by: item.queued_by,
+              queue_rank: item.queue_rank,
+            },
+          },
+        ],
+      },
+      at,
+    );
+  }
+
+  /** Writes a new queue order. `order` lists queued item ids, first to read first. */
+  async rerankQueue(order: string[], reason: string, at = now()): Promise<ActionResult> {
+    const { results } = await this.db
+      .prepare(
+        "SELECT id, queue_rank FROM items WHERE user_id = ? AND queued = 1 AND deleted_at IS NULL",
+      )
+      .bind(this.userId)
+      .all<{ id: string; queue_rank: number | null }>();
+    const before = new Map(results.map((r) => [r.id, r.queue_rank]));
+    const ranked = order.filter((id, i) => before.has(id) && order.indexOf(id) === i);
+    // Queued items the order leaves out go after it, as they were.
+    const rest = results
+      .filter((r) => !ranked.includes(r.id))
+      .sort((a, b) => (a.queue_rank ?? Infinity) - (b.queue_rank ?? Infinity))
+      .map((r) => r.id);
+    const statements: D1PreparedStatement[] = [];
+    const undo: UndoStep[] = [];
+    [...ranked, ...rest].forEach((id, index) => {
+      const rank = index + 1;
+      if (before.get(id) === rank) return;
+      statements.push(
+        this.db
+          .prepare("UPDATE items SET queue_rank = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+          .bind(rank, at, this.userId, id),
+        this.itemChange(id, { queueRank: rank }, at),
+      );
+      undo.push({ op: "set", table: "items", id, values: { queue_rank: before.get(id) ?? null } });
+    });
+    if (!undo.length) return { error: "the queue is already in this order" };
+    return this.commit(
+      statements,
+      {
+        action: "rerank_queue",
+        targetType: "queue",
+        targetId: this.userId,
+        summary: `Re-ranked the queue (${undo.length} of ${results.length} items moved)`,
+        reason,
+        undo,
+      },
+      at,
+    );
+  }
+
+  /** Adds and removes an item's tags or Topics, creating tags or Topics that do not exist yet. */
+  async setGroups(
+    kind: "tag" | "topic",
+    itemId: string,
+    add: string[],
+    remove: string[],
+    reason: string,
+    at = now(),
+  ): Promise<ActionResult> {
+    const item = await this.item(itemId);
+    if (!item) return { error: "no such item" };
+    const table = kind === "tag" ? "tags" : "topics";
+    const join = kind === "tag" ? "item_tags" : "item_topics";
+    const column = kind === "tag" ? "tag_id" : "topic_id";
+    const field = kind === "tag" ? "tagId" : "topicId";
+    const entity = kind === "tag" ? "tag" : "topic";
+    const joinEntity = kind === "tag" ? "item_tag" : "item_topic";
+    const { results: current } = await this.db
+      .prepare(
+        `SELECT j.id, g.id AS group_id, g.name FROM ${join} j JOIN ${table} g ON g.id = j.${column}
+         WHERE j.user_id = ? AND j.item_id = ? AND j.deleted_at IS NULL AND g.deleted_at IS NULL`,
+      )
+      .bind(this.userId, itemId)
+      .all<{ id: string; group_id: string; name: string }>();
+    const has = (name: string) => current.find((c) => c.name.toLowerCase() === name.toLowerCase());
+    const statements: D1PreparedStatement[] = [];
+    const undo: UndoStep[] = [];
+    const added: string[] = [];
+    const removed: string[] = [];
+    for (const raw of new Set(add.map((n) => n.trim()).filter(Boolean))) {
+      if (has(raw)) continue;
+      let group = await this.db
+        .prepare(
+          `SELECT id, name FROM ${table} WHERE user_id = ? AND name = ? COLLATE NOCASE AND deleted_at IS NULL`,
+        )
+        .bind(this.userId, raw)
+        .first<{ id: string; name: string }>();
+      if (!group) {
+        group = { id: newId(), name: raw };
+        statements.push(
+          this.db
+            .prepare(
+              `INSERT INTO ${table} (id, user_id, name, created_at, updated_at) VALUES (?, ?, ?, ?, ?)`,
+            )
+            .bind(group.id, this.userId, raw, at, at),
+          changeRow(this.db, this.userId, entity, group.id, {
+            name: raw,
+            createdAt: at,
+            updatedAt: at,
+          }),
+        );
+        undo.push({ op: "remove", table, id: group.id });
+      }
+      const id = newId();
+      statements.push(
+        this.db
+          .prepare(
+            `INSERT INTO ${join} (id, user_id, item_id, ${column}, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(id, this.userId, itemId, group.id, at, at),
+        changeRow(this.db, this.userId, joinEntity, id, {
+          itemId,
+          [field]: group.id,
+          createdAt: at,
+          updatedAt: at,
+        }),
+      );
+      undo.push({ op: "remove", table: join, id });
+      added.push(group.name);
+    }
+    for (const name of new Set(remove.map((n) => n.trim()).filter(Boolean))) {
+      const row = has(name);
+      if (!row) continue;
+      statements.push(
+        this.db
+          .prepare(`UPDATE ${join} SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?`)
+          .bind(at, at, this.userId, row.id),
+        changeRow(this.db, this.userId, joinEntity, row.id, {}, "delete"),
+      );
+      undo.push({ op: "restore", table: join, id: row.id });
+      removed.push(row.name);
+    }
+    if (!undo.length) return { error: `nothing to change in the item's ${kind}s` };
+    const words = [
+      added.length ? `added ${added.map((n) => `“${n}”`).join(", ")}` : "",
+      removed.length ? `removed ${removed.map((n) => `“${n}”`).join(", ")}` : "",
+    ].filter(Boolean);
+    return this.commit(
+      statements,
+      {
+        action: kind === "tag" ? "set_tags" : "set_topics",
+        targetType: "item",
+        targetId: itemId,
+        summary: `${kind === "tag" ? "Tags" : "Topics"} of “${itemLabel(item)}”: ${words.join("; ")}`,
+        reason,
+        undo,
+      },
+      at,
+    );
+  }
+
+  /** Merges one Topic into another: its items join the other Topic and it is removed. */
+  async mergeTopics(
+    fromId: string,
+    intoId: string,
+    reason: string,
+    at = now(),
+  ): Promise<ActionResult> {
+    if (fromId === intoId) return { error: "a Topic cannot be merged into itself" };
+    const topic = (id: string) =>
+      this.db
+        .prepare("SELECT id, name FROM topics WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
+        .bind(this.userId, id)
+        .first<{ id: string; name: string }>();
+    const [from, into] = await Promise.all([topic(fromId), topic(intoId)]);
+    if (!from || !into) return { error: "no such Topic" };
+    const { results } = await this.db
+      .prepare(
+        `SELECT id, item_id, EXISTS (SELECT 1 FROM item_topics o WHERE o.item_id = it.item_id AND o.topic_id = ?
+           AND o.deleted_at IS NULL) AS already
+         FROM item_topics it WHERE user_id = ? AND topic_id = ? AND deleted_at IS NULL`,
+      )
+      .bind(intoId, this.userId, fromId)
+      .all<{ id: string; item_id: string; already: number }>();
+    const statements: D1PreparedStatement[] = [];
+    const undo: UndoStep[] = [];
+    for (const row of results) {
+      if (row.already) {
+        statements.push(
+          this.db
+            .prepare(
+              "UPDATE item_topics SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+            )
+            .bind(at, at, this.userId, row.id),
+          changeRow(this.db, this.userId, "item_topic", row.id, {}, "delete"),
+        );
+        undo.push({ op: "restore", table: "item_topics", id: row.id });
+      } else {
+        statements.push(
+          this.db
+            .prepare(
+              "UPDATE item_topics SET topic_id = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+            )
+            .bind(intoId, at, this.userId, row.id),
+          changeRow(this.db, this.userId, "item_topic", row.id, { topicId: intoId, updatedAt: at }),
+        );
+        undo.push({ op: "set", table: "item_topics", id: row.id, values: { topic_id: fromId } });
+      }
+    }
+    statements.push(
+      this.db
+        .prepare("UPDATE topics SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, at, this.userId, fromId),
+      changeRow(this.db, this.userId, "topic", fromId, {}, "delete"),
+    );
+    undo.push({ op: "restore", table: "topics", id: fromId });
+    return this.commit(
+      statements,
+      {
+        action: "merge_topics",
+        targetType: "topic",
+        targetId: intoId,
+        summary: `Merged Topic “${from.name}” into “${into.name}” (${results.length} items)`,
+        reason,
+        undo,
+      },
+      at,
+    );
+  }
+
+  /** Renames a Topic. */
+  async renameTopic(
+    topicId: string,
+    name: string,
+    reason: string,
+    at = now(),
+  ): Promise<ActionResult> {
+    const topic = await this.db
+      .prepare("SELECT id, name FROM topics WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
+      .bind(this.userId, topicId)
+      .first<{ id: string; name: string }>();
+    if (!topic) return { error: "no such Topic" };
+    const clean = name.trim();
+    if (!clean || clean === topic.name) return { error: "give the Topic a new name" };
+    const taken = await this.db
+      .prepare(
+        "SELECT id FROM topics WHERE user_id = ? AND name = ? COLLATE NOCASE AND deleted_at IS NULL AND id != ?",
+      )
+      .bind(this.userId, clean, topicId)
+      .first();
+    if (taken) return { error: "another Topic has that name; merge them instead" };
+    return this.commit(
+      [
+        this.db
+          .prepare("UPDATE topics SET name = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+          .bind(clean, at, this.userId, topicId),
+        changeRow(this.db, this.userId, "topic", topicId, { name: clean, updatedAt: at }),
+      ],
+      {
+        action: "rename_topic",
+        targetType: "topic",
+        targetId: topicId,
+        summary: `Renamed Topic “${topic.name}” to “${clean}”`,
+        reason,
+        undo: [{ op: "set", table: "topics", id: topicId, values: { name: topic.name } }],
+      },
+      at,
+    );
+  }
+
+  /**
+   * Suggests content for Acquisitions. Refused when the address is already in the library, was
+   * suggested before (a declined suggestion is remembered), or matches a Membership exclusion.
+   */
+  async proposeAcquisition(
+    proposal: {
+      url: string;
+      title: string | null;
+      reason: string;
+      origin: AcquisitionOrigin;
+      entryId?: string | null;
+      highlightId?: string | null;
+    },
+    at = now(),
+  ): Promise<ActionResult> {
+    let url: string;
+    try {
+      const parsed = new URL(proposal.url);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error();
+      parsed.hash = "";
+      url = parsed.href;
+    } catch {
+      return { error: "not a web address" };
+    }
+    const [inLibrary, earlier, membership] = await Promise.all([
+      this.db
+        .prepare("SELECT id FROM items WHERE user_id = ? AND url = ? AND deleted_at IS NULL")
+        .bind(this.userId, url)
+        .first(),
+      this.db
+        .prepare(
+          "SELECT state FROM acquisitions WHERE user_id = ? AND url = ? AND state != 'withdrawn'",
+        )
+        .bind(this.userId, url)
+        .first<{ state: string }>(),
+      new Members(this.db, this.userId).get(),
+    ]);
+    if (inLibrary) return { error: "already in the library" };
+    if (earlier?.state === "declined") return { error: "the owner declined this before" };
+    if (earlier) return { error: "already suggested" };
+    const excluded = excludedBy(membership.settings.exclusions, [url, proposal.title ?? ""]);
+    if (excluded) return { error: `excluded in Membership (“${excluded}”)` };
+    const id = newId();
+    const statements: D1PreparedStatement[] = [
+      this.db
+        .prepare(
+          `INSERT INTO acquisitions (id, user_id, url, title, reason, origin, entry_id, highlight_id, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          id,
+          this.userId,
+          url,
+          proposal.title,
+          proposal.reason,
+          proposal.origin,
+          proposal.entryId ?? null,
+          proposal.highlightId ?? null,
+          at,
+          at,
+        ),
+      changeRow(this.db, this.userId, "acquisition", id, {
+        url,
+        title: proposal.title,
+        reason: proposal.reason,
+        origin: proposal.origin,
+        entryId: proposal.entryId ?? null,
+        highlightId: proposal.highlightId ?? null,
+        state: "pending",
+        itemId: null,
+        decidedAt: null,
+        createdAt: at,
+      }),
+    ];
+    const undo: UndoStep[] = [
+      { op: "set", table: "acquisitions", id, values: { state: "withdrawn" } },
+    ];
+    if (proposal.entryId) {
+      const entry = await this.db
+        .prepare("SELECT state FROM entries WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
+        .bind(this.userId, proposal.entryId)
+        .first<{ state: string }>();
+      if (!entry) return { error: "no such entry" };
+      if (entry.state === "unread" || entry.state === "read") {
+        statements.push(
+          this.db
+            .prepare(
+              "UPDATE entries SET state = 'promoted', updated_at = ? WHERE user_id = ? AND id = ?",
+            )
+            .bind(at, this.userId, proposal.entryId),
+          changeRow(this.db, this.userId, "entry", proposal.entryId, {
+            state: "promoted",
+            updatedAt: at,
+          }),
+        );
+        undo.push({
+          op: "set",
+          table: "entries",
+          id: proposal.entryId,
+          values: { state: entry.state },
+        });
+      }
+    }
+    return this.commit(
+      statements,
+      {
+        action: "propose_acquisition",
+        targetType: "acquisition",
+        targetId: id,
+        summary: `Suggested “${proposal.title ?? url}” for Acquisitions`,
+        reason: proposal.reason,
+        undo,
+      },
+      at,
+    );
+  }
+
+  /** Shifts the learned weight of an interest, when the owner's words or actions call for it. */
+  async adjustInterest(
+    kind: InterestKind,
+    key: string,
+    adjustment: number,
+    reason: string,
+    at = now(),
+  ): Promise<ActionResult> {
+    const clean = key.trim();
+    if (!clean) return { error: "name the interest" };
+    const value = Math.max(-2, Math.min(2, adjustment));
+    const members = new Members(this.db, this.userId);
+    const { id, created, before, statements } = await members.setInterestStatements(
+      kind,
+      clean,
+      { adjustment: value },
+      at,
+    );
+    return this.commit(
+      statements,
+      {
+        action: "adjust_interest",
+        targetType: "interest",
+        targetId: id,
+        summary: `Interest in ${kind} “${clean}” ${value >= 0 ? "raised" : "lowered"} (${value > 0 ? "+" : ""}${value})`,
+        reason,
+        undo: [
+          {
+            op: "set",
+            table: "interests",
+            id,
+            values: { adjustment: created ? 0 : (before.adjustment ?? 0) },
+          },
+        ],
+      },
+      at,
+    );
+  }
+
+  /** Statements that post to the Bulletin. Not a change to the library, so it has no activity. */
+  bulletinStatements(
+    kind: BulletinKind,
+    body: string,
+    refs: BulletinRef[],
+    at = now(),
+  ): { id: string; statements: D1PreparedStatement[] } {
+    const id = newId();
+    const clean = refs.map(({ type, id: refId }) => ({ type, id: refId }));
+    return {
+      id,
+      statements: [
+        this.db
+          .prepare(
+            "INSERT INTO bulletin_entries (id, user_id, kind, body, refs, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+          )
+          .bind(id, this.userId, kind, body, JSON.stringify(clean), at, at),
+        changeRow(this.db, this.userId, "bulletin_entry", id, {
+          kind,
+          body,
+          refs: clean,
+          reply: null,
+          repliedAt: null,
+          createdAt: at,
+        }),
+      ],
+    };
+  }
+
+  async postBulletin(kind: BulletinKind, body: string, refs: BulletinRef[]): Promise<string> {
+    const { id, statements } = this.bulletinStatements(kind, body, refs);
+    await this.db.batch(statements);
+    return id;
+  }
+}
+
+/** The first Membership exclusion that appears in any of the texts, ignoring case. */
+export function excludedBy(exclusions: string[], texts: string[]): string | null {
+  const haystack = texts.join("\n").toLowerCase();
+  return exclusions.find((e) => e.trim() && haystack.includes(e.trim().toLowerCase())) ?? null;
+}

@@ -7,7 +7,12 @@ import {
   timeAt,
 } from "@library/reader/text";
 import {
+  type AcquisitionAccepted,
+  type AcquisitionList,
+  AcquisitionState,
   AddToCollection,
+  AskLibrarian,
+  BulletinReply,
   type CollectionDetail,
   type CollectionList,
   CollectionUpdate,
@@ -16,16 +21,21 @@ import {
   CreateCollection,
   CreateHighlight,
   CreateNote,
+  type Entry,
   EntryQuery,
   type EntrySaved,
   type Health,
+  InterestCorrection,
+  type InterestProfile,
   ItemCollections,
   type ItemHighlights,
+  type ItemList,
   ItemUpdate,
   type LinkList,
   LinkUpdate,
   MAX_UPLOAD_BYTES,
   Me,
+  MembershipUpdate,
   ProgressUpdate,
   SaveRequest,
   type SaveResponse,
@@ -38,8 +48,12 @@ import {
 import { connectorList } from "@library/sources";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { Activities } from "./activity";
+import { AgentBudgetRefused, agentRuntime } from "./agent/runtime";
+import { librarianSchedule } from "./agent/schedule";
 import { modelsFor } from "./ai";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
+import { Acquisitions, Bulletin } from "./bulletin";
 import { changesSince } from "./changes";
 import { Collections } from "./collections";
 import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
@@ -49,6 +63,7 @@ import { Knowledge } from "./knowledge";
 import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
 import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
+import { Members } from "./membership";
 import { Periodicals, runSchedule } from "./periodicals";
 import {
   handleBatch,
@@ -169,6 +184,13 @@ api.get("/items", async (c) => {
   const limit = Number(c.req.query("limit") ?? "100");
   if (!Number.isInteger(limit) || limit < 1 || limit > 500)
     return c.json({ error: "invalid limit" }, 400);
+  const view = c.req.query("view");
+  if (view === "queue" || view === "stacks")
+    return c.json({
+      items: await new Library(c.env.DB, c.var.userId).listView(view, limit),
+      next: null,
+    } satisfies ItemList);
+  if (view !== undefined) return c.json({ error: "view is queue or stacks" }, 400);
   try {
     return c.json(
       await new Library(c.env.DB, c.var.userId).listItems(limit, c.req.query("before")),
@@ -637,19 +659,168 @@ api.get("/entries/:id", async (c) => {
  * save from the extension without page content. Saving it again returns the same item.
  */
 api.post("/entries/:id/save", async (c) => {
-  const periodicals = new Periodicals(c.env.DB, c.var.userId);
-  const library = new Library(c.env.DB, c.var.userId);
-  const entry = await periodicals.getEntry(c.req.param("id"));
-  if (!entry) return c.json({ error: "not found" }, 404);
+  const result = await saveEntry(c.env, c.var.userId, c.req.param("id"));
+  if (result === "missing") return c.json({ error: "not found" }, 404);
+  if ("error" in result) return c.json({ error: result.error, id: result.itemId }, 503);
+  return c.json(
+    { entry: result.entry, itemId: result.itemId } satisfies EntrySaved,
+    result.created ? 201 : 200,
+  );
+});
+
+/** Saves an entry as an item, or finds the item it was saved as. */
+async function saveEntry(
+  env: Env,
+  userId: string,
+  entryId: string,
+  origin: Record<string, string> = {},
+): Promise<
+  "missing" | { error: string; itemId: string } | { entry: Entry; itemId: string; created: boolean }
+> {
+  const periodicals = new Periodicals(env.DB, userId);
+  const library = new Library(env.DB, userId);
+  const entry = await periodicals.getEntry(entryId);
+  if (!entry) return "missing";
   if (entry.itemId && (await library.getItem(entry.itemId)))
-    return c.json({ entry, itemId: entry.itemId } satisfies EntrySaved, 200);
+    return { entry, itemId: entry.itemId, created: false };
   const item = await library.createItem(entry.url, {
-    origin: { from: "periodicals", entryId: entry.id, sourceId: entry.sourceId },
+    origin: { from: "periodicals", entryId: entry.id, sourceId: entry.sourceId, ...origin },
   });
   const saved = await periodicals.markSaved(entry.id, item.id);
-  const failed = await startProcessing(c.env, library, item.id);
-  if (failed) return c.json({ error: failed, id: item.id }, 503);
-  return c.json({ entry: saved ?? entry, itemId: item.id } satisfies EntrySaved, 201);
+  const failed = await startProcessing(env, library, item.id);
+  if (failed) return { error: failed, itemId: item.id };
+  return { entry: saved ?? entry, itemId: item.id, created: true };
+}
+
+/** The Librarian's activity log, newest first. */
+api.get("/activity", async (c) => {
+  try {
+    return c.json(await new Activities(c.env.DB, c.var.userId).list(50, c.req.query("before")));
+  } catch (error) {
+    if (error instanceof RangeError) return c.json({ error: error.message }, 400);
+    throw error;
+  }
+});
+
+/** Undoes an agent action with one tap. */
+api.post("/activity/:id/undo", async (c) => {
+  const result = await new Activities(c.env.DB, c.var.userId).undo(c.req.param("id"));
+  if (result === "missing") return c.json({ error: "not found" }, 404);
+  if (result === "already") return c.json({ error: "already undone" }, 409);
+  return c.json(result);
+});
+
+/** The Bulletin, newest first. */
+api.get("/bulletin", async (c) => {
+  try {
+    return c.json(await new Bulletin(c.env.DB, c.var.userId).list(30, c.req.query("before")));
+  } catch (error) {
+    if (error instanceof RangeError) return c.json({ error: error.message }, 400);
+    throw error;
+  }
+});
+
+/** The owner replies to a Bulletin entry; the reply reaches the Librarian at once. */
+api.post("/bulletin/:id/reply", async (c) => {
+  const body = BulletinReply.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const entry = await new Bulletin(c.env.DB, c.var.userId).reply(c.req.param("id"), body.data.body);
+  if (!entry) return c.json({ error: "not found" }, 404);
+  // The reply is stored either way and steers every later run (it is part of their context).
+  await agentRuntime(c.env)
+    .run(
+      c.var.userId,
+      { kind: "reply", bulletinId: entry.id },
+      `reply:${entry.id}:${entry.repliedAt}`,
+    )
+    .catch((error) => console.error("could not hand the reply to the Librarian", error));
+  return c.json(entry);
+});
+
+/** Acquisitions: what the Librarian suggests, pending first. */
+api.get("/acquisitions", async (c) => {
+  const state = c.req.query("state");
+  const parsed = state === undefined ? undefined : AcquisitionState.safeParse(state);
+  if (parsed && !parsed.success) return c.json({ error: "invalid state" }, 400);
+  return c.json({
+    acquisitions: await new Acquisitions(c.env.DB, c.var.userId).list(parsed?.data),
+  } satisfies AcquisitionList);
+});
+
+/** Accepting saves the suggestion through the normal pipeline. */
+api.post("/acquisitions/:id/accept", async (c) => {
+  const acquisitions = new Acquisitions(c.env.DB, c.var.userId);
+  const acquisition = await acquisitions.get(c.req.param("id"));
+  if (!acquisition) return c.json({ error: "not found" }, 404);
+  if (acquisition.state === "accepted" && acquisition.itemId)
+    return c.json({ acquisition, itemId: acquisition.itemId } satisfies AcquisitionAccepted);
+  if (acquisition.state !== "pending")
+    return c.json({ error: `already ${acquisition.state}` }, 409);
+  const origin = { from: "acquisitions", acquisitionId: acquisition.id };
+  let itemId: string;
+  if (acquisition.entryId) {
+    const saved = await saveEntry(c.env, c.var.userId, acquisition.entryId, origin);
+    if (saved === "missing") return c.json({ error: "the entry is gone" }, 410);
+    if ("error" in saved) return c.json({ error: saved.error, id: saved.itemId }, 503);
+    itemId = saved.itemId;
+  } else {
+    const library = new Library(c.env.DB, c.var.userId);
+    const item = await library.createItem(acquisition.url, {
+      ...(acquisition.title ? { title: acquisition.title } : {}),
+      origin,
+    });
+    const failed = await startProcessing(c.env, library, item.id);
+    if (failed) return c.json({ error: failed, id: item.id }, 503);
+    itemId = item.id;
+  }
+  const decided = await acquisitions.decide(acquisition.id, "accepted", itemId);
+  return c.json({ acquisition: decided ?? acquisition, itemId } satisfies AcquisitionAccepted, 201);
+});
+
+/** Declining is remembered: the Librarian never suggests the address again. */
+api.post("/acquisitions/:id/decline", async (c) => {
+  const acquisitions = new Acquisitions(c.env.DB, c.var.userId);
+  const acquisition = await acquisitions.get(c.req.param("id"));
+  if (!acquisition) return c.json({ error: "not found" }, 404);
+  if (acquisition.state === "declined") return c.json(acquisition);
+  if (acquisition.state !== "pending")
+    return c.json({ error: `already ${acquisition.state}` }, 409);
+  return c.json(await acquisitions.decide(acquisition.id, "declined", null));
+});
+
+api.get("/membership", async (c) => c.json(await new Members(c.env.DB, c.var.userId).get()));
+
+api.patch("/membership", async (c) => {
+  const body = MembershipUpdate.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  return c.json(await new Members(c.env.DB, c.var.userId).update(body.data));
+});
+
+/** The learned interest profile, strongest first. */
+api.get("/interests", async (c) =>
+  c.json({
+    interests: await new Members(c.env.DB, c.var.userId).interests(),
+  } satisfies InterestProfile),
+);
+
+/** The owner corrects (or adds) a line of the profile; a null correction clears theirs. */
+api.put("/interests", async (c) => {
+  const body = InterestCorrection.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const { kind, key, correction } = body.data;
+  return c.json(await new Members(c.env.DB, c.var.userId).correct(kind, key, correction));
+});
+
+/** Asks the Librarian a question; the answer cites items and highlights. */
+api.post("/librarian/ask", async (c) => {
+  const body = AskLibrarian.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  try {
+    return c.json(await agentRuntime(c.env).ask(c.var.userId, body.data.question));
+  } catch (error) {
+    if (error instanceof AgentBudgetRefused) return c.json({ error: error.message }, 429);
+    throw error;
+  }
 });
 
 /** This month's model spend against the budget. */
@@ -686,7 +857,10 @@ export default {
   // Periodicals: due source checks and entry expiry (the cron trigger in wrangler.jsonc).
   scheduled: async (_controller, env) => {
     await runSchedule(env);
+    // The Librarian's daily reviews and Periodicals reading (decision 36).
+    await librarianSchedule(env);
   },
 } satisfies ExportedHandler<Env>;
 
+export { Librarian } from "./agent/pi";
 export { app };

@@ -51,6 +51,10 @@ export const Item = z.object({
   /** No content is sent to model providers (decision 33). */
   doNotProcess: z.boolean(),
   enrichment: EnrichmentStatus,
+  /** Place in the queue from the Librarian's daily review, 1 first; null until ranked. */
+  queueRank: z.number().int().positive().nullable(),
+  /** Dismissed rather than kept (the item model). It stays in the library and in search. */
+  dismissed: z.boolean(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
@@ -62,6 +66,7 @@ export const ItemUpdate = z
     queued: z.boolean(),
     notForPublication: z.boolean(),
     doNotProcess: z.boolean(),
+    dismissed: z.boolean(),
   })
   .partial()
   .refine((u) => Object.keys(u).length > 0, "nothing to update");
@@ -317,6 +322,11 @@ export const SyncedEntity = z.enum([
   "concept_page",
   "source",
   "entry",
+  "activity",
+  "bulletin_entry",
+  "acquisition",
+  "membership",
+  "interest",
 ]);
 export type SyncedEntity = z.infer<typeof SyncedEntity>;
 

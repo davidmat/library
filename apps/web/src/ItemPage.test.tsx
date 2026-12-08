@@ -29,6 +29,8 @@ const ITEM: Item = {
   readingOffset: null,
   readingFraction: 0,
   queued: true,
+  queueRank: null,
+  dismissed: false,
   triageScore: null,
   notForPublication: false,
   doNotProcess: false,

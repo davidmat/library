@@ -25,6 +25,7 @@ import {
   type SourceIo,
 } from "@library/sources";
 import { changeRow } from "./changes";
+import { connectorAccount } from "./membership";
 import { newId, now } from "./util";
 
 /** Unread entries expire this long after they arrive (decision 53). */
@@ -345,6 +346,7 @@ export class Periodicals {
         address: row.address,
         settings: JSON.parse(row.settings) as Record<string, string>,
         cursor: row.cursor === null ? null : (JSON.parse(row.cursor) as unknown),
+        account: await connectorAccount(this.db, this.userId, row.kind),
       };
       let checked: Checked<unknown>;
       let drafts: EntryDraft[];

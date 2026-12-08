@@ -1,0 +1,244 @@
+/**
+ * The activity log (docs/data-model.md, "Agent roles"; decision 35). Every action an agent role
+ * takes on the library is written here in the same transaction as the action, with its reason and
+ * the steps that undo it. Undo is generic: it puts back column values, soft-deletes rows the action
+ * created and restores rows it soft-deleted. Nothing here, or in any agent tool, deletes a row.
+ */
+import type { Activity, ActivityList, AgentRole, SyncedEntity } from "@library/schema";
+import { changeRow } from "./changes";
+import { type ItemRow, toItem } from "./library";
+import { newId, now } from "./util";
+
+/** Tables an undo may write, with the synced entity each holds. */
+const UNDO_TABLES = {
+  items: "item",
+  tags: "tag",
+  item_tags: "item_tag",
+  topics: "topic",
+  item_topics: "item_topic",
+  acquisitions: "acquisition",
+  entries: "entry",
+  interests: "interest",
+  memberships: "membership",
+  bulletin_entries: "bulletin_entry",
+} as const satisfies Record<string, SyncedEntity>;
+export type UndoTable = keyof typeof UNDO_TABLES;
+
+/** Tables with a `deleted_at` column, which `remove` and `restore` use. */
+const SOFT_DELETE = new Set<UndoTable>([
+  "items",
+  "tags",
+  "item_tags",
+  "topics",
+  "item_topics",
+  "acquisitions",
+  "entries",
+  "bulletin_entries",
+]);
+
+export type UndoStep =
+  /** Put back the values columns had before the action (column names as in the table). */
+  | { op: "set"; table: UndoTable; id: string; values: Record<string, string | number | null> }
+  /** Soft-delete a row the action created. */
+  | { op: "remove"; table: UndoTable; id: string }
+  /** Undelete a row the action soft-deleted. */
+  | { op: "restore"; table: UndoTable; id: string };
+
+export interface ActivityDraft {
+  role?: AgentRole;
+  action: string;
+  targetType: string;
+  targetId: string;
+  summary: string;
+  reason: string;
+  undo: UndoStep[];
+  runId?: string | null;
+}
+
+interface ActivityRow {
+  id: string;
+  role: AgentRole;
+  action: string;
+  target_type: string;
+  target_id: string;
+  summary: string;
+  reason: string;
+  undo: string;
+  undone_at: number | null;
+  created_at: number;
+}
+
+function toActivity(row: ActivityRow): Activity {
+  return {
+    id: row.id,
+    role: row.role,
+    action: row.action,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    summary: row.summary,
+    reason: row.reason,
+    undoneAt: row.undone_at,
+    createdAt: row.created_at,
+  };
+}
+
+const camel = (column: string) => column.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
+
+export class Activities {
+  constructor(
+    private readonly db: D1Database,
+    readonly userId: string,
+  ) {}
+
+  /** The statements that record an action; run them in the same batch as the action. */
+  record(draft: ActivityDraft, at = now()): { id: string; statements: D1PreparedStatement[] } {
+    if (!draft.reason.trim()) throw new Error("an agent action needs a reason");
+    const id = newId();
+    const role = draft.role ?? "librarian";
+    return {
+      id,
+      statements: [
+        this.db
+          .prepare(
+            `INSERT INTO activities (id, user_id, role, action, target_type, target_id, summary, reason, undo, run_id, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            id,
+            this.userId,
+            role,
+            draft.action,
+            draft.targetType,
+            draft.targetId,
+            draft.summary,
+            draft.reason,
+            JSON.stringify(draft.undo),
+            draft.runId ?? null,
+            at,
+            at,
+          ),
+        changeRow(this.db, this.userId, "activity", id, {
+          role,
+          action: draft.action,
+          targetType: draft.targetType,
+          targetId: draft.targetId,
+          summary: draft.summary,
+          reason: draft.reason,
+          undoneAt: null,
+          createdAt: at,
+        }),
+      ],
+    };
+  }
+
+  /** Newest first. */
+  async list(limit = 50, before?: string): Promise<ActivityList> {
+    const [at, id] = before ? splitCursor(before) : [Number.MAX_SAFE_INTEGER, ""];
+    const { results } = await this.db
+      .prepare(
+        `SELECT id, role, action, target_type, target_id, summary, reason, undo, undone_at, created_at
+         FROM activities WHERE user_id = ? AND (created_at < ? OR (created_at = ? AND id > ?))
+         ORDER BY created_at DESC, id LIMIT ?`,
+      )
+      .bind(this.userId, at, at, id, limit + 1)
+      .all<ActivityRow>();
+    const page = results.slice(0, limit).map(toActivity);
+    const last = page.at(-1);
+    return {
+      activities: page,
+      next: results.length > limit && last ? `${last.createdAt}.${last.id}` : null,
+    };
+  }
+
+  async get(id: string): Promise<Activity | null> {
+    const row = await this.row(id);
+    return row ? toActivity(row) : null;
+  }
+
+  private row(id: string): Promise<ActivityRow | null> {
+    return this.db
+      .prepare(
+        `SELECT id, role, action, target_type, target_id, summary, reason, undo, undone_at, created_at
+         FROM activities WHERE user_id = ? AND id = ?`,
+      )
+      .bind(this.userId, id)
+      .first<ActivityRow>();
+  }
+
+  /**
+   * Undoes an action with one tap: applies its undo steps in reverse order and marks it undone,
+   * in one transaction, writing change rows for every synced row it touches.
+   */
+  async undo(id: string): Promise<Activity | "missing" | "already"> {
+    const row = await this.row(id);
+    if (!row) return "missing";
+    if (row.undone_at !== null) return "already";
+    const steps = JSON.parse(row.undo) as UndoStep[];
+    const at = now();
+    const statements: D1PreparedStatement[] = [];
+    const touched = new Map<string, { table: UndoTable; id: string }>();
+    for (const step of [...steps].reverse()) {
+      if (!(step.table in UNDO_TABLES)) throw new Error(`cannot undo writes to ${step.table}`);
+      touched.set(`${step.table}:${step.id}`, step);
+      const scope = step.table === "memberships" ? "user_id = ?" : "user_id = ? AND id = ?";
+      const keys = step.table === "memberships" ? [this.userId] : [this.userId, step.id];
+      if (step.op === "set") {
+        const columns = Object.keys(step.values).filter((c) => /^[a-z_]+$/.test(c));
+        if (!columns.length) continue;
+        statements.push(
+          this.db
+            .prepare(
+              `UPDATE ${step.table} SET ${columns.map((c) => `${c} = ?`).join(", ")}, updated_at = ? WHERE ${scope}`,
+            )
+            .bind(...columns.map((c) => step.values[c] ?? null), at, ...keys),
+        );
+      } else if (SOFT_DELETE.has(step.table)) {
+        statements.push(
+          this.db
+            .prepare(`UPDATE ${step.table} SET deleted_at = ?, updated_at = ? WHERE ${scope}`)
+            .bind(step.op === "remove" ? at : null, at, ...keys),
+        );
+      }
+    }
+    statements.push(
+      this.db
+        .prepare("UPDATE activities SET undone_at = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, at, this.userId, id),
+      changeRow(this.db, this.userId, "activity", id, { undoneAt: at }),
+    );
+    await this.db.batch(statements);
+    // The change log gets each touched row as it is now.
+    const changes: D1PreparedStatement[] = [];
+    for (const { table, id: rowId } of touched.values()) {
+      const key = table === "memberships" ? "user_id" : "id";
+      const current = await this.db
+        .prepare(`SELECT * FROM ${table} WHERE user_id = ? AND ${key} = ?`)
+        .bind(this.userId, rowId)
+        .first<Record<string, unknown>>();
+      if (!current) continue;
+      const entity = UNDO_TABLES[table];
+      if (current.deleted_at) {
+        changes.push(changeRow(this.db, this.userId, entity, rowId, {}, "delete"));
+        continue;
+      }
+      const fields =
+        table === "items"
+          ? (({ id: _id, ...rest }) => rest)(toItem(current as unknown as ItemRow))
+          : Object.fromEntries(
+              Object.entries(current)
+                .filter(([c]) => c !== "user_id" && c !== "id" && c !== "deleted_at")
+                .map(([c, v]) => [camel(c), v]),
+            );
+      changes.push(changeRow(this.db, this.userId, entity, rowId, fields));
+    }
+    if (changes.length) await this.db.batch(changes);
+    return toActivity({ ...row, undone_at: at });
+  }
+}
+
+function splitCursor(cursor: string): [number, string] {
+  const dot = cursor.indexOf(".");
+  const at = Number(cursor.slice(0, dot));
+  if (dot < 0 || !Number.isFinite(at)) throw new RangeError("invalid cursor");
+  return [at, cursor.slice(dot + 1)];
+}

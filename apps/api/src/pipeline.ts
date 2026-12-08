@@ -3,10 +3,12 @@
  * queue message, is idempotent, and is retried by the queue. When a stage has failed on its last
  * attempt the item is marked failed and keeps whatever earlier stages produced.
  */
+
 import { type Models, REPAIR_PROMPT, type Runner } from "@library/ai";
 import { findMedia } from "@library/extractor/documents";
 import { extract, type Repair } from "@library/extractor/server";
 import { itemTypeForUrl, youtubeVideoId } from "@library/schema";
+import { agentRuntime } from "./agent/runtime";
 import { gatewayRunner, modelsFor } from "./ai";
 import { connectHighlight, indexNote } from "./connect";
 import { extractFile, fileItemType, fileSnapshotKey, hashObject } from "./documents";
@@ -20,6 +22,7 @@ import {
   visualPassItem,
 } from "./media";
 import { type CheckMessage, Periodicals, sourceIo } from "./periodicals";
+import { freshReferences } from "./references";
 import { sha256Hex } from "./util";
 
 /**
@@ -140,8 +143,10 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
     return;
   }
   if (message.stage === "connect") {
-    if (claim === "claimed")
+    if (claim === "claimed") {
       await connectHighlight(env.DB, env.VECTORS, library, models, item.id, message.highlightId);
+      await notifyReferences(env, library.userId, message.highlightId);
+    }
     return;
   }
 
@@ -391,4 +396,21 @@ export function meteredRepair(models: Models): Repair {
 export function repairText(text: string): string {
   if (!text.trim()) throw new Error("repair returned no text");
   return text.replace(/^```(?:markdown|md)?\n([\s\S]*)\n```\s*$/, "$1");
+}
+
+/**
+ * Tells the Librarian about references cited in a new highlight, so it can follow them (decision
+ * 43). Only highlights that cite something new wake it; a failure never fails the stage.
+ */
+async function notifyReferences(env: Env, userId: string, highlightId: string): Promise<void> {
+  try {
+    if (!(await freshReferences(env.DB, userId, highlightId)).length) return;
+    await agentRuntime(env).run(
+      userId,
+      { kind: "references", highlightId },
+      `references:${highlightId}`,
+    );
+  } catch (error) {
+    console.error("could not hand the highlight's references to the Librarian", error);
+  }
 }

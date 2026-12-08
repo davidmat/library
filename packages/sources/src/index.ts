@@ -20,11 +20,12 @@ export function connectorFor(kind: string): Connector | undefined {
 
 /** Every connector, as clients see it: what it is and its subscription form. */
 export function connectorList(): ConnectorInfo[] {
-  return [...connectors.values()].map(({ kind, label, description, fields }) => ({
+  return [...connectors.values()].map(({ kind, label, description, fields, accountFields }) => ({
     kind,
     label,
     description,
     fields,
+    ...(accountFields?.length ? { accountFields } : {}),
   }));
 }
 

@@ -40,6 +40,8 @@ export interface ItemRow {
   not_for_publication: number;
   do_not_process: number;
   enrichment: EnrichmentStatus;
+  queue_rank: number | null;
+  dismissed: number;
   created_at: number;
   updated_at: number;
 }
@@ -51,7 +53,7 @@ export type Stage = "snapshot" | "extract" | "transcribe" | "enrich" | "connect"
 const STAGE_LEASE_MS = 16 * 60 * 1000;
 
 export const ITEM_COLUMNS =
-  "id, type, url, title, author, site, language, status, error, progress, reading_offset, reading_fraction, queued, triage_score, not_for_publication, do_not_process, enrichment, created_at, updated_at";
+  "id, type, url, title, author, site, language, status, error, progress, reading_offset, reading_fraction, queued, triage_score, not_for_publication, do_not_process, enrichment, queue_rank, dismissed, created_at, updated_at";
 
 /** Reading this share of an item or more marks it done. */
 export const DONE_FRACTION = 0.97;
@@ -76,6 +78,8 @@ export function toItem(row: ItemRow): Item {
     notForPublication: row.not_for_publication === 1,
     doNotProcess: row.do_not_process === 1,
     enrichment: row.enrichment,
+    queueRank: row.queue_rank,
+    dismissed: row.dismissed === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -117,6 +121,24 @@ export class Library {
     return { items, next: results.length > limit && last ? `${last.createdAt}.${last.id}` : null };
   }
 
+  /**
+   * The queue in the Librarian's order (ranked items first, then the newest), or the Stacks: kept
+   * items that are not queued, most recently changed first. Dismissed items are in neither.
+   */
+  async listView(view: "queue" | "stacks", limit = 200): Promise<Item[]> {
+    const { results } = await this.db
+      .prepare(
+        view === "queue"
+          ? `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL AND queued = 1
+             ORDER BY queue_rank IS NULL, queue_rank, created_at DESC LIMIT ?`
+          : `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL AND queued = 0
+             AND dismissed = 0 ORDER BY updated_at DESC LIMIT ?`,
+      )
+      .bind(this.userId, limit)
+      .all<ItemRow>();
+    return results.map(toItem);
+  }
+
   async getItem(id: string): Promise<Item | null> {
     const row = await this.db
       .prepare(
@@ -156,6 +178,8 @@ export class Library {
       notForPublication: false,
       doNotProcess: false,
       enrichment: "pending",
+      queueRank: null,
+      dismissed: false,
       createdAt: at,
       updatedAt: at,
     };
@@ -367,14 +391,23 @@ export class Library {
     const at = now();
     const fields = Object.fromEntries(
       Object.entries(update).filter(([, value]) => value !== undefined),
-    ) as { queued?: boolean; notForPublication?: boolean; doNotProcess?: boolean };
+    ) as {
+      queued?: boolean;
+      notForPublication?: boolean;
+      doNotProcess?: boolean;
+      dismissed?: boolean;
+    };
     const statements = this.itemUpdate(itemId, fields, at);
     if (update.queued !== undefined)
       statements.push(
         this.db
           .prepare("UPDATE items SET queued_by = 'owner' WHERE user_id = ? AND id = ?")
           .bind(this.userId, itemId),
+        // The owner's own queue moves count as touching the item (the 90-day Stacks rule).
+        this.event(update.queued ? "queued" : "unqueued", itemId, at),
       );
+    if (update.dismissed !== undefined)
+      statements.push(this.event(update.dismissed ? "dismissed" : "kept", itemId, at));
     await this.db.batch(statements);
     return { ...item, ...fields, updatedAt: at };
   }
@@ -554,6 +587,8 @@ export class Library {
         | "notForPublication"
         | "doNotProcess"
         | "enrichment"
+        | "queueRank"
+        | "dismissed"
       >
     >,
     at: number,

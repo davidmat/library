@@ -10,8 +10,14 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AcquisitionsRouteImport } from './routes/acquisitions'
+import { Route as ActivityRouteImport } from './routes/activity'
+import { Route as BulletinRouteImport } from './routes/bulletin'
+import { Route as MembershipRouteImport } from './routes/membership'
+import { Route as QueueRouteImport } from './routes/queue'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SearchRouteImport } from './routes/search'
+import { Route as StacksRouteImport } from './routes/stacks'
 import { Route as CollectionsIndexRouteImport } from './routes/collections.index'
 import { Route as CollectionsCollectionIdRouteImport } from './routes/collections.$collectionId'
 import { Route as ConceptsIndexRouteImport } from './routes/concepts.index'
@@ -26,6 +32,31 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AcquisitionsRoute = AcquisitionsRouteImport.update({
+  id: '/acquisitions',
+  path: '/acquisitions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ActivityRoute = ActivityRouteImport.update({
+  id: '/activity',
+  path: '/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BulletinRoute = BulletinRouteImport.update({
+  id: '/bulletin',
+  path: '/bulletin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MembershipRoute = MembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QueueRoute = QueueRouteImport.update({
+  id: '/queue',
+  path: '/queue',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -34,6 +65,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StacksRoute = StacksRouteImport.update({
+  id: '/stacks',
+  path: '/stacks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CollectionsIndexRoute = CollectionsIndexRouteImport.update({
@@ -79,8 +115,14 @@ const TopicsTopicIdRoute = TopicsTopicIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/acquisitions': typeof AcquisitionsRoute
+  '/activity': typeof ActivityRoute
+  '/bulletin': typeof BulletinRoute
+  '/membership': typeof MembershipRoute
+  '/queue': typeof QueueRoute
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
+  '/stacks': typeof StacksRoute
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/concepts/$conceptId': typeof ConceptsConceptIdRoute
   '/items/$itemId': typeof ItemsItemIdRoute
@@ -92,8 +134,14 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/acquisitions': typeof AcquisitionsRoute
+  '/activity': typeof ActivityRoute
+  '/bulletin': typeof BulletinRoute
+  '/membership': typeof MembershipRoute
+  '/queue': typeof QueueRoute
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
+  '/stacks': typeof StacksRoute
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/concepts/$conceptId': typeof ConceptsConceptIdRoute
   '/items/$itemId': typeof ItemsItemIdRoute
@@ -106,8 +154,14 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/acquisitions': typeof AcquisitionsRoute
+  '/activity': typeof ActivityRoute
+  '/bulletin': typeof BulletinRoute
+  '/membership': typeof MembershipRoute
+  '/queue': typeof QueueRoute
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
+  '/stacks': typeof StacksRoute
   '/collections/$collectionId': typeof CollectionsCollectionIdRoute
   '/concepts/$conceptId': typeof ConceptsConceptIdRoute
   '/items/$itemId': typeof ItemsItemIdRoute
@@ -121,8 +175,14 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/acquisitions'
+    | '/activity'
+    | '/bulletin'
+    | '/membership'
+    | '/queue'
     | '/register'
     | '/search'
+    | '/stacks'
     | '/collections/$collectionId'
     | '/concepts/$conceptId'
     | '/items/$itemId'
@@ -134,8 +194,14 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/acquisitions'
+    | '/activity'
+    | '/bulletin'
+    | '/membership'
+    | '/queue'
     | '/register'
     | '/search'
+    | '/stacks'
     | '/collections/$collectionId'
     | '/concepts/$conceptId'
     | '/items/$itemId'
@@ -147,8 +213,14 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/acquisitions'
+    | '/activity'
+    | '/bulletin'
+    | '/membership'
+    | '/queue'
     | '/register'
     | '/search'
+    | '/stacks'
     | '/collections/$collectionId'
     | '/concepts/$conceptId'
     | '/items/$itemId'
@@ -161,8 +233,14 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AcquisitionsRoute: typeof AcquisitionsRoute
+  ActivityRoute: typeof ActivityRoute
+  BulletinRoute: typeof BulletinRoute
+  MembershipRoute: typeof MembershipRoute
+  QueueRoute: typeof QueueRoute
   RegisterRoute: typeof RegisterRoute
   SearchRoute: typeof SearchRoute
+  StacksRoute: typeof StacksRoute
   CollectionsCollectionIdRoute: typeof CollectionsCollectionIdRoute
   ConceptsConceptIdRoute: typeof ConceptsConceptIdRoute
   ItemsItemIdRoute: typeof ItemsItemIdRoute
@@ -182,6 +260,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/acquisitions': {
+      id: '/acquisitions'
+      path: '/acquisitions'
+      fullPath: '/acquisitions'
+      preLoaderRoute: typeof AcquisitionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/activity': {
+      id: '/activity'
+      path: '/activity'
+      fullPath: '/activity'
+      preLoaderRoute: typeof ActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bulletin': {
+      id: '/bulletin'
+      path: '/bulletin'
+      fullPath: '/bulletin'
+      preLoaderRoute: typeof BulletinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/membership': {
+      id: '/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof MembershipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/queue': {
+      id: '/queue'
+      path: '/queue'
+      fullPath: '/queue'
+      preLoaderRoute: typeof QueueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register': {
       id: '/register'
       path: '/register'
@@ -194,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/search'
       fullPath: '/search'
       preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stacks': {
+      id: '/stacks'
+      path: '/stacks'
+      fullPath: '/stacks'
+      preLoaderRoute: typeof StacksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/collections/': {
@@ -257,8 +377,14 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AcquisitionsRoute: AcquisitionsRoute,
+  ActivityRoute: ActivityRoute,
+  BulletinRoute: BulletinRoute,
+  MembershipRoute: MembershipRoute,
+  QueueRoute: QueueRoute,
   RegisterRoute: RegisterRoute,
   SearchRoute: SearchRoute,
+  StacksRoute: StacksRoute,
   CollectionsCollectionIdRoute: CollectionsCollectionIdRoute,
   ConceptsConceptIdRoute: ConceptsConceptIdRoute,
   ItemsItemIdRoute: ItemsItemIdRoute,
