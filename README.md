@@ -28,4 +28,4 @@ These need the owner's accounts and cannot be done by an agent.
 - [x] GitHub environment `production`, deploys from `main` only (decision 69)
 - [x] `main` protected: pull request and the `Lint, type-check and test` check required
 - [ ] Twenty to thirty URLs that current tools parse badly, to seed the extraction corpus
-- [ ] Apple Developer membership (needed only from milestone 18)
+- [ ] Apple Developer membership (needed only from milestone 16)

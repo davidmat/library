@@ -47,7 +47,7 @@ apps/
   mcp/          MCP server and its OAuth server, for outside assistants (decision 183)
   web/          Web app
   extension/    Chrome extension
-  apple/        SwiftUI app for iOS and macOS (milestone 18 onward)
+  apple/        SwiftUI app for iOS and macOS (milestone 16 onward)
 packages/
   schema/       Data schema, validation, API contract
   api-client/   Generated TypeScript client
