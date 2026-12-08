@@ -119,6 +119,15 @@ export function normaliseWidgets(document: Document): void {
     if (next?.tagName === "DD") next.remove();
     term.remove();
   }
+  // A heading whose words link to itself keeps the words: Defuddle drops such links as
+  // permalink marks ("example 3: " in "example 3: www.maths.ox.ac.uk").
+  for (const heading of Array.from(document.querySelectorAll("h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]"))) {
+    for (const link of Array.from(heading.querySelectorAll("a"))) {
+      if (link.getAttribute("href") !== `#${heading.getAttribute("id")}`) continue;
+      if (!/[\p{L}\p{N}]/u.test(link.textContent ?? "")) continue;
+      link.replaceWith(...Array.from(link.childNodes));
+    }
+  }
   for (const callout of Array.from(document.querySelectorAll(CALLOUTS))) {
     const div = document.createElement("div");
     for (const child of Array.from(callout.childNodes)) div.appendChild(child);

@@ -8,9 +8,7 @@ Given the complexity it seems like there are use cases or needs here that I'm no
 
 *Have you tried this?* *Did it go well? Or blow up?* *Were there big surprises along the way?*
 
-- https://sqlite.org
-- https://dqlite.io
-- https://github.com/rqlite/rqlite
+\- https://sqlite.org - https://dqlite.io - https://github.com/rqlite/rqlite
 
 Here's an all-time great post about why you might consider SQLite in production with data about performance: https://blog.wesleyac.com/posts/consider-sqlite
 
@@ -78,7 +76,7 @@ I love SQLite, and use it regularly, just not for production web services.
 
 Why do you prefer PostgreSQL RDS over Aurora RDS? Aurora seems better in every way but price[1]. (I know it also had some growing pains at launch.)
 
-[1]: Amazon RDS for PostgreSQL is ideal when you have a small-to-medium intense workload. It works best when you have limited concurrent connections to your database. If you’re moving from commercial database engines such as Oracle or Microsoft SQL Server, Aurora PostgreSQL is a better choice because it provides matching performance with a lower price.
+\[1]: Amazon RDS for PostgreSQL is ideal when you have a small-to-medium intense workload. It works best when you have limited concurrent connections to your database. If you’re moving from commercial database engines such as Oracle or Microsoft SQL Server, Aurora PostgreSQL is a better choice because it provides matching performance with a lower price.
 
 https://aws.amazon.com/blogs/database/is-amazon-rds-for-post...
 
@@ -102,21 +100,21 @@ People underestimate "simple" tech performance, in 99% of projects by the time y
 
 Which part of running MySQL instead SQLite is over engineering?
 
-- Setting up a MySQL server on both your dev machine and server, and making sure they're the same version (extra fun if they're on different OS versions)
+\- Setting up a MySQL server on both your dev machine and server, and making sure they're the same version (extra fun if they're on different OS versions)
 
-- Setting up an out-of-repo config file on the server with your MySQL credentials
+\- Setting up an out-of-repo config file on the server with your MySQL credentials
 
-- Setting up a backup script for your server data
+\- Setting up a backup script for your server data
 
 It's only about an hour of work total, but it's an hour of work that I hate doing.
 
 Hum... MySQL is one of those labor-generating technologies that a Luddite would fall in love for. Those are best avoided. But for Postgres...
 
-- You make sure the production version is larger or equal than the development, or you make sure to not use new features before they reach production, what is quite easy. There is no problem with different OSes (except for Windows itself not being very reliable, but I imagine you are not using Windows on production, as it's another one of those labor-generating techs).
+\- You make sure the production version is larger or equal than the development, or you make sure to not use new features before they reach production, what is quite easy. There is no problem with different OSes (except for Windows itself not being very reliable, but I imagine you are not using Windows on production, as it's another one of those labor-generating techs).
 
-- Trusting a local user is the same level of security you get with SQLite, no credentials required.
+\- Trusting a local user is the same level of security you get with SQLite, no credentials required.
 
-- And setting a backup script... Wait, you don't do that for SQLite? There's something missing here.
+\- And setting a backup script... Wait, you don't do that for SQLite? There's something missing here.
 
 Yes, there are a lot of small tasks that add up when setting some new software. It's a pain. But it's a pain you suffer once, and it's over. It's worth optimizing, but not at any ongoing cost.
 
@@ -160,7 +158,7 @@ Again, this is about layers. Not saying MySQL/Postgres will save you. But they c
 
 If your server or API can be exploited, it doesn't matter whether there's an auth layer in between. Your SQL server runs as a service to connect to, your sqlite3 file is a file that you need access to. They're the same kind of layer: you need to break through the server's security to ever get to them directly, and if your app gets hacked such that the hackers gain file system access, then:
 
-1. You're fucked. The end. It doesn't matter whether you were using mysql, postgres, or sqlite3, or S3, or Redis, or any other server your app was connecting to: they can just look at your environment vars.
+1\. You're fucked. The end. It doesn't matter whether you were using mysql, postgres, or sqlite3, or S3, or Redis, or any other server your app was connecting to: they can just look at your environment vars.
 
 That's not going to happen "because you're using Sqlite3", that's going to happen because you used some obscure server software, or worse, rolled your own.
 
@@ -176,13 +174,13 @@ Some risk of what?
 
 Running MySQL/Postgres over SQLite:
 
-- needs to be provisioned and configured
+\- needs to be provisioned and configured
 
-- needs additional tooling and operational overhead
+\- needs additional tooling and operational overhead
 
-- comes with a _large_ performance overhead that is only won back if you have quite a significant load - especially writes, which means the vast majority of web projects are slower and require more resources than they should.
+\- comes with a _large_ performance overhead that is only won back if you have quite a significant load - especially writes, which means the vast majority of web projects are slower and require more resources than they should.
 
-- it makes the whole system more complex by definition
+\- it makes the whole system more complex by definition
 
 It is a cost-benefit thing that tilts towards RDBMS as soon as you need to sustain very high transactional loads and want a managed, individually accessible server that you can query and interact with while it's running in production.
 
@@ -240,7 +238,7 @@ Chrome browser has loads of them in your profile directory.
 
 The Consider SQLite post mentions that one of SQLite’s in the past decade as “WAL mode (enabling concurrent reads and writes)”. Does this mean that the official advice to avoid SQLite for concurrent writes [1] is no longer a big concern?
 
-[1]: https://www.sqlite.org/whentouse.html
+\[1]: https://www.sqlite.org/whentouse.html
 
 I think the way it's worded in that SQLite documentation page is still accurate:
 
@@ -378,11 +376,11 @@ The sqlite docs page has a nice article [1] on when to use an embedded database 
 
 When not to use sqlite:
 
-- Is the data separated from the application by a network?
+\- Is the data separated from the application by a network?
 
-- Many concurrent writers?
+\- Many concurrent writers?
 
-- Data size > 280 TB
+\- Data size > 280 TB
 
 For device-local storage with low writer concurrency and less than a terabyte of content, SQLite is almost always better.
 
@@ -392,11 +390,11 @@ What is the recommendation for offline capability with sync?
 
 we considered PouchDB[1] (client) and CouchDB[2] (server) for an PWA back then (2017). nowadays i would probably favor WatermelonDB[3].
 
-[1]: https://pouchdb.com/
+\[1]: https://pouchdb.com/
 
-[2]: https://couchdb.apache.org/
+\[2]: https://couchdb.apache.org/
 
-[3]: https://nozbe.github.io/WatermelonDB/
+\[3]: https://nozbe.github.io/WatermelonDB/
 
 > For device-local storage with low writer concurrency and less than a terabyte of content, SQLite is almost always better.
 
@@ -426,9 +424,9 @@ Wrote code for many years sans ORMs.
 
 Two features I enjoy in ActiveRecord and other ORMs, and why I would consider them a good standard practice for most things that aren't "toy" projects.
 
-1. Easy chainability. In ActiveRecord you can have scopes like `User#older_than_65` and `User.lives_in_utah` and easily chain them: `User.older_than_65.lives_in_utah` which is occasionally very useful and way more sane than dynamically building up SQL queries "by hand."
+1\. Easy chainability. In ActiveRecord you can have scopes like `User#older_than_65` and `User.lives_in_utah` and easily chain them: `User.older_than_65.lives_in_utah` which is occasionally very useful and way more sane than dynamically building up SQL queries "by hand."
 
-2. Standardization. Maintenance and ongoing development (usually the biggest part of the software lifecycle) tend to get absolutely insane when you have N different coders doing things N different ways. I don't love everything ActiveRecord does, but it's generally quite sane and you can drop a new coder into a standard Rails project and they can understand it quickly. On a large team/codebase that can equate to many thousands or even millions of dollars worth of productivity.
+2\. Standardization. Maintenance and ongoing development (usually the biggest part of the software lifecycle) tend to get absolutely insane when you have N different coders doing things N different ways. I don't love everything ActiveRecord does, but it's generally quite sane and you can drop a new coder into a standard Rails project and they can understand it quickly. On a large team/codebase that can equate to many thousands or even millions of dollars worth of productivity.
 
 ```
     I far prefer to write a concise, clear query instead
@@ -643,14 +641,11 @@ Use SQLite.
 
 One thing that really excites me is concurrent writes -- I was poking around the project, and I've seen drh has been working on this for a bit now. [1] [2]
 
-I believe the high level approach he's taking is essentially:
-1. Concurrently execute the multiple write transactions in parallel.
-2. Sequentially write the changed pages to the WAL. *[3] If a previous transaction causes the next to compute differently (conflict), then rerun that next transaction & then write.
+I believe the high level approach he's taking is essentially: 1. Concurrently execute the multiple write transactions in parallel. 2. Sequentially write the changed pages to the WAL. *[3] If a previous transaction causes the next to compute differently (conflict), then rerun that next transaction & then write.
 
 The way to detect if were conflicts is essentially:
 
-1. Keep track of all the b-tree pages accessed before running the transaction
-2. Check the WAL if any previously transaction modified one of those b-trees. If so, this means we have to rerun our transaction.
+1\. Keep track of all the b-tree pages accessed before running the transaction 2. Check the WAL if any previously transaction modified one of those b-trees. If so, this means we have to rerun our transaction.
 
 I've seen it done in software transactional memory (STM) systems as well. It's really beautifully simple, but I think there are a lot of devils in the details.
 
@@ -694,11 +689,11 @@ It may need to be noted that the DBs are only used locally, we synchronize commi
 
 I've used in "production" and as the "primary datastore", but not in the ways those terms are normally used.
 
-1. PHP web development for the client of a client. They needed persistent data and MySQL was not available. Moving to a different webhost was straight up rejected. Used sqlite with Idiorm and it worked just fine.
+1\. PHP web development for the client of a client. They needed persistent data and MySQL was not available. Moving to a different webhost was straight up rejected. Used sqlite with Idiorm and it worked just fine.
 
-2. As the local datastore for a cross platform mobile application. The sqlite DB was unique on each device. Libraries were available and worked well.
+2\. As the local datastore for a cross platform mobile application. The sqlite DB was unique on each device. Libraries were available and worked well.
 
-3. This is a large one. Several 10's of thousands of installs that query the filesystem, but filesystem access is throttled by the vendor. We're using sqlite to store the state of the filesystem as it doesn't really change that much. If the db is damaged or whatever, it can be wiped as it isn't the final source of truth.
+3\. This is a large one. Several 10's of thousands of installs that query the filesystem, but filesystem access is throttled by the vendor. We're using sqlite to store the state of the filesystem as it doesn't really change that much. If the db is damaged or whatever, it can be wiped as it isn't the final source of truth.
 
 I no longer work there, but an enterprise facial recognition system used by NGOs, and 3-lettered government agencies has SQLite as the sole datastore. I wrote a portion of the SQLite runtime logic, a simply key/value store used all over the software.
 
@@ -790,23 +785,23 @@ Yes, multiple times. It went/is going great!
 
 Pros:
 
-- A single API server, no separate database to worry about, configure, and update.
+\- A single API server, no separate database to worry about, configure, and update.
 
-- Backups are as simple as backing up one file every so often. SQLite even has an API to do this from a live connection.
+\- Backups are as simple as backing up one file every so often. SQLite even has an API to do this from a live connection.
 
-- Handles way more concurrent users than we’ve ever needed.
+\- Handles way more concurrent users than we’ve ever needed.
 
-- Dev and test environments are trivial and fast.
+\- Dev and test environments are trivial and fast.
 
-- Plenty of tools for inspecting and analysing the data.
+\- Plenty of tools for inspecting and analysing the data.
 
 Cons:
 
-- There are certainly use cases it won’t scale to, or at least not without a bunch of work, but in my experience those are less than 1% of projects. YMMV.
+\- There are certainly use cases it won’t scale to, or at least not without a bunch of work, but in my experience those are less than 1% of projects. YMMV.
 
-- The type system (even with the newish stricter option) has *nothing* on Postgres. I realise this is basically a non-goal but I’d seriously love to somehow combine the two and get PG’s typing in a fast, single file embedded DB library.
+\- The type system (even with the newish stricter option) has *nothing* on Postgres. I realise this is basically a non-goal but I’d seriously love to somehow combine the two and get PG’s typing in a fast, single file embedded DB library.
 
-- Postgres JSON support is also better/nicer IMO.
+\- Postgres JSON support is also better/nicer IMO.
 
 I think SQLite vs. PostgreSQL is similar to Flask+SQLAlchemy vs. Django, or similar debates.
 
@@ -816,15 +811,15 @@ I have used SQLite for Django applications with a few thousand users. It has had
 
 However, I would consider how important RDMS features are to you which are not available in SQLite:
 
-- less sophisticated type and constraint system.
+\- less sophisticated type and constraint system.
 
-- a severely limited ALTER TABLE.
+\- a severely limited ALTER TABLE.
 
-- No stored procedures.
+\- No stored procedures.
 
-- limited selection of math and statistical functions.
+\- limited selection of math and statistical functions.
 
-- no permission and user model, not to mention row-level security.
+\- no permission and user model, not to mention row-level security.
 
 To be clear, I don't think it's bad the SQLIte doesn't try to be an RDMS, but I would consider this perspective when making a decision, not performance which is great, and difficult to max out.
 
@@ -1020,10 +1015,7 @@ We modeled and matched up all the hosts, servers, and ACLs and did a daily write
 
 To echo a bunch of comments here, we decided on SQLite for a few reasons:
 
-- only one user would write to the DB
-- only a few users need to access the data
-- besides standard retention policies, the data could be considered ephemeral and easily recompiled
-- the script we wrote to compile the data runs in 5 minutes, so if we lose the db, we can easily recompile it.
+\- only one user would write to the DB - only a few users need to access the data - besides standard retention policies, the data could be considered ephemeral and easily recompiled - the script we wrote to compile the data runs in 5 minutes, so if we lose the db, we can easily recompile it.
 
 SQLite (and SQLalchemy) is useful for inexpensive data.
 
@@ -1039,15 +1031,15 @@ I tried doing this a bunch of times and most of them ended up requiring a migrat
 
 It always goes like this:
 
-1. I start a new "lean" web service and decide to use sqlite.
+1\. I start a new "lean" web service and decide to use sqlite.
 
-2. Some months down the road I figure I need some slightly more advanced db feature. The ones I can remember are postgresql numeric arrays (for performance where I can test for membership in a where clause) and jsonb (again with its special syntax for querying and its performance implications).
+2\. Some months down the road I figure I need some slightly more advanced db feature. The ones I can remember are postgresql numeric arrays (for performance where I can test for membership in a where clause) and jsonb (again with its special syntax for querying and its performance implications).
 
-3. For some time I postpone the inevitable and do various hacks until I fully hate myself.
+3\. For some time I postpone the inevitable and do various hacks until I fully hate myself.
 
-4. Suddenly realize that migration to postgresql will reduce the complexity, even with regards of infrastructure, as I usually have redis et al. in the game (which I wouldn't have to use had I started with postgresql initially).
+4\. Suddenly realize that migration to postgresql will reduce the complexity, even with regards of infrastructure, as I usually have redis et al. in the game (which I wouldn't have to use had I started with postgresql initially).
 
-3. I waste several days migrating and wondering was it (my initial stupidity) worth it...
+3\. I waste several days migrating and wondering was it (my initial stupidity) worth it...
 
 My advise is - if it's going to be accessed via the network (and you'll have to operate a server either way), make it two servers and go with postgresql. If you are not 100% sure about the opposite (no chance of it becoming a web service), go with postgresql. Is it a desktop app? Postgresql (just slightly joking here). Mobile app? OK, I guess you have no real choice here, go with sqlite.
 
@@ -1065,7 +1057,7 @@ Yes, works great for my sites (they are mostly read-heavy). I used to default to
 
 This [0] is a good article with some benchmarks, misconceptions about speed, and limitations.
 
-[0]: https://blog.wesleyac.com/posts/consider-sqlite
+\[0]: https://blog.wesleyac.com/posts/consider-sqlite
 
 > SQLite has essentially no support for live migrations, so you need to instead make a new table, copy the data from the old table into the new one, and switch over.
 
