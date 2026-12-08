@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Field Notes on Software</title>
+	<atom:link href="https://fieldnotes.example.org/feed/" rel="self" type="application/rss+xml" />
+	<link>https://fieldnotes.example.org</link>
+	<description>Essays on building things</description>
+	<lastBuildDate>Fri, 04 Dec 2026 09:12:44 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=6.9</generator>
+	<item>
+		<title>Why queues beat cron jobs for pipelines</title>
+		<link>https://fieldnotes.example.org/2026/12/queues-beat-cron/</link>
+		<comments>https://fieldnotes.example.org/2026/12/queues-beat-cron/#respond</comments>
+		<dc:creator><![CDATA[Ana Lima]]></dc:creator>
+		<pubDate>Fri, 04 Dec 2026 09:12:40 +0000</pubDate>
+		<category><![CDATA[Architecture]]></category>
+		<guid isPermaLink="false">https://fieldnotes.example.org/?p=2201</guid>
+		<description><![CDATA[<p>A scheduled job that does everything at once fails all at once. A queue lets each piece fail &#8212; and retry &#8212; on its own.</p>
+<p>The post <a href="https://fieldnotes.example.org/2026/12/queues-beat-cron/">Why queues beat cron jobs for pipelines</a> appeared first on <a href="https://fieldnotes.example.org">Field Notes on Software</a>.</p>
+]]></description>
+		<content:encoded><![CDATA[<p>A scheduled job that does everything at once fails all at once. A queue lets each piece fail &#8212; and retry &#8212; on its own.</p>
+<h2>Idempotent stages</h2>
+<p>Every stage should be safe to run twice. That is the whole trick.</p>
+<pre><code>await queue.send({ stage: "extract" });</code></pre>
+<script>trackView()</script>
+]]></content:encoded>
+		<wfw:commentRss>https://fieldnotes.example.org/2026/12/queues-beat-cron/feed/</wfw:commentRss>
+		<slash:comments>0</slash:comments>
+	</item>
+	<item>
+		<title>Notes from a week without a phone</title>
+		<link>https://fieldnotes.example.org/2026/11/week-without-phone/</link>
+		<dc:creator><![CDATA[Ana Lima]]></dc:creator>
+		<pubDate>Mon, 23 Nov 2026 18:03:11 +0000</pubDate>
+		<guid isPermaLink="false">https://fieldnotes.example.org/?p=2187</guid>
+		<description><![CDATA[I expected boredom. I got the opposite. [&#8230;]]]></description>
+	</item>
+</channel>
+</rss>

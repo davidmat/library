@@ -1,0 +1,18 @@
+{
+  "version": "https://jsonfeed.org/version/1",
+  "title": "Old Format",
+  "home_page_url": "https://old.example.com",
+  "author": { "name": "Pat" },
+  "items": [
+    {
+      "id": 42,
+      "url": "/posts/42",
+      "title": "Numeric ids happen",
+      "summary": "A JSON Feed 1.0 item with a numeric id and a relative URL.",
+      "date_modified": "2026-10-01T00:00:00Z"
+    },
+    "not an item",
+    null,
+    { "id": "no-url", "title": "An item without any address" }
+  ]
+}

@@ -1,0 +1,97 @@
+/**
+ * The source connector framework (docs/architecture.md, "Sources"; decision 55). A connector
+ * implements three operations: `check` asks its source for what is there now, `map` turns one raw
+ * result into the common entry format, and `cursor` reports what the next check starts from.
+ * Periodicals, the API, the scheduler and the web app only ever talk to this interface, so a new
+ * kind of source is a new connector in this package and nothing else.
+ */
+import type { SourceField } from "@library/schema";
+
+/** What a connector may use to reach the outside world. Tests replace it. */
+export interface SourceIo {
+  fetch: (input: string, init?: RequestInit) => Promise<Response>;
+  /** The time of the check, in milliseconds. */
+  now: number;
+}
+
+/** A subscription as the connector sees it. */
+export interface SourceState<Cursor> {
+  /** Where the source lives, as `prepare` returned it (a feed's address). */
+  address: string;
+  settings: Readonly<Record<string, string>>;
+  /** What the previous check reported; null before the first one. */
+  cursor: Cursor | null;
+}
+
+/** What a check found. */
+export type Checked<Raw> =
+  | {
+      /** Nothing has changed since the cursor (a conditional request answered 304, say). */
+      unchanged: true;
+    }
+  | {
+      unchanged: false;
+      /** Everything the source holds now, newest or oldest first: duplicates are dropped by key. */
+      raw: Raw[];
+      /** The source's own name and site, when it gives them. */
+      title: string | null;
+      siteUrl: string | null;
+      /**
+       * Set when the check found the source somewhere else (a web page that names its feed, or a
+       * permanent redirect); later checks use it.
+       */
+      address?: string;
+      /** Connector-specific facts the cursor is made from (validators, a content hash). */
+      marker: Readonly<Record<string, string>>;
+    };
+
+/** One incoming piece in the common entry format (docs/data-model.md, "Entry"). */
+export interface EntryDraft {
+  /** Stable identity within the source: the same piece always maps to the same key. */
+  key: string;
+  /** The address saved when the owner saves the entry. */
+  url: string;
+  title: string | null;
+  author: string | null;
+  publishedAt: number | null;
+  /** Plain text, short. */
+  summary: string | null;
+  /** Plain text, the whole of what the source sent. */
+  content: string | null;
+}
+
+export interface Connector<Raw = unknown, Cursor = unknown> {
+  /** Stored on every Source of this kind. Never change it once Sources exist. */
+  kind: string;
+  /** Shown to the owner. */
+  label: string;
+  description: string;
+  /** The subscription form, rendered by clients from this description. */
+  fields: SourceField[];
+  /**
+   * Turns the form's values (already checked against `fields`) into the source's address and the
+   * settings to keep. Throws a `SourceError` with a message for the owner when they are wrong.
+   * Runs on the request path, so it must not reach the network.
+   */
+  prepare(settings: Readonly<Record<string, string>>): {
+    address: string;
+    settings: Record<string, string>;
+  };
+  /** Asks the source what it holds now. Throws a `SourceError` when it cannot be read. */
+  check(source: SourceState<Cursor>, io: SourceIo): Promise<Checked<Raw>>;
+  /** Maps one raw result to an entry, or null when it cannot be one (it has no address, say). */
+  map(raw: Raw, source: SourceState<Cursor>): EntryDraft | null;
+  /** The cursor the next check starts from. */
+  cursor(previous: Cursor | null, checked: Checked<Raw>, entries: EntryDraft[]): Cursor;
+}
+
+/** A failure to show the owner: a wrong address, a source that is down, a page that is no feed. */
+export class SourceError extends Error {
+  constructor(
+    message: string,
+    /** False when checking again later cannot help (the source is gone). */
+    readonly retry = true,
+  ) {
+    super(message);
+  }
+}

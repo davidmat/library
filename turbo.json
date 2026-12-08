@@ -28,6 +28,20 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/apps/api/wrangler.jsonc"],
       "passThroughEnv": ["PLAYWRIGHT_CHROMIUM_PATH"]
+    },
+    "@library/sources#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/api/src/**",
+        "$TURBO_ROOT$/apps/web/src/**",
+        "$TURBO_ROOT$/apps/extension/src/**",
+        "$TURBO_ROOT$/packages/schema/src/**"
+      ]
+    },
+    "@library/api#test": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/sources/test/fixtures/**"]
     }
   }
 }

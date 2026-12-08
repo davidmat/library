@@ -8,6 +8,8 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // Periodicals: queues due source checks and expires entries (decision 150).
+  "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {
     "ENVIRONMENT": "local",
     "COMMIT": "local",
@@ -63,6 +65,7 @@
     "staging": {
       "name": "library-api-staging",
       "workers_dev": false,
+      "triggers": { "crons": ["*/15 * * * *"] },
       "routes": [{ "pattern": "api.library.stage.davidmat.com", "custom_domain": true }],
       "vars": {
         "ENVIRONMENT": "staging",
@@ -118,6 +121,7 @@
     "production": {
       "name": "library-api-production",
       "workers_dev": false,
+      "triggers": { "crons": ["*/15 * * * *"] },
       "routes": [{ "pattern": "api.library.davidmat.com", "custom_domain": true }],
       "vars": {
         "ENVIRONMENT": "production",

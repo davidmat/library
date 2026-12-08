@@ -1,0 +1,24 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Daily Links",
+  "home_page_url": "https://links.example.com/",
+  "feed_url": "https://links.example.com/feed.json",
+  "authors": [{ "name": "Sam Ortiz", "url": "https://links.example.com/about" }],
+  "items": [
+    {
+      "id": "https://links.example.com/2026/12/05/vector-search",
+      "url": "https://links.example.com/2026/12/05/vector-search",
+      "title": "Vector search, explained slowly",
+      "content_html": "<p>The best introduction I have read. <a href=\"https://example.org/vectors\">Read it</a>.</p>",
+      "date_published": "2026-12-05T08:30:00-05:00",
+      "tags": ["search"]
+    },
+    {
+      "id": "2",
+      "external_url": "https://example.org/a-quiet-tool",
+      "content_text": "A quiet tool that does one thing well.",
+      "date_published": "2026-12-04T21:00:00Z",
+      "authors": [{ "name": "Guest Writer" }]
+    }
+  ]
+}

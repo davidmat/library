@@ -129,9 +129,13 @@ export class Library {
 
   /**
    * Creates an item, its first pipeline job, its change-log row and the "saved" event in one
-   * transaction. An upload passes its type and a title (the file's name).
+   * transaction. An upload passes its type and a title (the file's name); a save from elsewhere
+   * in the library (a Periodicals entry) names where it came from, kept on the "saved" event.
    */
-  async createItem(url: string, options: { type?: ItemType; title?: string } = {}): Promise<Item> {
+  async createItem(
+    url: string,
+    options: { type?: ItemType; title?: string; origin?: Record<string, string> } = {},
+  ): Promise<Item> {
     const at = now();
     const type = options.type ?? itemTypeForUrl(url);
     const item: Item = {
@@ -178,9 +182,15 @@ export class Library {
       this.jobRow(item.id, "snapshot", "queued", at),
       this.db
         .prepare(
-          "INSERT INTO events (id, user_id, kind, target_type, target_id, created_at) VALUES (?, ?, 'saved', 'item', ?, ?)",
+          "INSERT INTO events (id, user_id, kind, target_type, target_id, data, created_at) VALUES (?, ?, 'saved', 'item', ?, ?, ?)",
         )
-        .bind(newId(), this.userId, item.id, at),
+        .bind(
+          newId(),
+          this.userId,
+          item.id,
+          options.origin ? JSON.stringify(options.origin) : null,
+          at,
+        ),
     ]);
     return item;
   }

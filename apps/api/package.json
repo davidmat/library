@@ -16,6 +16,7 @@
     "@library/extractor": "workspace:*",
     "@library/reader": "workspace:*",
     "@library/schema": "workspace:*",
+    "@library/sources": "workspace:*",
     "@simplewebauthn/server": "^14.1.0",
     "hono": "^4.13.23",
     "zod": "^4.6.7"

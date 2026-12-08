@@ -1,0 +1,226 @@
+import type { ConnectorInfo, Entry, Source } from "@library/schema";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Api } from "./api";
+import { PeriodicalsPage } from "./Periodicals";
+import { emptyApi } from "./testing";
+
+afterEach(cleanup);
+
+const FEED_CONNECTOR: ConnectorInfo = {
+  kind: "feed",
+  label: "Feed",
+  description: "An RSS, Atom or JSON Feed subscription.",
+  fields: [{ name: "address", label: "Feed or site address", type: "url", required: true }],
+};
+
+/** A connector the web app has never heard of: the form must come from its description alone. */
+const OTHER_CONNECTOR: ConnectorInfo = {
+  kind: "counter",
+  label: "Counter",
+  description: "Makes one numbered entry per check.",
+  fields: [
+    { name: "base", label: "Base address", type: "url", required: true },
+    { name: "label", label: "Label", type: "text", required: false, help: "Shown on entries" },
+  ],
+};
+
+const source = (over: Partial<Source>): Source => ({
+  id: "s1",
+  kind: "feed",
+  address: "https://fieldnotes.example.org/feed/",
+  title: "Field Notes",
+  siteUrl: null,
+  settings: {},
+  status: "ok",
+  error: null,
+  lastCheckedAt: 1,
+  nextCheckAt: 2,
+  unreadCount: 2,
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
+const entry = (over: Partial<Entry>): Entry => ({
+  id: "e1",
+  sourceId: "s1",
+  url: "https://fieldnotes.example.org/a",
+  title: "Why queues beat cron jobs",
+  author: "Ana Lima",
+  publishedAt: Date.UTC(2026, 11, 4),
+  summary: "A queue lets each piece fail on its own.",
+  state: "unread",
+  itemId: null,
+  expiresAt: 3,
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
+function api(over: Partial<Api>): Api {
+  return { ...emptyApi(), ...over };
+}
+
+describe("Periodicals", () => {
+  it("subscribes with the form the connector describes", async () => {
+    const subscribe = vi.fn(async (kind: string) => source({ kind, status: "pending" }));
+    const sources = vi
+      .fn()
+      .mockResolvedValueOnce({ sources: [] })
+      .mockResolvedValue({ sources: [source({ status: "pending", title: null })] });
+    render(
+      <PeriodicalsPage
+        api={api({
+          connectors: async () => ({ connectors: [FEED_CONNECTOR] }),
+          sources,
+          subscribe,
+        })}
+      />,
+    );
+    const form = await screen.findByRole("form", { name: "Subscribe" });
+    fireEvent.change(within(form).getByLabelText("Feed or site address"), {
+      target: { value: "fieldnotes.example.org" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Subscribe" }));
+    await waitFor(() =>
+      expect(subscribe).toHaveBeenCalledWith("feed", { address: "fieldnotes.example.org" }),
+    );
+    const list = await screen.findByRole("list", { name: "Subscriptions" });
+    expect(within(list).getByText("https://fieldnotes.example.org/feed/")).toBeTruthy();
+    expect(within(list).getByTestId("source-status").textContent).toBe(
+      "Checking for the first time…",
+    );
+  });
+
+  it("renders any connector's form without knowing it", async () => {
+    const subscribe = vi.fn(async (kind: string) => source({ kind }));
+    render(
+      <PeriodicalsPage
+        api={api({
+          connectors: async () => ({ connectors: [FEED_CONNECTOR, OTHER_CONNECTOR] }),
+          subscribe,
+        })}
+      />,
+    );
+    const form = await screen.findByRole("form", { name: "Subscribe" });
+    fireEvent.change(within(form).getByLabelText("Kind"), { target: { value: "counter" } });
+    expect(within(form).getByText("Shown on entries")).toBeTruthy();
+    fireEvent.change(within(form).getByLabelText("Base address"), {
+      target: { value: "https://count.example.com" },
+    });
+    fireEvent.change(within(form).getByLabelText(/^Label/), { target: { value: "Issue" } });
+    fireEvent.click(within(form).getByRole("button", { name: "Subscribe" }));
+    await waitFor(() =>
+      expect(subscribe).toHaveBeenCalledWith("counter", {
+        base: "https://count.example.com",
+        label: "Issue",
+      }),
+    );
+  });
+
+  it("browses entries, filters by subscription, and pages", async () => {
+    const entries = vi.fn(async (query?: { source?: string; before?: string }) =>
+      query?.before
+        ? { entries: [entry({ id: "e3", title: "Older" })], next: null }
+        : query?.source === "s2"
+          ? {
+              entries: [entry({ id: "e9", sourceId: "s2", title: "From the other one" })],
+              next: null,
+            }
+          : { entries: [entry({}), entry({ id: "e2", title: "Second" })], next: "5.e2" },
+    );
+    render(
+      <PeriodicalsPage
+        api={api({
+          sources: async () => ({
+            sources: [
+              source({}),
+              source({ id: "s2", title: null, status: "failing", error: "the feed answered 500" }),
+            ],
+          }),
+          entries,
+        })}
+      />,
+    );
+    const list = await screen.findByRole("list", { name: "Entries" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    const first = within(list).getByRole("link", { name: "Why queues beat cron jobs" });
+    expect(first.getAttribute("href")).toBe("https://fieldnotes.example.org/a");
+    expect(within(list).getAllByText(/Field Notes · Ana Lima/)).toHaveLength(2);
+
+    const subscriptions = screen.getByRole("list", { name: "Subscriptions" });
+    expect(
+      within(subscriptions)
+        .getAllByTestId("source-status")
+        .map((s) => s.textContent),
+    ).toEqual(["2 unread", "Not working: the feed answered 500"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "More entries" }));
+    await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(3));
+    expect(entries).toHaveBeenLastCalledWith({ before: "5.e2" });
+
+    fireEvent.click(
+      within(subscriptions).getAllByRole("button", { name: "Only this one" })[1] as HTMLElement,
+    );
+    await waitFor(() => expect(screen.getByText("From the other one")).toBeTruthy());
+    expect(entries).toHaveBeenLastCalledWith({ source: "s2" });
+  });
+
+  it("saves an entry into the library and links to the item", async () => {
+    const saveEntry = vi.fn(async (id: string) => ({
+      entry: entry({ id, state: "saved", itemId: "item7" }),
+      itemId: "item7",
+    }));
+    render(
+      <PeriodicalsPage
+        api={api({
+          sources: async () => ({ sources: [source({})] }),
+          entries: async () => ({ entries: [entry({})], next: null }),
+          saveEntry,
+        })}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+    const saved = await screen.findByTestId("entry-saved");
+    expect(saveEntry).toHaveBeenCalledWith("e1");
+    expect(within(saved).getByRole("link").getAttribute("href")).toBe("/items/item7");
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
+  it("unsubscribes and checks on request", async () => {
+    const unsubscribe = vi.fn(async () => {});
+    const checkSource = vi.fn(async () => {});
+    const sources = vi
+      .fn()
+      .mockResolvedValueOnce({ sources: [source({})] })
+      .mockResolvedValue({ sources: [] });
+    render(<PeriodicalsPage api={api({ sources, unsubscribe, checkSource })} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Check now" }));
+    await waitFor(() => expect(checkSource).toHaveBeenCalledWith("s1"));
+    fireEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
+    await waitFor(() => expect(unsubscribe).toHaveBeenCalledWith("s1"));
+    expect(await screen.findByText("No subscriptions yet.")).toBeTruthy();
+  });
+
+  it("says why an action failed", async () => {
+    render(
+      <PeriodicalsPage
+        api={api({
+          connectors: async () => ({ connectors: [FEED_CONNECTOR] }),
+          subscribe: async () => {
+            throw new Error("Feed or site address must be a web address");
+          },
+        })}
+      />,
+    );
+    const form = await screen.findByRole("form", { name: "Subscribe" });
+    fireEvent.change(within(form).getByLabelText("Feed or site address"), {
+      target: { value: "nonsense" },
+    });
+    fireEvent.click(within(form).getByRole("button", { name: "Subscribe" }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Feed or site address must be a web address",
+    );
+  });
+});

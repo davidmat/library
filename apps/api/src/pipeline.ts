@@ -19,17 +19,20 @@ import {
   visualPassAutomatic,
   visualPassItem,
 } from "./media";
+import { type CheckMessage, Periodicals, sourceIo } from "./periodicals";
 import { sha256Hex } from "./util";
 
 /**
  * A pipeline queue message. Item stages carry the item; connect carries the new highlight; index
- * (re)embeds a note for search and has no job row, since an upsert is idempotent.
+ * (re)embeds a note for search and has no job row, since an upsert is idempotent; check checks a
+ * Periodicals source, which keeps its own state.
  */
 export type PipelineMessage =
   | { stage: "snapshot" | "extract" | "transcribe" | "enrich"; userId: string; itemId: string }
   | { stage: "visual"; userId: string; itemId: string; requested: boolean }
   | { stage: "connect"; userId: string; itemId: string; highlightId: string }
-  | { stage: "index"; userId: string; noteId: string };
+  | { stage: "index"; userId: string; noteId: string }
+  | CheckMessage;
 
 /** Must match max_retries of the queue consumer in wrangler.jsonc. */
 export const MAX_ATTEMPTS = 6;
@@ -52,6 +55,8 @@ export interface StageDeps {
   /** Fetches a file: a PDF, EPUB, audio or video address, captions, or a page's media. */
   fetchFile?: (url: string) => Promise<Response>;
   repair?: Repair;
+  /** Reaches Periodicals sources (feeds); tests serve saved fixtures instead. */
+  fetchSource?: (input: string, init?: RequestInit) => Promise<Response>;
   /** Sends model requests for a user; tests replace the gateway with recorded replies. */
   runner?: (userId: string) => Runner;
 }
@@ -91,6 +96,13 @@ function messageUser(message: PipelineMessage): string {
 export class StageBusy extends Error {}
 
 export async function runStage(env: Env, message: PipelineMessage, deps: StageDeps): Promise<void> {
+  if (message.stage === "check") {
+    await new Periodicals(env.DB, message.userId).check(
+      message.sourceId,
+      sourceIo(deps.fetchSource),
+    );
+    return;
+  }
   const library = new Library(env.DB, message.userId);
   const runner = (deps.runner ?? ((userId: string) => gatewayRunner(env, userId)))(message.userId);
   const models = modelsFor(env, message.userId, runner);
@@ -294,7 +306,7 @@ export async function handleBatch(
       const final = message.attempts >= MAX_ATTEMPTS || error instanceof StageSkipped;
       const reason = error instanceof Error ? error.message : String(error);
       const body = message.body;
-      if (body.stage === "index") {
+      if (body.stage === "index" || body.stage === "check") {
         if (message.attempts >= MAX_ATTEMPTS) message.ack();
         else message.retry({ delaySeconds: 10 * 2 ** (message.attempts - 1) });
         continue;
