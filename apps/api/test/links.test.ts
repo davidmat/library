@@ -159,4 +159,3 @@ describe("typed links", () => {
     expect(results[0]?.n).toBe(1);
   });
 });
-

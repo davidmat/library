@@ -9,7 +9,7 @@ import type { Shelf } from "@library/schema";
 import { changeRow } from "../changes";
 import { ftsQuery, unindexStatement } from "../search";
 import { newId } from "../util";
-import { Encyclopedia, evidenceWeight, pageColumns, type PageRow } from "./pages";
+import { Encyclopedia, evidenceWeight, type PageRow, pageColumns } from "./pages";
 import { sections } from "./text";
 
 /** Items with new material one compile run takes in. */
@@ -52,7 +52,11 @@ export interface CompilePlan {
 }
 
 /** Topic pages follow their Topics: one per Topic, named as it is, retired with it. */
-export async function syncTopicPages(db: D1Database, userId: string, at = Date.now()): Promise<void> {
+export async function syncTopicPages(
+  db: D1Database,
+  userId: string,
+  at = Date.now(),
+): Promise<void> {
   const { results } = await db
     .prepare(
       `SELECT t.id, t.name, t.description, t.deleted_at, p.id AS page_id, p.title, p.status FROM topics t
@@ -96,7 +100,9 @@ export async function syncTopicPages(db: D1Database, userId: string, at = Date.n
     } else if (topic.deleted_at !== null) {
       statements.push(
         db
-          .prepare("UPDATE pages SET status = 'retired', updated_at = ? WHERE user_id = ? AND id = ?")
+          .prepare(
+            "UPDATE pages SET status = 'retired', updated_at = ? WHERE user_id = ? AND id = ?",
+          )
           .bind(at, userId, topic.page_id),
         changeRow(db, userId, "page", topic.page_id, { status: "retired", updatedAt: at }),
         unindexStatement(db, userId, "page", topic.page_id),
@@ -236,7 +242,9 @@ export async function planCompile(db: D1Database, userId: string): Promise<Compi
       evidence,
     });
     candidates.push(...(await pages.pagesCiting([item.id], PAGES_PER_ITEM)));
-    candidates.push(...topics.results.map((t) => t.page_id).filter((id): id is string => Boolean(id)));
+    candidates.push(
+      ...topics.results.map((t) => t.page_id).filter((id): id is string => Boolean(id)),
+    );
     candidates.push(...(await keywordPages(db, userId, item.title, PAGES_PER_ITEM)));
   }
   const seen = new Set<string>();
@@ -256,7 +264,12 @@ export async function planCompile(db: D1Database, userId: string): Promise<Compi
 }
 
 /** Pages (not source pages) whose title or text shares the words of a title, best first. */
-async function keywordPages(db: D1Database, userId: string, title: string, limit: number): Promise<string[]> {
+async function keywordPages(
+  db: D1Database,
+  userId: string,
+  title: string,
+  limit: number,
+): Promise<string[]> {
   const words = (title.match(/[\p{L}\p{N}]{4,}/gu) ?? []).slice(0, 6);
   if (!words.length) return [];
   const match = words.map((w) => `"${w}"`).join(" OR ");
@@ -286,12 +299,22 @@ export function compilePrompt(plan: CompilePlan): string {
     .map(
       (item) =>
         `[item:${item.id}] “${item.title}” (${weightLabel(item)}${item.topics.length ? `; Topics: ${item.topics.join(", ")}` : ""})\n${item.evidence
-          .map((e) => `  - [${e.ref}] ${e.label}, weight ${e.weight}: ${e.text.replace(/\n/g, "\n    ")}`)
+          .map(
+            (e) =>
+              `  - [${e.ref}] ${e.label}, weight ${e.weight}: ${e.text.replace(/\n/g, "\n    ")}`,
+          )
           .join("\n")}`,
     )
     .join("\n\n");
   const pageLines = plan.pages
-    .map((p) => outline(p, plan.rewrite.includes(p.id) ? " — rewrite this page: its body predates citations per sentence" : ""))
+    .map((p) =>
+      outline(
+        p,
+        plan.rewrite.includes(p.id)
+          ? " — rewrite this page: its body predates citations per sentence"
+          : "",
+      ),
+    )
     .join("\n");
   return `Compile the Encyclopedia: take in new material.
 
@@ -362,7 +385,9 @@ export async function planUpkeep(
   const hasLinks = new Set(linked.map((l) => l.id));
   await db.batch(
     ids.map((id) =>
-      db.prepare("UPDATE pages SET checked_at = ? WHERE user_id = ? AND id = ?").bind(at, userId, id),
+      db
+        .prepare("UPDATE pages SET checked_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, userId, id),
     ),
   );
   return {

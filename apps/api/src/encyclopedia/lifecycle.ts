@@ -13,7 +13,7 @@ import { itemLabel, LibrarianActions } from "../librarian";
 import { indexStatements, unindexStatement } from "../search";
 import { now } from "../util";
 import { EncyclopediaActions } from "./actions";
-import { pageColumns, type PageRow } from "./pages";
+import { type PageRow, pageColumns } from "./pages";
 import { pendingStatements } from "./pending";
 import { citationsIn, sentencesOf, withoutSources } from "./text";
 
@@ -30,7 +30,10 @@ async function sourcesOfItem(db: D1Database, userId: string, itemId: string): Pr
       .prepare("SELECT id FROM highlights WHERE user_id = ? AND item_id = ?")
       .bind(userId, itemId)
       .all<{ id: string }>(),
-    db.prepare("SELECT id FROM notes WHERE user_id = ? AND item_id = ?").bind(userId, itemId).all<{ id: string }>(),
+    db
+      .prepare("SELECT id FROM notes WHERE user_id = ? AND item_id = ?")
+      .bind(userId, itemId)
+      .all<{ id: string }>(),
   ]);
   return new Set([
     `item:${itemId}`,
@@ -151,7 +154,9 @@ export async function withdrawSources(
   ].filter(Boolean);
   await new LibrarianActions(db, userId).postBulletin("change_summary", lines.join(" "), [
     { type: "activity", id: activityId },
-    ...[...revised, ...retired].slice(0, 18).map((p) => ({ type: "page", id: p.id }) as BulletinRef),
+    ...[...revised, ...retired]
+      .slice(0, 18)
+      .map((p) => ({ type: "page", id: p.id }) as BulletinRef),
   ]);
   return { revised, retired, activityId };
 }
@@ -174,7 +179,11 @@ export async function withdrawItem(
  * revised and nothing has changed since is put back as it was, and the item is marked so the
  * next compile run takes it in again.
  */
-export async function restoreItemPages(db: D1Database, userId: string, itemId: string): Promise<void> {
+export async function restoreItemPages(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+): Promise<void> {
   const at = now();
   const statements: D1PreparedStatement[] = [];
   const source = await db
@@ -189,7 +198,15 @@ export async function restoreItemPages(db: D1Database, userId: string, itemId: s
         .prepare("UPDATE pages SET status = 'active', updated_at = ? WHERE user_id = ? AND id = ?")
         .bind(at, userId, source.id),
       changeRow(db, userId, "page", source.id, { status: "active", updatedAt: at }),
-      ...indexStatements(db, userId, "page", source.id, itemId, source.title, `${source.summary}\n${source.body}`),
+      ...indexStatements(
+        db,
+        userId,
+        "page",
+        source.id,
+        itemId,
+        source.title,
+        `${source.summary}\n${source.body}`,
+      ),
     );
   const activity = await db
     .prepare(
@@ -200,14 +217,18 @@ export async function restoreItemPages(db: D1Database, userId: string, itemId: s
     .first<{ id: string; undo: string }>();
   if (activity) {
     const { results: made } = await db
-      .prepare("SELECT page_id, revision FROM page_revisions WHERE user_id = ? AND activity_id = ? AND cause = 'deletion'")
+      .prepare(
+        "SELECT page_id, revision FROM page_revisions WHERE user_id = ? AND activity_id = ? AND cause = 'deletion'",
+      )
       .bind(userId, activity.id)
       .all<{ page_id: string; revision: number }>();
     const steps = JSON.parse(activity.undo) as UndoStep[];
     for (const step of steps) {
       if (step.op !== "set" || step.table !== "pages") continue;
       const current = await db
-        .prepare(`SELECT ${pageColumns("p")} FROM pages p WHERE p.user_id = ? AND p.id = ? AND p.deleted_at IS NULL`)
+        .prepare(
+          `SELECT ${pageColumns("p")} FROM pages p WHERE p.user_id = ? AND p.id = ? AND p.deleted_at IS NULL`,
+        )
         .bind(userId, step.id)
         .first<PageRow>();
       const deletionRevision = made.find((m) => m.page_id === step.id)?.revision;

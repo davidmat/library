@@ -256,7 +256,10 @@ export class Activities {
     }
     // Pages are searched by their current revision: put the index back in step with it.
     const pages = [...touched.values()].filter((t) => t.table === "pages").map((t) => t.id);
-    if (pages.length) await this.db.batch(pages.flatMap((pageId) => reindexPageStatements(this.db, this.userId, pageId)));
+    if (pages.length)
+      await this.db.batch(
+        pages.flatMap((pageId) => reindexPageStatements(this.db, this.userId, pageId)),
+      );
     // The change log gets each touched row as it is now.
     const changes: D1PreparedStatement[] = [];
     for (const { table, id: rowId } of touched.values()) {

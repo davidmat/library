@@ -28,7 +28,6 @@ import {
   UploadQuery,
   WebSearchTry,
 } from "./api";
-import { Health } from "./health";
 import {
   CommentReply,
   CreateComment,
@@ -39,6 +38,7 @@ import {
   PageList,
   PageListQuery,
 } from "./encyclopedia";
+import { Health } from "./health";
 import {
   ItemEnrichment,
   ItemsOfTopic,

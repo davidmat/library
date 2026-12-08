@@ -17,8 +17,8 @@ import {
 } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { agentRuntime } from "../src/agent/runtime";
-import { Comments } from "../src/encyclopedia/comments";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
+import { Comments } from "../src/encyclopedia/comments";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
@@ -30,7 +30,12 @@ beforeEach(() => {
   resetModels();
 });
 
-async function json<T>(path: string, cookie: string, parse: { parse(v: unknown): T }, init: RequestInit = {}) {
+async function json<T>(
+  path: string,
+  cookie: string,
+  parse: { parse(v: unknown): T },
+  init: RequestInit = {},
+) {
   const response = await call(path, { cookie, ...init });
   if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
   return parse.parse(await response.json());
@@ -69,12 +74,16 @@ async function concept(userId: string, title: string, body: string) {
 }
 
 async function takeAll(userId: string) {
-  await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?").bind(userId).run();
+  await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?")
+    .bind(userId)
+    .run();
 }
 
 async function spend(userId: string, share: number) {
   await env.DB.batch([
-    env.DB.prepare("UPDATE users SET monthly_budget_micro_eur = 10000000 WHERE id = ?").bind(userId),
+    env.DB.prepare("UPDATE users SET monthly_budget_micro_eur = 10000000 WHERE id = ?").bind(
+      userId,
+    ),
     env.DB.prepare(
       "INSERT INTO usage (id, user_id, workload, priority, input_units, output_units, cost_micro_eur, created_at) VALUES (?, ?, 'relate', 'optional', 0, 0, ?, ?)",
     ).bind(crypto.randomUUID(), userId, Math.round(10_000_000 * share), Date.now()),
@@ -85,11 +94,19 @@ describe("the compile run", () => {
   it("takes in only the new material and the pages it touches, and refuses an uncited page", async () => {
     const { id, cookie } = await createUser();
     const queues = await saveAndProcess(cookie, "https://example.com/queues", QUEUES);
-    await concept(id, "Backpressure", `Backpressure tells the producer to slow down [item:${queues}].`);
+    await concept(
+      id,
+      "Backpressure",
+      `Backpressure tells the producer to slow down [item:${queues}].`,
+    );
     await takeAll(id);
 
     const itemId = await saveAndProcess(cookie, "https://example.com/rot", ARCHIVING);
-    await highlightPassage(cookie, itemId, "Half of all links cited in court opinions stop working");
+    await highlightPassage(
+      cookie,
+      itemId,
+      "Half of all links cited in court opinions stop working",
+    );
 
     const requests = recorded([
       {
@@ -143,10 +160,13 @@ describe("the compile run", () => {
     const { pages } = await json("/pages?kind=concept", cookie, PageList);
     const rot = pages.find((p) => p.title === "Link rot");
     expect(rot).toBeDefined();
-    const page = await json(`/pages/${rot!.id}`, cookie, Page);
+    const page = await json(`/pages/${rot?.id}`, cookie, Page);
     expect(page.citations.map((c) => c.type).sort()).toEqual(["highlight", "item"]);
     expect(page.links).toEqual([
-      expect.objectContaining({ relation: expect.objectContaining({ key: "part_of" }), direction: "out" }),
+      expect.objectContaining({
+        relation: expect.objectContaining({ key: "part_of" }),
+        direction: "out",
+      }),
     ]);
     expect(page.revisions[0]).toMatchObject({ cause: "compile" });
     const left = await env.DB.prepare(
@@ -156,10 +176,14 @@ describe("the compile run", () => {
       .first<{ n: number }>();
     expect(left?.n).toBe(0);
     // Every page the run wrote is in the activity log with its reason.
-    const { activities } = (await (await call("/activity", { cookie })).json()) as { activities: unknown[] };
-    expect(Activity.array().parse(activities).find((a) => a.action === "create_page")?.reason).toBe(
-      "The owner's highlight and the article",
-    );
+    const { activities } = (await (await call("/activity", { cookie })).json()) as {
+      activities: unknown[];
+    };
+    expect(
+      Activity.array()
+        .parse(activities)
+        .find((a) => a.action === "create_page")?.reason,
+    ).toBe("The owner's highlight and the article");
   });
 
   it("at the budget cap still summarises a save and finds it, while page writing waits", async () => {
@@ -185,7 +209,11 @@ describe("the upkeep run", () => {
   it("checks changed pages and orphans, and fills a gap from the web as an Acquisition", async () => {
     const { id, cookie } = await createUser();
     const queues = await saveAndProcess(cookie, "https://example.com/queues-upkeep", QUEUES);
-    const pageId = await concept(id, "Backpressure", `Backpressure tells the producer to slow down [item:${queues}].`);
+    const pageId = await concept(
+      id,
+      "Backpressure",
+      `Backpressure tells the producer to slow down [item:${queues}].`,
+    );
     const requests = recorded([
       { tools: [{ name: "search_web", arguments: { query: "message queue backpressure" } }] },
       {
@@ -229,7 +257,10 @@ describe("the upkeep run", () => {
     // The page was checked; the web result did not go into it.
     const page = await json(`/pages/${pageId}`, cookie, Page);
     expect(page.body).not.toContain("queues.example");
-    expect(page.checkedAt).not.toBeNull();
+    const checked = await env.DB.prepare("SELECT checked_at FROM pages WHERE id = ?")
+      .bind(pageId)
+      .first<{ checked_at: number | null }>();
+    expect(checked?.checked_at).not.toBeNull();
   });
 });
 
@@ -261,7 +292,11 @@ describe("comments", () => {
         tools: [
           {
             name: "answer_comment",
-            arguments: { commentId: "@comment", reply: "Reworded the Archiving section.", revised: true },
+            arguments: {
+              commentId: "@comment",
+              reply: "Reworded the Archiving section.",
+              revised: true,
+            },
           },
         ],
       },
@@ -291,14 +326,21 @@ describe("comments", () => {
     let thread = page.comments.find((c) => c.id === comment.id);
     expect(thread).toMatchObject({ state: "answered", anchored: false });
     expect(thread?.messages.map((m) => m.author)).toEqual(["owner", "librarian"]);
-    expect(thread?.messages[1]).toMatchObject({ body: "Reworded the Archiving section.", revision: page.revision });
+    expect(thread?.messages[1]).toMatchObject({
+      body: "Reworded the Archiving section.",
+      revision: page.revision,
+    });
 
     recorded([
       {
         tools: [
           {
             name: "answer_comment",
-            arguments: { commentId: comment.id, reply: "It now quotes the article.", revised: false },
+            arguments: {
+              commentId: comment.id,
+              reply: "It now quotes the article.",
+              revised: false,
+            },
           },
         ],
       },
@@ -314,13 +356,22 @@ describe("comments", () => {
     page = await json(`/pages/${pageId}`, cookie, Page);
     thread = page.comments.find((c) => c.id === comment.id);
     expect(thread?.state).toBe("answered");
-    expect(thread?.messages.map((m) => m.author)).toEqual(["owner", "librarian", "owner", "librarian"]);
+    expect(thread?.messages.map((m) => m.author)).toEqual([
+      "owner",
+      "librarian",
+      "owner",
+      "librarian",
+    ]);
   });
 
   it("keep the owner's notes on the page out of every model request", async () => {
     const { id, cookie } = await createUser();
     const itemId = await saveAndProcess(cookie, "https://example.com/private", ARCHIVING);
-    const pageId = await concept(id, "Link rot", `Links stop working within a decade [item:${itemId}].`);
+    const pageId = await concept(
+      id,
+      "Link rot",
+      `Links stop working within a decade [item:${itemId}].`,
+    );
     await call("/notes", {
       method: "POST",
       cookie,
@@ -329,7 +380,9 @@ describe("comments", () => {
     const requests = recorded([
       { tools: [{ name: "read_page", arguments: { pageId } }] },
       { tools: [{ name: "search_library", arguments: { query: "zebra-private thought" } }] },
-      { tools: [{ name: "answer_comment", arguments: { commentId: "@comment", reply: "Noted." } }] },
+      {
+        tools: [{ name: "answer_comment", arguments: { commentId: "@comment", reply: "Noted." } }],
+      },
       { text: "Done." },
     ]);
     await call(`/pages/${pageId}/comments`, {
@@ -352,10 +405,21 @@ describe("moves the owner asks for in a comment", () => {
     return { itemId, pageId: page.id };
   }
 
-  async function ask(cookie: string, pageId: string, body: string, tool: string, itemId: string, instruction: string) {
+  async function ask(
+    cookie: string,
+    pageId: string,
+    body: string,
+    tool: string,
+    itemId: string,
+    instruction: string,
+  ) {
     const requests = recorded([
       { tools: [{ name: tool, arguments: { itemId, instruction } }] },
-      { tools: [{ name: "answer_comment", arguments: { commentId: "@comment", reply: "Handled." } }] },
+      {
+        tools: [
+          { name: "answer_comment", arguments: { commentId: "@comment", reply: "Handled." } },
+        ],
+      },
       { text: "Done." },
     ]);
     await call(`/pages/${pageId}/comments`, {
@@ -371,10 +435,19 @@ describe("moves the owner asks for in a comment", () => {
   it("archives and marks Done when the owner says so, logged with their words", async () => {
     const { id, cookie } = await createUser();
     const { itemId, pageId } = await sourcePage(cookie, "archive-me");
-    await ask(cookie, pageId, "I am finished with this. Please archive it.", "archive_item", itemId, "Please archive it");
+    await ask(
+      cookie,
+      pageId,
+      "I am finished with this. Please archive it.",
+      "archive_item",
+      itemId,
+      "Please archive it",
+    );
     await settleAll(id);
     expect((await item(cookie, itemId)).shelf).toBe("stacks");
-    const { activities } = (await (await call("/activity", { cookie })).json()) as { activities: unknown[] };
+    const { activities } = (await (await call("/activity", { cookie })).json()) as {
+      activities: unknown[];
+    };
     const archived = Activity.array()
       .parse(activities)
       .find((a) => a.action === "archive_item");
@@ -383,7 +456,14 @@ describe("moves the owner asks for in a comment", () => {
       reason: "Asked by the owner in a comment: “Please archive it”",
     });
 
-    await ask(cookie, pageId, "Mark this as done, I read it.", "mark_done", itemId, "Mark this as done");
+    await ask(
+      cookie,
+      pageId,
+      "Mark this as done, I read it.",
+      "mark_done",
+      itemId,
+      "Mark this as done",
+    );
     await settleAll(id);
     expect((await item(cookie, itemId)).shelf).toBe("done");
   });
@@ -394,7 +474,9 @@ describe("moves the owner asks for in a comment", () => {
     await ask(cookie, pageId, "This is spam, delete it.", "move_to_deleted", itemId, "delete it");
     await settleAll(id);
     expect((await call(`/items/${itemId}`, { cookie })).status).toBe(404);
-    const row = await env.DB.prepare("SELECT deleted_at FROM items WHERE id = ?").bind(itemId).first<{ deleted_at: number | null }>();
+    const row = await env.DB.prepare("SELECT deleted_at FROM items WHERE id = ?")
+      .bind(itemId)
+      .first<{ deleted_at: number | null }>();
     expect(row?.deleted_at).not.toBeNull(); // in Deleted, not gone
     expect((await call(`/items/${itemId}/restore`, { method: "POST", cookie })).ok).toBe(true);
     expect((await item(cookie, itemId)).id).toBe(itemId);
@@ -403,14 +485,32 @@ describe("moves the owner asks for in a comment", () => {
   it("refuses a move the comment did not ask for, and any move for an outside assistant", async () => {
     const { id, cookie } = await createUser();
     const { itemId, pageId } = await sourcePage(cookie, "keep-me");
-    const requests = await ask(cookie, pageId, "What does this say about archives?", "archive_item", itemId, "archives");
+    const requests = await ask(
+      cookie,
+      pageId,
+      "What does this say about archives?",
+      "archive_item",
+      itemId,
+      "archives",
+    );
     await settleAll(id);
     expect(requests[1]).toContain("do not ask for this");
     expect((await item(cookie, itemId)).shelf).toBe("reading");
 
     const fromAssistant = recorded([
-      { tools: [{ name: "move_to_deleted", arguments: { itemId, instruction: "Please delete it" } }] },
-      { tools: [{ name: "answer_comment", arguments: { commentId: "@comment", reply: "Offered to the owner." } }] },
+      {
+        tools: [
+          { name: "move_to_deleted", arguments: { itemId, instruction: "Please delete it" } },
+        ],
+      },
+      {
+        tools: [
+          {
+            name: "answer_comment",
+            arguments: { commentId: "@comment", reply: "Offered to the owner." },
+          },
+        ],
+      },
       { text: "Done." },
     ]);
     const comment = await new Comments(env.DB, id).create(

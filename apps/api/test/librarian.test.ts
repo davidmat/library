@@ -22,9 +22,9 @@ import { counterConnector } from "@library/sources/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import pkg from "../package.json";
 import { Activities } from "../src/activity";
+import { encyclopediaTools } from "../src/agent/encyclopedia";
 import { agentRuntime } from "../src/agent/runtime";
 import { isoWeek, librarianSchedule } from "../src/agent/schedule";
-import { encyclopediaTools } from "../src/agent/encyclopedia";
 import { librarianTools, SEARCHES_PER_RUN } from "../src/agent/tools";
 import { LibrarianActions } from "../src/librarian";
 import { Periodicals } from "../src/periodicals";
@@ -183,7 +183,10 @@ describe("the agent runtime", () => {
       eager: true,
     });
     for (const [file, text] of Object.entries(sources)) {
-      if (/\/agent\/(pi|tools|publicist|host|encyclopedia)\.ts$/.test(file) || file.endsWith("/index.ts"))
+      if (
+        /\/agent\/(pi|tools|publicist|host|encyclopedia)\.ts$/.test(file) ||
+        file.endsWith("/index.ts")
+      )
         continue;
       expect(text, file).not.toMatch(/from "(agents|@earendil-works\/[a-z-]+)(\/[^"]*)?"/);
     }

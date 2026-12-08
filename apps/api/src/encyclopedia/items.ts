@@ -14,7 +14,11 @@ import { restoreItemPages, withdrawItem } from "./lifecycle";
 import { pendingStatements } from "./pending";
 
 /** The owner's Delete: the item goes to Deleted and the Encyclopedia stops citing it. */
-export async function deleteItem(db: D1Database, userId: string, itemId: string): Promise<Item | null> {
+export async function deleteItem(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+): Promise<Item | null> {
   const item = await new Deletion(db, userId).softDelete(itemId);
   if (item) await withdrawItem(db, userId, item);
   return item;
@@ -49,7 +53,12 @@ export class InstructedActions {
     private readonly db: D1Database,
     readonly userId: string,
     private readonly runId: string | null,
-    private readonly comment: { id: string; pageId: string; body: string; author: "owner" | "assistant" },
+    private readonly comment: {
+      id: string;
+      pageId: string;
+      body: string;
+      author: "owner" | "assistant";
+    },
   ) {}
 
   private check(kind: keyof typeof ASKS, instruction: string): string | null {
@@ -106,15 +115,22 @@ export class InstructedActions {
   }
 
   /** Archive or Done: the item moves shelf as if the owner had moved it. */
-  async moveToShelf(itemId: string, shelf: "stacks" | "done", instruction: string): Promise<ActionResult> {
+  async moveToShelf(
+    itemId: string,
+    shelf: "stacks" | "done",
+    instruction: string,
+  ): Promise<ActionResult> {
     const refused = this.check(shelf === "stacks" ? "archive" : "done", instruction);
     if (refused) return { error: refused };
     const item = await this.item(itemId);
     if (!item) return { error: "no such item" };
-    if (item.shelf === shelf) return { error: `the item is already ${shelf === "done" ? "Done" : "in the Stacks"}` };
+    if (item.shelf === shelf)
+      return { error: `the item is already ${shelf === "done" ? "Done" : "in the Stacks"}` };
     const at = now();
     const summary =
-      shelf === "done" ? `Marked “${itemLabel(item)}” Done` : `Archived “${itemLabel(item)}” to the Stacks`;
+      shelf === "done"
+        ? `Marked “${itemLabel(item)}” Done`
+        : `Archived “${itemLabel(item)}” to the Stacks`;
     const { id, statements } = this.record(
       shelf === "done" ? "mark_done" : "archive_item",
       itemId,
@@ -150,7 +166,9 @@ export class InstructedActions {
           JSON.stringify({ from: item.shelf, via: "comment" }),
           at,
         ),
-      ...(shelf === "done" ? pendingStatements(this.db, this.userId, "item", itemId, "marked Done", at) : []),
+      ...(shelf === "done"
+        ? pendingStatements(this.db, this.userId, "item", itemId, "marked Done", at)
+        : []),
       ...statements,
     ]);
     return { ok: true, activityId: id, summary };

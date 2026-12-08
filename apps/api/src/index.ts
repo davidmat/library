@@ -9,18 +9,15 @@ import {
   type CollectionList,
   CollectionUpdate,
   CommentReply,
-  CreateComment,
-  type EncyclopediaIndex,
-  type Page,
-  type PageKindList,
-  PageListQuery,
   type ConnectorList,
   CreateCollection,
+  CreateComment,
   CreateDraft,
   CreateHighlight,
   CreateNote,
   type DraftList,
   DraftUpdate,
+  type EncyclopediaIndex,
   type Entry,
   EntryQuery,
   type EntrySaved,
@@ -37,6 +34,9 @@ import {
   MAX_UPLOAD_BYTES,
   Me,
   MembershipUpdate,
+  type Page,
+  type PageKindList,
+  PageListQuery,
   type PitchList,
   ProgressUpdate,
   PublishDraft,
@@ -68,12 +68,12 @@ import { Acquisitions, Bulletin } from "./bulletin";
 import { changesSince } from "./changes";
 import { Collections } from "./collections";
 import { Deletion } from "./deletion";
+import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
 import { Comments } from "./encyclopedia/comments";
 import { syncTopicPages } from "./encyclopedia/compile";
 import { deleteItem, restoreItem } from "./encyclopedia/items";
 import { withdrawMark } from "./encyclopedia/lifecycle";
 import { Encyclopedia } from "./encyclopedia/pages";
-import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
 import { itemEnrichment } from "./enrichment";
 import { Highlights } from "./highlights";
 import { Knowledge } from "./knowledge";
@@ -678,7 +678,10 @@ api.post("/pages/:id/comments", async (c) => {
 api.post("/comments/:id/replies", async (c) => {
   const body = CommentReply.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
-  const comment = await new Comments(c.env.DB, c.var.userId).reply(c.req.param("id"), body.data.body);
+  const comment = await new Comments(c.env.DB, c.var.userId).reply(
+    c.req.param("id"),
+    body.data.body,
+  );
   if (comment === "missing") return c.json({ error: "not found" }, 404);
   await askAboutComment(c.env, c.var.userId, comment.id);
   return c.json(comment);

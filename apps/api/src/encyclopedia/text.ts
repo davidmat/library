@@ -200,8 +200,7 @@ export function checkBody(
       })
       .filter((s): s is SourceText => Boolean(s));
     for (const quote of quotesIn(sentence.text))
-      if (!cited.some((s) => normalise(s.text).includes(normalise(quote))))
-        misquoted.push(quote);
+      if (!cited.some((s) => normalise(s.text).includes(normalise(quote)))) misquoted.push(quote);
   }
   return {
     uncited,
@@ -214,7 +213,11 @@ export function checkBody(
 
 export function problemCount(p: BodyProblems): number {
   return (
-    p.uncited.length + p.unknown.length + p.misquoted.length + (p.notEnglish ? 1 : 0) + (p.tooLong ? 1 : 0)
+    p.uncited.length +
+    p.unknown.length +
+    p.misquoted.length +
+    (p.notEnglish ? 1 : 0) +
+    (p.tooLong ? 1 : 0)
   );
 }
 
@@ -233,9 +236,12 @@ export function describeProblems(p: BodyProblems): string {
     parts.push(
       `these quotes are not word for word in the sources they cite (quote in the source's own language, exactly): "${p.misquoted[0]?.slice(0, 120)}"`,
     );
-  if (p.notEnglish) parts.push("the page is not written in English (only quotes stay in their own language)");
+  if (p.notEnglish)
+    parts.push("the page is not written in English (only quotes stay in their own language)");
   if (p.tooLong)
-    parts.push(`the page would pass ${MAX_PAGE_CHARS} characters: split it with split_page instead`);
+    parts.push(
+      `the page would pass ${MAX_PAGE_CHARS} characters: split it with split_page instead`,
+    );
   return parts.join("; ");
 }
 
@@ -271,7 +277,10 @@ export function withoutSources(body: string, gone: Set<string>): string {
       }
       if (kept.length) lines.push(`${marker}${kept.join(" ")}`);
     }
-    const text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+    const text = lines
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
     if (text && sentencesOf(text).length) out.push({ heading: section.heading, text });
   }
   return joinSections(out);

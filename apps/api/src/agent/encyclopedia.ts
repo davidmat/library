@@ -29,7 +29,9 @@ const text = (value: unknown, isError = false): Output => ({
 });
 const acted = (result: ActionResult | PageActionResult): Output =>
   "ok" in result
-    ? text(`Done: ${result.summary}.${"pageId" in result ? ` The page is [page:${result.pageId}].` : ""}`)
+    ? text(
+        `Done: ${result.summary}.${"pageId" in result ? ` The page is [page:${result.pageId}].` : ""}`,
+      )
     : text(`Not done: ${result.error}.`, true);
 
 const reasonField = str({
@@ -50,9 +52,12 @@ const bodyField = str({
  */
 async function embedPage(env: Env, userId: string, pageId: string): Promise<void> {
   const page = await new Encyclopedia(env.DB, userId).row(pageId);
-  if (!page || page.status !== "active") return;
+  if (page?.status !== "active") return;
   try {
-    const [vector] = await (await modelsFor(env, userId)).embed([pageEmbeddingText(page)], "optional");
+    const [vector] = await (await modelsFor(env, userId)).embed(
+      [pageEmbeddingText(page)],
+      "optional",
+    );
     if (vector) await upsertVector(env.VECTORS, userId, "page", pageId, vector);
     await deleteVectors(env.VECTORS, [{ kind: "concept_page", id: pageId }]);
   } catch (error) {
@@ -113,7 +118,13 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
         })),
         openComments: page.comments
           .filter((c) => c.state !== "answered")
-          .map((c) => ({ id: c.id, kind: c.kind, mark: c.mark, quote: c.quote, said: c.messages.at(-1)?.body })),
+          .map((c) => ({
+            id: c.id,
+            kind: c.kind,
+            mark: c.mark,
+            quote: c.quote,
+            said: c.messages.at(-1)?.body,
+          })),
       });
     },
   };
@@ -126,7 +137,11 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
     replay: "safe",
     async execute() {
       const kinds = await new Encyclopedia(db(), host.userId()).kinds();
-      return text(kinds.filter((k) => k.status === "active").map((k) => ({ key: k.key, definition: k.definition })));
+      return text(
+        kinds
+          .filter((k) => k.status === "active")
+          .map((k) => ({ key: k.key, definition: k.definition })),
+      );
     },
   };
 
@@ -136,7 +151,9 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
     explanation: str({ minLength: 3, maxLength: 300 }),
   });
   const CreateArgs = obj({
-    kind: str({ description: "A key from the catalogue, such as concept, technology, organisation, person" }),
+    kind: str({
+      description: "A key from the catalogue, such as concept, technology, organisation, person",
+    }),
     title: str({ minLength: 1, maxLength: 120 }),
     summary: str({ description: "One sentence on what the page is about", maxLength: 300 }),
     body: bodyField,
@@ -154,7 +171,8 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
         await actions(api.conversationId).createPage({
           ...args,
           parents: args.parents ?? [],
-          cause: run?.kind === "upkeep" ? "upkeep" : run?.kind === "comment" ? "comment" : "compile",
+          cause:
+            run?.kind === "upkeep" ? "upkeep" : run?.kind === "comment" ? "comment" : "compile",
         }),
       );
     },
@@ -163,7 +181,8 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
   const SectionArgs = obj({
     pageId: str(),
     heading: str({
-      description: 'The ## section to rewrite, as it is headed; "" for the lead. A new heading adds a section.',
+      description:
+        'The ## section to rewrite, as it is headed; "" for the lead. A new heading adds a section.',
       maxLength: 120,
     }),
     text: str({
@@ -185,7 +204,8 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
       return written(
         await actions(api.conversationId).writeSection({
           ...args,
-          cause: run?.kind === "upkeep" ? "upkeep" : run?.kind === "comment" ? "comment" : "compile",
+          cause:
+            run?.kind === "upkeep" ? "upkeep" : run?.kind === "comment" ? "comment" : "compile",
         }),
       );
     },
@@ -232,7 +252,8 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
   const RetireArgs = obj({ pageId: str(), reason: reasonField });
   const retirePage: ToolRegistration<typeof RetireArgs> = {
     name: "retire_page",
-    description: "Retire a page nothing in the library supports any more, or an orphan not worth keeping.",
+    description:
+      "Retire a page nothing in the library supports any more, or an orphan not worth keeping.",
     parameters: RetireArgs,
     async execute({ pageId, reason }, api) {
       return acted(await actions(api.conversationId).retirePage(pageId, reason));
@@ -257,7 +278,11 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
   };
 
   const KindArgs = obj({
-    key: str({ description: "lowercase_with_underscores, such as 'event'", minLength: 3, maxLength: 40 }),
+    key: str({
+      description: "lowercase_with_underscores, such as 'event'",
+      minLength: 3,
+      maxLength: 40,
+    }),
     name: str({ minLength: 3, maxLength: 40 }),
     definition: str({ minLength: 10, maxLength: 200 }),
     reason: reasonField,
@@ -275,7 +300,8 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
   const AnswerArgs = obj({
     commentId: str(),
     reply: str({
-      description: "What you changed, or the answer, in a few sentences. Offer item moves here when not asked for them.",
+      description:
+        "What you changed, or the answer, in a few sentences. Offer item moves here when not asked for them.",
       minLength: 3,
       maxLength: 2000,
     }),
@@ -287,7 +313,9 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
     parameters: AnswerArgs,
     async execute({ commentId, reply }) {
       const result = await new Comments(db(), host.userId()).answer(commentId, reply);
-      return result === "missing" ? text("No such comment.", true) : text("Answered; the thread is closed.");
+      return result === "missing"
+        ? text("No such comment.", true)
+        : text("Answered; the thread is closed.");
     },
   };
 
@@ -310,7 +338,10 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
     async execute({ itemId, instruction }, api) {
       const run = runOf(api.conversationId);
       if (run?.kind !== "comment" || !run.commentId)
-        return text("Not done: only when the owner asks for it in a comment you are answering.", true);
+        return text(
+          "Not done: only when the owner asks for it in a comment you are answering.",
+          true,
+        );
       const comment = await new Comments(db(), host.userId()).row(run.commentId);
       if (!comment) return text("Not done: no such comment.", true);
       const said = await db()

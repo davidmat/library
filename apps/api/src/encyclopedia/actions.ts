@@ -15,8 +15,8 @@ import { newId, now } from "../util";
 import { Encyclopedia, type PageRow } from "./pages";
 import {
   type BodyProblems,
-  citationsIn,
   checkBody,
+  citationsIn,
   describeProblems,
   problemCount,
   refKey,
@@ -144,7 +144,16 @@ export class EncyclopediaActions {
             `INSERT INTO page_citations (id, user_id, page_id, revision, target_type, target_id, item_id, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           )
-          .bind(newId(), this.userId, page.id, revision, ref.type, ref.id, source?.itemId ?? null, at),
+          .bind(
+            newId(),
+            this.userId,
+            page.id,
+            revision,
+            ref.type,
+            ref.id,
+            source?.itemId ?? null,
+            at,
+          ),
       );
     }
     statements.push(
@@ -211,7 +220,9 @@ export class EncyclopediaActions {
     cause?: PageRevisionCause;
   }): Promise<PageActionResult> {
     if (input.kind === "source")
-      return { error: "source pages are written from their item, one per item, by the library itself" };
+      return {
+        error: "source pages are written from their item, one per item, by the library itself",
+      };
     if (!(await this.kindExists(input.kind)))
       return { error: `there is no page kind "${input.kind}" (add it with add_page_kind first)` };
     const title = input.title.trim();
@@ -249,7 +260,13 @@ export class EncyclopediaActions {
     const page = { id, item_id: null, kind: input.kind };
     const { statements } = await this.revisionStatements(
       page,
-      { title, summary: input.summary, body: input.body, cause: input.cause ?? "compile", activityId },
+      {
+        title,
+        summary: input.summary,
+        body: input.body,
+        cause: input.cause ?? "compile",
+        activityId,
+      },
       sources,
       at,
     );
@@ -288,7 +305,7 @@ export class EncyclopediaActions {
     cause?: PageRevisionCause;
   }): Promise<PageActionResult> {
     const page = await this.pages.row(input.pageId);
-    if (!page || page.status !== "active") return { error: "no such page" };
+    if (page?.status !== "active") return { error: "no such page" };
     if (page.kind === "source")
       return { error: "a source page is written from its item; write about it on other pages" };
     const body = replaceSection(page.body, input.heading, input.text);
@@ -357,11 +374,12 @@ export class EncyclopediaActions {
     reason: string;
   }): Promise<PageActionResult> {
     const page = await this.pages.row(input.pageId);
-    if (!page || page.status !== "active") return { error: "no such page" };
+    if (page?.status !== "active") return { error: "no such page" };
     if (page.kind === "source") return { error: "source pages are not split" };
     if (!input.parts.length) return { error: "give at least one part" };
     const kept = await this.check(input.body);
-    if (problemCount(kept.problems)) return { error: `the page: ${describeProblems(kept.problems)}` };
+    if (problemCount(kept.problems))
+      return { error: `the page: ${describeProblems(kept.problems)}` };
     const at = now();
     const partIds = input.parts.map(() => newId());
     const undo: UndoStep[] = [
@@ -381,7 +399,8 @@ export class EncyclopediaActions {
     const statements: D1PreparedStatement[] = [];
     for (const [i, part] of input.parts.entries()) {
       const id = partIds[i] as string;
-      if (!(await this.kindExists(part.kind))) return { error: `there is no page kind "${part.kind}"` };
+      if (!(await this.kindExists(part.kind)))
+        return { error: `there is no page kind "${part.kind}"` };
       if (await this.titleTaken(part.kind, part.title))
         return { error: `a ${part.kind} page called “${part.title}” exists` };
       const checked = await this.check(part.body);
@@ -392,13 +411,26 @@ export class EncyclopediaActions {
         ...(
           await this.revisionStatements(
             { id, item_id: null, kind: part.kind },
-            { title: part.title.trim(), summary: part.summary, body: part.body, cause: "split", activityId },
+            {
+              title: part.title.trim(),
+              summary: part.summary,
+              body: part.body,
+              cause: "split",
+              activityId,
+            },
             checked.sources,
             at,
           )
         ).statements,
       );
-      const link = await this.linkStatements(id, page.id, "part_of", `Split out of “${page.title}”.`, at, true);
+      const link = await this.linkStatements(
+        id,
+        page.id,
+        "part_of",
+        `Split out of “${page.title}”.`,
+        at,
+        true,
+      );
       if ("error" in link) return link;
       statements.push(...link.statements);
     }
@@ -406,7 +438,13 @@ export class EncyclopediaActions {
       ...(
         await this.revisionStatements(
           page,
-          { title: page.title, summary: page.summary, body: input.body, cause: "split", activityId },
+          {
+            title: page.title,
+            summary: page.summary,
+            body: input.body,
+            cause: "split",
+            activityId,
+          },
           kept.sources,
           at,
         )
@@ -426,15 +464,18 @@ export class EncyclopediaActions {
     body: string;
     reason: string;
   }): Promise<PageActionResult> {
-    if (input.fromPageId === input.intoPageId) return { error: "a page cannot be merged into itself" };
+    if (input.fromPageId === input.intoPageId)
+      return { error: "a page cannot be merged into itself" };
     const [from, into] = await Promise.all([
       this.pages.row(input.fromPageId),
       this.pages.row(input.intoPageId),
     ]);
     if (!from || !into || from.status !== "active" || into.status !== "active")
       return { error: "no such page" };
-    if (from.kind === "source" || into.kind === "source") return { error: "source pages are not merged" };
-    if (from.kind === "topic") return { error: "a Topic page is merged by merging its Topic (merge_topics)" };
+    if (from.kind === "source" || into.kind === "source")
+      return { error: "source pages are not merged" };
+    if (from.kind === "topic")
+      return { error: "a Topic page is merged by merging its Topic (merge_topics)" };
     const checked = await this.check(input.body);
     if (problemCount(checked.problems)) return { error: describeProblems(checked.problems) };
     const at = now();
@@ -469,7 +510,13 @@ export class EncyclopediaActions {
       ...(
         await this.revisionStatements(
           into,
-          { title: into.title, summary: into.summary, body: input.body, cause: "merge", activityId },
+          {
+            title: into.title,
+            summary: into.summary,
+            body: input.body,
+            cause: "merge",
+            activityId,
+          },
           checked.sources,
           at,
         )
@@ -486,7 +533,9 @@ export class EncyclopediaActions {
             status: "retired",
             mergedInto: into.id,
           },
-          (await this.check(from.body)).sources,
+          (
+            await this.check(from.body)
+          ).sources,
           at,
         )
       ).statements,
@@ -510,13 +559,18 @@ export class EncyclopediaActions {
       );
     }
     await this.db.batch([...statements, ...log]);
-    return { ok: true, activityId, summary: `Merged “${from.title}” into “${into.title}”`, pageId: into.id };
+    return {
+      ok: true,
+      activityId,
+      summary: `Merged “${from.title}” into “${into.title}”`,
+      pageId: into.id,
+    };
   }
 
   /** Retires a page that no longer holds up (an orphan, or a page left without evidence). */
   async retirePage(pageId: string, reason: string): Promise<PageActionResult> {
     const page = await this.pages.row(pageId);
-    if (!page || page.status !== "active") return { error: "no such page" };
+    if (page?.status !== "active") return { error: "no such page" };
     if (page.kind === "source") return { error: "a source page goes with its item" };
     const at = now();
     const { id: activityId, statements: log } = this.record(

@@ -122,7 +122,11 @@ export async function publicistSchedule(
  * Users whose new material has settled: something is waiting and nothing new arrived for
  * SETTLE_MS (decision 214), oldest activity first.
  */
-export async function dueForCompile(db: D1Database, at: number, limit = USERS_PER_RUN): Promise<string[]> {
+export async function dueForCompile(
+  db: D1Database,
+  at: number,
+  limit = USERS_PER_RUN,
+): Promise<string[]> {
   const { results } = await db
     .prepare(
       `SELECT u.id FROM users u WHERE u.deleted_at IS NULL AND COALESCE(u.encyclopedia_activity_at, 0) <= ?

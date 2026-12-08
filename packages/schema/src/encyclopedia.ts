@@ -201,9 +201,7 @@ export const EncyclopediaIndex = z.object({
     }),
   ),
   /** The latest revisions, newest first. */
-  recent: z.array(
-    z.object({ page: PageSummary, cause: PageRevisionCause, createdAt: z.number() }),
-  ),
+  recent: z.array(z.object({ page: PageSummary, cause: PageRevisionCause, createdAt: z.number() })),
   total: z.number().int(),
 });
 export type EncyclopediaIndex = z.infer<typeof EncyclopediaIndex>;

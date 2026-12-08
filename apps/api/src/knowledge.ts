@@ -3,14 +3,7 @@
  * them (enrichment.ts, connect.ts); the owner can dismiss a link. Encyclopedia pages are in
  * `./encyclopedia/`.
  */
-import type {
-  Item,
-  Link,
-  LinkEnd,
-  LinkEndType,
-  RelationType,
-  Topic,
-} from "@library/schema";
+import type { Item, Link, LinkEnd, LinkEndType, RelationType, Topic } from "@library/schema";
 import { changeRow } from "./changes";
 import { ITEM_COLUMNS, type ItemRow, toItem } from "./library";
 import { now } from "./util";

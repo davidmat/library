@@ -28,6 +28,10 @@ import { Lifecycle } from "agents/lifecycle";
 import { effectiveConfig } from "../ai";
 import { Bulletin } from "../bulletin";
 import { changeRow } from "../changes";
+import { Comments } from "../encyclopedia/comments";
+import { compilePrompt, planCompile, planUpkeep, upkeepPrompt } from "../encyclopedia/compile";
+import { Encyclopedia } from "../encyclopedia/pages";
+import { takePending } from "../encyclopedia/pending";
 import { Highlights } from "../highlights";
 import { Ledger } from "../ledger";
 import { excludedBy } from "../librarian";
@@ -45,13 +49,10 @@ import {
   WritingDesk,
 } from "../publicist";
 import { freshReferences } from "../references";
-import { Comments } from "../encyclopedia/comments";
-import { compilePrompt, planCompile, planUpkeep, upkeepPrompt } from "../encyclopedia/compile";
-import { Encyclopedia } from "../encyclopedia/pages";
-import { takePending } from "../encyclopedia/pending";
 import { dailyReview } from "../review";
 import { newId, now } from "../util";
 import { withCitations } from "./answer";
+import { encyclopediaTools } from "./encyclopedia";
 import { agentHost } from "./host";
 import { contextSections, LIBRARIAN_INSTRUCTIONS } from "./prompts";
 import {
@@ -63,7 +64,6 @@ import {
   publicistTools,
 } from "./publicist";
 import type { AgentTask, RunReceipt } from "./runtime";
-import { encyclopediaTools } from "./encyclopedia";
 import { GAP_SEARCHES_PER_RUN, librarianTools, SEARCHES_PER_RUN } from "./tools";
 
 /** Most tool rounds in one run. */
@@ -440,7 +440,9 @@ export class Librarian extends DurableObject<Env> {
       .first<{ encyclopedia_upkeep_at: number | null }>();
     const at = now();
     const plan = await planUpkeep(env.DB, userId, user?.encyclopedia_upkeep_at ?? 0, at);
-    await env.DB.prepare("UPDATE users SET encyclopedia_upkeep_at = ? WHERE id = ?").bind(at, userId).run();
+    await env.DB.prepare("UPDATE users SET encyclopedia_upkeep_at = ? WHERE id = ?")
+      .bind(at, userId)
+      .run();
     if (!plan.pages.length) return { runId: "", status: "skipped", reason: "no pages yet" };
     return this.submit("upkeep", operationId, upkeepPrompt(plan, GAP_SEARCHES_PER_RUN));
   }
@@ -458,7 +460,10 @@ export class Librarian extends DurableObject<Env> {
     const page = await new Encyclopedia(env.DB, userId).row(comment.pageId);
     if (!page) return { runId: "", status: "skipped", reason: "the page is gone" };
     const thread = comment.messages
-      .map((m) => `${m.author === "librarian" ? "You" : m.author === "owner" ? "The owner" : "An outside assistant"}: ${m.body}`)
+      .map(
+        (m) =>
+          `${m.author === "librarian" ? "You" : m.author === "owner" ? "The owner" : "An outside assistant"}: ${m.body}`,
+      )
       .join("\n");
     const fromOwner = comment.author === "owner";
     return this.submit(

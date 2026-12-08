@@ -4,6 +4,8 @@
  * Librarian's, each with an activity record) and `./sources.ts` (source pages, written by the
  * pipeline without a model).
  */
+
+import { contentText } from "@library/reader/text";
 import type {
   Block,
   EncyclopediaIndex,
@@ -17,7 +19,6 @@ import type {
   PageSummary,
   Shelf,
 } from "@library/schema";
-import { contentText } from "@library/reader/text";
 import { Highlights } from "../highlights";
 import { ITEM_COLUMNS, type ItemRow, toItem } from "../library";
 import { Comments } from "./comments";
@@ -98,7 +99,9 @@ export class Encyclopedia {
 
   async row(id: string): Promise<PageRow | null> {
     return this.db
-      .prepare(`SELECT ${PAGE_COLUMNS} FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL`)
+      .prepare(
+        `SELECT ${PAGE_COLUMNS} FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+      )
       .bind(this.userId, id)
       .first<PageRow>();
   }
@@ -183,7 +186,9 @@ export class Encyclopedia {
 
   private async item(itemId: string): Promise<Item | null> {
     const row = await this.db
-      .prepare(`SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL`)
+      .prepare(
+        `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+      )
       .bind(this.userId, itemId)
       .first<ItemRow>();
     return row ? toItem(row) : null;
@@ -275,7 +280,12 @@ export class Encyclopedia {
          WHERE user_id = ? AND page_id = ? ORDER BY revision DESC LIMIT 50`,
       )
       .bind(this.userId, pageId)
-      .all<{ revision: number; cause: PageRevision["cause"]; activity_id: string | null; created_at: number }>();
+      .all<{
+        revision: number;
+        cause: PageRevision["cause"];
+        activity_id: string | null;
+        created_at: number;
+      }>();
     return results.map((r) => ({
       revision: r.revision,
       cause: r.cause,
@@ -285,9 +295,12 @@ export class Encyclopedia {
   }
 
   /** Active pages, most recently changed first; by kind, or filed under a Topic page. */
-  async list(
-    query: { kind?: string | undefined; topic?: string | undefined; limit: number; before?: string | undefined },
-  ): Promise<PageList> {
+  async list(query: {
+    kind?: string | undefined;
+    topic?: string | undefined;
+    limit: number;
+    before?: string | undefined;
+  }): Promise<PageList> {
     const [at, id] = query.before ? cursorParts(query.before) : [Number.MAX_SAFE_INTEGER, ""];
     const filters: string[] = [];
     const values: unknown[] = [];
@@ -442,7 +455,9 @@ export class Encyclopedia {
         if (row.points) parts.push(...(JSON.parse(row.points) as string[]));
         if (row.blocks) parts.push(contentText(JSON.parse(row.blocks) as Block[]));
         const { results: quotes } = await this.db
-          .prepare("SELECT quote FROM highlights WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL")
+          .prepare(
+            "SELECT quote FROM highlights WHERE user_id = ? AND item_id = ? AND deleted_at IS NULL",
+          )
           .bind(this.userId, ref.id)
           .all<{ quote: string }>();
         parts.push(...quotes.map((q) => q.quote));

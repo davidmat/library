@@ -122,7 +122,10 @@ export async function search(
       if (vector) {
         meaning = (await queryVectors(vectors, userId, vector, 50))
           .filter((m) => m.score >= models.minSimilarity)
-          .map((m) => ({ kind: (m.kind === "concept_page" ? "page" : m.kind) as SearchKind, id: m.id }))
+          .map((m) => ({
+            kind: (m.kind === "concept_page" ? "page" : m.kind) as SearchKind,
+            id: m.id,
+          }))
           .filter((m) => !filters.kind || m.kind === filters.kind);
         usedMeaning = true;
       }
@@ -198,7 +201,13 @@ async function describeHit(
         "SELECT kind, title, summary, body, item_id FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL AND status = 'active'",
       )
       .bind(userId, hit.id)
-      .first<{ kind: string; title: string; summary: string; body: string; item_id: string | null }>();
+      .first<{
+        kind: string;
+        title: string;
+        summary: string;
+        body: string;
+        item_id: string | null;
+      }>();
     if (!row) return null;
     return {
       kind: hit.kind,
@@ -206,7 +215,10 @@ async function describeHit(
       itemId: row.item_id,
       title: row.title,
       pageKind: row.kind,
-      snippet: snippet(`${row.summary}\n${row.body}`.replace(/\[(?:item|highlight|note):[A-Za-z0-9-]+\]/g, ""), q),
+      snippet: snippet(
+        `${row.summary}\n${row.body}`.replace(/\[(?:item|highlight|note):[A-Za-z0-9-]+\]/g, ""),
+        q,
+      ),
     };
   }
 

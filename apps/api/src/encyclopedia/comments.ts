@@ -50,7 +50,9 @@ export class Comments {
 
   async row(id: string): Promise<CommentRow | null> {
     return this.db
-      .prepare(`SELECT ${COLUMNS} FROM page_comments WHERE user_id = ? AND id = ? AND deleted_at IS NULL`)
+      .prepare(
+        `SELECT ${COLUMNS} FROM page_comments WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+      )
       .bind(this.userId, id)
       .first<CommentRow>();
   }

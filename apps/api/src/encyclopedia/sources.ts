@@ -20,7 +20,11 @@ export function citeEach(text: string, mark: string): string {
 }
 
 /** A source page's body: the item's summary and key points, each sentence citing the item. */
-export function sourcePageBody(itemId: string, summary: string | null, keyPoints: string[]): string {
+export function sourcePageBody(
+  itemId: string,
+  summary: string | null,
+  keyPoints: string[],
+): string {
   const mark = `[item:${itemId}]`;
   const parts: string[] = [];
   if (summary?.trim()) parts.push(`## Summary\n\n${citeEach(summary, mark)}`);
@@ -34,7 +38,11 @@ export function sourcePageBody(itemId: string, summary: string | null, keyPoints
  * Writes an item's source page from what enrichment produced, creating the page if the item has
  * none yet. A new revision is written only when the body or title changed.
  */
-export async function writeSourcePage(db: D1Database, userId: string, itemId: string): Promise<void> {
+export async function writeSourcePage(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+): Promise<void> {
   const item = await db
     .prepare(
       `SELECT i.id, i.title, i.url, i.created_at,

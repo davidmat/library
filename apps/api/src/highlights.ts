@@ -375,7 +375,9 @@ export class Highlights {
       await this.db.batch([
         ...this.noteInsert(note),
         ...(itemId ? touchStatements(this.db, this.userId, itemId, at) : []),
-        ...(itemId ? pendingStatements(this.db, this.userId, "item", itemId, "note added", at) : []),
+        ...(itemId
+          ? pendingStatements(this.db, this.userId, "item", itemId, "note added", at)
+          : []),
         ...extra(note),
       ]);
     } catch (error) {

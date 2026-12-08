@@ -18,7 +18,12 @@ import { dueForCompile } from "../src/agent/schedule";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
 import { evidenceWeight } from "../src/encyclopedia/pages";
 import { SETTLE_MS } from "../src/encyclopedia/pending";
-import { checkBody, MAX_PAGE_CHARS, replaceSection, withoutSources } from "../src/encyclopedia/text";
+import {
+  checkBody,
+  MAX_PAGE_CHARS,
+  replaceSection,
+  withoutSources,
+} from "../src/encyclopedia/text";
 import { call, createUser, resetModels } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
 
@@ -26,7 +31,12 @@ beforeEach(() => {
   resetModels();
 });
 
-async function json<T>(path: string, cookie: string, parse: { parse(v: unknown): T }, init: RequestInit = {}) {
+async function json<T>(
+  path: string,
+  cookie: string,
+  parse: { parse(v: unknown): T },
+  init: RequestInit = {},
+) {
   const response = await call(path, { cookie, ...init });
   if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
   return parse.parse(await response.json());
@@ -83,13 +93,22 @@ describe("the page kinds catalogue", () => {
       reason: "Several saved items are about one conference",
     });
     if (!("ok" in added)) throw new Error(added.error);
-    expect((await json("/page-kinds", cookie, PageKindList)).kinds.map((k) => k.key)).toContain("event");
+    expect((await json("/page-kinds", cookie, PageKindList)).kinds.map((k) => k.key)).toContain(
+      "event",
+    );
     expect(
-      await actions.addPageKind({ key: "Not A Key!", name: "Bad", definition: "Not a valid key at all.", reason: "x" }),
+      await actions.addPageKind({
+        key: "Not A Key!",
+        name: "Bad",
+        definition: "Not a valid key at all.",
+        reason: "x",
+      }),
     ).toMatchObject({ error: expect.any(String) });
     // Another account does not see it.
     const other = await createUser();
-    expect((await json("/page-kinds", other.cookie, PageKindList)).kinds.map((k) => k.key)).not.toContain("event");
+    expect(
+      (await json("/page-kinds", other.cookie, PageKindList)).kinds.map((k) => k.key),
+    ).not.toContain("event");
 
     const undone = await call(`/activity/${added.activityId}/undo`, { method: "POST", cookie });
     expect(undone.status).toBe(200);
@@ -104,7 +123,7 @@ describe("source pages", () => {
     const itemId = await saved(cookie, "link-rot");
     const { pages } = await json("/pages?kind=source", cookie, PageList);
     expect(pages).toHaveLength(1);
-    const page = await pageOf(cookie, pages[0]!.id);
+    const page = await pageOf(cookie, pages[0]?.id ?? "");
     expect(page.kind).toBe("source");
     expect(page.item?.id).toBe(itemId);
     expect(page.body).toContain("## Summary");
@@ -129,8 +148,17 @@ describe("source pages", () => {
 
 describe("what a body may say", () => {
   const sources = new Map([
-    ["item:a", { ref: { type: "item" as const, id: "a" }, text: "Half of all links stop working within a decade." }],
-    ["highlight:h", { ref: { type: "highlight" as const, id: "h" }, text: "Archiving keeps the original text." }],
+    [
+      "item:a",
+      {
+        ref: { type: "item" as const, id: "a" },
+        text: "Half of all links stop working within a decade.",
+      },
+    ],
+    [
+      "highlight:h",
+      { ref: { type: "highlight" as const, id: "h" }, text: "Archiving keeps the original text." },
+    ],
   ]);
 
   it("accepts cited English sentences with word-for-word quotes", () => {
@@ -163,11 +191,14 @@ describe("what a body may say", () => {
         sources,
       ).notEnglish,
     ).toBe(true);
-    expect(checkBody(`${"Links decay in the end [item:a]. ".repeat(400)}`, sources).tooLong).toBe(true);
+    expect(checkBody(`${"Links decay in the end [item:a]. ".repeat(400)}`, sources).tooLong).toBe(
+      true,
+    );
   });
 
   it("rewrites one section and leaves the others exactly as they were", () => {
-    const body = "Lead sentence [item:a].\n\n## History\nOld history [item:a].\n\n## Practice\nKeep this   exactly [item:a].";
+    const body =
+      "Lead sentence [item:a].\n\n## History\nOld history [item:a].\n\n## Practice\nKeep this   exactly [item:a].";
     const next = replaceSection(body, "History", "New history [item:a].");
     expect(next).toContain("## History\n\nNew history [item:a].");
     expect(next).not.toContain("Old history");
@@ -200,7 +231,13 @@ describe("pages written by the Librarian", () => {
       await actions.createPage({ kind: "source", title: "x", summary: "", body: "x", reason: "x" }),
     ).toMatchObject({ error: expect.any(String) });
     expect(
-      await actions.createPage({ kind: "nonsense", title: "x", summary: "", body: "x", reason: "x" }),
+      await actions.createPage({
+        kind: "nonsense",
+        title: "x",
+        summary: "",
+        body: "x",
+        reason: "x",
+      }),
     ).toMatchObject({ error: expect.any(String) });
     expect((await json("/pages?kind=concept", cookie, PageList)).pages).toEqual([]);
   });
@@ -209,8 +246,17 @@ describe("pages written by the Librarian", () => {
     const { id, cookie } = await createUser();
     const itemId = await saved(cookie, "links", QUEUES);
     const cite = `[item:${itemId}]`;
-    const org = await concept(id, "Example Labs", `Example Labs publishes the queue study ${cite}.`, "organisation");
-    const topic = await concept(id, "Distributed systems", `Queues are a part of distributed systems ${cite}.`);
+    const org = await concept(
+      id,
+      "Example Labs",
+      `Example Labs publishes the queue study ${cite}.`,
+      "organisation",
+    );
+    const topic = await concept(
+      id,
+      "Distributed systems",
+      `Queues are a part of distributed systems ${cite}.`,
+    );
     const actions = new EncyclopediaActions(env.DB, id);
     const created = await actions.createPage({
       kind: "technology",
@@ -220,7 +266,11 @@ describe("pages written by the Librarian", () => {
       reason: "test",
       parents: [
         { pageId: topic.pageId, relation: "part_of", explanation: "A technique in the field" },
-        { pageId: org.pageId, relation: "made_by", explanation: "Described by the study's authors" },
+        {
+          pageId: org.pageId,
+          relation: "made_by",
+          explanation: "Described by the study's authors",
+        },
       ],
     });
     if ("error" in created) throw new Error(created.error);
@@ -234,7 +284,10 @@ describe("pages written by the Librarian", () => {
     // The parent sees the link from its side.
     const parent = await pageOf(cookie, topic.pageId);
     expect(parent.links).toEqual([
-      expect.objectContaining({ direction: "in", page: expect.objectContaining({ id: created.pageId }) }),
+      expect.objectContaining({
+        direction: "in",
+        page: expect.objectContaining({ id: created.pageId }),
+      }),
     ]);
   });
 
@@ -265,17 +318,28 @@ describe("pages written by the Librarian", () => {
     if ("error" in split) throw new Error(split.error);
     const queues = await pageOf(cookie, big.pageId);
     expect(queues.body).not.toContain("## Backpressure");
-    const part = (await json("/pages?kind=concept", cookie, PageList)).pages.find((p) => p.title === "Backpressure");
+    const part = (await json("/pages?kind=concept", cookie, PageList)).pages.find(
+      (p) => p.title === "Backpressure",
+    );
     expect(part?.title).toBe("Backpressure");
-    expect((await pageOf(cookie, part!.id)).links).toEqual([
-      expect.objectContaining({ relation: expect.objectContaining({ key: "part_of" }), direction: "out" }),
+    expect((await pageOf(cookie, part?.id ?? "")).links).toEqual([
+      expect.objectContaining({
+        relation: expect.objectContaining({ key: "part_of" }),
+        direction: "out",
+      }),
     ]);
 
-    expect((await call(`/activity/${split.activityId}/undo`, { method: "POST", cookie })).status).toBe(200);
+    expect(
+      (await call(`/activity/${split.activityId}/undo`, { method: "POST", cookie })).status,
+    ).toBe(200);
     expect((await pageOf(cookie, big.pageId)).body).toContain("## Backpressure");
-    expect((await call(`/pages/${part!.id}`, { cookie })).status).toBe(404);
+    expect((await call(`/pages/${part?.id}`, { cookie })).status).toBe(404);
 
-    const twin = await concept(id, "Message brokers", `Brokers hold work until it is done ${cite}.`);
+    const twin = await concept(
+      id,
+      "Message brokers",
+      `Brokers hold work until it is done ${cite}.`,
+    );
     const merged = await actions.mergePages({
       fromPageId: twin.pageId,
       intoPageId: big.pageId,
@@ -286,17 +350,22 @@ describe("pages written by the Librarian", () => {
     const from = await pageOf(cookie, twin.pageId);
     expect(from.status).toBe("retired");
     expect(from.mergedInto).toBe(big.pageId);
-    expect((await call(`/activity/${merged.activityId}/undo`, { method: "POST", cookie })).status).toBe(200);
+    expect(
+      (await call(`/activity/${merged.activityId}/undo`, { method: "POST", cookie })).status,
+    ).toBe(200);
     expect((await pageOf(cookie, twin.pageId)).status).toBe("active");
 
     const retired = await actions.retirePage(twin.pageId, "Nothing supports it any more");
     if ("error" in retired) throw new Error(retired.error);
     expect((await pageOf(cookie, twin.pageId)).status).toBe("retired");
-    expect((await call(`/activity/${retired.activityId}/undo`, { method: "POST", cookie })).status).toBe(200);
+    expect(
+      (await call(`/activity/${retired.activityId}/undo`, { method: "POST", cookie })).status,
+    ).toBe(200);
     expect((await pageOf(cookie, twin.pageId)).status).toBe("active");
 
     const log = Activity.array().parse(
-      ((await (await call("/activity", { cookie })).json()) as { activities: unknown[] }).activities,
+      ((await (await call("/activity", { cookie })).json()) as { activities: unknown[] })
+        .activities,
     );
     expect(log.filter((a) => a.reason).length).toBeGreaterThanOrEqual(4);
   });
@@ -342,7 +411,9 @@ describe("deleting a source", () => {
     const { entries } = await json("/bulletin", cookie, BulletinList);
     const changes = entries.filter((e) => e.kind === "change_summary");
     expect(changes).toHaveLength(1);
-    expect(changes[0]?.refs).toEqual(expect.arrayContaining([expect.objectContaining({ type: "page", id: page.pageId })]));
+    expect(changes[0]?.refs).toEqual(
+      expect.arrayContaining([expect.objectContaining({ type: "page", id: page.pageId })]),
+    );
 
     expect((await call(`/items/${a}/restore`, { method: "POST", cookie })).ok).toBe(true);
     const restored = await pageOf(cookie, page.pageId);
@@ -364,21 +435,27 @@ describe("new material", () => {
   it("waits for activity to settle before a compile", async () => {
     const { id, cookie } = await createUser();
     const itemId = await saved(cookie, "settle");
-    const marked = await env.DB.prepare("SELECT target_id FROM encyclopedia_pending WHERE user_id = ?")
+    const marked = await env.DB.prepare(
+      "SELECT target_id FROM encyclopedia_pending WHERE user_id = ?",
+    )
       .bind(id)
       .all<{ target_id: string }>();
     expect(marked.results.map((r) => r.target_id)).toContain(itemId);
-    const user = await env.DB.prepare("SELECT encyclopedia_activity_at AS at FROM users WHERE id = ?")
+    const user = await env.DB.prepare(
+      "SELECT encyclopedia_activity_at AS at FROM users WHERE id = ?",
+    )
       .bind(id)
       .first<{ at: number }>();
-    expect(await dueForCompile(env.DB, user!.at + 60_000, 100_000)).not.toContain(id);
-    expect(await dueForCompile(env.DB, user!.at + SETTLE_MS + 60_000, 100_000)).toContain(id);
+    expect(await dueForCompile(env.DB, (user?.at ?? 0) + 60_000, 100_000)).not.toContain(id);
+    expect(await dueForCompile(env.DB, (user?.at ?? 0) + SETTLE_MS + 60_000, 100_000)).toContain(id);
   });
 
   it("is marked by a highlight, a note and Done", async () => {
     const { id, cookie } = await createUser();
     const itemId = await saved(cookie, "marks");
-    await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?").bind(id).run();
+    await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?")
+      .bind(id)
+      .run();
     const untaken = async () =>
       (
         await env.DB.prepare(
@@ -390,9 +467,17 @@ describe("new material", () => {
     expect(await untaken()).toBe(0);
     await highlightPassage(cookie, itemId, "Half of all links", "Worth a page of its own");
     expect(await untaken()).toBe(1);
-    await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?").bind(id).run();
+    await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?")
+      .bind(id)
+      .run();
     expect(
-      (await call(`/items/${itemId}/shelf`, { method: "PUT", cookie, body: JSON.stringify({ shelf: "done" }) })).ok,
+      (
+        await call(`/items/${itemId}/shelf`, {
+          method: "PUT",
+          cookie,
+          body: JSON.stringify({ shelf: "done" }),
+        })
+      ).ok,
     ).toBe(true);
     expect(await untaken()).toBe(1);
   });
@@ -409,16 +494,24 @@ describe("reading the Encyclopedia", () => {
     expect(home.recent[0]?.page.title).toBe("Link rot");
     const [page] = (await json("/pages?kind=concept", cookie, PageList)).pages;
     for (const method of ["PUT", "PATCH", "DELETE"])
-      expect((await call(`/pages/${page!.id}`, { method, cookie, body: "{}" })).status).toBe(404);
+      expect((await call(`/pages/${page?.id}`, { method, cookie, body: "{}" })).status).toBe(404);
   });
 
   it("finds pages of every kind through search", async () => {
     const { id, cookie } = await createUser();
     const itemId = await saved(cookie, "search");
     await concept(id, "Link rot", `Links stop working within a decade [item:${itemId}].`);
-    await concept(id, "Internet Archive", `The archive keeps snapshots of pages [item:${itemId}].`, "organisation");
+    await concept(
+      id,
+      "Internet Archive",
+      `The archive keeps snapshots of pages [item:${itemId}].`,
+      "organisation",
+    );
     const search = await json("/search?q=snapshots&kind=page", cookie, SearchResponse);
-    expect(search.results.map((r) => [r.kind, r.pageKind])).toContainEqual(["page", "organisation"]);
+    expect(search.results.map((r) => [r.kind, r.pageKind])).toContainEqual([
+      "page",
+      "organisation",
+    ]);
     const rot = await json("/search?q=decade&kind=page", cookie, SearchResponse);
     expect(rot.results.map((r) => r.pageKind)).toContain("concept");
   });
@@ -426,11 +519,19 @@ describe("reading the Encyclopedia", () => {
   it("keeps the owner's notes on a page out of the Librarian's sources", async () => {
     const { id, cookie } = await createUser();
     const itemId = await saved(cookie, "notes");
-    const page = await concept(id, "Link rot", `Links stop working within a decade [item:${itemId}].`);
+    const page = await concept(
+      id,
+      "Link rot",
+      `Links stop working within a decade [item:${itemId}].`,
+    );
     const note = await call("/notes", {
       method: "POST",
       cookie,
-      body: JSON.stringify({ targetType: "page", targetId: page.pageId, body: "My private thought on rot" }),
+      body: JSON.stringify({
+        targetType: "page",
+        targetId: page.pageId,
+        body: "My private thought on rot",
+      }),
     });
     expect(note.status).toBe(201);
     const { id: noteId } = (await note.json()) as { id: string };
