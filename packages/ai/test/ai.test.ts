@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { evalModels, recordingRunner, runEvaluation } from "../scripts/eval.ts";
 import { admits, budgetLevel } from "../src/budget.ts";
@@ -160,6 +162,14 @@ describe("models", () => {
 });
 
 describe("evaluation", () => {
+  it("runs under Node's type stripping", () => {
+    // The command runs as plain Node (no build step), so its imports must be erasable TypeScript.
+    const script = fileURLToPath(new URL("../scripts/eval.ts", import.meta.url));
+    const run = spawnSync(process.execPath, [script], { encoding: "utf8" });
+    expect(run.stderr).toContain("usage: eval");
+    expect(run.status).toBe(2);
+  });
+
   it("records replies and replays them offline", async () => {
     const recorded: Record<string, unknown> = {};
     const live: Runner = async (_model, body) => {

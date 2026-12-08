@@ -24,11 +24,13 @@ export interface Gate {
 }
 
 export class BudgetRefused extends Error {
-  constructor(
-    readonly workload: Workload,
-    readonly priority: Priority,
-  ) {
+  readonly workload: Workload;
+  readonly priority: Priority;
+
+  constructor(workload: Workload, priority: Priority) {
     super(`the monthly model budget does not allow ${priority} ${workload} calls now`);
+    this.workload = workload;
+    this.priority = priority;
   }
 }
 
@@ -55,16 +57,26 @@ export interface Answer {
 }
 
 export class Models {
+  private readonly config: WorkloadConfig;
+  private readonly run: Runner;
+  private readonly gate: Gate;
+  /**
+   * Model names to send chat workloads to instead of their gateway routes. Only the evaluation
+   * command sets this, to score a candidate model before it goes behind a route.
+   */
+  private readonly chatModels: Partial<Record<Workload, string>>;
+
   constructor(
-    private readonly config: WorkloadConfig,
-    private readonly run: Runner,
-    private readonly gate: Gate,
-    /**
-     * Model names to send chat workloads to instead of their gateway routes. Only the evaluation
-     * command sets this, to score a candidate model before it goes behind a route.
-     */
-    private readonly chatModels: Partial<Record<Workload, string>> = {},
-  ) {}
+    config: WorkloadConfig,
+    run: Runner,
+    gate: Gate,
+    chatModels: Partial<Record<Workload, string>> = {},
+  ) {
+    this.config = config;
+    this.run = run;
+    this.gate = gate;
+    this.chatModels = chatModels;
+  }
 
   get embeddingDimensions(): number {
     return this.config.embed.dimensions;
