@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en-gb"><head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://simonwillison.net/2025/May/27/llm-tools/">
+<title>Large Language Models can run tools in your terminal with LLM 0.26</title>
+<script defer="" data-domain="simonwillison.net" src="https://plausible.io/js/plausible.js"></script>
+<link rel="alternate" type="application/atom+xml" title="Atom" href="/atom/everything/">
+<link rel="stylesheet" type="text/css" href="/static/css/all.720790b1a99c.css">
+<link rel="webmention" href="https://webmention.io/simonwillison.net/webmention">
+<link rel="pingback" href="https://webmention.io/simonwillison.net/xmlrpc">
+<meta name="author" content="Simon Willison">
+<meta property="og:site_name" content="Simon Willison’s Weblog">
+
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://static.simonwillison.net/static/2025/llm-tools-qwen.jpg">
+<meta name="twitter:creator" content="@simonw">
+<meta property="og:url" content="https://simonwillison.net/2025/May/27/llm-tools/">
+<meta property="og:title" content="Large Language Models can run tools in your terminal with LLM 0.26">
+<meta property="og:image" content="https://static.simonwillison.net/static/2025/llm-tools-qwen.jpg">
+<meta property="og:type" content="article">
+<meta property="og:description" content="LLM 0.26 is out with the biggest new feature since I started the project: support for tools. You can now use the LLM CLI tool—and Python library—to grant LLMs from …">
+<meta property="og:updated_time" content="1748378120">
+
+
+
+
+
+<script>
+(function() { // Apply theme immediately to prevent flash
+  const theme = localStorage.getItem('theme');
+  if (theme === 'light' || theme === 'dark') {
+    document.documentElement.setAttribute('data-theme', theme);
+  }
+})();
+</script>
+</head>
+<body class="smallhead">
+
+<div id="smallhead">
+  <div id="smallhead-inner">
+    <h1><a href="/">Simon Willison’s Weblog</a></h1>
+    <a id="smallhead-about" href="/newsletters/">Newsletter</a>
+  </div>
+</div><!-- #smallhead -->
+
+
+<div id="sponsored-banner" class="sponsor-scheme-sky">
+  <div id="sponsored-banner-inner">
+    <strong class="sponsored-label">Sponsored by:</strong> Oracle — Give your AI a second brain every tool can share via MCP. <a class="sponsor-learn-more-label" href="https://fandf.co/4jjPySW" rel="sponsored noopener" target="_blank">Build yours</a>
+  </div>
+</div>
+
+
+
+<div id="wrapper">
+<div id="primary">
+
+<div class="entry entryPage">
+
+
+<div data-permalink-context="/2025/May/27/llm-tools/">
+<h2>Large Language Models can run tools in your terminal with LLM 0.26</h2>
+<p class="mobile-date">27th May 2025</p>
+
+
+
+<p><strong><a href="https://llm.datasette.io/en/stable/changelog.html#v0-26">LLM 0.26</a></strong> is out with the biggest new feature since I started the project: <a href="https://llm.datasette.io/en/stable/tools.html"><strong>support for tools</strong></a>. You can now use the LLM <a href="https://llm.datasette.io/en/stable/usage.html">CLI tool</a>—and <a href="https://llm.datasette.io/en/stable/python-api.html">Python library</a>—to grant LLMs from OpenAI, Anthropic, Gemini and local models from Ollama with access to any tool that you can represent as a Python function.</p>
+<p>LLM also now has <a href="https://llm.datasette.io/en/stable/plugins/directory.html#tools">tool plugins</a>, so you can install a plugin that adds new capabilities to whatever model you are currently using.</p>
+<p>There’s a lot to cover here, but here are the highlights:</p>
+<ul>
+<li>
+<strong>LLM can run tools now</strong>! You can <strong>install tools from plugins</strong> and load them by name with <code>--tool/-T name_of_tool</code>.</li>
+<li>You can also <strong>pass in Python function code on the command-line</strong> with the <code>--functions</code> option.</li>
+<li>The <strong>Python API supports tools too</strong>: <code>llm.get_model("gpt-4.1").chain("show me the locals", tools=[locals]).text()</code>
+</li>
+<li>Tools work in <strong>both async and sync contexts</strong>.</li>
+</ul>
+<p>Here’s what’s covered in this post:</p>
+<ul>
+<li><a href="https://simonwillison.net/2025/May/27/llm-tools/#trying-it-out">Trying it out</a></li>
+<li><a href="https://simonwillison.net/2025/May/27/llm-tools/#more-interesting-tools-from-plugins">More interesting tools from plugins</a></li>
+<li><a href="https://simonwillison.net/2025/May/27/llm-tools/#ad-hoc-command-line-tools-with-functions">Ad-hoc command-line tools with --functions</a></li>
+<li><a href="https://simonwillison.net/2025/May/27/llm-tools/#tools-in-the-llm-python-api">Tools in the LLM Python API</a></li>
+<li><a href="https://simonwillison.net/2025/May/27/llm-tools/#why-did-this-take-me-so-long-">Why did this take me so long?</a></li>
+<li><a href="https://simonwillison.net/2025/May/27/llm-tools/#is-this-agents-then-">Is this agents then?</a></li>
+<li><a href="https://simonwillison.net/2025/May/27/llm-tools/#what-s-next-for-tools-in-llm-">What’s next for tools in LLM?</a></li>
+</ul>
+
+
+<h4 id="trying-it-out">Trying it out&nbsp;<a href="/2025/May/27/llm-tools/#trying-it-out" style="border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; color: rgb(102, 102, 102); font-size: 1em; opacity: 0.8;">#</a></h4>
+<p>First, <a href="https://llm.datasette.io/en/stable/setup.html">install the latest LLM</a>. It may not be on Homebrew yet so I suggest using <code>pip</code> or <code>pipx</code> or <code>uv</code>:</p>
+<div class="highlight highlight-source-shell"><pre>uv tool install llm</pre></div>
+<p>If you have it already, <a href="https://llm.datasette.io/en/stable/setup.html#upgrading-to-the-latest-version">upgrade it</a>.</p>
+<div class="highlight highlight-source-shell"><pre>uv tool upgrade llm</pre></div>
+<p>Tools work with other vendors, but let’s stick with OpenAI for the moment. Give LLM an OpenAI API key</p>
+<div class="highlight highlight-source-shell"><pre>llm keys <span class="pl-c1">set</span> openai
+<span class="pl-c"><span class="pl-c">#</span> Paste key here</span></pre></div>
+<p>Now let’s run our first tool:</p>
+<div class="highlight highlight-source-shell"><pre>llm --tool llm_version <span class="pl-s"><span class="pl-pds">"</span>What version?<span class="pl-pds">"</span></span> --td</pre></div>
+<p>Here’s what I get:</p>
+<p><img src="https://static.simonwillison.net/static/2025/llm-tools.gif" alt="Animated demo. I run that command, LLM shows Tool call: llm_version({}) in yellow, then 0.26a1 in green, then streams out the text The installed version is 0.26a1" style="max-width: 100%;"></p>
+<p><code>llm_version</code> is a very simple demo tool that ships with LLM. Running <code>--tool llm_version</code> exposes that tool to the model—you can specify that multiple times to enable multiple tools, and it has a shorter version of <code>-T</code> to save on typing.</p>
+<p>The <code>--td</code> option stands for <code>--tools-debug</code>—it causes LLM to output information about tool calls and their responses so you can peek behind the scenes.</p>
+<p>This is using the default LLM model, which is usually <code>gpt-4o-mini</code>. I switched it to <code>gpt-4.1-mini</code> (better but fractionally more expensive) by running:</p>
+<div class="highlight highlight-source-shell"><pre>llm models default gpt-4.1-mini</pre></div>
+<p>You can try other models using the <code>-m</code> option. Here’s how to run a similar demo of the <code>llm_time</code> built-in tool using <code>o4-mini</code>:</p>
+<div class="highlight highlight-source-shell"><pre>llm --tool llm_time <span class="pl-s"><span class="pl-pds">"</span>What time is it?<span class="pl-pds">"</span></span> --td -m o4-mini</pre></div>
+<p>Outputs:</p>
+<blockquote>
+<p><code>Tool call: llm_time({})</code></p>
+<div class="highlight highlight-source-json"><pre>  {
+    <span class="pl-ent">"utc_time"</span>: <span class="pl-s"><span class="pl-pds">"</span>2025-05-27 19:15:55 UTC<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"utc_time_iso"</span>: <span class="pl-s"><span class="pl-pds">"</span>2025-05-27T19:15:55.288632+00:00<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"local_timezone"</span>: <span class="pl-s"><span class="pl-pds">"</span>PDT<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"local_time"</span>: <span class="pl-s"><span class="pl-pds">"</span>2025-05-27 12:15:55<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"timezone_offset"</span>: <span class="pl-s"><span class="pl-pds">"</span>UTC-7:00<span class="pl-pds">"</span></span>,
+    <span class="pl-ent">"is_dst"</span>: <span class="pl-c1">true</span>
+  }</pre></div>
+<p>The current time is 12:15 PM PDT (UTC−7:00) on May 27, 2025, which corresponds to 7:15 PM UTC.</p>
+</blockquote>
+<p>Models from (tool supporting) plugins work too. Anthropic’s Claude Sonnet 4:</p>
+<div class="highlight highlight-source-shell"><pre>llm install llm-anthropic -U
+llm keys <span class="pl-c1">set</span> anthropic
+<span class="pl-c"><span class="pl-c">#</span> Paste Anthropic key here</span>
+llm --tool llm_version <span class="pl-s"><span class="pl-pds">"</span>What version?<span class="pl-pds">"</span></span> --td -m claude-4-sonnet</pre></div>
+<p>Or Google’s Gemini 2.5 Flash:</p>
+<div class="highlight highlight-source-shell"><pre>llm install llm-gemini -U
+llm keys <span class="pl-c1">set</span> gemini
+<span class="pl-c"><span class="pl-c">#</span> Paste Gemini key here</span>
+llm --tool llm_version <span class="pl-s"><span class="pl-pds">"</span>What version?<span class="pl-pds">"</span></span> --td -m gemini-2.5-flash-preview-05-20</pre></div>
+<p>You can even run simple tools with Qwen3:4b, a <em>tiny</em> (2.6GB) model that I run using <a href="https://ollama.com/">Ollama</a>:</p>
+<div class="highlight highlight-source-shell"><pre>ollama pull qwen3:4b
+llm install <span class="pl-s"><span class="pl-pds">'</span>llm-ollama&gt;=0.11a0<span class="pl-pds">'</span></span>
+llm --tool llm_version <span class="pl-s"><span class="pl-pds">"</span>What version?<span class="pl-pds">"</span></span> --td -m qwen3:4b</pre></div>
+<p>Qwen 3 calls the tool, thinks about it a bit and then prints out a response:
+<img src="https://static.simonwillison.net/static/2025/llm-tools-qwen.jpg" alt="Tool call: llm_version({}) 0.26a1&lt;think&gt; Okay, the user asked, &quot;What version?&quot; I need to respond with the version of the LLM. The tool provided is llm_version, which returns the installed version. I called that function and got the response 0.26a1. Now I should present this information clearly. Let me check if there's any additional context needed, but the user just asked for the version, so a straightforward answer should work. I'll state the version number and maybe mention that it's the installed version. Keep it simple and precise. &lt;/think&gt; The installed version of the LLM is 0.26a1." style="max-width: 100%;"></p>
+<h4 id="more-interesting-tools-from-plugins">More interesting tools from plugins&nbsp;<a href="/2025/May/27/llm-tools/#more-interesting-tools-from-plugins" style="border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; color: rgb(102, 102, 102); font-size: 1em; opacity: 0.8;">#</a></h4>
+<p>This demo has been pretty weak so far. Let’s do something a whole lot more interesting.</p>
+<p>LLMs are notoriously bad at mathematics. This is deeply surprising to many people: supposedly the most sophisticated computer systems we’ve ever built can’t multiply two large numbers together?</p>
+<p>We can fix that with tools.</p>
+<p>The <a href="https://github.com/simonw/llm-tools-simpleeval">llm-tools-simpleeval</a> plugin exposes the <a href="https://github.com/danthedeckie/simpleeval">simpleeval</a> “Simple Safe Sandboxed Extensible Expression Evaluator for Python” library by Daniel Fairhead. This provides a robust-enough sandbox for executing simple Python expressions.</p>
+<p>Here’s how to run a calculation:</p>
+<div class="highlight highlight-source-shell"><pre>llm install llm-tools-simpleeval
+llm -T simpleeval </pre></div>
+<p>Trying that out:</p>
+<div class="highlight highlight-source-shell"><pre>llm -T simple_eval <span class="pl-s"><span class="pl-pds">'</span>Calculate 1234 * 4346 / 32414 and square root it<span class="pl-pds">'</span></span> --td</pre></div>
+<p>I got back this—it tried <code>sqrt()</code> first, then when that didn’t work switched to <code>** 0.5</code> instead:</p>
+<pre><code>Tool call: simple_eval({'expression': '1234 * 4346 / 32414'})
+  165.45208860368976
+
+
+Tool call: simple_eval({'expression': 'sqrt(1234 * 4346 / 32414)'})
+  Error: Function 'sqrt' not defined, for expression 'sqrt(1234 * 4346 / 32414)'.
+
+
+Tool call: simple_eval({'expression': '(1234 * 4346 / 32414) ** 0.5'})
+  12.862818066181678
+
+The result of (1234 * 4346 / 32414) is approximately
+165.45, and the square root of this value is approximately 12.86.
+</code></pre>
+<p>I’ve released four tool plugins so far:</p>
+<ul>
+<li>
+<strong><a href="https://github.com/simonw/llm-tools-simpleeval">llm-tools-simpleeval</a></strong>—as shown above, simple expression support for things like mathematics.</li>
+<li>
+<strong><a href="https://github.com/simonw/llm-tools-quickjs">llm-tools-quickjs</a></strong>—provides access to a sandboxed QuickJS JavaScript interpreter, allowing LLMs to run JavaScript code. The environment persists between calls so the model can set variables and build functions and reuse them later on.</li>
+<li>
+<strong><a href="https://github.com/simonw/llm-tools-sqlite">llm-tools-sqlite</a></strong>—read-only SQL query access to a local SQLite database.</li>
+<li>
+<strong><a href="https://github.com/simonw/llm-tools-datasette">llm-tools-datasette</a></strong>—run SQL queries against a remote <a href="https://datasette.io/">Datasette</a> instance!</li>
+</ul>
+<p>Let’s try that Datasette one now:</p>
+<div class="highlight highlight-source-shell"><pre>llm install llm-tools-datasette
+llm -T <span class="pl-s"><span class="pl-pds">'</span>Datasette("https://datasette.io/content")<span class="pl-pds">'</span></span> --td <span class="pl-s"><span class="pl-pds">"</span>What has the most stars?<span class="pl-pds">"</span></span></pre></div>
+<p>The syntax here is slightly different: the Datasette plugin is what I’m calling a “toolbox”—a plugin that has multiple tools inside it and can be configured with a constructor.</p>
+<p>Specifying <code>--tool</code> as <code>Datasette("https://datasette.io/content")</code> provides the plugin with the URL to the Datasette instance it should use—in this case the <a href="https://datasette.io/content">content database</a> that powers the Datasette website.</p>
+<p>Here’s the output, with the schema section truncated for brevity:</p>
+<p><img src="https://static.simonwillison.net/static/2025/datasette-tool.jpg" alt="I run that command. It first does a Tool call to Datasette_query with SELECT name, stars, FROM repos ORDER BY stars DESC LIMIT 1. This returns an error message because there is no such column stars. It calls the Datasette_schema() function which returns a whole load of CREATE TABLE statements. Then it executes Datasette_query again this time with SELECT name, stargazers_count FROM repos ORDER BY stargazers_count DESC LIMIT 1. This returns name=datasette a count of 10020, so the model replies and says The repository with the most stars is &quot;datasette&quot; with 10,020 stars." style="max-width: 100%;"></p>
+<p>This question triggered three calls. The model started by guessing the query! It tried <code>SELECT name, stars FROM repos ORDER BY stars DESC LIMIT 1</code>, which failed because the <code>stars</code> column doesn’t exist.</p>
+<p>The tool call returned an error, so the model had another go—this time calling the <code>Datasette_schema()</code> tool to get the schema of the database.</p>
+<p>Based on that schema it assembled and then executed the correct query, and output its interpretation of the result:</p>
+<blockquote>
+<p>The repository with the most stars is “datasette” with 10,020 stars.</p>
+</blockquote>
+<p>Getting to this point was a real <a href="https://www.penny-arcade.com/comic/2010/09/17/mine-all-mine-part-one">Penny Arcade Minecraft moment</a> for me. The possibilities here are <em>limitless</em>. If you can write a Python function for it, you can trigger it from an LLM.</p>
+<h4 id="ad-hoc-command-line-tools-with-functions">Ad-hoc command-line tools with <code>--functions</code>
+&nbsp;<a href="/2025/May/27/llm-tools/#ad-hoc-command-line-tools-with-functions" style="border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; color: rgb(102, 102, 102); font-size: 1em; opacity: 0.8;">#</a></h4>
+<p>I’m looking forward to people building more plugins, but there’s also much less structured and more ad-hoc way to use tools with the LLM CLI tool: the <code>--functions</code> option.</p>
+<p>This was inspired by a similar feature <a href="https://sqlite-utils.datasette.io/en/stable/cli.html#defining-custom-sql-functions">I added to sqlite-utils</a> a while ago.</p>
+<p>You can pass a block of literal Python code directly to the CLI tool using the <code>--functions</code> option, and any functions defined there will be made available to the model as tools.</p>
+<p>Here’s an example that adds the ability to search my blog:</p>
+<div class="highlight highlight-source-shell"><pre>llm --functions <span class="pl-s"><span class="pl-pds">'</span></span>
+<span class="pl-s">import httpx</span>
+<span class="pl-s">
+<span class="pl-s">def search_blog(q):</span>
+<span class="pl-s">    "Search Simon Willison blog"</span>
+<span class="pl-s">    return httpx.get("https://simonwillison.net/search/", params={"q": q}).content</span>
+<span class="pl-s"><span class="pl-pds">'</span></span> --td <span class="pl-s"><span class="pl-pds">'</span>Three features of sqlite-utils<span class="pl-pds">'</span></span> -s <span class="pl-s"><span class="pl-pds">'</span>use Simon search<span class="pl-pds">'</span></span></span></pre></div>
+<p>This is <em>such a hack</em> of an implementation! I’m literally just hitting <a href="https://simonwillison.net/search/?q=pelicans">my search page</a> and dumping the HTML straight back into tho model.</p>
+<p>It totally works though—it helps that the GPT-4.1 series all handle a million tokens now, so crufty HTML is no longer a problem for them.</p>
+<p>(I had to add “use Simon search” as the system prompt because without it the model would try to answer the question itself, rather than using the search tool I provided. System prompts for tools are clearly a <em>big topic</em>, Anthropic’s own web search tool has <a href="https://simonwillison.net/2025/May/25/claude-4-system-prompt/#search-instructions">6,471 tokens of instructions</a>!)</p>
+<p>Here’s the output I got just now:</p>
+<blockquote>
+<p>Three features of sqlite-utils are:</p>
+<ol>
+<li>It is a combined CLI tool and Python library for manipulating SQLite databases.</li>
+<li>It can automatically add columns to a database table if you attempt to insert data that doesn’t quite fit (using the alter=True option).</li>
+<li>It supports plugins, allowing the extension of its functionality through third-party or custom plugins.</li>
+</ol>
+</blockquote>
+<p>A better search tool would have more detailed instructions and would return relevant snippets of the results, not just the headline and first paragraph for each result. This is pretty great for just four lines of Python though!</p>
+<h4 id="tools-in-the-llm-python-api">Tools in the LLM Python API&nbsp;<a href="/2025/May/27/llm-tools/#tools-in-the-llm-python-api" style="border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; color: rgb(102, 102, 102); font-size: 1em; opacity: 0.8;">#</a></h4>
+<p>LLM is both a CLI tool and a Python library at the same time (similar to my other project <a href="https://sqlite-utils.datasette.io/">sqlite-utils</a>). The LLM Python library <a href="https://llm.datasette.io/en/stable/python-api.html#tools">grew tool support</a> in LLM 0.26 as well.</p>
+<p>Here’s a simple example solving one of the previously hardest problems in LLMs: counting the number of Rs in “strawberry”:</p>
+<pre><span class="pl-k">import</span> <span class="pl-s1">llm</span>
+
+<span class="pl-k">def</span> <span class="pl-en">count_char_in_text</span>(<span class="pl-s1">char</span>: <span class="pl-smi">str</span>, <span class="pl-s1">text</span>: <span class="pl-smi">str</span>) <span class="pl-c1">-&gt;</span> <span class="pl-smi">int</span>:
+    <span class="pl-s">"How many times does char appear in text?"</span>
+    <span class="pl-k">return</span> <span class="pl-s1">text</span>.<span class="pl-c1">count</span>(<span class="pl-s1">char</span>)
+
+<span class="pl-s1">model</span> <span class="pl-c1">=</span> <span class="pl-s1">llm</span>.<span class="pl-c1">get_model</span>(<span class="pl-s">"gpt-4.1-mini"</span>)
+<span class="pl-s1">chain_response</span> <span class="pl-c1">=</span> <span class="pl-s1">model</span>.<span class="pl-c1">chain</span>(
+    <span class="pl-s">"Rs in strawberry?"</span>,
+    <span class="pl-s1">tools</span><span class="pl-c1">=</span>[<span class="pl-s1">count_char_in_text</span>],
+    <span class="pl-s1">after_call</span><span class="pl-c1">=</span><span class="pl-s1">print</span>
+)
+<span class="pl-k">for</span> <span class="pl-s1">chunk</span> <span class="pl-c1">in</span> <span class="pl-s1">chain_response</span>:
+    <span class="pl-en">print</span>(<span class="pl-s1">chunk</span>, <span class="pl-s1">end</span><span class="pl-c1">=</span><span class="pl-s">""</span>, <span class="pl-s1">flush</span><span class="pl-c1">=</span><span class="pl-c1">True</span>)</pre>
+<p>The <code>after_call=print</code> argument is a way to peek at the tool calls, the Python equivalent of the <code>--td</code> option from earlier.</p>
+<p>The <code>model.chain()</code> method is new: it’s similar to <code>model.prompt()</code> but knows how to spot returned tool call requests, execute them and then prompt the model again with the results. A <code>model.chain()</code> could potentially execute dozens of responses on the way to giving you a final answer.</p>
+<p>You can iterate over the <code>chain_response</code> to output those tokens as they are returned by the model, even across multiple responses.</p>
+<p>I got back this:</p>
+<blockquote>
+<p><code>Tool(name='count_char_in_text', description='How many times does char appear in text?', input_schema={'properties': {'char': {'type': 'string'}, 'text': {'type': 'string'}}, 'required': ['char', 'text'], 'type': 'object'}, implementation=&lt;function count_char_in_text at 0x109dd4f40&gt;, plugin=None) ToolCall(name='count_char_in_text', arguments={'char': 'r', 'text': 'strawberry'}, tool_call_id='call_DGXcM8b2B26KsbdMyC1uhGUu') ToolResult(name='count_char_in_text', output='3', tool_call_id='call_DGXcM8b2B26KsbdMyC1uhGUu', instance=None, exception=None)</code><br></p>
+<p>There are 3 letter “r”s in the word “strawberry”.</p>
+</blockquote>
+<p>LLM’s Python library also supports <code>asyncio</code>, and tools can be <code>async def</code> functions <a href="https://llm.datasette.io/en/latest/python-api.html#tool-functions-can-be-sync-or-async">as described here</a>. If a model requests multiple async tools at once the library will run them concurrently with <code>asyncio.gather()</code>.</p>
+<p>The Toolbox form of tools is supported too: you can pass <code>tools=[Datasette("https://datasette.io/content")]</code> to that <code>chain()</code> method to achieve the same effect as the <code>--tool 'Datasette(...)</code> option from earlier.</p>
+<h4 id="why-did-this-take-me-so-long-">Why did this take me so long?&nbsp;<a href="/2025/May/27/llm-tools/#why-did-this-take-me-so-long-" style="border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; color: rgb(102, 102, 102); font-size: 1em; opacity: 0.8;">#</a></h4>
+<p>I’ve been tracking <a href="https://simonwillison.net/tags/llm-tool-use/">llm-tool-use</a> for a while. I first saw the trick described in <a href="https://arxiv.org/abs/2210.03629">the ReAcT paper</a>, first published in October 2022 (a month before the initial release of ChatGPT). I built <a href="https://til.simonwillison.net/llms/python-react-pattern">a simple implementation of that</a> in a few dozen lines of Python. It was clearly a very neat pattern!</p>
+<p>Over the past few years it has become <em>very</em> apparent that tool use is the single most effective way to extend the abilities of language models. It’s such a simple trick: you tell the model that there are tools it can use, and have it output special syntax (JSON or XML or <code>tool_name(arguments)</code>, it doesn’t matter which) requesting a tool action, then stop.</p>
+<p>Your code parses that output, runs the requested tools and then starts a new prompt to the model with the results.</p>
+<p>This works with almost <strong>every model</strong> now. Most of them are specifically trained for tool usage, and there are leaderboards like the <a href="https://gorilla.cs.berkeley.edu/leaderboard.html">Berkeley Function-Calling Leaderboard</a> dedicated to tracking which models do the best job of it.</p>
+<p>All of the big model vendors—OpenAI, Anthropic, Google, Mistral, Meta—have a version of this baked into their API, either called tool usage or function calling. It’s all the same underlying pattern.</p>
+<p>The models you can run locally are getting good at this too. Ollama <a href="https://ollama.com/blog/tool-support">added tool support</a> last year, and it’s baked into the <a href="https://github.com/ggml-org/llama.cpp/blob/master/docs/function-calling.md">llama.cpp</a> server as well.</p>
+<p>It’s been clear for a while that LLM absolutely needed to grow support for tools. I released <a href="https://simonwillison.net/2025/Feb/28/llm-schemas/">LLM schema support</a> back in February as a stepping stone towards this. I’m glad to finally have it over the line.</p>
+<p>As always with LLM, the challenge was designing an abstraction layer that could work across as many different models as possible. A year ago I didn’t feel that model tool support was mature enough to figure this out. Today there’s a very definite consensus among vendors about how this should work, which finally gave me the confidence to implement it.</p>
+<p>I also presented a workshop at PyCon US two weeks ago about <a href="https://simonwillison.net/2025/May/15/building-on-llms/">Building software on top of Large Language Models</a>, which was exactly the incentive I needed to finally get this working in an alpha! Here’s the <a href="https://building-with-llms-pycon-2025.readthedocs.io/en/latest/tools.html">tools section</a> from that tutorial.</p>
+<h4 id="is-this-agents-then-">Is this agents then?&nbsp;<a href="/2025/May/27/llm-tools/#is-this-agents-then-" style="border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; color: rgb(102, 102, 102); font-size: 1em; opacity: 0.8;">#</a></h4>
+<p><em>Sigh</em>.</p>
+<p>I still <a href="https://simonwillison.net/2024/Dec/31/llms-in-2024/#-agents-still-haven-t-really-happened-yet">don’t like</a> using the term “agents”. I worry that developers will think <a href="https://simonwillison.net/2025/May/22/tools-in-a-loop/">tools in a loop</a>, regular people will think virtual AI assistants <a href="https://en.m.wikipedia.org/wiki/Her_(2013_film)">voiced by Scarlett Johansson</a> and academics will <a href="https://simonwillison.net/2025/Mar/19/worms-and-dogs-and-countries/">grumble about thermostats</a>. But in the LLM world we appear to be converging on “tools in a loop”, and that’s absolutely what this.</p>
+<p>So yes, if you want to build “agents” then LLM 0.26 is a great way to do that.</p>
+<h4 id="what-s-next-for-tools-in-llm-">What’s next for tools in LLM?&nbsp;<a href="/2025/May/27/llm-tools/#what-s-next-for-tools-in-llm-" style="border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; color: rgb(102, 102, 102); font-size: 1em; opacity: 0.8;">#</a></h4>
+<p>I already have a <a href="https://github.com/simonw/llm/milestone/13">LLM tools v2 milestone</a> with 13 issues in it, mainly around improvements to how tool execution logs are displayed but with quite a few minor issues I decided shouldn’t block this release. There’s a bunch more stuff in the <a href="https://github.com/simonw/llm/issues?q=is%3Aissue%20state%3Aopen%20label%3Atools">tools label</a>.</p>
+<p>I’m most excited about the potential for plugins.</p>
+<p>Writing tool plugins is <em>really fun</em>. I have an <a href="https://github.com/simonw/llm-plugin-tools">llm-plugin-tools</a> cookiecutter template that I’ve been using for my own, and I plan to put together a tutorial around that soon.</p>
+<p>There’s more work to be done adding tool support to more model plugins. I added <a href="https://llm.datasette.io/en/stable/plugins/advanced-model-plugins.html#supporting-tools">details of this</a> to the advanced plugins documentation. This commit <a href="https://github.com/simonw/llm-gemini/commit/a7f1096cfbb733018eb41c29028a8cc6160be298">adding tool support for Gemini</a> is a useful illustratino of what’s involved.</p>
+
+<p>And yes, <strong>Model Context Protocol</strong> support is clearly on the agenda as well. MCP is emerging as the standard way for models to access tools at a frankly bewildering speed. Two weeks ago it wasn’t directly supported by the APIs of any of the major vendors. In just the past eight days <a href="https://simonwillison.net/2025/May/27/mistral-agents-api/">it’s been added</a> by OpenAI, Anthropic <em>and</em> Mistral! It’s feeling like a lot less of a moving target today.</p>
+<p>I want LLM to be able to act as an MCP client, so that any of the MCP servers people are writing can be easily accessed as additional sources of tools for LLM.</p>
+<p>If you’re interested in talking more about what comes next for LLM, <a href="https://datasette.io/discord-llm">come and chat to us in our Discord</a>.</p>
+
+
+</div>
+<div class="entryFooter">Posted <a href="/2025/May/27/">27th May 2025</a> at 8:35 pm · Follow me on <a href="https://fedi.simonwillison.net/@simon">Mastodon</a>, <a href="https://bsky.app/profile/simonwillison.net">Bluesky</a>, <a href="https://twitter.com/simonw">Twitter</a> or <a href="https://simonwillison.net/about/#subscribe">subscribe to my newsletter</a></div>
+<p class="edit-page-link" data-admin-url="/admin/blog/entry/8882/" style="display: none;"></p>
+
+</div>
+
+
+<div class="recent-articles">
+<h2>More recent articles</h2>
+<ul class="bullets">
+  
+    <li><a href="/2026/Dec/7/transcribe-2/">A web app for running live transcription through Cohere Transcribe 2</a> - 7th December 2026</li>
+  
+    <li><a href="/2026/Nov/29/lennys-podcast/">Lenny's Podcast: Coding is solved—now what do we do?</a> - 29th November 2026</li>
+  
+    <li><a href="/2026/Nov/28/code-driven-ai-illustrations/">Code-driven AI illustrations are more useful than images from dedicated image models</a> - 28th November 2026</li>
+  
+    <li><a href="/2026/Nov/24/llm-inflection-points/">Three LLM inflection points in twelve months</a> - 24th November 2026</li>
+  
+</ul>
+</div>
+
+
+
+</div> <!-- #primary -->
+
+<div id="secondary">
+
+<div class="metabox">
+<p class="this-is">This is <strong>Large Language Models can run tools in your terminal with LLM 0.26</strong> by Simon Willison, posted on <a href="/2025/May/27/">27th May 2025</a>.</p>
+
+<div class="series-info">
+  <p>Part of series <strong><a href="/series/llm-releases/">New releases of LLM</a></strong></p>
+  <ol start="7">
+    
+      
+        <li><a href="/2025/Feb/28/llm-schemas/">Structured data extraction from unstructured content using LLM schemas</a> - Feb. 28, 2025, 5:07 p.m. </li>
+      
+    
+      
+        <li><a href="/2025/Apr/7/long-context-llm/">Long context support in LLM 0.24 using fragments and template plugins</a> - April 7, 2025, 5:45 p.m. </li>
+      
+    
+      
+        <li><a href="/2025/May/5/llm-video-frames/">Feed a video to a vision LLM as a sequence of JPEG frames on the CLI (also LLM 0.25)</a> - May 5, 2025, 5:38 p.m. </li>
+      
+    
+      
+        <li><strong>Large Language Models can run tools in your terminal with LLM 0.26</strong> - May 27, 2025, 8:35 p.m. </li>
+      
+    
+      
+        <li><a href="/2025/Aug/11/llm-027/">LLM 0.27, the annotated release notes: GPT-5 and improved tool calling</a> - Aug. 11, 2025, 11:57 p.m. </li>
+      
+    
+      
+        <li><a href="/2026/Apr/29/llm/">LLM 0.32a0  is a major backwards-compatible refactor</a> - April 29, 2026, 7:01 p.m. </li>
+      
+    
+      
+        <li><a href="/2026/Aug/4/new-release-of-llm/">New release of LLM adds support for reasoning traces, OpenAI Responses, server-side tools, and smarter logging</a> - Aug. 4, 2026, 11:58 p.m. </li>
+      
+    
+    
+  </ol>
+</div>
+
+
+    
+        <a class="item-tag" href="/tags/projects/" rel="tag">
+            projects
+            <span>569</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/releases/" rel="tag">
+            releases
+            <span>32</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/ai/" rel="tag">
+            ai
+            <span>2,351</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/openai/" rel="tag">
+            openai
+            <span>485</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/generative-ai/" rel="tag">
+            generative-ai
+            <span>2,086</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/llms/" rel="tag">
+            llms
+            <span>2,050</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/llm/" rel="tag">
+            llm
+            <span>660</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/anthropic/" rel="tag">
+            anthropic
+            <span>362</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/gemini/" rel="tag">
+            gemini
+            <span>206</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/llm-tool-use/" rel="tag">
+            llm-tool-use
+            <span>75</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/ai-agents/" rel="tag">
+            ai-agents
+            <span>111</span>
+        </a>
+    
+        <a class="item-tag" href="/tags/ollama/" rel="tag">
+            ollama
+            <span>41</span>
+        </a>
+    
+
+
+
+<p><strong>Next:</strong> <a href="/2025/May/30/ai-and-jobs-with-natasha-zouves/">Talking AI and jobs with Natasha Zouves for News Nation</a></p>
+
+
+<p><strong>Previous:</strong> <a href="/2025/May/25/claude-4-system-prompt/">Highlights from the Claude 4 system prompt</a></p>
+
+
+<section style="
+    /* .promo */
+    border-radius: 8px;
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
+    /* .variant-a */
+    border: 2px solid #6c3eb9;
+  ">
+  <h3 style="
+      /* h3 */
+      margin: 0 0 0.5rem;
+      font-size: 1.25rem;
+    ">
+    Monthly briefing
+  </h3>
+  <p style="
+      /* p */
+      margin: 0 0 1rem;
+      line-height: 1.4;
+    ">
+    Sponsor me for <strong>$10/month</strong> and get a curated email digest of the month's most important LLM developments.
+  </p>
+  <p style="
+      /* p */
+      margin: 0 0 1rem;
+      line-height: 1.4;
+    ">
+    Pay me to send you less!
+  </p>
+  <a href="https://github.com/sponsors/simonw/" style="
+      /* a.button */
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      background: #6c3eb9;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 4px;
+      font-weight: 600;
+    ">
+    Sponsor &amp; subscribe
+  </a>
+</section>
+</div>
+
+
+
+</div> <!-- #secondary -->
+</div> <!-- #wrapper -->
+
+
+
+
+
+
+
+
+
+
+
+<div id="ft">
+    <ul>
+      <li><a href="/about/#disclosures">Disclosures</a></li>
+      <li><a href="/about/#about-site">Colophon</a></li>
+      <li>©</li>
+      <li><a href="/2002/">2002</a></li>
+      <li><a href="/2003/">2003</a></li>
+      <li><a href="/2004/">2004</a></li>
+      <li><a href="/2005/">2005</a></li>
+      <li><a href="/2006/">2006</a></li>
+      <li><a href="/2007/">2007</a></li>
+      <li><a href="/2008/">2008</a></li>
+      <li><a href="/2009/">2009</a></li>
+      <li><a href="/2010/">2010</a></li>
+      <li><a href="/2011/">2011</a></li>
+      <li><a href="/2012/">2012</a></li>
+      <li><a href="/2013/">2013</a></li>
+      <li><a href="/2014/">2014</a></li>
+      <li><a href="/2015/">2015</a></li>
+      <li><a href="/2016/">2016</a></li>
+      <li><a href="/2017/">2017</a></li>
+      <li><a href="/2018/">2018</a></li>
+      <li><a href="/2019/">2019</a></li>
+      <li><a href="/2020/">2020</a></li>
+      <li><a href="/2021/">2021</a></li>
+      <li><a href="/2022/">2022</a></li>
+      <li><a href="/2023/">2023</a></li>
+      <li><a href="/2024/">2024</a></li>
+      <li><a href="/2025/">2025</a></li>
+      <li><a href="/2026/">2026</a></li>
+      <li>
+        <button id="theme-toggle" type="button" aria-label="Theme: Auto (system preference). Click to switch to light.">
+          <!-- Auto/System icon (default) -->
+          <svg id="icon-auto" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="display: block;"><path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2V4a8 8 0 1 0 0 16z"></path></svg>
+          <!-- Light icon -->
+          <svg id="icon-light" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="display:none"><path d="M12 18a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM11 1h2v3h-2V1zm0 19h2v3h-2v-3zM3.515 4.929l1.414-1.414L7.05 5.636 5.636 7.05 3.515 4.93zM16.95 18.364l1.414-1.414 2.121 2.121-1.414 1.414-2.121-2.121zm2.121-14.85l1.414 1.415-2.121 2.121-1.414-1.414 2.121-2.121zM5.636 16.95l1.414 1.414-2.121 2.121-1.414-1.414 2.121-2.121zM23 11v2h-3v-2h3zM4 11v2H1v-2h3z"></path></svg>
+          <!-- Dark icon -->
+          <svg id="icon-dark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="display:none"><path d="M10 7a7 7 0 0 0 12 4.9v.1c0 5.523-4.477 10-10 10S2 17.523 2 12 6.477 2 12 2h.1A6.979 6.979 0 0 0 10 7zm-6 5a8 8 0 0 0 15.062 3.762A9 9 0 0 1 8.238 4.938 7.999 7.999 0 0 0 4 12z"></path></svg>
+        </button>
+      </li>
+    </ul>
+</div>
+
+
+
+<style>image-gallery:not(:defined) img {max-height: 150px;} captioned-image-gallery:not(:defined) > figure {max-height: 240px; overflow: hidden;}</style>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('h2[id],h3[id],h4[id],h5[id],h6[id]').forEach(el => {
+    const id = el.getAttribute('id');
+    const permalinkContext = el.closest('[data-permalink-context]');
+    if (permalinkContext) {
+      const url = permalinkContext.getAttribute('data-permalink-context');
+      const hashLink = document.createElement('a');
+      hashLink.style.borderBottom = 'none';
+      hashLink.style.color = '#666';
+      hashLink.style.fontSize = '1em';
+      hashLink.style.opacity = 0.8;
+      hashLink.setAttribute('href', url + '#' + id);
+      hashLink.innerText = '#';
+      el.appendChild(document.createTextNode('\u00A0'));
+      el.appendChild(hashLink);
+    }
+  });
+});
+</script>
+<script type="module">
+const config = [
+  {"tag": "lite-youtube", "js": "/static/lite-yt-embed.js", "css": "/static/lite-yt-embed.css"},
+  {"tag": "image-gallery", "js": "/static/image-gallery.js", "css": null},
+  {"tag": "captioned-image-gallery", "js": "/static/captioned-image-gallery.js", "css": null},
+  {"tag": "click-to-play", "js": "/static/click-to-play.js", "css": "/static/click-to-play.css"},
+  {"tag": "github-code", "js": "/static/github-code.js", "css": null}
+];
+for (const {tag, js, css} of config) {
+  if (document.querySelector(tag)) {
+    if (css) {
+      document.head.appendChild(
+        Object.assign(document.createElement('link'), {
+          rel: 'stylesheet',
+          href: css
+        })
+      );
+    }
+    if (js) {
+      await import(js);
+    }
+  }
+}
+</script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.localStorage.getItem('ADMIN')) {
+      document.querySelectorAll('.edit-page-link').forEach(el => {
+        const url = el.getAttribute('data-admin-url');
+        if (url) {
+          const a = document.createElement('a');
+          a.href = url;
+          a.className = 'edit-link';
+          a.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg> Edit';
+          el.appendChild(a);
+          el.style.display = 'block';
+        }
+      });
+    }
+  });
+</script>
+<script>
+// Random tag navigation - shows button if recently came from tag random
+(function() {
+  const stored = localStorage.getItem('random_tag');
+  if (!stored) return;
+
+  try {
+    const data = JSON.parse(stored);
+    const elapsed = Date.now() - data.timestamp;
+
+    // Only show if within 5 seconds
+    if (elapsed > 5000) return;
+
+    const header = document.getElementById('smallhead-inner');
+    if (!header) return;
+
+    const btn = document.createElement('a');
+    btn.href = '/random/' + encodeURIComponent(data.tag) + '/';
+    btn.className = 'random-tag-nav';
+    btn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="15.5" cy="8.5" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="8.5" cy="15.5" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="15.5" cy="15.5" r="1.5" fill="currentColor" stroke="none"></circle><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"></circle></svg> Random ' + data.tag;
+
+    btn.addEventListener('click', function(e) {
+      // Bump the timestamp before navigating
+      localStorage.setItem('random_tag', JSON.stringify({
+        tag: data.tag,
+        timestamp: Date.now()
+      }));
+    });
+
+    // Insert before the Newsletter link
+    const subscribeLink = document.getElementById('smallhead-about');
+    if (subscribeLink) {
+      header.insertBefore(btn, subscribeLink);
+    } else {
+      header.appendChild(btn);
+    }
+  } catch (e) {
+    // Invalid JSON, clear it
+    localStorage.removeItem('random_tag');
+  }
+})();
+</script>
+<script>
+// Theme toggle functionality
+(function() {
+  const toggle = document.getElementById('theme-toggle');
+  const iconAuto = document.getElementById('icon-auto');
+  const iconLight = document.getElementById('icon-light');
+  const iconDark = document.getElementById('icon-dark');
+
+  // Theme states: 'auto' (default), 'light', 'dark'
+  function getTheme() {
+    return localStorage.getItem('theme') || 'auto';
+  }
+
+  function setTheme(theme) {
+    if (theme === 'auto') {
+      localStorage.removeItem('theme');
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      localStorage.setItem('theme', theme);
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+    updateIcon(theme);
+  }
+
+  function updateIcon(theme) {
+    iconAuto.style.display = theme === 'auto' ? 'block' : 'none';
+    iconLight.style.display = theme === 'light' ? 'block' : 'none';
+    iconDark.style.display = theme === 'dark' ? 'block' : 'none';
+
+    // Update aria-label for accessibility
+    const labels = {
+      'auto': 'Theme: Auto (system preference). Click to switch to light.',
+      'light': 'Theme: Light. Click to switch to dark.',
+      'dark': 'Theme: Dark. Click to switch to auto.'
+    };
+    toggle.setAttribute('aria-label', labels[theme]);
+  }
+
+  // Cycle through themes: auto -> light -> dark -> auto
+  function cycleTheme() {
+    const current = getTheme();
+    const next = current === 'auto' ? 'light' : current === 'light' ? 'dark' : 'auto';
+    setTheme(next);
+  }
+
+  // Initialize
+  updateIcon(getTheme());
+  toggle.addEventListener('click', cycleTheme);
+})();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon="{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;42c41055028944ee9764ce8039f69a82&quot;,&quot;r&quot;:1,&quot;spa&quot;:2}" crossorigin="anonymous"></script>
+
+
+</body></html>

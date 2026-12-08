@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html><head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+
+    <title>The Product-Minded Software Engineer - The Pragmatic Engineer</title>
+
+    <meta name="HandheldFriendly" content="True">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="shortcut icon" href="https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/size/w256h256/2024/06/The-Pragmatic-Engineer-Blog-Publication-Icon--Logo-.png">
+
+    <link rel="stylesheet" type="text/css" href="https://blog.pragmaticengineer.com/assets/css/screen.css?v=2YkU7oqFSRPn32Jc">
+    <link rel="stylesheet" type="text/css" href="//fonts.googleapis.com/css?family=Merriweather:300,700,700italic,300italic|Open+Sans:700,400">
+
+    <link rel="icon" href="https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/size/w256h256/2024/06/The-Pragmatic-Engineer-Blog-Publication-Icon--Logo-.png" type="image/png">
+    <link rel="canonical" href="https://blog.pragmaticengineer.com/the-product-minded-engineer/">
+    <meta name="robots" content="max-image-preview:large">
+    <meta name="referrer" content="no-referrer-when-downgrade">
+    
+    <meta property="og:site_name" content="The Pragmatic Engineer">
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="The Product-Minded Software Engineer">
+    <meta property="og:description" content="Product-minded engineers are developers with lots of interest in the product
+itself. They want to understand why decisions are made, how people use the
+product, and love to be involved in making product decisions. They're someone
+who would likely make a good product manager if they ever decide">
+    <meta property="og:url" content="https://blog.pragmaticengineer.com/the-product-minded-engineer/">
+    <meta property="og:image" content="https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/size/w1200/2019/09/william-iven-gcsNOsPEXfs-unsplash.jpg">
+    <meta property="article:published_time" content="2019-09-05T14:23:21.000Z">
+    <meta property="article:modified_time" content="2022-02-01T12:17:12.000Z">
+    <meta property="article:tag" content="Popular Articles">
+    
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="The Product-Minded Software Engineer">
+    <meta name="twitter:description" content="Product-minded engineers are developers with lots of interest in the product
+itself. They want to understand why decisions are made, how people use the
+product, and love to be involved in making product decisions. They're someone
+who would likely make a good product manager if they ever decide">
+    <meta name="twitter:url" content="https://blog.pragmaticengineer.com/the-product-minded-engineer/">
+    <meta name="twitter:image" content="https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/size/w1200/2019/09/william-iven-gcsNOsPEXfs-unsplash.jpg">
+    <meta name="twitter:label1" content="Written by">
+    <meta name="twitter:data1" content="Gergely Orosz">
+    <meta name="twitter:label2" content="Filed under">
+    <meta name="twitter:data2" content="Popular Articles">
+    <meta name="twitter:site" content="@GergelyOrosz">
+    <meta name="twitter:creator" content="@GergelyOrosz">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="797">
+    
+    <script type="application/ld+json">
+{
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "publisher": {
+        "@type": "Organization",
+        "name": "The Pragmatic Engineer",
+        "url": "https://blog.pragmaticengineer.com/",
+        "logo": {
+            "@type": "ImageObject",
+            "url": "https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/2015/12/pragmatic-engineer-profile-image.png"
+        }
+    },
+    "author": {
+        "@type": "Person",
+        "name": "Gergely Orosz",
+        "url": "https://blog.pragmaticengineer.com/author/gergely/",
+        "sameAs": [
+            "https://x.com/GergelyOrosz"
+        ]
+    },
+    "headline": "The Product-Minded Software Engineer",
+    "url": "https://blog.pragmaticengineer.com/the-product-minded-engineer/",
+    "datePublished": "2019-09-05T14:23:21.000Z",
+    "dateModified": "2022-02-01T12:17:12.000Z",
+    "image": {
+        "@type": "ImageObject",
+        "url": "https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/size/w1200/2019/09/william-iven-gcsNOsPEXfs-unsplash.jpg",
+        "width": 1200,
+        "height": 797
+    },
+    "keywords": "Popular Articles",
+    "description": "Product-minded engineers are developers with lots of interest in the product\nitself. They want to understand why decisions are made, how people use the\nproduct, and love to be involved in making product decisions. They're someone\nwho would likely make a good product manager if they ever decide to give up the\njoy of engineering. I've worked with many great product-minded engineers and\nconsider myself to be this kind of developer. At companies building world-class\nproducts, product-minded engineer",
+    "mainEntityOfPage": "https://blog.pragmaticengineer.com/the-product-minded-engineer/"
+}
+    </script>
+
+    <meta name="generator" content="Ghost 6.82">
+    <link rel="alternate" type="application/rss+xml" title="The Pragmatic Engineer" href="https://blog.pragmaticengineer.com/rss/">
+    <script defer="" src="https://cdn.jsdelivr.net/ghost/portal@~2.72/umd/portal.min.js" data-i18n="true" data-ghost="https://blog.pragmaticengineer.com/" data-key="e19be39046770b14a9d5caceb0" data-api="https://pragmatic-engineer.ghost.io/ghost/api/content/" data-locale="en" crossorigin="anonymous"></script><style id="gh-members-styles">.gh-post-upgrade-cta-content,
+.gh-post-upgrade-cta {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+    text-align: center;
+    width: 100%;
+    color: #ffffff;
+    font-size: 16px;
+}
+
+.gh-post-upgrade-cta-content {
+    border-radius: 8px;
+    padding: 40px 4vw;
+}
+
+.gh-post-upgrade-cta h2 {
+    color: #ffffff;
+    font-size: 28px;
+    letter-spacing: -0.2px;
+    margin: 0;
+    padding: 0;
+}
+
+.gh-post-upgrade-cta p {
+    margin: 20px 0 0;
+    padding: 0;
+}
+
+.gh-post-upgrade-cta small {
+    font-size: 16px;
+    letter-spacing: -0.2px;
+}
+
+.gh-post-upgrade-cta a {
+    color: #ffffff;
+    cursor: pointer;
+    font-weight: 500;
+    box-shadow: none;
+    text-decoration: underline;
+}
+
+.gh-post-upgrade-cta a:hover {
+    color: #ffffff;
+    opacity: 0.8;
+    box-shadow: none;
+    text-decoration: underline;
+}
+
+.gh-post-upgrade-cta a.gh-btn {
+    display: block;
+    background: #ffffff;
+    text-decoration: none;
+    margin: 28px 0 0;
+    padding: 8px 18px;
+    border-radius: 4px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.gh-post-upgrade-cta a.gh-btn:hover {
+    opacity: 0.92;
+}</style>
+    <script defer="" src="https://cdn.jsdelivr.net/ghost/sodo-search@~1.9/umd/sodo-search.min.js" data-key="e19be39046770b14a9d5caceb0" data-styles="https://cdn.jsdelivr.net/ghost/sodo-search@~1.9/umd/main.css" data-sodo-search="https://pragmatic-engineer.ghost.io/" data-locale="en" crossorigin="anonymous"></script>
+    
+    <link href="https://blog.pragmaticengineer.com/webmentions/receive/" rel="webmention">
+    <script defer="" src="/public/cards.min.js?v=mLGdiz8Ij-Hk3ydN"></script>
+    <link rel="stylesheet" type="text/css" href="/public/cards.min.css?v=cxfuODurji2bBYMs">
+    <script defer="" src="/public/member-attribution.min.js?v=AKG4hWena9j3yX3I"></script>
+    <script defer="" src="/public/ghost-stats.min.js?v=GjA0fyDfVPF71jEZ" data-stringify-payload="false" data-datasource="analytics_events" data-storage="localStorage" data-host="https://blog.pragmaticengineer.com/.ghost/analytics/api/v1/page_hit" tb_site_uuid="39f85cc7-8637-40fc-a57c-f45754453717" tb_post_uuid="770c3ee5-29d4-4851-93bc-be03af2bbb8d" tb_post_type="post" tb_member_uuid="undefined" tb_member_status="undefined" tb_gift_link=""></script><style>:root {--ghost-accent-color:#15171A;}</style>
+    <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.17.1/themes/prism.min.css">
+<link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.17.1/plugins/line-numbers/prism-line-numbers.min.css">
+<style>
+    pre[class*=language-] {
+        margin: 1.75em 0;
+    }
+</style>
+<style id="fit-vids-style">.fluid-width-video-wrapper{width:100%;position:relative;padding:0;}.fluid-width-video-wrapper iframe,.fluid-width-video-wrapper object,.fluid-width-video-wrapper embed {position:absolute;top:0;left:0;width:100%;height:100%;}</style></head>
+<body class="post-template tag-popular nav-closed">
+
+    <div class="nav mobile">
+    <h3 class="nav-title">Menu</h3>
+    <a href="#" class="nav-close">
+        <span class="hidden">Close</span>
+    </a>
+    <ul>
+            <li class="nav-home elusive-icon Home" role="presentation"><a href="https://blog.pragmaticengineer.com/">Home</a></li>
+            <li class="nav-newsletter elusive-icon Newsletter" role="presentation"><a href="https://newsletter.pragmaticengineer.com/about">Newsletter</a></li>
+            <li class="nav-podcast elusive-icon Podcast" role="presentation"><a href="https://pragmaticpodcast.com">Podcast</a></li>
+            <li class="nav-sponsors elusive-icon Sponsors" role="presentation"><a href="https://blog.pragmaticengineer.com/sponsors/">Sponsors</a></li>
+            <li class="nav-ethics-statement elusive-icon Ethics statement" role="presentation"><a href="https://blog.pragmaticengineer.com/ethics-statement/">Ethics statement</a></li>
+            <li class="nav-now elusive-icon Now" role="presentation"><a href="https://blog.pragmaticengineer.com/now/">Now</a></li>
+            <li class="nav-my-books elusive-icon My Books" role="presentation"><a href="https://blog.pragmaticengineer.com/books/">My Books</a></li>
+            <li class="nav-early-trends elusive-icon Early trends" role="presentation"><a href="https://blog.pragmaticengineer.com/early-trends/">Early trends</a></li>
+            <li class="nav-investing elusive-icon Investing" role="presentation"><a href="https://blog.pragmaticengineer.com/investing/">Investing</a></li>
+            <li class="nav-contact-me elusive-icon Contact me" role="presentation"><a href="https://blog.pragmaticengineer.com/contact/">Contact me</a></li>
+            <li class="nav-about elusive-icon About" role="presentation"><a href="https://blog.pragmaticengineer.com/about/">About</a></li>
+            <li class="nav-rss-feed elusive-icon RSS Feed" role="presentation"><a href="https://blog.pragmaticengineer.com/feed/">RSS Feed</a></li>
+            <li class="nav-bluesky elusive-icon bluesky" role="presentation"><a href="https://bsky.app/profile/gergely.pragmaticengineer.com/">bluesky</a></li>
+            <li class="nav-twitter elusive-icon twitter" role="presentation"><a href="http://twitter.com/GergelyOrosz">twitter</a></li>
+            <li class="nav-youtube elusive-icon youtube" role="presentation"><a href="https://www.youtube.com/@pragmaticengineer">youtube</a></li>
+            <li class="nav-linkedin elusive-icon linkedin" role="presentation"><a href="http://www.linkedin.com/in/gergelyorosz">linkedin</a></li>
+    </ul>
+    <a class="subscribe-button icon-feed" href="https://blog.pragmaticengineer.com/rss/">Subscribe</a>
+</div>
+<span class="nav-cover mobile"></span>
+
+<div class="nav-desktop">
+  <ul class="sidebar-nav">
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/" class="elusive-icon Home" rel="me">Home</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://newsletter.pragmaticengineer.com/about" class="elusive-icon Newsletter" rel="me">Newsletter</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://pragmaticpodcast.com" class="elusive-icon Podcast" rel="me">Podcast</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/sponsors/" class="elusive-icon Sponsors" rel="me">Sponsors</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/ethics-statement/" class="elusive-icon Ethics statement" rel="me">Ethics statement</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/now/" class="elusive-icon Now" rel="me">Now</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/books/" class="elusive-icon My Books" rel="me">My Books</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/early-trends/" class="elusive-icon Early trends" rel="me">Early trends</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/investing/" class="elusive-icon Investing" rel="me">Investing</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/contact/" class="elusive-icon Contact me" rel="me">Contact me</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/about/" class="elusive-icon About" rel="me">About</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/feed/" class="elusive-icon RSS Feed" rel="me">RSS Feed</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://bsky.app/profile/gergely.pragmaticengineer.com/" class="elusive-icon bluesky" rel="me">bluesky</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="http://twitter.com/GergelyOrosz" class="elusive-icon twitter" rel="me">twitter</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://www.youtube.com/@pragmaticengineer" class="elusive-icon youtube" rel="me">youtube</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="http://www.linkedin.com/in/gergelyorosz" class="elusive-icon linkedin" rel="me">linkedin</a>
+        </li>
+  </ul>
+
+</div>
+
+
+    <div class="site-wrapper">
+
+        
+
+
+
+<header class="main-header post-head " style="background-image: url(https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/2019/09/william-iven-gcsNOsPEXfs-unsplash.jpg)">
+    <nav class="main-nav overlay clearfix">
+        <a class="blog-logo" href="https://blog.pragmaticengineer.com"><img src="https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/2015/12/pragmatic-engineer-profile-image.png" alt="The Pragmatic Engineer"></a>
+            <a class="menu-button icon-menu" href="#"><span class="word">Menu</span></a>
+    </nav>
+</header>
+
+<main class="content" role="main">
+    <article class="post tag-popular">
+
+        <header class="post-header">
+            <h1 class="post-title">The Product-Minded Software Engineer</h1>
+        </header>
+
+        <section class="post-content" id="content">
+          <!--
+          <p><em>Before we start: I'm hosting the first-ever <strong><a href="https://www.pragmaticsummit.com/">The Pragmatic Summit</a></strong> on 11 February, 2026, in San Francisco. Join 400 top engineers and leaders as we answer the question: How is AI reshaping software engineering, dev workflows, and the modern engineering stack? 
+          Spaces are limited - don't miss out! <strong><a href="https://www.pragmaticsummit.com/">Buy tickets here</a></strong>.
+
+          </em></p>
+          -->
+
+            <p>Product-minded engineers are developers with lots of interest in the product itself. They want to understand why decisions are made, how people use the product, and love to be involved in making product decisions. They're someone who would likely make a good product manager if they ever decide to give up the joy of engineering. I've worked with many great product-minded engineers and consider myself to be this kind of developer. At companies building world-class products, product-minded engineers take teams to a new level of impact.</p><p><a href="https://twitter.com/sherifmansour?ref=blog.pragmaticengineer.com">Sherif Mansour</a>, PM at Atlassian wrote <a href="https://medium.com/@sherifmansour/product-engineers-f424da766871?ref=blog.pragmaticengineer.com">an excellent article</a> on product engineers, and how product managers can identify these people and work well with them. His takeaway is similar:</p><blockquote><em>Over my last ten years of product management, <strong>I’ve come to conclude that product engineers are a critical ingredient to helping you build a successful product</strong>, scale yourself and become a better product manager.</em></blockquote><p>He also quotes <a href="https://twitter.com/jmwind?ref=blog.pragmaticengineer.com">Jean-Michel Lemieux</a>, head of engineering at Shopify who defines product engineers like this:</p><blockquote><em>Once you have the product foundations, you need devs who engage with the 'why', actively. Engineers who have the thirst for using technologies to leapfrog human/user problems. Those with empathy to reach for magical experiences. That is what defined a product engineer in my books. Bad ones cut too many corners.<strong> Great product engineers know that minimum lovable products need the right depth</strong> to be considered during the build phase.</em></blockquote><p>Teams who are working on user-facing features, collaborating with product managers are environments where product-minded engineers can have a huge impact. They often become key contributors, the goto people for product managers and frequently advance to being team leads. </p><p><strong>So, what are the key traits of product-minded engineers, and how can you work on becoming more product-minded? </strong>This article summarizes 9 traits I've observed these kinds of people share, and <a href="#tips-to-become-a-more-product-minded-engineer">my suggestions for any engineer to grow their product-minded muscle</a>.</p><h2 id="1-proactive-with-product-ideas-opinions">1. Proactive with product ideas/opinions</h2><p>Product-minded engineers don’t settle for getting a specification and jumping to implement it. They think about other ideas and approach the product manager with these. They often challenge existing specifications, suggesting alternative product approaches, that might work better.</p><h2 id="2-interest-in-the-business-user-behavior-and-data-on-this">2. Interest in the business, user behavior and data on this</h2><p>When coming with ideas, product-minded engineers don't just get these from thin air. They take the time to understand how the business works, how the product fits in, and what its goals are. They are also empathetic about how the product makes users feel and how those users benefit from using this product. They often dive straight to data about business and user metrics, getting their hands on this data however they can. They might access it directly - if this is possible - or approach the product manager or data scientists to get this kind of information. They do this because of their curious nature. This is the next trait I've observed.</p><section class="newsletter" id="newsletter-second"> <!-- Section that gets moved up -->
+          <h4>Newsletter</h4>
+          <p>
+            Enjoying this article? <a href="https://newsletter.pragmaticengineer.com/about">Subscribe to my newsletter</a> to get issues like this in your inbox. It's a good read and the <a href="https://substack.com/top/technology">#1 software engineering / AI engineering newsletter</a> on Substack.
+          </p>
+        </section><h2 id="3-curiosity-and-a-keen-interest-in-why">3. Curiosity and a keen interest in "why?"</h2><p>Product-minded engineers like to understand the "why?" behind all things. Why build this feature for the product, why not the other one? Why ship this first milestone, instead of choosing another one, that's a lot simpler to build? How will things be measured - why don't we choose a more thorough way to measure things?</p><p>They are autonomous in finding answers they can, by themselves. They turn to the product manager and other people in the business for other, product-related questions. Even though they ask many questions, doing this frequently, they manage not to annoy people, as they've built up strong relationships with them.</p><h2 id="4-strong-communicators-and-great-relationships-with-non-engineers">4. Strong communicators and great relationships with non-engineers</h2><p>Product-minded engineers like talking with people outside engineering, learning about what and why they do. They are smooth communicators, making it clear they're interested in learning more about how other disciplines work. I frequently see them grabbing coffee, lunch, or doing a hallway chat with non-engineers.</p><h2 id="5-offering-product-engineering-tradeoffs-upfront">5. Offering product/engineering tradeoffs upfront</h2><p>Because they have a strong understanding of the product "why," as well as the engineering side of things, they can bring suggestions that few other people can. For example, when scoping the effort to build the product, the engineering effort to build a key feature might be significant. Many engineers would start to look for ways to reduce the effort and try to figure out what the impact of the reduced effort would mean for the feature itself.</p><p>Product-minded engineers attack this problem from both angles: both looking for engineering tradeoffs and what the product impact is. They also start making product tradeoffs, evaluating the engineering impact. They often go back to the product manager, suggesting a completely different feature to be built, given the product impact would be similar, but the engineering effort vastly smaller.</p><p><strong>Juggling both the product and engineering tradeoffs and the impact of each is a unique strength product-minded engineers have. </strong>They can quickly go back-and-forth between the two sides of the same coin: product features and engineering effort and tradeoffs. Because they do it all in their head, using their engineering and product insights, they get to valuable conclusions remarkably quickly.</p><h2 id="6-pragmatic-handling-of-edge-cases">6. Pragmatic handling of edge cases</h2><p>Edge cases are a funny thing. On one extreme, engineers often forget about many of these, having to come back to addressing them, after getting feedback from people testing the product or end users. On the other hand, handling all possible edge cases in a new product or feature can take a lot of time.</p><p><strong>Product-minded engineers quickly map out edge cases and think of ways to reduce work on them: often bringing solutions that require no engineering work. </strong>They are focused on the "minimum lovable product concept" and evaluate the impact of an edge case and the effort of handling it. They come with good middle-ground suggestions: mapping out most things that can go wrong and bring suggestions on what edge cases need to be addressed, before shipping even an early version.</p><p>For example, if one in a thousand users might be hit by an error, they will consider the effort to fix it and think about what happens if they don't do anything. Can customer support help the person in this case, during validation? Can the user just retry and succeed the next time? Can the product be slightly modified, so this edge case won't occur?</p><h2 id="7-quick-product-validation-cycles">7. Quick product validation cycles</h2><p>Even before the feature they are working on is production-ready, product-minded engineers find creative ways to get early feedback. This could be doing hallway testing with colleagues, showing the work-in-progress feature to the product manager, organizing a team bug bash on the beta build, and many other, creative ways. They are continuously thinking:"how can we validate that people will use this feature, the way we think they will?"</p><h2 id="8-end-to-end-product-feature-ownership">8. End-to-end product feature ownership</h2><p>Most experienced engineers own their work end-to-end: from getting the specification, through implementing it, all the way to rolling it out and validating that it works correctly. Product-minded engineers often go a step beyond this.</p><p>They consider their work done only after getting results on user behavior and business metrics. After rollout, they still actively engage with product managers, data scientists, and customer support channels, to learn how the feature is being used in the real world. It can take weeks to get enough reliable data to draw conclusions. Even though they might be working on a new project, they make checking on the results one of their top priorities. It's not a time-consuming activity, but it needs that additional persistence from someone wanting to know: how is my work <em>really</em> doing?</p><p>When a feature performs worse than expected, they are curious to understand where the mismatch was. They are just as interested in finding the root cause between the product plan and the real world result, as they are to debug a hard-to-reproduce bug in the codebase. They'll often spend a good amount of time debating hypothesizes and learnings with the product manager and data scientists.</p><h2 id="9-strong-product-instincts-through-repeated-cycles-of-learning">9. Strong product instincts through repeated cycles of learning</h2><p>A typical project for a product-minded engineer usually goes like this:</p><ol><li>They ask a lot of questions to understand exactly why the product feature is being built.</li><li>They bring suggestions and tradeoffs to the table, some of which are included in the revised spec.</li><li>They build the feature quickly, getting early feedback, as they do.</li><li>After shipping the feature, they actively follow up to understand if the feature lives up to the expectation.</li><li>When it does not, they dig deep, to understand why it did not and learn something new about product usage in the real world.</li></ol><p>After each project, their product understanding deepens, and they start to develop better and better product instincts. The next time, they'll bring even more relevant suggestions to the table. Over time, they become a goto person for product managers, their advice being sought well before projects are kicked off. They build a strong reputation outside the team, opening more doors for their continued career growth.</p><h2 id="tips-to-become-a-more-product-minded-engineer">Tips to become a more product-minded engineer</h2><p>If you work on a user-facing product, here are a few tips I've seen work well, to growing your product-minded muscle.</p><ul><li><strong>Understand how and why your company is successful</strong>. What is the business model? How is money made? What parts are most profitable, what parts of the company are expanding the most? Why? How does your team fit into all of this?</li><li><strong>Build a strong relationship with your product manager</strong>. Most product managers jump at the opportunity to mentor engineers. Having engineers be interested in product means they can scale themselves more. Before coming in, asking a lot of product questions, take time to build this relationship and make it clear to your product manager, that you'd like to get more involved in product topics.</li><li><strong>Engage in user research, customer support</strong>, and other activities, where you can learn more about how the product works. Pair with designers, UX people, data scientists, operations people and others, who frequently interact with users.</li><li><strong>Bring well-backed product suggestions to the table. </strong>After you have a good understanding of the business, the product and stakeholders: take initiative. You could bring small suggestions to a project you are working on. Or you could suggest a larger effort, outlining the engineering effort and the product effort, making this easy to prioritize in the backlog.</li><li><strong>Offer product/engineering tradeoffs</strong> for the projects you work on. Think of not only making engineering tradeoffs for the product feature your team is building but suggest product tradeoffs that result in less engineering effort. Be open to the feedback on these from others.</li><li><strong>Ask for frequent feedback from your product manager. </strong>Being a great product-minded engineer means you have built up good product skills, on top of your existing engineering skillset. The best person to give you feedback on how you're doing on the product skillset is your product manager. Reach out for feedback on how valuable they see your product suggestions and ask for thoughts on areas for further growth.</li></ul>
+
+
+            <!-- Newsletter -->
+            <p>
+              <a href="https://newsletter.pragmaticengineer.com/about">Subscribe to my weekly newsletter</a> to get articles like this in your inbox. It's a pretty good read - and the <a href="https://substack.com/top/technology">#1 software engineering newsletter</a> on Substack.
+            </p>
+            
+        </section>
+
+        <footer class="post-footer">
+
+          <section class="podcast-details">
+          <h4>The Pragmatic Engineer Podcast</h4>
+            <p>
+              Deepdives with experienced engineers and tech professionals who share their hard-earned lessons, interesting stories and advice they have on building software. 
+            </p>              
+            <p>
+              Listen to it <a href="https://open.spotify.com/show/2Bho9xCbOQMWMJ7UKmqCzD">on Spotify</a>, on <a href="https://podcasts.apple.com/us/podcast/the-pragmatic-engineer/id1769051199">Apple</a>, on <a href="https://www.youtube.com/@pragmaticengineer">YouTube</a>, or <a href="https://pragmaticpodcast.com/">on the web</a>.
+            </p>
+         </section>
+         
+         <section class="book-details">
+          <h4>The Software Engineer's Guidebook</h4>
+            <p>
+              I wrote <a href="https://www.engguidebook.com/">The Software Engineer's Guidebook</a>. Here is what Tanya Reilly, senior principal engineer and author of <a href="https://www.oreilly.com/library/view/the-staff-engineers/9781098118723/">The Staff Engineer's Path</a> says about it:
+            </p>
+              <blockquote>
+              "From performance reviews to P95 latency, from team dynamics to testing, Gergely demystifies all aspects of a software career. This book is well named: <strong>it really does feel like the missing guidebook for the whole industry.</strong>"
+              </blockquote>
+              
+              <p style="padding-top:20px">
+                <a href="https://www.engguidebook.com/">
+                  <img src="/assets/img/EngGuidebook.jpg" alt="The Software Engineer's Guidebook" style="width: 100%; max-width: 300px; margin: 0 auto; display: block;">
+                </a>
+              </p>
+              <p>
+                <a href="https://www.engguidebook.com/">Get the book here.</a>
+              </p>
+         </section>
+
+         <section class="conference-details">
+          <h4>Annual conference talk</h4>
+            <p>
+
+              Every year, I do one conference talk in the US, and one in Europe. <strong>My next conference talk is at <a href="https://leaddev.com/leaddev-new-york/?utm_source=pragmaticengineer&amp;utm_medium=email&amp;utm_campaign=pragmaticengineer">LDX3 New York</a>, on 15 September 2026.</strong>
+
+              Previous talks:
+            </p>
+            <ul>
+              <li><a href="https://newsletter.pragmaticengineer.com/p/slow-down-to-speed-up">Slow down to speed up</a> - Craft Conference, 2026</li>
+              <li><a href="https://newsletter.pragmaticengineer.com/p/software-engineering-with-llms-in-2025">Software engineering with LLMs: reality check</a> - LDX3, London, 2025</li>
+            </ul>
+            <p>
+              <strong>
+               
+                </strong>
+            </p>
+              <!--
+              
+              
+              In 2025, this will be at <a href="https://leaddev.com/leaddev-london/?utm_source=the-pragmatic-engineer&utm_medium=newsletter-social&utm_campaign=LON25-media-community-partner">LDX3 (formerly: LeadDev)</a> in London, 16 June 2025. My keynote is titled "Software engineering with GenAI." If you'll <a href="https://leaddev.com/leaddev-london/?utm_source=the-pragmatic-engineer&utm_medium=newsletter-social&utm_campaign=LON25-media-community-partner">be there</a>, come say hi!
+              
+              -->
+            
+         </section>
+
+        
+
+          <section class="authorAndShare">
+
+              <section class="author">
+
+                <h4><a href="/author/gergely/">Gergely Orosz</a></h4>
+                <section class="post-meta">
+                    Last updated <time class="post-date" datetime="2022-02-01">01 February 2022</time>. Originally published 05 Sep 2019.
+                    <br>© Gergely Orosz, 2019
+                </section>
+                    <p>Writing The Pragmatic Engineer Newsletter. Author of The Software Engineer's Guidebook. Previously at Uber, Microsoft, Skype, Skyscanner.</p>
+                <div class="author-meta">
+                    <span class="author-location icon-location">Amsterdam, Netherlands</span>
+                    
+                </div>
+
+              </section>
+
+
+              <section class="share">
+                  <h4>Share this post</h4>
+                  <a class="icon-twitter" href="https://twitter.com/intent/tweet?text=The%20Product-Minded%20Software%20Engineer&amp;url=https://blog.pragmaticengineer.com/the-product-minded-engineer/" onclick="window.open(this.href, 'twitter-share', 'width=550,height=235');return false;">
+                      <span class="hidden">Twitter</span>
+                  </a>
+                  <a class="icon-facebook" href="https://www.facebook.com/sharer/sharer.php?u=https://blog.pragmaticengineer.com/the-product-minded-engineer/" onclick="window.open(this.href, 'facebook-share','width=580,height=296');return false;">
+                      <span class="hidden">Facebook</span>
+                  </a>
+              </section>
+            <section>
+        </section></section></footer>
+    </article>
+</main>
+
+<aside class="sidebar">
+  <img class="profile-image" src="https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/2015/12/pragmatic-engineer-profile-image.png" alt="">
+  <!--
+  // to display a custom image, copy the image into assets/img/profile-img.png and replace the previous line with this:
+  <img class="profile-image" src="https://blog.pragmaticengineer.com/assets/img/profile-image.png?v=5cdf141ec4" alt="" />
+  -->
+
+  <section class="publisher">by <strong>Gergely Orosz</strong></section>
+
+  <div class="nav mobile">
+    <h3 class="nav-title">Menu</h3>
+    <a href="#" class="nav-close">
+        <span class="hidden">Close</span>
+    </a>
+    <ul>
+            <li class="nav-home elusive-icon Home" role="presentation"><a href="https://blog.pragmaticengineer.com/">Home</a></li>
+            <li class="nav-newsletter elusive-icon Newsletter" role="presentation"><a href="https://newsletter.pragmaticengineer.com/about">Newsletter</a></li>
+            <li class="nav-podcast elusive-icon Podcast" role="presentation"><a href="https://pragmaticpodcast.com">Podcast</a></li>
+            <li class="nav-sponsors elusive-icon Sponsors" role="presentation"><a href="https://blog.pragmaticengineer.com/sponsors/">Sponsors</a></li>
+            <li class="nav-ethics-statement elusive-icon Ethics statement" role="presentation"><a href="https://blog.pragmaticengineer.com/ethics-statement/">Ethics statement</a></li>
+            <li class="nav-now elusive-icon Now" role="presentation"><a href="https://blog.pragmaticengineer.com/now/">Now</a></li>
+            <li class="nav-my-books elusive-icon My Books" role="presentation"><a href="https://blog.pragmaticengineer.com/books/">My Books</a></li>
+            <li class="nav-early-trends elusive-icon Early trends" role="presentation"><a href="https://blog.pragmaticengineer.com/early-trends/">Early trends</a></li>
+            <li class="nav-investing elusive-icon Investing" role="presentation"><a href="https://blog.pragmaticengineer.com/investing/">Investing</a></li>
+            <li class="nav-contact-me elusive-icon Contact me" role="presentation"><a href="https://blog.pragmaticengineer.com/contact/">Contact me</a></li>
+            <li class="nav-about elusive-icon About" role="presentation"><a href="https://blog.pragmaticengineer.com/about/">About</a></li>
+            <li class="nav-rss-feed elusive-icon RSS Feed" role="presentation"><a href="https://blog.pragmaticengineer.com/feed/">RSS Feed</a></li>
+            <li class="nav-bluesky elusive-icon bluesky" role="presentation"><a href="https://bsky.app/profile/gergely.pragmaticengineer.com/">bluesky</a></li>
+            <li class="nav-twitter elusive-icon twitter" role="presentation"><a href="http://twitter.com/GergelyOrosz">twitter</a></li>
+            <li class="nav-youtube elusive-icon youtube" role="presentation"><a href="https://www.youtube.com/@pragmaticengineer">youtube</a></li>
+            <li class="nav-linkedin elusive-icon linkedin" role="presentation"><a href="http://www.linkedin.com/in/gergelyorosz">linkedin</a></li>
+    </ul>
+    <a class="subscribe-button icon-feed" href="https://blog.pragmaticengineer.com/rss/">Subscribe</a>
+</div>
+<span class="nav-cover mobile"></span>
+
+<div class="nav-desktop">
+  <ul class="sidebar-nav">
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/" class="elusive-icon Home" rel="me">Home</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://newsletter.pragmaticengineer.com/about" class="elusive-icon Newsletter" rel="me">Newsletter</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://pragmaticpodcast.com" class="elusive-icon Podcast" rel="me">Podcast</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/sponsors/" class="elusive-icon Sponsors" rel="me">Sponsors</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/ethics-statement/" class="elusive-icon Ethics statement" rel="me">Ethics statement</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/now/" class="elusive-icon Now" rel="me">Now</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/books/" class="elusive-icon My Books" rel="me">My Books</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/early-trends/" class="elusive-icon Early trends" rel="me">Early trends</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/investing/" class="elusive-icon Investing" rel="me">Investing</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/contact/" class="elusive-icon Contact me" rel="me">Contact me</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/about/" class="elusive-icon About" rel="me">About</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://blog.pragmaticengineer.com/feed/" class="elusive-icon RSS Feed" rel="me">RSS Feed</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://bsky.app/profile/gergely.pragmaticengineer.com/" class="elusive-icon bluesky" rel="me">bluesky</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="http://twitter.com/GergelyOrosz" class="elusive-icon twitter" rel="me">twitter</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="https://www.youtube.com/@pragmaticengineer" class="elusive-icon youtube" rel="me">youtube</a>
+        </li>
+        <li class="nav-desktop" role="presentation">
+          <a href="http://www.linkedin.com/in/gergelyorosz" class="elusive-icon linkedin" rel="me">linkedin</a>
+        </li>
+  </ul>
+
+</div>
+
+
+  
+<ul>
+  <li><a href="https://blog.pragmaticengineer.com/newsletter" class="elusive-icon email">Subscribe via email</a></li>
+  <li><a href="http://feeds.feedburner.com/ThePragmaticEngineer" class="elusive-icon rss">Subscribe in a reader</a></li>
+</ul>
+
+
+
+  <footer class="site-footer clearfix">
+    <section class="copyright"><a href="https://blog.pragmaticengineer.com">The Pragmatic Engineer</a> © 2019</section>
+</footer>
+
+</aside>
+
+<aside class="read-next">
+    <a class="read-next-story " style="background-image: url(https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/2019/09/coffee.jpg)" href="/growth-hacks-coffee-with-an-engineer/">
+        <section class="post">
+            <h2>Growth hacks: coffee with an experienced engineer you don’t know</h2>
+            <p>While I do my best to keep doing networking, I have to admit that I don't think…</p>
+        </section>
+    </a>
+    <a class="read-next-story prev " style="background-image: url(https://storage.ghost.io/c/39/f8/39f85cc7-8637-40fc-a57c-f45754453717/content/images/2019/08/helloquence-5fNmWej4tAA-unsplash.jpg)" href="/developers-mentoring-other-developers/">
+        <section class="post">
+            <h2>Developers mentoring other developers: practices I've seen work well</h2>
+            <p>How does mentoring work? I asked this question ten years into my software engineering career when I joined Uber.…</p>
+        </section>
+    </a>
+</aside>
+
+
+<!-- Signup move up -->
+<script>
+  let contentParent = document.getElementById("content");
+  let newsletterWithFormElement = document.getElementById("newsletter");
+  let newsletterWithoutFormElement = document.getElementById("newsletter-second");
+
+  let newsLetterTargetPosition = getLastElementBeforeSpecificNode(contentParent.children, "H2", 2); // Add after the 2nd h2
+
+  if(contentParent.children.length > newsLetterTargetPosition) {
+    let nextSibling = contentParent.children[newsLetterTargetPosition];
+    contentParent.insertBefore(newsletterWithoutFormElement, nextSibling);
+  } else {
+    newsletterWithoutFormElement.style.display = "none"
+  }
+
+  function getLastElementBeforeSpecificNode(nodes, nodeName, numberOfNodesToPass) {
+    var numberOfSpecificNodessSeen = 0;
+    for(let i=0;i<nodes.length; i++) {
+      if(nodes[i].nodeName == nodeName) {
+        numberOfSpecificNodessSeen += 1;
+      }
+      if(numberOfSpecificNodessSeen == numberOfNodesToPass+1) {
+        if(i > 0) {
+          return i;
+        } else {
+          return nodes.lenght;
+        }
+      }
+    }
+  }
+
+</script>
+
+    </div>
+
+    <!-- Geniuslink -->
+<!--
+<script type="text/javascript" src="//cdn.geni.us/snippet.min.js" defer></script>
+<script type="text/javascript">
+document.addEventListener("DOMContentLoaded", function() {
+var tsid =116191;
+Genius.amazon.addOnClickRedirect(tsid, false, "https://buy.geni.us"); });
+</script>-->
+
+<!-- Google Analytics -->
+<!--
+<script>
+  (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
+  (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
+  m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
+  })(window,document,'script','//www.google-analytics.com/analytics.js','ga');
+
+  ga('create', 'UA-7745037-4', 'auto');
+  ga('send', 'pageview');
+
+</script>
+-->
+
+<!-- Plausible -->
+<script async="" defer="" data-domain="blog.pragmaticengineer.com" src="https://plausible.io/js/plausible.js"></script>
+
+<!-- Source code higlighting -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.17.1/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.17.1/plugins/line-numbers/prism-line-numbers.min.js"></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.17.1/components/prism-javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.17.1/components/prism-css.min.js"></script>
+
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.11.3.min.js"></script>
+    <script type="text/javascript" src="https://blog.pragmaticengineer.com/assets/js/jquery.fitvids.js?v=z1Nmfc9MKQxCtlIV"></script>
+    <script type="text/javascript" src="https://blog.pragmaticengineer.com/assets/js/index.js?v=wmn33DUYd3qPYenJ"></script>
+
+
+
+<div id="ghost-portal-root" data-testid="portal-root"></div><div id="sodo-search-root"></div></body></html>

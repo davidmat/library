@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="tl;dr: online TLA+ manual/advanced techniques/examples here.
+TLA+ is a tool for testing abstract software designs. I first stumbled on it in 2016 and found it so useful I wrote a free online guide to help others learn it. Then I decided the guide wasn’t good enough and wrote Practical TLA+ in 2018. Then I decided the book wasn’t good enough and needed a second edition.
+Just kidding! Book’s never getting a second edition, because it costs $26 and no matter how good I make it, it’s never going to have the reach of a free resource.">
+
+<meta property="og:title" content="Announcing: Learn TLA+">
+<meta property="og:description" content="tl;dr: online TLA+ manual/advanced techniques/examples here.
+TLA+ is a tool for testing abstract software designs. I first stumbled on it in 2016 and found it so useful I wrote a free online guide to help others learn it. Then I decided the guide wasn’t good enough and wrote Practical TLA+ in 2018. Then I decided the book wasn’t good enough and needed a second edition.
+Just kidding! Book’s never getting a second edition, because it costs $26 and no matter how good I make it, it’s never going to have the reach of a free resource.">
+<meta property="og:url" content="https://www.hillelwayne.com/post/learntla/">
+<meta property="og:site_name" content="Hillel Wayne">
+<meta property="og:type" content="article"><meta property="article:section" content="Post"><meta property="article:tag" content="TLA+"><meta property="article:tag" content="Release"><meta property="article:published_time" content="2022-07-01T00:00:00Z"><meta property="article:modified_time" content="2022-07-01T00:00:00Z"><meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Announcing: Learn TLA+">
+<meta name="twitter:description" content="tl;dr: online TLA+ manual/advanced techniques/examples here.
+TLA+ is a tool for testing abstract software designs. I first stumbled on it in 2016 and found it so useful I wrote a free online guide to help others learn it. Then I decided the guide wasn’t good enough and wrote Practical TLA+ in 2018. Then I decided the book wasn’t good enough and needed a second edition.
+Just kidding! Book’s never getting a second edition, because it costs $26 and no matter how good I make it, it’s never going to have the reach of a free resource.">
+
+
+<meta name="generator" content="Hugo 0.37.1">
+
+  <title>Announcing: Learn TLA+</title>
+  <link rel="canonical" href="https://www.hillelwayne.com/post/learntla/">
+  
+  
+  <link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/assets/css/main.77da63e1.css"><link rel="stylesheet" href="/assets/css/custom.css">
+</head>
+
+
+<body class="page type-post">
+  <div class="site site-layout-grid">
+
+    <a class="screen-reader" href="#main">Skip to Content</a>
+
+    <header id="header" class="header-container">
+      <div class="header site-header">
+        <nav id="main-menu" class="main-menu-container" aria-label="Main Menu">
+  <ul class="main-menu">
+  <li>
+      <a href="/post/">Blog</a>
+    </li>
+  <li>
+      <a href="/talks/">Talks</a>
+    </li>
+  <li>
+      <a href="/about/">About</a>
+    </li>
+  <li>
+      <a href="https://logicforprogrammers.com">Logic for Programmers</a>
+    </li>
+  <li>
+      <a href="https://buttondown.email/hillelwayne/">Newsletter</a>
+    </li>
+  
+  </ul>
+</nav>
+
+      <strong>New:</strong> <em>Logic for Programmers</em> is out in print! <u><a href="https://logicforprogrammers.com">Learn more and buy it here.</a></u>
+
+        <div class="header-info">
+          
+          <p class="site-title title">Hillel Wayne</p>
+          
+          <p class="site-description subtitle"></p>
+        </div>
+      </div>
+    </header>
+
+
+<main id="main" class="main">
+  <article lang="en" class="entry">
+    <header class="header-container">
+  <div class="header entry-header">
+    <div class="header-info">
+      <h1 class="title">Announcing: Learn TLA+</h1>
+      
+
+    </div>
+    
+<div class="meta">
+  <div class="social-menu-container">
+  <nav aria-label="Social Menu">
+    <ul class="social-menu"><li>
+        <a href="mailto:h@hillelwayne.com" target="_blank" rel="noopener">
+          <span class="screen-reader">Contact via Email</span><svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+  <polyline points="22,6 12,13 2,6"></polyline>
+  
+</svg>
+</a>
+      </li><li>
+        <a href="https://github.com/hwayne" target="_blank" rel="noopener">
+          <span class="screen-reader">Open Github account in new tab</span><svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+  
+</svg>
+</a>
+      </li></ul>
+  </nav>
+</div>
+  <span class="posted-on"><svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+  <line x1="16" y1="2" x2="16" y2="6"></line>
+  <line x1="8" y1="2" x2="8" y2="6"></line>
+  <line x1="3" y1="10" x2="21" y2="10"></line>
+  
+</svg>
+<span class="screen-reader">Posted on </span>
+  <time class="date" datetime="2022-07-01T00:00:00Z">Jul 01, 2022</time>
+</span>
+
+</div>
+
+
+  </div>
+</header>
+
+    
+    
+
+    <div class="entry-content">
+  
+
+<p><em>tl;dr: online TLA+ manual/advanced techniques/examples <a href="https://www.learntla.com">here</a>.</em></p>
+
+<p>TLA+ is a tool for testing abstract software designs. I first stumbled on it in 2016 and found it so useful I wrote <a href="https://old.learntla.com">a free online guide</a> to help others learn it. Then I decided the guide wasn’t good enough and wrote <a href="https://www.amazon.com/Practical-TLA-Planning-Driven-Development/dp/1484238281">Practical TLA+</a> in 2018. Then I decided the book wasn’t good enough and needed a second edition.</p>
+
+<p>Just kidding! Book’s never getting a second edition, because it costs $26 and no matter how good I make it, it’s never going to have the reach of a free resource. So instead I took all the teaching lessons I learned over the past four years and turned them on rewriting the online guide from scratch.</p>
+
+<p>Six months and 40,000 words later, <a href="https://www.learntla.com">the <em>Learn TLA+</em> rewrite is now online</a>! While I’m nowhere near done writing, the guide’s now complete enough to be a useful TLA+ resource, for beginners and experts alike.</p>
+
+<h3 id="what-s-different">What’s Different?</h3>
+
+<p>The old verison of learntla was about getting people up and running as fast as possible. The new version does that too, but as only one part of the full site. Even so, the core’s now heavily expanded:</p>
+
+<ul>
+<li>I reorganized the teaching order to introduce more “programming-like” concepts earlier.</li>
+<li>It now covers writing temporal properties, action properties, pure TLA+ specs, and modules.</li>
+<li>Specs are now shown iteratively, as a progressive series of changes from a base spec. Each spec also comes with a state space “fingerprint” you can use to keep in sync with the guide.</li>
+<li>There’s now lots of internal references, a <a href="https://www.learntla.com/search.html">search page</a>, and a <a href="https://www.learntla.com/genindex.html">proper index</a>.</li>
+</ul>
+
+<p>The new version is also meant to be a resource for experienced practitioners, too. So there’s now a special topics section, with articles on</p>
+
+<ul>
+<li>General tips</li>
+<li>Using TLA+ from the CLI</li>
+<li>Auxiliary variables</li>
+<li>State machine patterns</li>
+</ul>
+
+<p>I have more topics planned, that’s just what I got done by the end of June. Finally, I’m writing a bunch of examples that cover various specification domains, how to get around problems, operator design, etc.</p>
+
+<p>(There’s also a lot of backend changes I made to maintain the site better. This shouldn’t affect your reading experience, but it makes it easier for me to add and maintain content. I put the details in an Appendix if you’re interested in reading it.)</p>
+
+<h3 id="the-work-to-be-done">The Work to be Done</h3>
+
+<p>I’ll say upfront that <em>Learn TLA+</em> isn’t anywhere near complete. First of all, this is the first time other people are seeing the new content. In writing you have to constantly revise what you do. I expect there will be significant changes as people start reading it and providing feedback. If you have any comments or critiques, please share them all at the <a href="https://github.com/hwayne/learntla-v2/issues">Github repo</a>!</p>
+
+<p>Second, I scoped the initial release to six months and had to cut a lot of planned content. There aren’t any exercises, and I still need to write many of the topics and examples.</p>
+
+<p>Finally, as mentioned, this is dynamic. I’ll be making lots of improvements over time. You can read what I plan to do over at the <a href="https://www.learntla.com/whatsnew.html#roadmap">roadmap</a>.</p>
+
+<p>I hope you enjoy!</p>
+
+<hr>
+
+<h3 id="appendix-a-what-about-practical-tla">Appendix A: What about <em>Practical TLA+</em>?</h3>
+
+<p>Don’t bother. There’s some specifications in the book that won’t be put in <em>Learn TLA+</em> for legal reasons, but otherwise I’m aiming to make learntla a strictly-better resource. It already covers a host of things not in PT, like action properties, strong fairness, and advanced operators. Plus, learntla is free!</p>
+
+<h3 id="appendix-b-backend-changes">Appendix B: Backend Changes</h3>
+
+<p>These are changes users aren’t likely to see but help me maintain the site better. I’m including them in case people are interested (or want to repeat them). All of the code is <a href="https://github.com/hwayne/learntla-v2">here</a>.</p>
+
+<h4 id="autobuild">Autobuild</h4>
+
+<p>I deployed the old version of learntla with a custom script that I never remembered to run. The new version uses a <a href="https://github.com/hwayne/learntla-v2/blob/master/.github/workflows/build.yml">GitHub action</a> to build on every push to master.</p>
+
+<h4 id="sphinx">Sphinx</h4>
+
+<p>In the past five years I’ve developed fairly strong opinions on <a href="https://buttondown.email/hillelwayne/archive/please-dont-write-your-documentation-in-markdown/">how to document well</a>, especially on the importance of <em>extensibility</em>. <a href="https://gohugo.io/">Hugo</a>, which powered the old version of learntla, is poorly-suited to serious documentation projects. I migrated the site to <a href="https://www.sphinx-doc.org/en/master/">Sphinx</a>. Sphinx has a steeper learning curve, but is a much better choice for documentation overall. Here’s just three reasons why:</p>
+
+<ol>
+<li><p>Internal referencing. Sphinx has a native tag for path-independent internal references. This meant I could move content around without having to rewrite any of the referencing hyperlinks. Hugo has a similar <code>ref</code> shortcode but it’s far too limited to be useful.</p></li>
+
+<li><p>Programmability. Sphinx creates an intermediate doctree representation you can transform before it renders out into html. The format isn’t well documented but with some experimentation I was able to make a lot of useful customizations.</p></li>
+
+<li><p>Extensibility. Sphinx lets you create custom text elements that’s treated as first-class markup syntax, as opposed to as a preprocessor for a markdown doc. Sphinx uses this to add a bunch of useful features, such as <a href="https://www.sphinx-doc.org/en/master/usage/restructuredtext/directives.html#index-generating-markup">automatic indexes</a> and <a href="https://www.sphinx-doc.org/en/master/usage/extensions/todo.html">toggleable TODO blocks</a>. But I also added a few of my own, like <a href="https://github.com/hwayne/learntla-v2/blob/master/docs/_extensions/specification.py"><code>spec</code></a>. That’s what powers the user-facing autodiffs.</p></li>
+</ol>
+
+<h4 id="more-tooling">More tooling</h4>
+
+<p>One lesson I’ve learned the hard way is that keeping lots of assets in sync is an absolute nightmare. So this version has a lot more software managing that for me. In particular, I built a pipeline for handling spec assets. I have several <a href="https://github.com/hwayne/learntla-v2/blob/master/raw-specs/threads.xml">XML spec templates</a> that represent “sequences of iterations” on a spec. A <a href="https://github.com/hwayne/learntla-v2/blob/master/raw-specs/expand_template.py">python script</a> unpacks the template into a set of .tla files. After I put in appropriate metadata, a second script cleans up each spec into a “presentable” form, loads the metadata into the appropriate files, and places the asset in the appropriate path. Then I can just write</p>
+<div class="highlight" style="background: #272822"><pre style="line-height: 125%;"><code class="language-rst" data-lang="rst"><span></span><span style="color: #F8F8F2">..</span> <span style="color: #FF4689">spec</span><span style="color: #F8F8F2">::</span> spec/version/4
+  <span style="color: #A6E22E">:diff:</span> spec/version/3
+</code></pre></div>
+
+<p>And that automatically renders the diff between the two specs in the guide.</p>
+
+<p>Because all of the specs are reproducibly built from a template, I can modify version 1 of the spec and automatically propagate the changes to versions 2-4. The benefits of this approach were enormous and now I can’t imagine working without it. Plus, I can finally say I <a href="https://buttondown.email/hillelwayne/archive/i-finally-found-a-use-for-xml/">found a good use for XML</a>.</p>
+
+</div>
+
+    
+<footer class="entry-footer-container">
+  <div class="entry-footer">
+  <div class="categories">
+  <span class="taxonomyTerm-icon"><svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <path d="M22,19a2,2,0,0,1-2,2H4a2,2,0,0,1-2-2V5A2,2,0,0,1,4,3H9l2,3h9a2,2,0,0,1,2,2Z"></path>
+  
+</svg>
+</span>
+  <span class="screen-reader">Categories: </span><a class="category" href="/categories/programming">Programming</a></div>
+
+
+<div class="tags">
+  <span class="taxonomyTerm-icon"><svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <path d="M20.59,13.41l-7.17,7.17a2,2,0,0,1-2.83,0L2,12V2H12l8.59,8.59A2,2,0,0,1,20.59,13.41Z"></path>
+  <line x1="7" y1="7" x2="7" y2="7"></line>
+  
+</svg>
+</span>
+  <span class="screen-reader">Tags: </span><a class="tag" href="/tags/tla+"><b>TLA+</b></a>, <a class="tag" href="/tags/release">Release</a></div>
+
+
+
+  </div>
+</footer>
+
+
+  </article>
+  
+
+<nav class="entry-nav-container">
+  <div class="entry-nav"><div class="prev-entry">
+      <a href="/post/microscopy/">
+        <span aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <line x1="20" y1="12" x2="4" y2="12"></line>
+  <polyline points="10 18 4 12 10 6"></polyline>
+  
+</svg>
+ Previous</span>
+        <span class="screen-reader">Previous post: </span>I ❤️ Microscopes</a>
+    </div><div class="next-entry">
+      <a href="/post/python-abc/">
+        <span class="screen-reader">Next post: </span>Crimes with Python's Pattern Matching<span aria-hidden="true">Next <svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <line x1="4" y1="12" x2="20" y2="12"></line>
+  <polyline points="14 6 20 12 14 18"></polyline>
+  
+</svg>
+</span>
+      </a>
+    </div></div>
+</nav>
+
+
+</main>
+
+    <footer id="footer" class="footer-container">
+      <div class="footer">
+        <div class="social-menu-container">
+  <nav aria-label="Social Menu">
+    <ul class="social-menu"><li>
+        <a href="mailto:h@hillelwayne.com" target="_blank" rel="noopener">
+          <span class="screen-reader">Contact via Email</span><svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+  <polyline points="22,6 12,13 2,6"></polyline>
+  
+</svg>
+</a>
+      </li><li>
+        <a href="https://github.com/hwayne" target="_blank" rel="noopener">
+          <span class="screen-reader">Open Github account in new tab</span><svg class="icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
+  
+  <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+  
+</svg>
+</a>
+      </li></ul>
+  </nav>
+</div>
+        <form action="https://buttondown.email/api/emails/embed-subscribe/hillelwayne" method="post" target="popupwindow" onsubmit="window.open('https://buttondown.email/hillelwayne', 'popupwindow')" class="embeddable-buttondown-form">
+  <label for="bd-email">Newsletter</label>
+  (Article updates &amp; weekly+ essays)
+  <p>
+  <input type="email" name="email" placeholder="your-email@example.com" id="bd-email">
+  <input type="hidden" value="1" name="embed">
+  <input type="submit" value="Subscribe">
+</p></form>
+  <p>
+    <a href="https://buttondown.email" target="_blank">Powered by Buttondown.</a>
+  </p>
+
+
+        <div class="copyright">
+  <p>
+
+       © 2026 Hillel Wayne 
+  </p>
+</div>
+
+      </div>
+    </footer>
+
+  </div><script src="/assets/js/main.f29c93b9.js"></script>
+<script data-goatcounter="https://hillelwayne.goatcounter.com/count" async="" src="//gc.zgo.at/count.js"></script><script src="/assets/js/custom.js"></script>
+
+
+
+
+</body></html>

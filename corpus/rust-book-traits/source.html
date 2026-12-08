@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" class="sidebar-visible js light" dir="ltr"><head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>Defining Shared Behavior with Traits - The Rust Programming Language</title>
+
+
+        <!-- Custom HTML head -->
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="rgb(255, 255, 255)">
+
+        <link rel="icon" href="favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="favicon-8114d1fc.png">
+        <link rel="stylesheet" href="css/variables-8adf115d.css">
+        <link rel="stylesheet" href="css/general-e96d0476.css">
+        <link rel="stylesheet" href="css/chrome-d279d366.css">
+        <link rel="stylesheet" href="css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="tomorrow-night-4c0ae647.css" disabled="">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="ayu-highlight-3fdfc3ac.css" disabled="">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="ferris-d33b75bf.css">
+        <link rel="stylesheet" href="theme/2018-edition-4e126c62.css">
+        <link rel="stylesheet" href="theme/semantic-notes-9b5766c0.css">
+        <link rel="stylesheet" href="theme/listing-cab26221.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "searchindex-52b0e2b4.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="toc-0e4ce700.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents" aria-hidden="false">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"><ol class="chapter"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="title-page.html" tabindex="0">The Rust Programming Language</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="foreword.html" tabindex="0">Foreword</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch00-00-introduction.html" tabindex="0">Introduction</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch01-00-getting-started.html" tabindex="0"><strong aria-hidden="true">1.</strong> Getting Started</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch01-01-installation.html" tabindex="0"><strong aria-hidden="true">1.1.</strong> Installation</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch01-02-hello-world.html" tabindex="0"><strong aria-hidden="true">1.2.</strong> Hello, World!</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch01-03-hello-cargo.html" tabindex="0"><strong aria-hidden="true">1.3.</strong> Hello, Cargo!</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch02-00-guessing-game-tutorial.html" tabindex="0"><strong aria-hidden="true">2.</strong> Programming a Guessing Game</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch03-00-common-programming-concepts.html" tabindex="0"><strong aria-hidden="true">3.</strong> Common Programming Concepts</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch03-01-variables-and-mutability.html" tabindex="0"><strong aria-hidden="true">3.1.</strong> Variables and Mutability</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch03-02-data-types.html" tabindex="0"><strong aria-hidden="true">3.2.</strong> Data Types</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch03-03-how-functions-work.html" tabindex="0"><strong aria-hidden="true">3.3.</strong> Functions</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch03-04-comments.html" tabindex="0"><strong aria-hidden="true">3.4.</strong> Comments</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch03-05-control-flow.html" tabindex="0"><strong aria-hidden="true">3.5.</strong> Control Flow</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch04-00-understanding-ownership.html" tabindex="0"><strong aria-hidden="true">4.</strong> Understanding Ownership</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch04-01-what-is-ownership.html" tabindex="0"><strong aria-hidden="true">4.1.</strong> What is Ownership?</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch04-02-references-and-borrowing.html" tabindex="0"><strong aria-hidden="true">4.2.</strong> References and Borrowing</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch04-03-slices.html" tabindex="0"><strong aria-hidden="true">4.3.</strong> The Slice Type</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch05-00-structs.html" tabindex="0"><strong aria-hidden="true">5.</strong> Using Structs to Structure Related Data</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch05-01-defining-structs.html" tabindex="0"><strong aria-hidden="true">5.1.</strong> Defining and Instantiating Structs</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch05-02-example-structs.html" tabindex="0"><strong aria-hidden="true">5.2.</strong> An Example Program Using Structs</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch05-03-method-syntax.html" tabindex="0"><strong aria-hidden="true">5.3.</strong> Methods</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch06-00-enums.html" tabindex="0"><strong aria-hidden="true">6.</strong> Enums and Pattern Matching</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch06-01-defining-an-enum.html" tabindex="0"><strong aria-hidden="true">6.1.</strong> Defining an Enum</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch06-02-match.html" tabindex="0"><strong aria-hidden="true">6.2.</strong> The match Control Flow Construct</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch06-03-if-let.html" tabindex="0"><strong aria-hidden="true">6.3.</strong> Concise Control Flow with if let and let...else</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch07-00-managing-growing-projects-with-packages-crates-and-modules.html" tabindex="0"><strong aria-hidden="true">7.</strong> Packages, Crates, and Modules</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch07-01-packages-and-crates.html" tabindex="0"><strong aria-hidden="true">7.1.</strong> Packages and Crates</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch07-02-defining-modules-to-control-scope-and-privacy.html" tabindex="0"><strong aria-hidden="true">7.2.</strong> Control Scope and Privacy with Modules</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch07-03-paths-for-referring-to-an-item-in-the-module-tree.html" tabindex="0"><strong aria-hidden="true">7.3.</strong> Paths for Referring to an Item in the Module Tree</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch07-04-bringing-paths-into-scope-with-the-use-keyword.html" tabindex="0"><strong aria-hidden="true">7.4.</strong> Bringing Paths Into Scope with the use Keyword</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch07-05-separating-modules-into-different-files.html" tabindex="0"><strong aria-hidden="true">7.5.</strong> Separating Modules into Different Files</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch08-00-common-collections.html" tabindex="0"><strong aria-hidden="true">8.</strong> Common Collections</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch08-01-vectors.html" tabindex="0"><strong aria-hidden="true">8.1.</strong> Storing Lists of Values with Vectors</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch08-02-strings.html" tabindex="0"><strong aria-hidden="true">8.2.</strong> Storing UTF-8 Encoded Text with Strings</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch08-03-hash-maps.html" tabindex="0"><strong aria-hidden="true">8.3.</strong> Storing Keys with Associated Values in Hash Maps</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch09-00-error-handling.html" tabindex="0"><strong aria-hidden="true">9.</strong> Error Handling</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch09-01-unrecoverable-errors-with-panic.html" tabindex="0"><strong aria-hidden="true">9.1.</strong> Unrecoverable Errors with panic!</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch09-02-recoverable-errors-with-result.html" tabindex="0"><strong aria-hidden="true">9.2.</strong> Recoverable Errors with Result</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch09-03-to-panic-or-not-to-panic.html" tabindex="0"><strong aria-hidden="true">9.3.</strong> To panic! or Not to panic!</a></span></li></ol></li><li class="chapter-item expanded"><span class="chapter-link-wrapper"><a href="ch10-00-generics.html" tabindex="0"><strong aria-hidden="true">10.</strong> Generic Types, Traits, and Lifetimes</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch10-01-syntax.html" tabindex="0"><strong aria-hidden="true">10.1.</strong> Generic Data Types</a></span></li><li class="chapter-item expanded"><span class="chapter-link-wrapper"><a href="ch10-02-traits.html" class="active" tabindex="0"><strong aria-hidden="true">10.2.</strong> Defining Shared Behavior with Traits</a></span><div class="on-this-page"><ol class="section"><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#defining-shared-behavior-with-traits" class="header-in-summary current-header">Defining Shared Behavior with Traits</a></span><ol class="section"><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#defining-a-trait" class="header-in-summary">Defining a Trait</a></span></li><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#implementing-a-trait-on-a-type" class="header-in-summary">Implementing a Trait on a Type</a></span></li><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#using-default-implementations" class="header-in-summary">Using Default Implementations</a></span></li><li class="header-item"><span class="chapter-link-wrapper"><a href="#using-traits-as-parameters" class="header-in-summary">Using Traits as Parameters</a><a class="chapter-fold-toggle header-toggle"><div>❱</div></a></span><ol class="section"><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#trait-bound-syntax" class="header-in-summary">Trait Bound Syntax</a></span></li><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#multiple-trait-bounds-with-the--syntax" class="header-in-summary">Multiple Trait Bounds with the <code>+</code> Syntax</a></span></li><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#clearer-trait-bounds-with-where-clauses" class="header-in-summary">Clearer Trait Bounds with <code>where</code> Clauses</a></span></li></ol></li><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#returning-types-that-implement-traits" class="header-in-summary">Returning Types That Implement Traits</a></span></li><li class="header-item expanded"><span class="chapter-link-wrapper"><a href="#using-trait-bounds-to-conditionally-implement-methods" class="header-in-summary">Using Trait Bounds to Conditionally Implement Methods</a></span></li></ol></li></ol></div></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch10-03-lifetime-syntax.html" tabindex="0"><strong aria-hidden="true">10.3.</strong> Validating References with Lifetimes</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch11-00-testing.html" tabindex="0"><strong aria-hidden="true">11.</strong> Writing Automated Tests</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch11-01-writing-tests.html" tabindex="0"><strong aria-hidden="true">11.1.</strong> How to Write Tests</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch11-02-running-tests.html" tabindex="0"><strong aria-hidden="true">11.2.</strong> Controlling How Tests Are Run</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch11-03-test-organization.html" tabindex="0"><strong aria-hidden="true">11.3.</strong> Test Organization</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch12-00-an-io-project.html" tabindex="0"><strong aria-hidden="true">12.</strong> An I/O Project: Building a Command Line Program</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch12-01-accepting-command-line-arguments.html" tabindex="0"><strong aria-hidden="true">12.1.</strong> Accepting Command Line Arguments</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch12-02-reading-a-file.html" tabindex="0"><strong aria-hidden="true">12.2.</strong> Reading a File</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch12-03-improving-error-handling-and-modularity.html" tabindex="0"><strong aria-hidden="true">12.3.</strong> Refactoring to Improve Modularity and Error Handling</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch12-04-testing-the-librarys-functionality.html" tabindex="0"><strong aria-hidden="true">12.4.</strong> Adding Functionality with Test Driven Development</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch12-05-working-with-environment-variables.html" tabindex="0"><strong aria-hidden="true">12.5.</strong> Working with Environment Variables</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch12-06-writing-to-stderr-instead-of-stdout.html" tabindex="0"><strong aria-hidden="true">12.6.</strong> Redirecting Errors to Standard Error</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch13-00-functional-features.html" tabindex="0"><strong aria-hidden="true">13.</strong> Functional Language Features: Iterators and Closures</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch13-01-closures.html" tabindex="0"><strong aria-hidden="true">13.1.</strong> Closures</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch13-02-iterators.html" tabindex="0"><strong aria-hidden="true">13.2.</strong> Processing a Series of Items with Iterators</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch13-03-improving-our-io-project.html" tabindex="0"><strong aria-hidden="true">13.3.</strong> Improving Our I/O Project</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch13-04-performance.html" tabindex="0"><strong aria-hidden="true">13.4.</strong> Performance in Loops vs. Iterators</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch14-00-more-about-cargo.html" tabindex="0"><strong aria-hidden="true">14.</strong> More about Cargo and Crates.io</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch14-01-release-profiles.html" tabindex="0"><strong aria-hidden="true">14.1.</strong> Customizing Builds with Release Profiles</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch14-02-publishing-to-crates-io.html" tabindex="0"><strong aria-hidden="true">14.2.</strong> Publishing a Crate to Crates.io</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch14-03-cargo-workspaces.html" tabindex="0"><strong aria-hidden="true">14.3.</strong> Cargo Workspaces</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch14-04-installing-binaries.html" tabindex="0"><strong aria-hidden="true">14.4.</strong> Installing Binaries with cargo install</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch14-05-extending-cargo.html" tabindex="0"><strong aria-hidden="true">14.5.</strong> Extending Cargo with Custom Commands</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch15-00-smart-pointers.html" tabindex="0"><strong aria-hidden="true">15.</strong> Smart Pointers</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch15-01-box.html" tabindex="0"><strong aria-hidden="true">15.1.</strong> Using Box&lt;T&gt; to Point to Data on the Heap</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch15-02-deref.html" tabindex="0"><strong aria-hidden="true">15.2.</strong> Treating Smart Pointers Like Regular References</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch15-03-drop.html" tabindex="0"><strong aria-hidden="true">15.3.</strong> Running Code on Cleanup with the Drop Trait</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch15-04-rc.html" tabindex="0"><strong aria-hidden="true">15.4.</strong> Rc&lt;T&gt;, the Reference Counted Smart Pointer</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch15-05-interior-mutability.html" tabindex="0"><strong aria-hidden="true">15.5.</strong> RefCell&lt;T&gt; and the Interior Mutability Pattern</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch15-06-reference-cycles.html" tabindex="0"><strong aria-hidden="true">15.6.</strong> Reference Cycles Can Leak Memory</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch16-00-concurrency.html" tabindex="0"><strong aria-hidden="true">16.</strong> Fearless Concurrency</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch16-01-threads.html" tabindex="0"><strong aria-hidden="true">16.1.</strong> Using Threads to Run Code Simultaneously</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch16-02-message-passing.html" tabindex="0"><strong aria-hidden="true">16.2.</strong> Transfer Data Between Threads with Message Passing</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch16-03-shared-state.html" tabindex="0"><strong aria-hidden="true">16.3.</strong> Shared-State Concurrency</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch16-04-extensible-concurrency-sync-and-send.html" tabindex="0"><strong aria-hidden="true">16.4.</strong> Extensible Concurrency with Send and Sync</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch17-00-async-await.html" tabindex="0"><strong aria-hidden="true">17.</strong> Fundamentals of Asynchronous Programming: Async, Await, Futures, and Streams</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch17-01-futures-and-syntax.html" tabindex="0"><strong aria-hidden="true">17.1.</strong> Futures and the Async Syntax</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch17-02-concurrency-with-async.html" tabindex="0"><strong aria-hidden="true">17.2.</strong> Applying Concurrency with Async</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch17-03-more-futures.html" tabindex="0"><strong aria-hidden="true">17.3.</strong> Working With Any Number of Futures</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch17-04-streams.html" tabindex="0"><strong aria-hidden="true">17.4.</strong> Streams: Futures in Sequence</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch17-05-traits-for-async.html" tabindex="0"><strong aria-hidden="true">17.5.</strong> A Closer Look at the Traits for Async</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch17-06-futures-tasks-threads.html" tabindex="0"><strong aria-hidden="true">17.6.</strong> Futures, Tasks, and Threads</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch18-00-oop.html" tabindex="0"><strong aria-hidden="true">18.</strong> Object Oriented Programming Features</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch18-01-what-is-oo.html" tabindex="0"><strong aria-hidden="true">18.1.</strong> Characteristics of Object-Oriented Languages</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch18-02-trait-objects.html" tabindex="0"><strong aria-hidden="true">18.2.</strong> Using Trait Objects to Abstract over Shared Behavior</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch18-03-oo-design-patterns.html" tabindex="0"><strong aria-hidden="true">18.3.</strong> Implementing an Object-Oriented Design Pattern</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch19-00-patterns.html" tabindex="0"><strong aria-hidden="true">19.</strong> Patterns and Matching</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch19-01-all-the-places-for-patterns.html" tabindex="0"><strong aria-hidden="true">19.1.</strong> All the Places Patterns Can Be Used</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch19-02-refutability.html" tabindex="0"><strong aria-hidden="true">19.2.</strong> Refutability: Whether a Pattern Might Fail to Match</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch19-03-pattern-syntax.html" tabindex="0"><strong aria-hidden="true">19.3.</strong> Pattern Syntax</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch20-00-advanced-features.html" tabindex="0"><strong aria-hidden="true">20.</strong> Advanced Features</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch20-01-unsafe-rust.html" tabindex="0"><strong aria-hidden="true">20.1.</strong> Unsafe Rust</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch20-02-advanced-traits.html" tabindex="0"><strong aria-hidden="true">20.2.</strong> Advanced Traits</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch20-03-advanced-types.html" tabindex="0"><strong aria-hidden="true">20.3.</strong> Advanced Types</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch20-04-advanced-functions-and-closures.html" tabindex="0"><strong aria-hidden="true">20.4.</strong> Advanced Functions and Closures</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch20-05-macros.html" tabindex="0"><strong aria-hidden="true">20.5.</strong> Macros</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch21-00-final-project-a-web-server.html" tabindex="0"><strong aria-hidden="true">21.</strong> Final Project: Building a Multithreaded Web Server</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch21-01-single-threaded.html" tabindex="0"><strong aria-hidden="true">21.1.</strong> Building a Single-Threaded Web Server</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch21-02-multithreaded.html" tabindex="0"><strong aria-hidden="true">21.2.</strong> From Single-Threaded to Multithreaded Server</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="ch21-03-graceful-shutdown-and-cleanup.html" tabindex="0"><strong aria-hidden="true">21.3.</strong> Graceful Shutdown and Cleanup</a></span></li></ol></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="appendix-00.html" tabindex="0"><strong aria-hidden="true">22.</strong> Appendix</a></span><ol class="section"><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="appendix-01-keywords.html" tabindex="0"><strong aria-hidden="true">22.1.</strong> A - Keywords</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="appendix-02-operators.html" tabindex="0"><strong aria-hidden="true">22.2.</strong> B - Operators and Symbols</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="appendix-03-derivable-traits.html" tabindex="0"><strong aria-hidden="true">22.3.</strong> C - Derivable Traits</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="appendix-04-useful-development-tools.html" tabindex="0"><strong aria-hidden="true">22.4.</strong> D - Useful Development Tools</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="appendix-05-editions.html" tabindex="0"><strong aria-hidden="true">22.5.</strong> E - Editions</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="appendix-06-translation.html" tabindex="0"><strong aria-hidden="true">22.6.</strong> F - Translations of the Book</a></span></li><li class="chapter-item expanded "><span class="chapter-link-wrapper"><a href="appendix-07-nightly-rust.html" tabindex="0"><strong aria-hidden="true">22.7.</strong> G - How Rust is Made and “Nightly Rust”</a></span></li></ol></li></ol></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar" style="top: 0px;">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar" aria-expanded="true">
+                            <span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"></path></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"></path></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme theme-selected" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"></path></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">The Rust Programming Language</h1>
+
+                    <div class="right-buttons">
+                        <a href="print.html" title="Print this book" aria-label="Print this book">
+                            <span class="fa-svg" id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"></path></svg></span>
+                        </a>
+                        <a href="https://github.com/rust-lang/book" title="Git repository" aria-label="Git repository">
+                            <span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"></path></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class="fa-svg" id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"></path></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <!-- Old headings. Do not remove or links may break. -->
+<p><a id="traits-defining-shared-behavior"></a></p>
+<h2 id="defining-shared-behavior-with-traits"><a class="header" href="#defining-shared-behavior-with-traits">Defining Shared Behavior with Traits</a></h2>
+<p>A <em>trait</em> defines the functionality a particular type has and can share with
+other types. We can use traits to define shared behavior in an abstract way. We
+can use <em>trait bounds</em> to specify that a generic type can be any type that has
+certain behavior.</p>
+<section class="note" aria-role="note">
+<p>Note: Traits are similar to a feature often called <em>interfaces</em> in other
+languages, although with some differences.</p>
+</section>
+<h3 id="defining-a-trait"><a class="header" href="#defining-a-trait">Defining a Trait</a></h3>
+<p>A type’s behavior consists of the methods we can call on that type. Different
+types share the same behavior if we can call the same methods on all of those
+types. Trait definitions are a way to group method signatures together to
+define a set of behaviors necessary to accomplish some purpose.</p>
+<p>For example, let’s say we have multiple structs that hold various kinds and
+amounts of text: a <code class="hljs">NewsArticle</code> struct that holds a news story filed in a
+particular location and a <code class="hljs">SocialPost</code> that can have, at most, 280 characters
+along with metadata that indicates whether it was a new post, a repost, or a
+reply to another post.</p>
+<p>We want to make a media aggregator library crate named <code class="hljs">aggregator</code> that can
+display summaries of data that might be stored in a <code class="hljs">NewsArticle</code> or
+<code class="hljs">SocialPost</code> instance. To do this, we need a summary from each type, and we’ll
+request that summary by calling a <code class="hljs">summarize</code> method on an instance. Listing
+10-12 shows the definition of a public <code class="hljs">Summary</code> trait that expresses this
+behavior.</p>
+<figure class="listing" id="listing-10-12">
+<span class="file-name">Filename: src/lib.rs</span>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust noplayground hljs"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Summary</span></span> {
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span>;
+}</code></pre>
+<figcaption><a href="#listing-10-12">Listing 10-12</a>: A <code class="hljs">Summary</code> trait that consists of the behavior provided by a <code class="hljs">summarize</code> method</figcaption>
+</figure>
+<p>Here, we declare a trait using the <code class="hljs">trait</code> keyword and then the trait’s name,
+which is <code class="hljs">Summary</code> in this case. We also declare the trait as <code class="hljs">pub</code> so that
+crates depending on this crate can make use of this trait too, as we’ll see in
+a few examples. Inside the curly brackets, we declare the method signatures
+that describe the behaviors of the types that implement this trait, which in
+this case is <code class="hljs">fn summarize(&amp;self) -&gt; String</code>.</p>
+<p>After the method signature, instead of providing an implementation within curly
+brackets, we use a semicolon. Each type implementing this trait must provide
+its own custom behavior for the body of the method. The compiler will enforce
+that any type that has the <code class="hljs">Summary</code> trait will have the method <code class="hljs">summarize</code>
+defined with this signature exactly.</p>
+<p>A trait can have multiple methods in its body: The method signatures are listed
+one per line, and each line ends in a semicolon.</p>
+<h3 id="implementing-a-trait-on-a-type"><a class="header" href="#implementing-a-trait-on-a-type">Implementing a Trait on a Type</a></h3>
+<p>Now that we’ve defined the desired signatures of the <code class="hljs">Summary</code> trait’s methods,
+we can implement it on the types in our media aggregator. Listing 10-13 shows
+an implementation of the <code class="hljs">Summary</code> trait on the <code class="hljs">NewsArticle</code> struct that uses
+the headline, the author, and the location to create the return value of
+<code class="hljs">summarize</code>. For the <code class="hljs">SocialPost</code> struct, we define <code class="hljs">summarize</code> as the username
+followed by the entire text of the post, assuming that the post content is
+already limited to 280 characters.</p>
+<figure class="listing" id="listing-10-13">
+<span class="file-name">Filename: src/lib.rs</span>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust noplayground hljs hide-boring"><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Summary</span></span> {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span>;
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">NewsArticle</span></span> {
+    <span class="hljs-keyword">pub</span> headline: <span class="hljs-built_in">String</span>,
+    <span class="hljs-keyword">pub</span> location: <span class="hljs-built_in">String</span>,
+    <span class="hljs-keyword">pub</span> author: <span class="hljs-built_in">String</span>,
+    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> NewsArticle {
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}, by {} ({})"</span>, <span class="hljs-keyword">self</span>.headline, <span class="hljs-keyword">self</span>.author, <span class="hljs-keyword">self</span>.location)
+    }
+}
+
+<span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">SocialPost</span></span> {
+    <span class="hljs-keyword">pub</span> username: <span class="hljs-built_in">String</span>,
+    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+    <span class="hljs-keyword">pub</span> reply: <span class="hljs-built_in">bool</span>,
+    <span class="hljs-keyword">pub</span> repost: <span class="hljs-built_in">bool</span>,
+}
+
+<span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> SocialPost {
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}: {}"</span>, <span class="hljs-keyword">self</span>.username, <span class="hljs-keyword">self</span>.content)
+    }
+}</code></pre>
+<figcaption><a href="#listing-10-13">Listing 10-13</a>: Implementing the <code class="hljs">Summary</code> trait on the <code class="hljs">NewsArticle</code> and <code class="hljs">SocialPost</code> types</figcaption>
+</figure>
+<p>Implementing a trait on a type is similar to implementing regular methods. The
+difference is that after <code class="hljs">impl</code>, we put the trait name we want to implement,
+then use the <code class="hljs">for</code> keyword, and then specify the name of the type we want to
+implement the trait for. Within the <code class="hljs">impl</code> block, we put the method signatures
+that the trait definition has defined. Instead of adding a semicolon after each
+signature, we use curly brackets and fill in the method body with the specific
+behavior that we want the methods of the trait to have for the particular type.</p>
+<p>Now that the library has implemented the <code class="hljs">Summary</code> trait on <code class="hljs">NewsArticle</code> and
+<code class="hljs">SocialPost</code>, users of the crate can call the trait methods on instances of
+<code class="hljs">NewsArticle</code> and <code class="hljs">SocialPost</code> in the same way we call regular methods. The only
+difference is that the user must bring the trait into scope as well as the
+types. Here’s an example of how a binary crate could use our <code class="hljs">aggregator</code>
+library crate:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust ignore hljs"><span class="hljs-keyword">use</span> aggregator::{SocialPost, Summary};
+
+<span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">main</span></span>() {
+    <span class="hljs-keyword">let</span> post = SocialPost {
+        username: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"horse_ebooks"</span>),
+        content: <span class="hljs-built_in">String</span>::from(
+            <span class="hljs-string">"of course, as you probably already know, people"</span>,
+        ),
+        reply: <span class="hljs-literal">false</span>,
+        repost: <span class="hljs-literal">false</span>,
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">"1 new post: {}"</span>, post.summarize());
+}</code></pre>
+<p>This code prints <code class="hljs">1 new post: horse_ebooks: of course, as you probably already know, people</code>.</p>
+<p>Other crates that depend on the <code class="hljs">aggregator</code> crate can also bring the <code class="hljs">Summary</code>
+trait into scope to implement <code class="hljs">Summary</code> on their own types. One restriction to
+note is that we can implement a trait on a type only if either the trait or the
+type, or both, are local to our crate. For example, we can implement standard
+library traits like <code class="hljs">Display</code> on a custom type like <code class="hljs">SocialPost</code> as part of our
+<code class="hljs">aggregator</code> crate functionality because the type <code class="hljs">SocialPost</code> is local to our
+<code class="hljs">aggregator</code> crate. We can also implement <code class="hljs">Summary</code> on <code class="hljs">Vec&lt;T&gt;</code> in our
+<code class="hljs">aggregator</code> crate because the trait <code class="hljs">Summary</code> is local to our <code class="hljs">aggregator</code>
+crate.</p>
+<p>But we can’t implement external traits on external types. For example, we can’t
+implement the <code class="hljs">Display</code> trait on <code class="hljs">Vec&lt;T&gt;</code> within our <code class="hljs">aggregator</code> crate,
+because <code class="hljs">Display</code> and <code class="hljs">Vec&lt;T&gt;</code> are both defined in the standard library and
+aren’t local to our <code class="hljs">aggregator</code> crate. This restriction is part of a property
+called <em>coherence</em>, and more specifically the <em>orphan rule</em>, so named because
+the parent type is not present. This rule ensures that other people’s code
+can’t break your code and vice versa. Without the rule, two crates could
+implement the same trait for the same type, and Rust wouldn’t know which
+implementation to use.</p>
+<!-- Old headings. Do not remove or links may break. -->
+<p><a id="default-implementations"></a></p>
+<h3 id="using-default-implementations"><a class="header" href="#using-default-implementations">Using Default Implementations</a></h3>
+<p>Sometimes it’s useful to have default behavior for some or all of the methods
+in a trait instead of requiring implementations for all methods on every type.
+Then, as we implement the trait on a particular type, we can keep or override
+each method’s default behavior.</p>
+<p>In Listing 10-14, we specify a default string for the <code class="hljs">summarize</code> method of the
+<code class="hljs">Summary</code> trait instead of only defining the method signature, as we did in
+Listing 10-12.</p>
+<figure class="listing" id="listing-10-14">
+<span class="file-name">Filename: src/lib.rs</span>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust noplayground hljs hide-boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Summary</span></span> {
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+        <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"(Read more...)"</span>)
+    }
+}
+<span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">NewsArticle</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> headline: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> location: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> author: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> NewsArticle {}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">SocialPost</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> username: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> reply: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> repost: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> SocialPost {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}: {}"</span>, <span class="hljs-keyword">self</span>.username, <span class="hljs-keyword">self</span>.content)
+</span><span class="boring">    }
+</span><span class="boring">}</span></code></pre>
+<figcaption><a href="#listing-10-14">Listing 10-14</a>: Defining a <code class="hljs">Summary</code> trait with a default implementation of the <code class="hljs">summarize</code> method</figcaption>
+</figure>
+<p>To use a default implementation to summarize instances of <code class="hljs">NewsArticle</code>, we
+specify an empty <code class="hljs">impl</code> block with <code class="hljs">impl Summary for NewsArticle {}</code>.</p>
+<p>Even though we’re no longer defining the <code class="hljs">summarize</code> method on <code class="hljs">NewsArticle</code>
+directly, we’ve provided a default implementation and specified that
+<code class="hljs">NewsArticle</code> implements the <code class="hljs">Summary</code> trait. As a result, we can still call
+the <code class="hljs">summarize</code> method on an instance of <code class="hljs">NewsArticle</code>, like this:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust ignore hljs hide-boring"><span class="boring"><span class="hljs-keyword">use</span> aggregator::{<span class="hljs-keyword">self</span>, NewsArticle, Summary};
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">main</span></span>() {
+</span>    <span class="hljs-keyword">let</span> article = NewsArticle {
+        headline: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"Penguins win the Stanley Cup Championship!"</span>),
+        location: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"Pittsburgh, PA, USA"</span>),
+        author: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"Iceburgh"</span>),
+        content: <span class="hljs-built_in">String</span>::from(
+            <span class="hljs-string">"The Pittsburgh Penguins once again are the best \
+             hockey team in the NHL."</span>,
+        ),
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">"New article available! {}"</span>, article.summarize());
+<span class="boring">}</span></code></pre>
+<p>This code prints <code class="hljs">New article available! (Read more...)</code>.</p>
+<p>Creating a default implementation doesn’t require us to change anything about
+the implementation of <code class="hljs">Summary</code> on <code class="hljs">SocialPost</code> in Listing 10-13. The reason is
+that the syntax for overriding a default implementation is the same as the
+syntax for implementing a trait method that doesn’t have a default
+implementation.</p>
+<p>Default implementations can call other methods in the same trait, even if those
+other methods don’t have a default implementation. In this way, a trait can
+provide a lot of useful functionality and only require implementors to specify
+a small part of it. For example, we could define the <code class="hljs">Summary</code> trait to have a
+<code class="hljs">summarize_author</code> method whose implementation is required, and then define a
+<code class="hljs">summarize</code> method that has a default implementation that calls the
+<code class="hljs">summarize_author</code> method:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust noplayground hljs hide-boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Summary</span></span> {
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize_author</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span>;
+
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"(Read more from {}...)"</span>, <span class="hljs-keyword">self</span>.summarize_author())
+    }
+}
+<span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">SocialPost</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> username: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> reply: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> repost: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> SocialPost {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize_author</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"@{}"</span>, <span class="hljs-keyword">self</span>.username)
+</span><span class="boring">    }
+</span><span class="boring">}</span></code></pre>
+<p>To use this version of <code class="hljs">Summary</code>, we only need to define <code class="hljs">summarize_author</code>
+when we implement the trait on a type:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust ignore hljs hide-boring"><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Summary</span></span> {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize_author</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span>;
+</span><span class="boring">
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"(Read more from {}...)"</span>, <span class="hljs-keyword">self</span>.summarize_author())
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">SocialPost</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> username: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> reply: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> repost: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> SocialPost {
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize_author</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"@{}"</span>, <span class="hljs-keyword">self</span>.username)
+    }
+}</code></pre>
+<p>After we define <code class="hljs">summarize_author</code>, we can call <code class="hljs">summarize</code> on instances of the
+<code class="hljs">SocialPost</code> struct, and the default implementation of <code class="hljs">summarize</code> will call the
+definition of <code class="hljs">summarize_author</code> that we’ve provided. Because we’ve implemented
+<code class="hljs">summarize_author</code>, the <code class="hljs">Summary</code> trait has given us the behavior of the
+<code class="hljs">summarize</code> method without requiring us to write any more code. Here’s what
+that looks like:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust ignore hljs hide-boring"><span class="boring"><span class="hljs-keyword">use</span> aggregator::{<span class="hljs-keyword">self</span>, SocialPost, Summary};
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">main</span></span>() {
+</span>    <span class="hljs-keyword">let</span> post = SocialPost {
+        username: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"horse_ebooks"</span>),
+        content: <span class="hljs-built_in">String</span>::from(
+            <span class="hljs-string">"of course, as you probably already know, people"</span>,
+        ),
+        reply: <span class="hljs-literal">false</span>,
+        repost: <span class="hljs-literal">false</span>,
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">"1 new post: {}"</span>, post.summarize());
+<span class="boring">}</span></code></pre>
+<p>This code prints <code class="hljs">1 new post: (Read more from @horse_ebooks...)</code>.</p>
+<p>Note that it isn’t possible to call the default implementation from an
+overriding implementation of that same method.</p>
+<!-- Old headings. Do not remove or links may break. -->
+<p><a id="traits-as-parameters"></a></p>
+<h3 id="using-traits-as-parameters"><a class="header" href="#using-traits-as-parameters">Using Traits as Parameters</a></h3>
+<p>Now that you know how to define and implement traits, we can explore how to use
+traits to define functions that accept many different types. We’ll use the
+<code class="hljs">Summary</code> trait we implemented on the <code class="hljs">NewsArticle</code> and <code class="hljs">SocialPost</code> types in
+Listing 10-13 to define a <code class="hljs">notify</code> function that calls the <code class="hljs">summarize</code> method
+on its <code class="hljs">item</code> parameter, which is of some type that implements the <code class="hljs">Summary</code>
+trait. To do this, we use the <code class="hljs">impl Trait</code> syntax, like this:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust ignore hljs hide-boring"><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Summary</span></span> {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span>;
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">NewsArticle</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> headline: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> location: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> author: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> NewsArticle {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}, by {} ({})"</span>, <span class="hljs-keyword">self</span>.headline, <span class="hljs-keyword">self</span>.author, <span class="hljs-keyword">self</span>.location)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">SocialPost</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> username: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> reply: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> repost: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> SocialPost {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}: {}"</span>, <span class="hljs-keyword">self</span>.username, <span class="hljs-keyword">self</span>.content)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="hljs-keyword">pub</span> <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">notify</span></span>(item: &amp;<span class="hljs-keyword">impl</span> Summary) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">"Breaking news! {}"</span>, item.summarize());
+}</code></pre>
+<p>Instead of a concrete type for the <code class="hljs">item</code> parameter, we specify the <code class="hljs">impl</code>
+keyword and the trait name. This parameter accepts any type that implements the
+specified trait. In the body of <code class="hljs">notify</code>, we can call any methods on <code class="hljs">item</code>
+that come from the <code class="hljs">Summary</code> trait, such as <code class="hljs">summarize</code>. We can call <code class="hljs">notify</code>
+and pass in any instance of <code class="hljs">NewsArticle</code> or <code class="hljs">SocialPost</code>. Code that calls the
+function with any other type, such as a <code class="hljs">String</code> or an <code class="hljs">i32</code>, won’t compile,
+because those types don’t implement <code class="hljs">Summary</code>.</p>
+<!-- Old headings. Do not remove or links may break. -->
+<p><a id="fixing-the-largest-function-with-trait-bounds"></a></p>
+<h4 id="trait-bound-syntax"><a class="header" href="#trait-bound-syntax">Trait Bound Syntax</a></h4>
+<p>The <code class="hljs">impl Trait</code> syntax works for straightforward cases but is actually syntax
+sugar for a longer form known as a <em>trait bound</em>; it looks like this:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust ignore hljs"><span class="hljs-keyword">pub</span> <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">notify</span></span>&lt;T: Summary&gt;(item: &amp;T) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">"Breaking news! {}"</span>, item.summarize());
+}</code></pre>
+<p>This longer form is equivalent to the example in the previous section but is
+more verbose. We place trait bounds with the declaration of the generic type
+parameter after a colon and inside angle brackets.</p>
+<p>The <code class="hljs">impl Trait</code> syntax is convenient and makes for more concise code in simple
+cases, while the fuller trait bound syntax can express more complexity in other
+cases. For example, we can have two parameters that implement <code class="hljs">Summary</code>. Doing
+so with the <code class="hljs">impl Trait</code> syntax looks like this:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust ignore hljs"><span class="hljs-keyword">pub</span> <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">notify</span></span>(item1: &amp;<span class="hljs-keyword">impl</span> Summary, item2: &amp;<span class="hljs-keyword">impl</span> Summary) {</code></pre>
+<p>Using <code class="hljs">impl Trait</code> is appropriate if we want this function to allow <code class="hljs">item1</code> and
+<code class="hljs">item2</code> to have different types (as long as both types implement <code class="hljs">Summary</code>). If
+we want to force both parameters to have the same type, however, we must use a
+trait bound, like this:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust ignore hljs"><span class="hljs-keyword">pub</span> <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">notify</span></span>&lt;T: Summary&gt;(item1: &amp;T, item2: &amp;T) {</code></pre>
+<p>The generic type <code class="hljs">T</code> specified as the type of the <code class="hljs">item1</code> and <code class="hljs">item2</code>
+parameters constrains the function such that the concrete type of the value
+passed as an argument for <code class="hljs">item1</code> and <code class="hljs">item2</code> must be the same.</p>
+<!-- Old headings. Do not remove or links may break. -->
+<p><a id="specifying-multiple-trait-bounds-with-the--syntax"></a></p>
+<h4 id="multiple-trait-bounds-with-the--syntax"><a class="header" href="#multiple-trait-bounds-with-the--syntax">Multiple Trait Bounds with the <code>+</code> Syntax</a></h4>
+<p>We can also specify more than one trait bound. Say we wanted <code class="hljs">notify</code> to use
+display formatting as well as <code class="hljs">summarize</code> on <code class="hljs">item</code>: We specify in the <code class="hljs">notify</code>
+definition that <code class="hljs">item</code> must implement both <code class="hljs">Display</code> and <code class="hljs">Summary</code>. We can do
+so using the <code class="hljs">+</code> syntax:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust ignore hljs"><span class="hljs-keyword">pub</span> <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">notify</span></span>(item: &amp;(<span class="hljs-keyword">impl</span> Summary + Display)) {</code></pre>
+<p>The <code class="hljs">+</code> syntax is also valid with trait bounds on generic types:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust ignore hljs"><span class="hljs-keyword">pub</span> <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">notify</span></span>&lt;T: Summary + Display&gt;(item: &amp;T) {</code></pre>
+<p>With the two trait bounds specified, the body of <code class="hljs">notify</code> can call <code class="hljs">summarize</code>
+and use <code class="hljs">{}</code> to format <code class="hljs">item</code>.</p>
+<h4 id="clearer-trait-bounds-with-where-clauses"><a class="header" href="#clearer-trait-bounds-with-where-clauses">Clearer Trait Bounds with <code>where</code> Clauses</a></h4>
+<p>Using too many trait bounds has its downsides. Each generic has its own trait
+bounds, so functions with multiple generic type parameters can contain lots of
+trait bound information between the function’s name and its parameter list,
+making the function signature hard to read. For this reason, Rust has alternate
+syntax for specifying trait bounds inside a <code class="hljs">where</code> clause after the function
+signature. So, instead of writing this:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust ignore hljs"><span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">some_function</span></span>&lt;T: Display + <span class="hljs-built_in">Clone</span>, U: <span class="hljs-built_in">Clone</span> + <span class="hljs-built_in">Debug</span>&gt;(t: &amp;T, u: &amp;U) -&gt; <span class="hljs-built_in">i32</span> {</code></pre>
+<p>we can use a <code class="hljs">where</code> clause, like this:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust ignore hljs hide-boring"><span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">some_function</span></span>&lt;T, U&gt;(t: &amp;T, u: &amp;U) -&gt; <span class="hljs-built_in">i32</span>
+<span class="hljs-keyword">where</span>
+    T: Display + <span class="hljs-built_in">Clone</span>,
+    U: <span class="hljs-built_in">Clone</span> + <span class="hljs-built_in">Debug</span>,
+{
+<span class="boring">    <span class="hljs-built_in">unimplemented!</span>()
+</span><span class="boring">}</span></code></pre>
+<p>This function’s signature is less cluttered: The function name, parameter list,
+and return type are close together, similar to a function without lots of trait
+bounds.</p>
+<h3 id="returning-types-that-implement-traits"><a class="header" href="#returning-types-that-implement-traits">Returning Types That Implement Traits</a></h3>
+<p>We can also use the <code class="hljs">impl Trait</code> syntax in the return position to return a
+value of some type that implements a trait, as shown here:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust ignore hljs hide-boring"><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Summary</span></span> {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span>;
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">NewsArticle</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> headline: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> location: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> author: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> NewsArticle {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}, by {} ({})"</span>, <span class="hljs-keyword">self</span>.headline, <span class="hljs-keyword">self</span>.author, <span class="hljs-keyword">self</span>.location)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">SocialPost</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> username: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> reply: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> repost: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> SocialPost {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}: {}"</span>, <span class="hljs-keyword">self</span>.username, <span class="hljs-keyword">self</span>.content)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">returns_summarizable</span></span>() -&gt; <span class="hljs-keyword">impl</span> Summary {
+    SocialPost {
+        username: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"horse_ebooks"</span>),
+        content: <span class="hljs-built_in">String</span>::from(
+            <span class="hljs-string">"of course, as you probably already know, people"</span>,
+        ),
+        reply: <span class="hljs-literal">false</span>,
+        repost: <span class="hljs-literal">false</span>,
+    }
+}</code></pre>
+<p>By using <code class="hljs">impl Summary</code> for the return type, we specify that the
+<code class="hljs">returns_summarizable</code> function returns some type that implements the <code class="hljs">Summary</code>
+trait without naming the concrete type. In this case, <code class="hljs">returns_summarizable</code>
+returns a <code class="hljs">SocialPost</code>, but the code calling this function doesn’t need to know
+that.</p>
+<p>The ability to specify a return type only by the trait it implements is
+especially useful in the context of closures and iterators, which we cover in
+Chapter 13. Closures and iterators create types that only the compiler knows or
+types that are very long to specify. The <code class="hljs">impl Trait</code> syntax lets you concisely
+specify that a function returns some type that implements the <code class="hljs">Iterator</code> trait
+without needing to write out a very long type.</p>
+<p>However, you can only use <code class="hljs">impl Trait</code> if you’re returning a single type. For
+example, this code that returns either a <code class="hljs">NewsArticle</code> or a <code class="hljs">SocialPost</code> with
+the return type specified as <code class="hljs">impl Summary</code> wouldn’t work:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><div class="ferris-container"><a href="ch00-00-introduction.html#ferris" target="_blank"><img src="img/ferris/does_not_compile.svg" title="This code does not compile!" class="ferris ferris-large"></a></div><code class="language-rust ignore does_not_compile hljs hide-boring"><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">trait</span> <span class="hljs-title">Summary</span></span> {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span>;
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">NewsArticle</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> headline: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> location: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> author: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> NewsArticle {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}, by {} ({})"</span>, <span class="hljs-keyword">self</span>.headline, <span class="hljs-keyword">self</span>.author, <span class="hljs-keyword">self</span>.location)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">pub</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">SocialPost</span></span> {
+</span><span class="boring">    <span class="hljs-keyword">pub</span> username: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> content: <span class="hljs-built_in">String</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> reply: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">    <span class="hljs-keyword">pub</span> repost: <span class="hljs-built_in">bool</span>,
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="boring"><span class="hljs-keyword">impl</span> Summary <span class="hljs-keyword">for</span> SocialPost {
+</span><span class="boring">    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">summarize</span></span>(&amp;<span class="hljs-keyword">self</span>) -&gt; <span class="hljs-built_in">String</span> {
+</span><span class="boring">        <span class="hljs-built_in">format!</span>(<span class="hljs-string">"{}: {}"</span>, <span class="hljs-keyword">self</span>.username, <span class="hljs-keyword">self</span>.content)
+</span><span class="boring">    }
+</span><span class="boring">}
+</span><span class="boring">
+</span><span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">returns_summarizable</span></span>(switch: <span class="hljs-built_in">bool</span>) -&gt; <span class="hljs-keyword">impl</span> Summary {
+    <span class="hljs-keyword">if</span> switch {
+        NewsArticle {
+            headline: <span class="hljs-built_in">String</span>::from(
+                <span class="hljs-string">"Penguins win the Stanley Cup Championship!"</span>,
+            ),
+            location: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"Pittsburgh, PA, USA"</span>),
+            author: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"Iceburgh"</span>),
+            content: <span class="hljs-built_in">String</span>::from(
+                <span class="hljs-string">"The Pittsburgh Penguins once again are the best \
+                 hockey team in the NHL."</span>,
+            ),
+        }
+    } <span class="hljs-keyword">else</span> {
+        SocialPost {
+            username: <span class="hljs-built_in">String</span>::from(<span class="hljs-string">"horse_ebooks"</span>),
+            content: <span class="hljs-built_in">String</span>::from(
+                <span class="hljs-string">"of course, as you probably already know, people"</span>,
+            ),
+            reply: <span class="hljs-literal">false</span>,
+            repost: <span class="hljs-literal">false</span>,
+        }
+    }
+}</code></pre>
+<p>Returning either a <code class="hljs">NewsArticle</code> or a <code class="hljs">SocialPost</code> isn’t allowed due to
+restrictions around how the <code class="hljs">impl Trait</code> syntax is implemented in the compiler.
+We’ll cover how to write a function with this behavior in the <a href="ch18-02-trait-objects.html#using-trait-objects-to-abstract-over-shared-behavior">“Using Trait
+Objects to Abstract over Shared Behavior”</a><!-- ignore -->
+section of Chapter 18.</p>
+<h3 id="using-trait-bounds-to-conditionally-implement-methods"><a class="header" href="#using-trait-bounds-to-conditionally-implement-methods">Using Trait Bounds to Conditionally Implement Methods</a></h3>
+<p>By using a trait bound with an <code class="hljs">impl</code> block that uses generic type parameters,
+we can implement methods conditionally for types that implement the specified
+traits. For example, the type <code class="hljs">Pair&lt;T&gt;</code> in Listing 10-15 always implements the
+<code class="hljs">new</code> function to return a new instance of <code class="hljs">Pair&lt;T&gt;</code> (recall from the <a href="ch05-03-method-syntax.html#method-syntax">“Method
+Syntax”</a><!-- ignore --> section of Chapter 5 that <code class="hljs">Self</code> is a type
+alias for the type of the <code class="hljs">impl</code> block, which in this case is <code class="hljs">Pair&lt;T&gt;</code>). But
+in the next <code class="hljs">impl</code> block, <code class="hljs">Pair&lt;T&gt;</code> only implements the <code class="hljs">cmp_display</code> method if
+its inner type <code class="hljs">T</code> implements the <code class="hljs">PartialOrd</code> trait that enables comparison
+<em>and</em> the <code class="hljs">Display</code> trait that enables printing.</p>
+<figure class="listing" id="listing-10-15">
+<span class="file-name">Filename: src/lib.rs</span>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust noplayground hljs"><span class="hljs-keyword">use</span> std::fmt::Display;
+
+<span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">Pair</span></span>&lt;T&gt; {
+    x: T,
+    y: T,
+}
+
+<span class="hljs-keyword">impl</span>&lt;T&gt; Pair&lt;T&gt; {
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">new</span></span>(x: T, y: T) -&gt; <span class="hljs-keyword">Self</span> {
+        <span class="hljs-keyword">Self</span> { x, y }
+    }
+}
+
+<span class="hljs-keyword">impl</span>&lt;T: Display + <span class="hljs-built_in">PartialOrd</span>&gt; Pair&lt;T&gt; {
+    <span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">cmp_display</span></span>(&amp;<span class="hljs-keyword">self</span>) {
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">self</span>.x &gt;= <span class="hljs-keyword">self</span>.y {
+            <span class="hljs-built_in">println!</span>(<span class="hljs-string">"The largest member is x = {}"</span>, <span class="hljs-keyword">self</span>.x);
+        } <span class="hljs-keyword">else</span> {
+            <span class="hljs-built_in">println!</span>(<span class="hljs-string">"The largest member is y = {}"</span>, <span class="hljs-keyword">self</span>.y);
+        }
+    }
+}</code></pre>
+<figcaption><a href="#listing-10-15">Listing 10-15</a>: Conditionally implementing methods on a generic type depending on trait bounds</figcaption>
+</figure>
+<p>We can also conditionally implement a trait for any type that implements
+another trait. Implementations of a trait on any type that satisfies the trait
+bounds are called <em>blanket implementations</em> and are used extensively in the
+Rust standard library. For example, the standard library implements the
+<code class="hljs">ToString</code> trait on any type that implements the <code class="hljs">Display</code> trait. The <code class="hljs">impl</code>
+block in the standard library looks similar to this code:</p>
+<pre><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button></div><code class="language-rust ignore hljs"><span class="hljs-keyword">impl</span>&lt;T: Display&gt; <span class="hljs-built_in">ToString</span> <span class="hljs-keyword">for</span> T {
+    <span class="hljs-comment">// --snip--</span>
+}</code></pre>
+<p>Because the standard library has this blanket implementation, we can call the
+<code class="hljs">to_string</code> method defined by the <code class="hljs">ToString</code> trait on any type that implements
+the <code class="hljs">Display</code> trait. For example, we can turn integers into their corresponding
+<code class="hljs">String</code> values like this because integers implement <code class="hljs">Display</code>:</p>
+<pre class="playground"><div class="buttons"><button class="clip-button" title="Copy to clipboard" aria-label="Copy to clipboard"><i class="tooltiptext"></i></button><button class="play-button" title="Run this code" aria-label="Run this code"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"></path></svg></span></button><button title="Show hidden lines" aria-label="Show hidden lines"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></button></div><code class="language-rust edition2024 hljs hide-boring"><span class="boring"><span class="hljs-meta">#![allow(unused)]</span>
+</span><span class="boring"><span class="hljs-function"><span class="hljs-keyword">fn</span> <span class="hljs-title">main</span></span>() {
+</span><span class="hljs-keyword">let</span> s = <span class="hljs-number">3</span>.to_string();
+<span class="boring">}</span></code></pre>
+<p>Blanket implementations appear in the documentation for the trait in the
+“Implementors” section.</p>
+<p>Traits and trait bounds let us write code that uses generic type parameters to
+reduce duplication but also specify to the compiler that we want the generic
+type to have particular behavior. The compiler can then use the trait bound
+information to check that all the concrete types used with our code provide the
+correct behavior. In dynamically typed languages, we would get an error at
+runtime if we called a method on a type that didn’t define the method. But Rust
+moves these errors to compile time so that we’re forced to fix the problems
+before our code is even able to run. Additionally, we don’t have to write code
+that checks for behavior at runtime, because we’ve already checked at compile
+time. Doing so improves performance without having to give up the flexibility
+of generics.</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="ch10-01-syntax.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"></path></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="ch10-03-lifetime-syntax.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"></path></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="ch10-01-syntax.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"></path></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="ch10-03-lifetime-syntax.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"></path></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id="fa-eye"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"></path></svg></span></template>
+        <template id="fa-eye-slash"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"></path></svg></span></template>
+        <template id="fa-copy"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"></path></svg></span></template>
+        <template id="fa-play"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"></path></svg></span></template>
+        <template id="fa-clock-rotate-left"><span class="fa-svg"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"></path></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="elasticlunr-ef4e11c1.min.js"></script>
+        <script src="mark-09e88c2c.min.js"></script>
+        <script src="searcher-09f2665d.js"></script>
+
+        <script src="clipboard-1626706a.min.js"></script>
+        <script src="highlight-abc7f01d.js"></script>
+        <script src="book-609e4cb8.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="ferris-2317480c.js"></script>
+
+
+
+    </div>
+    
+
+</body></html>

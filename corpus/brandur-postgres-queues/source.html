@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en" class="light"><head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Postgres Job Queues &amp; Failure By MVCC — brandur.org</title>
+
+    <link rel="shortcut icon" type="image/jpg" sizes="32x32" href="/assets/images/favicon/favicon-32.jpg">
+<link rel="shortcut icon" type="image/jpg" sizes="128x128" href="/assets/images/favicon/favicon-128.jpg">
+<link rel="shortcut icon" type="image/jpg" sizes="152x152" href="/assets/images/favicon/favicon-152.jpg">
+<link rel="shortcut icon" type="image/jpg" sizes="167x167" href="/assets/images/favicon/favicon-167.jpg">
+<link rel="shortcut icon" type="image/jpg" sizes="180x180" href="/assets/images/favicon/favicon-180.jpg">
+<link rel="shortcut icon" type="image/jpg" sizes="192x192" href="/assets/images/favicon/favicon-192.jpg">
+<link rel="shortcut icon" type="image/jpg" sizes="256x256" href="/assets/images/favicon/favicon-256.jpg">
+
+
+
+    <link href="/articles.atom" rel="alternate" title="Articles — brandur.org" type="application/atom+xml">
+    <link href="/atoms.atom" rel="alternate" title="Atoms — brandur.org" type="application/atom+xml">
+    <link href="/fragments.atom" rel="alternate" title="Fragments — brandur.org" type="application/atom+xml">
+    <link href="/sequences.atom" rel="alternate" title="Sequences — brandur.org" type="application/atom+xml">
+
+    <link href="/assets/100/stylesheets/tailwind.min.css" media="screen" rel="stylesheet" type="text/css">
+<link href="/assets/100/stylesheets/tailwind_custom.css" media="screen" rel="stylesheet" type="text/css">
+
+    
+
+    
+
+    
+
+
+<meta name="author" content="Brandur Leach">
+
+<meta property="og:type" content="article">
+<meta property="og:title" content="Postgres Job Queues &amp; Failure By MVCC">
+<meta property="og:description" content="How Postgres&amp;rsquo; concurrency model coupled with long-lived transactions can degrade the performance of indexes on hot tables in your database.">
+
+<meta property="og:image" content="https://brandur.org/assets/images/favicon/favicon-256.jpg">
+
+
+
+<meta name="twitter:card" content="summary">
+<meta name="twitter:site" content="@brandur">
+<meta name="twitter:creator" content="@brandur">
+<meta name="twitter:title" content="Postgres Job Queues &amp; Failure By MVCC">
+<meta name="twitter:description" content="How Postgres&amp;rsquo; concurrency model coupled with long-lived transactions can degrade the performance of indexes on hot tables in your database.">
+
+
+<meta name="twitter:image" content="https://brandur.org/assets/images/favicon/favicon-256.jpg">
+
+
+
+</head>
+
+<body class="antialiased bg-[#f6f5e9] bg-no-repeat bg-gradient-to-br from-[#f6f5e9] to-[#faf8fa] dark:bg-slate-800 dark:from-slate-800 dark:to-slate-950
+min-h-screen">
+    
+    <script type="text/javascript" async="" src="https://www.googletagmanager.com/gtag/js?id=G-Q42ZGGV4W4&amp;cx=c&amp;_slc=1"></script><script async="" src="//www.google-analytics.com/analytics.js"></script><script>
+
+
+
+
+const LOCAL_STORAGE_KEY_THEME = 'theme';
+
+const THEME_VALUE_AUTO  = 'auto';
+const THEME_VALUE_DARK  = 'dark';
+const THEME_VALUE_LIGHT = 'light';
+
+const THEME_CLASS_DARK            = 'dark';           
+const THEME_CLASS_DARK_OVERRIDE   = 'dark_override';  
+const THEME_CLASS_LIGHT           = 'light';          
+const THEME_CLASS_LIGHT_OVERRIDE  = 'light_override'; 
+
+const THEME_CLASS_ALL = Object.freeze([
+    THEME_CLASS_DARK,
+    THEME_CLASS_DARK_OVERRIDE,
+    THEME_CLASS_LIGHT,
+    THEME_CLASS_LIGHT_OVERRIDE,
+])
+
+function setDocumentClasses(...classes) {
+    THEME_CLASS_ALL.forEach((themeClass) => {
+        if (classes.includes(themeClass)) {
+            document.documentElement.classList.add(themeClass)
+        } else {
+            document.documentElement.classList.remove(themeClass)
+        }
+    })
+}
+
+
+
+function setThemeFromLocalStorageOrMediaPreference() {
+    const theme = localStorage.getItem(LOCAL_STORAGE_KEY_THEME) || THEME_VALUE_AUTO
+
+    switch (theme) {
+        case THEME_VALUE_AUTO:
+            if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                setDocumentClasses(THEME_CLASS_DARK)
+            } else if (window.matchMedia('(prefers-color-scheme: light)').matches) {
+                setDocumentClasses(THEME_CLASS_LIGHT)
+            }
+            break
+
+        case THEME_VALUE_DARK:
+            setDocumentClasses(THEME_CLASS_DARK, THEME_CLASS_DARK_OVERRIDE)
+            break
+
+        case THEME_VALUE_LIGHT:
+            setDocumentClasses(THEME_CLASS_LIGHT, THEME_CLASS_LIGHT_OVERRIDE)
+            break
+    }
+
+    console.log(`theme is: ${theme}`)
+
+    document.querySelectorAll(`.theme_toggle input[value='${theme}']`).forEach((toggle) => {
+    console.log(`set toggle`)
+        toggle.checked = true;
+    })
+}
+
+
+
+setThemeFromLocalStorageOrMediaPreference()
+
+
+
+window.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.theme_toggle input').forEach((toggle) => {
+        toggle.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                if (e.target.value == THEME_VALUE_AUTO) {
+                    localStorage.removeItem(LOCAL_STORAGE_KEY_THEME)
+                } else {
+                    localStorage.setItem(LOCAL_STORAGE_KEY_THEME, e.target.value)
+                }
+            }
+
+            setThemeFromLocalStorageOrMediaPreference()
+        }, false)
+    })
+
+    
+    
+    
+    
+    setThemeFromLocalStorageOrMediaPreference()
+})
+
+
+
+window.addEventListener("storage", (e) => {
+    if (e.key == LOCAL_STORAGE_KEY_THEME) {
+        setThemeFromLocalStorageOrMediaPreference()
+    }
+})
+
+
+
+
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    setThemeFromLocalStorageOrMediaPreference()
+})
+
+</script>
+
+    <div class="flex flex-col md:flex-row
+            font-sans font-semibold text-xs
+            py-4 md:py-6">
+    <div class="flex justify-center
+                py-1 md:pl-6  md:pr-4 
+                md:w-36">
+        <a class="font-extrabold nav_item text-black hover:text-slate-500 text-xs tracking-tighter dark:text-slate-200 dark:hover:text-slate-400" href="/">brandur.org</a>
+    </div>
+    <div class="flex justify-center
+                flex-1
+                px-4 py-1">
+        <ul class="flex tracking-normal md:tracking-wider uppercase">
+            <li class="mr-2 md:mr-4">
+                <a class="nav_item block text-black hover:text-slate-500 dark:text-slate-200 dark:hover:text-slate-400" href="/articles">Articles</a>
+            </li>
+            <li class="mr-2 md:mr-4">
+                <a class="nav_item block text-black hover:text-slate-500 dark:text-slate-200 dark:hover:text-slate-400" href="/atoms">Atoms</a>
+            </li>
+            <li class="mr-2 md:mr-4">
+                <a class="nav_item block text-black hover:text-slate-500 dark:text-slate-200 dark:hover:text-slate-400" href="/fragments">Fragments</a>
+            </li>
+            <li class="mr-2 md:mr-4">
+                <a class="nav_item block text-black hover:text-slate-500 dark:text-slate-200 dark:hover:text-slate-400" href="/newsletter">Newsletter</a>
+            </li>
+            <li class="mr-2 md:mr-4 hidden lg:block">
+                <a class="nav_item block text-black hover:text-slate-500 dark:text-slate-200 dark:hover:text-slate-400" href="/sequences">Sequences</a>
+            </li>
+            <li class="mr-2 md:mr-4 hidden md:block">
+                <a class="nav_item block text-black hover:text-slate-500 dark:text-slate-200 dark:hover:text-slate-400" href="/now">Now</a>
+            </li>
+            <li class="mr-2 md:mr-4 hidden md:block">
+                <a class="nav_item block text-black hover:text-slate-500 dark:text-slate-200 dark:hover:text-slate-400" href="/uses">Uses</a>
+            </li>
+            <li class="mr-2 md:mr-4">
+                <a class="nav_item block text-black hover:text-slate-500 dark:text-slate-200 dark:hover:text-slate-400" href="/about">About</a>
+            </li>
+        </ul>
+    </div>
+    <div class="flex justify-center
+                py-1 md:pl-4 md:pr-6
+                md:w-36">
+        
+<div class="relative theme_toggle">
+    
+    <div class="relative flex items-center h-4 z-10">
+        <label class="w-16 h-6 pr-4 relative flex items-center justify-end">
+            <input value="light" name="theme_toggle_state" type="radio" class="opacity-0 absolute block w-full h-full inset-0 cursor-pointer">
+            <span class="transition-opacity opacity-50 cursor-pointer">
+                
+                <span class="h-4 w-4 block">
+                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <g clip-path="url(#a)" fill="#000000">
+                            <path d="M12 0a1 1 0 0 1 1 1v4a1 1 0 1 1-2 0V1a1 1 0 0 1 1-1ZM4.929 3.515a1 1 0 0 0-1.414 1.414l2.828 2.828a1 1 0 0 0 1.414-1.414L4.93 3.515ZM1 11a1 1 0 1 0 0 2h4a1 1 0 1 0 0-2H1ZM18 12a1 1 0 0 1 1-1h4a1 1 0 1 1 0 2h-4a1 1 0 0 1-1-1ZM17.657 16.243a1 1 0 0 0-1.414 1.414l2.828 2.828a1 1 0 1 0 1.414-1.414l-2.828-2.828ZM7.757 17.657a1 1 0 1 0-1.414-1.414L3.515 19.07a1 1 0 1 0 1.414 1.414l2.828-2.828ZM20.485 4.929a1 1 0 0 0-1.414-1.414l-2.828 2.828a1 1 0 1 0 1.414 1.414l2.828-2.828ZM13 19a1 1 0 1 0-2 0v4a1 1 0 1 0 2 0v-4ZM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"></path>
+                        </g>
+                        <defs>
+                            <clipPath id="a">
+                                <path fill="#ffffff" d="M0 0h24v24H0z"></path>
+                            </clipPath>
+                        </defs>
+                    </svg>
+                </span>
+            </span>
+        </label>
+        <label class="w-6 h-6 relative">
+            <input value="auto" name="theme_toggle_state" type="radio" checked="" class="opacity-0 absolute block w-full h-full inset-0 cursor-pointer">
+            <span class="absolute hidden text-[0.5rem] text-proseBody font-bold tracking-tighter -top-2.5 left-1/2 transform -translate-x-1/2 opacity-50 transition-opacity cursor-pointer uppercase dark:text-proseInvertBody md:block">Auto</span>
+        </label>
+        <label class="w-16 h-6 pl-4 relative flex items-center">
+            <input value="dark" name="theme_toggle_state" type="radio" class="opacity-0 absolute block w-full h-full inset-0 cursor-pointer">
+            <span class="font-bold opacity-50 transition-opacity cursor-pointer">
+                <span class="h-4 w-4 block">
+                    <svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M13.719 1.8A8.759 8.759 0 1 1 1.8 13.719c3.335 1.867 7.633 1.387 10.469-1.449 2.837-2.837 3.318-7.134 1.45-10.47z"></path>
+                    </svg>
+                </span>
+                
+            </span>
+        </label>
+    </div>
+    <div class="absolute top-0 left-1/2 transform -translate-x-1/2">
+        <div class="track w-12 h-4 bg-white border border-slate-200 rounded-lg shadow-inner dark:bg-[#2e3440] dark:border-slate-700"></div>
+        <div class="track_dot bg-[#f3f2e6] border-slate-300 transition-all duration-300 ease-in-out absolute top-0 left-4 w-4 h-4 border rounded-lg dark:bg-proseInvertBody dark:border-black"></div>
+    </div>
+</div>
+    </div>
+</div><div class="">
+    <div class="mb-12 mt-0 px-4 md:mb-24 md:mt-16">
+    <div class="container max-w-[950px] mx-auto">
+        <h1 class="font-semibold font-sans leading-none my-8 text-center text-6xl text-proseLinks tracking-tighter dark:text-proseInvertLinks md:font-normal md:text-8xl">
+            Postgres Job Queues &amp; Failure By MVCC
+        </h1>
+    </div>
+
+    
+    
+    
+</div>
+
+
+
+<div class="container max-w-[900px] mx-auto mt-8 px-4 xl:max-w-[1125px]">
+    <div class="md:flex">
+        <div class="basis-[170px] flex-grow-0 flex-shrink-0 hidden md:block"> 
+            <div class="leading-normal text-xs tracking-tighter sticky text-center text-proseBody top-5 dark:text-proseInvertBody">
+                <div class="border-b px-4 pb-4 dark:border-slate-700">
+                    <div class="font-bold mb-0.5 text-proseLinks dark:text-proseInvertLinks">Article</div>
+                    <div>
+                        <a href="/postgres-queues">
+                            Postgres Job Queues &amp; Failure By MVCC <span class="mx-0.5 opacity-60">🔗</span>
+                        </a>
+                    </div>
+                </div>
+
+                
+                <div class="border-b flex items-stretch text-center dark:border-slate-700">
+                    <div class="border-r flex-grow dark:border-slate-700">
+                        <div class="flex h-full items-center">
+                            <div class="px-4 py-4">
+                                <div class="font-bold mb-0.5 text-proseLinks dark:text-proseInvertLinks">Published</div>
+                                <div class="leading-tight">May&nbsp;18,&nbsp;2015</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex-grow h-full min-w-0">
+                        <div class="flex items-center">
+                            <div class="px-4 py-4">
+                                <div class="font-bold mb-0.5 text-proseLinks dark:text-proseInvertLinks">Location</div>
+                                <div class="leading-tight">San Francisco</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                
+                    <div class="border-b px-4 py-4 dark:border-slate-700">
+                        See comments and reaction <strong><a href="https://news.ycombinator.com/item?id=9576864" class="text-proseLinks dark:text-proseInvertLinks">on Hacker News</a></strong>.
+                    </div>
+                
+
+                <div class="italic px-4 py-4">
+                    <p class="mb-2">I'm on X/Twitter at <a href="https://twitter.com/brandur" class="font-bold text-proseLinks dark:text-proseInvertLinks">@brandur</a>.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="font-bold my-1 text-proseLinks text-sm dark:text-proseInvertLinks md:hidden">May&nbsp;18,&nbsp;2015</div>
+
+        <div class="pb-8 md:border-l md:flex-grow md:min-w-0 dark:border-slate-700 md:pl-8 xl:pr-8">
+            
+                
+                <div class="
+                    border-b border-l dark:border-slate-700
+                    hidden md:block xl:hidden
+                    float-right
+                    max-w-[190px]
+                    ml-4
+                    mb-3
+                    lg:-mr-[60px]
+                    pl-3
+                    pb-5
+                    pt-3
+                    prose prose-sm dark:prose-invert
+                    prose-li:my-2
+
+                    prose-ol:prose-li:list-[lower-alpha] prose-ol:prose-li:my-2
+                    prose-a:prose-li:prose-li:font-normal prose-li:prose-li:my-1 prose-li:prose-li:text-[0.65rem]
+
+                    prose-ol:prose-li:prose-li:list-[lower-roman]
+                    prose-li:prose-li:prose-li:text-[0.6rem]
+
+                    text-xs
+                ">
+                    <ol><li><a href="#why">Why put a job queue in Postgres?</a></li><li><a href="#test-bench">Building a test bench</a></li><li><a href="#slow-lock-time">Slow lock time</a><ol><li><a href="#locking-algorithms">Locking algorithms</a></li></ol></li><li><a href="#dead-tuples">Dead tuples</a><ol><li><a href="#mvcc">Postgres MVCC</a></li><li><a href="#b-tree">Descending the B-tree</a></li></ol></li><li><a href="#solutions">Solutions</a><ol><li><a href="#specificity">Predicate specificity</a><ol><li><a href="#lock-jitter">Lock jitter</a></li></ol></li><li><a href="#lock-multiple">Lock multiple jobs</a></li><li><a href="#redis-batching">Batch jobs to Redis</a></li></ol></li><li><a href="#lessons-learnt">Lessons learnt</a></li><li><a href="#summary">Summary</a></li><li><a href="#acknowledgements">Acknowledgements</a></li></ol>
+                </div>
+            
+
+            <div class="article-content hyphens-auto
+                max-w-none
+                prose prose-lg dark:prose-invert
+                prose-a:border-b prose-a:border-slate-500 prose-a:font-sans prose-a:no-underline
+                prose-blockquote:font-normal prose-blockquote:text-slate-800 dark:prose-blockquote:text-slate-300
+                hover:prose-a:border-b-slate-200
+                prose-code:prose-a:text-sm prose-code:prose-p:text-sm
+                prose-figcaption:italic prose-figcaption:mx-8 prose-figcaption:my-8 prose-figcaption:text-sm
+                prose-img:w-full
+                prose-h1:font-bold prose-h1:text-base
+                prose-h2:text-base prose-h2:mb-1 prose-a:prose-h2:border-b-0 prose-a:prose-h2:font-bold
+                prose-h3:text-sm prose-h3:mb-1 prose-a:prose-h3:border-b-0 prose-a:prose-h3:font-bold
+                prose-h4:text-sm prose-h4:mb-1 prose-a:prose-h4:border-b-0 prose-a:prose-h4:font-bold
+                prose-hr:my-10 prose-hr:md:-mx-[2rem] prose-hr:md:w-[calc(100%+4rem)] dark:prose-hr:border-slate-700
+                prose-p:font-serif
+                prose-p:prose-blockquote:font-sans
+                prose-pre:leading-[1.15rem] prose-pre:text-[0.9rem]
+                prose-strong:font-sans dark:prose-strong:text-slate-100
+                prose-ol:font-serif
+                prose-ul:font-serif
+                ">
+
+                <p>An alarm goes off and open your laptop. Your job queue has spiked to 10,000 jobs and is still growing rapidly. The bloated queue means that internal components are not receiving critical updates which will eventually compromise the health of the whole system. You start to investigate. The worker processes look healthy and jobs are being worked in a timely manner. Everything else looks normal. After close to an hour feeling around the system you notice a transaction that another team has opened for analytical purposes on one of your database followers. You promptly send it a SIGINT. The queue’s backlog evaporates in the blink of an eye and normalcy returns.</p>
+
+<p>Long running databases transactions appear to be the culprit here, but how exactly can they have such a significant impact on a database table? And so quickly no less?</p>
+
+<p>The figure below shows a simulation of the effect. With a relatively high rate of churn through the jobs table (roughly 50 jobs a second here), the effect can be reproduced quite quickly. After manifesting, it only takes about 15 minutes to worsen to the point where recovery is hopeless.</p>
+
+<figure>
+    <img alt="Number of jobs in queue. One hour into a long-lived transaction, we're at 60k jobs." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/pre-queue-count.png" srcset="/assets/images/postgres-queues/pre-queue-count@2x.png 2x, /assets/images/postgres-queues/pre-queue-count.png 1x">
+    <figcaption>Number of jobs in queue. One hour into a long-lived transaction, we're at 60k jobs.</figcaption>
+</figure>
+
+<h2 id="why" class="link"><a href="#why">Why put a job queue in Postgres?</a></h2>
+
+<p>Your first question may be: why put a job queue in Postgres at all? The answer is that although it may be far from the use case that databases are designed for, storing jobs in a database allows a program to take advantage of its transactional consistency; when an operation fails and rolls back, an injected job rolls back with it. Postgres transactional isolation also keeps jobs invisible to workers until their transactions commit and are ready to be worked.</p>
+
+<p>Without that transactional consistency, having jobs that are worked before the request that enqueued them is fully committed is a common problem. <a href="https://github.com/mperham/sidekiq/wiki/FAQ#why-am-i-seeing-a-lot-of-cant-find-modelname-with-id12345-errors-with-sidekiq">See the Sidekiq FAQ</a> on this subject for example.</p>
+
+<p>As we’ll see below, there are very good reasons not to use your database as a job queue, but by following a few key best practices, a program can go pretty far using this pattern.</p>
+
+<h2 id="test-bench" class="link"><a href="#test-bench">Building a test bench</a></h2>
+
+<p>We originally noticed this problem in production, but the first step for us to be able to check any potential solutions is to be able to reliably reproduce it in a controlled environment. For this purpose, we wrote the <a href="https://github.com/brandur/que-degradation-test">que-degradation-test</a>, a simple program with three processes:</p>
+
+<ul>
+<li>A job producer.</li>
+<li>A job worker.</li>
+<li>A “longrunner” that starts a transaction and then sits idle in it.</li>
+</ul>
+
+<p>Like we hoped, the program was easily able to reproduce the problem and in a reliable way. All the charts in this article are from test data produced by it.</p>
+
+<h2 id="slow-lock-time" class="link"><a href="#slow-lock-time">Slow lock time</a></h2>
+
+<p>The first step into figuring out exactly what’s going wrong is to find out what exactly about the long running transaction is slowing the job queue down. By looking around at a few queue metrics, we quickly find a promising candidate. During stable operation, a worker locking a job to make sure that it can be worked exclusively takes on the order of &lt; 0.01 seconds. As we can see in the figure below though, as the oldest transaction gets older, this lock time escalates quickly until it’s 15x that level at times of 0.1 s and above. As the difficulty to lock a job increases, workers can lock fewer of them in the same amount of time. Left long enough, the queue will eventually reach a point where more jobs are being produced than being worked, leading to a runaway queue.</p>
+
+<figure>
+    <img alt="Median lock time. Normally &lt; 0.01 s, locks are taking 15x longer than that one hour in." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/pre-lock-time.png" srcset="/assets/images/postgres-queues/pre-lock-time@2x.png 2x, /assets/images/postgres-queues/pre-lock-time.png 1x">
+    <figcaption>Median lock time. Normally &lt; 0.01 s, locks are taking 15x longer than that one hour in.</figcaption>
+</figure>
+
+<h3 id="locking-algorithms" class="link"><a href="#locking-algorithms">Locking algorithms</a></h3>
+
+<p>We’d originally been using a library called <a href="https://github.com/QueueClassic/queue_classic">Queue Classic</a> (QC) to run our job queue. We started to suspect that its relatively inefficient locking mechanism might be the source of our trouble, so we moved over to another package called <a href="https://github.com/chanks/que">Que</a> (pronounced “kay”) which is known to be faster. But to our chagrin, we found that the problem still existed, even if its better overall performance did seem to help stave it off for a little bit longer. We’ll be examining Que in detail here, but it’s worth nothing that both of these systems are susceptible to the same root problem.</p>
+
+<p><a href="https://github.com/chanks/que/blob/f95aec38a48a86d1b4c82297bc5ed9c88bb600d6/lib/que/sql.rb">Inspecting Que’s source code</a>, we see that it uses this algorithm to lock a job:</p>
+
+<pre class="shiki shiki-themes rose-pine nord" style="background-color:#191724;--shiki-dark-bg:#2e3440ff;color:#e0def4;--shiki-dark:#d8dee9ff" tabindex="0"><code><span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">WITH</span><span style="color:#31748F;--shiki-dark:#81A1C1"> RECURSIVE</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> jobs </span><span style="color:#31748F;--shiki-dark:#81A1C1">AS</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">  SELECT</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (j).</span><span style="color:#31748F;--shiki-dark:#81A1C1">*</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">, pg_try_advisory_lock((j).job_id) </span><span style="color:#31748F;--shiki-dark:#81A1C1">AS</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> locked</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">  FROM</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">    SELECT</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> j</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">    FROM</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> que_jobs </span><span style="color:#31748F;--shiki-dark:#81A1C1">AS</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> j</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">    WHERE</span><span style="color:#31748F;--shiki-dark:#81A1C1"> queue</span><span style="color:#31748F;--shiki-dark:#81A1C1"> =</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> $</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">1</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">::</span><span style="color:#31748F;--shiki-dark:#81A1C1">text</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">    AND</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> run_at </span><span style="color:#31748F;--shiki-dark:#81A1C1">&lt;=</span><span style="color:#31748F;--shiki-dark:#81A1C1"> now</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">()</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">    ORDER BY</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> priority, run_at, job_id</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">    LIMIT</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD"> 1</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">  ) </span><span style="color:#31748F;--shiki-dark:#81A1C1">AS</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> t1</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">  UNION ALL</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">    SELECT</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (j).</span><span style="color:#31748F;--shiki-dark:#81A1C1">*</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">, pg_try_advisory_lock((j).job_id) </span><span style="color:#31748F;--shiki-dark:#81A1C1">AS</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> locked</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">    FROM</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">      SELECT</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">        SELECT</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> j</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">        FROM</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> que_jobs </span><span style="color:#31748F;--shiki-dark:#81A1C1">AS</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> j</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">        WHERE</span><span style="color:#31748F;--shiki-dark:#81A1C1"> queue</span><span style="color:#31748F;--shiki-dark:#81A1C1"> =</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> $</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">1</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">::</span><span style="color:#31748F;--shiki-dark:#81A1C1">text</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">        AND</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> run_at </span><span style="color:#31748F;--shiki-dark:#81A1C1">&lt;=</span><span style="color:#31748F;--shiki-dark:#81A1C1"> now</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">()</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">        AND</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (priority, run_at, job_id) </span><span style="color:#31748F;--shiki-dark:#81A1C1">&gt;</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> (</span><span style="color:#31748F;--shiki-dark:#D8DEE9FF">jobs</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">.</span><span style="color:#31748F;--shiki-dark:#D8DEE9FF">priority</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">, </span><span style="color:#31748F;--shiki-dark:#D8DEE9FF">jobs</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">.</span><span style="color:#31748F;--shiki-dark:#D8DEE9FF">run_at</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">, </span><span style="color:#31748F;--shiki-dark:#D8DEE9FF">jobs</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">.</span><span style="color:#31748F;--shiki-dark:#D8DEE9FF">job_id</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">)</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">        ORDER BY</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> priority, run_at, job_id</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">        LIMIT</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD"> 1</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">      ) </span><span style="color:#31748F;--shiki-dark:#81A1C1">AS</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> j</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">      FROM</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> jobs</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">      WHERE</span><span style="color:#31748F;--shiki-dark:#D8DEE9FF"> jobs</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">.</span><span style="color:#31748F;--shiki-dark:#D8DEE9FF">job_id</span><span style="color:#31748F;--shiki-dark:#81A1C1"> IS NOT NULL</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">      LIMIT</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD"> 1</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">    ) </span><span style="color:#31748F;--shiki-dark:#81A1C1">AS</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> t1</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">  )</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">)</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">SELECT</span><span style="color:#31748F;--shiki-dark:#81A1C1"> queue</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">, priority, run_at, job_id, job_class, args, error_count</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">FROM</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> jobs</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">WHERE</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> locked</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">LIMIT</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD"> 1</span></span>
+<span class="line"></span></code></pre>
+
+<p>This might look a little scary, but after understanding how to read a <a href="http://www.postgresql.org/docs/devel/static/queries-with.html">recursive Postgres CTE</a>, it can be deconstructed into a few more easily digestible components. Recursive CTEs generally take the form of <code>&lt;non-recursive term&gt; UNION [ALL] &lt;recursive term&gt;</code> where the initial non-recursive is evaluated and acts as an anchor to seed the recursive term. As noted in the Postgres documentation, the query is executed with these basic steps:</p>
+
+<ol>
+<li>Evaluate the non-recursive term. Place results into a temporary <em>working table</em>.</li>
+<li>So long as the working table is not empty, repeat these steps:
+
+<ol>
+<li>Evaluate the recursive term, substituting the contents of the working table for the recursive reference. Place the results into a temporary <em>intermediate table</em>.</li>
+<li>Replace the contents of the working table with the contents of the intermediate table and clear the intermediate table.</li>
+</ol></li>
+</ol>
+
+<p>In the locking expression above, we can see that our non-recursive term finds the first job in the table with the highest work priority (as defined by <code>run_at &lt; now()</code> and <code>priority</code>) and checks to see whether it can be locked with <code>pg_try_advisory_lock</code> (Que is implemented using Postgres advisory locks because they’re atomic and fast). If it was locked successfully, the condition and limit outside of the CTE (<code>WHERE locked LIMIT 1</code>) stop work and return that result. If the lock was unsuccessful, it recurses.</p>
+
+<p>Each run of the recursive term does mostly the same thing as the non-recursive one, except that an additional predicate is added that only examines jobs of lower priority than the ones that have already been examined (<code>AND (priority, run_at, job_id) &gt; (job.priority, job.run_at, job.job_id)</code>). By recursing continually given this stable sorting mechanism, jobs in the table are iterated one-by-one and a lock is attempted on each.</p>
+
+<p>Eventually one of two conditions will be met that ends the recursion:</p>
+
+<ul>
+<li>A job is locked, iteration is stopped by <code>LIMIT</code> combined with the check on <code>locked</code>, and the expression returns a successfully locked row.</li>
+<li>If there are no more candidates to lock, the select from <code>que_jobs</code> will come up empty, which will automatically terminate the expression.</li>
+</ul>
+
+<p>Taking a closer look at the <a href="https://github.com/chanks/que/blob/f95aec38a48a86d1b4c82297bc5ed9c88bb600d6/lib/que/migrations/1/up.sql#L11">jobs table DDL</a> we see that its primary key on <code>(priority, run_at, job_id)</code> should ensure that the expression above will run efficiently. We may be able to improve that somewhat by introducing some randomness to reduce contention, but that’s unlikely to help with the multiple order of magnitude performance degradation that we’re seeing, so let’s move on.</p>
+
+<h2 id="dead-tuples" class="link"><a href="#dead-tuples">Dead tuples</a></h2>
+
+<p>By continuing to examine test data, we quickly notice another strong correlation. As the age of the oldest transaction increases, the number of dead tuples in the jobs table grows continually. The figure below shows how by the end of our experiment, we’re approaching an incredible 100,000 dead rows.</p>
+
+<figure>
+    <img alt="Number of dead tuples in the jobs table. The curve flattens out as jobs get harder to work." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/pre-dead-tuples.png" srcset="/assets/images/postgres-queues/pre-dead-tuples@2x.png 2x, /assets/images/postgres-queues/pre-dead-tuples.png 1x">
+    <figcaption>Number of dead tuples in the jobs table. The curve flattens out as jobs get harder to work.</figcaption>
+</figure>
+
+<p>Automated Postgres VACUUM processes are supposed to clean these up, but by running a manual VACUUM, we can see that they can’t be removed:</p>
+
+<pre class="shiki shiki-themes rose-pine nord" style="background-color:#191724;--shiki-dark-bg:#2e3440ff;color:#e0def4;--shiki-dark:#d8dee9ff" tabindex="0"><code><span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">=&gt;</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> vacuum </span><span style="color:#31748F;--shiki-dark:#81A1C1">verbose</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> que_jobs;</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">INFO:  vacuuming </span><span style="color:#F6C177;--shiki-dark:#ECEFF4">"</span><span style="color:#F6C177;--shiki-dark:#A3BE8C">public.que_jobs</span><span style="color:#F6C177;--shiki-dark:#ECEFF4">"</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">INFO:  </span><span style="color:#31748F;--shiki-dark:#81A1C1">index</span><span style="color:#F6C177;--shiki-dark:#ECEFF4"> "</span><span style="color:#F6C177;--shiki-dark:#A3BE8C">que_jobs_pkey</span><span style="color:#F6C177;--shiki-dark:#ECEFF4">"</span><span style="color:#31748F;--shiki-dark:#81A1C1"> now</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> contains </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">247793</span><span style="color:#31748F;--shiki-dark:#81A1C1"> row</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> versions </span><span style="color:#31748F;--shiki-dark:#81A1C1">in</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD"> 4724</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> pages</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">DETAIL:  </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">0</span><span style="color:#31748F;--shiki-dark:#81A1C1"> index</span><span style="color:#31748F;--shiki-dark:#81A1C1"> row</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> versions were removed.</span></span>
+<span class="line"><span style="color:#EBBCBA;--shiki-dark:#B48EAD">3492</span><span style="color:#31748F;--shiki-dark:#81A1C1"> index</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> pages have been deleted, </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">1355</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> are currently reusable.</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">CPU </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">0</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">.00s</span><span style="color:#31748F;--shiki-dark:#81A1C1">/</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">0</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">.02u sec elapsed </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">0</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">.</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">05</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> sec.</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">INFO:  </span><span style="color:#F6C177;--shiki-dark:#ECEFF4">"</span><span style="color:#F6C177;--shiki-dark:#A3BE8C">que_jobs</span><span style="color:#F6C177;--shiki-dark:#ECEFF4">"</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">: found </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">0</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> removable, </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">247459</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> nonremovable </span><span style="color:#31748F;--shiki-dark:#81A1C1">row</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> versions </span><span style="color:#31748F;--shiki-dark:#81A1C1">in</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD"> 2387</span><span style="color:#31748F;--shiki-dark:#81A1C1"> out</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> of </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">4303</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> pages</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">DETAIL:  </span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">247311</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> dead </span><span style="color:#31748F;--shiki-dark:#81A1C1">row</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> versions cannot be removed yet.</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">...</span></span>
+<span class="line"></span></code></pre>
+
+<p>Notice the last line “247311 dead row versions cannot be removed yet”. What this error message is trying to say is that these rows can’t be removed because they’re still potentially visible to another process in the system. To understand this more fully, we’ll have to dig a little further into the Postgres MVCC model.</p>
+
+<h3 id="mvcc" class="link"><a href="#mvcc">Postgres MVCC</a></h3>
+
+<p>To guarantee transaction isolation (that’s the “I” in “ACID”), Postgres implements a <a href="http://www.postgresql.org/docs/9.4/static/mvcc.html">concurrency control</a> model called MVCC (Multiversion Concurrency Control) that ensures that each ongoing SQL statement sees a consistent snapshot of data regardless of what changes may have occurred on the underlying data. By extension, that means that rows that are deleted from a Postgres database are not actually deleted immediately, but rather only flagged as deleted so that they’ll still be available to any open snapshots that may still have use for them. When they’re no longer needed in any snapshot, a VACUUM process will perform a pass and safely delete them more permanently.</p>
+
+<p>The flags that power MVCC are visible as “hidden” columns on any Postgres table called <code>xmin</code> and <code>xmax</code>. Let’s take a simple example where we’re holding a few unworked jobs in a Que table:</p>
+
+<pre><code>term-A-# select xmin, xmax, job_id from que_jobs limit 5;
+ xmin  | xmax | job_id
+-------+------+--------
+ 89912 |    0 |  25865
+ 89913 |    0 |  25866
+ 89914 |    0 |  25867
+ 89915 |    0 |  25868
+ 89916 |    0 |  25869
+(5 rows)
+</code></pre>
+
+<p>Every write transaction in Postgres is assigned a transaction ID (<code>xid</code>). The <code>xmin</code> column defines the minimum transaction ID for which a particular row becomes visible (i.e. the <code>xid</code> where it was created). <code>xmax</code> defines the maximum <code>xid</code> bound that the row is available. As above, for a row that’s still available to any new transaction, that number is set to 0.</p>
+
+<p>If we start a new transaction from a different console:</p>
+
+<pre><code>term-B-# start transaction isolation level serializable;
+START TRANSACTION
+</code></pre>
+
+<p>Then remove one of the jobs from outside that new transaction:</p>
+
+<pre><code>term-A-# delete from que_jobs where job_id = 25865;
+DELETE 1
+</code></pre>
+
+<p>We can see that the removed row (which is still visible from our second transaction), now has its <code>xmax</code> set:</p>
+
+<pre><code>term-B-# select xmin, xmax, job_id from que_jobs limit 5;
+ xmin  | xmax  | job_id
+-------+-------+--------
+ 89912 | 90505 |  25865
+ 89913 |     0 |  25866
+ 89914 |     0 |  25867
+ 89915 |     0 |  25868
+ 89916 |     0 |  25869
+(5 rows)
+</code></pre>
+
+<p>A new operation in the database will be assigned a <code>xid</code> af 90506 or higher, and <code>job_id</code> 25865 will be invisible to it.</p>
+
+<h3 id="b-tree" class="link"><a href="#b-tree">Descending the B-tree</a></h3>
+
+<p>The standard Postgres index is implemented as a <a href="http://en.wikipedia.org/wiki/B-tree">B-tree</a> which is searched to find TIDs (tuple identifiers) that are stored in its leaves. These TIDs then map back to physical locations of rows within the table which Postgres can use to extract the full tuple.</p>
+
+<p>The one key piece of information here is that a Postgres index doesn’t generally contain tuple visibility information <sup id="footnote-1-source"><a href="#footnote-1">1</a></sup>. To know whether a tuple is still visible to the in-progress transaction, it must be extracted from the heap and have its visibility checked.</p>
+
+<p>The Postgres codebase is large enough that pointing to a single place to outline this detail in the implementation is difficult, but <code>index_getnext</code> as shown below is a pretty important piece of it. Its job is to scan any type of index in a generic way and extract a tuple that matches the conditions of an incoming query. Most of the body is wrapped in a continuous loop that first calls into <code>index_getnext_tid</code> which will descend the B-tree to find an appropriate TID. After one is retrieved, it’s passed off to <code>index_fetch_heap</code>, which will fetch the full tuple from the heap, and among other things check its visibility against the current snapshot (a snapshot reference is stored as part of the <code>IndexScanDesc</code> type) <sup id="footnote-2-source"><a href="#footnote-2">2</a></sup>.</p>
+
+<pre class="shiki shiki-themes rose-pine nord" style="background-color:#191724;--shiki-dark-bg:#2e3440ff;color:#e0def4;--shiki-dark:#d8dee9ff" tabindex="0"><code><span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">/*</span><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> ----------------</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> *		index_getnext - get the next heap tuple from a scan</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> *</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * The result is the next heap tuple satisfying the scan keys and the</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * snapshot, or NULL if no more matching tuples exist.</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> *</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * On success, the buffer containing the heap tup is pinned (the pin will be</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * dropped in a future index_getnext_tid, index_fetch_heap or index_endscan</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * call).</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> *</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * Note: caller must check scan-&gt;xs_recheck, and perform rechecking of the</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * scan keys if required.  We do not do that here because we don't have</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * enough information to do it efficiently in the general case.</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> * ----------------</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> */</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">HeapTuple</span></span>
+<span class="line"><span style="color:#EBBCBA;--shiki-dark:#88C0D0">index_getnext</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">IndexScanDesc </span><span style="color:#C4A7E7;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">scan</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">,</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> ScanDirection </span><span style="color:#C4A7E7;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">direction</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#ECEFF4">{</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">	HeapTuple	heapTuple</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">	ItemPointer tid</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">	for</span><span style="color:#908CAA;--shiki-dark:#ECEFF4"> (</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;;</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#ECEFF4">	{</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">		if</span><span style="color:#908CAA;--shiki-dark:#ECEFF4"> (</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">scan</span><span style="color:#908CAA;--shiki-dark:#81A1C1">-&gt;</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">xs_continue_hot</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#ECEFF4">		{</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">			/*</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">			 * We are resuming scan of a HOT chain after having returned an</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">			 * earlier member.  Must still hold pin on current heap page.</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">			 */</span></span>
+<span class="line"><span style="color:#EBBCBA;--shiki-dark:#88C0D0">			Assert</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#EBBCBA;--shiki-dark:#88C0D0">BufferIsValid</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">scan</span><span style="color:#908CAA;--shiki-dark:#81A1C1">-&gt;</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">xs_cbuf</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">))</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span></span>
+<span class="line"><span style="color:#EBBCBA;--shiki-dark:#88C0D0">			Assert</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#EBBCBA;--shiki-dark:#88C0D0">ItemPointerGetBlockNumber</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#31748F;--shiki-dark:#81A1C1">&amp;</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">scan</span><span style="color:#908CAA;--shiki-dark:#81A1C1">-&gt;</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">xs_ctup</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">.</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">t_self</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span><span style="color:#31748F;--shiki-dark:#81A1C1"> ==</span></span>
+<span class="line"><span style="color:#EBBCBA;--shiki-dark:#88C0D0">				   BufferGetBlockNumber</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">scan</span><span style="color:#908CAA;--shiki-dark:#81A1C1">-&gt;</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9;font-style:italic;--shiki-dark-font-style:inherit">xs_cbuf</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">))</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#ECEFF4">		}</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">		else</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#ECEFF4">		{</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">			/*</span><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> Time to fetch the next TID from the index </span><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">*/</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">			tid </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#EBBCBA;--shiki-dark:#88C0D0"> index_getnext_tid</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">scan</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">,</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> direction</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">			/*</span><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> If we're out of index entries, we're done </span><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">*/</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">			if</span><span style="color:#908CAA;--shiki-dark:#ECEFF4"> (</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">tid </span><span style="color:#31748F;--shiki-dark:#81A1C1">==</span><span style="color:#EBBCBA;--shiki-dark:#81A1C1"> NULL</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">				break</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#ECEFF4">		}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">		/*</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">		 * Fetch the next (or only) visible heap tuple for this index entry.</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">		 * If we don't find anything, loop around and grab the next TID from</span></span>
+<span class="line"><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">		 * the index.</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">		 */</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">		heapTuple </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#EBBCBA;--shiki-dark:#88C0D0"> index_fetch_heap</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">scan</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">		if</span><span style="color:#908CAA;--shiki-dark:#ECEFF4"> (</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">heapTuple </span><span style="color:#31748F;--shiki-dark:#81A1C1">!=</span><span style="color:#EBBCBA;--shiki-dark:#81A1C1"> NULL</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">			return</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> heapTuple</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#ECEFF4">	}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">	return</span><span style="color:#EBBCBA;--shiki-dark:#81A1C1"> NULL</span><span style="color:#908CAA;--shiki-dark:#81A1C1">;</span><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">				/*</span><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> failure exit </span><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">*/</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#ECEFF4">}</span></span>
+<span class="line"></span></code></pre>
+
+<p>This insight along with performing some basic profiling to check it leads us to the reason our locking performance suffers so much given a long running transaction. As dead tuples continue to accumulate in the index, Postgres enters a hot loop as it searches the B-tree, comes up with an invisible tuple, and repeats the process again and again, surfacing empty-handed every time. By the end of the experiment illustrated in the charts above, every worker trying to lock a job would cycle through this loop 100,000 times. Worse yet, every time a job is successfully worked a new dead tuple is left in the index, making the next job that much harder to lock.</p>
+
+<p>Illustrated visually, a lock under ideal conditions searches the job queue’s B-tree and immediately finds a job to lock:</p>
+
+<figure>
+    <img alt="Que finding a job under ideal conditions." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/index.svg">
+    <figcaption>Que finding a job under ideal conditions.</figcaption>
+</figure>
+
+<p>In the degenerate case, a search turns up a series of dead tuples that must be scanned through until a live job is reached:</p>
+
+<figure>
+    <img alt="Que trying to find a lock in a bloated heap." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/index-bloated.svg">
+    <figcaption>Que trying to find a lock in a bloated heap.</figcaption>
+</figure>
+
+<p>A job queue’s access pattern is particularly susceptible to this kind of degradation because all this work gets thrown out between every job that’s worked. To minimize the amount of time that a job sits in the queue, queueing systems tend to only grab one job at a time which leads to short waiting periods during optimal performance, but particularly pathologic behavior during the worse case scenario.</p>
+
+<h2 id="solutions" class="link"><a href="#solutions">Solutions</a></h2>
+
+<h3 id="specificity" class="link"><a href="#specificity">Predicate specificity</a></h3>
+
+<p>Stated plainly, our root problem is that the job table’s index has become less useful to the point where using it isn’t much faster than a full sequential scan. Even after selecting rows based on the predicates we’ve specified, Postgres still has to seek through thousands of dead rows before finally arriving at something that it can use.</p>
+
+<p>Referencing the locking SQL above, we can hypothesize that it may be the fairly minimal constraint on only queue name and <code>run_at</code> that’s making the index search so inefficient. In the degraded case, all dead rows that have already been worked will match both these conditions:</p>
+
+<pre class="shiki shiki-themes rose-pine nord" style="background-color:#191724;--shiki-dark-bg:#2e3440ff;color:#e0def4;--shiki-dark:#d8dee9ff" tabindex="0"><code><span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">WHERE</span><span style="color:#31748F;--shiki-dark:#81A1C1"> queue</span><span style="color:#31748F;--shiki-dark:#81A1C1"> =</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> $</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD">1</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">::</span><span style="color:#31748F;--shiki-dark:#81A1C1">text</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">AND</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> run_at </span><span style="color:#31748F;--shiki-dark:#81A1C1">&lt;=</span><span style="color:#31748F;--shiki-dark:#81A1C1"> now</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">()</span></span>
+<span class="line"></span></code></pre>
+
+<p>We know that the third field in the Que table’s primary key is <code>job_id</code>; what if we could modify the predicate above to take it into account as well? If we could supply a <code>job_id</code> that was even reasonably fresh, that should be enough to increase the specificity of the query enough to skip thousands of dead rows that we might have otherwise had to examine.</p>
+
+<p>Illustrated visually, the locking function is able to skip the bulk of the dead rows because its B-tree search takes it to a live job right away:</p>
+
+<figure>
+    <img alt="Que finding a lock with a greater index specificity despite a bloated heap." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/index-corrected.svg">
+    <figcaption>Que finding a lock with a greater index specificity despite a bloated heap.</figcaption>
+</figure>
+
+<p>Because Que works jobs in the order that they came into the queue, having workers re-use the identifier of the last job they worked might be a simple and effective way to accomplish this. Here’s the basic pseudocode for a modified work loop:</p>
+
+<pre class="shiki shiki-themes rose-pine nord" style="background-color:#191724;--shiki-dark-bg:#2e3440ff;color:#e0def4;--shiki-dark:#d8dee9ff" tabindex="0"><code><span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">last_job_id </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#EBBCBA;--shiki-dark:#81A1C1"> nil</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">loop</span><span style="color:#31748F;--shiki-dark:#81A1C1"> do</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">  #</span><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> if last_job_id is nil, the extra constraint on job_id is left out of the</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">  #</span><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> lock query</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">  job </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> lock_job</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">last_job_id</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">  work_job</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">job</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">  last_job_id </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> job</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">.</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">id</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">end</span></span>
+<span class="line"></span></code></pre>
+
+<p>Let’s <a href="https://github.com/chanks/que/compare/master...brandur:transaction-tolerant">apply an equivalent patch to Que</a> and see how it fairs. Here’s oldest transaction time vs. queue count <em>after</em> the patch:</p>
+
+<figure>
+    <img alt="Number of jobs in the queue with patched version of Que. 30k one hour in." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/post-queue-count.png" srcset="/assets/images/postgres-queues/post-queue-count@2x.png 2x, /assets/images/postgres-queues/post-queue-count.png 1x">
+    <figcaption>Number of jobs in the queue with patched version of Que. 30k one hour in.</figcaption>
+</figure>
+
+<p>And for comparison, here’s what it looked like <em>before</em> the patch:</p>
+
+<figure>
+    <img alt="Number of jobs in the queue on vanilla Que. 60k one hour in." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/pre-queue-count.png" srcset="/assets/images/postgres-queues/pre-queue-count@2x.png 2x, /assets/images/postgres-queues/pre-queue-count.png 1x">
+    <figcaption>Number of jobs in the queue on vanilla Que. 60k one hour in.</figcaption>
+</figure>
+
+<p>We can see above that the patched version of Que performs optimally for roughly twice as long under degraded conditions. It eventually hockeysticks as well, but only after maintaining a stable queue for a considerable amount of time <sup id="footnote-3-source"><a href="#footnote-3">3</a></sup>. We found that a database’s capacity to work under degraded conditions was partly a function of database size too: the tests above were run on a <code>heroku-postgresql:standard-2</code>, but a <code>heroku-postgresql:standard-7</code> with the patched version of Que was able to maintain near zero queue for the entire duration of the experimental run, while the unpatched version degraded nearly identically to its companion on the smaller database.</p>
+
+<h4 id="lock-jitter" class="link"><a href="#lock-jitter">Lock jitter</a></h4>
+
+<p>An astute reader may have noticed that our proposed revision of the locking algorithm above introduces a new problem. If a worker dies or a transaction commits a job ID that’s out of order, it’s possible for all online workers to have moved onto <code>last_job_ids</code> that are all higher than one of the unworked jobs left in the queue, leaving that job with a low job ID in an indefinite limbo.</p>
+
+<p>To account for this problem our patch to Que introduces a time-based form of locking jitter. Every so often each worker will forget their <code>last_job_id</code> and select any available job from the queue. If a long-lived transaction is ongoing, these selects without a <code>job_id</code> will be significantly more expensive, but they will be run infrequently enough that our job queue should still be able to remain stable overall.</p>
+
+<p>An amended form of the new work loop pseudocode that performs some jitter of this sort might look like this:</p>
+
+<pre class="shiki shiki-themes rose-pine nord" style="background-color:#191724;--shiki-dark-bg:#2e3440ff;color:#e0def4;--shiki-dark:#d8dee9ff" tabindex="0"><code><span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">last_job_id </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#EBBCBA;--shiki-dark:#81A1C1"> nil</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">start </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> now</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">loop</span><span style="color:#31748F;--shiki-dark:#81A1C1"> do</span></span>
+<span class="line"><span style="color:#908CAA;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit">  #</span><span style="color:#6E6A86;--shiki-dark:#616E88;font-style:italic;--shiki-dark-font-style:inherit"> lock jitter</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">  if</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> now</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">()</span><span style="color:#31748F;--shiki-dark:#81A1C1"> &gt;</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> start </span><span style="color:#31748F;--shiki-dark:#81A1C1">+</span><span style="color:#EBBCBA;--shiki-dark:#B48EAD"> 60</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">.</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">seconds</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">    last_job_id </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#EBBCBA;--shiki-dark:#81A1C1"> nil</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">    start </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> now</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">()</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">  end</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">  job </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> lock_job</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">last_job_id</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">  work_job</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">(</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">job</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">)</span></span>
+<span class="line"><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">  last_job_id </span><span style="color:#31748F;--shiki-dark:#81A1C1">=</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF"> job</span><span style="color:#908CAA;--shiki-dark:#ECEFF4">.</span><span style="color:#E0DEF4;--shiki-dark:#D8DEE9FF">id</span></span>
+<span class="line"><span style="color:#31748F;--shiki-dark:#81A1C1">end</span></span>
+<span class="line"></span></code></pre>
+
+<h3 id="lock-multiple" class="link"><a href="#lock-multiple">Lock multiple jobs</a></h3>
+
+<p>An alternative approach to solving the same problem might be to have each worker lock more than one job at a time, which distributes the cost of taking the lock. Its disadvantage is that the overall time to get a job worked may suffer because jobs can get “stuck” behind a long-running job that happened to come out ahead of them in the same batch.</p>
+
+<h3 id="redis-batching" class="link"><a href="#redis-batching">Batch jobs to Redis</a></h3>
+
+<p>Yet another approach might be to drop your Postgres-based queues completely and instead save jobs to a <code>pending_jobs</code> table in your database. A background process could then loop through and select jobs from this table en masse and feed them out to a Redis-backed job queue like Sidekiq. This would allow your project to keep the nice database-based property of transactional consistency, but the background worker selecting jobs in bulk would keep the implementation orders of magnitude more resistant to long-lived transactions than Que or Queue Classic.</p>
+
+<p>The extra hop required for the <code>pending_jobs</code> table may make this implementation a little slower than a Postgres-based queue operating under ideal conditions, but it could probably be optimized so as not to be too costly.</p>
+
+<h2 id="lessons-learnt" class="link"><a href="#lessons-learnt">Lessons learnt</a></h2>
+
+<p>Given a full understanding of problems with long-lived transactions in Postgres, a tempting (but overly simplistic) takeaway might be that Postgres isn’t a good fit for a job queue. This is at least partly correct, but it’s worth remembering that although a job queue may be the least optimal situation, similar problems can develop for any sufficiently hot Postgres table.</p>
+
+<p>First and foremost, it’s worth considering putting together a Postgres supervisor that keeps an eye on transactions happening on the leader and all followers, and executes a <code>pg_terminate_backend</code> on anything that’s been alive for too long. Postgres also provides a built-in <a href="http://www.postgresql.org/docs/9.4/static/runtime-config-client.html#GUC-STATEMENT-TIMEOUT">setting called <code>statement_timeout</code></a> that’s worth enabling as well, but which is insufficient in itself because it can fail under a variety of conditions (like a user overriding it manually).</p>
+
+<p>Finally, I’d highly encourage database use to stay within the operational boundaries of a single component. This has already been addressed elsewhere online, but the correct way for components to intercommunicate is via well-defined and safe-by-default APIs. If we hadn’t shared our database with other teams who had a relatively poor understanding as to what they were running on it, this problem would have taken significantly longer to appear.</p>
+
+<h2 id="summary" class="link"><a href="#summary">Summary</a></h2>
+
+<p>Long lived transactions on a Postgres database can cause a variety of problems for hot tables including a job queue. Given a reasonable understanding of how Postgres’ B-tree and tuple visibility implementation works, we can vary our job locking approach to improve this situation, but not eliminate it completely. For optimal results, monitor long-lived transactions within Postgres clusters and don’t share databases across component or team boundaries.</p>
+
+<h2 id="acknowledgements" class="link"><a href="#acknowledgements">Acknowledgements</a></h2>
+
+<p>Many thanks to my colleague <a href="https://twitter.com/danfarina">Daniel Farina</a> for postulating the original hypothesis suggesting the precise failure mechanic of QC and Que, and my colleague <a href="https://twitter.com/petervgeoghegan">Peter Geoghegan</a> for verifying our findings with relation to Postgres and suggesting improvements to this article for accuracy.</p>
+
+
+
+            </div>
+        </div>
+        
+            <div class="basis-[190px] border-l flex-grow-0 flex-shrink-0 hidden dark:border-slate-700 xl:block">
+                
+                <div class="
+                    mb-3
+                    pl-3
+                    pb-5
+                    prose prose-sm dark:prose-invert
+                    prose-li:my-2
+
+                    prose-ol:prose-li:list-[lower-alpha] prose-ol:prose-li:my-2
+                    prose-a:prose-li:prose-li:font-normal prose-li:prose-li:my-1 prose-li:prose-li:text-[0.65rem]
+
+                    prose-ol:prose-li:prose-li:list-[lower-roman]
+                    prose-li:prose-li:prose-li:text-[0.6rem]
+
+                    sticky top-5
+                    text-xs
+                ">
+                    <ol><li><a href="#why">Why put a job queue in Postgres?</a></li><li><a href="#test-bench">Building a test bench</a></li><li><a href="#slow-lock-time">Slow lock time</a><ol><li><a href="#locking-algorithms">Locking algorithms</a></li></ol></li><li><a href="#dead-tuples">Dead tuples</a><ol><li><a href="#mvcc">Postgres MVCC</a></li><li><a href="#b-tree">Descending the B-tree</a></li></ol></li><li><a href="#solutions">Solutions</a><ol><li><a href="#specificity">Predicate specificity</a><ol><li><a href="#lock-jitter">Lock jitter</a></li></ol></li><li><a href="#lock-multiple">Lock multiple jobs</a></li><li><a href="#redis-batching">Batch jobs to Redis</a></li></ol></li><li><a href="#lessons-learnt">Lessons learnt</a></li><li><a href="#summary">Summary</a></li><li><a href="#acknowledgements">Acknowledgements</a></li></ol>
+                </div>
+            </div>
+        
+    </div>
+</div>
+
+
+<div class="border-t p-8 w-vp dark:border-slate-700">
+    <div class="container max-w-[650px] mx-auto">
+        <div class="hyphens-auto
+                max-w-none
+                prose prose-sm dark:prose-invert
+                prose-a:border-b prose-a:border-slate-500 prose-a:font-sans prose-a:no-underline
+                hover:prose-a:border-b-slate-200
+                prose-code:prose-a:text-sm prose-code:prose-p:text-sm
+                prose-p:font-serif
+                prose-strong:font-sans
+                ">
+            
+  <p><sup id="footnote-1"><a href="#footnote-1-source">1</a></sup> Although it is generally true that a Postgres index doesn’t contain visibility information, there is an exception. If a process notices that a heap tuple is completely dead (as in not visible to any open transaction), it may set a flag on the index TID called <a href="https://github.com/postgres/postgres/blob/master/src/backend/access/nbtree/README#L378">LP_DEAD</a>. This will allow subsequent scans on the index to skip visiting the corresponding heap tuple.</p>
+
+<p><sup id="footnote-2"><a href="#footnote-2-source">2</a></sup> It’s worth noting as well that an <a href="https://wiki.postgresql.org/wiki/Index-only_scans">index-only scan</a> can to some degree check a tuple’s visibility without fetching it from the heap. This is accomplished through the use of a <em>visibility map</em> which concerns itself with tracking the tuples that are still visible to <em>all</em> transactions. The scan must still visit the heap to check visibility for pages containing tuples that have conditional visibility, but for most tables the visibility map will provide a significant optimization.</p>
+
+<p><sup id="footnote-3"><a href="#footnote-3-source">3</a></sup> The hockeystick effect is related to a very sharp increase in lock time. I didn’t get to the bottom of why this was happening, but it’s also something that’s worth investigating.</p>
+
+<p></p><figure>
+    <img alt="Job lock time with patched Que. Spikes very suddenly, which results in queue count also falling off a cliff." class="overflowing" loading="lazy" src="/assets/images/postgres-queues/post-lock-time.png" srcset="/assets/images/postgres-queues/post-lock-time@2x.png 2x, /assets/images/postgres-queues/post-lock-time.png 1x">
+    <figcaption>Job lock time with patched Que. Spikes very suddenly, which results in queue count also falling off a cliff.</figcaption>
+</figure><p></p>
+
+</div>
+
+        </div>
+    </div>
+</div>
+
+
+
+
+<div class="border-t pb-20 p-8 w-vp dark:border-slate-700">
+    <div class="container max-w-[650px] mx-auto">
+        <div class="hyphens-auto
+            italic
+            max-w-none
+            prose prose-sm dark:prose-invert
+            prose-a:border-b prose-a:border-slate-500 prose-a:font-sans prose-a:no-underline
+            hover:prose-a:border-b-slate-200
+            prose-p:font-serif
+            ">
+            
+            <p>
+                All content <a href="/human">certified human</a>. LLMs are used for proofreading and corrections, but never to generate prose. Did I make a mistake? Please consider <a href="https://github.com/brandur/sorg/edit/master/content/articles/postgres-queues.md">sending a
+                    pull request</a>.
+            </p>
+            
+        </div>
+    </div>
+</div>
+
+
+    <script>
+    ( function ( i, s, o, g, r, a, m ) {
+        i['GoogleAnalyticsObject'] = r; i[r] = i[r] || function () {
+            ( i[r].q = i[r].q || [] ).push( arguments )
+        }, i[r].l = 1 * new Date(); a = s.createElement( o ),
+            m = s.getElementsByTagName( o )[0]; a.async = 1; a.src = g; m.parentNode.insertBefore( a, m )
+    } )( window, document, 'script', '//www.google-analytics.com/analytics.js', 'ga' );
+
+    ga( 'create', 'UA-47798518-1', 'auto' );
+    ga( 'send', 'pageview' );
+</script><script data-goatcounter="https://brandur.goatcounter.com/count" async="async" src="//gc.zgo.at/count.js"></script>
+    <script type="module">
+
+
+import { codeToHtml } from 'https://esm.sh/shiki@1.0.0'
+
+
+
+const htmlEscapes = new Map([
+    ['&amp;', '&'],
+    ['&lt;', '<'],
+    ['&gt;', '>'],
+]);
+
+function unescapeHTMLEntities(str) {
+    for (const [escaped, unescaped] of htmlEscapes) {
+        str = str.replaceAll(escaped, unescaped)
+    }
+    return str
+}
+
+await Promise.all(Array.from(document.querySelectorAll('pre code')).map((codeBlock) => {
+    const classNames = codeBlock.getAttribute("class");
+    if (classNames == null) {
+        return
+    }
+
+    let language = null;
+    for (const className of classNames.split(" ")) {
+        const [languageToken, ...rest] = className.split("-")
+        if (languageToken == "language") {
+            
+            
+            
+            language = rest.join("-")
+            break
+        }
+    }
+
+    if (language == null) {
+        return
+    }
+
+    return (async () => {
+        const code = unescapeHTMLEntities(codeBlock.innerHTML)
+
+        
+        
+        codeBlock.parentElement.outerHTML = 
+            await codeToHtml(code, {
+                lang: language,
+                themes: {
+                    dark: 'nord',
+                    light: 'rose-pine'
+                }
+            })
+    })()
+}))
+
+</script>
+
+
+</body></html>
