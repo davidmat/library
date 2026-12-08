@@ -137,10 +137,6 @@ Learn more in the responsive design documentation.
 
 Styling an element in dark mode is just a matter of adding the `dark:` prefix to any utility you want to apply when dark mode is active:
 
-The Zero Gravity Pen can be used to write in any orientation, including upside-down. It even works in outer space.
-
-The Zero Gravity Pen can be used to write in any orientation, including upside-down. It even works in outer space.
-
 ```
 <div class="bg-white dark:bg-gray-800 rounded-lg px-6 py-8 ring shadow-xl ring-gray-900/5">
   <div>
@@ -376,10 +372,6 @@ When you build entire projects with just utility classes, you'll inevitably find
 
 For example, here the utility classes for each avatar image are repeated five separate times:
 
-#### Contributors
-
-- 198 others
-
 ```
 <div>
   <div class="flex items-center space-x-2 text-base">
@@ -406,10 +398,6 @@ Don't panic! In practice this isn't the problem you might be worried it is, and 
 A lot of the time a design element that shows up more than once in the rendered page is only actually authored once because the actual markup is rendered in a loop.
 
 For example, the duplicate avatars at the beginning of this guide would almost certainly be rendered in a loop in a real project:
-
-#### Contributors
-
-- 198 others
 
 ```
 <div>

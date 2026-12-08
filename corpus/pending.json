@@ -7,11 +7,9 @@
     "kotlin-coroutines",
     "kubernetes-deployments",
     "lilianweng-attention",
-    "nextjs-app-router",
     "python-asyncio",
     "react-thinking",
     "react-use-effect",
-    "tailwind-utility-first",
     "use-the-index-luke-btree"
   ],
   "reasons": {
@@ -21,11 +19,9 @@
     "gwern-spaced-repetition": "expected.md was written from a partly loaded page: it has backlink popups and leaves out sections the page shows (Mnemosyne scripts, See Also, External Links). Needs rewriting by hand.",
     "kotlin-coroutines": "expected.md is mangled: code blocks joined into paragraphs and a note quoted inside a fence.",
     "kubernetes-deployments": "expected.md breaks the numbered steps into many short lists (paragraphs and outputs between items are not nested); structure scores 0.91 until the lists are repaired by hand.",
-    "nextjs-app-router": "The \"API Reference\" link cards at the end: Defuddle drops them as navigation, expected.md keeps them. Needs a call on whether link cards are content.",
     "python-asyncio": "expected.md has code blocks joined onto one line and is missing several sections the page shows.",
     "react-thinking": "expected.md has the Sandpack examples as paragraphs, one per code line, not as code blocks.",
     "react-use-effect": "Same as react-thinking.",
-    "tailwind-utility-first": "The page shows rendered previews of its examples; expected.md keeps some preview text (\"198 others\") and not other. Needs a call on whether rendered previews are content.",
     "use-the-index-luke-btree": "expected.md stops after the first paragraphs; the rest of the article needs writing by hand."
   }
 }

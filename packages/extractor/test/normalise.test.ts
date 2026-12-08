@@ -80,6 +80,13 @@ describe("page clean-up", () => {
     expect(document.body.textContent?.trim()).toBe("Text");
   });
 
+  it("drops a rendered preview set beside an example's code", () => {
+    const document = prepared(
+      `<figure><div class="not-prose"><p>198 others</p></div><div><pre><code>&lt;div&gt;</code></pre></div></figure>`,
+    );
+    expect(document.querySelector("figure")?.textContent).toBe("<div>");
+  });
+
   it("puts a code block's file name before it", () => {
     const document = prepared(
       `<figure><span class="file-name">Filename: src/lib.rs</span><pre><code>fn a() {}</code></pre></figure>`,
