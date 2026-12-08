@@ -23,4 +23,16 @@ describe("retired addresses", () => {
     expect(at.pathname).toBe("/");
     expect(at.search).toEqual({ shelf: "stacks" });
   });
+
+  it("send the Topics and Concept pages to the Encyclopedia", async () => {
+    let at = await land("/topics");
+    expect(at.pathname).toBe("/encyclopedia");
+    expect(at.search).toEqual({ kind: "topic" });
+    at = await land("/concepts");
+    expect(at.pathname).toBe("/encyclopedia");
+    expect(at.search).toEqual({ kind: "concept" });
+    // A concept page kept its id in the Encyclopedia.
+    at = await land("/concepts/p1");
+    expect(at.pathname).toBe("/encyclopedia/p1");
+  });
 });

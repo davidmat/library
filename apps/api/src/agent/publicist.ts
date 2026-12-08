@@ -146,7 +146,7 @@ function readTools(host: PublicistToolHost): ToolRegistration[] {
       );
       return text(
         response.results
-          .filter((r) => r.kind !== "concept_page" && r.itemId && allowed.has(r.itemId))
+          .filter((r) => r.kind !== "page" && r.itemId && allowed.has(r.itemId))
           .slice(0, limit ?? 8)
           .map((r) => ({
             kind: r.kind,

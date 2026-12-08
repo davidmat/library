@@ -1,0 +1,69 @@
+/**
+ * Saving a Periodicals entry and accepting an Acquisition: both make an item through the normal
+ * pipeline. The web app's routes and an outside assistant (over MCP) share them; an assistant's
+ * call passes `extra`, which logs the item's creation in the same transaction.
+ */
+import type { Acquisition, Entry, Item } from "@library/schema";
+import { startProcessing } from "./actions";
+import { Acquisitions } from "./bulletin";
+import { Library } from "./library";
+import { Periodicals } from "./periodicals";
+
+type Extra = (item: Item) => D1PreparedStatement[];
+
+/** Saves an entry as an item, or finds the item it was saved as. */
+export async function saveEntry(
+  env: Env,
+  userId: string,
+  entryId: string,
+  origin: Record<string, string> = {},
+  extra?: Extra,
+): Promise<
+  "missing" | { error: string; itemId: string } | { entry: Entry; itemId: string; created: boolean }
+> {
+  const periodicals = new Periodicals(env.DB, userId);
+  const library = new Library(env.DB, userId);
+  const entry = await periodicals.getEntry(entryId);
+  if (!entry) return "missing";
+  if (entry.itemId && (await library.getItem(entry.itemId)))
+    return { entry, itemId: entry.itemId, created: false };
+  const item = await library.createItem(entry.url, {
+    origin: { from: "periodicals", entryId: entry.id, sourceId: entry.sourceId, ...origin },
+    ...(extra ? { extra } : {}),
+  });
+  const saved = await periodicals.markSaved(entry.id, item.id);
+  const failed = await startProcessing(env, library, item.id);
+  if (failed) return { error: failed, itemId: item.id };
+  return { entry: saved ?? entry, itemId: item.id, created: true };
+}
+
+/** Accepts a pending suggestion: its entry or address is saved and the suggestion is decided. */
+export async function acceptAcquisition(
+  env: Env,
+  userId: string,
+  acquisition: Acquisition,
+  extra?: Extra,
+): Promise<
+  "gone" | { error: string; itemId: string } | { acquisition: Acquisition; itemId: string }
+> {
+  const origin = { from: "acquisitions", acquisitionId: acquisition.id };
+  let itemId: string;
+  if (acquisition.entryId) {
+    const saved = await saveEntry(env, userId, acquisition.entryId, origin, extra);
+    if (saved === "missing") return "gone";
+    if ("error" in saved) return saved;
+    itemId = saved.itemId;
+  } else {
+    const library = new Library(env.DB, userId);
+    const item = await library.createItem(acquisition.url, {
+      ...(acquisition.title ? { title: acquisition.title } : {}),
+      origin,
+      ...(extra ? { extra } : {}),
+    });
+    const failed = await startProcessing(env, library, item.id);
+    if (failed) return { error: failed, itemId: item.id };
+    itemId = item.id;
+  }
+  const decided = await new Acquisitions(env.DB, userId).decide(acquisition.id, "accepted", itemId);
+  return { acquisition: decided ?? acquisition, itemId };
+}

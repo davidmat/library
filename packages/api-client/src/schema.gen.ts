@@ -709,15 +709,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/concepts": {
+    "/encyclopedia": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Concept pages */
-        get: operations["concepts"];
+        /** The Encyclopedia's index: pages by kind and Topic, and recent changes */
+        get: operations["encyclopedia"];
         put?: never;
         post?: never;
         delete?: never;
@@ -726,17 +726,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/concepts/{id}": {
+    "/page-kinds": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** One concept page */
-        get: operations["concept"];
+        /** The catalogue of page kinds */
+        get: operations["pageKinds"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pages, most recently changed first, by kind or under a Topic */
+        get: operations["pages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page, with its citations, links, revisions, comments and the owner's notes */
+        get: operations["page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pages/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comments on a passage or the whole page; the Librarian answers */
+        post: operations["commentOnPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/comments/{id}/replies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replies to a comment's thread, which reopens it */
+        post: operations["replyToComment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1361,11 +1429,11 @@ export interface components {
             activities: components["schemas"]["Activity"][];
             next: string | null;
         };
-        ActivityOrigin: {
+        ActivityOrigin: components["schemas"]["McpOrigin"] | {
             /** @constant */
-            via: "mcp";
-            clientId: string;
-            clientName: string;
+            via: "comment";
+            commentId: string;
+            pageId: string;
         };
         /** @enum {string} */
         ActivityRole: "librarian" | "publicist" | "assistant";
@@ -1528,7 +1596,7 @@ export interface components {
         };
         BulletinRef: {
             /** @enum {string} */
-            type: "item" | "highlight" | "topic" | "acquisition" | "activity" | "entry";
+            type: "item" | "highlight" | "topic" | "acquisition" | "activity" | "entry" | "page";
             id: string;
             label?: string | null;
         };
@@ -1563,6 +1631,8 @@ export interface components {
             title: string | null;
             quote: string | null;
         };
+        /** @enum {string} */
+        CitationType: "item" | "highlight" | "note";
         ClaimVerdict: {
             claim: number;
             supported: boolean;
@@ -1592,34 +1662,23 @@ export interface components {
             name?: string;
             notForPublication?: boolean;
         };
-        ConceptPage: {
+        /** @enum {string} */
+        CommentKind: "correction" | "suggestion" | "mark" | "question";
+        /** @enum {string} */
+        CommentMark: "key" | "doubt";
+        CommentMessage: {
             id: string;
-            title: string;
-            description: string;
+            /** @enum {string} */
+            author: "owner" | "librarian" | "assistant";
             body: string;
-            version: number;
-            generatedAt: number | null;
-            passages: {
-                highlightId: string;
-                itemId: string;
-                itemTitle: string | null;
-                quote: string;
-            }[];
-            notes: components["schemas"]["Note"][];
+            revision: number | null;
             createdAt: number;
-            updatedAt: number;
         };
-        ConceptPageList: {
-            conceptPages: components["schemas"]["ConceptPageSummary"][];
+        CommentReply: {
+            body: string;
         };
-        ConceptPageSummary: {
-            id: string;
-            title: string;
-            description: string;
-            version: number;
-            highlights: number;
-            updatedAt: number;
-        };
+        /** @enum {string} */
+        CommentState: "open" | "answered" | "reopened";
         ConnectorInfo: {
             kind: string;
             label: string;
@@ -1632,6 +1691,18 @@ export interface components {
         };
         CreateCollection: {
             name: string;
+        };
+        CreateComment: {
+            kind: components["schemas"]["CommentKind"];
+            mark?: components["schemas"]["CommentMark"];
+            body: string;
+            passage?: {
+                quote: string;
+                /** @default  */
+                prefix: string;
+                /** @default  */
+                suffix: string;
+            };
         };
         CreatedInvite: {
             invite: components["schemas"]["Invite"];
@@ -1699,6 +1770,24 @@ export interface components {
             body?: string;
             format?: components["schemas"]["PitchFormat"];
             topic?: string;
+        };
+        EncyclopediaIndex: {
+            kinds: {
+                key: string;
+                name: string;
+                pages: number;
+            }[];
+            topics: {
+                page: components["schemas"]["PageSummary"];
+                items: number;
+                pages: components["schemas"]["PageSummary"][];
+            }[];
+            recent: {
+                page: components["schemas"]["PageSummary"];
+                cause: components["schemas"]["PageRevisionCause"];
+                createdAt: number;
+            }[];
+            total: number;
         };
         /** @enum {string} */
         EnrichmentStatus: "pending" | "running" | "done" | "skipped" | "failed";
@@ -1916,7 +2005,7 @@ export interface components {
             quote: string;
         };
         /** @enum {string} */
-        LinkEndType: "highlight" | "item" | "concept_page";
+        LinkEndType: "highlight" | "item" | "page";
         LinkList: {
             links: components["schemas"]["Link"][];
         };
@@ -1925,6 +2014,12 @@ export interface components {
         };
         /** @enum {string} */
         Mark: "bold" | "italic" | "code" | "strike" | "sub" | "sup";
+        McpOrigin: {
+            /** @constant */
+            via: "mcp";
+            clientId: string;
+            clientName: string;
+        };
         Me: {
             id: string;
             name: string;
@@ -2011,7 +2106,94 @@ export interface components {
             updatedAt: number;
         };
         /** @enum {string} */
-        NoteTarget: "item" | "highlight" | "concept_page";
+        NoteTarget: "item" | "highlight" | "page";
+        Page: {
+            id: string;
+            kind: string;
+            title: string;
+            summary: string;
+            status: components["schemas"]["PageStatus"];
+            itemId: string | null;
+            topicId: string | null;
+            revision: number;
+            unreadOnly: boolean;
+            updatedAt: number;
+            body: string;
+            citations: components["schemas"]["PageCitation"][];
+            links: components["schemas"]["PageLink"][];
+            notes: components["schemas"]["Note"][];
+            comments: components["schemas"]["PageComment"][];
+            revisions: components["schemas"]["PageRevision"][];
+            item: components["schemas"]["Item"] | null;
+            topicItems: components["schemas"]["Item"][];
+            mergedInto: string | null;
+            generatedAt: number | null;
+            createdAt: number;
+        };
+        PageCitation: {
+            type: components["schemas"]["CitationType"];
+            id: string;
+            itemId: string | null;
+            title: string | null;
+            quote: string | null;
+            shelf: components["schemas"]["Shelf"] | null;
+        };
+        PageComment: {
+            id: string;
+            pageId: string;
+            kind: components["schemas"]["CommentKind"];
+            mark: components["schemas"]["CommentMark"] | null;
+            quote: string | null;
+            anchored: boolean;
+            start: number | null;
+            end: number | null;
+            /** @enum {string} */
+            author: "owner" | "assistant";
+            origin: components["schemas"]["ActivityOrigin"] | null;
+            state: components["schemas"]["CommentState"];
+            messages: components["schemas"]["CommentMessage"][];
+            createdAt: number;
+            updatedAt: number;
+        };
+        PageKind: {
+            id: string;
+            key: string;
+            name: string;
+            definition: string;
+            /** @enum {string} */
+            addedBy: "seed" | "librarian";
+            /** @enum {string} */
+            status: "active" | "retired";
+        };
+        PageKindList: {
+            kinds: components["schemas"]["PageKind"][];
+        };
+        PageLink: {
+            id: string;
+            relation: {
+                key: string;
+                name: string;
+            };
+            /** @enum {string} */
+            direction: "out" | "in";
+            page: {
+                id: string;
+                kind: string;
+                title: string;
+            };
+            explanation: string;
+        };
+        PageList: {
+            pages: components["schemas"]["PageSummary"][];
+            next: string | null;
+        };
+        PageListQuery: {
+            kind?: string;
+            topic?: string;
+            /** @default 50 */
+            limit: number;
+            before?: string;
+        };
         PageQuery: {
             before?: string;
         };
@@ -2021,6 +2203,28 @@ export interface components {
             y: number;
             w: number;
             h: number;
+        };
+        PageRevision: {
+            revision: number;
+            cause: components["schemas"]["PageRevisionCause"];
+            activityId: string | null;
+            createdAt: number;
+        };
+        /** @enum {string} */
+        PageRevisionCause: "migration" | "source" | "compile" | "upkeep" | "comment" | "chat" | "deletion" | "restore" | "split" | "merge";
+        /** @enum {string} */
+        PageStatus: "active" | "retired";
+        PageSummary: {
+            id: string;
+            kind: string;
+            title: string;
+            summary: string;
+            status: components["schemas"]["PageStatus"];
+            itemId: string | null;
+            topicId: string | null;
+            revision: number;
+            unreadOnly: boolean;
+            updatedAt: number;
         };
         PasskeyChallenge: {
             challengeId: string;
@@ -2161,7 +2365,7 @@ export interface components {
             status: components["schemas"]["ItemStatus"];
         };
         /** @enum {string} */
-        SearchKind: "item" | "highlight" | "note" | "concept_page";
+        SearchKind: "item" | "highlight" | "note" | "page";
         SearchQuery: {
             q: string;
             type?: components["schemas"]["ItemType"];
@@ -2181,6 +2385,7 @@ export interface components {
             itemId: string | null;
             title: string | null;
             snippet: string;
+            pageKind?: string | null;
             matchedBy: ("keyword" | "meaning")[];
             score: number;
         };
@@ -2242,7 +2447,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        SyncedEntity: "item" | "snapshot" | "content" | "highlight" | "note" | "collection" | "collection_item" | "rendition" | "tag" | "item_tag" | "topic" | "item_topic" | "link" | "relation_type" | "concept_page" | "source" | "entry" | "activity" | "bulletin_entry" | "acquisition" | "membership" | "interest" | "pitch" | "draft";
+        SyncedEntity: "item" | "snapshot" | "content" | "highlight" | "note" | "collection" | "collection_item" | "rendition" | "tag" | "item_tag" | "topic" | "item_topic" | "link" | "relation_type" | "concept_page" | "page" | "page_kind" | "page_link" | "page_comment" | "source" | "entry" | "activity" | "bulletin_entry" | "acquisition" | "membership" | "interest" | "pitch" | "draft";
         Tag: {
             id: string;
             name: string;
@@ -3364,7 +3569,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    targetType: "item" | "highlight" | "concept_page";
+                    targetType: "item" | "highlight" | "page";
                     targetId: string;
                     body: string;
                 };
@@ -3941,7 +4146,7 @@ export interface operations {
             };
         };
     };
-    concepts: {
+    encyclopedia: {
         parameters: {
             query?: never;
             header?: never;
@@ -3956,7 +4161,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConceptPageList"];
+                    "application/json": components["schemas"]["EncyclopediaIndex"];
                 };
             };
             /** @description The request failed; `error` says why. */
@@ -3970,7 +4175,70 @@ export interface operations {
             };
         };
     };
-    concept: {
+    pageKinds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageKindList"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    pages: {
+        parameters: {
+            query?: {
+                kind?: string;
+                topic?: string;
+                limit?: number;
+                before?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageList"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    page: {
         parameters: {
             query?: never;
             header?: never;
@@ -3987,7 +4255,92 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ConceptPage"];
+                    "application/json": components["schemas"]["Page"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    commentOnPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "correction" | "suggestion" | "mark" | "question";
+                    /** @enum {string} */
+                    mark?: "key" | "doubt";
+                    body: string;
+                    passage?: {
+                        quote: string;
+                        /** @default  */
+                        prefix?: string;
+                        /** @default  */
+                        suffix?: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageComment"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    replyToComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageComment"];
                 };
             };
             /** @description The request failed; `error` says why. */
@@ -4008,7 +4361,7 @@ export interface operations {
                 type?: "article" | "video" | "audio" | "tweet" | "pdf" | "epub" | "repo" | "tool";
                 topic?: string;
                 collection?: string;
-                kind?: "item" | "highlight" | "note" | "concept_page";
+                kind?: "item" | "highlight" | "note" | "page";
                 limit?: number;
             };
             header?: never;

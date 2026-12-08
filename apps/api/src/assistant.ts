@@ -6,13 +6,18 @@
  * Every change is written to the activity log in the same transaction, with the role `assistant`,
  * its origin (the MCP client the owner authorised) and the steps that undo it (decision 172).
  */
-import type { ActivityOrigin, Highlight, Item, Note } from "@library/schema";
+import type { Highlight, Item, McpOrigin, Note } from "@library/schema";
+import { acceptAcquisition, saveEntry } from "./acquire";
 import { highlightQuote, type QuoteSelection, startProcessing } from "./actions";
 import { Activities, type ActivityDraft } from "./activity";
+import { Acquisitions } from "./bulletin";
 import { Collections } from "./collections";
+import { askAboutComment } from "./encyclopedia/ask";
+import { Comments } from "./encyclopedia/comments";
 import { Highlights } from "./highlights";
 import { type ActionResult, itemLabel, LibrarianActions } from "./librarian";
 import { Library } from "./library";
+import { Periodicals } from "./periodicals";
 import { now } from "./util";
 
 export type AssistantResult<T> = ({ ok: true; activityId: string | null } & T) | { error: string };
@@ -30,7 +35,7 @@ export class AssistantActions {
   constructor(
     private readonly env: Env,
     readonly userId: string,
-    readonly origin: ActivityOrigin,
+    readonly origin: McpOrigin,
   ) {
     this.activities = new Activities(env.DB, userId);
     this.library = new Library(env.DB, userId);
@@ -210,5 +215,163 @@ export class AssistantActions {
     );
     await this.env.DB.batch([...(create?.statements ?? []), ...added.statements, ...statements]);
     return { ok: true, activityId: id, collectionId: target.id, created: create !== null };
+  }
+
+  /** Accepts a pending Acquisition, as the owner's Accept would; undo takes the item out again. */
+  async acceptAcquisition(
+    acquisitionId: string,
+    reason?: string,
+  ): Promise<AssistantResult<{ itemId: string }>> {
+    const acquisition = await new Acquisitions(this.env.DB, this.userId).get(acquisitionId);
+    if (!acquisition) return { error: "no such Acquisition" };
+    if (acquisition.state === "accepted" && acquisition.itemId)
+      return { ok: true, activityId: null, itemId: acquisition.itemId };
+    if (acquisition.state !== "pending") return { error: `it was already ${acquisition.state}` };
+    let activityId = "";
+    const accepted = await acceptAcquisition(this.env, this.userId, acquisition, (item) => {
+      const { id, statements } = this.log(
+        {
+          action: "accept_acquisition",
+          targetType: "item",
+          targetId: item.id,
+          summary: `Accepted the suggestion “${clip(acquisition.title ?? acquisition.url)}”`,
+          reason: this.reasonOf(reason),
+          undo: [
+            { op: "remove", table: "items", id: item.id },
+            {
+              op: "set",
+              table: "acquisitions",
+              id: acquisition.id,
+              values: { state: "pending", item_id: null, decided_at: null },
+            },
+          ],
+        },
+        item.createdAt,
+      );
+      activityId = id;
+      return statements;
+    });
+    if (accepted === "gone") return { error: "the entry it suggested is gone" };
+    if ("error" in accepted) return { error: accepted.error };
+    return { ok: true, activityId, itemId: accepted.itemId };
+  }
+
+  /** Saves a Periodicals entry as an item; saving it again returns the same item. */
+  async saveEntry(
+    entryId: string,
+    reason?: string,
+  ): Promise<AssistantResult<{ itemId: string; existing: boolean }>> {
+    const entry = await new Periodicals(this.env.DB, this.userId).getEntry(entryId);
+    if (!entry) return { error: "no such entry" };
+    let activityId: string | null = null;
+    const saved = await saveEntry(
+      this.env,
+      this.userId,
+      entryId,
+      { clientId: this.origin.clientId },
+      (item) => {
+        const { id, statements } = this.log(
+          {
+            action: "save_entry",
+            targetType: "item",
+            targetId: item.id,
+            summary: `Saved “${clip(entry.title ?? entry.url)}” from Periodicals`,
+            reason: this.reasonOf(reason),
+            undo: [
+              { op: "remove", table: "items", id: item.id },
+              {
+                op: "set",
+                table: "entries",
+                id: entry.id,
+                values: { state: entry.state, item_id: entry.itemId },
+              },
+            ],
+          },
+          item.createdAt,
+        );
+        activityId = id;
+        return statements;
+      },
+    );
+    if (saved === "missing") return { error: "no such entry" };
+    if ("error" in saved) return { error: saved.error };
+    return { ok: true, activityId, itemId: saved.itemId, existing: !saved.created };
+  }
+
+  /**
+   * Subscribes to a source through a connector. Undo ends the subscription; unsubscribing
+   * otherwise stays the owner's (decision 44).
+   */
+  async subscribe(
+    kind: string,
+    settings: Record<string, string>,
+    reason?: string,
+  ): Promise<AssistantResult<{ sourceId: string; existing: boolean }>> {
+    const result = await new Periodicals(this.env.DB, this.userId).subscribe(kind, settings);
+    if ("error" in result) return { error: result.error };
+    if (!result.created)
+      return { ok: true, activityId: null, sourceId: result.source.id, existing: true };
+    const { id, statements } = this.log(
+      {
+        action: "subscribe",
+        targetType: "source",
+        targetId: result.source.id,
+        summary: `Subscribed to ${clip(result.source.address)}`,
+        reason: this.reasonOf(reason),
+        undo: [{ op: "remove", table: "sources", id: result.source.id }],
+      },
+      result.source.createdAt,
+    );
+    await this.env.DB.batch(statements);
+    await this.env.INGEST.send({
+      stage: "check",
+      userId: this.userId,
+      sourceId: result.source.id,
+    }).catch(() => {});
+    return { ok: true, activityId: id, sourceId: result.source.id, existing: false };
+  }
+
+  /**
+   * Comments on an Encyclopedia page. The Librarian answers it like the owner's, but treats it as
+   * a question or a suggestion only: it never archives, marks Done or deletes for it (decision 227).
+   */
+  async commentOnPage(
+    input: {
+      pageId: string;
+      kind: "correction" | "suggestion" | "question";
+      body: string;
+      quote?: string;
+    },
+    reason?: string,
+  ): Promise<AssistantResult<{ commentId: string }>> {
+    let activityId = "";
+    const comment = await new Comments(this.env.DB, this.userId).create(
+      input.pageId,
+      {
+        kind: input.kind,
+        body: input.body,
+        ...(input.quote ? { passage: { quote: input.quote, prefix: "", suffix: "" } } : {}),
+      },
+      "assistant",
+      this.origin,
+      (commentId, at) => {
+        const { id, statements } = this.log(
+          {
+            action: "comment_on_page",
+            targetType: "page_comment",
+            targetId: commentId,
+            summary: `Commented on a page: “${clip(input.body)}”`,
+            reason: this.reasonOf(reason),
+            undo: [{ op: "remove", table: "page_comments", id: commentId }],
+          },
+          at,
+        );
+        activityId = id;
+        return statements;
+      },
+    );
+    if (comment === "missing") return { error: "no such page" };
+    await askAboutComment(this.env, this.userId, comment.id);
+    return { ok: true, activityId, commentId: comment.id };
   }
 }

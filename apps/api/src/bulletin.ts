@@ -114,6 +114,7 @@ export class Bulletin {
         "SELECT COALESCE(title, url) AS label FROM acquisitions WHERE user_id = ? AND id = ?",
       activity: "SELECT summary AS label FROM activities WHERE user_id = ? AND id = ?",
       entry: "SELECT COALESCE(title, url) AS label FROM entries WHERE user_id = ? AND id = ?",
+      page: "SELECT title AS label FROM pages WHERE user_id = ? AND id = ?",
     };
     const row = await this.db
       .prepare(query[ref.type])

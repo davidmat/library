@@ -1,6 +1,7 @@
 /**
  * Re-embedding the library after the embedding model changed (decision 179). Vectors from two
- * models cannot be compared, so every item, highlight, note and concept page is embedded again
+ * models cannot be compared, so every item, highlight, note and Encyclopedia page (other than source pages, whose items are
+ * embedded) is embedded again
  * with the new model, one account at a time, in batches on the pipeline queue. While an account's
  * run is unfinished its search uses keywords only.
  */
@@ -9,10 +10,10 @@ import { itemEmbeddingText } from "@library/ai";
 import { contentText } from "@library/reader/text";
 import type { ReembedProgress } from "@library/schema";
 import { Library } from "./library";
-import { upsertVector, type VectorKind } from "./vectors";
+import { pageEmbeddingText, upsertVector, type VectorKind } from "./vectors";
 
 /** The order a run writes vectors in. */
-const KINDS: VectorKind[] = ["item", "highlight", "note", "concept_page"];
+const KINDS: VectorKind[] = ["item", "highlight", "note", "page"];
 /** Things embedded per queue message. */
 export const REEMBED_BATCH = 24;
 /**
@@ -34,7 +35,7 @@ async function countFor(db: D1Database, userId: string): Promise<number> {
             WHERE h.user_id = ?1 AND h.deleted_at IS NULL AND i.do_not_process = 0)
        + (SELECT COUNT(*) FROM notes n LEFT JOIN items i ON i.id = n.item_id
             WHERE n.user_id = ?1 AND n.deleted_at IS NULL AND COALESCE(i.do_not_process, 0) = 0)
-       + (SELECT COUNT(*) FROM concept_pages WHERE user_id = ?1 AND deleted_at IS NULL) AS total`,
+       + (SELECT COUNT(*) FROM pages WHERE user_id = ?1 AND deleted_at IS NULL AND status = 'active' AND kind <> 'source') AS total`,
     )
     .bind(userId)
     .first<{ total: number }>();
@@ -177,14 +178,15 @@ async function batchOf(
   }
   const { results } = await db
     .prepare(
-      `SELECT id, title, description, body FROM concept_pages
-       WHERE user_id = ? AND deleted_at IS NULL AND id > ? ORDER BY id LIMIT ?`,
+      `SELECT id, title, summary, body FROM pages
+       WHERE user_id = ? AND deleted_at IS NULL AND status = 'active' AND kind <> 'source' AND id > ?
+       ORDER BY id LIMIT ?`,
     )
     .bind(userId, cursor, REEMBED_BATCH)
-    .all<{ id: string; title: string; description: string; body: string }>();
+    .all<{ id: string; title: string; summary: string; body: string }>();
   return results.map((r) => ({
     id: r.id,
-    text: `${r.title}\n${r.description}\n${r.body.slice(0, 4_000)}`,
+    text: pageEmbeddingText(r),
     metadata: {},
   }));
 }

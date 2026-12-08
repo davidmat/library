@@ -186,8 +186,8 @@ export function ItemDetails({
             {links.map((link) => {
               const other = link.source.itemId === item.id ? link.target : link.source;
               const href =
-                other.type === "concept_page"
-                  ? `/concepts/${encodeURIComponent(other.id)}`
+                other.type === "page"
+                  ? `/encyclopedia/${encodeURIComponent(other.id)}`
                   : `/items/${encodeURIComponent(other.itemId ?? other.id)}`;
               return (
                 <li key={link.id} style={{ marginBottom: "0.75rem" }}>

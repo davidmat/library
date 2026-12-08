@@ -5,6 +5,8 @@
  * again); a user with unread Periodicals entries gets a reading run at most once an hour.
  * Operation ids make a repeated call the same run.
  */
+import { SETTLE_MS } from "../encyclopedia/pending";
+import { backfillSourcePages } from "../encyclopedia/sources";
 import type { PipelineMessage } from "../pipeline";
 import { countCheck, MAX_CHECKS, stalledChecks, withholdUnchecked } from "../publicist";
 import { now } from "../util";
@@ -110,3 +112,66 @@ export async function publicistSchedule(
   }
   return { pitchRuns, rechecks };
 }
+
+/**
+ * When the Encyclopedia is worked on (decisions 214 and 215): source pages that still lack a body
+ * are written (no model); a user whose new material has settled for `SETTLE_MS` gets a compile
+ * run; and once a day each user with pages gets an upkeep run.
+ */
+/**
+ * Users whose new material has settled: something is waiting and nothing new arrived for
+ * SETTLE_MS (decision 214), oldest activity first.
+ */
+export async function dueForCompile(
+  db: D1Database,
+  at: number,
+  limit = USERS_PER_RUN,
+): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT u.id FROM users u WHERE u.deleted_at IS NULL AND COALESCE(u.encyclopedia_activity_at, 0) <= ?
+         AND EXISTS (SELECT 1 FROM encyclopedia_pending p WHERE p.user_id = u.id AND p.taken_at IS NULL)
+       ORDER BY u.encyclopedia_activity_at LIMIT ?`,
+    )
+    .bind(at - SETTLE_MS, limit)
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
+}
+
+export async function encyclopediaSchedule(
+  env: Env,
+  runtime: AgentRuntime = agentRuntime(env),
+  at = now(),
+): Promise<{ sources: number; compiles: number; upkeeps: number }> {
+  const sources = await backfillSourcePages(env.DB).catch((error) => {
+    console.error("Source page backfill failed", error);
+    return 0;
+  });
+  const slot = new Date(at).toISOString().slice(0, 16);
+  const day = new Date(at).toISOString().slice(0, 10);
+  const [settled, upkeep] = await Promise.all([
+    dueForCompile(env.DB, at),
+    env.DB.prepare(
+      `SELECT u.id FROM users u WHERE u.deleted_at IS NULL AND COALESCE(u.encyclopedia_upkeep_at, 0) <= ?
+         AND EXISTS (SELECT 1 FROM pages p WHERE p.user_id = u.id AND p.kind <> 'source' AND p.status = 'active' AND p.deleted_at IS NULL)
+       ORDER BY u.encyclopedia_upkeep_at LIMIT ?`,
+    )
+      .bind(at - DAY_MS, USERS_PER_RUN)
+      .all<{ id: string }>(),
+  ]);
+  let compiles = 0;
+  for (const id of settled)
+    await runtime
+      .run(id, { kind: "compile" }, `compile:${slot}`)
+      .then(() => compiles++)
+      .catch((error) => console.error("Encyclopedia compile failed", id, error));
+  let upkeeps = 0;
+  for (const { id } of upkeep.results)
+    await runtime
+      .run(id, { kind: "upkeep" }, `upkeep:${day}`)
+      .then(() => upkeeps++)
+      .catch((error) => console.error("Encyclopedia upkeep failed", id, error));
+  return { sources, compiles, upkeeps };
+}
+
+const DAY_MS = 24 * 3600_000;

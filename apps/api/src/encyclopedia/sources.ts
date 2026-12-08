@@ -1,0 +1,116 @@
+/**
+ * Source pages (decision 214): every item has one from the moment it is saved, and the
+ * enrichment stage writes its body from the item's summary and key points, every sentence citing
+ * the item. No model is asked, so a source page is written even when the monthly budget is spent.
+ * It stays in the item's own language, as its summary does (decisions 7 and 256).
+ */
+import { EncyclopediaActions } from "./actions";
+import { sourcePageInsert } from "./pending";
+import { problemCount } from "./text";
+
+/** A text with the citation mark after each of its sentences. */
+export function citeEach(text: string, mark: string): string {
+  return text
+    .trim()
+    .split(/(?<=[.!?…][)"”’»]*)\s+(?=[\p{Lu}\p{N}"“‘«(])/u)
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => `${s} ${mark}`)
+    .join(" ");
+}
+
+/** A source page's body: the item's summary and key points, each sentence citing the item. */
+export function sourcePageBody(
+  itemId: string,
+  summary: string | null,
+  keyPoints: string[],
+): string {
+  const mark = `[item:${itemId}]`;
+  const parts: string[] = [];
+  if (summary?.trim()) parts.push(`## Summary\n\n${citeEach(summary, mark)}`);
+  const points = keyPoints.map((p) => p.trim()).filter(Boolean);
+  if (points.length)
+    parts.push(`## Key points\n\n${points.map((p) => `- ${citeEach(p, mark)}`).join("\n")}`);
+  return parts.join("\n\n");
+}
+
+/**
+ * Writes an item's source page from what enrichment produced, creating the page if the item has
+ * none yet. A new revision is written only when the body or title changed.
+ */
+export async function writeSourcePage(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+): Promise<void> {
+  const item = await db
+    .prepare(
+      `SELECT i.id, i.title, i.url, i.created_at,
+         (SELECT data FROM renditions r WHERE r.item_id = i.id AND r.kind = 'summary' AND r.deleted_at IS NULL) AS summary,
+         (SELECT data FROM renditions r WHERE r.item_id = i.id AND r.kind = 'key_points' AND r.deleted_at IS NULL) AS points
+       FROM items i WHERE i.user_id = ? AND i.id = ? AND i.deleted_at IS NULL`,
+    )
+    .bind(userId, itemId)
+    .first<{
+      id: string;
+      title: string | null;
+      url: string;
+      created_at: number;
+      summary: string | null;
+      points: string | null;
+    }>();
+  if (!item) return;
+  const title = item.title?.trim() || item.url;
+  const actions = new EncyclopediaActions(db, userId);
+  let page = await actions.pages.sourcePageOf(itemId);
+  if (!page) {
+    await db.batch(sourcePageInsert(db, userId, itemId, title, item.created_at));
+    page = await actions.pages.sourcePageOf(itemId);
+    if (!page) return;
+  }
+  const body = sourcePageBody(
+    itemId,
+    item.summary ? (JSON.parse(item.summary) as string) : null,
+    item.points ? (JSON.parse(item.points) as string[]) : [],
+  );
+  if (body === page.body && title === page.title) return;
+  const { problems, sources } = await actions.check(body, { english: false });
+  // The body is built to pass; anything else is a bug worth failing the stage for.
+  if (problemCount(problems))
+    throw new Error(`source page for ${itemId} failed its check: ${JSON.stringify(problems)}`);
+  const at = Date.now();
+  const { statements } = await actions.revisionStatements(
+    page,
+    {
+      title,
+      summary: "",
+      body,
+      cause: "source",
+      activityId: null,
+      status: page.status,
+    },
+    sources,
+    at,
+  );
+  await db.batch(statements);
+}
+
+/**
+ * Source pages that were created before their item was enriched, or migrated without a body, are
+ * written here a batch at a time (the cron calls it), so the Encyclopedia fills in without a
+ * model call.
+ */
+export async function backfillSourcePages(db: D1Database, limit = 100): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT p.user_id, p.item_id FROM pages p JOIN items i ON i.id = p.item_id
+       WHERE p.kind = 'source' AND p.revision = 0 AND p.deleted_at IS NULL AND p.status = 'active'
+         AND i.deleted_at IS NULL
+         AND EXISTS (SELECT 1 FROM renditions r WHERE r.item_id = i.id AND r.kind = 'summary' AND r.deleted_at IS NULL)
+       LIMIT ?`,
+    )
+    .bind(limit)
+    .all<{ user_id: string; item_id: string }>();
+  for (const row of results) await writeSourcePage(db, row.user_id, row.item_id);
+  return results.length;
+}

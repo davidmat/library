@@ -1,8 +1,9 @@
 /**
- * Enrichment, organisation, links, concept pages, search and usage (milestone 5).
+ * Enrichment, organisation, links, search and usage (milestone 5). Encyclopedia pages are in
+ * `./encyclopedia.ts`.
  */
 import { z } from "zod";
-import { Item, ItemType, Note } from "./library";
+import { Item, ItemType } from "./library";
 
 /** Renditions of an item (decision 28). Version one kinds; more arrive without a schema change. */
 export const RenditionKind = z.enum([
@@ -49,7 +50,7 @@ export const RelationType = z.object({
 });
 export type RelationType = z.infer<typeof RelationType>;
 
-export const LinkEndType = z.enum(["highlight", "item", "concept_page"]);
+export const LinkEndType = z.enum(["highlight", "item", "page"]);
 export type LinkEndType = z.infer<typeof LinkEndType>;
 
 /** One end of a link, with enough to show it. */
@@ -59,7 +60,7 @@ export const LinkEnd = z.object({
   /** The item a highlight is in, or the item itself. */
   itemId: z.string().nullable(),
   title: z.string().nullable(),
-  /** A highlight's quote; empty for items and concept pages. */
+  /** A highlight's quote; empty for items and pages. */
   quote: z.string(),
 });
 export type LinkEnd = z.infer<typeof LinkEnd>;
@@ -87,46 +88,7 @@ export type LinkList = z.infer<typeof LinkList>;
 export const LinkUpdate = z.object({ dismissed: z.boolean() });
 export type LinkUpdate = z.infer<typeof LinkUpdate>;
 
-export const ConceptPageSummary = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  version: z.number().int().nonnegative(),
-  highlights: z.number().int().nonnegative(),
-  updatedAt: z.number(),
-});
-export type ConceptPageSummary = z.infer<typeof ConceptPageSummary>;
-
-/** Body of `GET /concepts`. */
-export const ConceptPageList = z.object({ conceptPages: z.array(ConceptPageSummary) });
-export type ConceptPageList = z.infer<typeof ConceptPageList>;
-
-/**
- * Body of `GET /concepts/:id`. `body` is generated Markdown citing passages as [n], in the order
- * of `passages`; `notes` are the owner's and are never rewritten (decision 27).
- */
-export const ConceptPage = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string(),
-  body: z.string(),
-  version: z.number().int().nonnegative(),
-  generatedAt: z.number().nullable(),
-  passages: z.array(
-    z.object({
-      highlightId: z.string(),
-      itemId: z.string(),
-      itemTitle: z.string().nullable(),
-      quote: z.string(),
-    }),
-  ),
-  notes: z.array(Note),
-  createdAt: z.number(),
-  updatedAt: z.number(),
-});
-export type ConceptPage = z.infer<typeof ConceptPage>;
-
-export const SearchKind = z.enum(["item", "highlight", "note", "concept_page"]);
+export const SearchKind = z.enum(["item", "highlight", "note", "page"]);
 export type SearchKind = z.infer<typeof SearchKind>;
 
 /** Query of `GET /search`. */
@@ -143,10 +105,12 @@ export type SearchQuery = z.input<typeof SearchQuery>;
 export const SearchResult = z.object({
   kind: SearchKind,
   id: z.string(),
-  /** The item the result is, or is in; null for concept pages. */
+  /** The item the result is, or is in; for a source page, its item; null for other pages. */
   itemId: z.string().nullable(),
   title: z.string().nullable(),
   snippet: z.string(),
+  /** A page's kind (source, Topic, concept and the rest of the catalogue); null for the rest. */
+  pageKind: z.string().nullable().optional(),
   /** How it matched: by keyword, by meaning, or both. */
   matchedBy: z.array(z.enum(["keyword", "meaning"])),
   score: z.number(),

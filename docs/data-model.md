@@ -2,7 +2,7 @@
 
 Last updated: 08/12/2026
 
-This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11). The other parts that changed with it (the Encyclopedia, Chat and Bulletin cards, media captures, WebMCP) are built in milestones 12 to 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so is the Encyclopedia (milestone 12). The other parts that changed with it (Chat and Bulletin cards, media captures, WebMCP) are built in milestones 13, 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
 
 This describes entities and relationships, not final column lists. Milestones define the exact schema in `packages/schema`. Every entity belongs to one user, carries created and updated timestamps, and is soft-deleted.
 
@@ -40,6 +40,8 @@ Renditions are the extension point for future forms. Adding a kind requires no s
 | Link | A typed relationship | source and target (each a Highlight, Item or Page); Relation type; one-sentence explanation; evidence quotes; confidence; how it was decided (decision model, generative or capture) |
 
 Pages form a graph: a page relates to other pages through Links (`part_of`, `made_by`, `example_of` and the rest of the catalogue) and can have several parents.
+
+As built in milestone 12 (decision 257): the tables are `page_kinds`, `pages`, `page_revisions`, `page_citations` (per page and revision), `page_links` (page-to-page links on the relation catalogue), `page_comments` with `page_comment_messages`, and `encyclopedia_pending` (new material waiting for a compile). Citations are written `[item:<id>]`, `[highlight:<id>]` or `[note:<id>]` after each sentence. Notes and links that point at a page store the target type `concept_page`, which the API calls `page`. Pages, page kinds, page links and page comments are in the change log; revisions and citations are read with their page.
 
 ## Periodicals
 

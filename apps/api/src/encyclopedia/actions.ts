@@ -1,0 +1,739 @@
+/**
+ * What the Librarian does to the Encyclopedia (decision 213: it creates, splits, merges and
+ * retires pages, links them and adds page kinds). Every method checks the body it is given
+ * (`./text.ts`: each sentence cites the library, quotes are word for word, English, within the
+ * size limit) and writes the change, the new revision with its citations, the search index and an
+ * activity record whose undo puts the page back, in one transaction. The owner never writes a
+ * page; there is no route for it (decision 216).
+ */
+import type { ActivityOrigin, ActivityRole, PageRevisionCause } from "@library/schema";
+import { Activities, type UndoStep } from "../activity";
+import { changeRow } from "../changes";
+import type { ActionResult } from "../librarian";
+import { indexStatements, unindexStatement } from "../search";
+import { newId, now } from "../util";
+import { Encyclopedia, type PageRow } from "./pages";
+import {
+  type BodyProblems,
+  checkBody,
+  citationsIn,
+  describeProblems,
+  problemCount,
+  refKey,
+  replaceSection,
+} from "./text";
+
+export type PageActionResult =
+  | { ok: true; activityId: string; summary: string; pageId: string }
+  | { error: string };
+
+/** The page columns an undo puts back. */
+function pageState(page: PageRow): Record<string, string | number | null> {
+  return {
+    title: page.title,
+    summary: page.summary,
+    body: page.body,
+    revision: page.revision,
+    status: page.status,
+    merged_into: page.merged_into,
+    generated_at: page.generated_at,
+  };
+}
+
+interface Revision {
+  title: string;
+  summary: string;
+  body: string;
+  cause: PageRevisionCause;
+  activityId: string | null;
+  status?: "active" | "retired";
+  mergedInto?: string | null;
+}
+
+export class EncyclopediaActions {
+  private readonly activities: Activities;
+  readonly pages: Encyclopedia;
+
+  constructor(
+    private readonly db: D1Database,
+    readonly userId: string,
+    private readonly runId: string | null = null,
+    private readonly actor: { role: ActivityRole; origin: ActivityOrigin | null } = {
+      role: "librarian",
+      origin: null,
+    },
+  ) {
+    this.activities = new Activities(db, userId);
+    this.pages = new Encyclopedia(db, userId);
+  }
+
+  /** Checks a body against the library. Source pages keep their item's language. */
+  async check(
+    body: string,
+    options: { english?: boolean } = {},
+  ): Promise<{ problems: BodyProblems; sources: Map<string, { itemId: string }> }> {
+    const sources = await this.pages.resolve(citationsIn(body));
+    return { problems: checkBody(body, sources, options), sources };
+  }
+
+  /**
+   * The statements that make `next` a page's current revision: the revision row, its citations,
+   * the page itself, its change row and its search entry.
+   */
+  async revisionStatements(
+    page: Pick<PageRow, "id" | "item_id" | "kind">,
+    next: Revision,
+    sources: Map<string, { itemId: string }>,
+    at: number,
+  ): Promise<{ revision: number; statements: D1PreparedStatement[] }> {
+    const last = await this.db
+      .prepare("SELECT MAX(revision) AS n FROM page_revisions WHERE page_id = ?")
+      .bind(page.id)
+      .first<{ n: number | null }>();
+    const revision = (last?.n ?? 0) + 1;
+    const status = next.status ?? "active";
+    const statements: D1PreparedStatement[] = [
+      this.db
+        .prepare(
+          `INSERT INTO page_revisions (id, user_id, page_id, revision, title, summary, body, cause, activity_id, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          newId(),
+          this.userId,
+          page.id,
+          revision,
+          next.title,
+          next.summary,
+          next.body,
+          next.cause,
+          next.activityId,
+          at,
+        ),
+      this.db
+        .prepare(
+          `UPDATE pages SET title = ?, summary = ?, body = ?, revision = ?, status = ?, merged_into = ?,
+             generated_at = ?, updated_at = ? WHERE user_id = ? AND id = ?`,
+        )
+        .bind(
+          next.title,
+          next.summary,
+          next.body,
+          revision,
+          status,
+          next.mergedInto ?? null,
+          at,
+          at,
+          this.userId,
+          page.id,
+        ),
+      changeRow(this.db, this.userId, "page", page.id, {
+        title: next.title,
+        summary: next.summary,
+        revision,
+        status,
+        mergedInto: next.mergedInto ?? null,
+        updatedAt: at,
+      }),
+    ];
+    for (const ref of citationsIn(next.body)) {
+      const source = sources.get(refKey(ref));
+      statements.push(
+        this.db
+          .prepare(
+            `INSERT INTO page_citations (id, user_id, page_id, revision, target_type, target_id, item_id, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            newId(),
+            this.userId,
+            page.id,
+            revision,
+            ref.type,
+            ref.id,
+            source?.itemId ?? null,
+            at,
+          ),
+      );
+    }
+    statements.push(
+      ...(status === "active"
+        ? indexStatements(
+            this.db,
+            this.userId,
+            "page",
+            page.id,
+            page.item_id,
+            next.title,
+            `${next.summary}\n${next.body}`,
+          )
+        : [unindexStatement(this.db, this.userId, "page", page.id)]),
+    );
+    return { revision, statements };
+  }
+
+  private async kindExists(kind: string): Promise<boolean> {
+    const row = await this.db
+      .prepare(
+        "SELECT 1 FROM page_kinds WHERE (user_id IS NULL OR user_id = ?) AND key = ? AND status = 'active' AND deleted_at IS NULL",
+      )
+      .bind(this.userId, kind)
+      .first();
+    return Boolean(row);
+  }
+
+  private async titleTaken(kind: string, title: string, except = ""): Promise<boolean> {
+    const row = await this.db
+      .prepare(
+        `SELECT 1 FROM pages WHERE user_id = ? AND kind = ? AND title = ? COLLATE NOCASE AND id <> ?
+           AND status = 'active' AND deleted_at IS NULL`,
+      )
+      .bind(this.userId, kind, title.trim(), except)
+      .first();
+    return Boolean(row);
+  }
+
+  private record(
+    draft: { action: string; targetId: string; summary: string; reason: string; undo: UndoStep[] },
+    at: number,
+  ) {
+    return this.activities.record(
+      {
+        role: this.actor.role,
+        origin: this.actor.origin,
+        targetType: "page",
+        runId: this.runId,
+        ...draft,
+      },
+      at,
+    );
+  }
+
+  /** Creates a page, optionally filed under parent pages (a page can have several parents). */
+  async createPage(input: {
+    kind: string;
+    title: string;
+    summary: string;
+    body: string;
+    reason: string;
+    parents?: { pageId: string; relation: string; explanation: string }[];
+    cause?: PageRevisionCause;
+  }): Promise<PageActionResult> {
+    if (input.kind === "source")
+      return {
+        error: "source pages are written from their item, one per item, by the library itself",
+      };
+    if (!(await this.kindExists(input.kind)))
+      return { error: `there is no page kind "${input.kind}" (add it with add_page_kind first)` };
+    const title = input.title.trim();
+    if (await this.titleTaken(input.kind, title))
+      return { error: `a ${input.kind} page called “${title}” exists: revise it instead` };
+    const { problems, sources } = await this.check(input.body);
+    if (problemCount(problems)) return { error: describeProblems(problems) };
+    const at = now();
+    const id = newId();
+    const linkStatements: D1PreparedStatement[] = [];
+    const undo: UndoStep[] = [{ op: "remove", table: "pages", id }];
+    for (const parent of input.parents ?? []) {
+      const made = await this.linkStatements(
+        id,
+        parent.pageId,
+        parent.relation,
+        parent.explanation,
+        at,
+        true,
+      );
+      if ("error" in made) return made;
+      linkStatements.push(...made.statements);
+      undo.push({ op: "remove", table: "page_links", id: made.id });
+    }
+    const { id: activityId, statements: log } = this.record(
+      {
+        action: "create_page",
+        targetId: id,
+        summary: `Wrote a ${input.kind} page, “${title}”`,
+        reason: input.reason,
+        undo,
+      },
+      at,
+    );
+    const page = { id, item_id: null, kind: input.kind };
+    const { statements } = await this.revisionStatements(
+      page,
+      {
+        title,
+        summary: input.summary,
+        body: input.body,
+        cause: input.cause ?? "compile",
+        activityId,
+      },
+      sources,
+      at,
+    );
+    await this.db.batch([
+      ...this.insertPage(id, input.kind, title, input.summary, at),
+      ...statements,
+      ...linkStatements,
+      ...log,
+    ]);
+    return { ok: true, activityId, summary: `Wrote “${title}”`, pageId: id };
+  }
+
+  /** A new page's row, with the fields its revision's change row does not carry. */
+  private insertPage(id: string, kind: string, title: string, summary: string, at: number) {
+    return [
+      this.db
+        .prepare(
+          "INSERT INTO pages (id, user_id, kind, title, summary, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(id, this.userId, kind, title, summary, at, at),
+      changeRow(this.db, this.userId, "page", id, { kind, createdAt: at }),
+    ];
+  }
+
+  /**
+   * Rewrites one section of a page (decision 214: only the sections new material touches), or
+   * its title and summary. Every other section stays exactly as it was.
+   */
+  async writeSection(input: {
+    pageId: string;
+    heading: string;
+    text: string;
+    title?: string | undefined;
+    summary?: string | undefined;
+    reason: string;
+    cause?: PageRevisionCause;
+  }): Promise<PageActionResult> {
+    const page = await this.pages.row(input.pageId);
+    if (page?.status !== "active") return { error: "no such page" };
+    if (page.kind === "source")
+      return { error: "a source page is written from its item; write about it on other pages" };
+    const body = replaceSection(page.body, input.heading, input.text);
+    const title = input.title?.trim() || page.title;
+    if (title !== page.title && (await this.titleTaken(page.kind, title, page.id)))
+      return { error: `a ${page.kind} page called “${title}” exists` };
+    return this.revise(page, {
+      title,
+      summary: input.summary ?? page.summary,
+      body,
+      reason: input.reason,
+      cause: input.cause ?? "compile",
+      action: "revise_page",
+      summaryLine: `Revised “${title}”${input.heading ? ` (${input.heading})` : ""}`,
+    });
+  }
+
+  /** A new revision of a page, checked and logged with an undo that puts the page back. */
+  private async revise(
+    page: PageRow,
+    next: {
+      title: string;
+      summary: string;
+      body: string;
+      reason: string;
+      cause: PageRevisionCause;
+      action: string;
+      summaryLine: string;
+      english?: boolean;
+    },
+  ): Promise<PageActionResult> {
+    if (next.body === page.body && next.title === page.title && next.summary === page.summary)
+      return { error: "nothing changed" };
+    const { problems, sources } = await this.check(next.body, { english: next.english ?? true });
+    if (problemCount(problems)) return { error: describeProblems(problems) };
+    const at = now();
+    const { id: activityId, statements: log } = this.record(
+      {
+        action: next.action,
+        targetId: page.id,
+        summary: next.summaryLine,
+        reason: next.reason,
+        undo: [{ op: "set", table: "pages", id: page.id, values: pageState(page) }],
+      },
+      at,
+    );
+    const { statements } = await this.revisionStatements(
+      page,
+      { title: next.title, summary: next.summary, body: next.body, cause: next.cause, activityId },
+      sources,
+      at,
+    );
+    await this.db.batch([...statements, ...log]);
+    return { ok: true, activityId, summary: next.summaryLine, pageId: page.id };
+  }
+
+  /**
+   * Splits a page that grew too large or covers more than one subject: the parts become pages of
+   * their own, filed under it, and the page keeps the body given. One undo removes the parts and
+   * puts the page back.
+   */
+  async splitPage(input: {
+    pageId: string;
+    body: string;
+    parts: { kind: string; title: string; summary: string; body: string }[];
+    reason: string;
+  }): Promise<PageActionResult> {
+    const page = await this.pages.row(input.pageId);
+    if (page?.status !== "active") return { error: "no such page" };
+    if (page.kind === "source") return { error: "source pages are not split" };
+    if (!input.parts.length) return { error: "give at least one part" };
+    const kept = await this.check(input.body);
+    if (problemCount(kept.problems))
+      return { error: `the page: ${describeProblems(kept.problems)}` };
+    const at = now();
+    const partIds = input.parts.map(() => newId());
+    const undo: UndoStep[] = [
+      { op: "set", table: "pages", id: page.id, values: pageState(page) },
+      ...partIds.map((id) => ({ op: "remove" as const, table: "pages" as const, id })),
+    ];
+    const { id: activityId, statements: log } = this.record(
+      {
+        action: "split_page",
+        targetId: page.id,
+        summary: `Split “${page.title}” into ${input.parts.length + 1} pages`,
+        reason: input.reason,
+        undo,
+      },
+      at,
+    );
+    const statements: D1PreparedStatement[] = [];
+    for (const [i, part] of input.parts.entries()) {
+      const id = partIds[i] as string;
+      if (!(await this.kindExists(part.kind)))
+        return { error: `there is no page kind "${part.kind}"` };
+      if (await this.titleTaken(part.kind, part.title))
+        return { error: `a ${part.kind} page called “${part.title}” exists` };
+      const checked = await this.check(part.body);
+      if (problemCount(checked.problems))
+        return { error: `the part “${part.title}”: ${describeProblems(checked.problems)}` };
+      statements.push(
+        ...this.insertPage(id, part.kind, part.title.trim(), part.summary, at),
+        ...(
+          await this.revisionStatements(
+            { id, item_id: null, kind: part.kind },
+            {
+              title: part.title.trim(),
+              summary: part.summary,
+              body: part.body,
+              cause: "split",
+              activityId,
+            },
+            checked.sources,
+            at,
+          )
+        ).statements,
+      );
+      const link = await this.linkStatements(
+        id,
+        page.id,
+        "part_of",
+        `Split out of “${page.title}”.`,
+        at,
+        true,
+      );
+      if ("error" in link) return link;
+      statements.push(...link.statements);
+    }
+    statements.push(
+      ...(
+        await this.revisionStatements(
+          page,
+          {
+            title: page.title,
+            summary: page.summary,
+            body: input.body,
+            cause: "split",
+            activityId,
+          },
+          kept.sources,
+          at,
+        )
+      ).statements,
+    );
+    await this.db.batch([...statements, ...log]);
+    return { ok: true, activityId, summary: `Split “${page.title}”`, pageId: page.id };
+  }
+
+  /**
+   * Merges a page into another: the kept page takes the body given, the other is retired and
+   * points to it, and links to or from it move to the kept page. Undo puts both back.
+   */
+  async mergePages(input: {
+    fromPageId: string;
+    intoPageId: string;
+    body: string;
+    reason: string;
+  }): Promise<PageActionResult> {
+    if (input.fromPageId === input.intoPageId)
+      return { error: "a page cannot be merged into itself" };
+    const [from, into] = await Promise.all([
+      this.pages.row(input.fromPageId),
+      this.pages.row(input.intoPageId),
+    ]);
+    if (!from || !into || from.status !== "active" || into.status !== "active")
+      return { error: "no such page" };
+    if (from.kind === "source" || into.kind === "source")
+      return { error: "source pages are not merged" };
+    if (from.kind === "topic")
+      return { error: "a Topic page is merged by merging its Topic (merge_topics)" };
+    const checked = await this.check(input.body);
+    if (problemCount(checked.problems)) return { error: describeProblems(checked.problems) };
+    const at = now();
+    const { results: links } = await this.db
+      .prepare(
+        `SELECT id, source_page_id, target_page_id FROM page_links
+         WHERE user_id = ?1 AND deleted_at IS NULL AND (source_page_id = ?2 OR target_page_id = ?2)`,
+      )
+      .bind(this.userId, from.id)
+      .all<{ id: string; source_page_id: string; target_page_id: string }>();
+    const undo: UndoStep[] = [
+      { op: "set", table: "pages", id: from.id, values: pageState(from) },
+      { op: "set", table: "pages", id: into.id, values: pageState(into) },
+      ...links.map((l) => ({
+        op: "set" as const,
+        table: "page_links" as const,
+        id: l.id,
+        values: { source_page_id: l.source_page_id, target_page_id: l.target_page_id },
+      })),
+    ];
+    const { id: activityId, statements: log } = this.record(
+      {
+        action: "merge_pages",
+        targetId: into.id,
+        summary: `Merged “${from.title}” into “${into.title}”`,
+        reason: input.reason,
+        undo,
+      },
+      at,
+    );
+    const statements: D1PreparedStatement[] = [
+      ...(
+        await this.revisionStatements(
+          into,
+          {
+            title: into.title,
+            summary: into.summary,
+            body: input.body,
+            cause: "merge",
+            activityId,
+          },
+          checked.sources,
+          at,
+        )
+      ).statements,
+      ...(
+        await this.revisionStatements(
+          from,
+          {
+            title: from.title,
+            summary: from.summary,
+            body: from.body,
+            cause: "merge",
+            activityId,
+            status: "retired",
+            mergedInto: into.id,
+          },
+          (
+            await this.check(from.body)
+          ).sources,
+          at,
+        )
+      ).statements,
+    ];
+    for (const link of links) {
+      const source = link.source_page_id === from.id ? into.id : link.source_page_id;
+      const target = link.target_page_id === from.id ? into.id : link.target_page_id;
+      // A link that would point the kept page at itself is dropped from view by moving it as is.
+      if (source === target) continue;
+      statements.push(
+        this.db
+          .prepare(
+            "UPDATE OR IGNORE page_links SET source_page_id = ?, target_page_id = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+          )
+          .bind(source, target, at, this.userId, link.id),
+        changeRow(this.db, this.userId, "page_link", link.id, {
+          sourcePageId: source,
+          targetPageId: target,
+          updatedAt: at,
+        }),
+      );
+    }
+    await this.db.batch([...statements, ...log]);
+    return {
+      ok: true,
+      activityId,
+      summary: `Merged “${from.title}” into “${into.title}”`,
+      pageId: into.id,
+    };
+  }
+
+  /** Retires a page that no longer holds up (an orphan, or a page left without evidence). */
+  async retirePage(pageId: string, reason: string): Promise<PageActionResult> {
+    const page = await this.pages.row(pageId);
+    if (page?.status !== "active") return { error: "no such page" };
+    if (page.kind === "source") return { error: "a source page goes with its item" };
+    const at = now();
+    const { id: activityId, statements: log } = this.record(
+      {
+        action: "retire_page",
+        targetId: page.id,
+        summary: `Retired “${page.title}”`,
+        reason,
+        undo: [{ op: "set", table: "pages", id: page.id, values: pageState(page) }],
+      },
+      at,
+    );
+    await this.db.batch([
+      this.db
+        .prepare("UPDATE pages SET status = 'retired', updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, this.userId, page.id),
+      changeRow(this.db, this.userId, "page", page.id, { status: "retired", updatedAt: at }),
+      unindexStatement(this.db, this.userId, "page", page.id),
+      ...log,
+    ]);
+    return { ok: true, activityId, summary: `Retired “${page.title}”`, pageId: page.id };
+  }
+
+  private async linkStatements(
+    fromId: string,
+    toId: string,
+    relation: string,
+    explanation: string,
+    at: number,
+    fromIsNew = false,
+  ): Promise<{ id: string; statements: D1PreparedStatement[] } | { error: string }> {
+    if (fromId === toId) return { error: "a page cannot link to itself" };
+    const type = await this.db
+      .prepare(
+        `SELECT id FROM relation_types WHERE (user_id IS NULL OR user_id = ?) AND key = ? AND status = 'active'
+         ORDER BY user_id IS NULL LIMIT 1`,
+      )
+      .bind(this.userId, relation)
+      .first<{ id: string }>();
+    if (!type) return { error: `there is no relation "${relation}"` };
+    const pages = await this.db
+      .prepare(
+        `SELECT id FROM pages WHERE user_id = ? AND id IN (?, ?) AND deleted_at IS NULL AND status = 'active'`,
+      )
+      .bind(this.userId, fromId, toId)
+      .all<{ id: string }>();
+    if (pages.results.length < (fromIsNew ? 1 : 2)) return { error: "no such page" };
+    const id = newId();
+    return {
+      id,
+      statements: [
+        this.db
+          .prepare(
+            `INSERT INTO page_links (id, user_id, source_page_id, target_page_id, relation_type_id, explanation, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(id, this.userId, fromId, toId, type.id, explanation, at, at),
+        changeRow(this.db, this.userId, "page_link", id, {
+          sourcePageId: fromId,
+          targetPageId: toId,
+          relation,
+          explanation,
+          createdAt: at,
+        }),
+      ],
+    };
+  }
+
+  /** Links one page to another with a typed relation, such as part_of or made_by. */
+  async linkPages(input: {
+    fromPageId: string;
+    toPageId: string;
+    relation: string;
+    explanation: string;
+    reason: string;
+  }): Promise<PageActionResult> {
+    const existing = await this.db
+      .prepare(
+        `SELECT 1 FROM page_links l JOIN relation_types r ON r.id = l.relation_type_id
+         WHERE l.user_id = ? AND l.source_page_id = ? AND l.target_page_id = ? AND r.key = ? AND l.deleted_at IS NULL`,
+      )
+      .bind(this.userId, input.fromPageId, input.toPageId, input.relation)
+      .first();
+    if (existing) return { error: "the pages are already linked so" };
+    const at = now();
+    const made = await this.linkStatements(
+      input.fromPageId,
+      input.toPageId,
+      input.relation,
+      input.explanation,
+      at,
+    );
+    if ("error" in made) return made;
+    const titles = await this.db
+      .prepare("SELECT id, title FROM pages WHERE user_id = ? AND id IN (?, ?)")
+      .bind(this.userId, input.fromPageId, input.toPageId)
+      .all<{ id: string; title: string }>();
+    const title = (id: string) => titles.results.find((t) => t.id === id)?.title ?? "a page";
+    const summary = `Linked “${title(input.fromPageId)}” ${input.relation.replace(/_/g, " ")} “${title(input.toPageId)}”`;
+    const { id: activityId, statements: log } = this.record(
+      {
+        action: "link_pages",
+        targetId: input.fromPageId,
+        summary,
+        reason: input.reason,
+        undo: [{ op: "remove", table: "page_links", id: made.id }],
+      },
+      at,
+    );
+    await this.db.batch([...made.statements, ...log]);
+    return { ok: true, activityId, summary, pageId: input.fromPageId };
+  }
+
+  /** Adds a kind to the catalogue, for this library (decision 213). Undo retires it. */
+  async addPageKind(input: {
+    key: string;
+    name: string;
+    definition: string;
+    reason: string;
+  }): Promise<ActionResult> {
+    const key = input.key.trim().toLowerCase();
+    if (!/^[a-z][a-z_]{2,39}$/.test(key))
+      return { error: "a kind's key is lowercase letters and underscores, 3 to 40 of them" };
+    const taken = await this.db
+      .prepare(
+        "SELECT 1 FROM page_kinds WHERE (user_id IS NULL OR user_id = ?) AND key = ? AND deleted_at IS NULL",
+      )
+      .bind(this.userId, key)
+      .first();
+    if (taken) return { error: `the kind "${key}" exists` };
+    const at = now();
+    const id = newId();
+    const { id: activityId, statements: log } = this.activities.record(
+      {
+        role: this.actor.role,
+        origin: this.actor.origin,
+        action: "add_page_kind",
+        targetType: "page_kind",
+        targetId: id,
+        summary: `Added the page kind “${input.name}”`,
+        reason: input.reason,
+        undo: [{ op: "set", table: "page_kinds", id, values: { status: "retired" } }],
+        runId: this.runId,
+      },
+      at,
+    );
+    await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO page_kinds (id, user_id, key, name, definition, added_by, status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, 'librarian', 'active', ?, ?)`,
+        )
+        .bind(id, this.userId, key, input.name.trim(), input.definition.trim(), at, at),
+      changeRow(this.db, this.userId, "page_kind", id, {
+        key,
+        name: input.name.trim(),
+        definition: input.definition.trim(),
+        addedBy: "librarian",
+        status: "active",
+        createdAt: at,
+      }),
+      ...log,
+    ]);
+    return { ok: true, activityId, summary: `Added the page kind “${input.name}”` };
+  }
+}

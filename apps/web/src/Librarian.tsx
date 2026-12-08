@@ -40,6 +40,7 @@ function useAction(): [string | null, (action: () => Promise<unknown>) => Promis
 function refHref(ref: BulletinRef): string | null {
   if (ref.type === "item") return `/items/${encodeURIComponent(ref.id)}`;
   if (ref.type === "topic") return `/topics/${encodeURIComponent(ref.id)}`;
+  if (ref.type === "page") return `/encyclopedia/${encodeURIComponent(ref.id)}`;
   if (ref.type === "acquisition") return "/acquisitions";
   if (ref.type === "activity") return "/activity";
   if (ref.type === "entry") return "/periodicals";
@@ -279,7 +280,8 @@ export function AcquisitionsPage({ api }: { api: Api }) {
 /** Who took an action: an agent role, or an assistant connected over MCP. */
 export function actorOf(activity: Activity): string {
   if (activity.role === "assistant")
-    return `${activity.origin?.clientName ?? "An assistant"} (connected assistant)`;
+    return `${activity.origin?.via === "mcp" ? activity.origin.clientName : "An assistant"} (connected assistant)`;
+  if (activity.origin?.via === "comment") return "Librarian, as you asked in a comment";
   return activity.role === "publicist" ? "Publicist" : "Librarian";
 }
 

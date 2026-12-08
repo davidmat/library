@@ -42,10 +42,13 @@ describe("Shell", () => {
     const names = within(nav)
       .getAllByRole("link")
       .map((a) => a.textContent?.trim());
-    // After the wordmark and the search button come the daily places; the Queue is gone.
-    expect(names.slice(2, 5)).toEqual(["Library", "Bulletin", "Writing desk"]);
+    // After the wordmark and the search button come the daily places; the Queue is gone, and
+    // Topics and Concept pages are in the Encyclopedia (milestone 12).
+    expect(names.slice(2, 6)).toEqual(["Library", "Encyclopedia", "Bulletin", "Writing desk"]);
     expect(names).not.toContain("Queue");
     expect(names).not.toContain("Stacks");
+    expect(names).not.toContain("Topics");
+    expect(names).not.toContain("Concept pages");
     expect(names).toContain("Sync engines");
     expect(names.indexOf("Sync engines")).toBeLessThan(names.indexOf("Periodicals"));
     const current = within(nav)

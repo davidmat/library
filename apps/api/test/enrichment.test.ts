@@ -55,7 +55,7 @@ describe("enrichment of a saved item", () => {
     expect(results.map((r) => `${r.workload}:${r.priority}`).sort()).toEqual([
       "decide:essential",
       "embed:essential",
-      "summarise:standard",
+      "summarise:essential",
     ]);
     expect(results.every((r) => r.cost_micro_eur > 0)).toBe(true);
 

@@ -96,7 +96,7 @@ describe("the monthly budget", () => {
     ).toEqual([]);
   });
 
-  it("at 100% runs only essential enrichment: no summary, and search falls back to keywords", async () => {
+  it("at 100% still summarises new saves (decision 230), and search falls back to keywords", async () => {
     const { id, cookie } = await createUser();
     await spend(id, 1);
     const item = await saveAndProcess(cookie, "https://example.com/a", PAGE_A);
@@ -104,8 +104,9 @@ describe("the monthly budget", () => {
     const enrichment = ItemEnrichment.parse(
       await (await call(`/items/${item}/enrichment`, { cookie })).json(),
     );
-    expect(enrichment.summary).toBeNull();
-    expect(gateway.callsFor("summarise")).toEqual([]);
+    // At the cap a save is still summarised: the summary is essential (decision 230).
+    expect(enrichment.summary).not.toBeNull();
+    expect(gateway.callsFor("summarise")).toHaveLength(1);
     // The essential parts still ran: decisions and the embedding.
     expect(gateway.callsFor("decide")).toHaveLength(1);
     expect(gateway.callsFor("embed")).toHaveLength(1);

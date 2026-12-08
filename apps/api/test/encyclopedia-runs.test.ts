@@ -1,0 +1,529 @@
+/**
+ * Milestone 12: the Librarian's Encyclopedia runs, from recorded model turns (test/agent.ts). The
+ * compile run takes in new material, upkeep checks pages and fills gaps from the web as
+ * Acquisitions, and comments are answered, with item moves only on the owner's explicit words.
+ */
+import { env } from "cloudflare:test";
+import {
+  AcquisitionList,
+  Activity,
+  BulletinList,
+  Item,
+  ItemEnrichment,
+  Page,
+  PageComment,
+  PageList,
+  SearchResponse,
+} from "@library/schema";
+import { beforeEach, describe, expect, it } from "vitest";
+import { agentRuntime } from "../src/agent/runtime";
+import { EncyclopediaActions } from "../src/encyclopedia/actions";
+import { Comments } from "../src/encyclopedia/comments";
+import { faux, type RecordedTurn, replay } from "./agent";
+import { call, createUser, resetModels, testEnv } from "./helpers";
+import { article, highlightPassage, saveAndProcess } from "./intelligence";
+
+const runtime = agentRuntime(testEnv);
+const librarian = (userId: string) => env.LIBRARIAN.get(env.LIBRARIAN.idFromName(userId));
+
+beforeEach(() => {
+  resetModels();
+});
+
+async function json<T>(
+  path: string,
+  cookie: string,
+  parse: { parse(v: unknown): T },
+  init: RequestInit = {},
+) {
+  const response = await call(path, { cookie, ...init });
+  if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
+  return parse.parse(await response.json());
+}
+
+function recorded(turns: RecordedTurn[]): string[] {
+  const requests: string[] = [];
+  faux.setResponses(replay(turns, requests));
+  return requests;
+}
+
+async function settleAll(userId: string) {
+  const stub = librarian(userId);
+  for (const run of await stub.runs()) await stub.settle(run.id);
+}
+
+const ARCHIVING = article("Link rot and archiving", [
+  "Half of all links cited in court opinions stop working within a decade.",
+  "Archiving a snapshot of every saved page keeps the original text available.",
+]);
+const QUEUES = article("Backpressure in message queues", [
+  "A queue that accepts work faster than it drains will eventually run out of memory.",
+  "Backpressure tells the producer to slow down before that happens.",
+]);
+
+async function concept(userId: string, title: string, body: string) {
+  const result = await new EncyclopediaActions(env.DB, userId).createPage({
+    kind: "concept",
+    title,
+    summary: `What the library says about ${title.toLowerCase()}.`,
+    body,
+    reason: "test",
+  });
+  if ("error" in result) throw new Error(result.error);
+  return result.pageId;
+}
+
+async function takeAll(userId: string) {
+  await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?")
+    .bind(userId)
+    .run();
+}
+
+async function spend(userId: string, share: number) {
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET monthly_budget_micro_eur = 10000000 WHERE id = ?").bind(
+      userId,
+    ),
+    env.DB.prepare(
+      "INSERT INTO usage (id, user_id, workload, priority, input_units, output_units, cost_micro_eur, created_at) VALUES (?, ?, 'relate', 'optional', 0, 0, ?, ?)",
+    ).bind(crypto.randomUUID(), userId, Math.round(10_000_000 * share), Date.now()),
+  ]);
+}
+
+describe("the compile run", () => {
+  it("takes in only the new material and the pages it touches, and refuses an uncited page", async () => {
+    const { id, cookie } = await createUser();
+    const queues = await saveAndProcess(cookie, "https://example.com/queues", QUEUES);
+    await concept(
+      id,
+      "Backpressure",
+      `Backpressure tells the producer to slow down [item:${queues}].`,
+    );
+    await takeAll(id);
+
+    const itemId = await saveAndProcess(cookie, "https://example.com/rot", ARCHIVING);
+    await highlightPassage(
+      cookie,
+      itemId,
+      "Half of all links cited in court opinions stop working",
+    );
+
+    const requests = recorded([
+      {
+        tools: [
+          {
+            name: "create_page",
+            arguments: {
+              kind: "concept",
+              title: "Link rot",
+              summary: "Links that stop working.",
+              body: "Links stop working within a decade [item:@item(Link rot)]. Everyone knows this.",
+              reason: "Two sources on it",
+            },
+          },
+        ],
+      },
+      {
+        tools: [
+          {
+            name: "create_page",
+            arguments: {
+              kind: "concept",
+              title: "Link rot",
+              summary: "Links that stop working.",
+              body: "The owner highlighted that “half of all links cited in court opinions stop working” [highlight:@highlight(court opinions)]. Archiving a snapshot keeps the original text [item:@item(Link rot)].",
+              reason: "The owner's highlight and the article",
+              parents: [
+                {
+                  pageId: "@page(Personal Knowledge Management)",
+                  relation: "part_of",
+                  explanation: "Filed under the item's Topic",
+                },
+              ],
+            },
+          },
+        ],
+      },
+      { text: "Wrote one page." },
+    ]);
+    const receipt = await runtime.run(id, { kind: "compile" }, "compile:test-1");
+    expect(receipt.status).toBe("submitted");
+    await settleAll(id);
+
+    // The prompt names the new item and its highlight, strongest first, and not the untouched page.
+    expect(requests[0]).toMatch(/\[highlight:[^\]]+\] the owner's highlight, weight 1/);
+    expect(requests[0]).toContain("Link rot and archiving");
+    expect(requests[0]).not.toContain("Backpressure");
+    // The uncited sentence was refused, with the reason.
+    expect(requests[1]).toContain("cite nothing");
+
+    const { pages } = await json("/pages?kind=concept", cookie, PageList);
+    const rot = pages.find((p) => p.title === "Link rot");
+    expect(rot).toBeDefined();
+    const page = await json(`/pages/${rot?.id}`, cookie, Page);
+    expect(page.citations.map((c) => c.type).sort()).toEqual(["highlight", "item"]);
+    expect(page.links).toEqual([
+      expect.objectContaining({
+        relation: expect.objectContaining({ key: "part_of" }),
+        direction: "out",
+      }),
+    ]);
+    expect(page.revisions[0]).toMatchObject({ cause: "compile" });
+    const left = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL",
+    )
+      .bind(id)
+      .first<{ n: number }>();
+    expect(left?.n).toBe(0);
+    // Every page the run wrote is in the activity log with its reason.
+    const { activities } = (await (await call("/activity", { cookie })).json()) as {
+      activities: unknown[];
+    };
+    expect(
+      Activity.array()
+        .parse(activities)
+        .find((a) => a.action === "create_page")?.reason,
+    ).toBe("The owner's highlight and the article");
+  });
+
+  it("at the budget cap still summarises a save and finds it, while page writing waits", async () => {
+    const { id, cookie } = await createUser();
+    await spend(id, 1);
+    const itemId = await saveAndProcess(cookie, "https://example.com/capped", ARCHIVING);
+    const enrichment = await json(`/items/${itemId}/enrichment`, cookie, ItemEnrichment);
+    expect(enrichment.summary).not.toBeNull();
+    const found = await json("/search?q=archiving", cookie, SearchResponse);
+    expect(found.results.map((r) => r.id)).toContain(itemId);
+    const receipt = await runtime.run(id, { kind: "compile" }, "compile:capped");
+    expect(receipt).toMatchObject({ status: "skipped", reason: expect.stringContaining("budget") });
+    const waiting = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL",
+    )
+      .bind(id)
+      .first<{ n: number }>();
+    expect(waiting?.n).toBe(1);
+  });
+});
+
+describe("the upkeep run", () => {
+  it("checks changed pages and orphans, and fills a gap from the web as an Acquisition", async () => {
+    const { id, cookie } = await createUser();
+    const queues = await saveAndProcess(cookie, "https://example.com/queues-upkeep", QUEUES);
+    const pageId = await concept(
+      id,
+      "Backpressure",
+      `Backpressure tells the producer to slow down [item:${queues}].`,
+    );
+    const requests = recorded([
+      { tools: [{ name: "search_web", arguments: { query: "message queue backpressure" } }] },
+      {
+        tools: [
+          {
+            name: "propose_acquisition",
+            arguments: {
+              url: "https://queues.example/backpressure-in-practice",
+              title: "Backpressure in practice: keeping queues healthy",
+              reason: "The Backpressure page rests on one article; this one covers shedding load.",
+            },
+          },
+          {
+            name: "post_bulletin",
+            arguments: {
+              kind: "insight",
+              body: "The Backpressure page rests on one source, so I suggested another.",
+              refs: [{ type: "page", id: "@page(Backpressure)" }],
+            },
+          },
+        ],
+      },
+      { tools: [{ name: "search_web", arguments: { query: "load shedding" } }] },
+      { tools: [{ name: "search_web", arguments: { query: "queue metrics" } }] },
+      { tools: [{ name: "search_web", arguments: { query: "one too many" } }] },
+      { text: "One gap filled." },
+    ]);
+    const receipt = await runtime.run(id, { kind: "upkeep" }, "upkeep:test-1");
+    expect(receipt.status).toBe("submitted");
+    await settleAll(id);
+
+    expect(requests[0]).toMatch(/Backpressure.*orphan/);
+    expect(requests[0]).toContain("Never write web results into a page");
+    expect(requests[5]).toContain("at most 3 searches per run");
+    const [acquisition] = (await json("/acquisitions", cookie, AcquisitionList)).acquisitions;
+    expect(acquisition).toMatchObject({ origin: "web_search", state: "pending" });
+    const { entries } = await json("/bulletin", cookie, BulletinList);
+    expect(entries.find((e) => e.kind === "insight")?.refs).toEqual([
+      expect.objectContaining({ type: "page", id: pageId }),
+    ]);
+    // The page was checked; the web result did not go into it.
+    const page = await json(`/pages/${pageId}`, cookie, Page);
+    expect(page.body).not.toContain("queues.example");
+    const checked = await env.DB.prepare("SELECT checked_at FROM pages WHERE id = ?")
+      .bind(pageId)
+      .first<{ checked_at: number | null }>();
+    expect(checked?.checked_at).not.toBeNull();
+  });
+});
+
+describe("comments", () => {
+  it("are answered with a revision, closed, reopened by a reply, and re-anchored", async () => {
+    const { id, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://example.com/comments", ARCHIVING);
+    const pageId = await concept(
+      id,
+      "Link rot",
+      `Links stop working within a decade [item:${itemId}].\n\n## Archiving\n\nA snapshot keeps the text [item:${itemId}].`,
+    );
+    const requests = recorded([
+      { tools: [{ name: "read_page", arguments: { pageId } }] },
+      {
+        tools: [
+          {
+            name: "write_section",
+            arguments: {
+              pageId,
+              heading: "Archiving",
+              text: `Archiving a snapshot of every saved page keeps the original text available [item:${itemId}].`,
+              reason: "The owner asked for the source's own wording",
+            },
+          },
+        ],
+      },
+      {
+        tools: [
+          {
+            name: "answer_comment",
+            arguments: {
+              commentId: "@comment",
+              reply: "Reworded the Archiving section.",
+              revised: true,
+            },
+          },
+        ],
+      },
+      { text: "Done." },
+    ]);
+    // The comment id is only known once it exists: the recording reads it from the prompt.
+    const turns = requests;
+    const created = await call(`/pages/${pageId}/comments`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({
+        kind: "suggestion",
+        body: "Use the article's own words here.",
+        passage: { quote: "A snapshot keeps the text", prefix: "", suffix: "" },
+      }),
+    });
+    expect(created.status).toBe(201);
+    const comment = PageComment.parse(await created.json());
+    await settleAll(id);
+    expect(turns[0]).toContain(`Comment id: ${comment.id}`);
+    expect(turns[0]).toContain("On the passage: “A snapshot keeps the text”");
+
+    let page = await json(`/pages/${pageId}`, cookie, Page);
+    expect(page.body).toContain("Archiving a snapshot of every saved page");
+    expect(page.body).toContain("Links stop working within a decade");
+    expect(page.revisions[0]).toMatchObject({ cause: "comment" });
+    let thread = page.comments.find((c) => c.id === comment.id);
+    expect(thread).toMatchObject({ state: "answered", anchored: false });
+    expect(thread?.messages.map((m) => m.author)).toEqual(["owner", "librarian"]);
+    expect(thread?.messages[1]).toMatchObject({
+      body: "Reworded the Archiving section.",
+      revision: page.revision,
+    });
+
+    recorded([
+      {
+        tools: [
+          {
+            name: "answer_comment",
+            arguments: {
+              commentId: comment.id,
+              reply: "It now quotes the article.",
+              revised: false,
+            },
+          },
+        ],
+      },
+      { text: "Done." },
+    ]);
+    const replied = await call(`/comments/${comment.id}/replies`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ body: "Thanks, does it quote it now?" }),
+    });
+    expect(replied.ok).toBe(true);
+    await settleAll(id);
+    page = await json(`/pages/${pageId}`, cookie, Page);
+    thread = page.comments.find((c) => c.id === comment.id);
+    expect(thread?.state).toBe("answered");
+    expect(thread?.messages.map((m) => m.author)).toEqual([
+      "owner",
+      "librarian",
+      "owner",
+      "librarian",
+    ]);
+  });
+
+  it("keep the owner's notes on the page out of every model request", async () => {
+    const { id, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://example.com/private", ARCHIVING);
+    const pageId = await concept(
+      id,
+      "Link rot",
+      `Links stop working within a decade [item:${itemId}].`,
+    );
+    await call("/notes", {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ targetType: "page", targetId: pageId, body: "zebra-private thought" }),
+    });
+    const requests = recorded([
+      { tools: [{ name: "read_page", arguments: { pageId } }] },
+      { tools: [{ name: "search_library", arguments: { query: "zebra-private thought" } }] },
+      {
+        tools: [{ name: "answer_comment", arguments: { commentId: "@comment", reply: "Noted." } }],
+      },
+      { text: "Done." },
+    ]);
+    await call(`/pages/${pageId}/comments`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ kind: "question", body: "What does this rest on?" }),
+    });
+    await settleAll(id);
+    expect(requests.length).toBeGreaterThanOrEqual(3);
+    for (const request of requests) expect(request).not.toContain("zebra-private");
+  });
+});
+
+describe("moves the owner asks for in a comment", () => {
+  async function sourcePage(cookie: string, path: string) {
+    const itemId = await saveAndProcess(cookie, `https://example.com/${path}`, ARCHIVING);
+    const { pages } = await json("/pages?kind=source", cookie, PageList);
+    const page = pages.find((p) => p.itemId === itemId);
+    if (!page) throw new Error("no source page");
+    return { itemId, pageId: page.id };
+  }
+
+  async function ask(
+    cookie: string,
+    pageId: string,
+    body: string,
+    tool: string,
+    itemId: string,
+    instruction: string,
+  ) {
+    const requests = recorded([
+      { tools: [{ name: tool, arguments: { itemId, instruction } }] },
+      {
+        tools: [
+          { name: "answer_comment", arguments: { commentId: "@comment", reply: "Handled." } },
+        ],
+      },
+      { text: "Done." },
+    ]);
+    await call(`/pages/${pageId}/comments`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ kind: "suggestion", body }),
+    });
+    return requests;
+  }
+
+  const item = async (cookie: string, itemId: string) => json(`/items/${itemId}`, cookie, Item);
+
+  it("archives and marks Done when the owner says so, logged with their words", async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "archive-me");
+    await ask(
+      cookie,
+      pageId,
+      "I am finished with this. Please archive it.",
+      "archive_item",
+      itemId,
+      "Please archive it",
+    );
+    await settleAll(id);
+    expect((await item(cookie, itemId)).shelf).toBe("stacks");
+    const { activities } = (await (await call("/activity", { cookie })).json()) as {
+      activities: unknown[];
+    };
+    const archived = Activity.array()
+      .parse(activities)
+      .find((a) => a.action === "archive_item");
+    expect(archived).toMatchObject({
+      origin: { via: "comment", pageId },
+      reason: "Asked by the owner in a comment: “Please archive it”",
+    });
+
+    await ask(
+      cookie,
+      pageId,
+      "Mark this as done, I read it.",
+      "mark_done",
+      itemId,
+      "Mark this as done",
+    );
+    await settleAll(id);
+    expect((await item(cookie, itemId)).shelf).toBe("done");
+  });
+
+  it("moves to Deleted only on the owner's words, and Deleted can be restored", async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "delete-me");
+    await ask(cookie, pageId, "This is spam, delete it.", "move_to_deleted", itemId, "delete it");
+    await settleAll(id);
+    expect((await call(`/items/${itemId}`, { cookie })).status).toBe(404);
+    const row = await env.DB.prepare("SELECT deleted_at FROM items WHERE id = ?")
+      .bind(itemId)
+      .first<{ deleted_at: number | null }>();
+    expect(row?.deleted_at).not.toBeNull(); // in Deleted, not gone
+    expect((await call(`/items/${itemId}/restore`, { method: "POST", cookie })).ok).toBe(true);
+    expect((await item(cookie, itemId)).id).toBe(itemId);
+  });
+
+  it("refuses a move the comment did not ask for, and any move for an outside assistant", async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "keep-me");
+    const requests = await ask(
+      cookie,
+      pageId,
+      "What does this say about archives?",
+      "archive_item",
+      itemId,
+      "archives",
+    );
+    await settleAll(id);
+    expect(requests[1]).toContain("do not ask for this");
+    expect((await item(cookie, itemId)).shelf).toBe("reading");
+
+    const fromAssistant = recorded([
+      {
+        tools: [
+          { name: "move_to_deleted", arguments: { itemId, instruction: "Please delete it" } },
+        ],
+      },
+      {
+        tools: [
+          {
+            name: "answer_comment",
+            arguments: { commentId: "@comment", reply: "Offered to the owner." },
+          },
+        ],
+      },
+      { text: "Done." },
+    ]);
+    const comment = await new Comments(env.DB, id).create(
+      pageId,
+      { kind: "suggestion", body: "Please delete it" },
+      "assistant",
+      { via: "mcp", clientId: "test-client", clientName: "Test client" },
+    );
+    if (comment === "missing") throw new Error("missing");
+    await runtime.run(id, { kind: "comment", commentId: comment.id }, `comment:${comment.id}`);
+    await settleAll(id);
+    expect(fromAssistant[0]).toContain("An outside assistant the owner connected");
+    expect(fromAssistant[1]).toContain("question only");
+    expect((await item(cookie, itemId)).shelf).toBe("reading");
+  });
+});

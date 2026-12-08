@@ -6,7 +6,8 @@
  * The MCP Worker speaks MCP and OAuth to outside assistants and holds no library data. The API
  * Worker owns the data and its rules: every method is scoped to the user named, and every change
  * is logged with its origin and undo steps (decision 172). There is no method that archives,
- * dismisses or deletes (decision 44).
+ * marks Done, unsubscribes, dismisses or deletes (decision 44), and a comment an assistant leaves
+ * on an Encyclopedia page is a question or a suggestion only (decision 227).
  */
 import type { ItemType } from "./library";
 
@@ -68,6 +69,87 @@ export interface AssistantRecentHighlights {
   }[];
 }
 
+/** An Encyclopedia page in a list. */
+export interface AssistantPageSummary {
+  id: string;
+  kind: string;
+  title: string;
+  summary: string;
+  /** The item a source page stands for. */
+  itemId: string | null;
+  updatedAt: string;
+}
+
+/**
+ * One Encyclopedia page: its body cites [item:<id>], [highlight:<id>] and [note:<id>] after each
+ * sentence. The owner's own notes on the page are not included: they are never shown to a model.
+ */
+export interface AssistantPage extends AssistantPageSummary {
+  status: string;
+  body: string;
+  revision: number;
+  links: {
+    relation: string;
+    direction: "out" | "in";
+    pageId: string;
+    kind: string;
+    title: string;
+  }[];
+  comments: {
+    id: string;
+    kind: string;
+    state: string;
+    quote: string | null;
+    messages: { author: string; body: string }[];
+  }[];
+}
+
+export interface AssistantEncyclopediaIndex {
+  kinds: { key: string; name: string; pages: number }[];
+  topics: { pageId: string; title: string; items: number; pages: number }[];
+  recent: { pageId: string; kind: string; title: string; cause: string; at: string }[];
+  total: number;
+}
+
+export interface AssistantAcquisition {
+  id: string;
+  url: string;
+  title: string | null;
+  reason: string;
+  origin: string;
+  state: string;
+  itemId: string | null;
+}
+
+export interface AssistantSource {
+  id: string;
+  kind: string;
+  address: string;
+  title: string | null;
+  status: string;
+  unreadCount: number;
+}
+
+export interface AssistantEntry {
+  id: string;
+  sourceId: string;
+  url: string;
+  title: string | null;
+  author: string | null;
+  summary: string | null;
+  state: string;
+  itemId: string | null;
+  publishedAt: string | null;
+}
+
+/** A kind of source the owner can subscribe to, and the fields its form asks for. */
+export interface AssistantConnector {
+  kind: string;
+  label: string;
+  description: string;
+  fields: { name: string; label: string; type: string; required: boolean }[];
+}
+
 /** The signed-in Library user a sign-in hand-off names. */
 export interface AssistantSignIn {
   userId: string;
@@ -125,4 +207,48 @@ export interface AssistantApi {
     caller: AssistantCaller,
     input: { itemId: string; collection: string; reason?: string | undefined },
   ): Promise<{ collectionId: string; createdCollection: boolean } | AssistantRefusal>;
+
+  /** The Encyclopedia (milestone 12). */
+  readPage(userId: string, query: { pageId: string }): Promise<AssistantPage | AssistantRefusal>;
+  listPages(
+    userId: string,
+    query: { kind?: string | undefined; topic?: string | undefined; limit?: number | undefined },
+  ): Promise<{ pages: AssistantPageSummary[] } | AssistantRefusal>;
+  readIndex(userId: string): Promise<AssistantEncyclopediaIndex>;
+  commentOnPage(
+    caller: AssistantCaller,
+    input: {
+      pageId: string;
+      kind: "correction" | "suggestion" | "question";
+      body: string;
+      quote?: string | undefined;
+      reason?: string | undefined;
+    },
+  ): Promise<{ commentId: string } | AssistantRefusal>;
+
+  /** Acquisitions and Periodicals (milestone 12). */
+  listAcquisitions(userId: string): Promise<{ acquisitions: AssistantAcquisition[] }>;
+  acceptAcquisition(
+    caller: AssistantCaller,
+    input: { acquisitionId: string; reason?: string | undefined },
+  ): Promise<{ itemId: string } | AssistantRefusal>;
+  listSources(
+    userId: string,
+  ): Promise<{ sources: AssistantSource[]; connectors: AssistantConnector[] }>;
+  listEntries(
+    userId: string,
+    query: {
+      sourceId?: string | undefined;
+      unreadOnly?: boolean | undefined;
+      limit?: number | undefined;
+    },
+  ): Promise<{ entries: AssistantEntry[] } | AssistantRefusal>;
+  subscribe(
+    caller: AssistantCaller,
+    input: { kind: string; settings: Record<string, string>; reason?: string | undefined },
+  ): Promise<{ sourceId: string; alreadySubscribed: boolean } | AssistantRefusal>;
+  saveEntry(
+    caller: AssistantCaller,
+    input: { entryId: string; reason?: string | undefined },
+  ): Promise<{ itemId: string; alreadySaved: boolean } | AssistantRefusal>;
 }

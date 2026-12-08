@@ -22,6 +22,7 @@ import { counterConnector } from "@library/sources/testing";
 import { beforeEach, describe, expect, it } from "vitest";
 import pkg from "../package.json";
 import { Activities } from "../src/activity";
+import { encyclopediaTools } from "../src/agent/encyclopedia";
 import { agentRuntime } from "../src/agent/runtime";
 import { isoWeek, librarianSchedule } from "../src/agent/schedule";
 import { librarianTools, SEARCHES_PER_RUN } from "../src/agent/tools";
@@ -182,7 +183,10 @@ describe("the agent runtime", () => {
       eager: true,
     });
     for (const [file, text] of Object.entries(sources)) {
-      if (/\/agent\/(pi|tools|publicist|host)\.ts$/.test(file) || file.endsWith("/index.ts"))
+      if (
+        /\/agent\/(pi|tools|publicist|host|encyclopedia)\.ts$/.test(file) ||
+        file.endsWith("/index.ts")
+      )
         continue;
       expect(text, file).not.toMatch(/from "(agents|@earendil-works\/[a-z-]+)(\/[^"]*)?"/);
     }
@@ -476,16 +480,20 @@ describe("the activity log and undo", () => {
   });
 
   it("has no tool that can delete permanently", () => {
-    const tools = librarianTools({
-      env: () => testEnv,
-      userId: () => "nobody",
-      run: () => null,
-    });
-    expect(tools.map((t) => t.name).filter((n) => /delete|remove|purge|erase/.test(n))).toEqual([]);
+    const host = { env: () => testEnv, userId: () => "nobody", run: () => null };
+    const tools = [...librarianTools(host), ...encyclopediaTools(host)];
+    // move_to_deleted only moves an item to Deleted, which the owner can restore; emptying
+    // Deleted stays the owner's click (decisions 224 and 227).
+    expect(
+      tools
+        .map((t) => t.name)
+        .filter((n) => n !== "move_to_deleted" && /delete|remove|purge|erase/.test(n)),
+    ).toEqual([]);
     // The tools, the actions they call and undo never delete a row or a stored object.
     const sources: Record<string, string> = import.meta.glob(
       [
         "../src/agent/*.ts",
+        "../src/encyclopedia/*.ts",
         "../src/librarian.ts",
         "../src/activity.ts",
         "../src/review.ts",

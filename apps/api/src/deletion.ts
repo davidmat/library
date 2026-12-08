@@ -200,6 +200,7 @@ export class Deletion {
     const at = now();
     const highlights = "SELECT id FROM highlights WHERE user_id = ?1 AND item_id = ?2";
     const ofItem = "user_id = ?1 AND item_id = ?2";
+    const sourcePage = "SELECT id FROM pages WHERE user_id = ?1 AND item_id = ?2";
     // Content-bearing change rows lose their fields; their entity ids stay, so replay still ends
     // with the rows deleted.
     const scrub = (entity: string, idsSql: string) =>
@@ -245,8 +246,18 @@ export class Deletion {
            WHERE user_id = ?1 AND (item_id = ?2 OR highlight_id IN (${highlights}))`,
         )
         .bind(u, itemId),
+      scrub("page", sourcePage),
       ...[
         `DELETE FROM concept_page_highlights WHERE user_id = ?1 AND highlight_id IN (${highlights})`,
+        // The item's source page goes with it, and no revision of any page cites it any more
+        // (the pages themselves were revised when the item was deleted, decision 224).
+        `DELETE FROM page_comment_messages WHERE user_id = ?1 AND comment_id IN (SELECT id FROM page_comments WHERE user_id = ?1 AND page_id IN (${sourcePage}))`,
+        `DELETE FROM page_comments WHERE user_id = ?1 AND page_id IN (${sourcePage})`,
+        `DELETE FROM page_links WHERE user_id = ?1 AND (source_page_id IN (${sourcePage}) OR target_page_id IN (${sourcePage}))`,
+        `DELETE FROM page_citations WHERE user_id = ?1 AND (item_id = ?2 OR page_id IN (${sourcePage}))`,
+        `DELETE FROM page_revisions WHERE user_id = ?1 AND page_id IN (${sourcePage})`,
+        `DELETE FROM encyclopedia_pending WHERE user_id = ?1 AND ((target_type = 'item' AND target_id = ?2) OR (target_type = 'page' AND target_id IN (${sourcePage})))`,
+        `DELETE FROM pages WHERE user_id = ?1 AND item_id = ?2`,
         `DELETE FROM links WHERE user_id = ?1 AND ((source_type = 'item' AND source_id = ?2) OR (target_type = 'item' AND target_id = ?2)
           OR (source_type = 'highlight' AND source_id IN (${highlights})) OR (target_type = 'highlight' AND target_id IN (${highlights})))`,
         `DELETE FROM search_index WHERE user_id = ?1 AND item_id = ?2`,

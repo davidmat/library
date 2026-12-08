@@ -12,6 +12,7 @@ import { Icon, type IconName } from "./Icon";
 
 const PRIMARY: [string, string, IconName][] = [
   ["/", "Library", "library"],
+  ["/encyclopedia", "Encyclopedia", "book"],
   ["/bulletin", "Bulletin", "bulletin"],
   ["/desk", "Writing desk", "pen"],
 ];
@@ -19,8 +20,6 @@ const PRIMARY: [string, string, IconName][] = [
 const BROWSE: [string, string][] = [
   ["/periodicals", "Periodicals"],
   ["/acquisitions", "Acquisitions"],
-  ["/topics", "Topics"],
-  ["/concepts", "Concept pages"],
 ];
 
 export function isCurrent(path: string, href: string) {

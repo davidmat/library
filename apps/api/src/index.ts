@@ -8,14 +8,16 @@ import {
   type CollectionDetail,
   type CollectionList,
   CollectionUpdate,
-  type ConceptPageList,
+  CommentReply,
   type ConnectorList,
   CreateCollection,
+  CreateComment,
   CreateDraft,
   CreateHighlight,
   CreateNote,
   type DraftList,
   DraftUpdate,
+  type EncyclopediaIndex,
   type Entry,
   EntryQuery,
   type EntrySaved,
@@ -32,6 +34,9 @@ import {
   MAX_UPLOAD_BYTES,
   Me,
   MembershipUpdate,
+  type Page,
+  type PageKindList,
+  PageListQuery,
   type PitchList,
   ProgressUpdate,
   PublishDraft,
@@ -51,11 +56,12 @@ import { openApiDocument } from "@library/schema/openapi";
 import { connectorList } from "@library/sources";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { acceptAcquisition, saveEntry } from "./acquire";
 import { highlightQuote, startProcessing } from "./actions";
 import { Activities } from "./activity";
 import { admin } from "./admin";
 import { AgentBudgetRefused, agentRuntime, DraftNotWritten } from "./agent/runtime";
-import { librarianSchedule, publicistSchedule } from "./agent/schedule";
+import { encyclopediaSchedule, librarianSchedule, publicistSchedule } from "./agent/schedule";
 import { modelsFor } from "./ai";
 import { assistantSignIn } from "./assistant-service";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
@@ -64,6 +70,12 @@ import { changesSince } from "./changes";
 import { Collections } from "./collections";
 import { Deletion } from "./deletion";
 import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
+import { askAboutComment } from "./encyclopedia/ask";
+import { Comments } from "./encyclopedia/comments";
+import { syncTopicPages } from "./encyclopedia/compile";
+import { deleteItem, restoreItem } from "./encyclopedia/items";
+import { withdrawMark } from "./encyclopedia/lifecycle";
+import { Encyclopedia } from "./encyclopedia/pages";
 import { itemEnrichment } from "./enrichment";
 import { Highlights } from "./highlights";
 import { Knowledge } from "./knowledge";
@@ -251,13 +263,13 @@ api.delete("/items/:id", async (c) => {
       return c.json({ error: "only an item in Deleted can be deleted permanently" }, 409);
     return c.body(null, 204);
   }
-  const item = await deletion.softDelete(c.req.param("id"));
+  const item = await deleteItem(c.env.DB, c.var.userId, c.req.param("id"));
   return item ? c.body(null, 204) : c.json({ error: "not found" }, 404);
 });
 
 /** Brings an item back from Deleted. */
 api.post("/items/:id/restore", async (c) => {
-  const result = await new Deletion(c.env.DB, c.var.userId).restore(c.req.param("id"));
+  const result = await restoreItem(c.env.DB, c.var.userId, c.req.param("id"));
   if (result === "missing") return c.json({ error: "not found" }, 404);
   if (result === "not deleted") return c.json({ error: "the item is not in Deleted" }, 409);
   return c.json(result);
@@ -398,7 +410,17 @@ api.post("/items/:id/highlights", async (c) => {
 });
 
 api.delete("/highlights/:id", async (c) => {
-  const removed = await new Highlights(c.env.DB, c.var.userId).remove(c.req.param("id"));
+  const highlights = new Highlights(c.env.DB, c.var.userId);
+  const highlight = await highlights.get(c.req.param("id"));
+  const note = highlight ? await highlights.noteOf(highlight.id) : null;
+  const removed = await highlights.remove(c.req.param("id"));
+  if (highlight)
+    await withdrawMark(c.env.DB, c.var.userId, {
+      type: "highlight",
+      id: highlight.id,
+      label: `“${highlight.quote.slice(0, 80)}”`,
+      noteId: note?.id ?? null,
+    });
   return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
 });
 
@@ -430,8 +452,16 @@ api.patch("/notes/:id", async (c) => {
 });
 
 api.delete("/notes/:id", async (c) => {
-  const removed = await new Highlights(c.env.DB, c.var.userId).removeNote(c.req.param("id"));
+  const highlights = new Highlights(c.env.DB, c.var.userId);
+  const note = await highlights.getNote(c.req.param("id"));
+  const removed = await highlights.removeNote(c.req.param("id"));
   if (removed) await indexNoteLater(c.env, c.var.userId, c.req.param("id"));
+  if (note && note.targetType !== "page")
+    await withdrawMark(c.env.DB, c.var.userId, {
+      type: "note",
+      id: note.id,
+      label: `your note “${note.body.slice(0, 80)}”`,
+    });
   return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
 });
 
@@ -605,15 +635,58 @@ api.get("/topics/:id", async (c) => {
   return found ? c.json(found) : c.json({ error: "not found" }, 404);
 });
 
-api.get("/concepts", async (c) =>
-  c.json({
-    conceptPages: await new Knowledge(c.env.DB, c.var.userId).conceptPages(),
-  } satisfies ConceptPageList),
+/** The Encyclopedia's home: pages by kind and Topic, and the latest changes (decision 213). */
+api.get("/encyclopedia", async (c) => {
+  await syncTopicPages(c.env.DB, c.var.userId);
+  return c.json(
+    (await new Encyclopedia(c.env.DB, c.var.userId).index()) satisfies EncyclopediaIndex,
+  );
+});
+
+api.get("/page-kinds", async (c) =>
+  c.json({ kinds: await new Encyclopedia(c.env.DB, c.var.userId).kinds() } satisfies PageKindList),
 );
 
-api.get("/concepts/:id", async (c) => {
-  const page = await new Knowledge(c.env.DB, c.var.userId).conceptPage(c.req.param("id"));
-  return page ? c.json(page) : c.json({ error: "not found" }, 404);
+api.get("/pages", async (c) => {
+  const query = PageListQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
+  try {
+    return c.json(await new Encyclopedia(c.env.DB, c.var.userId).list(query.data));
+  } catch (error) {
+    if (error instanceof RangeError) return c.json({ error: error.message }, 400);
+    throw error;
+  }
+});
+
+api.get("/pages/:id", async (c) => {
+  const page = await new Encyclopedia(c.env.DB, c.var.userId).get(c.req.param("id"));
+  return page ? c.json(page satisfies Page) : c.json({ error: "not found" }, 404);
+});
+
+/**
+ * The owner comments on a passage or a whole page (a Topic through its Topic page). The owner
+ * never edits a page: the Librarian answers the comment with a revision and a reply (decision 216).
+ */
+api.post("/pages/:id/comments", async (c) => {
+  const body = CreateComment.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const comment = await new Comments(c.env.DB, c.var.userId).create(c.req.param("id"), body.data);
+  if (comment === "missing") return c.json({ error: "not found" }, 404);
+  await askAboutComment(c.env, c.var.userId, comment.id);
+  return c.json(comment, 201);
+});
+
+/** The owner's reply reopens the thread, and the Librarian answers again. */
+api.post("/comments/:id/replies", async (c) => {
+  const body = CommentReply.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const comment = await new Comments(c.env.DB, c.var.userId).reply(
+    c.req.param("id"),
+    body.data.body,
+  );
+  if (comment === "missing") return c.json({ error: "not found" }, 404);
+  await askAboutComment(c.env, c.var.userId, comment.id);
+  return c.json(comment);
 });
 
 /** One search box: keyword and meaning-based matches, filtered by type, Topic and Collection. */
@@ -710,30 +783,6 @@ api.post("/entries/:id/save", async (c) => {
   );
 });
 
-/** Saves an entry as an item, or finds the item it was saved as. */
-async function saveEntry(
-  env: Env,
-  userId: string,
-  entryId: string,
-  origin: Record<string, string> = {},
-): Promise<
-  "missing" | { error: string; itemId: string } | { entry: Entry; itemId: string; created: boolean }
-> {
-  const periodicals = new Periodicals(env.DB, userId);
-  const library = new Library(env.DB, userId);
-  const entry = await periodicals.getEntry(entryId);
-  if (!entry) return "missing";
-  if (entry.itemId && (await library.getItem(entry.itemId)))
-    return { entry, itemId: entry.itemId, created: false };
-  const item = await library.createItem(entry.url, {
-    origin: { from: "periodicals", entryId: entry.id, sourceId: entry.sourceId, ...origin },
-  });
-  const saved = await periodicals.markSaved(entry.id, item.id);
-  const failed = await startProcessing(env, library, item.id);
-  if (failed) return { error: failed, itemId: item.id };
-  return { entry: saved ?? entry, itemId: item.id, created: true };
-}
-
 /** The Librarian's activity log, newest first. */
 api.get("/activity", async (c) => {
   try {
@@ -749,6 +798,8 @@ api.post("/activity/:id/undo", async (c) => {
   const result = await new Activities(c.env.DB, c.var.userId).undo(c.req.param("id"));
   if (result === "missing") return c.json({ error: "not found" }, 404);
   if (result === "already") return c.json({ error: "already undone" }, 409);
+  if (result === "restore")
+    return c.json({ error: "restore the deleted item from Deleted to put these pages back" }, 409);
   return c.json(result);
 });
 
@@ -798,25 +849,13 @@ api.post("/acquisitions/:id/accept", async (c) => {
     return c.json({ acquisition, itemId: acquisition.itemId } satisfies AcquisitionAccepted);
   if (acquisition.state !== "pending")
     return c.json({ error: `already ${acquisition.state}` }, 409);
-  const origin = { from: "acquisitions", acquisitionId: acquisition.id };
-  let itemId: string;
-  if (acquisition.entryId) {
-    const saved = await saveEntry(c.env, c.var.userId, acquisition.entryId, origin);
-    if (saved === "missing") return c.json({ error: "the entry is gone" }, 410);
-    if ("error" in saved) return c.json({ error: saved.error, id: saved.itemId }, 503);
-    itemId = saved.itemId;
-  } else {
-    const library = new Library(c.env.DB, c.var.userId);
-    const item = await library.createItem(acquisition.url, {
-      ...(acquisition.title ? { title: acquisition.title } : {}),
-      origin,
-    });
-    const failed = await startProcessing(c.env, library, item.id);
-    if (failed) return c.json({ error: failed, id: item.id }, 503);
-    itemId = item.id;
-  }
-  const decided = await acquisitions.decide(acquisition.id, "accepted", itemId);
-  return c.json({ acquisition: decided ?? acquisition, itemId } satisfies AcquisitionAccepted, 201);
+  const accepted = await acceptAcquisition(c.env, c.var.userId, acquisition);
+  if (accepted === "gone") return c.json({ error: "the entry is gone" }, 410);
+  if ("error" in accepted) return c.json({ error: accepted.error, id: accepted.itemId }, 503);
+  return c.json(
+    { acquisition: accepted.acquisition, itemId: accepted.itemId } satisfies AcquisitionAccepted,
+    201,
+  );
 });
 
 /** Declining is remembered: the Librarian never suggests the address again. */
@@ -999,6 +1038,8 @@ export default {
     await librarianSchedule(env);
     // The Publicist's daily look for pitches, and grounding checks that did not finish.
     await publicistSchedule(env);
+    // The Encyclopedia: source pages, compile runs once activity settles, daily upkeep.
+    await encyclopediaSchedule(env);
   },
 } satisfies ExportedHandler<Env>;
 

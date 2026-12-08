@@ -15,6 +15,7 @@ import type {
   TimeRange,
 } from "@library/schema";
 import { changeRow } from "./changes";
+import { pendingStatements } from "./encyclopedia/pending";
 import { indexStatements, unindexStatement } from "./search";
 import { touchStatements } from "./touch";
 import { newId, now } from "./util";
@@ -37,7 +38,8 @@ interface HighlightRow {
 interface NoteRow {
   id: string;
   item_id: string | null;
-  target_type: NoteTarget;
+  /** Notes on a page are stored as 'concept_page', the name the table allows (decision 257). */
+  target_type: NoteTarget | "concept_page";
   target_id: string;
   body: string;
   created_at: number;
@@ -73,7 +75,7 @@ function toNote(row: NoteRow): Note {
   return {
     id: row.id,
     itemId: row.item_id,
-    targetType: row.target_type,
+    targetType: row.target_type === "concept_page" ? "page" : row.target_type,
     targetId: row.target_id,
     body: row.body,
     createdAt: row.created_at,
@@ -181,7 +183,7 @@ export class Highlights {
         "",
         highlight.quote,
       ),
-      // The connect stage links the highlight and files it under concept pages.
+      // The connect stage links the highlight; the Encyclopedia takes it in once activity settles.
       this.db
         .prepare(
           `INSERT INTO jobs (id, user_id, item_id, stage, target_id, status, created_at, updated_at)
@@ -195,6 +197,7 @@ export class Highlights {
         )
         .bind(newId(), this.userId, highlight.id, at),
       ...touchStatements(this.db, this.userId, itemId, at),
+      ...pendingStatements(this.db, this.userId, "item", itemId, "highlighted", at),
       ...extra(highlight, note),
     ]);
     return { highlight, note };
@@ -314,6 +317,11 @@ export class Highlights {
     return row ? toNote(row) : null;
   }
 
+  /** The note on a highlight, if it has one. */
+  noteOf(highlightId: string): Promise<Note | null> {
+    return this.noteOn("highlight", highlightId);
+  }
+
   private async noteOn(targetType: NoteTarget, targetId: string): Promise<Note | null> {
     const row = await this.db
       .prepare(
@@ -342,9 +350,9 @@ export class Highlights {
       if (!highlight) return "missing";
       if (await this.noteOn("highlight", targetId)) return "exists";
       itemId = highlight.itemId;
-    } else if (targetType === "concept_page") {
+    } else if (targetType === "page") {
       const page = await this.db
-        .prepare("SELECT id FROM concept_pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
+        .prepare("SELECT id FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
         .bind(this.userId, targetId)
         .first();
       if (!page) return "missing";
@@ -367,6 +375,9 @@ export class Highlights {
       await this.db.batch([
         ...this.noteInsert(note),
         ...(itemId ? touchStatements(this.db, this.userId, itemId, at) : []),
+        ...(itemId
+          ? pendingStatements(this.db, this.userId, "item", itemId, "note added", at)
+          : []),
         ...extra(note),
       ]);
     } catch (error) {
@@ -387,6 +398,9 @@ export class Highlights {
         .bind(body, at, this.userId, id),
       changeRow(this.db, this.userId, "note", id, { body, updatedAt: at }),
       ...indexStatements(this.db, this.userId, "note", id, note.itemId, "", body),
+      ...(note.itemId
+        ? pendingStatements(this.db, this.userId, "item", note.itemId, "note changed", at)
+        : []),
     ]);
     return { ...note, body, updatedAt: at };
   }
@@ -408,7 +422,7 @@ export class Highlights {
           note.id,
           this.userId,
           note.itemId,
-          note.targetType,
+          note.targetType === "page" ? "concept_page" : note.targetType,
           note.targetId,
           note.body,
           note.createdAt,
@@ -429,8 +443,8 @@ export class Highlights {
     ];
   }
 
-  /** Notes on a concept page, oldest first. */
-  async conceptNotes(pageId: string): Promise<Note[]> {
+  /** The owner's notes on a page, oldest first. */
+  async pageNotes(pageId: string): Promise<Note[]> {
     const { results } = await this.db
       .prepare(
         `SELECT ${NOTE_COLUMNS} FROM notes WHERE user_id = ? AND target_type = 'concept_page' AND target_id = ? AND deleted_at IS NULL ORDER BY created_at`,

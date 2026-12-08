@@ -1,7 +1,8 @@
 /**
  * Search (docs/architecture.md, "Search"; decision 24): keyword matches from the D1 full-text
  * index and meaning-based matches from Vectorize, merged by reciprocal rank fusion, then filtered
- * by item type, Topic and Collection. Items, highlights, notes and concept pages are indexed.
+ * by item type, Topic and Collection. Items, highlights, notes and Encyclopedia pages of every kind
+ * are indexed.
  */
 import { BudgetRefused, type Models } from "@library/ai";
 import type { ItemType, SearchKind, SearchResponse, SearchResult } from "@library/schema";
@@ -42,6 +43,24 @@ export function unindexStatement(
   return db
     .prepare("DELETE FROM search_index WHERE user_id = ? AND kind = ? AND target_id = ?")
     .bind(userId, kind, targetId);
+}
+
+/** The statements that put a page's search entry in step with its current revision. */
+export function reindexPageStatements(
+  db: D1Database,
+  userId: string,
+  pageId: string,
+): D1PreparedStatement[] {
+  return [
+    unindexStatement(db, userId, "page", pageId),
+    db
+      .prepare(
+        `INSERT INTO search_index (title, body, user_id, kind, target_id, item_id)
+         SELECT title, summary || char(10) || body, user_id, 'page', id, COALESCE(item_id, '') FROM pages
+         WHERE user_id = ? AND id = ? AND deleted_at IS NULL AND status = 'active'`,
+      )
+      .bind(userId, pageId),
+  ];
 }
 
 /** Adds text to an item's index entry (its summary, tags and Topics) without losing its body. */
@@ -103,8 +122,11 @@ export async function search(
       if (vector) {
         meaning = (await queryVectors(vectors, userId, vector, 50))
           .filter((m) => m.score >= models.minSimilarity)
-          .filter((m) => !filters.kind || m.kind === filters.kind)
-          .map((m) => ({ kind: m.kind as SearchKind, id: m.id }));
+          .map((m) => ({
+            kind: (m.kind === "concept_page" ? "page" : m.kind) as SearchKind,
+            id: m.id,
+          }))
+          .filter((m) => !filters.kind || m.kind === filters.kind);
         usedMeaning = true;
       }
     } catch (error) {
@@ -162,8 +184,7 @@ async function keywordHits(
 
 /**
  * Looks a hit up in D1 (so deleted things and other users' things never show) and applies the
- * filters through the item it belongs to. Concept pages belong to no item, so an item filter
- * leaves them out.
+ * filters through the item it belongs to. An item filter leaves pages out.
  */
 async function describeHit(
   db: D1Database,
@@ -173,21 +194,31 @@ async function describeHit(
   filters: SearchFilters,
 ): Promise<Omit<SearchResult, "matchedBy" | "score"> | null> {
   const itemFilter = filters.type || filters.topic || filters.collection;
-  if (hit.kind === "concept_page") {
+  if (hit.kind === "page") {
     if (itemFilter) return null;
     const row = await db
       .prepare(
-        "SELECT title, description, body FROM concept_pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+        "SELECT kind, title, summary, body, item_id FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL AND status = 'active'",
       )
       .bind(userId, hit.id)
-      .first<{ title: string; description: string; body: string }>();
+      .first<{
+        kind: string;
+        title: string;
+        summary: string;
+        body: string;
+        item_id: string | null;
+      }>();
     if (!row) return null;
     return {
       kind: hit.kind,
       id: hit.id,
-      itemId: null,
+      itemId: row.item_id,
       title: row.title,
-      snippet: snippet(`${row.description}\n${row.body}`, q),
+      pageKind: row.kind,
+      snippet: snippet(
+        `${row.summary}\n${row.body}`.replace(/\[(?:item|highlight|note):[A-Za-z0-9-]+\]/g, ""),
+        q,
+      ),
     };
   }
 
@@ -217,9 +248,7 @@ async function describeHit(
     if (!row.item_id) {
       if (itemFilter) return null;
       const page = await db
-        .prepare(
-          "SELECT title FROM concept_pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
-        )
+        .prepare("SELECT title FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
         .bind(userId, row.target_id)
         .first<{ title: string }>();
       if (!page) return null;

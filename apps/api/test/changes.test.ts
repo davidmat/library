@@ -86,8 +86,11 @@ describe("change log", () => {
     const page = ChangePage.parse(
       await (await call(`/changes?cursor=${cursor}`, { cookie })).json(),
     );
-    expect(page.changes).toHaveLength(1);
-    expect(page.changes[0]?.fields).toMatchObject({ url: "https://example.com/second" });
+    // The item, and its source page in the Encyclopedia (decision 214).
+    expect(page.changes.map((c) => c.entity).sort()).toEqual(["item", "page"]);
+    expect(page.changes.find((c) => c.entity === "item")?.fields).toMatchObject({
+      url: "https://example.com/second",
+    });
   });
 
   it("writes a change row in the same transaction as every mutation of a synced table", async () => {
@@ -102,17 +105,17 @@ describe("change log", () => {
     for (const [file, text] of Object.entries(sources)) {
       const writes =
         text.match(
-          /(INSERT INTO|UPDATE) (items|snapshots|contents|highlights|notes|collections|collection_items|renditions|tags|item_tags|topics|item_topics|links|concept_pages|activities|bulletin_entries|acquisitions|memberships|interests)\b/g,
+          /(INSERT INTO|UPDATE) (items|snapshots|contents|highlights|notes|collections|collection_items|renditions|tags|item_tags|topics|item_topics|links|concept_pages|pages|page_kinds|page_links|page_comments|activities|bulletin_entries|acquisitions|memberships|interests)\b/g,
         ) ?? [];
-      // Server-side columns no client syncs: the Collection chips' order and who set an item's
-      // queue flag and type.
+      // Server-side columns no client syncs: the Collection chips' order, who set an item's
+      // queue flag and type, and when upkeep last checked a page.
       const serverOnly =
         text.match(
-          /UPDATE (items|collections) SET (used_at|type_settled|queued_by) = [^,]*? WHERE/g,
+          /UPDATE (items|collections|pages) SET (used_at|type_settled|queued_by|checked_at) = [^,]*? WHERE/g,
         ) ?? [];
       if (writes.length === 0) continue;
       expect(file).toMatch(
-        /(library|highlights|collections|enrichment|connect|knowledge|media|documents|librarian|activity|bulletin|membership|deletion|captures|touch)\.ts$/,
+        /(library|highlights|collections|enrichment|connect|knowledge|media|documents|librarian|activity|bulletin|membership|deletion|captures|touch|encyclopedia\/\w+)\.ts$/,
       );
       expect(text.match(/changeRow\(/g)?.length ?? 0, file).toBeGreaterThanOrEqual(
         writes.length - serverOnly.length,

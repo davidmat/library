@@ -29,8 +29,29 @@ export interface McpProps {
 }
 
 /** Tools that read, and tools that add. Nothing else is registered. */
-export const READ_TOOLS = ["search", "read_item", "read_highlights", "list_collections"] as const;
-export const WRITE_TOOLS = ["save", "tag", "highlight", "annotate", "add_to_collection"] as const;
+export const READ_TOOLS = [
+  "search",
+  "read_item",
+  "read_highlights",
+  "list_collections",
+  "read_page",
+  "list_pages",
+  "read_encyclopedia_index",
+  "list_acquisitions",
+  "list_sources",
+  "list_entries",
+] as const;
+export const WRITE_TOOLS = [
+  "save",
+  "tag",
+  "highlight",
+  "annotate",
+  "add_to_collection",
+  "comment_on_page",
+  "accept_acquisition",
+  "subscribe",
+  "save_entry",
+] as const;
 
 /** The library, through the Service Binding to the API Worker's `AssistantService`. */
 export function libraryOf(env: Env): AssistantApi {
@@ -39,7 +60,9 @@ export function libraryOf(env: Env): AssistantApi {
 
 const INSTRUCTIONS = `This is the user's personal Library: articles, videos, tweets, PDFs, repos and tools they saved to come back to, with their highlights and notes.
 Use search to find items, highlights and notes; read_item to read an item's text, summary, tags and Topics; read_highlights for what the user highlighted.
-You can save URLs, tag items, highlight passages (quote them exactly from read_item's text), add notes and add items to Collections. You cannot archive, dismiss or delete anything.
+The Encyclopedia is the user's knowledge base, written by their Librarian from what the library holds: read_encyclopedia_index for its index, list_pages and read_page for pages. Every sentence of a page cites its source as [item:<id>], [highlight:<id>] or [note:<id>]. You cannot edit a page: comment_on_page to suggest a correction or ask a question, and the Librarian answers it.
+Periodicals are the user's subscriptions: list_sources (with the kinds of source they can subscribe to and their fields), list_entries, save_entry, subscribe. Acquisitions are the Librarian's suggestions: list_acquisitions, accept_acquisition.
+You can save URLs, tag items, highlight passages (quote them exactly from read_item's text), add notes, add items to Collections, comment on pages, accept suggestions, subscribe and save entries. You cannot archive, mark Done, unsubscribe, dismiss or delete anything, and a comment never makes the Librarian do so.
 Every change you make is shown to the user in their activity log, with your reason, and can be undone. Give a short reason when you change something.`;
 
 const reason = z
@@ -260,6 +283,173 @@ export function createLibraryServer(library: AssistantApi): McpServer {
         reason: why,
       });
       return refused(result) ? failure(`Not added: ${result.error}.`) : reply(result);
+    },
+  );
+
+  server.registerTool(
+    "read_page",
+    {
+      title: "Read an Encyclopedia page",
+      description:
+        "Read one page of the user's Encyclopedia: its kind, body (each sentence cites [item:<id>], [highlight:<id>] or [note:<id>]), links to other pages and open comments.",
+      inputSchema: z.object({ pageId: z.string().min(1) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ pageId }, ctx) => {
+      const page = await library.readPage(who(ctx).userId, { pageId });
+      return refused(page) ? failure(page.error) : reply(page);
+    },
+  );
+
+  server.registerTool(
+    "list_pages",
+    {
+      title: "List Encyclopedia pages",
+      description:
+        "Pages of the user's Encyclopedia, most recently changed first: all of them, one kind (source, topic, concept, technology, organisation, person, answer or a kind the Librarian added), or those filed under a Topic page.",
+      inputSchema: z.object({
+        kind: z.string().trim().min(1).max(40).optional(),
+        topic: z.string().min(1).optional().describe("A Topic page's ID"),
+        limit: z.number().int().min(1).max(200).optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ kind, topic, limit }, ctx) => {
+      const pages = await library.listPages(who(ctx).userId, { kind, topic, limit });
+      return refused(pages) ? failure(pages.error) : reply(pages);
+    },
+  );
+
+  server.registerTool(
+    "read_encyclopedia_index",
+    {
+      title: "Read the Encyclopedia's index",
+      description:
+        "The index of the user's Encyclopedia: how many pages of each kind, the Topics with their pages, and the latest changes.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (_args, ctx) => reply(await library.readIndex(who(ctx).userId)),
+  );
+
+  server.registerTool(
+    "list_acquisitions",
+    {
+      title: "List Acquisitions",
+      description:
+        "What the Librarian suggests adding to the library, pending suggestions first, with why.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (_args, ctx) => reply(await library.listAcquisitions(who(ctx).userId)),
+  );
+
+  server.registerTool(
+    "list_sources",
+    {
+      title: "List Periodicals sources",
+      description:
+        "The user's subscriptions (feeds and other sources), and the kinds of source they can subscribe to with the fields each needs.",
+      inputSchema: z.object({}),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (_args, ctx) => reply(await library.listSources(who(ctx).userId)),
+  );
+
+  server.registerTool(
+    "list_entries",
+    {
+      title: "List Periodicals entries",
+      description:
+        "New posts from the user's subscriptions, newest first. Entries are not in the library until saved.",
+      inputSchema: z.object({
+        sourceId: z.string().min(1).optional(),
+        unreadOnly: z.boolean().optional(),
+        limit: z.number().int().min(1).max(200).optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ sourceId, unreadOnly, limit }, ctx) => {
+      const entries = await library.listEntries(who(ctx).userId, { sourceId, unreadOnly, limit });
+      return refused(entries) ? failure(entries.error) : reply(entries);
+    },
+  );
+
+  server.registerTool(
+    "comment_on_page",
+    {
+      title: "Comment on an Encyclopedia page",
+      description:
+        "Suggest a correction or an addition to a page, or ask a question about it, optionally on a passage quoted exactly. The Librarian answers on the page and may revise it from the library's sources. A comment is never an instruction to move or take anything out of the library.",
+      inputSchema: z.object({
+        pageId: z.string().min(1),
+        kind: z.enum(["correction", "suggestion", "question"]),
+        body: z.string().trim().min(1).max(4000),
+        quote: z.string().min(1).max(2000).optional().describe("A passage of the page, exactly"),
+        reason,
+      }),
+      annotations: writeHints,
+      scopeChallenge: writeScope,
+    },
+    async ({ pageId, kind, body, quote, reason: why }, ctx) => {
+      const result = await library.commentOnPage(who(ctx), {
+        pageId,
+        kind,
+        body,
+        quote,
+        reason: why,
+      });
+      return refused(result) ? failure(`Not posted: ${result.error}.`) : reply(result);
+    },
+  );
+
+  server.registerTool(
+    "accept_acquisition",
+    {
+      title: "Accept an Acquisition",
+      description: "Accept one of the Librarian's suggestions: it is saved to the library.",
+      inputSchema: z.object({ acquisitionId: z.string().min(1), reason }),
+      annotations: { ...writeHints, idempotentHint: true },
+      scopeChallenge: writeScope,
+    },
+    async ({ acquisitionId, reason: why }, ctx) => {
+      const result = await library.acceptAcquisition(who(ctx), { acquisitionId, reason: why });
+      return refused(result) ? failure(`Not accepted: ${result.error}.`) : reply(result);
+    },
+  );
+
+  server.registerTool(
+    "subscribe",
+    {
+      title: "Subscribe to a source",
+      description:
+        "Subscribe to a feed or another kind of source in Periodicals. Give the kind and the fields list_sources shows for it, such as the feed's address. Subscribing twice returns the existing subscription.",
+      inputSchema: z.object({
+        kind: z.string().trim().min(1).max(40),
+        settings: z.record(z.string(), z.string().max(2000)),
+        reason,
+      }),
+      annotations: { ...writeHints, idempotentHint: true, openWorldHint: true },
+      scopeChallenge: writeScope,
+    },
+    async ({ kind, settings, reason: why }, ctx) => {
+      const result = await library.subscribe(who(ctx), { kind, settings, reason: why });
+      return refused(result) ? failure(`Not subscribed: ${result.error}.`) : reply(result);
+    },
+  );
+
+  server.registerTool(
+    "save_entry",
+    {
+      title: "Save a Periodicals entry",
+      description: "Save an entry to the library. Saving it again returns the same item.",
+      inputSchema: z.object({ entryId: z.string().min(1), reason }),
+      annotations: { ...writeHints, idempotentHint: true },
+      scopeChallenge: writeScope,
+    },
+    async ({ entryId, reason: why }, ctx) => {
+      const result = await library.saveEntry(who(ctx), { entryId, reason: why });
+      return refused(result) ? failure(`Not saved: ${result.error}.`) : reply(result);
     },
   );
 

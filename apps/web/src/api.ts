@@ -20,9 +20,8 @@ import {
   CollectionDetail,
   CollectionList,
   type CollectionUpdate,
-  ConceptPage,
-  ConceptPageList,
   ConnectorList,
+  type CreateComment,
   type CreateDraft,
   CreatedInvite,
   type CreateHighlight,
@@ -31,6 +30,7 @@ import {
   Draft,
   DraftList,
   type DraftUpdate,
+  EncyclopediaIndex,
   EntryList,
   type EntryQuery,
   EntrySaved,
@@ -49,7 +49,6 @@ import {
   ItemHighlights,
   ItemList,
   ItemMedia,
-  ItemsOfTopic,
   type ItemUpdate,
   LibrarianAnswer,
   LinkList,
@@ -57,6 +56,11 @@ import {
   Membership,
   type MembershipUpdate,
   Note,
+  Page,
+  PageComment,
+  PageKindList,
+  PageList,
+  type PageListQuery,
   PdfLayout,
   Pitch,
   PitchList,
@@ -149,9 +153,15 @@ export interface Api {
   addToCollection(collectionId: string, itemId: string): Promise<void>;
   search(query: SearchQuery): Promise<SearchResponse>;
   topics(): Promise<TopicList>;
-  topic(id: string): Promise<ItemsOfTopic>;
-  concepts(): Promise<ConceptPageList>;
-  concept(id: string): Promise<ConceptPage>;
+  /** The Encyclopedia's home: pages by kind and Topic, and the latest changes. */
+  encyclopedia(): Promise<EncyclopediaIndex>;
+  pageKinds(): Promise<PageKindList>;
+  pages(query?: PageListQuery): Promise<PageList>;
+  page(id: string): Promise<Page>;
+  /** Comments on a passage or a whole page; the Librarian answers it. */
+  commentOnPage(pageId: string, comment: CreateComment): Promise<PageComment>;
+  /** Replies to a comment's thread, which reopens it. */
+  replyToComment(commentId: string, body: string): Promise<PageComment>;
   usage(): Promise<UsageSummary>;
   /** The kinds of source Periodicals can subscribe to, with their forms. */
   connectors(): Promise<ConnectorList>;
@@ -410,14 +420,30 @@ export function createApi(
     async topics() {
       return TopicList.parse(await unwrap(client.GET("/topics")));
     },
-    async topic(topicId) {
-      return ItemsOfTopic.parse(await unwrap(client.GET("/topics/{id}", id(topicId))));
+    async encyclopedia() {
+      return EncyclopediaIndex.parse(await unwrap(client.GET("/encyclopedia")));
     },
-    async concepts() {
-      return ConceptPageList.parse(await unwrap(client.GET("/concepts")));
+    async pageKinds() {
+      return PageKindList.parse(await unwrap(client.GET("/page-kinds")));
     },
-    async concept(conceptId) {
-      return ConceptPage.parse(await unwrap(client.GET("/concepts/{id}", id(conceptId))));
+    async pages(query = {}) {
+      const params = Object.fromEntries(
+        Object.entries(query).filter(([, value]) => value !== undefined && value !== ""),
+      ) as Defined<typeof query> & { limit?: number };
+      return PageList.parse(await unwrap(client.GET("/pages", { params: { query: params } })));
+    },
+    async page(pageId) {
+      return Page.parse(await unwrap(client.GET("/pages/{id}", id(pageId))));
+    },
+    async commentOnPage(pageId, comment) {
+      return PageComment.parse(
+        await unwrap(client.POST("/pages/{id}/comments", { ...id(pageId), body: json(comment) })),
+      );
+    },
+    async replyToComment(commentId, body) {
+      return PageComment.parse(
+        await unwrap(client.POST("/comments/{id}/replies", { ...id(commentId), body: { body } })),
+      );
     },
     async usage() {
       return UsageSummary.parse(await unwrap(client.GET("/usage")));

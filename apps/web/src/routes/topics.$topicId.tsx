@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { api } from "../config";
-import { TopicPage } from "../Topics";
+import { TopicRedirect } from "../Encyclopedia";
 
+/** An old Topic address opens the Topic's page in the Encyclopedia (decision 213). */
 export const Route = createFileRoute("/topics/$topicId")({
   component: function TopicRoute() {
     const { topicId } = Route.useParams();
-    return <TopicPage api={api} topicId={topicId} />;
+    return <TopicRedirect api={api} topicId={topicId} />;
   },
 });

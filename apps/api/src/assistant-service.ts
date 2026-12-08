@@ -15,25 +15,37 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { contentText } from "@library/reader/text";
 import type {
+  AssistantAcquisition,
   AssistantApi,
   AssistantCaller,
+  AssistantConnector,
+  AssistantEncyclopediaIndex,
+  AssistantEntry,
   AssistantItem,
   AssistantItemHighlights,
+  AssistantPage,
+  AssistantPageSummary,
   AssistantRecentHighlights,
   AssistantRefusal,
   AssistantSearchResult,
   AssistantSignIn,
+  AssistantSource,
   ItemType,
+  PageSummary,
 } from "@library/schema";
+import { connectorList } from "@library/sources";
 import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
 import { modelsFor } from "./ai";
 import { AssistantActions } from "./assistant";
 import { type AppEnv, SESSION_COOKIE, sessionUser } from "./auth";
+import { Acquisitions } from "./bulletin";
 import { Collections } from "./collections";
+import { Encyclopedia } from "./encyclopedia/pages";
 import { itemEnrichment } from "./enrichment";
 import { Highlights } from "./highlights";
 import { Library } from "./library";
+import { Periodicals } from "./periodicals";
 import { search } from "./search";
 import { now, randomToken, sha256Hex } from "./util";
 
@@ -328,4 +340,196 @@ export class AssistantService extends WorkerEntrypoint<Env> implements Assistant
     if ("error" in result) return { error: result.error };
     return { collectionId: result.collectionId, createdCollection: result.created };
   }
+
+  async readPage(
+    userId: string,
+    query: { pageId: string },
+  ): Promise<AssistantPage | AssistantRefusal> {
+    const page = await new Encyclopedia(this.env.DB, userId).get(query.pageId);
+    if (!page) return { error: "No such page." };
+    // The owner's notes on a page are theirs alone: never shown to a model (decision 216).
+    return {
+      ...pageSummary(page),
+      status: page.status,
+      body: page.body,
+      revision: page.revision,
+      links: page.links.map((l) => ({
+        relation: l.relation.key,
+        direction: l.direction,
+        pageId: l.page.id,
+        kind: l.page.kind,
+        title: l.page.title,
+      })),
+      comments: page.comments.map((c) => ({
+        id: c.id,
+        kind: c.kind,
+        state: c.state,
+        quote: c.quote,
+        messages: c.messages.map((m) => ({ author: m.author, body: m.body })),
+      })),
+    };
+  }
+
+  async listPages(
+    userId: string,
+    query: { kind?: string; topic?: string; limit?: number },
+  ): Promise<{ pages: AssistantPageSummary[] } | AssistantRefusal> {
+    try {
+      const { pages } = await new Encyclopedia(this.env.DB, userId).list({
+        ...(query.kind ? { kind: query.kind } : {}),
+        ...(query.topic ? { topic: query.topic } : {}),
+        limit: query.limit ?? 50,
+      });
+      return { pages: pages.map(pageSummary) };
+    } catch (error) {
+      if (error instanceof RangeError) return { error: error.message };
+      throw error;
+    }
+  }
+
+  async readIndex(userId: string): Promise<AssistantEncyclopediaIndex> {
+    const index = await new Encyclopedia(this.env.DB, userId).index();
+    return {
+      kinds: index.kinds,
+      topics: index.topics.map((t) => ({
+        pageId: t.page.id,
+        title: t.page.title,
+        items: t.items,
+        pages: t.pages.length,
+      })),
+      recent: index.recent.map((r) => ({
+        pageId: r.page.id,
+        kind: r.page.kind,
+        title: r.page.title,
+        cause: r.cause,
+        at: iso(r.createdAt),
+      })),
+      total: index.total,
+    };
+  }
+
+  async commentOnPage(
+    caller: AssistantCaller,
+    input: {
+      pageId: string;
+      kind: "correction" | "suggestion" | "question";
+      body: string;
+      quote?: string;
+      reason?: string;
+    },
+  ): Promise<{ commentId: string } | AssistantRefusal> {
+    const { reason, ...comment } = input;
+    const result = await this.actions(caller).commentOnPage(comment, reason);
+    return "error" in result ? { error: result.error } : { commentId: result.commentId };
+  }
+
+  async listAcquisitions(userId: string): Promise<{ acquisitions: AssistantAcquisition[] }> {
+    const list = await new Acquisitions(this.env.DB, userId).list();
+    return {
+      acquisitions: list.map((a) => ({
+        id: a.id,
+        url: a.url,
+        title: a.title,
+        reason: a.reason,
+        origin: a.origin,
+        state: a.state,
+        itemId: a.itemId,
+      })),
+    };
+  }
+
+  async acceptAcquisition(
+    caller: AssistantCaller,
+    input: { acquisitionId: string; reason?: string },
+  ): Promise<{ itemId: string } | AssistantRefusal> {
+    const result = await this.actions(caller).acceptAcquisition(input.acquisitionId, input.reason);
+    return "error" in result ? { error: result.error } : { itemId: result.itemId };
+  }
+
+  async listSources(
+    userId: string,
+  ): Promise<{ sources: AssistantSource[]; connectors: AssistantConnector[] }> {
+    const sources = await new Periodicals(this.env.DB, userId).listSources();
+    return {
+      sources: sources.map((s) => ({
+        id: s.id,
+        kind: s.kind,
+        address: s.address,
+        title: s.title,
+        status: s.status,
+        unreadCount: s.unreadCount,
+      })),
+      connectors: connectorList().map((c) => ({
+        kind: c.kind,
+        label: c.label,
+        description: c.description,
+        fields: c.fields.map((f) => ({
+          name: f.name,
+          label: f.label,
+          type: f.type,
+          required: f.required,
+        })),
+      })),
+    };
+  }
+
+  async listEntries(
+    userId: string,
+    query: { sourceId?: string; unreadOnly?: boolean; limit?: number },
+  ): Promise<{ entries: AssistantEntry[] } | AssistantRefusal> {
+    try {
+      const { entries } = await new Periodicals(this.env.DB, userId).listEntries({
+        ...(query.sourceId ? { source: query.sourceId } : {}),
+        ...(query.unreadOnly ? { state: "unread" as const } : {}),
+        limit: query.limit ?? 50,
+      });
+      return {
+        entries: entries.map((e) => ({
+          id: e.id,
+          sourceId: e.sourceId,
+          url: e.url,
+          title: e.title,
+          author: e.author,
+          summary: e.summary,
+          state: e.state,
+          itemId: e.itemId,
+          publishedAt: e.publishedAt === null ? null : iso(e.publishedAt),
+        })),
+      };
+    } catch (error) {
+      if (error instanceof RangeError) return { error: error.message };
+      throw error;
+    }
+  }
+
+  async subscribe(
+    caller: AssistantCaller,
+    input: { kind: string; settings: Record<string, string>; reason?: string },
+  ): Promise<{ sourceId: string; alreadySubscribed: boolean } | AssistantRefusal> {
+    const result = await this.actions(caller).subscribe(input.kind, input.settings, input.reason);
+    return "error" in result
+      ? { error: result.error }
+      : { sourceId: result.sourceId, alreadySubscribed: result.existing };
+  }
+
+  async saveEntry(
+    caller: AssistantCaller,
+    input: { entryId: string; reason?: string },
+  ): Promise<{ itemId: string; alreadySaved: boolean } | AssistantRefusal> {
+    const result = await this.actions(caller).saveEntry(input.entryId, input.reason);
+    return "error" in result
+      ? { error: result.error }
+      : { itemId: result.itemId, alreadySaved: result.existing };
+  }
+}
+
+function pageSummary(page: PageSummary): AssistantPageSummary {
+  return {
+    id: page.id,
+    kind: page.kind,
+    title: page.title,
+    summary: page.summary,
+    itemId: page.itemId,
+    updatedAt: iso(page.updatedAt),
+  };
 }
