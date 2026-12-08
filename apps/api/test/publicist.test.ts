@@ -575,7 +575,8 @@ describe("the Librarian's grounding check", () => {
     // A check that never finishes is asked again, and after three tries the pitch is withheld.
     const later = Date.now() + CHECK_RETRY_MS + 1000;
     await publicistSchedule(testEnv, runtime, later);
-    expect(queued.filter((m) => m.stage === "ground")).toEqual([
+    // Other tests share the database, so look only at this user's messages.
+    expect(queued.filter((m) => m.stage === "ground" && m.userId === userId)).toEqual([
       { stage: "ground", userId, pitchId: created.id, check: 2 },
     ]);
     queued.length = 0;
