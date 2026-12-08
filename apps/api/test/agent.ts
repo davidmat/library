@@ -54,7 +54,8 @@ export function seen(context: TranscriptContext): string {
 
 /**
  * A recorded run as faux steps. In arguments, `@entry(words)` becomes the id of the entry whose
- * line in the prompt contains the words, `@item(words)` likewise for items, so a recording stays
+ * line in the prompt contains the words, `@item(words)` likewise for items, highlights, notes and
+ * pages, and `@comment` is the comment a comment run answers, so a recording stays
  * valid when ids change between test runs. Every request's text is kept in `requests`.
  */
 export function replay(turns: RecordedTurn[], requests: string[] = []): FauxResponseStep[] {
@@ -73,6 +74,12 @@ export function replay(turns: RecordedTurn[], requests: string[] = []): FauxResp
 
 function resolve(args: Record<string, unknown>, text: string): Record<string, unknown> {
   const swap = (value: unknown): unknown => {
+    // `@comment` is the comment a comment run answers, as its prompt names it.
+    if (value === "@comment") {
+      const id = text.match(/Comment id: ([A-Za-z0-9-]+)/)?.[1];
+      if (!id) throw new Error("the recording names @comment, which the model was not shown");
+      return id;
+    }
     if (typeof value === "string")
       return value.replace(
         /@(entry|item|highlight|note|page)\(([^)]+)\)/g,

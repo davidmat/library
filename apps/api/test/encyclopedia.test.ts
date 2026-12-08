@@ -337,7 +337,7 @@ describe("deleting a source", () => {
     expect(after.revision).toBe(before.revision + 1);
     expect(after.revisions[0]).toMatchObject({ cause: "deletion" });
     const { pages: sources } = await json("/pages?kind=source", cookie, PageList);
-    expect(sources.map((p) => p.item?.id ?? p.id)).not.toContain(a);
+    expect(sources.map((p) => p.itemId)).not.toContain(a);
 
     const { entries } = await json("/bulletin", cookie, BulletinList);
     const changes = entries.filter((e) => e.kind === "change_summary");

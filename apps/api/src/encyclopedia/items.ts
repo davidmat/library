@@ -116,7 +116,7 @@ export class InstructedActions {
     const summary =
       shelf === "done" ? `Marked “${itemLabel(item)}” Done` : `Archived “${itemLabel(item)}” to the Stacks`;
     const { id, statements } = this.record(
-      shelf === "done" ? "mark_done" : "archive",
+      shelf === "done" ? "mark_done" : "archive_item",
       itemId,
       summary,
       instruction,
