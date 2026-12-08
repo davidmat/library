@@ -35,7 +35,7 @@ describe("signing in to connect an assistant", () => {
     const api = {
       ...emptyApi(),
       me: vi.fn(async () => null),
-      signIn: vi.fn(async () => ({ id: "u", name: "David" })),
+      signIn: vi.fn(async () => ({ id: "u", name: "David", admin: false })),
     };
     render(<Home api={api} navigate={navigate} />);
     expect(
@@ -52,7 +52,7 @@ describe("signing in to connect an assistant", () => {
     const navigate = vi.fn();
     render(
       <Home
-        api={{ ...emptyApi(), me: vi.fn(async () => ({ id: "u", name: "David" })) }}
+        api={{ ...emptyApi(), me: vi.fn(async () => ({ id: "u", name: "David", admin: false })) }}
         navigate={navigate}
       />,
     );

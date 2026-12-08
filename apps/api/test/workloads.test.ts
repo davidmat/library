@@ -5,7 +5,7 @@ import { workloadConfig } from "../src/ai";
 
 /**
  * Model identifiers live in configuration only (CLAUDE.md; decision 29): the Worker's WORKLOADS
- * variable and the gateway's dynamic routes. Application code names workload aliases.
+ * variable, the admin page's catalogue and its settings. Application code names workload aliases.
  */
 const MODEL_ID =
   /@cf\/|(?<!@)\b(openai|anthropic|google|typesafe|cloudflare|meta|mistral|qwen|baai)\/[\w.-]+|\bclaude-(opus|sonnet|haiku|fable)|\bgpt-\d|\bgemini-(\d|decision)|\bjev\b|\bclef\b|text-embedding-|\bbge-m3\b/i;
@@ -51,9 +51,11 @@ describe("workload aliases", () => {
       if (/\.AI\.run\(/.test(text)) expect(file).toMatch(/src\/ai\.ts$/);
   });
 
-  it("the deployed configuration names a model for decide and embed and a price for every alias", () => {
+  it("the deployed configuration names a model and a price for every alias", () => {
     const config = workloadConfig(env);
     expect(config.decide.model).toBeTruthy();
+    for (const chat of ["repair", "summarise", "relate", "agent"] as const)
+      expect(config[chat]?.model, chat).toBeTruthy();
     expect(config.embed.dimensions).toBe(1024);
     for (const workload of WORKLOADS) expect(config.prices[workload], workload).toBeDefined();
   });

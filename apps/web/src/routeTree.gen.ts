@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AcquisitionsRouteImport } from './routes/acquisitions'
 import { Route as ActivityRouteImport } from './routes/activity'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BulletinRouteImport } from './routes/bulletin'
 import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as QueueRouteImport } from './routes/queue'
@@ -42,6 +43,11 @@ const AcquisitionsRoute = AcquisitionsRouteImport.update({
 const ActivityRoute = ActivityRouteImport.update({
   id: '/activity',
   path: '/activity',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BulletinRoute = BulletinRouteImport.update({
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/acquisitions': typeof AcquisitionsRoute
   '/activity': typeof ActivityRoute
+  '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/acquisitions': typeof AcquisitionsRoute
   '/activity': typeof ActivityRoute
+  '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
@@ -172,6 +180,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/acquisitions': typeof AcquisitionsRoute
   '/activity': typeof ActivityRoute
+  '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
@@ -195,6 +204,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acquisitions'
     | '/activity'
+    | '/admin'
     | '/bulletin'
     | '/membership'
     | '/queue'
@@ -216,6 +226,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acquisitions'
     | '/activity'
+    | '/admin'
     | '/bulletin'
     | '/membership'
     | '/queue'
@@ -237,6 +248,7 @@ export interface FileRouteTypes {
     | '/'
     | '/acquisitions'
     | '/activity'
+    | '/admin'
     | '/bulletin'
     | '/membership'
     | '/queue'
@@ -259,6 +271,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AcquisitionsRoute: typeof AcquisitionsRoute
   ActivityRoute: typeof ActivityRoute
+  AdminRoute: typeof AdminRoute
   BulletinRoute: typeof BulletinRoute
   MembershipRoute: typeof MembershipRoute
   QueueRoute: typeof QueueRoute
@@ -298,6 +311,13 @@ declare module '@tanstack/react-router' {
       path: '/activity'
       fullPath: '/activity'
       preLoaderRoute: typeof ActivityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/bulletin': {
@@ -419,6 +439,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AcquisitionsRoute: AcquisitionsRoute,
   ActivityRoute: ActivityRoute,
+  AdminRoute: AdminRoute,
   BulletinRoute: BulletinRoute,
   MembershipRoute: MembershipRoute,
   QueueRoute: QueueRoute,

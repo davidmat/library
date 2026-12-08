@@ -10,6 +10,10 @@ export function emptyApi(): Api {
     });
   return {
     me: vi.fn(async () => null),
+    aiSettings: fail("aiSettings"),
+    setAiSetting: fail("setAiSetting"),
+    resetAiSetting: fail("resetAiSetting"),
+    restartReembed: fail("restartReembed"),
     upload: fail("upload"),
     media: fail("media"),
     requestTranscript: vi.fn(async () => {}),

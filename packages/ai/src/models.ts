@@ -3,7 +3,13 @@
  * alias, shapes the request for the configured protocol, reads the reply, and asks the budget
  * gate before the call and reports usage after it (docs/architecture.md, "Budget": one place).
  */
-import { chatRoute, costMicroEur, estimateTokens, type WorkloadConfig } from "./config.ts";
+import {
+  type ChatWorkload,
+  chatModel,
+  costMicroEur,
+  estimateTokens,
+  type WorkloadConfig,
+} from "./config.ts";
 import type { Priority, Workload } from "./workloads.ts";
 
 /** Sends one request to the gateway: a model name (or `dynamic/<alias>` route) and a body. */
@@ -125,12 +131,22 @@ export class Models {
     options: { maxTokens?: number } = {},
   ): Promise<string> {
     return this.call(workload, priority, async () => {
-      const reply = await this.run(
-        this.chatModels[workload] ?? chatRoute(workload),
-        { messages, ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}) },
-        workload,
-      );
-      const text = replyText(reply);
+      const configured = chatModel(this.config, workload as ChatWorkload);
+      const override = this.chatModels[workload];
+      const body = { messages, ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}) };
+      const ask = async (model: string) => {
+        const reply = await this.run(model, providerBody(model, body), workload);
+        return { reply, text: replyText(reply) };
+      };
+      let answer: { reply: unknown; text: string };
+      try {
+        answer = await ask(override ?? configured.model);
+      } catch (error) {
+        // The fallback model set on the admin page answers when the first one fails.
+        if (override || !configured.fallback) throw error;
+        answer = await ask(configured.fallback);
+      }
+      const { reply, text } = answer;
       const counted = replyUsage(reply);
       return {
         result: text,
@@ -276,6 +292,23 @@ export class Models {
       return { result: vectors, usage: { input, output: 0 } };
     });
   }
+}
+
+/**
+ * A chat request in the shape its model takes. Workers AI models and gateway routes take the
+ * chat-completions shape; Anthropic models called by name take system prompts apart from the
+ * messages, and need max_tokens.
+ */
+export function providerBody(model: string, body: unknown): unknown {
+  const chat = body as { messages?: { role: string; content: string }[]; max_tokens?: number };
+  if (!model.startsWith("anthropic/") || !Array.isArray(chat?.messages)) return body;
+  const system = chat.messages.filter((m) => m.role === "system").map((m) => m.content);
+  return {
+    ...chat,
+    messages: chat.messages.filter((m) => m.role !== "system"),
+    ...(system.length ? { system: system.join("\n\n") } : {}),
+    max_tokens: chat.max_tokens ?? 1024,
+  };
 }
 
 /**

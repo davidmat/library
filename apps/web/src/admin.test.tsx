@@ -1,0 +1,193 @@
+import type { AiSetting, AiSettings } from "@library/schema";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AdminPage } from "./Admin";
+import { emptyApi } from "./testing";
+
+afterEach(cleanup);
+
+const chat = (model: string): AiSetting => ({
+  kind: "chat",
+  model,
+  price: { input: 0.35, output: 0.55 },
+});
+const embedding = (model: string): AiSetting => ({
+  kind: "embedding",
+  model,
+  protocol: "workers-ai",
+  dimensions: 1024,
+  minSimilarity: 0.49,
+  price: { input: 0.012, output: 0 },
+});
+
+function settings(over: Partial<AiSettings> = {}): AiSettings {
+  return {
+    workloads: [
+      {
+        workload: "summarise",
+        kind: "chat",
+        current: chat("small-model"),
+        default: chat("small-model"),
+        changed: null,
+      },
+      {
+        workload: "embed",
+        kind: "embedding",
+        current: embedding("embed-a"),
+        default: embedding("embed-a"),
+        changed: null,
+      },
+    ],
+    catalogue: [
+      {
+        model: "small-model",
+        label: "Small model",
+        provider: "Workers AI",
+        kind: "chat",
+        price: { input: 0.35, output: 0.55 },
+        note: "Scored 0.93",
+      },
+      {
+        model: "big-model",
+        label: "Big model",
+        provider: "Provider",
+        kind: "chat",
+        price: { input: 2, output: 10 },
+      },
+      {
+        model: "embed-a",
+        label: "Embed A",
+        provider: "Workers AI",
+        kind: "embedding",
+        protocol: "workers-ai",
+        dimensions: 1024,
+        minSimilarity: 0.49,
+        price: { input: 0.012, output: 0 },
+      },
+      {
+        model: "embed-b",
+        label: "Embed B",
+        provider: "Workers AI",
+        kind: "embedding",
+        protocol: "workers-ai",
+        dimensions: 1024,
+        minSimilarity: 0.5,
+        price: { input: 0.012, output: 0 },
+      },
+      {
+        model: "embed-small",
+        label: "Embed small",
+        provider: "Workers AI",
+        kind: "embedding",
+        protocol: "workers-ai",
+        dimensions: 768,
+        minSimilarity: 0.5,
+        price: { input: 0.01, output: 0 },
+      },
+    ],
+    embedDimensions: 1024,
+    reembed: null,
+    ...over,
+  };
+}
+
+describe("admin page", () => {
+  it("shows each feature with its model, and saves a model picked from the catalogue at its price", async () => {
+    const setAiSetting = vi.fn(async () => settings());
+    render(
+      <AdminPage
+        api={{ ...emptyApi(), aiSettings: vi.fn(async () => settings()), setAiSetting }}
+      />,
+    );
+    const section = await screen.findByRole("region", { name: "Summaries and Topics" });
+    expect(within(section).getByText("Small model", { selector: "strong" })).toBeTruthy();
+    expect(within(section).getByText("Scored 0.93")).toBeTruthy();
+    const save = within(section).getByRole("button", { name: "Save" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+
+    fireEvent.change(within(section).getByLabelText("Model"), { target: { value: "big-model" } });
+    fireEvent.change(within(section).getByLabelText("Fallback"), {
+      target: { value: "small-model" },
+    });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(setAiSetting).toHaveBeenCalledWith("summarise", {
+        kind: "chat",
+        model: "big-model",
+        fallback: "small-model",
+        price: { input: 2, output: 10 },
+      }),
+    );
+  });
+
+  it("takes a model that is not in the catalogue by name", async () => {
+    const setAiSetting = vi.fn(async () => settings());
+    render(
+      <AdminPage
+        api={{ ...emptyApi(), aiSettings: vi.fn(async () => settings()), setAiSetting }}
+      />,
+    );
+    const section = await screen.findByRole("region", { name: "Summaries and Topics" });
+    fireEvent.change(within(section).getByLabelText("Model"), { target: { value: "__other" } });
+    fireEvent.change(within(section).getByLabelText("Model name"), {
+      target: { value: "provider/newest" },
+    });
+    fireEvent.click(within(section).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(setAiSetting).toHaveBeenCalledWith(
+        "summarise",
+        expect.objectContaining({ model: "provider/newest" }),
+      ),
+    );
+  });
+
+  it("warns that a new embedding model re-embeds the library, refuses one of the wrong size, and shows progress", async () => {
+    const setAiSetting = vi.fn(async () =>
+      settings({
+        reembed: {
+          model: "embed-b",
+          done: 12,
+          total: 40,
+          running: true,
+          startedAt: 1,
+          finishedAt: null,
+        },
+      }),
+    );
+    render(
+      <AdminPage
+        api={{ ...emptyApi(), aiSettings: vi.fn(async () => settings()), setAiSetting }}
+      />,
+    );
+    const section = await screen.findByRole("region", { name: "Search by meaning" });
+    const model = within(section).getByLabelText("Model");
+
+    fireEvent.change(model, { target: { value: "embed-small" } });
+    expect(within(section).getByRole("alert").textContent).toMatch(/768 dimensions/);
+
+    fireEvent.change(model, { target: { value: "embed-b" } });
+    expect(within(section).getByRole("note").textContent).toMatch(/re-embeds every library/);
+    fireEvent.click(within(section).getByRole("button", { name: "Save and re-embed the library" }));
+    await waitFor(() => expect(setAiSetting).toHaveBeenCalled());
+    expect((await screen.findByRole("status", { name: "Re-embedding" })).textContent).toMatch(
+      /12 of 40/,
+    );
+  });
+
+  it("resets a changed feature to its default", async () => {
+    const changed = settings();
+    const first = changed.workloads[0];
+    if (first) {
+      first.current = chat("big-model");
+      first.changed = { at: Date.UTC(2026, 11, 8), by: "u1" };
+    }
+    const resetAiSetting = vi.fn(async () => settings());
+    render(
+      <AdminPage api={{ ...emptyApi(), aiSettings: vi.fn(async () => changed), resetAiSetting }} />,
+    );
+    const section = await screen.findByRole("region", { name: "Summaries and Topics" });
+    fireEvent.click(within(section).getByRole("button", { name: "Reset to default" }));
+    await waitFor(() => expect(resetAiSetting).toHaveBeenCalledWith("summarise"));
+    await waitFor(() => expect(within(section).queryByText(/changed/)).toBeNull());
+  });
+});

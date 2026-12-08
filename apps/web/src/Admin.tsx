@@ -1,0 +1,457 @@
+/**
+ * The admin page: which model does each AI feature use (decision 179). Settings apply to every
+ * account and take effect within seconds, without a deploy. Changing the model behind search by
+ * meaning re-embeds every library, so that change asks first and shows its progress.
+ */
+import type {
+  AiCatalogueModel,
+  AiModelKind,
+  AiSetting,
+  AiSettings,
+  AiWorkload,
+  AiWorkloadState,
+} from "@library/schema";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+import type { Api } from "./api";
+
+/** What each workload is called on the page and what it does, in the product's words. */
+export const FEATURES: Record<AiWorkload, { name: string; does: string }> = {
+  summarise: {
+    name: "Summaries and Topics",
+    does: "Writes the summary, key points and “why this matters to you” of every save, and suggests its tags and Topics.",
+  },
+  decide: {
+    name: "Quick decisions",
+    does: "Answers the small questions about every save: its type, whether it goes in the queue, its triage score, which tags and Topics fit, and whether two highlights are related. Unsure answers go on to the Links model.",
+  },
+  relate: {
+    name: "Links and concept pages",
+    does: "Explains how two highlights are linked, with quotes as evidence, and writes concept pages.",
+  },
+  embed: {
+    name: "Search by meaning",
+    does: "Turns items, highlights, notes and concept pages into vectors, for search by meaning and for finding related highlights.",
+  },
+  agent: {
+    name: "Librarian and Publicist",
+    does: "Runs the daily review, reads Periodicals, proposes Acquisitions, answers in the Bulletin, and writes pitches and drafts.",
+  },
+  repair: {
+    name: "Extraction repair",
+    does: "Turns a page's raw HTML into clean text when both extractors fail.",
+  },
+  transcribe: {
+    name: "Transcripts",
+    does: "Turns the speech in audio and video files into timed transcripts.",
+  },
+  watch: {
+    name: "Watching videos",
+    does: "Watches YouTube videos: a transcript when there are no captions, and the visual pass of slides, code and diagrams.",
+  },
+};
+
+const OTHER = "__other";
+
+const PRICE_UNIT: Record<AiModelKind, string> = {
+  chat: "US dollars per million tokens",
+  decision: "US dollars per million tokens",
+  embedding: "US dollars per million tokens",
+  video: "US dollars per million tokens",
+  speech: "US dollars per million seconds of audio",
+};
+
+/** A setting for a model picked from the catalogue: its request options and list price. */
+function fromCatalogue(
+  entry: AiCatalogueModel,
+  draft: AiSetting,
+  embedDimensions: number,
+): AiSetting {
+  const price = entry.price;
+  switch (draft.kind) {
+    case "chat":
+      return { ...draft, model: entry.model, price };
+    case "decision":
+      return { ...draft, model: entry.model, caseField: entry.caseField ?? draft.caseField, price };
+    case "embedding":
+      return {
+        ...draft,
+        model: entry.model,
+        protocol: entry.protocol === "openai" ? "openai" : "workers-ai",
+        dimensions: entry.dimensions ?? embedDimensions,
+        minSimilarity: entry.minSimilarity ?? draft.minSimilarity,
+        price,
+      };
+    case "video":
+      return { ...draft, model: entry.model, price };
+    case "speech":
+      return {
+        ...draft,
+        model: entry.model,
+        chunkBytes: entry.chunkBytes ?? draft.chunkBytes,
+        price,
+      };
+  }
+}
+
+const same = (a: AiSetting, b: AiSetting) => JSON.stringify(a) === JSON.stringify(b);
+
+function embeddingSwitch(a: AiSetting, b: AiSetting): boolean {
+  return (
+    a.kind === "embedding" &&
+    b.kind === "embedding" &&
+    (a.model !== b.model || a.protocol !== b.protocol || a.dimensions !== b.dimensions)
+  );
+}
+
+function ModelPicker({
+  label,
+  value,
+  models,
+  onPick,
+  allowNone,
+}: {
+  label: string;
+  value: string | undefined;
+  models: AiCatalogueModel[];
+  onPick: (model: string | null) => void;
+  allowNone?: boolean;
+}) {
+  const known = value === undefined || models.some((m) => m.model === value);
+  const [other, setOther] = useState(!known);
+  const providers = [...new Set(models.map((m) => m.provider))];
+  const selected = other ? OTHER : (value ?? "");
+  return (
+    <>
+      <label>
+        {label}{" "}
+        <select
+          value={selected}
+          onChange={(e) => {
+            const next = e.target.value;
+            setOther(next === OTHER);
+            if (next === OTHER) return;
+            onPick(next === "" ? null : next);
+          }}
+        >
+          {allowNone ? <option value="">None</option> : null}
+          {providers.map((provider) => (
+            <optgroup key={provider} label={provider}>
+              {models
+                .filter((m) => m.provider === provider)
+                .map((m) => (
+                  <option key={m.model} value={m.model}>
+                    {m.label}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+          <option value={OTHER}>Another model…</option>
+        </select>
+      </label>
+      {other ? (
+        <label style={{ display: "block", marginTop: "0.25rem" }}>
+          {label} name{" "}
+          <input
+            value={value ?? ""}
+            placeholder="provider/model"
+            onChange={(e) => onPick(e.target.value || null)}
+          />
+        </label>
+      ) : null}
+    </>
+  );
+}
+
+function Row({ children }: { children: ReactNode }) {
+  return <div style={{ margin: "0.5rem 0" }}>{children}</div>;
+}
+
+function FeatureSection({
+  state,
+  settings,
+  onSave,
+  onReset,
+}: {
+  state: AiWorkloadState;
+  settings: AiSettings;
+  onSave: (setting: AiSetting) => Promise<void>;
+  onReset: () => Promise<void>;
+}) {
+  const feature = FEATURES[state.workload];
+  const [draft, setDraft] = useState<AiSetting>(state.current);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => setDraft(state.current), [state.current]);
+  const models = settings.catalogue.filter((m) => m.kind === state.kind);
+  const entry = settings.catalogue.find((m) => m.model === draft.model);
+  const changed = !same(draft, state.current);
+  const reindex = embeddingSwitch(state.current, draft);
+  const wrongSize =
+    draft.kind === "embedding" && draft.dimensions !== settings.embedDimensions
+      ? `This model makes vectors of ${draft.dimensions} dimensions; the search index holds ${settings.embedDimensions}.`
+      : null;
+
+  async function run(action: () => Promise<void>) {
+    setBusy(true);
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function pick(model: string | null) {
+    if (!model) return;
+    const known = settings.catalogue.find((m) => m.model === model && m.kind === state.kind);
+    setDraft(known ? fromCatalogue(known, draft, settings.embedDimensions) : { ...draft, model });
+  }
+
+  return (
+    <section aria-label={feature.name} style={{ borderTop: "1px solid #ddd", paddingTop: "1rem" }}>
+      <h2 style={{ marginBottom: "0.25rem" }}>{feature.name}</h2>
+      <p style={{ marginTop: 0 }}>
+        <small>{feature.does}</small>
+      </p>
+      <p>
+        Uses{" "}
+        <strong>
+          {settings.catalogue.find((m) => m.model === state.current.model)?.label ??
+            state.current.model}
+        </strong>
+        {state.changed ? (
+          <small> · changed {new Date(state.changed.at).toLocaleString()}</small>
+        ) : (
+          <small> · the default</small>
+        )}
+      </p>
+      {error ? <p role="alert">{error}</p> : null}
+      <Row>
+        <ModelPicker label="Model" value={draft.model} models={models} onPick={pick} />
+        {entry?.note ? <small style={{ display: "block" }}>{entry.note}</small> : null}
+      </Row>
+      {draft.kind === "chat" && state.workload !== "agent" ? (
+        <Row>
+          <ModelPicker
+            label="Fallback"
+            value={draft.fallback}
+            models={models.filter((m) => m.model !== draft.model)}
+            allowNone
+            onPick={(fallback) => {
+              const { fallback: _old, ...rest } = draft;
+              setDraft(fallback ? { ...rest, fallback } : rest);
+            }}
+          />
+          <small style={{ display: "block" }}>Answers when the model fails.</small>
+        </Row>
+      ) : null}
+      {draft.kind === "decision" && !entry ? (
+        <Row>
+          <label>
+            Request shape{" "}
+            <select
+              value={draft.caseField}
+              onChange={(e) =>
+                setDraft({ ...draft, caseField: e.target.value as "input" | "state" })
+              }
+            >
+              <option value="state">SystemOne (case in “state”)</option>
+              <option value="input">Google Decisions (case in “input”)</option>
+            </select>
+          </label>
+        </Row>
+      ) : null}
+      {draft.kind === "embedding" ? (
+        <>
+          {!entry ? (
+            <Row>
+              <label>
+                Request shape{" "}
+                <select
+                  value={draft.protocol}
+                  onChange={(e) =>
+                    setDraft({ ...draft, protocol: e.target.value as "workers-ai" | "openai" })
+                  }
+                >
+                  <option value="workers-ai">Workers AI</option>
+                  <option value="openai">OpenAI embeddings</option>
+                </select>
+              </label>{" "}
+              <label>
+                Dimensions{" "}
+                <input
+                  type="number"
+                  value={draft.dimensions}
+                  onChange={(e) => setDraft({ ...draft, dimensions: Number(e.target.value) })}
+                  style={{ width: "6rem" }}
+                />
+              </label>
+            </Row>
+          ) : null}
+          <Row>
+            <label>
+              Least similarity for a match{" "}
+              <input
+                type="number"
+                step="0.01"
+                min="-1"
+                max="1"
+                value={draft.minSimilarity}
+                onChange={(e) => setDraft({ ...draft, minSimilarity: Number(e.target.value) })}
+                style={{ width: "5rem" }}
+              />
+            </label>
+          </Row>
+        </>
+      ) : null}
+      {draft.kind === "speech" && !entry ? (
+        <Row>
+          <label>
+            Bytes of audio per request{" "}
+            <input
+              type="number"
+              value={draft.chunkBytes}
+              onChange={(e) => setDraft({ ...draft, chunkBytes: Number(e.target.value) })}
+            />
+          </label>
+        </Row>
+      ) : null}
+      <Row>
+        <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
+          <legend>
+            <small>Price, in {PRICE_UNIT[state.kind]}, for the monthly budget</small>
+          </legend>
+          <label>
+            In{" "}
+            <input
+              type="number"
+              step="any"
+              min="0"
+              value={draft.price.input}
+              onChange={(e) =>
+                setDraft({ ...draft, price: { ...draft.price, input: Number(e.target.value) } })
+              }
+              style={{ width: "6rem" }}
+            />
+          </label>{" "}
+          {state.kind === "speech" ? null : (
+            <label>
+              Out{" "}
+              <input
+                type="number"
+                step="any"
+                min="0"
+                value={draft.price.output}
+                onChange={(e) =>
+                  setDraft({ ...draft, price: { ...draft.price, output: Number(e.target.value) } })
+                }
+                style={{ width: "6rem" }}
+              />
+            </label>
+          )}
+        </fieldset>
+      </Row>
+      {wrongSize ? <p role="alert">{wrongSize}</p> : null}
+      {reindex && !wrongSize ? (
+        <p role="note">
+          Vectors from two models cannot be compared, so saving re-embeds every library with the new
+          model. Search uses keywords only until that is done.
+        </p>
+      ) : null}
+      <Row>
+        <button
+          type="button"
+          disabled={!changed || busy || Boolean(wrongSize) || !draft.model.trim()}
+          onClick={() => void run(() => onSave(draft))}
+        >
+          {reindex ? "Save and re-embed the library" : "Save"}
+        </button>{" "}
+        {changed ? (
+          <button type="button" disabled={busy} onClick={() => setDraft(state.current)}>
+            Undo changes
+          </button>
+        ) : null}{" "}
+        {state.changed ? (
+          <button type="button" disabled={busy} onClick={() => void run(onReset)}>
+            Reset to default
+          </button>
+        ) : null}
+      </Row>
+    </section>
+  );
+}
+
+function ReembedStatus({ settings, onRestart }: { settings: AiSettings; onRestart: () => void }) {
+  const run = settings.reembed;
+  if (!run) return null;
+  const label = settings.catalogue.find((m) => m.model === run.model)?.label ?? run.model;
+  return (
+    <p role="status" aria-label="Re-embedding">
+      {run.running ? (
+        <>
+          Re-embedding the library with {label}: {run.done} of {run.total} done.{" "}
+          <button type="button" onClick={onRestart}>
+            Start again
+          </button>
+        </>
+      ) : (
+        <>
+          Library re-embedded with {label}
+          {run.finishedAt ? `, ${new Date(run.finishedAt).toLocaleString()}` : ""}.
+        </>
+      )}
+    </p>
+  );
+}
+
+export function AdminPage({ api }: { api: Api }) {
+  const [settings, setSettings] = useState<AiSettings | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => setSettings(await api.aiSettings()), [api]);
+  useEffect(() => {
+    load().catch((e: Error) => setError(e.message));
+  }, [load]);
+  // While the library is re-embedded, show its progress.
+  const running = settings?.reembed?.running ?? false;
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => void load().catch(() => {}), 5_000);
+    return () => clearInterval(timer);
+  }, [running, load]);
+
+  if (error) return <p role="alert">{error}</p>;
+  if (!settings) return <p>Loading…</p>;
+  return (
+    <div>
+      <h1>AI settings</h1>
+      <p>
+        Which model each AI feature uses, for every account. A change is in use within seconds, no
+        deploy needed. Every call still goes through AI Gateway, which holds the provider keys and
+        meters it.
+      </p>
+      {settings.workloads.map((state) => (
+        <div key={state.workload}>
+          <FeatureSection
+            state={state}
+            settings={settings}
+            onSave={async (setting) => setSettings(await api.setAiSetting(state.workload, setting))}
+            onReset={async () => setSettings(await api.resetAiSetting(state.workload))}
+          />
+          {state.workload === "embed" ? (
+            <ReembedStatus
+              settings={settings}
+              onRestart={() =>
+                void api
+                  .restartReembed()
+                  .then(setSettings)
+                  .catch((e: Error) => setError(e.message))
+              }
+            />
+          ) : null}
+        </div>
+      ))}
+    </div>
+  );
+}

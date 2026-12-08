@@ -39,7 +39,7 @@ function fakeApi(over: Partial<Api> = {}): Api {
     listItems: vi.fn(async () => ({ items: [], next: null })),
     save: vi.fn(async () => ({ id: "new", type: "article" as const, status: "queued" as const })),
     register: vi.fn(),
-    signIn: vi.fn(async () => ({ id: "u", name: "David" })),
+    signIn: vi.fn(async () => ({ id: "u", name: "David", admin: false })),
     signOut: vi.fn(async () => {}),
     getItem: vi.fn(),
     getContent: vi.fn(),
@@ -73,7 +73,9 @@ describe("Library", () => {
         next: null,
       })),
     });
-    render(<Library api={api} me={{ id: "u", name: "David" }} onSignOut={() => {}} />);
+    render(
+      <Library api={api} me={{ id: "u", name: "David", admin: false }} onSignOut={() => {}} />,
+    );
     const list = await screen.findByRole("list", { name: "Saved items" });
     const rows = within(list).getAllByRole("listitem");
     expect(rows.map((row) => within(row).getByTestId("status").textContent)).toEqual([
@@ -99,7 +101,9 @@ describe("Library", () => {
         next: null,
       })),
     });
-    render(<Library api={api} me={{ id: "u", name: "David" }} onSignOut={() => {}} />);
+    render(
+      <Library api={api} me={{ id: "u", name: "David", admin: false }} onSignOut={() => {}} />,
+    );
     const rows = within(await screen.findByRole("list", { name: "Saved items" })).getAllByRole(
       "listitem",
     );
@@ -115,7 +119,9 @@ describe("Library", () => {
     let status: Item["status"] = "queued";
     const listItems = vi.fn(async () => ({ items: [item({ status })], next: null }));
     const api = fakeApi({ listItems });
-    render(<Library api={api} me={{ id: "u", name: "David" }} onSignOut={() => {}} />);
+    render(
+      <Library api={api} me={{ id: "u", name: "David", admin: false }} onSignOut={() => {}} />,
+    );
     fireEvent.change(await screen.findByLabelText("Address to save"), {
       target: { value: "https://example.com/a" },
     });
@@ -149,7 +155,11 @@ describe("Library paging", () => {
       next: limit < all.length ? "cursor" : null,
     }));
     render(
-      <Library api={fakeApi({ listItems })} me={{ id: "u", name: "David" }} onSignOut={() => {}} />,
+      <Library
+        api={fakeApi({ listItems })}
+        me={{ id: "u", name: "David", admin: false }}
+        onSignOut={() => {}}
+      />,
     );
     expect(await screen.findAllByRole("listitem")).toHaveLength(PAGE_SIZE);
     await act(async () => {
