@@ -14,3 +14,9 @@ These pages are the repository's `docs/` folder, rebuilt on every merge to `main
 | [Roadmap](roadmap.md) | The rules and order of the milestones; each milestone is a GitHub issue |
 | [Test corpus](test-corpus.md) | The rules of the extraction test corpus |
 | [Cloud setup](cloud-setup.md) | The cloud environment's settings and session prompts |
+
+## What is built today
+
+Milestones 1 to 10 are live: saving, the reader and highlights, the Chrome extension, enrichment and search, media and documents, Periodicals, the Librarian, the Publicist and the MCP server.
+
+The concept agreed on 08/12/2026 is the target the product spec, the architecture and the data model describe. Its new parts (shelves, the Encyclopedia, Chat and Bulletin cards, media captures) are milestones 11 to 14. The [roadmap](roadmap.md) has the order, and each milestone's scope and acceptance criteria are in its [GitHub issue](https://github.com/davidmat/library/issues?q=label%3Aroadmap).

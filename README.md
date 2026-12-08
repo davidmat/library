@@ -26,9 +26,9 @@ These need the owner's accounts and cannot be done by an agent.
 
 - [x] Cloudflare account with Workers, D1, R2, Queues, Vectorize, Durable Objects and AI Gateway enabled
 - [x] GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
-- [ ] Model access in AI Gateway: unified billing credits, or Anthropic and Google keys stored in the gateway
-- [x] `davidmat.com` as a Cloudflare zone, so Workers custom domains can serve `library.davidmat.com`, `api.library.davidmat.com`, `library.stage.davidmat.com` and `api.library.stage.davidmat.com`
+- [x] Model access in AI Gateway: provider keys stored in the gateway under the alias `default`
+- [x] `davidmat.com` as a Cloudflare zone, so Workers custom domains can serve `library.davidmat.com`, `api.library.davidmat.com` and `mcp.library.davidmat.com`, and the same three under `library.stage.davidmat.com`
 - [x] GitHub environment `production`, deploys from `main` only (decision 69)
 - [x] `main` protected: pull request and the `Lint, type-check and test` check required
-- [ ] Twenty to thirty URLs that current tools parse badly, to seed the extraction corpus
+- [ ] Optional: more URLs that current tools parse badly, to grow the extraction corpus
 - [ ] Apple Developer membership (needed only for the iOS and macOS apps, which are in the backlog)
