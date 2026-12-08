@@ -36,7 +36,7 @@ async function linksOf(cookie: string, highlightId: string) {
 }
 
 describe("the relationship catalogue", () => {
-  it("is data, seeded with the five starter types", async () => {
+  it("is data, seeded with the starter types, the Encyclopedia's part_of and made_by included", async () => {
     const { cookie } = await createUser();
     const body = (await (await call("/relation-types", { cookie })).json()) as {
       relationTypes: unknown[];
@@ -47,6 +47,8 @@ describe("the relationship catalogue", () => {
       "example_of",
       "extends",
       "implements",
+      "made_by",
+      "part_of",
       "supports",
     ]);
     expect(types.every((t) => t.addedBy === "seed" && t.status === "active" && t.definition)).toBe(
@@ -56,7 +58,7 @@ describe("the relationship catalogue", () => {
       // `links_to` is the capture link's type (decision 198), not part of the catalogue.
       "SELECT COUNT(*) AS n FROM relation_types WHERE added_by = 'seed' AND key <> 'links_to'",
     ).all<{ n: number }>();
-    expect(results[0]?.n).toBe(5);
+    expect(results[0]?.n).toBe(7);
   });
 });
 

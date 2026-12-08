@@ -254,16 +254,24 @@ export class EncyclopediaActions {
       at,
     );
     await this.db.batch([
-      this.db
-        .prepare(
-          "INSERT INTO pages (id, user_id, kind, title, summary, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        )
-        .bind(id, this.userId, input.kind, title, input.summary, at, at),
+      ...this.insertPage(id, input.kind, title, input.summary, at),
       ...statements,
       ...linkStatements,
       ...log,
     ]);
     return { ok: true, activityId, summary: `Wrote “${title}”`, pageId: id };
+  }
+
+  /** A new page's row, with the fields its revision's change row does not carry. */
+  private insertPage(id: string, kind: string, title: string, summary: string, at: number) {
+    return [
+      this.db
+        .prepare(
+          "INSERT INTO pages (id, user_id, kind, title, summary, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(id, this.userId, kind, title, summary, at, at),
+      changeRow(this.db, this.userId, "page", id, { kind, createdAt: at }),
+    ];
   }
 
   /**
@@ -380,11 +388,7 @@ export class EncyclopediaActions {
       if (problemCount(checked.problems))
         return { error: `the part “${part.title}”: ${describeProblems(checked.problems)}` };
       statements.push(
-        this.db
-          .prepare(
-            "INSERT INTO pages (id, user_id, kind, title, summary, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-          )
-          .bind(id, this.userId, part.kind, part.title.trim(), part.summary, at, at),
+        ...this.insertPage(id, part.kind, part.title.trim(), part.summary, at),
         ...(
           await this.revisionStatements(
             { id, item_id: null, kind: part.kind },
