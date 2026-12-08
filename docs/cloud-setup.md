@@ -56,10 +56,12 @@ Review the pull request and merge it when you want it live. The merge deploys st
 
 ## 5. Accounts
 
-Accounts are invite-only (decision 86). To create one:
+Accounts are invite-only (decision 241). An admin makes invites on the web app's admin page: **Create invite** shows a one-time link once, to copy and send. The list below it shows which invites were used, by whom, and lets you withdraw an unused one.
 
-1. In GitHub, open Actions, choose **Create invite**, then **Run workflow**. Pick staging or production.
-2. Open the finished run. Its summary holds a one-time link that expires after 7 days.
+The first account of an environment becomes its admin. To make that first invite, while the environment has no account:
+
+1. On your computer, in a clone of this repository, run `node scripts/create-invite.ts token staging` (or `production`). Keep the link it prints to yourself.
+2. In GitHub, open Actions, choose **Create first invite**, then **Run workflow**. Pick the environment and paste the hash it printed. The run stores only that hash, valid for one day, and refuses once the environment has an account.
 3. Open the link in the browser you want to use, enter your name and create a passkey.
 
 Sign in later from the web app's home page with **Sign in with a passkey**.

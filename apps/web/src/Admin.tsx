@@ -10,6 +10,8 @@ import type {
   AiSettings,
   AiWorkload,
   AiWorkloadState,
+  CreatedInvite,
+  Invite,
   WebSearchTrial,
 } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
@@ -547,6 +549,142 @@ export function AdminPage({ api }: { api: Api }) {
           </div>
         ))}
       </div>
+      <Invites api={api} />
     </div>
+  );
+}
+
+function inviteState(invite: Invite, at: number): string {
+  if (invite.usedAt !== null) return `Used by ${invite.usedBy ?? "a deleted account"}`;
+  if (invite.revoked) return "Withdrawn";
+  if (invite.expiresAt <= at) return "Expired";
+  return `Open until ${new Date(invite.expiresAt).toLocaleDateString()}`;
+}
+
+/**
+ * Invites (decision 241): an admin makes a one-time link for a new account. The link is shown
+ * once, right after it is made; only its hash is stored.
+ */
+export function Invites({ api }: { api: Api }) {
+  const [invites, setInvites] = useState<Invite[] | null>(null);
+  const [note, setNote] = useState("");
+  const [days, setDays] = useState(7);
+  const [created, setCreated] = useState<CreatedInvite | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const load = useCallback(
+    () =>
+      api
+        .invites()
+        .then((list) => setInvites(list.invites))
+        .catch((e: Error) => setError(e.message)),
+    [api],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function create() {
+    setBusy(true);
+    setError(null);
+    setCopied(false);
+    try {
+      setCreated(await api.createInvite({ note: note.trim() || undefined, days }));
+      setNote("");
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke(id: string) {
+    setError(null);
+    try {
+      await api.revokeInvite(id);
+      if (created?.invite.id === id) setCreated(null);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  const at = Date.now();
+  return (
+    <section aria-label="Invites" className="card" style={{ marginTop: 24 }}>
+      <h2 style={{ margin: "0 0 4px" }}>Invites</h2>
+      <p style={{ marginTop: 0 }}>
+        <small>
+          A one-time link that lets one person create an account with a passkey. Send it yourself;
+          it is shown only once.
+        </small>
+      </p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+        <label>
+          For (optional)
+          <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+        </label>
+        <label>
+          Days valid
+          <input
+            type="number"
+            min={1}
+            max={30}
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+          />
+        </label>
+        <button
+          type="button"
+          disabled={busy || days < 1 || days > 30}
+          onClick={() => void create()}
+        >
+          Create invite
+        </button>
+      </div>
+      {created ? (
+        <div role="status" style={{ marginTop: 12 }}>
+          <p style={{ margin: "0 0 4px" }}>
+            Copy this link now; it will not be shown again. It works once and expires{" "}
+            {new Date(created.invite.expiresAt).toLocaleString()}.
+          </p>
+          <code data-testid="invite-link" style={{ wordBreak: "break-all" }}>
+            {created.link}
+          </code>{" "}
+          <button
+            type="button"
+            onClick={() =>
+              void navigator.clipboard
+                ?.writeText(created.link)
+                .then(() => setCopied(true))
+                .catch(() => {})
+            }
+          >
+            {copied ? "Copied" : "Copy link"}
+          </button>
+        </div>
+      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
+      {invites && invites.length > 0 ? (
+        <ul style={{ marginTop: 12 }}>
+          {invites.map((invite) => (
+            <li key={invite.id}>
+              {invite.note ?? "No note"} · {inviteState(invite, at)}
+              {invite.usedAt === null && !invite.revoked && invite.expiresAt > at ? (
+                <>
+                  {" "}
+                  <button type="button" onClick={() => void revoke(invite.id)}>
+                    Withdraw
+                  </button>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }

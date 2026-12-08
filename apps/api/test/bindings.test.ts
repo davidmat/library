@@ -20,6 +20,7 @@ describe("bindings", () => {
       "0011_admin_ai_settings.sql",
       "0012_assistant_sign_in.sql",
       "0013_capture_links.sql",
+      "0014_invites_from_admin.sql",
     ]);
   });
 

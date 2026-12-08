@@ -2,7 +2,7 @@
 
 Last updated: 08/12/2026
 
-The roadmap lives on GitHub, not in this file (decision 239). Every milestone is one issue with the label `roadmap`, and the issue holds the milestone's scope and its acceptance criteria. The owner follows them on the GitHub Project board "Library roadmap": https://github.com/users/davidmat/projects/4 (private, on his account; a session cannot change the board itself, it follows the issues).
+The roadmap lives on GitHub, not in this file (decision 241). Every milestone is one issue with the label `roadmap`, and the issue holds the milestone's scope and its acceptance criteria. The owner follows them on the GitHub Project board "Library roadmap": https://github.com/users/davidmat/projects/4 (private, on his account; a session cannot change the board itself, it follows the issues).
 
 - All milestones: https://github.com/davidmat/library/issues?q=label%3Aroadmap
 - From a session: `gh api 'repos/davidmat/library/issues?labels=roadmap&state=open&per_page=100'`, then `gh api repos/davidmat/library/issues/<number>` for one.
