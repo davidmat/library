@@ -142,7 +142,7 @@ export class Models {
   decide(state: string, questions: Questions, priority: Priority): Promise<Record<string, Answer>> {
     const { model, caseField } = this.config.decide;
     return this.call("decide", priority, async () => {
-      const body = { [caseField]: state, questions };
+      const body = { [caseField]: state, questions: requestQuestions(questions, caseField) };
       const reply = (await this.run(model, body, "decide")) as {
         answers?: Record<string, RawAnswer>;
         usage?: Record<string, unknown>;
@@ -179,6 +179,25 @@ export class Models {
       return { result: vectors, usage: { input, output: 0 } };
     });
   }
+}
+
+/**
+ * Questions as the configured decision model takes them. The two request shapes differ only in the
+ * case's field name and in a yes/no question's criteria: `{true, false}` where the case is
+ * `state`, `{true_description, false_description}` where it is `input`.
+ */
+export function requestQuestions(questions: Questions, caseField: "input" | "state"): Questions {
+  if (caseField === "state") return questions;
+  const out: Record<string, unknown> = {};
+  for (const [name, q] of Object.entries(questions))
+    out[name] =
+      q.type === "noul" && q.criteria
+        ? {
+            ...q,
+            criteria: { true_description: q.criteria.true, false_description: q.criteria.false },
+          }
+        : q;
+  return out as Questions;
 }
 
 type RawAnswer = {
@@ -224,17 +243,38 @@ function decisionInputTokens(usage: Record<string, unknown> | undefined): number
 
 /** The text of a chat reply: the OpenAI chat-completion shape, or Workers AI's `response`. */
 export function replyText(reply: unknown): string {
-  const r = reply as { choices?: { message?: { content?: unknown } }[]; response?: unknown };
-  const text = r?.choices?.[0]?.message?.content ?? r?.response;
+  const r = reply as {
+    choices?: { message?: { content?: unknown } }[];
+    response?: unknown;
+    content?: { type?: string; text?: string }[];
+  };
+  const anthropic = Array.isArray(r?.content)
+    ? r.content
+        .filter((block) => block.type === "text")
+        .map((block) => block.text ?? "")
+        .join("")
+    : undefined;
+  const text = r?.choices?.[0]?.message?.content ?? r?.response ?? anthropic;
   if (typeof text !== "string" || !text.trim()) throw new Error("the model returned no text");
   return text;
 }
 
 function replyUsage(reply: unknown): Usage | null {
-  const usage = (reply as { usage?: { prompt_tokens?: number; completion_tokens?: number } })
-    ?.usage;
-  if (typeof usage?.prompt_tokens !== "number") return null;
-  return { input: usage.prompt_tokens, output: usage.completion_tokens ?? 0 };
+  const usage = (
+    reply as {
+      usage?: {
+        prompt_tokens?: number;
+        completion_tokens?: number;
+        input_tokens?: number;
+        output_tokens?: number;
+      };
+    }
+  )?.usage;
+  if (typeof usage?.prompt_tokens === "number")
+    return { input: usage.prompt_tokens, output: usage.completion_tokens ?? 0 };
+  if (typeof usage?.input_tokens === "number")
+    return { input: usage.input_tokens, output: usage.output_tokens ?? 0 };
+  return null;
 }
 
 /** Reads a JSON object out of a model's reply, tolerating a code fence or text around it. */

@@ -117,6 +117,22 @@ export async function runEvaluation(
   }
 }
 
+/**
+ * A candidate called by its catalogue name, not through a gateway route, takes its provider's own
+ * request shape. Anthropic models take system prompts apart from the messages, and need max_tokens.
+ */
+export function providerBody(model: string, body: unknown): unknown {
+  const chat = body as { messages?: { role: string; content: string }[]; max_tokens?: number };
+  if (!model.startsWith("anthropic/") || !Array.isArray(chat?.messages)) return body;
+  const system = chat.messages.filter((m) => m.role === "system").map((m) => m.content);
+  return {
+    ...chat,
+    messages: chat.messages.filter((m) => m.role !== "system"),
+    ...(system.length ? { system: system.join("\n\n") } : {}),
+    max_tokens: chat.max_tokens ?? 1024,
+  };
+}
+
 async function bindingRunner(): Promise<{ runner: Runner; dispose: () => Promise<void> }> {
   const { getPlatformProxy } = await import("wrangler");
   type AiBinding = {
@@ -133,7 +149,7 @@ async function bindingRunner(): Promise<{ runner: Runner; dispose: () => Promise
   const gateway = process.env.AI_GATEWAY_ID ?? "library";
   return {
     runner: (model, body, workload) =>
-      proxy.env.AI.run(model, body, {
+      proxy.env.AI.run(model, providerBody(model, body), {
         gateway: { id: gateway, metadata: { evaluation: workload } },
       }),
     dispose: proxy.dispose,

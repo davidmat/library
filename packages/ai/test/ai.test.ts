@@ -1,12 +1,20 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { evalModels, recordingRunner, runEvaluation } from "../scripts/eval.ts";
+import { evalModels, providerBody, recordingRunner, runEvaluation } from "../scripts/eval.ts";
 import { admits, budgetLevel } from "../src/budget.ts";
 import { cascade } from "../src/cascade.ts";
 import type { WorkloadConfig } from "../src/config.ts";
 import { findQuote } from "../src/links.ts";
-import { type Gate, Models, normaliseAnswer, parseJsonReply, type Runner } from "../src/models.ts";
+import {
+  type Gate,
+  Models,
+  normaliseAnswer,
+  parseJsonReply,
+  type Runner,
+  replyText,
+  requestQuestions,
+} from "../src/models.ts";
 
 const config: WorkloadConfig = {
   eurPerUsd: 1,
@@ -143,6 +151,32 @@ describe("models", () => {
         { choice: "b", probabilities: { a: 0.3, b: 0.7 } },
       ),
     ).toEqual({ value: "b", confidence: 0.7 });
+  });
+
+  it("sends yes/no criteria in the shape of the configured decision model", () => {
+    const qs = {
+      q: { type: "noul" as const, instructions: "?", criteria: { true: "yes", false: "no" } },
+    };
+    expect(requestQuestions(qs, "state")).toBe(qs);
+    expect(requestQuestions(qs, "input").q).toEqual({
+      type: "noul",
+      instructions: "?",
+      criteria: { true_description: "yes", false_description: "no" },
+    });
+  });
+
+  it("reads OpenAI, Workers AI and Anthropic replies", () => {
+    expect(replyText({ choices: [{ message: { content: "a" } }] })).toBe("a");
+    expect(replyText({ response: "b" })).toBe("b");
+    expect(replyText({ content: [{ type: "thinking" }, { type: "text", text: "c" }] })).toBe("c");
+    expect(
+      providerBody("anthropic/model", {
+        messages: [
+          { role: "system", content: "s" },
+          { role: "user", content: "u" },
+        ],
+      }),
+    ).toEqual({ messages: [{ role: "user", content: "u" }], system: "s", max_tokens: 1024 });
   });
 
   it("reads JSON out of fenced or chatty replies", () => {
