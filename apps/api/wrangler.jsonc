@@ -36,6 +36,8 @@
       },
       // Video and speech workloads (decision 138): watch takes a YouTube address in Gemini's request
       // shape; transcribe is speech to text, priced per million seconds of audio.
+      // Google models go only to Google AI Studio, where the gateway holds our key (decision 202).
+      "providers": { "google": "google-ai-studio" },
       "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
       "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
       // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
@@ -105,6 +107,8 @@
           },
           // Video and speech workloads (decision 138): watch takes a YouTube address in Gemini's request
           // shape; transcribe is speech to text, priced per million seconds of audio.
+          // Google models go only to Google AI Studio, where the gateway holds our key (decision 202).
+          "providers": { "google": "google-ai-studio" },
           "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
           // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
@@ -172,6 +176,8 @@
           },
           // Video and speech workloads (decision 138): watch takes a YouTube address in Gemini's request
           // shape; transcribe is speech to text, priced per million seconds of audio.
+          // Google models go only to Google AI Studio, where the gateway holds our key (decision 202).
+          "providers": { "google": "google-ai-studio" },
           "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
           // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,

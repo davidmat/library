@@ -263,6 +263,77 @@ describe("evaluation", () => {
     expect(score.score).toBeGreaterThan(0);
     expect(score.score).toBeLessThan(1);
   });
+
+  it("scores a failed or malformed reply as a lost case instead of ending the run", async () => {
+    let calls = 0;
+    const broken: Runner = async () => {
+      calls++;
+      if (calls === 1) throw new Error("2021: Insufficient credits");
+      return calls === 2 ? { result: "no answers here" } : { answers: {} };
+    };
+    const decide = await runEvaluation("decide", evalModels("decide", "m", broken), "m");
+    expect(calls).toBeGreaterThanOrEqual(30);
+    expect(decide.score).toBe(0);
+    expect(decide.failures[0]).toMatch(/no answers \(2021: Insufficient credits\)/);
+    expect(decide.failures).toContainEqual(
+      expect.stringMatching(/no answers \(decide returned no answers: \{"result"/),
+    );
+
+    const empty: Runner = async () => ({ choices: [{ message: { content: "" } }] });
+    const relate = await runEvaluation("relate", evalModels("relate", "m", empty), "m");
+    expect(relate.score).toBeLessThan(0.2);
+    expect(relate.failures.some((f) => f.includes("invalid classification"))).toBe(true);
+
+    const failing: Runner = async () => {
+      throw new Error("upstream 500");
+    };
+    const embed = await runEvaluation("embed", evalModels("embed", "m", failing), "m");
+    expect(embed).toMatchObject({ score: 0, failures: ["no vectors (upstream 500)"] });
+    const summarise = await runEvaluation("summarise", evalModels("summarise", "m", failing), "m");
+    expect(summarise.score).toBe(0);
+  });
+
+  it("passes --provider on as the candidate author's pinned provider", async () => {
+    const routes: unknown[] = [];
+    const runner: Runner = async (_model, _body, _workload, route) => {
+      routes.push(route);
+      return { answers: {} };
+    };
+    await runEvaluation(
+      "decide",
+      evalModels("decide", "google/decider", runner, { provider: "google-ai-studio" }),
+      "google/decider",
+    );
+    expect(routes[0]).toEqual({ provider: "google-ai-studio" });
+  });
+});
+
+describe("provider pinning", () => {
+  it("routes a model to the provider configured for its author, and leaves others alone", async () => {
+    const routes: { model: string; route: unknown }[] = [];
+    const runner: Runner = async (model, _body, _workload, route) => {
+      routes.push({ model, route });
+      return { candidates: [{ content: { parts: [{ text: "{}" }] } }], answers: {} };
+    };
+    const pinned = { ...config, providers: { google: "google-ai-studio" } };
+    const models = new Models(pinned, runner, gate().gate);
+    await models.watch("https://youtu.be/abc", "Say hi", "essential");
+    await models.decide("case", {}, "essential");
+    expect(routes).toEqual([
+      { model: "video-model", route: {} },
+      { model: pinned.decide.model, route: {} },
+    ]);
+    const google = new Models(
+      { ...pinned, watch: { model: "google/video", protocol: "gemini" } },
+      runner,
+      gate().gate,
+    );
+    await google.watch("https://youtu.be/abc", "Say hi", "essential");
+    expect(routes.at(-1)).toEqual({
+      model: "google/video",
+      route: { provider: "google-ai-studio" },
+    });
+  });
 });
 
 describe("media workloads", () => {

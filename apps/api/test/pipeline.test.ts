@@ -104,6 +104,24 @@ describe("model repair through AI Gateway", () => {
     expect(usage.results).toEqual([{ workload: "repair", priority: "essential" }]);
   });
 
+  it("sends a pinned provider as the only provider the gateway may use", async () => {
+    const run = vi.fn(async () => ({}));
+    const runner = gatewayRunner({ AI: { run } as never, AI_GATEWAY_ID: "library" }, "u1");
+    await runner("google/model", { contents: [] }, "watch", { provider: "google-ai-studio" });
+    await runner("@cf/some/model", { messages: [] }, "summarise", {});
+    expect(run.mock.calls.map((c) => (c as unknown[])[2])).toEqual([
+      {
+        gateway: { id: "library", metadata: { userId: "u1", workload: "watch" } },
+        extraHeaders: { "cf-aig-allowed-providers": "google-ai-studio" },
+      },
+      { gateway: { id: "library", metadata: { userId: "u1", workload: "summarise" } } },
+    ]);
+  });
+
+  it("pins Google models to Google AI Studio, where the gateway holds the key", () => {
+    expect(workloadConfig(env).providers).toEqual({ google: "google-ai-studio" });
+  });
+
   it("strips a code fence and rejects empty replies", () => {
     expect(repairText("# Title")).toBe("# Title");
     expect(() => repairText("  ")).toThrow();
