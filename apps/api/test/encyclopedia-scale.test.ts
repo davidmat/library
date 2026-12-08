@@ -6,8 +6,11 @@
 import { env } from "cloudflare:test";
 import { EncyclopediaIndex, PageList, SearchResponse } from "@library/schema";
 import { describe, expect, it } from "vitest";
+import { MAX_TURNS } from "../src/agent/pi";
 import {
   CHANGED_PER_UPKEEP,
+  compilePrompt,
+  PAGE_READS_PER_RUN,
   ITEMS_PER_COMPILE,
   PAGES_PER_COMPILE,
   planCompile,
@@ -85,6 +88,23 @@ describe("the Encyclopedia at 10,000 pages", () => {
     expect(compile.value.pages.length).toBeLessThanOrEqual(PAGES_PER_COMPILE);
     expect(compile.value.pendingIds.length).toBe(compile.value.items.length);
     expect(compile.ms).toBeLessThan(5_000);
+
+    // One new item, in a library of 10,000: the run is shown one item and a bounded set of pages,
+    // and each run has at most MAX_TURNS model calls and PAGE_READS_PER_RUN page reads.
+    await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?")
+      .bind(id)
+      .run();
+    await env.DB.prepare(
+      "UPDATE encyclopedia_pending SET taken_at = NULL WHERE user_id = ? AND target_id = ?",
+    )
+      .bind(id, `${id}-i42`)
+      .run();
+    const one = await planCompile(env.DB, id);
+    expect(one.items.map((i) => i.id)).toEqual([`${id}-i42`]);
+    expect(one.pages.length).toBeLessThanOrEqual(PAGES_PER_COMPILE);
+    expect(compilePrompt(one).length).toBeLessThan(8_000);
+    expect(MAX_TURNS).toBeLessThanOrEqual(16);
+    expect(PAGE_READS_PER_RUN).toBeLessThanOrEqual(16);
 
     // Upkeep reads what changed plus a rotating slice, never the whole Encyclopedia.
     const upkeep = await timed(() => planUpkeep(env.DB, id, 0));

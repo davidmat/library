@@ -67,7 +67,7 @@ import type { AgentTask, RunReceipt } from "./runtime";
 import { GAP_SEARCHES_PER_RUN, librarianTools, SEARCHES_PER_RUN } from "./tools";
 
 /** Most tool rounds in one run. */
-const MAX_TURNS = 16;
+export const MAX_TURNS = 16;
 /** Topics one discovery run searches on. */
 const DISCOVER_TOPICS = 5;
 /** Periodicals entries one reading run looks at. */
