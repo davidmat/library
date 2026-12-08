@@ -28,10 +28,35 @@ export function xPost(url: URL): { handle: string; id: string } | null {
   return match?.[1] && match[2] ? { handle: match[1], id: match[2] } : null;
 }
 
+const FILE_TYPES: Record<string, ItemType> = {
+  pdf: "pdf",
+  epub: "epub",
+  mp3: "audio",
+  m4a: "audio",
+  aac: "audio",
+  ogg: "audio",
+  oga: "audio",
+  opus: "audio",
+  wav: "audio",
+  flac: "audio",
+  mp4: "video",
+  m4v: "video",
+  webm: "video",
+  mov: "video",
+};
+
+/** The item type a file name or a URL's path implies by its extension, if any. */
+export function itemTypeForFileName(name: string): ItemType | null {
+  const extension = name.toLowerCase().match(/\.([a-z0-9]{2,5})$/)?.[1];
+  return (extension && FILE_TYPES[extension]) || null;
+}
+
 /** The item type a saved URL implies. Everything else starts as an article. */
 export function itemTypeForUrl(input: string): ItemType {
   const url = new URL(input);
   if (youtubeVideoId(url)) return "video";
+  const file = itemTypeForFileName(url.pathname);
+  if (file) return file;
   if (xPost(url)) return "tweet";
   if (host(url) === "github.com" && /^\/[\w.-]+\/[\w.-]+\/?$/.test(url.pathname)) return "repo";
   return "article";

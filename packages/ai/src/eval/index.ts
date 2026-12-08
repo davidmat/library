@@ -4,6 +4,7 @@
  * @library/ai eval <workload> --model <candidate>` scores a candidate model against it. The
  * result chooses the model behind each alias, sets thresholds, and catches regressions.
  */
+
 import { escalationMessages } from "../cascade.ts";
 import { conceptQuestions, writeConceptPage } from "../concepts.ts";
 import { enrichmentQuestions, Renditions, summariseMessages } from "../enrich.ts";
@@ -16,6 +17,7 @@ import {
   parseExplanations,
   STARTER_RELATION_TYPES,
 } from "../links.ts";
+import { watchTranscript } from "../media.ts";
 import { type Models, parseJsonReply, type Questions } from "../models.ts";
 import type { Workload } from "../workloads.ts";
 
@@ -489,4 +491,56 @@ export function report(score: Score): string {
       "</details>",
     );
   return lines.join("\n");
+}
+
+// ---------------------------------------------------------------------------------------------
+// watch and transcribe: what a transcript must contain
+
+export interface MediaSet {
+  cases: { id: string; url: string; mentions: string[] }[];
+}
+
+/**
+ * Share of the required phrases each transcript contains. `watch` transcribes the video at the
+ * address with the video model; `transcribe` sends the first piece of the audio file, which
+ * `load` fetches, to the speech model.
+ */
+export async function scoreTranscripts(
+  models: Models,
+  workload: "watch" | "transcribe",
+  set: MediaSet,
+  model: string,
+  load: (url: string) => Promise<Uint8Array>,
+): Promise<Score> {
+  const coverage: number[] = [];
+  const failures: string[] = [];
+  for (const c of set.cases) {
+    let text = "";
+    try {
+      if (workload === "watch")
+        text = (await watchTranscript(models, c.url, "standard")).cues.map((q) => q.text).join(" ");
+      else {
+        const audio = await load(c.url);
+        const piece = audio.subarray(0, models.transcribeChunkBytes);
+        text = (await models.transcribe(piece, "standard")).cues.map((q) => q.text).join(" ");
+      }
+    } catch (error) {
+      failures.push(`${c.id}: ${(error as Error).message}`);
+    }
+    const reply = normaliseText(text);
+    const found = c.mentions.filter((m) => reply.includes(normaliseText(m)));
+    coverage.push(found.length / (c.mentions.length || 1));
+    const missing = c.mentions.filter((m) => !found.includes(m));
+    if (missing.length && text)
+      failures.push(`${c.id}: missing ${missing.map((m) => JSON.stringify(m)).join(", ")}`);
+  }
+  return {
+    workload,
+    model,
+    cases: set.cases.length,
+    score: round(mean(coverage)),
+    metrics: { coverage: round(mean(coverage)) },
+    failures,
+    suggestions: {},
+  };
 }

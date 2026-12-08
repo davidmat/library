@@ -1,10 +1,10 @@
 # Roadmap
 
-Last updated: 07/12/2026
+Last updated: 08/12/2026
 
 ## Current milestone
 
-**Milestone 6.** Update this line in the pull request that completes a milestone.
+**Milestone 7.** Update this line in the pull request that completes a milestone.
 
 ## Rules
 

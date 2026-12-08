@@ -10,6 +10,12 @@ export function emptyApi(): Api {
     });
   return {
     me: vi.fn(async () => null),
+    upload: fail("upload"),
+    media: fail("media"),
+    requestTranscript: vi.fn(async () => {}),
+    requestVisualPass: vi.fn(async () => {}),
+    layout: fail("layout"),
+    file: fail("file"),
     listItems: vi.fn(async () => ({ items: [], next: null })),
     save: fail("save"),
     getItem: fail("getItem"),

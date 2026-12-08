@@ -4,11 +4,21 @@
  * attempt the item is marked failed and keeps whatever earlier stages produced.
  */
 import { type Models, REPAIR_PROMPT, type Runner } from "@library/ai";
+import { findMedia } from "@library/extractor/documents";
 import { extract, type Repair } from "@library/extractor/server";
+import { itemTypeForUrl, youtubeVideoId } from "@library/schema";
 import { gatewayRunner, modelsFor } from "./ai";
 import { connectHighlight, indexNote } from "./connect";
+import { extractFile, fileItemType, fileSnapshotKey, hashObject } from "./documents";
 import { enrichItem } from "./enrichment";
 import { Library } from "./library";
+import {
+  StageSkipped,
+  storeMedia,
+  transcribeItem,
+  visualPassAutomatic,
+  visualPassItem,
+} from "./media";
 import { sha256Hex } from "./util";
 
 /**
@@ -16,7 +26,8 @@ import { sha256Hex } from "./util";
  * (re)embeds a note for search and has no job row, since an upsert is idempotent.
  */
 export type PipelineMessage =
-  | { stage: "snapshot" | "extract" | "enrich"; userId: string; itemId: string }
+  | { stage: "snapshot" | "extract" | "transcribe" | "enrich"; userId: string; itemId: string }
+  | { stage: "visual"; userId: string; itemId: string; requested: boolean }
   | { stage: "connect"; userId: string; itemId: string; highlightId: string }
   | { stage: "index"; userId: string; noteId: string };
 
@@ -38,6 +49,8 @@ const MIN_FETCHED_TEXT = 500;
 export interface StageDeps {
   /** Fetches a page from the internet (only when the client sent no content). */
   fetchPage: (url: string) => Promise<string>;
+  /** Fetches a file: a PDF, EPUB, audio or video address, captions, or a page's media. */
+  fetchFile?: (url: string) => Promise<Response>;
   repair?: Repair;
   /** Sends model requests for a user; tests replace the gateway with recorded replies. */
   runner?: (userId: string) => Runner;
@@ -46,9 +59,29 @@ export interface StageDeps {
 export function defaultDeps(env: Env): StageDeps {
   return {
     fetchPage: (url) => fetchPage(env, url),
+    fetchFile,
     runner: (userId) => gatewayRunner(env, userId),
   };
 }
+
+/** Fetches a file from the internet, following redirects. */
+export function fetchFile(url: string): Promise<Response> {
+  return fetch(url, {
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; LibraryBot/1.0)" },
+    redirect: "follow",
+  });
+}
+
+/** The media type a file is stored as when its server gave none the library reads. */
+const FILE_MEDIA_TYPES: Record<string, string> = {
+  pdf: "application/pdf",
+  epub: "application/epub+zip",
+  audio: "audio/mpeg",
+  video: "video/mp4",
+};
+
+/** Item types whose address is a file the library stores as it is, not a page to extract. */
+const FILE_TYPES = new Set(["pdf", "epub", "audio", "video"]);
 
 function messageUser(message: PipelineMessage): string {
   return message.userId;
@@ -73,7 +106,25 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   if (claim === "busy") throw new StageBusy(`${message.stage} is already running for ${item.id}`);
 
   if (message.stage === "enrich") {
-    if (claim === "claimed") await enrichItem(env.DB, env.VECTORS, library, models, item.id);
+    if (claim !== "claimed") return;
+    await enrichItem(env.DB, env.VECTORS, library, models, item.id);
+    // A queued video gets its visual pass without being asked (decision 16).
+    const enriched = await library.getItem(item.id);
+    if (enriched && visualPassAutomatic(enriched))
+      await queueVisualPass(env, library, item.id, false);
+    return;
+  }
+  if (message.stage === "transcribe") {
+    if (claim !== "claimed") return;
+    const { enrich } = await transcribeItem(env, library, models, item.id, {
+      fetchFile: deps.fetchFile ?? fetchFile,
+    });
+    if (enrich) await sendEnrich(env, library.userId, item.id);
+    return;
+  }
+  if (message.stage === "visual") {
+    if (claim === "claimed")
+      await visualPassItem(env.DB, library, models, item.id, message.requested);
     return;
   }
   if (message.stage === "connect") {
@@ -83,7 +134,9 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   }
 
   if (message.stage === "snapshot") {
-    if (claim === "claimed") {
+    if (claim === "claimed" && (await snapshotFile(env, library, item, deps))) {
+      // An uploaded or fetched file: stored as it is (snapshotFile recorded it).
+    } else if (claim === "claimed") {
       const incoming = await env.SNAPSHOTS.get(incomingKey(library.userId, item.id));
       const captureMethod = incoming ? "client" : "server";
       const html = incoming ? await incoming.text() : await deps.fetchPage(item.url);
@@ -117,12 +170,21 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   if (claim === "done") return; // content already stored: do not extract (or pay for repair) again
   const snapshot = await library.getSnapshot(item.id);
   if (!snapshot) throw new Error("no snapshot to extract from");
+  const file = await extractFile(env, library, item.id, item.url, snapshot);
+  if (file) {
+    if (file.type === "audio" || file.type === "video") await sendTranscribe(env, library, item.id);
+    else if (file.enrich) await sendEnrich(env, library.userId, item.id);
+    return;
+  }
   const object = await env.SNAPSHOTS.get(snapshot.key);
   if (!object) throw new Error(`snapshot ${snapshot.key} is missing from R2`);
   // Repair is a model call: it goes through the metered workload unless a test injects one, and
   // never runs for an item marked "do not process" (decision 33).
   const repair = item.doNotProcess ? undefined : (deps.repair ?? meteredRepair(models));
-  const result = await extract({ html: await object.text(), url: item.url, repair });
+  const html = await object.text();
+  const result = await extract({ html, url: item.url, repair });
+  // A page whose metadata says it is an audio file (a podcast episode) or a video is one.
+  const type = result.type ?? (item.type === "article" ? findMedia(html, item.url).kind : null);
   const { enrich } = await library.recordContent(item.id, {
     blocks: result.blocks,
     extractor: result.extractor,
@@ -131,14 +193,88 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
     title: result.title,
     author: result.author,
     language: result.language,
-    type: result.type,
+    type,
   });
-  if (enrich)
-    await env.INGEST.send({
-      stage: "enrich",
-      userId: library.userId,
-      itemId: item.id,
-    } satisfies PipelineMessage);
+  // Video and audio are enriched once their transcript is in the content.
+  const final = type ?? item.type;
+  if (final === "video" || final === "audio") await sendTranscribe(env, library, item.id);
+  else if (enrich) await sendEnrich(env, library.userId, item.id);
+}
+
+async function sendEnrich(env: Env, userId: string, itemId: string): Promise<void> {
+  await env.INGEST.send({ stage: "enrich", userId, itemId } satisfies PipelineMessage);
+}
+
+/** Queues the transcript of a video or audio item (enrichment follows it). */
+export async function sendTranscribe(env: Env, library: Library, itemId: string): Promise<void> {
+  await library.jobRow(itemId, "transcribe", "queued", Date.now()).run();
+  await env.INGEST.send({
+    stage: "transcribe",
+    userId: library.userId,
+    itemId,
+  } satisfies PipelineMessage);
+}
+
+/** Queues the visual pass of a video: on the owner's request, or because it is queued. */
+export async function queueVisualPass(
+  env: Env,
+  library: Library,
+  itemId: string,
+  requested: boolean,
+): Promise<void> {
+  const status = await library.jobStatus(itemId, "visual");
+  if (!requested && status !== null) return; // asked for or done once already
+  if (status === "queued" || status === "running") return;
+  await library.jobRow(itemId, "visual", "queued", Date.now()).run();
+  await env.INGEST.send({
+    stage: "visual",
+    userId: library.userId,
+    itemId,
+    requested,
+  } satisfies PipelineMessage);
+}
+
+/**
+ * Stores an item's file as its snapshot when it is one: an upload (already in R2) or an address
+ * that is a PDF, EPUB, audio or video file. Returns false for a web page.
+ */
+async function snapshotFile(
+  env: Env,
+  library: Library,
+  item: { id: string; url: string; type: string },
+  deps: StageDeps,
+): Promise<boolean> {
+  const key = fileSnapshotKey(library.userId, item.id);
+  let captureMethod: "client" | "server" = "client";
+  if (item.url.startsWith("upload:")) {
+    if (!(await env.SNAPSHOTS.head(key))) throw new Error("the uploaded file is missing from R2");
+  } else {
+    const fromUrl = itemTypeForUrl(item.url);
+    if (!FILE_TYPES.has(fromUrl) || youtubeVideoId(new URL(item.url))) return false;
+    if (!(await env.SNAPSHOTS.head(key))) {
+      const response = await (deps.fetchFile ?? fetchFile)(item.url);
+      const declared = response.headers.get("content-type") ?? "";
+      // A server that answers with a page (a sign-in wall, an error) is saved as a page.
+      if (!fileItemType(declared) && !/octet-stream/i.test(declared)) {
+        await response.body?.cancel();
+        return false;
+      }
+      await storeMedia(env.SNAPSHOTS, key, response);
+    }
+    captureMethod = "server";
+  }
+  const head = await env.SNAPSHOTS.head(key);
+  if (!head) throw new Error("the file was not stored");
+  let contentType = head.httpMetadata?.contentType ?? "application/octet-stream";
+  if (!fileItemType(contentType)) contentType = FILE_MEDIA_TYPES[item.type] ?? contentType;
+  await library.recordSnapshot(item.id, {
+    key,
+    captureMethod,
+    contentHash: await hashObject(env.SNAPSHOTS, key),
+    contentType,
+    size: head.size,
+  });
+  return true;
 }
 
 export async function handleBatch(
@@ -155,6 +291,7 @@ export async function handleBatch(
         message.retry({ delaySeconds: 60 });
         continue;
       }
+      const final = message.attempts >= MAX_ATTEMPTS || error instanceof StageSkipped;
       const reason = error instanceof Error ? error.message : String(error);
       const body = message.body;
       if (body.stage === "index") {
@@ -164,8 +301,10 @@ export async function handleBatch(
       }
       const library = new Library(env.DB, messageUser(body));
       const target = body.stage === "connect" ? body.highlightId : "";
-      if (message.attempts >= MAX_ATTEMPTS) {
+      if (final) {
         await library.recordFailure(body.itemId, body.stage, reason, target);
+        // Without a transcript the item is still enriched from what its page said.
+        if (body.stage === "transcribe") await sendEnrich(env, body.userId, body.itemId);
         message.ack();
       } else {
         await library.releaseAfterError(body.itemId, body.stage, reason, target);

@@ -58,6 +58,8 @@ export class FakeGateway {
     }
     if (workload === "decide") return this.decide(b);
     if (workload === "repair") return repairReply;
+    if (workload === "watch") return this.watch(b);
+    if (workload === "transcribe") return this.transcribe(b);
     return this.chat(workload, b.messages as { role: string; content: string }[]);
   };
 
@@ -138,6 +140,46 @@ export class FakeGateway {
     return {
       choices: [{ message: { role: "assistant", content } }],
       usage: { prompt_tokens: 1000, completion_tokens: 200 },
+    };
+  }
+
+  /** What the video model says is said in a video (`watch` transcripts). */
+  spoken = [
+    { start: 0, end: 6, text: "Welcome to a talk about queues." },
+    { start: 6, end: 14, text: "Saving should never wait for extraction to finish." },
+    { start: 16, end: 25, text: "Each stage can be retried without losing earlier work." },
+  ];
+  /** What the visual pass says a video shows. */
+  scenes = [{ start: 30, end: 75, text: "A slide titled Backpressure lists three queue metrics." }];
+
+  private watch(body: Record<string, unknown>) {
+    const prompt = JSON.stringify(body.contents);
+    const reply = prompt.includes("Transcribe everything")
+      ? { language: "en", segments: this.spoken }
+      : { scenes: this.scenes };
+    return {
+      candidates: [{ content: { parts: [{ text: JSON.stringify(reply) }] } }],
+      usageMetadata: { promptTokenCount: 20_000, candidatesTokenCount: 800 },
+    };
+  }
+
+  /**
+   * The speech model: each piece of audio is the text it "says" (tests make audio from text), as
+   * cues of five seconds a sentence; the piece lasts five seconds a sentence too.
+   */
+  private transcribe(body: Record<string, unknown>) {
+    const text = atob(body.audio as string).trim();
+    const sentences = text.split(/(?<=\.)\s+/).filter(Boolean);
+    const cue = (i: number) => {
+      const s = String(Math.floor((i * 5) / 60)).padStart(2, "0");
+      const sec = String((i * 5) % 60).padStart(2, "0");
+      return `00:${s}:${sec}.000`;
+    };
+    const vtt = `WEBVTT\n\n${sentences.map((t, i) => `${cue(i)} --> ${cue(i + 1)}\n${t}`).join("\n\n")}\n`;
+    return {
+      text,
+      vtt,
+      transcription_info: { duration: sentences.length * 5, language: "en" },
     };
   }
 

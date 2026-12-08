@@ -10,6 +10,10 @@
       "types": "./src/server.d.ts",
       "default": "./src/index.ts"
     },
+    "./documents": {
+      "types": "./src/documents.d.ts",
+      "default": "./src/documents.ts"
+    },
     "./scoring": "./src/scoring.ts",
     "./x": "./src/sites/x.ts"
   },
@@ -22,12 +26,14 @@
     "@library/schema": "workspace:*",
     "@mozilla/readability": "^0.6.0",
     "defuddle": "^0.19.13",
+    "fflate": "^0.8.4",
     "linkedom": "^0.18.15",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-gfm": "^3.1.0",
     "mdast-util-math": "^3.0.0",
     "micromark-extension-gfm": "^3.0.0",
-    "micromark-extension-math": "^3.1.0"
+    "micromark-extension-math": "^3.1.0",
+    "unpdf": "^3.0.0"
   },
   "devDependencies": {
     "@types/mdast": "^4.0.4",

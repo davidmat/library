@@ -6,11 +6,13 @@ import { admits, budgetLevel } from "../src/budget.ts";
 import { cascade } from "../src/cascade.ts";
 import type { WorkloadConfig } from "../src/config.ts";
 import { findQuote } from "../src/links.ts";
+import { visualPass, watchTranscript } from "../src/media.ts";
 import {
   type Gate,
   Models,
   normaliseAnswer,
   parseJsonReply,
+  parseVtt,
   type Runner,
   replyText,
   requestQuestions,
@@ -25,10 +27,13 @@ const config: WorkloadConfig = {
     summarise: { input: 1, output: 1 },
     relate: { input: 1, output: 1 },
     watch: { input: 1, output: 1 },
+    transcribe: { input: 10, output: 0 },
     agent: { input: 1, output: 1 },
   },
   decide: { model: "decision-model", caseField: "input" },
   embed: { model: "embedding-model", protocol: "workers-ai", dimensions: 3, minSimilarity: 0.5 },
+  watch: { model: "video-model", protocol: "gemini" },
+  transcribe: { model: "speech-model", chunkBytes: 1024 },
 };
 
 function gate(admitted: (workload: string, priority: string) => boolean = () => true) {
@@ -254,5 +259,111 @@ describe("evaluation", () => {
     expect(score.cases).toBeGreaterThanOrEqual(30);
     expect(score.score).toBeGreaterThan(0);
     expect(score.score).toBeLessThan(1);
+  });
+});
+
+describe("media workloads", () => {
+  it("watch sends the video address in Gemini's shape and reads a Gemini reply", async () => {
+    const sent: { model: string; body: unknown }[] = [];
+    const runner: Runner = async (model, body) => {
+      sent.push({ model, body });
+      return {
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    language: "en",
+                    segments: [
+                      { start: 4, end: 9, text: "  second " },
+                      { start: 0, end: 4, text: "First words." },
+                      { start: 9, end: 10, text: "" },
+                    ],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+        usageMetadata: { promptTokenCount: 5000, candidatesTokenCount: 200 },
+      };
+    };
+    const { gate: g, recorded } = gate();
+    const models = new Models(config, runner, g);
+    const transcript = await watchTranscript(models, "https://youtu.be/abc", "essential");
+    expect(transcript).toEqual({
+      language: "en",
+      cues: [
+        { start: 0, end: 4, text: "First words." },
+        { start: 4, end: 9, text: "second" },
+      ],
+    });
+    expect(sent[0]?.model).toBe("video-model");
+    const body = sent[0]?.body as {
+      contents: { parts: Record<string, unknown>[] }[];
+      generationConfig: Record<string, unknown>;
+    };
+    expect(body.contents[0]?.parts[0]).toEqual({
+      fileData: { fileUri: "https://youtu.be/abc", mimeType: "video/*" },
+    });
+    expect(body.generationConfig.mediaResolution).toBe("MEDIA_RESOLUTION_LOW");
+    expect(recorded).toEqual([{ workload: "watch", priority: "essential", cost: 5200 }]);
+  });
+
+  it("the visual pass returns timed scenes", async () => {
+    const runner: Runner = async () =>
+      chatReply({ scenes: [{ start: 12, end: 30, text: "A slide titled Queues" }] });
+    const models = new Models(config, runner, gate().gate);
+    expect(await visualPass(models, "https://youtu.be/abc", "optional")).toEqual([
+      { start: 12, end: 30, text: "A slide titled Queues" },
+    ]);
+  });
+
+  it("transcribe sends base64 audio and meters seconds of audio", async () => {
+    const sent: Record<string, unknown>[] = [];
+    const runner: Runner = async (_model, body) => {
+      sent.push(body as Record<string, unknown>);
+      return {
+        text: "Hello there. General.",
+        vtt: "WEBVTT\n\n00:00.000 --> 00:02.500\nHello there.\n\n00:02.500 --> 00:04.000\nGeneral.\n",
+        transcription_info: { duration: 61.2, language: "en" },
+      };
+    };
+    const { gate: g, recorded } = gate();
+    const models = new Models(config, runner, g);
+    const result = await models.transcribe(new Uint8Array([1, 2, 3]), "essential");
+    expect(sent[0]?.audio).toBe("AQID");
+    expect(result).toEqual({
+      cues: [
+        { start: 0, end: 2.5, text: "Hello there." },
+        { start: 2.5, end: 4, text: "General." },
+      ],
+      duration: 61.2,
+      language: "en",
+    });
+    // 62 seconds at 10 dollars per million seconds.
+    expect(recorded[0]?.cost).toBe(620);
+  });
+
+  it("reads WebVTT and SRT cues, without tags and rolling repeats", () => {
+    const vtt = `WEBVTT
+Kind: captions
+
+1
+00:00:01.000 --> 00:00:03.000 align:start
+<c>Welcome</c> to the &amp; show
+
+00:00:03.000 --> 00:00:05.000
+Welcome to the & show
+and more
+
+00:01:05,5 --> 00:01:07,25
+Last`;
+    expect(parseVtt(vtt)).toEqual([
+      { start: 1, end: 3, text: "Welcome to the & show" },
+      { start: 3, end: 5, text: "and more" },
+      { start: 65.5, end: 67.25, text: "Last" },
+    ]);
   });
 });

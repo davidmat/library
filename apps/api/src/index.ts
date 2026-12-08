@@ -1,4 +1,11 @@
-import { anchor, anchorIgnoringWhitespace, contentText, describe } from "@library/reader/text";
+import { rectsFor } from "@library/reader/layout";
+import {
+  anchor,
+  anchorIgnoringWhitespace,
+  contentText,
+  describe,
+  timeAt,
+} from "@library/reader/text";
 import {
   AddToCollection,
   type CollectionDetail,
@@ -14,6 +21,7 @@ import {
   ItemUpdate,
   type LinkList,
   LinkUpdate,
+  MAX_UPLOAD_BYTES,
   Me,
   ProgressUpdate,
   SaveRequest,
@@ -28,12 +36,20 @@ import { modelsFor } from "./ai";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { changesSince } from "./changes";
 import { Collections } from "./collections";
+import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
 import { itemEnrichment } from "./enrichment";
 import { Highlights } from "./highlights";
 import { Knowledge } from "./knowledge";
 import { Ledger } from "./ledger";
-import { Library } from "./library";
-import { handleBatch, incomingKey, type PipelineMessage } from "./pipeline";
+import { Library, uploadUrl } from "./library";
+import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
+import {
+  handleBatch,
+  incomingKey,
+  type PipelineMessage,
+  queueVisualPass,
+  sendTranscribe,
+} from "./pipeline";
 import { search } from "./search";
 
 const app = new Hono<AppEnv>();
@@ -91,6 +107,43 @@ api.post("/items", async (c) => {
   return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
 });
 
+/**
+ * Uploads a PDF or EPUB (docs/product-spec.md, "Uploads"). The body is the file itself, with its
+ * media type, and `name` its file name. Like a save, the request only stores the file and queues
+ * the pipeline; extraction follows.
+ */
+api.post("/uploads", async (c) => {
+  const name = (c.req.query("name") ?? "").trim().slice(0, 300);
+  if (!name) return c.json({ error: "the file's name is missing" }, 400);
+  const contentType = uploadMediaType(c.req.header("content-type"), name);
+  if (!contentType) return c.json({ error: "only PDF and EPUB files can be uploaded" }, 415);
+  const length = Number(c.req.header("content-length") ?? Number.NaN);
+  if (!Number.isFinite(length) || length <= 0)
+    return c.json({ error: "the upload needs a Content-Length" }, 411);
+  if (length > MAX_UPLOAD_BYTES) return c.json({ error: "the file is too large" }, 413);
+  const body = c.req.raw.body;
+  if (!body) return c.json({ error: "the file is empty" }, 400);
+  const library = new Library(c.env.DB, c.var.userId);
+  const type = contentType === "application/pdf" ? "pdf" : "epub";
+  const item = await library.createItem(uploadUrl(name), { type, title: titleFromName(name) });
+  try {
+    await c.env.SNAPSHOTS.put(fileSnapshotKey(library.userId, item.id), body, {
+      httpMetadata: { contentType },
+      customMetadata: { name },
+    });
+    await c.env.INGEST.send({
+      stage: "snapshot",
+      userId: library.userId,
+      itemId: item.id,
+    } satisfies PipelineMessage);
+  } catch (error) {
+    const reason = `could not store the upload: ${(error as Error).message}`;
+    await library.recordFailure(item.id, "snapshot", reason);
+    return c.json({ error: reason, id: item.id }, 503);
+  }
+  return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
+});
+
 api.get("/items", async (c) => {
   const limit = Number(c.req.query("limit") ?? "100");
   if (!Number.isInteger(limit) || limit < 1 || limit > 500)
@@ -113,6 +166,80 @@ api.get("/items/:id", async (c) => {
 api.get("/items/:id/content", async (c) => {
   const content = await new Library(c.env.DB, c.var.userId).getContent(c.req.param("id"));
   return content ? c.json(content) : c.json({ error: "not found" }, 404);
+});
+
+/**
+ * An item's stored file: an uploaded or fetched PDF, EPUB, audio or video file, or the media a
+ * saved page plays. Supports range requests, so players can seek.
+ */
+api.get("/items/:id/file", async (c) => {
+  const library = new Library(c.env.DB, c.var.userId);
+  if (!(await library.getItem(c.req.param("id")))) return c.json({ error: "not found" }, 404);
+  const key = await fileKey(c.env.SNAPSHOTS, library, c.req.param("id"));
+  if (!key) return c.json({ error: "the item has no file" }, 404);
+  const range = c.req.header("range");
+  const object = await c.env.SNAPSHOTS.get(key, range ? { range: c.req.raw.headers } : {});
+  if (!object) return c.json({ error: "not found" }, 404);
+  const headers = new Headers({
+    "Content-Type": object.httpMetadata?.contentType ?? "application/octet-stream",
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "private, max-age=3600",
+    ETag: object.httpEtag,
+  });
+  const part = "range" in object ? (object.range as { offset?: number; length?: number }) : null;
+  if (range && part && part.offset !== undefined) {
+    const length = part.length ?? object.size - part.offset;
+    headers.set("Content-Range", `bytes ${part.offset}-${part.offset + length - 1}/${object.size}`);
+    headers.set("Content-Length", String(length));
+    return new Response((object as R2ObjectBody).body, { status: 206, headers });
+  }
+  headers.set("Content-Length", String(object.size));
+  return new Response((object as R2ObjectBody).body, { headers });
+});
+
+/** Where a PDF's text is drawn on its pages, for the page view's text layer. */
+api.get("/items/:id/layout", async (c) => {
+  if (!(await new Library(c.env.DB, c.var.userId).getItem(c.req.param("id"))))
+    return c.json({ error: "not found" }, 404);
+  const layout = await pageLayout(c.env.SNAPSHOTS, c.var.userId, c.req.param("id"));
+  return layout ? c.json(layout) : c.json({ error: "the item has no page layout" }, 404);
+});
+
+/** The player, transcript state and visual pass of a video or audio item. */
+api.get("/items/:id/media", async (c) => {
+  const library = new Library(c.env.DB, c.var.userId);
+  const item = await library.getItem(c.req.param("id"));
+  if (!item) return c.json({ error: "not found" }, 404);
+  const fileUrl = new URL(`/items/${item.id}/file`, c.req.url).href;
+  return c.json(await itemMedia(c.env.DB, library, item, fileUrl));
+});
+
+/** Makes (or makes again) the transcript of a video or audio item, then enrichment. */
+api.post("/items/:id/transcript", async (c) => {
+  const library = new Library(c.env.DB, c.var.userId);
+  const item = await library.getItem(c.req.param("id"));
+  if (!item) return c.json({ error: "not found" }, 404);
+  if (item.type !== "video" && item.type !== "audio")
+    return c.json({ error: "only video and audio items have a transcript" }, 409);
+  if (item.status !== "ready") return c.json({ error: "the item is still being processed" }, 409);
+  const status = await library.jobStatus(item.id, "transcribe");
+  if (status === "queued" || status === "running") return c.body(null, 202);
+  if (item.enrichment === "done" || item.enrichment === "failed")
+    await c.env.DB.batch(library.itemUpdate(item.id, { enrichment: "pending" }, Date.now()));
+  await sendTranscribe(c.env, library, item.id);
+  return c.body(null, 202);
+});
+
+/** Runs the visual pass over a video on the owner's request (decision 16). */
+api.post("/items/:id/visual-pass", async (c) => {
+  const library = new Library(c.env.DB, c.var.userId);
+  const item = await library.getItem(c.req.param("id"));
+  if (!item) return c.json({ error: "not found" }, 404);
+  if (item.type !== "video" || !youtubeUrl(item))
+    return c.json({ error: "the visual pass is available for YouTube videos" }, 409);
+  if (item.doNotProcess) return c.json({ error: "the item is marked do not process" }, 409);
+  await queueVisualPass(c.env, library, item.id, true);
+  return c.body(null, 202);
 });
 
 /** Saves the reading position (and progress) of an item. */
@@ -167,10 +294,13 @@ api.post("/items/:id/highlights", async (c) => {
       ? position
       : (anchor(text, selector) ?? anchorIgnoringWhitespace(text, selector));
   if (!found) return c.json({ error: "quote not found in the item's content" }, 422);
+  // On a transcript the highlight carries the time it is spoken at; on a PDF, its rectangles.
+  const layout = await pageLayout(c.env.SNAPSHOTS, c.var.userId, itemId);
   const created = await new Highlights(c.env.DB, c.var.userId).create(
     itemId,
     { ...describe(text, found), position: found },
     note,
+    { time: timeAt(content.blocks, found), rects: layout ? rectsFor(layout, found) : null },
   );
   // Linking runs in the pipeline; the highlight is saved whether or not the queue takes it now.
   await c.env.INGEST.send({
@@ -312,8 +442,13 @@ api.delete("/collections/:id/items/:itemId", async (c) => {
 api.patch("/items/:id", async (c) => {
   const body = ItemUpdate.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
-  const item = await new Library(c.env.DB, c.var.userId).update(c.req.param("id"), body.data);
-  return item ? c.json(item) : c.json({ error: "not found" }, 404);
+  const library = new Library(c.env.DB, c.var.userId);
+  const item = await library.update(c.req.param("id"), body.data);
+  if (!item) return c.json({ error: "not found" }, 404);
+  // Queuing a video asks for its visual pass, as for videos queued by default (decision 16).
+  if (body.data.queued && visualPassAutomatic(item) && item.enrichment === "done")
+    await queueVisualPass(c.env, library, item.id, false).catch(() => {});
+  return c.json(item);
 });
 
 /** Summary, key points, "why this matters to you", tags and Topics of an item. */

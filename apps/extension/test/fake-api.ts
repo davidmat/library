@@ -214,6 +214,8 @@ export class FakeApi {
         itemId: item.id,
         ...describe(text, found),
         position: found,
+        time: null,
+        rects: null,
         createdAt: 0,
         updatedAt: 0,
       };

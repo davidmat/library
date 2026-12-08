@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Block, ExtractorInfo } from "./content";
+import { Block, ExtractorInfo, TimeRange } from "./content";
 
 /** Where an item is in the ingestion pipeline. */
 export const ItemStatus = z.enum(["queued", "extracting", "ready", "failed"]);
@@ -74,8 +74,82 @@ export const SaveRequest = z.object({
 });
 export type SaveRequest = z.infer<typeof SaveRequest>;
 
+/** File types that can be uploaded (docs/product-spec.md, "Capture"), by media type. */
+export const UPLOAD_TYPES = {
+  "application/pdf": "pdf",
+  "application/epub+zip": "epub",
+} as const satisfies Record<string, ItemType>;
+export type UploadMediaType = keyof typeof UPLOAD_TYPES;
+/** The largest upload the API takes (Workers accept request bodies up to 100 MB). */
+export const MAX_UPLOAD_BYTES = 95 * 1024 * 1024;
+
 export const SaveResponse = z.object({ id: z.string(), type: ItemType, status: ItemStatus });
 export type SaveResponse = z.infer<typeof SaveResponse>;
+
+/** What plays an item's media, for `GET /items/:id/media`. */
+export const MediaPlayer = z.discriminatedUnion("kind", [
+  /** A YouTube video, played in YouTube's embedded player. */
+  z.object({ kind: z.literal("youtube"), videoId: z.string() }),
+  /** An audio or video file, played from `src` (the API's copy, or the original address). */
+  z.object({ kind: z.enum(["audio", "video"]), src: z.string() }),
+]);
+export type MediaPlayer = z.infer<typeof MediaPlayer>;
+
+/** State of a media stage: not asked for, waiting or running, finished, or failed. */
+export const MediaStageStatus = z.enum(["none", "pending", "done", "failed"]);
+export type MediaStageStatus = z.infer<typeof MediaStageStatus>;
+
+/** One stretch of what the visual pass saw: on-screen text, slides, code, diagrams, demos. */
+export const VisualScene = z.object({
+  start: z.number().nonnegative(),
+  end: z.number().nonnegative(),
+  text: z.string(),
+});
+export type VisualScene = z.infer<typeof VisualScene>;
+
+/** Body of `GET /items/:id/media`: the player, the transcript's state and the visual pass. */
+export const ItemMedia = z.object({
+  itemId: z.string(),
+  player: MediaPlayer.nullable(),
+  transcript: z.object({
+    status: MediaStageStatus,
+    /** Where the transcript came from: the platform's captions, or a model. */
+    source: z.enum(["captions", "transcribe", "watch"]).nullable(),
+    error: z.string().nullable(),
+  }),
+  visual: z.object({
+    status: MediaStageStatus,
+    scenes: z.array(VisualScene),
+    error: z.string().nullable(),
+  }),
+});
+export type ItemMedia = z.infer<typeof ItemMedia>;
+
+/**
+ * Text positions on a PDF's pages (`GET /items/:id/layout`). Each span is a run of the text model
+ * (`o` its start, `l` its length) and its box on the page, as fractions of the page size.
+ */
+export const PdfSpan = z.object({
+  o: z.number().int().nonnegative(),
+  l: z.number().int().positive(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number(),
+  h: z.number(),
+});
+export type PdfSpan = z.infer<typeof PdfSpan>;
+
+export const PdfLayout = z.object({
+  pages: z.array(
+    z.object({
+      /** Page size in PDF points, for the aspect ratio. */
+      width: z.number().positive(),
+      height: z.number().positive(),
+      spans: z.array(PdfSpan),
+    }),
+  ),
+});
+export type PdfLayout = z.infer<typeof PdfLayout>;
 
 /** Body of `GET /items?limit=N&before=CURSOR`, newest first. Pass `next` as `before` for the next page. */
 export const ItemList = z.object({ items: z.array(Item), next: z.string().nullable() });
@@ -105,6 +179,19 @@ export const Position = z
 export type Position = z.infer<typeof Position>;
 
 /**
+ * A rectangle on a PDF page: page index from 0, and position and size as fractions of the page's
+ * width and height, measured from its top left corner.
+ */
+export const PageRect = z.object({
+  page: z.number().int().nonnegative(),
+  x: z.number(),
+  y: z.number(),
+  w: z.number().nonnegative(),
+  h: z.number().nonnegative(),
+});
+export type PageRect = z.infer<typeof PageRect>;
+
+/**
  * A marked passage. `quote` is the exact text from the canonical content (code keeps its line
  * breaks and indentation); `prefix` and `suffix` are the text around it. `position` is null when
  * regenerated content no longer contains the passage: the highlight is kept and listed.
@@ -116,6 +203,10 @@ export const Highlight = z.object({
   prefix: z.string(),
   suffix: z.string(),
   position: Position.nullable(),
+  /** In a video or audio transcript: the part of the media the passage is spoken in. */
+  time: TimeRange.nullable(),
+  /** In a PDF: where the passage is drawn on the original pages. */
+  rects: z.array(PageRect).nullable(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

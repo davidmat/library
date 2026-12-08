@@ -1,0 +1,484 @@
+/**
+ * Video and audio (docs/architecture.md, "Media"; decisions 15 and 16). The transcribe stage gives
+ * every video and audio item a transcript: the platform's captions where it publishes them, else
+ * the `watch` workload for a YouTube video, else the `transcribe` workload over the audio file.
+ * The transcript becomes timed paragraphs of the item's content, so the reader, highlights,
+ * search and enrichment use it like any text. The visual pass notes what a video shows.
+ */
+import {
+  BudgetRefused,
+  type Cue,
+  type Models,
+  parseVtt,
+  VISUAL_GENERATOR,
+  visualPass,
+  watchTranscript,
+} from "@library/ai";
+import { findMedia } from "@library/extractor/documents";
+import type {
+  Block,
+  Item,
+  ItemMedia,
+  MediaPlayer,
+  MediaStageStatus,
+  VisualScene,
+} from "@library/schema";
+import { youtubeVideoId } from "@library/schema";
+import { changeRow } from "./changes";
+import type { Library, SnapshotRecord } from "./library";
+import { appendToItemIndex } from "./search";
+import { now } from "./util";
+
+/** A stage that cannot succeed by trying again: recorded as failed at once, without retries. */
+export class StageSkipped extends Error {}
+
+/** The heading put before a transcript in an item's content. */
+export const TRANSCRIPT_HEADING = "Transcript";
+
+/** Where an item's own copy of its media lives when the snapshot is a page that plays it. */
+export function mediaKey(userId: string, itemId: string): string {
+  return `media/${userId}/${itemId}/original`;
+}
+
+export function transcriptKey(userId: string, itemId: string): string {
+  return `renditions/${userId}/${itemId}/transcript.json`;
+}
+
+function partialKey(userId: string, itemId: string): string {
+  return `renditions/${userId}/${itemId}/transcript.partial.json`;
+}
+
+/** Media types whose bytes can be cut anywhere and still decode: the decoder finds the next frame. */
+const SPLITTABLE = /^audio\/(mpeg|mp3|aac|aacp|x-aac)$/i;
+/** Audio up to this size is sent whole when it cannot be split. */
+const MAX_UNSPLIT_BYTES = 24 * 1024 * 1024;
+/** Longest audio transcribed: about four hours at 128 kbit/s. */
+const MAX_AUDIO_BYTES = 240 * 1024 * 1024;
+
+export function isMediaType(contentType: string): boolean {
+  return /^(audio|video)\//i.test(contentType);
+}
+
+/** The public watch address of a YouTube item, which the video model takes as input. */
+export function youtubeUrl(item: Pick<Item, "url">): string | null {
+  try {
+    const id = youtubeVideoId(new URL(item.url));
+    return id ? `https://www.youtube.com/watch?v=${id}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Groups timed pieces into paragraphs: a new paragraph after a pause of two seconds or more, or
+ * once a paragraph is long enough and a sentence ends.
+ */
+export function transcriptBlocks(cues: Cue[]): Block[] {
+  const blocks: Block[] = [];
+  let text = "";
+  let start = 0;
+  let end = 0;
+  const flush = () => {
+    if (text) blocks.push({ type: "paragraph", content: [{ text }], time: { start, end } });
+    text = "";
+  };
+  for (const cue of cues) {
+    const pause = text && cue.start - end >= 2;
+    const long = text.length >= 450 || (text.length >= 200 && /[.!?…。？！]["')\]]?$/.test(text));
+    if (pause || long) flush();
+    if (!text) start = cue.start;
+    text = text ? `${text} ${cue.text}` : cue.text;
+    end = Math.max(end, cue.end);
+  }
+  flush();
+  return blocks;
+}
+
+/** The content without an earlier transcript: what extraction produced from the page. */
+export function withoutTranscript(blocks: Block[]): Block[] {
+  const kept = blocks.filter((b) => !(b.type === "paragraph" && b.time));
+  const last = kept.at(-1);
+  if (
+    last?.type === "heading" &&
+    last.content.length === 1 &&
+    "text" in (last.content[0] as object) &&
+    (last.content[0] as { text: string }).text === TRANSCRIPT_HEADING
+  )
+    kept.pop();
+  return kept;
+}
+
+export interface TranscriptResult {
+  cues: Cue[];
+  source: "captions" | "watch" | "transcribe";
+  language: string | null;
+  /** The media file the transcript is of, when there is one (played in the web app). */
+  mediaKey: string | null;
+  mediaUrl: string | null;
+}
+
+export interface MediaDeps {
+  /** Fetches a file from the internet: captions, audio or video. */
+  fetchFile: (url: string) => Promise<Response>;
+}
+
+/** Stores a fetched media file in R2 without holding it in memory. */
+export async function storeMedia(
+  bucket: R2Bucket,
+  key: string,
+  response: Response,
+  limit = MAX_AUDIO_BYTES,
+): Promise<{ size: number; contentType: string }> {
+  if (!response.ok || !response.body) throw new Error(`the media file returned ${response.status}`);
+  const contentType = (response.headers.get("content-type") ?? "application/octet-stream")
+    .split(";")[0]
+    ?.trim() as string;
+  const length = Number(response.headers.get("content-length") ?? Number.NaN);
+  if (Number.isFinite(length) && length > limit)
+    throw new StageSkipped(`the media file is ${Math.round(length / 1e6)} MB, over the limit`);
+  if (Number.isFinite(length) && length > 0) {
+    const stream = new FixedLengthStream(length);
+    const put = bucket.put(key, stream.readable, { httpMetadata: { contentType } });
+    await response.body.pipeTo(stream.writable);
+    await put;
+    return { size: length, contentType };
+  }
+  // No length given: read it (servers that stream without a length send small files in practice).
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  if (bytes.byteLength > limit) throw new StageSkipped("the media file is over the limit");
+  await bucket.put(key, bytes, { httpMetadata: { contentType } });
+  return { size: bytes.byteLength, contentType };
+}
+
+/**
+ * Transcribes stored audio with the speech workload, in pieces when it is long. Progress is kept
+ * in R2 after every piece, so a retried delivery carries on where the last one stopped.
+ */
+export async function transcribeStored(
+  bucket: R2Bucket,
+  models: Models,
+  userId: string,
+  itemId: string,
+  key: string,
+): Promise<{ cues: Cue[]; language: string | null }> {
+  const head = await bucket.head(key);
+  if (!head) throw new Error(`the media file ${key} is missing from R2`);
+  const contentType = head.httpMetadata?.contentType ?? "";
+  const piece = models.transcribeChunkBytes;
+  if (head.size > MAX_AUDIO_BYTES)
+    throw new StageSkipped("the media file is too long to transcribe");
+  if (head.size > piece && !SPLITTABLE.test(contentType) && head.size > MAX_UNSPLIT_BYTES)
+    throw new StageSkipped(
+      `long ${contentType || "media"} files cannot be transcribed yet (only MP3 and AAC are split)`,
+    );
+  const step = SPLITTABLE.test(contentType) ? piece : Math.max(piece, head.size);
+  const partial = (await (
+    await bucket.get(partialKey(userId, itemId))
+  )?.json<{
+    next: number;
+    elapsed: number;
+    cues: Cue[];
+    language: string | null;
+  }>()) ?? { next: 0, elapsed: 0, cues: [], language: null };
+  while (partial.next < head.size) {
+    const object = await bucket.get(key, { range: { offset: partial.next, length: step } });
+    if (!object) throw new Error(`the media file ${key} is missing from R2`);
+    const bytes = new Uint8Array(await object.arrayBuffer());
+    const result = await models.transcribe(bytes, "essential");
+    const offset = partial.elapsed;
+    partial.cues.push(
+      ...result.cues.map((c) => ({ start: c.start + offset, end: c.end + offset, text: c.text })),
+    );
+    partial.language ??= result.language;
+    // The piece's length: as the model measured it, else up to its last words.
+    partial.elapsed += result.duration ?? result.cues.at(-1)?.end ?? 0;
+    partial.next += bytes.byteLength;
+    if (partial.next < head.size)
+      await bucket.put(partialKey(userId, itemId), JSON.stringify(partial));
+  }
+  await bucket.delete(partialKey(userId, itemId));
+  return { cues: partial.cues, language: partial.language };
+}
+
+/** Captions the platform publishes for a saved page, read from the first track that works. */
+async function captionsFor(html: string, url: string, deps: MediaDeps): Promise<Cue[] | null> {
+  for (const track of findMedia(html, url).captions) {
+    try {
+      const response = await deps.fetchFile(track.url);
+      if (!response.ok) continue;
+      const cues = parseVtt(await response.text());
+      if (cues.length) return cues;
+    } catch {
+      // Try the next track, then the models.
+    }
+  }
+  return null;
+}
+
+/** Finds or makes the transcript of a video or audio item. */
+export async function transcriptFor(
+  bucket: R2Bucket,
+  models: Models,
+  item: Item,
+  snapshot: SnapshotRecord,
+  userId: string,
+  deps: MediaDeps,
+): Promise<TranscriptResult> {
+  const html = snapshot.contentType.startsWith("text/html")
+    ? await (await bucket.get(snapshot.key))?.text()
+    : undefined;
+  if (html) {
+    const cues = await captionsFor(html, item.url, deps);
+    if (cues) {
+      const found = findMedia(html, item.url);
+      const mediaUrl = youtubeUrl(item) ? null : (found.audio ?? found.video);
+      return { cues, source: "captions", language: null, mediaKey: null, mediaUrl };
+    }
+  }
+  // Everything below sends the item's content to a model (decision 33).
+  if (item.doNotProcess)
+    throw new StageSkipped("the item is marked do not process and the platform has no captions");
+  const youtube = youtubeUrl(item);
+  if (youtube) {
+    const { cues, language } = await watchTranscript(models, youtube, "essential");
+    return { cues, source: "watch", language, mediaKey: null, mediaUrl: null };
+  }
+  let key: string;
+  let mediaUrl: string | null = null;
+  if (isMediaType(snapshot.contentType)) key = snapshot.key;
+  else {
+    const found = html ? findMedia(html, item.url) : null;
+    mediaUrl = found?.audio ?? found?.video ?? null;
+    if (!mediaUrl) throw new StageSkipped("no captions, audio or video found to transcribe");
+    key = mediaKey(userId, item.id);
+    if (!(await bucket.head(key))) await storeMedia(bucket, key, await deps.fetchFile(mediaUrl));
+  }
+  const { cues, language } = await transcribeStored(bucket, models, userId, item.id, key);
+  return { cues, source: "transcribe", language, mediaKey: key, mediaUrl };
+}
+
+/** Statements that store a transcript rendition (the cues themselves are in R2). */
+export function transcriptRendition(
+  db: D1Database,
+  userId: string,
+  itemId: string,
+  result: TranscriptResult,
+  at: number,
+): D1PreparedStatement[] {
+  const id = `${itemId}:transcript`;
+  const data = {
+    source: result.source,
+    language: result.language,
+    cues: result.cues.length,
+    duration: result.cues.at(-1)?.end ?? 0,
+    mediaKey: result.mediaKey,
+    mediaUrl: result.mediaUrl,
+  };
+  const generator = `${result.source}@1`;
+  return [
+    db
+      .prepare(
+        `INSERT INTO renditions (id, user_id, item_id, kind, generator, status, data, r2_key, created_at, updated_at)
+         VALUES (?, ?, ?, 'transcript', ?, 'ready', ?, ?, ?, ?)
+         ON CONFLICT (item_id, kind) DO UPDATE SET generator = excluded.generator, status = 'ready',
+           data = excluded.data, r2_key = excluded.r2_key, updated_at = excluded.updated_at, deleted_at = NULL`,
+      )
+      .bind(
+        id,
+        userId,
+        itemId,
+        generator,
+        JSON.stringify(data),
+        transcriptKey(userId, itemId),
+        at,
+        at,
+      ),
+    changeRow(db, userId, "rendition", id, {
+      itemId,
+      kind: "transcript",
+      generator,
+      status: "ready",
+      data,
+      updatedAt: at,
+    }),
+  ];
+}
+
+/**
+ * The transcribe stage: finds the transcript, stores it, and puts it in the item's content as
+ * timed paragraphs after the page's own content. Returns whether enrichment should run now.
+ */
+export async function transcribeItem(
+  env: Pick<Env, "DB" | "SNAPSHOTS">,
+  library: Library,
+  models: Models,
+  itemId: string,
+  deps: MediaDeps,
+): Promise<{ enrich: boolean }> {
+  const item = await library.getItem(itemId);
+  if (!item) return { enrich: false };
+  const snapshot = await library.getSnapshot(itemId);
+  const content = await library.getContent(itemId);
+  if (!snapshot || !content) throw new Error("no snapshot or content to transcribe");
+  const result = await transcriptFor(env.SNAPSHOTS, models, item, snapshot, library.userId, deps);
+  if (!result.cues.length) throw new StageSkipped("nothing is said in the media");
+  const userId = library.userId;
+  await env.SNAPSHOTS.put(
+    transcriptKey(userId, itemId),
+    JSON.stringify({ cues: result.cues, source: result.source, language: result.language }),
+    { httpMetadata: { contentType: "application/json" } },
+  );
+  const blocks: Block[] = [
+    ...withoutTranscript(content.blocks),
+    { type: "heading", level: 2, content: [{ text: TRANSCRIPT_HEADING }] },
+    ...transcriptBlocks(result.cues),
+  ];
+  const at = now();
+  await env.DB.batch([
+    ...transcriptRendition(env.DB, userId, itemId, result, at),
+    library.jobDone(itemId, "transcribe", at),
+  ]);
+  return library.recordContent(itemId, {
+    blocks,
+    extractor: {
+      name: `${content.extractor.name.replace(/\+transcript$/, "")}+transcript`,
+      version: content.extractor.version,
+    },
+    quality: content.quality,
+    trace: { transcript: result.source },
+    title: item.title,
+    author: item.author,
+    language: item.language ?? result.language,
+  });
+}
+
+/**
+ * The visual pass over a YouTube video: what it shows, in timed scenes, stored as a rendition and
+ * added to the item's search entry. `requested` is the owner asking; otherwise it runs because
+ * the video is queued, as optional work that stops at 80% of the budget (decisions 16 and 125).
+ */
+export async function visualPassItem(
+  db: D1Database,
+  library: Library,
+  models: Models,
+  itemId: string,
+  requested: boolean,
+): Promise<void> {
+  const item = await library.getItem(itemId);
+  if (!item) return;
+  const url = youtubeUrl(item);
+  if (!url) throw new StageSkipped("the visual pass needs a YouTube video");
+  if (item.doNotProcess) throw new StageSkipped("the item is marked do not process");
+  let scenes: VisualScene[];
+  try {
+    scenes = await visualPass(models, url, requested ? "standard" : "optional");
+  } catch (error) {
+    if (error instanceof BudgetRefused) throw new StageSkipped(error.message);
+    throw error;
+  }
+  const at = now();
+  const id = `${itemId}:visual`;
+  const data = { scenes };
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO renditions (id, user_id, item_id, kind, generator, status, data, created_at, updated_at)
+         VALUES (?, ?, ?, 'visual', ?, 'ready', ?, ?, ?)
+         ON CONFLICT (item_id, kind) DO UPDATE SET generator = excluded.generator, status = 'ready',
+           data = excluded.data, updated_at = excluded.updated_at, deleted_at = NULL`,
+      )
+      .bind(id, library.userId, itemId, VISUAL_GENERATOR, JSON.stringify(data), at, at),
+    changeRow(db, library.userId, "rendition", id, {
+      itemId,
+      kind: "visual",
+      generator: VISUAL_GENERATOR,
+      status: "ready",
+      data,
+      updatedAt: at,
+    }),
+    appendToItemIndex(db, library.userId, itemId, visualIndexText(scenes)),
+    library.jobDone(itemId, "visual", at),
+  ]);
+}
+
+/** The visual pass's notes as indexed for keyword search. */
+export function visualIndexText(scenes: VisualScene[]): string {
+  return scenes.map((s) => s.text).join("\n");
+}
+
+/** Whether the visual pass should run on its own for this item: a queued YouTube video. */
+export function visualPassAutomatic(item: Item): boolean {
+  return item.type === "video" && item.queued && !item.doNotProcess && youtubeUrl(item) !== null;
+}
+
+function stageStatus(job: { status: string } | null, ready: boolean): MediaStageStatus {
+  if (ready) return "done";
+  if (!job) return "none";
+  return job.status === "failed" ? "failed" : job.status === "done" ? "done" : "pending";
+}
+
+/** What the item page needs to play an item and show its transcript and visual pass. */
+export async function itemMedia(
+  db: D1Database,
+  library: Library,
+  item: Item,
+  fileUrl: string,
+): Promise<ItemMedia> {
+  const [renditions, jobs, snapshot] = await Promise.all([
+    db
+      .prepare(
+        "SELECT kind, data FROM renditions WHERE user_id = ? AND item_id = ? AND kind IN ('transcript', 'visual') AND deleted_at IS NULL",
+      )
+      .bind(library.userId, item.id)
+      .all<{ kind: string; data: string }>(),
+    db
+      .prepare(
+        "SELECT stage, status, error FROM jobs WHERE user_id = ? AND item_id = ? AND stage IN ('transcribe', 'visual')",
+      )
+      .bind(library.userId, item.id)
+      .all<{ stage: string; status: string; error: string | null }>(),
+    library.getSnapshot(item.id),
+  ]);
+  const data = (kind: string) => {
+    const row = renditions.results.find((r) => r.kind === kind);
+    return row ? (JSON.parse(row.data) as Record<string, unknown>) : null;
+  };
+  const job = (stage: string) => jobs.results.find((j) => j.stage === stage) ?? null;
+  const transcript = data("transcript");
+  const visual = data("visual");
+  let player: MediaPlayer | null = null;
+  const videoId = youtubeUrl(item) ? youtubeVideoId(new URL(item.url)) : null;
+  const kind = item.type === "audio" ? "audio" : "video";
+  if (videoId) player = { kind: "youtube", videoId };
+  else if (snapshot && isMediaType(snapshot.contentType)) player = { kind, src: fileUrl };
+  else if (transcript?.mediaKey) player = { kind, src: fileUrl };
+  else if (typeof transcript?.mediaUrl === "string") player = { kind, src: transcript.mediaUrl };
+  const transcribeJob = job("transcribe");
+  const visualJob = job("visual");
+  return {
+    itemId: item.id,
+    player,
+    transcript: {
+      status: stageStatus(transcribeJob, transcript !== null),
+      source: (transcript?.source as ItemMedia["transcript"]["source"]) ?? null,
+      error: transcript ? null : (transcribeJob?.error ?? null),
+    },
+    visual: {
+      status: stageStatus(visualJob, visual !== null),
+      scenes: (visual?.scenes as VisualScene[] | undefined) ?? [],
+      error: visual ? null : (visualJob?.error ?? null),
+    },
+  };
+}
+
+/** The key of an item's stored file: an uploaded or fetched file, or its media copy. */
+export async function fileKey(
+  bucket: R2Bucket,
+  library: Library,
+  itemId: string,
+): Promise<string | null> {
+  const snapshot = await library.getSnapshot(itemId);
+  if (snapshot && !snapshot.contentType.startsWith("text/html")) return snapshot.key;
+  const key = mediaKey(library.userId, itemId);
+  return (await bucket.head(key)) ? key : null;
+}

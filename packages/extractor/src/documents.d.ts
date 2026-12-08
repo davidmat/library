@@ -1,0 +1,40 @@
+/**
+ * Types for `@library/extractor/documents`, declared without DOM types like src/server.d.ts. The
+ * implementation is src/documents.ts; src/server-check.ts proves these declarations match it.
+ */
+import type { Block, PdfLayout } from "@library/schema";
+
+export interface PdfExtraction {
+  blocks: Block[];
+  layout: PdfLayout;
+  title: string | null;
+  author: string | null;
+  language: string | null;
+}
+
+export interface EpubExtraction {
+  blocks: Block[];
+  title: string | null;
+  author: string | null;
+  language: string | null;
+}
+
+export interface CaptionTrack {
+  url: string;
+  language: string | null;
+  automatic: boolean;
+  format: "vtt" | "youtube";
+}
+
+export interface PageMedia {
+  kind: "audio" | "video" | null;
+  audio: string | null;
+  video: string | null;
+  captions: CaptionTrack[];
+}
+
+export declare const PDF_EXTRACTOR: { readonly name: "pdf"; readonly version: "1" };
+export declare const EPUB_EXTRACTOR: { readonly name: "epub"; readonly version: "1" };
+export declare function extractPdf(data: Uint8Array): Promise<PdfExtraction>;
+export declare function extractEpub(data: Uint8Array): EpubExtraction;
+export declare function findMedia(html: string, url: string): PageMedia;

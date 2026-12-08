@@ -34,6 +34,20 @@ export class BudgetRefused extends Error {
   }
 }
 
+/** A timed piece of a transcript, in seconds. */
+export interface Cue {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface SpeechResult {
+  cues: Cue[];
+  /** Length of the audio sent, when the model reports it. */
+  duration: number | null;
+  language: string | null;
+}
+
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 export type Question =
@@ -160,6 +174,89 @@ export class Models {
     });
   }
 
+  /**
+   * The `watch` workload: asks the video model about a public YouTube video and returns the
+   * reply's text. `low` asks for low media resolution (enough for speech, cheaper per second).
+   */
+  watch(
+    videoUrl: string,
+    prompt: string,
+    priority: Priority,
+    options: { json?: boolean; maxTokens?: number; low?: boolean } = {},
+  ): Promise<string> {
+    const { model } = this.config.watch;
+    return this.call("watch", priority, async () => {
+      const body = {
+        contents: [
+          {
+            role: "user",
+            parts: [{ fileData: { fileUri: videoUrl, mimeType: "video/*" } }, { text: prompt }],
+          },
+        ],
+        generationConfig: {
+          ...(options.json ? { responseMimeType: "application/json" } : {}),
+          ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {}),
+          ...(options.low ? { mediaResolution: "MEDIA_RESOLUTION_LOW" } : {}),
+        },
+      };
+      const reply = await this.run(this.chatModels.watch ?? model, body, "watch");
+      const text = replyText(reply);
+      return {
+        result: text,
+        usage: replyUsage(reply) ?? { input: estimateTokens(prompt), output: estimateTokens(text) },
+      };
+    });
+  }
+
+  /** Bytes of audio the speech model takes in one request. */
+  get transcribeChunkBytes(): number {
+    return this.config.transcribe.chunkBytes;
+  }
+
+  /**
+   * The `transcribe` workload: speech to text for one piece of audio (at most
+   * `transcribeChunkBytes`). Returns timed cues, times in seconds from the piece's start, and the
+   * piece's duration when the model reports it. Metered in seconds of audio.
+   */
+  transcribe(
+    audio: Uint8Array,
+    priority: Priority,
+    options: { language?: string; prompt?: string } = {},
+  ): Promise<SpeechResult> {
+    const { model } = this.config.transcribe;
+    return this.call("transcribe", priority, async () => {
+      const body = {
+        audio: base64(audio),
+        ...(options.language ? { language: options.language } : {}),
+        ...(options.prompt ? { initial_prompt: options.prompt } : {}),
+      };
+      const reply = (await this.run(this.chatModels.transcribe ?? model, body, "transcribe")) as {
+        text?: string;
+        vtt?: string;
+        segments?: { start?: number; end?: number; text?: string }[];
+        transcription_info?: { duration?: number; language?: string };
+      };
+      const cues = reply?.vtt
+        ? parseVtt(reply.vtt)
+        : (reply?.segments ?? []).flatMap((s) =>
+            typeof s.start === "number" && typeof s.end === "number" && s.text?.trim()
+              ? [{ start: s.start, end: s.end, text: s.text.trim() }]
+              : [],
+          );
+      if (!cues.length && typeof reply?.text !== "string")
+        throw new Error("transcribe returned no text");
+      const duration = reply.transcription_info?.duration ?? cues.at(-1)?.end ?? 0;
+      return {
+        result: {
+          cues,
+          duration: reply.transcription_info?.duration ?? null,
+          language: reply.transcription_info?.language ?? null,
+        },
+        usage: { input: Math.ceil(duration), output: 0 },
+      };
+    });
+  }
+
   /** The `embed` workload: one vector per text, in order. */
   embed(texts: string[], priority: Priority): Promise<number[][]> {
     const { model, protocol, dimensions } = this.config.embed;
@@ -241,25 +338,38 @@ function decisionInputTokens(usage: Record<string, unknown> | undefined): number
   return undefined;
 }
 
-/** The text of a chat reply: the OpenAI chat-completion shape, or Workers AI's `response`. */
+/**
+ * The text of a reply: the OpenAI chat-completion shape, Workers AI's `response`, Anthropic's
+ * content blocks or Gemini's candidates.
+ */
 export function replyText(reply: unknown): string {
   const r = reply as {
     choices?: { message?: { content?: unknown } }[];
     response?: unknown;
     content?: { type?: string; text?: string }[];
+    candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
   };
+  const gemini = r?.candidates?.[0]?.content?.parts
+    ?.filter((part) => !part.thought)
+    .map((part) => part.text ?? "")
+    .join("");
   const anthropic = Array.isArray(r?.content)
     ? r.content
         .filter((block) => block.type === "text")
         .map((block) => block.text ?? "")
         .join("")
     : undefined;
-  const text = r?.choices?.[0]?.message?.content ?? r?.response ?? anthropic;
+  const text = r?.choices?.[0]?.message?.content ?? r?.response ?? anthropic ?? gemini;
   if (typeof text !== "string" || !text.trim()) throw new Error("the model returned no text");
   return text;
 }
 
 function replyUsage(reply: unknown): Usage | null {
+  const gemini = (
+    reply as { usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number } }
+  )?.usageMetadata;
+  if (typeof gemini?.promptTokenCount === "number")
+    return { input: gemini.promptTokenCount, output: gemini.candidatesTokenCount ?? 0 };
   const usage = (
     reply as {
       usage?: {
@@ -285,4 +395,60 @@ export function parseJsonReply(text: string): unknown {
   const end = candidate.lastIndexOf("}");
   if (start < 0 || end < start) throw new Error("the model's reply held no JSON object");
   return JSON.parse(candidate.slice(start, end + 1));
+}
+
+/** Base64 of bytes, in pieces so large audio does not overflow the argument list. */
+export function base64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000)
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+function vttTime(text: string): number | null {
+  const match = /^(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$/.exec(text.trim());
+  if (!match) return null;
+  const [, h, m, s, ms] = match;
+  return (
+    Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s) + Number((ms ?? "0").padEnd(3, "0")) / 1000
+  );
+}
+
+/** The cues of a WebVTT (or SRT) document, with tags and entities removed from their text. */
+export function parseVtt(vtt: string): Cue[] {
+  const cues: Cue[] = [];
+  for (const block of vtt.replace(/\r\n?/g, "\n").split(/\n{2,}/)) {
+    const lines = block.split("\n");
+    const timing = lines.findIndex((line) => line.includes("-->"));
+    if (timing < 0) continue;
+    const [from, rest] = (lines[timing] as string).split("-->");
+    const start = vttTime(from ?? "");
+    const end = vttTime((rest ?? "").trim().split(/\s+/)[0] ?? "");
+    const text = lines
+      .slice(timing + 1)
+      .join(" ")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&")
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&nbsp;/g, " ")
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/\s+/g, " ")
+      .trim();
+    if (start === null || end === null || !text) continue;
+    // Rolling captions repeat the previous line; keep each line once.
+    const previous = cues.at(-1);
+    if (previous && text.startsWith(previous.text) && start <= previous.end) {
+      const added = text.slice(previous.text.length).trim();
+      if (!added) {
+        previous.end = Math.max(previous.end, end);
+        continue;
+      }
+      cues.push({ start: previous.end, end, text: added });
+      continue;
+    }
+    cues.push({ start, end, text });
+  }
+  return cues;
 }

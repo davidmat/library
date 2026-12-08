@@ -9,6 +9,13 @@ export {
   scrollToOffset,
   unpaint,
 } from "./dom";
+export { drawPageHighlights, PdfTextLayer, rectsFor } from "./pdf";
 export { type ReaderOptions, ReaderView, type ShownHighlight } from "./reader";
-export { highlightCode, knownLanguage, type RenderOptions, renderBlocks } from "./render";
+export {
+  formatTime,
+  highlightCode,
+  knownLanguage,
+  type RenderOptions,
+  renderBlocks,
+} from "./render";
 export * from "./text";

@@ -67,6 +67,14 @@ class Renderer {
     switch (block.type) {
       case "paragraph": {
         const p = this.el("p");
+        if (block.time) {
+          // A transcript passage: its time is shown in the margin (by CSS, so it is not
+          // selectable text) and a click on the passage plays from there (reader.ts).
+          p.classList.add("reader-timed");
+          p.dataset.start = String(block.time.start);
+          p.dataset.end = String(block.time.end);
+          p.dataset.time = formatTime(block.time.start);
+        }
         this.inlines(block.content, p);
         return p;
       }
@@ -226,6 +234,15 @@ class Renderer {
     });
     return this.leaf(outer, part.text.length);
   }
+}
+
+/** A time in seconds as m:ss, or h:mm:ss from an hour. */
+export function formatTime(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
 /** Renders blocks into a fragment of `doc`. Returns it with the length of its text model. */

@@ -4,6 +4,7 @@ export * from "./concepts.ts";
 export * from "./config.ts";
 export * from "./enrich.ts";
 export * from "./links.ts";
+export * from "./media.ts";
 export * from "./models.ts";
 export * from "./repair.ts";
 export * from "./workloads.ts";
