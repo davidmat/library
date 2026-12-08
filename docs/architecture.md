@@ -95,7 +95,8 @@ All model calls go through AI Gateway. Application code names a **workload alias
 | `repair` | HTML to Markdown repair | Small generative |
 | `summarise` | Summaries, key points, "why this matters" | Mid-tier generative |
 | `relate` | Low-confidence relation decisions, explanations, evidence quotes, concept pages | Top-tier generative |
-| `watch` | Video and audio understanding | Gemini multimodal |
+| `watch` | Video understanding: YouTube transcripts and the visual pass | Gemini multimodal |
+| `transcribe` | Speech to text for audio and video files | Speech recognition model (Whisper) |
 | `embed` | Embeddings | Multilingual embedding model |
 | `agent` | Librarian and Publicist reasoning | Top-tier generative |
 

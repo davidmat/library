@@ -6,8 +6,8 @@ import type * as Declared from "./server";
 export const extract: typeof Declared.extract = Implemented.extract;
 export const STAGES: typeof Declared.STAGES = Implemented.STAGES;
 
-import type * as DeclaredDocuments from "./documents.d";
 import * as Documents from "./documents";
+import type * as DeclaredDocuments from "./documents.d";
 
 export const extractPdf: typeof DeclaredDocuments.extractPdf = Documents.extractPdf;
 export const extractEpub: typeof DeclaredDocuments.extractEpub = Documents.extractEpub;

@@ -129,6 +129,11 @@ export function findMedia(html: string, url: string): PageMedia {
   captions.push(...youtubeCaptions(html, url));
   captions.sort((a, b) => Number(a.automatic) - Number(b.automatic));
   const ogType = (meta("og:type") ?? "").toLowerCase();
-  const kind = meta("og:audio") || meta("og:audio:url") ? "audio" : ogType.startsWith("video") ? "video" : null;
+  const kind =
+    meta("og:audio") || meta("og:audio:url")
+      ? "audio"
+      : ogType.startsWith("video")
+        ? "video"
+        : null;
   return { kind, audio, video: video?.startsWith("blob:") ? null : video, captions };
 }

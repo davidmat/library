@@ -48,7 +48,9 @@ export async function hashObject(bucket: R2Bucket, key: string): Promise<string>
   if (!object) throw new Error(`${key} is missing from R2`);
   const digest = new crypto.DigestStream("SHA-256");
   await object.body.pipeTo(digest);
-  return [...new Uint8Array(await digest.digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return [...new Uint8Array(await digest.digest)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 export { sha256Hex };
@@ -56,7 +58,12 @@ export { sha256Hex };
 /** A file's name from its address or upload name, without the extension, as a first title. */
 export function titleFromName(name: string): string {
   const last = decodeURIComponent(name.split(/[/:]/).pop() ?? name);
-  return last.replace(/\.[a-z0-9]{2,5}$/i, "").replace(/[_]+/g, " ").trim() || last;
+  return (
+    last
+      .replace(/\.[a-z0-9]{2,5}$/i, "")
+      .replace(/[_]+/g, " ")
+      .trim() || last
+  );
 }
 
 /**

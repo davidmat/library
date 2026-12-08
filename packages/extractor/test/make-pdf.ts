@@ -21,11 +21,21 @@ export interface PdfPage {
 /** Helvetica's advance width for a character, in thousandths of the type size (approximate). */
 export function helveticaWidth(text: string, size: number): number {
   let units = 0;
-  for (const ch of text) units += ch === " " ? 278 : /[il.,'|]/.test(ch) ? 278 : /[mwMW]/.test(ch) ? 833 : /[A-Z]/.test(ch) ? 667 : 556;
+  for (const ch of text)
+    units +=
+      ch === " "
+        ? 278
+        : /[il.,'|]/.test(ch)
+          ? 278
+          : /[mwMW]/.test(ch)
+            ? 833
+            : /[A-Z]/.test(ch)
+              ? 667
+              : 556;
   return (units / 1000) * size;
 }
 
-function escape(text: string): string {
+function escapePdf(text: string): string {
   return text.replace(/[\\()]/g, (c) => `\\${c}`);
 }
 
@@ -40,7 +50,9 @@ export function makePdf(
   };
   const catalog = add("");
   const pagesId = add("");
-  const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>");
+  const font = add(
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+  );
   // Widths so PDF.js measures runs the way helveticaWidth does.
   const widths: number[] = [];
   for (let c = 32; c <= 126; c++) {
@@ -54,7 +66,7 @@ export function makePdf(
     const width = page.width ?? 612;
     const height = page.height ?? 792;
     const stream = page.texts
-      .map((t) => `BT /F1 ${t.size} Tf ${t.x} ${height - t.y} Td (${escape(t.text)}) Tj ET`)
+      .map((t) => `BT /F1 ${t.size} Tf ${t.x} ${height - t.y} Td (${escapePdf(t.text)}) Tj ET`)
       .join("\n");
     const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     pageIds.push(
@@ -67,7 +79,7 @@ export function makePdf(
   objects[pagesId - 1] =
     `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
   const infoId = add(
-    `<< ${info.title ? `/Title (${escape(info.title)})` : ""} ${info.author ? `/Author (${escape(info.author)})` : ""} >>`,
+    `<< ${info.title ? `/Title (${escapePdf(info.title)})` : ""} ${info.author ? `/Author (${escapePdf(info.author)})` : ""} >>`,
   );
   let out = "%PDF-1.4\n";
   const offsets: number[] = [];

@@ -237,7 +237,10 @@ export function timeAt(blocks: Block[], position: Position): TimeRange | null {
     if (position.end <= from || position.start >= from + length) return;
     const span = block.time.end - block.time.start;
     const at = (o: number) =>
-      block.time ? block.time.start + (length ? (span * Math.min(length, Math.max(0, o - from))) / length : 0) : 0;
+      block.time
+        ? block.time.start +
+          (length ? (span * Math.min(length, Math.max(0, o - from))) / length : 0)
+        : 0;
     if (start === null) start = at(position.start);
     end = at(position.end);
   });

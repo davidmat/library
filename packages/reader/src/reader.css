@@ -319,8 +319,6 @@
 .pdf-highlight {
   background: var(--reader-highlight, rgba(255, 213, 79, 0.45));
   mix-blend-mode: multiply;
-  pointer-events: auto;
-  cursor: pointer;
   position: absolute;
 }
 

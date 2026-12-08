@@ -110,7 +110,8 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
     await enrichItem(env.DB, env.VECTORS, library, models, item.id);
     // A queued video gets its visual pass without being asked (decision 16).
     const enriched = await library.getItem(item.id);
-    if (enriched && visualPassAutomatic(enriched)) await queueVisualPass(env, library, item.id, false);
+    if (enriched && visualPassAutomatic(enriched))
+      await queueVisualPass(env, library, item.id, false);
     return;
   }
   if (message.stage === "transcribe") {

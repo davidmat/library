@@ -11,7 +11,12 @@ describe("media in saved pages", () => {
       audio: "https://pod.example/files/ep1.mp3",
       video: null,
       captions: [
-        { url: "https://pod.example/episodes/ep1.vtt", language: "en", automatic: false, format: "vtt" },
+        {
+          url: "https://pod.example/episodes/ep1.vtt",
+          language: "en",
+          automatic: false,
+          format: "vtt",
+        },
       ],
     });
   });

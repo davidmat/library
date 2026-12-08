@@ -72,7 +72,13 @@ function pageLines(items: TextItem[], viewport: number[]): Line[] {
     const size = Math.hypot(t[2] ?? 0, t[3] ?? 0) || item.height || 1;
     const baseline = t[5] ?? 0;
     if (item.str) {
-      const run: Run = { str: item.str, x: t[4] ?? 0, top: baseline - size, width: item.width, size };
+      const run: Run = {
+        str: item.str,
+        x: t[4] ?? 0,
+        top: baseline - size,
+        width: item.width,
+        size,
+      };
       const sameLine =
         current && !endOfLine && Math.abs(current.baseline - baseline) < 0.5 * current.size;
       if (current && sameLine) {

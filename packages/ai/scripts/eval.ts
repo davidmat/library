@@ -25,6 +25,7 @@ import type { WorkloadConfig } from "../src/config.ts";
 import {
   type DecideSet,
   type EmbedSet,
+  type MediaSet,
   type MentionSet,
   type RelateSet,
   report,
@@ -34,9 +35,8 @@ import {
   scoreEmbed,
   scoreMentions,
   scoreRelate,
-  scoreTranscripts,
-  type MediaSet,
   scoreSummarise,
+  scoreTranscripts,
 } from "../src/eval/index.ts";
 import { type Gate, Models, type Runner } from "../src/models.ts";
 import { isWorkload, WORKLOADS, type Workload } from "../src/workloads.ts";

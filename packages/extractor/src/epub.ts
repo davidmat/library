@@ -50,7 +50,9 @@ function clean(blocks: Block[]): Block[] {
   return blocks.flatMap((block): Block[] => {
     switch (block.type) {
       case "image":
-        return block.caption?.length ? [{ type: "paragraph", content: inlines(block.caption) }] : [];
+        return block.caption?.length
+          ? [{ type: "paragraph", content: inlines(block.caption) }]
+          : [];
       case "paragraph":
       case "heading":
         return [{ ...block, content: inlines(block.content) }];
@@ -91,7 +93,10 @@ export function extractEpub(data: Uint8Array): EpubExtraction {
     const id = item.getAttribute("id");
     const href = item.getAttribute("href");
     if (id && href)
-      manifest.set(id, { href: resolvePath(opfPath, href), type: item.getAttribute("media-type") ?? "" });
+      manifest.set(id, {
+        href: resolvePath(opfPath, href),
+        type: item.getAttribute("media-type") ?? "",
+      });
   }
   const blocks: Block[] = [];
   for (const ref of byLocalName(opf, "itemref")) {

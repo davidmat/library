@@ -16,11 +16,13 @@ import {
   ItemEnrichment,
   ItemHighlights,
   ItemList,
+  ItemMedia,
   ItemsOfTopic,
   type ItemUpdate,
   LinkList,
   Me,
   Note,
+  PdfLayout,
   type ProgressUpdate,
   SaveResponse,
   type SearchQuery,
@@ -48,6 +50,18 @@ export class ApiError extends Error {
 
 export interface Api {
   me(): Promise<Me | null>;
+  /** Uploads a PDF or EPUB file. */
+  upload(file: File): Promise<SaveResponse>;
+  /** The player, transcript state and visual pass of a video or audio item. */
+  media(id: string): Promise<ItemMedia>;
+  /** Asks for an item's transcript (again). */
+  requestTranscript(id: string): Promise<void>;
+  /** Asks for the visual pass over a video. */
+  requestVisualPass(id: string): Promise<void>;
+  /** Where a PDF's text is on its pages. */
+  layout(id: string): Promise<PdfLayout>;
+  /** An item's stored file (a PDF's original). */
+  file(id: string): Promise<ArrayBuffer>;
   listItems(page?: {
     limit?: number;
     before?: string;
@@ -105,12 +119,47 @@ export function createApi(
       const body = (await response.json().catch(() => ({}))) as { error?: string };
       throw new ApiError(response.status, body.error ?? `Request failed (${response.status})`);
     }
-    return (response.status === 204 ? undefined : await response.json()) as T;
+    // 204 and 202 answers may have no body.
+    const text = response.status === 204 ? "" : await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
   }
   const post = <T>(path: string, body: unknown = {}) =>
     request<T>(path, { method: "POST", body: JSON.stringify(body) });
+  async function raw(path: string, init: RequestInit = {}): Promise<Response> {
+    const response = await fetchImpl(new URL(path, baseUrl), { ...init, credentials: "include" });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      throw new ApiError(response.status, body.error ?? `Request failed (${response.status})`);
+    }
+    return response;
+  }
 
   return {
+    async upload(file) {
+      const type =
+        file.type || (/\.epub$/i.test(file.name) ? "application/epub+zip" : "application/pdf");
+      const response = await raw(`/uploads?name=${encodeURIComponent(file.name)}`, {
+        method: "POST",
+        body: file,
+        headers: { "Content-Type": type },
+      });
+      return SaveResponse.parse(await response.json());
+    },
+    async media(id) {
+      return ItemMedia.parse(await request(`/items/${encodeURIComponent(id)}/media`));
+    },
+    async requestTranscript(id) {
+      await post(`/items/${encodeURIComponent(id)}/transcript`);
+    },
+    async requestVisualPass(id) {
+      await post(`/items/${encodeURIComponent(id)}/visual-pass`);
+    },
+    async layout(id) {
+      return PdfLayout.parse(await request(`/items/${encodeURIComponent(id)}/layout`));
+    },
+    async file(id) {
+      return (await raw(`/items/${encodeURIComponent(id)}/file`)).arrayBuffer();
+    },
     async me() {
       try {
         return Me.parse(await request("/me"));

@@ -131,10 +131,7 @@ export class Library {
    * Creates an item, its first pipeline job, its change-log row and the "saved" event in one
    * transaction. An upload passes its type and a title (the file's name).
    */
-  async createItem(
-    url: string,
-    options: { type?: ItemType; title?: string } = {},
-  ): Promise<Item> {
+  async createItem(url: string, options: { type?: ItemType; title?: string } = {}): Promise<Item> {
     const at = now();
     const type = options.type ?? itemTypeForUrl(url);
     const item: Item = {

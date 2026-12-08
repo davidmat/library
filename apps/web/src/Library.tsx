@@ -56,6 +56,16 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
     return () => clearInterval(timer);
   }, [processing, refresh]);
 
+  async function upload(files: FileList | null) {
+    setError(null);
+    try {
+      for (const file of Array.from(files ?? [])) await api.upload(file);
+      await refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   async function save(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -93,6 +103,19 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
           style={{ flex: 1 }}
         />
         <button type="submit">Save</button>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+          <span>Upload PDF or EPUB</span>
+          <input
+            type="file"
+            accept=".pdf,.epub,application/pdf,application/epub+zip"
+            multiple
+            aria-label="Upload a PDF or EPUB"
+            onChange={(e) => {
+              void upload(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </label>
       </form>
       {error && <p role="alert">{error}</p>}
       {items === null ? (

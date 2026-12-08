@@ -1,0 +1,358 @@
+import type { Block, Highlight, Item, ItemMedia, PdfLayout } from "@library/schema";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Api } from "./api";
+import { ItemPage } from "./ItemPage";
+import { Library } from "./Library";
+import { emptyApi } from "./testing";
+
+afterEach(() => {
+  cleanup();
+  document.getSelection()?.removeAllRanges();
+});
+
+const item = (over: Partial<Item>): Item => ({
+  id: "item1",
+  type: "article",
+  url: "https://example.com/a",
+  title: "Title",
+  author: null,
+  site: "example.com",
+  language: "en",
+  status: "ready",
+  error: null,
+  progress: "unread",
+  readingOffset: null,
+  readingFraction: 0,
+  queued: true,
+  triageScore: 0.5,
+  notForPublication: false,
+  doNotProcess: false,
+  enrichment: "done",
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
+const highlight = (over: Partial<Highlight>): Highlight => ({
+  id: "h1",
+  itemId: "item1",
+  quote: "",
+  prefix: "",
+  suffix: "",
+  position: null,
+  time: null,
+  rects: null,
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
+function api(over: Partial<Api>): Api {
+  return { ...emptyApi(), ...over };
+}
+
+/** Selects text from the start of `from` to the end of `to` inside `root`. */
+function select(root: HTMLElement, from: string, to: string) {
+  const nodes: Text[] = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) nodes.push(n as Text);
+  const find = (needle: string, end: boolean): [Text, number] => {
+    for (const n of nodes) {
+      const at = n.data.indexOf(needle);
+      if (at >= 0) return [n, end ? at + needle.length : at];
+    }
+    throw new Error(`not found: ${needle}`);
+  };
+  const range = document.createRange();
+  range.setStart(...find(from, false));
+  range.setEnd(...find(to, true));
+  const selection = document.getSelection() as Selection;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  document.dispatchEvent(new Event("selectionchange"));
+}
+
+describe("uploads", () => {
+  it("uploads PDF and EPUB files from the library page", async () => {
+    const upload = vi.fn(async () => ({
+      id: "new",
+      type: "pdf" as const,
+      status: "queued" as const,
+    }));
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    render(
+      <Library
+        api={api({ upload, listItems })}
+        me={{ id: "u", name: "David" }}
+        onSignOut={() => {}}
+      />,
+    );
+    const input = screen.getByLabelText("Upload a PDF or EPUB") as HTMLInputElement;
+    expect(input.accept).toContain(".epub");
+    const file = new File([new Uint8Array([37, 80, 68, 70])], "paper.pdf", {
+      type: "application/pdf",
+    });
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [file] } });
+    });
+    expect(upload).toHaveBeenCalledWith(file);
+    await waitFor(() => expect(listItems).toHaveBeenCalledTimes(2));
+  });
+});
+
+// "Alpha beta" on page one, "Gamma" on page two.
+const PDF_BLOCKS: Block[] = [
+  { type: "paragraph", content: [{ text: "Alpha beta" }] },
+  { type: "paragraph", content: [{ text: "Gamma" }] },
+];
+const LAYOUT: PdfLayout = {
+  pages: [
+    {
+      width: 600,
+      height: 800,
+      spans: [
+        { o: 0, l: 5, x: 0.1, y: 0.1, w: 0.1, h: 0.02 },
+        { o: 6, l: 4, x: 0.21, y: 0.1, w: 0.08, h: 0.02 },
+      ],
+    },
+    { width: 600, height: 800, spans: [{ o: 11, l: 5, x: 0.5, y: 0.5, w: 0.2, h: 0.03 }] },
+  ],
+};
+
+describe("PDF item page", () => {
+  function pdfApi(highlights: Highlight[]) {
+    return api({
+      getItem: vi.fn(async () => item({ type: "pdf", url: "upload:paper.pdf", site: null })),
+      getContent: vi.fn(async () => ({
+        itemId: "item1",
+        blocks: PDF_BLOCKS,
+        extractor: { name: "pdf", version: "1" },
+        quality: 1,
+      })),
+      listHighlights: vi.fn(async () => ({ highlights, notes: [] })),
+      layout: vi.fn(async () => LAYOUT),
+      file: vi.fn(async () => new ArrayBuffer(4)),
+      createHighlight: vi.fn(async (_id, body) => ({
+        highlight: highlight({
+          id: "new",
+          quote: body.quote,
+          position: body.position ?? null,
+          rects: [{ page: 0, x: 0.21, y: 0.1, w: 0.08, h: 0.02 }],
+        }),
+        note: null,
+      })),
+    });
+  }
+
+  it("draws the original pages, and highlights at their rectangles after every reload", async () => {
+    const drawn: number[] = [];
+    const renderPdf = vi.fn(async () => async (page: number) => {
+      drawn.push(page);
+    });
+    const saved = highlight({
+      id: "h1",
+      quote: "Gamma",
+      position: { start: 11, end: 16 },
+      rects: [{ page: 1, x: 0.5, y: 0.5, w: 0.2, h: 0.03 }],
+    });
+    for (let load = 0; load < 2; load++) {
+      const view = render(<ItemPage api={pdfApi([saved])} itemId="item1" renderPdf={renderPdf} />);
+      await waitFor(() => expect(document.querySelectorAll(".pdf-page")).toHaveLength(2));
+      expect(screen.getByText("Uploaded file")).toBeTruthy();
+      const box = await waitFor(() => {
+        const found = document.querySelector<HTMLElement>(
+          '.pdf-page[data-page="1"] .pdf-highlight',
+        );
+        expect(found).not.toBeNull();
+        return found;
+      });
+      expect(box?.dataset.highlight).toBe("h1");
+      expect(box?.style.left).toBe("50%");
+      expect(box?.style.top).toBe("50%");
+      expect(box?.style.width).toBe("20%");
+      expect(document.querySelector('.pdf-page[data-page="0"] .pdf-highlight')).toBeNull();
+      view.unmount();
+    }
+    // jsdom has no IntersectionObserver: every page is drawn at once.
+    expect(drawn).toEqual([0, 1, 0, 1]);
+  });
+
+  it("highlights text selected on a page", async () => {
+    const pdf = pdfApi([]);
+    render(<ItemPage api={pdf} itemId="item1" renderPdf={async () => async () => {}} />);
+    await waitFor(() => expect(document.querySelectorAll(".pdf-text-layer span")).toHaveLength(3));
+    select(document.querySelector(".pdf-text-layer") as HTMLElement, "beta", "beta");
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Highlight" }));
+    });
+    expect(pdf.createHighlight).toHaveBeenCalledWith(
+      "item1",
+      expect.objectContaining({ quote: "beta", position: { start: 6, end: 10 } }),
+    );
+    await waitFor(() =>
+      expect(document.querySelector('.pdf-page[data-page="0"] .pdf-highlight')).not.toBeNull(),
+    );
+  });
+});
+
+const TRANSCRIPT: Block[] = [
+  { type: "heading", level: 1, content: [{ text: "A talk about queues" }] },
+  { type: "heading", level: 2, content: [{ text: "Transcript" }] },
+  {
+    type: "paragraph",
+    content: [{ text: "Welcome to a talk about queues." }],
+    time: { start: 0, end: 6 },
+  },
+  {
+    type: "paragraph",
+    content: [{ text: "Each stage can be retried without losing work." }],
+    time: { start: 16, end: 25 },
+  },
+];
+
+const MEDIA: ItemMedia = {
+  itemId: "item1",
+  player: { kind: "youtube", videoId: "q1Talk" },
+  transcript: { status: "done", source: "watch", error: null },
+  visual: { status: "none", scenes: [], error: null },
+};
+
+describe("video item page", () => {
+  function videoApi(over: Partial<Api> = {}) {
+    return api({
+      getItem: vi.fn(async () =>
+        item({ type: "video", url: "https://www.youtube.com/watch?v=q1Talk" }),
+      ),
+      getContent: vi.fn(async () => ({
+        itemId: "item1",
+        blocks: TRANSCRIPT,
+        extractor: { name: "site-youtube+transcript", version: "1" },
+        quality: 1,
+      })),
+      listHighlights: vi.fn(async () => ({
+        highlights: [
+          highlight({
+            id: "h1",
+            quote: "retried without losing",
+            position: { start: 81, end: 103 },
+            time: { start: 18.4, end: 22 },
+          }),
+        ],
+        notes: [],
+      })),
+      media: vi.fn(async () => MEDIA),
+      ...over,
+    });
+  }
+
+  /** The commands posted to YouTube's player. */
+  function playerCommands(): { func: string; args: unknown[] }[] {
+    const frame = screen.getByTitle("Video player") as HTMLIFrameElement;
+    const target = frame.contentWindow as Window;
+    const sent: { func: string; args: unknown[] }[] = [];
+    vi.spyOn(target, "postMessage").mockImplementation((message: unknown) => {
+      sent.push(JSON.parse(String(message)));
+    });
+    return sent;
+  }
+
+  it("plays the video from a transcript passage, a highlight, and the highlight list", async () => {
+    render(<ItemPage api={videoApi()} itemId="item1" />);
+    await screen.findByTitle("Video player");
+    const frame = screen.getByTitle("Video player") as HTMLIFrameElement;
+    expect(frame.src).toContain("youtube-nocookie.com/embed/q1Talk?enablejsapi=1");
+    await waitFor(() => expect(document.querySelectorAll("p.reader-timed")).toHaveLength(2));
+    const sent = playerCommands();
+
+    // A passage plays from its start.
+    fireEvent.click(screen.getByText("Welcome to a talk about queues."));
+    expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [0, true] });
+
+    // A highlight on the transcript plays from its time, from the text and from the list.
+    const mark = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('mark[data-highlight="h1"]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    fireEvent.click(mark);
+    expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [18.4, true] });
+    sent.length = 0;
+    const list = screen.getByRole("list", { name: "Highlights" });
+    fireEvent.click(within(list).getByRole("button", { name: "Play from 0:18" }));
+    expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [18.4, true] });
+  });
+
+  it("asks for the visual pass, and shows what it saw with times", async () => {
+    let media: ItemMedia = MEDIA;
+    const requestVisualPass = vi.fn(async () => {
+      media = {
+        ...MEDIA,
+        visual: {
+          status: "done",
+          scenes: [{ start: 30, end: 75, text: "A slide titled Backpressure." }],
+          error: null,
+        },
+      };
+    });
+    render(
+      <ItemPage
+        api={videoApi({ media: vi.fn(async () => media), requestVisualPass })}
+        itemId="item1"
+      />,
+    );
+    await screen.findByTitle("Video player");
+    await act(async () => {
+      fireEvent.click(await screen.findByRole("button", { name: "Run visual pass" }));
+    });
+    expect(requestVisualPass).toHaveBeenCalledWith("item1");
+    expect(await screen.findByText("A slide titled Backpressure.")).toBeTruthy();
+    const sent = playerCommands();
+    fireEvent.click(screen.getByRole("button", { name: "Play from 0:30" }));
+    expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [30, true] });
+  });
+
+  it("plays an audio file from a passage", async () => {
+    const play = vi.fn(async () => {});
+    Object.defineProperty(HTMLMediaElement.prototype, "play", { configurable: true, value: play });
+    render(
+      <ItemPage
+        api={videoApi({
+          getItem: vi.fn(async () => item({ type: "audio", url: "https://pod.example/42.mp3" })),
+          media: vi.fn(async () => ({
+            ...MEDIA,
+            player: { kind: "audio" as const, src: "https://api.test/items/item1/file" },
+          })),
+        })}
+        itemId="item1"
+      />,
+    );
+    const audio = (await screen.findByLabelText("Audio player")) as HTMLAudioElement;
+    expect(audio.getAttribute("crossorigin")).toBe("use-credentials");
+    await waitFor(() => expect(document.querySelectorAll("p.reader-timed")).toHaveLength(2));
+    fireEvent.click(document.querySelectorAll<HTMLElement>("p.reader-timed")[1] as HTMLElement);
+    expect(audio.currentTime).toBe(16);
+    expect(play).toHaveBeenCalled();
+  });
+
+  it("offers to get a transcript when there is none", async () => {
+    const requestTranscript = vi.fn(async () => {});
+    render(
+      <ItemPage
+        api={videoApi({
+          media: vi.fn(async () => ({
+            ...MEDIA,
+            transcript: { status: "failed" as const, source: null, error: "no captions" },
+          })),
+          requestTranscript,
+        })}
+        itemId="item1"
+      />,
+    );
+    expect((await screen.findByTestId("transcript-status")).textContent).toContain("no captions");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Get transcript" }));
+    });
+    expect(requestTranscript).toHaveBeenCalledWith("item1");
+  });
+});

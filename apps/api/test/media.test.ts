@@ -17,7 +17,16 @@ import { makeEpub, sampleBook } from "../../../packages/extractor/test/make-epub
 import { samplePaper } from "../../../packages/extractor/test/make-pdf";
 import { workloadConfig } from "../src/ai";
 import type { StageDeps } from "../src/pipeline";
-import { call, createUser, drainQueue, noFetch, queued, resetModels, testEnv, vectors } from "./helpers";
+import {
+  call,
+  createUser,
+  drainQueue,
+  noFetch,
+  queued,
+  resetModels,
+  testEnv,
+  vectors,
+} from "./helpers";
 import { clearQueue } from "./intelligence";
 import type { FakeGateway } from "./models";
 
@@ -133,7 +142,7 @@ describe("video and audio", () => {
     const made = await highlight(cookie, id, "retried without losing");
     expect(made.time?.start).toBeGreaterThanOrEqual(16);
     expect(made.time?.end).toBeLessThanOrEqual(25);
-    expect(made.time!.end).toBeGreaterThan(made.time!.start);
+    expect(made.time?.end ?? 0).toBeGreaterThan(made.time?.start ?? 0);
     expect(made.rects).toBeNull();
     // ...and keeps it when read back, as the player needs to seek to it.
     const listed = await json(`/items/${id}/highlights`, cookie, ItemHighlights);
@@ -289,7 +298,9 @@ describe("the visual pass", () => {
     const media = await json(`/items/${id}/media`, cookie, ItemMedia);
     expect(media.visual).toEqual({
       status: "done",
-      scenes: [{ start: 30, end: 75, text: "A slide titled Backpressure lists three queue metrics." }],
+      scenes: [
+        { start: 30, end: 75, text: "A slide titled Backpressure lists three queue metrics." },
+      ],
       error: null,
     });
     // Automatic visual passes are optional work (they stop at 80% of the budget).
@@ -330,9 +341,17 @@ describe("the visual pass", () => {
 
     // Queuing a video later asks for its visual pass too.
     const other = await save(cookie, "https://youtu.be/second1", YOUTUBE_PAGE);
-    await call(`/items/${other}`, { method: "PATCH", cookie, body: JSON.stringify({ queued: false }) });
+    await call(`/items/${other}`, {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ queued: false }),
+    });
     await drainQueue();
-    await call(`/items/${other}`, { method: "PATCH", cookie, body: JSON.stringify({ queued: true }) });
+    await call(`/items/${other}`, {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ queued: true }),
+    });
     expect(queued.map((m) => m.stage)).toEqual(["visual"]);
   });
 
@@ -429,7 +448,9 @@ describe("PDF and EPUB uploads", () => {
     expect(big.status).toBe(413);
     // An upload of a broken file fails the item with a reason, as any failed extraction does.
     const bad = SaveResponse.parse(
-      await (await upload(cookie, "broken.epub", "application/epub+zip", new Uint8Array([1, 2]))).json(),
+      await (
+        await upload(cookie, "broken.epub", "application/epub+zip", new Uint8Array([1, 2]))
+      ).json(),
     );
     await drainQueue(noFetch, 6);
     expect((await json(`/items/${bad.id}`, cookie, Item)).status).toBe("failed");
@@ -437,17 +458,22 @@ describe("PDF and EPUB uploads", () => {
 
   it("an EPUB's links inside the book are dropped and chapters marked non-linear are skipped", async () => {
     const { cookie } = await createUser();
-    const book = makeEpub([{ file: "a.xhtml", html: `<p>See <a href="b.xhtml">the next part</a>.</p>` }], {
-      title: "Small",
-      author: "A",
-      language: "de",
-    });
+    const book = makeEpub(
+      [{ file: "a.xhtml", html: `<p>See <a href="b.xhtml">the next part</a>.</p>` }],
+      {
+        title: "Small",
+        author: "A",
+        language: "de",
+      },
+    );
     const { id } = SaveResponse.parse(
       await (await upload(cookie, "small.epub", "application/epub+zip", book)).json(),
     );
     await drainQueue();
     const content = await json(`/items/${id}/content`, cookie, ItemContent);
-    expect(content.blocks).toEqual([{ type: "paragraph", content: [{ text: "See the next part." }] }]);
+    expect(content.blocks).toEqual([
+      { type: "paragraph", content: [{ text: "See the next part." }] },
+    ]);
   });
 });
 
@@ -489,6 +515,9 @@ describe("enrichment of media and documents", () => {
     // Each item's own text reached the summary: the transcript, the audio, the pages, the book.
     const summarised = gateway.callsFor("summarise").map((c) => JSON.stringify(c.body));
     for (const phrase of ["Welcome to a talk", "Nothing waits", "re-tried without", "Chapter Two"])
-      expect(summarised.some((s) => s.includes(phrase)), phrase).toBe(true);
+      expect(
+        summarised.some((s) => s.includes(phrase)),
+        phrase,
+      ).toBe(true);
   });
 });

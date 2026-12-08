@@ -52,7 +52,10 @@ export const BlockType = z.enum([
 ]);
 export type BlockType = z.infer<typeof BlockType>;
 
-const TimeRangeSchema = z.object({ start: z.number().nonnegative(), end: z.number().nonnegative() });
+const TimeRangeSchema = z.object({
+  start: z.number().nonnegative(),
+  end: z.number().nonnegative(),
+});
 
 const TableRowSchema = z.object({
   cells: z.array(z.object({ header: z.boolean(), content: z.array(Inline) })),

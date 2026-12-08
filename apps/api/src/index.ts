@@ -36,16 +36,11 @@ import { modelsFor } from "./ai";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { changesSince } from "./changes";
 import { Collections } from "./collections";
+import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
 import { itemEnrichment } from "./enrichment";
 import { Highlights } from "./highlights";
 import { Knowledge } from "./knowledge";
 import { Ledger } from "./ledger";
-import {
-  fileSnapshotKey,
-  pageLayout,
-  titleFromName,
-  uploadMediaType,
-} from "./documents";
 import { Library, uploadUrl } from "./library";
 import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
 import {

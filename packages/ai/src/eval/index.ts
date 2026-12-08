@@ -4,7 +4,7 @@
  * @library/ai eval <workload> --model <candidate>` scores a candidate model against it. The
  * result chooses the model behind each alias, sets thresholds, and catches regressions.
  */
-import { watchTranscript } from "../media.ts";
+
 import { escalationMessages } from "../cascade.ts";
 import { conceptQuestions, writeConceptPage } from "../concepts.ts";
 import { enrichmentQuestions, Renditions, summariseMessages } from "../enrich.ts";
@@ -17,6 +17,7 @@ import {
   parseExplanations,
   STARTER_RELATION_TYPES,
 } from "../links.ts";
+import { watchTranscript } from "../media.ts";
 import { type Models, parseJsonReply, type Questions } from "../models.ts";
 import type { Workload } from "../workloads.ts";
 

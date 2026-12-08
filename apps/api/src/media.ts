@@ -129,8 +129,7 @@ export async function storeMedia(
   response: Response,
   limit = MAX_AUDIO_BYTES,
 ): Promise<{ size: number; contentType: string }> {
-  if (!response.ok || !response.body)
-    throw new Error(`the media file returned ${response.status}`);
+  if (!response.ok || !response.body) throw new Error(`the media file returned ${response.status}`);
   const contentType = (response.headers.get("content-type") ?? "application/octet-stream")
     .split(";")[0]
     ?.trim() as string;
@@ -166,13 +165,16 @@ export async function transcribeStored(
   if (!head) throw new Error(`the media file ${key} is missing from R2`);
   const contentType = head.httpMetadata?.contentType ?? "";
   const piece = models.transcribeChunkBytes;
-  if (head.size > MAX_AUDIO_BYTES) throw new StageSkipped("the media file is too long to transcribe");
+  if (head.size > MAX_AUDIO_BYTES)
+    throw new StageSkipped("the media file is too long to transcribe");
   if (head.size > piece && !SPLITTABLE.test(contentType) && head.size > MAX_UNSPLIT_BYTES)
     throw new StageSkipped(
       `long ${contentType || "media"} files cannot be transcribed yet (only MP3 and AAC are split)`,
     );
   const step = SPLITTABLE.test(contentType) ? piece : Math.max(piece, head.size);
-  const partial = (await (await bucket.get(partialKey(userId, itemId)))?.json<{
+  const partial = (await (
+    await bucket.get(partialKey(userId, itemId))
+  )?.json<{
     next: number;
     elapsed: number;
     cues: Cue[];
@@ -281,7 +283,16 @@ export function transcriptRendition(
          ON CONFLICT (item_id, kind) DO UPDATE SET generator = excluded.generator, status = 'ready',
            data = excluded.data, r2_key = excluded.r2_key, updated_at = excluded.updated_at, deleted_at = NULL`,
       )
-      .bind(id, userId, itemId, generator, JSON.stringify(data), transcriptKey(userId, itemId), at, at),
+      .bind(
+        id,
+        userId,
+        itemId,
+        generator,
+        JSON.stringify(data),
+        transcriptKey(userId, itemId),
+        at,
+        at,
+      ),
     changeRow(db, userId, "rendition", id, {
       itemId,
       kind: "transcript",

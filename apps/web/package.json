@@ -15,6 +15,7 @@
     "@library/schema": "workspace:*",
     "@simplewebauthn/browser": "^14.0.0",
     "@tanstack/react-router": "^1.171.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

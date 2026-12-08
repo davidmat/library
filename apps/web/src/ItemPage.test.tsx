@@ -51,6 +51,8 @@ const highlight = (over: Partial<Highlight>): Highlight => ({
   prefix: "",
   suffix: "",
   position: null,
+  time: null,
+  rects: null,
   createdAt: 1,
   updatedAt: 1,
   ...over,

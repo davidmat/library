@@ -16,7 +16,9 @@ describe("PDF extraction", () => {
       {
         type: "paragraph",
         content: [
-          { text: "Each stage runs from a queue and can be re-tried without losing what came before." },
+          {
+            text: "Each stage runs from a queue and can be re-tried without losing what came before.",
+          },
         ],
       },
       { type: "paragraph", content: [{ text: "Highlights are drawn over the original page." }] },
@@ -31,7 +33,8 @@ describe("PDF extraction", () => {
     expect(first?.width).toBe(612);
     // Every span covers exactly the text it says it does.
     for (const page of result.layout.pages)
-      for (const span of page.spans) expect(model.slice(span.o, span.o + span.l).length).toBe(span.l);
+      for (const span of page.spans)
+        expect(model.slice(span.o, span.o + span.l).length).toBe(span.l);
     const span = second?.spans[0];
     expect(model.slice(span?.o, (span?.o ?? 0) + (span?.l ?? 0))).toBe(
       "Highlights are drawn over the original page.",

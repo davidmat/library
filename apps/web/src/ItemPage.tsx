@@ -1,9 +1,11 @@
-import { ReaderView, type Selector } from "@library/reader";
+import { contentText, formatTime, ReaderView, type Selector } from "@library/reader";
 import "@library/reader/reader.css";
 import type { Highlight, Item, ItemContent, Note } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
 import { ItemDetails } from "./ItemDetails";
+import { type MediaHandle, MediaPanel } from "./Media";
+import { type PageRenderer, PdfView, pdfRenderer } from "./PdfView";
 
 /** Quiet time after scrolling before the reading position is saved. */
 export const PROGRESS_SAVE_MS = 1000;
@@ -83,8 +85,20 @@ export function NoteEditor({
   );
 }
 
-/** The reading view of one item, with its highlights and notes. */
-export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
+/**
+ * The reading view of one item, with its highlights and notes. A PDF shows its original pages; a
+ * video or audio item its player above the transcript. `renderPdf` draws PDF pages (replaced in
+ * tests, where there is no canvas).
+ */
+export function ItemPage({
+  api,
+  itemId,
+  renderPdf = pdfRenderer,
+}: {
+  api: Api;
+  itemId: string;
+  renderPdf?: (data: ArrayBuffer) => Promise<PageRenderer>;
+}) {
   const [item, setItem] = useState<Item | null>(null);
   const [content, setContent] = useState<ItemContent | null>(null);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
@@ -93,7 +107,11 @@ export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
   const [selection, setSelection] = useState<Selector | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const articleRef = useRef<HTMLDivElement>(null);
-  const viewRef = useRef<ReaderView | null>(null);
+  const viewRef = useRef<ReaderView | PdfView | null>(null);
+  const mediaRef = useRef<MediaHandle | null>(null);
+  // The latest highlights, for click handlers set up once per render of the content.
+  const highlightsRef = useRef<Highlight[]>([]);
+  highlightsRef.current = highlights;
 
   const fail = useCallback((e: unknown) => setError((e as Error).message), []);
 
@@ -119,31 +137,67 @@ export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
 
   // Render the content once, then restore the reading position.
   const restoreOffset = item?.readingOffset ?? null;
+  const isPdf = item?.type === "pdf";
+  const [viewReady, setViewReady] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: restore only when the content first renders
   useEffect(() => {
     const root = articleRef.current;
     if (!root || !content) return;
-    const view = new ReaderView(root, content.blocks, {
-      onHighlightClick: (id) => setActive(id),
-    });
-    viewRef.current = view;
-    if (restoreOffset) view.scrollToOffset(restoreOffset);
+    // Clicking a highlight opens it; on a transcript it also plays the media from there.
+    const onHighlightClick = (id: string) => {
+      setActive(id);
+      const time = highlightsRef.current.find((h) => h.id === id)?.time;
+      if (time) mediaRef.current?.seek(time.start);
+    };
+    let view: ReaderView | PdfView | null = null;
+    let cancelled = false;
+    if (isPdf) {
+      Promise.all([api.layout(itemId), api.file(itemId)])
+        .then(async ([layout, data]) => {
+          const render = await renderPdf(data);
+          if (cancelled) return;
+          view = new PdfView(root, layout, contentText(content.blocks), render, {
+            onHighlightClick,
+          });
+          viewRef.current = view;
+          if (restoreOffset) view.scrollToOffset(restoreOffset);
+          setViewReady((n) => n + 1);
+        })
+        .catch(fail);
+    } else {
+      view = new ReaderView(root, content.blocks, {
+        onHighlightClick,
+        onTimeClick: (seconds) => mediaRef.current?.seek(seconds),
+      });
+      viewRef.current = view;
+      if (restoreOffset) view.scrollToOffset(restoreOffset);
+      setViewReady((n) => n + 1);
+    }
     return () => {
-      view.destroy();
+      cancelled = true;
+      view?.destroy();
       viewRef.current = null;
     };
-  }, [content]);
+  }, [content, isPdf]);
 
   // Show highlights; those with a note are marked. Runs again once the content is rendered.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: content is when the view exists
+  // biome-ignore lint/correctness/useExhaustiveDependencies: viewReady is when the view exists
   useEffect(() => {
     const noted = new Set(notes.filter((n) => n.targetType === "highlight").map((n) => n.targetId));
-    viewRef.current?.setHighlights(
-      highlights.flatMap((h) =>
-        h.position ? [{ id: h.id, position: h.position, hasNote: noted.has(h.id) }] : [],
-      ),
-    );
-  }, [highlights, notes, content]);
+    const view = viewRef.current;
+    if (view instanceof PdfView)
+      view.setHighlights(
+        highlights.flatMap((h) =>
+          h.rects ? [{ id: h.id, rects: h.rects, hasNote: noted.has(h.id) }] : [],
+        ),
+      );
+    else
+      view?.setHighlights(
+        highlights.flatMap((h) =>
+          h.position ? [{ id: h.id, position: h.position, hasNote: noted.has(h.id) }] : [],
+        ),
+      );
+  }, [highlights, notes, content, viewReady]);
 
   // Offer to highlight whatever the reader selects in the content.
   useEffect(() => {
@@ -273,6 +327,28 @@ export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
 
   const activeHighlight = highlights.find((h) => h.id === active) ?? null;
 
+  /** A transcript arrived: show it, with the item's new title and enrichment state. */
+  const reloadContent = useCallback(() => {
+    Promise.all([api.getItem(itemId), api.getContent(itemId), api.listHighlights(itemId)])
+      .then(([loaded, body, annotations]) => {
+        setItem(loaded);
+        setContent(body);
+        setHighlights(annotations.highlights);
+      })
+      .catch(fail);
+  }, [api, itemId, fail]);
+
+  const playButton = (h: Highlight) =>
+    h.time && (
+      <button
+        type="button"
+        aria-label={`Play from ${formatTime(h.time.start)}`}
+        onClick={() => h.time && mediaRef.current?.seek(h.time.start)}
+      >
+        ▶ {formatTime(h.time.start)}
+      </button>
+    );
+
   return (
     <article>
       <p>
@@ -286,9 +362,13 @@ export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
           <header>
             <h1>{item.title ?? item.url}</h1>
             <p>
-              <a href={item.url} rel="noopener noreferrer">
-                {item.site ?? item.url}
-              </a>
+              {item.url.startsWith("upload:") ? (
+                <span>Uploaded file</span>
+              ) : (
+                <a href={item.url} rel="noopener noreferrer">
+                  {item.site ?? item.url}
+                </a>
+              )}
               {item.author ? ` · ${item.author}` : ""} ·{" "}
               <span data-testid="progress">{PROGRESS_LABEL[item.progress]}</span>{" "}
               <button
@@ -299,6 +379,9 @@ export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
               </button>
             </p>
           </header>
+          {item.status === "ready" && (item.type === "video" || item.type === "audio") && (
+            <MediaPanel ref={mediaRef} api={api} item={item} onTranscript={reloadContent} />
+          )}
           {item.status === "ready" && <ItemDetails api={api} item={item} onItem={setItem} />}
           {item.status !== "ready" && (
             <p>
@@ -364,6 +447,7 @@ export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
           <blockquote style={{ whiteSpace: "pre-wrap", margin: "0 0 0.5rem" }}>
             {activeHighlight.quote}
           </blockquote>
+          {playButton(activeHighlight)}
           <NoteEditor
             key={activeHighlight.id}
             note={noteFor(activeHighlight.id)}
@@ -416,6 +500,7 @@ export function ItemPage({ api, itemId }: { api: Api; itemId: string }) {
               return (
                 <li key={h.id} style={{ marginBottom: "1rem" }}>
                   <blockquote style={{ whiteSpace: "pre-wrap", margin: 0 }}>{h.quote}</blockquote>
+                  {playButton(h)}
                   {h.position === null && (
                     <p>
                       <small>Not found in the current text of this item.</small>

@@ -6,17 +6,17 @@ import { admits, budgetLevel } from "../src/budget.ts";
 import { cascade } from "../src/cascade.ts";
 import type { WorkloadConfig } from "../src/config.ts";
 import { findQuote } from "../src/links.ts";
+import { visualPass, watchTranscript } from "../src/media.ts";
 import {
   type Gate,
   Models,
   normaliseAnswer,
   parseJsonReply,
+  parseVtt,
   type Runner,
   replyText,
-  parseVtt,
   requestQuestions,
 } from "../src/models.ts";
-import { visualPass, watchTranscript } from "../src/media.ts";
 
 const config: WorkloadConfig = {
   eurPerUsd: 1,
