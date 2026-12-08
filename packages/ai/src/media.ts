@@ -26,18 +26,41 @@ Answer with JSON only:
 
 If nothing worth noting is shown, answer {"scenes": []}.`;
 
+/** Seconds from a number, a numeric string, or a clock time such as "1:02:03" or "02:03.5". */
+export function seconds(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
+  if (typeof value !== "string") return null;
+  const parts = value.trim().split(":");
+  if (parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p))) return null;
+  return parts.reduce((total, part) => total * 60 + Number(part), 0);
+}
+
 const Segment = z.object({
-  start: z.coerce.number().nonnegative(),
-  end: z.coerce.number().nonnegative(),
-  text: z.string(),
+  start: z.unknown().optional(),
+  end: z.unknown().optional(),
+  text: z.unknown().optional(),
 });
+
+/**
+ * A model's timed pieces. A long transcript can hold a few malformed segments (a missing or
+ * unreadable time, no text); those are dropped rather than losing the whole transcript.
+ */
+const Segments = z.array(Segment).transform((segments) =>
+  segments.flatMap((s) => {
+    const start = seconds(s.start);
+    const end = seconds(s.end) ?? start;
+    return start !== null && end !== null && typeof s.text === "string"
+      ? [{ start, end, text: s.text }]
+      : [];
+  }),
+);
 
 const TranscriptReply = z.object({
   language: z.string().optional(),
-  segments: z.array(Segment),
+  segments: Segments,
 });
 
-const VisualReply = z.object({ scenes: z.array(Segment) });
+const VisualReply = z.object({ scenes: Segments });
 
 /** Cleans timed pieces from a model: drops empty ones, orders them and fixes inverted times. */
 function cleanCues(cues: Cue[]): Cue[] {
