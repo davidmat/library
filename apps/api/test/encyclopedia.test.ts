@@ -447,7 +447,9 @@ describe("new material", () => {
       .bind(id)
       .first<{ at: number }>();
     expect(await dueForCompile(env.DB, (user?.at ?? 0) + 60_000, 100_000)).not.toContain(id);
-    expect(await dueForCompile(env.DB, (user?.at ?? 0) + SETTLE_MS + 60_000, 100_000)).toContain(id);
+    expect(await dueForCompile(env.DB, (user?.at ?? 0) + SETTLE_MS + 60_000, 100_000)).toContain(
+      id,
+    );
   });
 
   it("is marked by a highlight, a note and Done", async () => {

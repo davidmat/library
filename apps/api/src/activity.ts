@@ -38,6 +38,8 @@ const UNDO_TABLES = {
   pages: "page",
   page_kinds: "page_kind",
   page_links: "page_link",
+  page_comments: "page_comment",
+  sources: "source",
 } as const satisfies Record<string, SyncedEntity>;
 export type UndoTable = keyof typeof UNDO_TABLES;
 
@@ -58,6 +60,8 @@ const SOFT_DELETE = new Set<UndoTable>([
   "collections",
   "collection_items",
   "pages",
+  "page_comments",
+  "sources",
   "page_kinds",
   "page_links",
 ]);

@@ -7,6 +7,7 @@ import type {
   AssistantApi,
   AssistantCaller,
   AssistantItem,
+  AssistantPage,
   AssistantSignIn,
 } from "@library/schema";
 
@@ -120,5 +121,73 @@ export class FakeLibrary implements AssistantApi {
   async addToCollection(caller: AssistantCaller, input: { itemId: string }) {
     this.calls.push({ method: "addToCollection", caller, input });
     return { collectionId: "c1", createdCollection: true };
+  }
+
+  readonly pages = new Map<string, { userId: string; title: string }>();
+
+  async readPage(userId: string, query: { pageId: string }) {
+    this.calls.push({ method: "readPage", caller: userId, input: query });
+    const page = this.pages.get(query.pageId);
+    if (!page || page.userId !== userId) return { error: "No such page." };
+    return {
+      id: query.pageId,
+      kind: "concept",
+      title: page.title,
+      summary: "",
+      itemId: null,
+      updatedAt: new Date(0).toISOString(),
+      status: "active",
+      body: "",
+      revision: 1,
+      links: [],
+      comments: [],
+    } satisfies AssistantPage;
+  }
+
+  async listPages(userId: string) {
+    this.calls.push({ method: "listPages", caller: userId });
+    return { pages: [] };
+  }
+
+  async readIndex(userId: string) {
+    this.calls.push({ method: "readIndex", caller: userId });
+    return { kinds: [], topics: [], recent: [], total: 0 };
+  }
+
+  async commentOnPage(caller: AssistantCaller, input: { pageId: string }) {
+    this.calls.push({ method: "commentOnPage", caller, input });
+    const page = this.pages.get(input.pageId);
+    if (!page || page.userId !== caller.userId) return { error: "no such page" };
+    return { commentId: "comment-1" };
+  }
+
+  async listAcquisitions(userId: string) {
+    this.calls.push({ method: "listAcquisitions", caller: userId });
+    return { acquisitions: [] };
+  }
+
+  async acceptAcquisition(caller: AssistantCaller, input: { acquisitionId: string }) {
+    this.calls.push({ method: "acceptAcquisition", caller, input });
+    return { itemId: "accepted" };
+  }
+
+  async listSources(userId: string) {
+    this.calls.push({ method: "listSources", caller: userId });
+    return { sources: [], connectors: [] };
+  }
+
+  async listEntries(userId: string) {
+    this.calls.push({ method: "listEntries", caller: userId });
+    return { entries: [] };
+  }
+
+  async subscribe(caller: AssistantCaller, input: { kind: string }) {
+    this.calls.push({ method: "subscribe", caller, input });
+    return { sourceId: "source-1", alreadySubscribed: false };
+  }
+
+  async saveEntry(caller: AssistantCaller, input: { entryId: string }) {
+    this.calls.push({ method: "saveEntry", caller, input });
+    return { itemId: "entry-item", alreadySaved: false };
   }
 }

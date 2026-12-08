@@ -10,8 +10,8 @@ import { MAX_TURNS } from "../src/agent/pi";
 import {
   CHANGED_PER_UPKEEP,
   compilePrompt,
-  PAGE_READS_PER_RUN,
   ITEMS_PER_COMPILE,
+  PAGE_READS_PER_RUN,
   PAGES_PER_COMPILE,
   planCompile,
   planUpkeep,

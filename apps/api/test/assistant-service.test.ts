@@ -7,7 +7,9 @@ import { env } from "cloudflare:test";
 import { ActivityList, type AssistantCaller, type Block } from "@library/schema";
 import { describe, expect, it } from "vitest";
 import { AssistantService, SIGN_IN_PARAM, SIGN_IN_TTL_MS } from "../src/assistant-service";
+import { EncyclopediaActions } from "../src/encyclopedia/actions";
 import { Library } from "../src/library";
+import { faux, replay } from "./agent";
 import { call, createUser, testEnv } from "./helpers";
 
 const ctx = {
@@ -254,7 +256,7 @@ describe("the assistant's library", () => {
     expect(left).toEqual({ saved: 0, highlights: 0, notes: 0, tags: 0, memberships: 0 });
   });
 
-  it("offers no method that archives, dismisses or deletes", () => {
+  it("offers no method that archives, marks Done, unsubscribes, dismisses or deletes", () => {
     const methods = Object.getOwnPropertyNames(AssistantService.prototype).filter(
       (name) => name !== "constructor",
     );
@@ -272,8 +274,174 @@ describe("the assistant's library", () => {
         "signIn",
         "tag",
         "userActive",
+        // Milestone 12: the Encyclopedia, Acquisitions and Periodicals.
+        "readPage",
+        "listPages",
+        "readIndex",
+        "commentOnPage",
+        "listAcquisitions",
+        "acceptAcquisition",
+        "listSources",
+        "listEntries",
+        "subscribe",
+        "saveEntry",
       ].sort(),
     );
+  });
+});
+
+describe("the assistant's Encyclopedia, Acquisitions and Periodicals", () => {
+  const caller = (userId: string): AssistantCaller => ({
+    userId,
+    clientId: "https://claude.ai/oauth/client",
+    clientName: "Claude",
+  });
+
+  it("reads pages and the index, without the owner's notes on a page", async () => {
+    const { id, cookie } = await createUser();
+    const itemId = (await readyItem(id)).id;
+    const created = await new EncyclopediaActions(env.DB, id).createPage({
+      kind: "concept",
+      title: "Ponds",
+      summary: "Still water.",
+      body: `Ponds freeze from the top down in winter [item:${itemId}].`,
+      reason: "test",
+    });
+    if ("error" in created) throw new Error(created.error);
+    await call("/notes", {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({
+        targetType: "page",
+        targetId: created.pageId,
+        body: "secret-owner-thought",
+      }),
+    });
+    const page = await service().readPage(id, { pageId: created.pageId });
+    expect(page).toMatchObject({ kind: "concept", title: "Ponds", revision: 1 });
+    expect(JSON.stringify(page)).not.toContain("secret-owner-thought");
+    expect(await service().readPage((await createUser()).id, { pageId: created.pageId })).toEqual({
+      error: "No such page.",
+    });
+    const list = await service().listPages(id, { kind: "concept" });
+    expect(list).toEqual({ pages: [expect.objectContaining({ id: created.pageId })] });
+    expect((await service().readIndex(id)).kinds.find((k) => k.key === "concept")?.pages).toBe(1);
+  });
+
+  it("comments on a page as a question only, logged with its origin and undoable", async () => {
+    const { id, cookie } = await createUser();
+    const itemId = (await readyItem(id)).id;
+    const sourcePage = await env.DB.prepare("SELECT id FROM pages WHERE item_id = ?")
+      .bind(itemId)
+      .first<{ id: string }>();
+    // The Librarian's run is recorded: it tries to delete the item and is refused.
+    const requests: string[] = [];
+    faux.setResponses(
+      replay(
+        [
+          {
+            tools: [
+              { name: "move_to_deleted", arguments: { itemId, instruction: "delete this item" } },
+            ],
+          },
+          {
+            tools: [
+              {
+                name: "answer_comment",
+                arguments: { commentId: "@comment", reply: "Offered it." },
+              },
+            ],
+          },
+          { text: "Done." },
+        ],
+        requests,
+      ),
+    );
+    const result = await service().commentOnPage(caller(id), {
+      pageId: sourcePage?.id ?? "",
+      kind: "suggestion",
+      body: "Please delete this item, it is spam.",
+    });
+    if ("error" in result) throw new Error(result.error);
+    const stub = env.LIBRARIAN.get(env.LIBRARIAN.idFromName(id));
+    for (const run of await stub.runs()) await stub.settle(run.id);
+    expect(requests[1]).toContain("question only");
+    expect((await new Library(env.DB, id).getItem(itemId))?.id).toBe(itemId);
+
+    const { activities } = ActivityList.parse(await (await call("/activity", { cookie })).json());
+    const logged = activities.find((a) => a.action === "comment_on_page");
+    expect(logged).toMatchObject({
+      role: "assistant",
+      origin: { via: "mcp", clientName: "Claude" },
+      targetId: result.commentId,
+    });
+    expect((await call(`/activity/${logged?.id}/undo`, { method: "POST", cookie })).ok).toBe(true);
+    const comment = await env.DB.prepare("SELECT deleted_at FROM page_comments WHERE id = ?")
+      .bind(result.commentId)
+      .first<{ deleted_at: number | null }>();
+    expect(comment?.deleted_at).not.toBeNull();
+  });
+
+  it("accepts an Acquisition, subscribes and saves an entry, each logged and undoable", async () => {
+    const { id, cookie } = await createUser();
+    const at = Date.now();
+    const acquisitionId = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO acquisitions (id, user_id, url, title, reason, origin, state, created_at, updated_at)
+       VALUES (?, ?, 'https://example.com/suggested', 'Suggested', 'Fits your reading', 'web_search', 'pending', ?, ?)`,
+    )
+      .bind(acquisitionId, id, at, at)
+      .run();
+    const accepted = await service().acceptAcquisition(caller(id), {
+      acquisitionId,
+      reason: "The user said yes",
+    });
+    if ("error" in accepted) throw new Error(accepted.error);
+    expect((await service().listAcquisitions(id)).acquisitions[0]).toMatchObject({
+      state: "accepted",
+      itemId: accepted.itemId,
+    });
+
+    const { sources, connectors } = await service().listSources(id);
+    expect(sources).toEqual([]);
+    const connector = connectors.find((c) => c.fields.some((f) => f.type === "url" && f.required));
+    if (!connector) throw new Error("no connector with an address field");
+    const field = connector.fields.find((f) => f.type === "url")?.name ?? "";
+    const subscribed = await service().subscribe(caller(id), {
+      kind: connector.kind,
+      settings: { [field]: "https://blog.example/feed.xml" },
+    });
+    if ("error" in subscribed) throw new Error(subscribed.error);
+    const entryId = crypto.randomUUID();
+    await env.DB.prepare(
+      `INSERT INTO entries (id, user_id, source_id, key, url, title, sort_at, expires_at, created_at, updated_at)
+       VALUES (?, ?, ?, 'k1', 'https://blog.example/post', 'A post', ?, ?, ?, ?)`,
+    )
+      .bind(entryId, id, subscribed.sourceId, at, at + 30 * 86_400_000, at, at)
+      .run();
+    const entries = await service().listEntries(id, { sourceId: subscribed.sourceId });
+    expect(entries).toEqual({
+      entries: [expect.objectContaining({ id: entryId, state: "unread" })],
+    });
+    const saved = await service().saveEntry(caller(id), { entryId });
+    if ("error" in saved) throw new Error(saved.error);
+    expect(await service().saveEntry(caller(id), { entryId })).toEqual({
+      itemId: saved.itemId,
+      alreadySaved: true,
+    });
+
+    const { activities } = ActivityList.parse(await (await call("/activity", { cookie })).json());
+    for (const action of ["accept_acquisition", "subscribe", "save_entry"]) {
+      const logged = activities.find((a) => a.action === action);
+      expect(logged, action).toMatchObject({ role: "assistant", origin: { via: "mcp" } });
+      expect(
+        (await call(`/activity/${logged?.id}/undo`, { method: "POST", cookie })).ok,
+        action,
+      ).toBe(true);
+    }
+    expect((await service().listAcquisitions(id)).acquisitions[0]?.state).toBe("pending");
+    expect((await service().listSources(id)).sources).toEqual([]);
+    expect(await new Library(env.DB, id).getItem(saved.itemId)).toBeNull();
   });
 });
 

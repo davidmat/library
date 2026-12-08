@@ -56,6 +56,7 @@ import { openApiDocument } from "@library/schema/openapi";
 import { connectorList } from "@library/sources";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
+import { acceptAcquisition, saveEntry } from "./acquire";
 import { highlightQuote, startProcessing } from "./actions";
 import { Activities } from "./activity";
 import { admin } from "./admin";
@@ -69,6 +70,7 @@ import { changesSince } from "./changes";
 import { Collections } from "./collections";
 import { Deletion } from "./deletion";
 import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
+import { askAboutComment } from "./encyclopedia/ask";
 import { Comments } from "./encyclopedia/comments";
 import { syncTopicPages } from "./encyclopedia/compile";
 import { deleteItem, restoreItem } from "./encyclopedia/items";
@@ -781,30 +783,6 @@ api.post("/entries/:id/save", async (c) => {
   );
 });
 
-/** Saves an entry as an item, or finds the item it was saved as. */
-async function saveEntry(
-  env: Env,
-  userId: string,
-  entryId: string,
-  origin: Record<string, string> = {},
-): Promise<
-  "missing" | { error: string; itemId: string } | { entry: Entry; itemId: string; created: boolean }
-> {
-  const periodicals = new Periodicals(env.DB, userId);
-  const library = new Library(env.DB, userId);
-  const entry = await periodicals.getEntry(entryId);
-  if (!entry) return "missing";
-  if (entry.itemId && (await library.getItem(entry.itemId)))
-    return { entry, itemId: entry.itemId, created: false };
-  const item = await library.createItem(entry.url, {
-    origin: { from: "periodicals", entryId: entry.id, sourceId: entry.sourceId, ...origin },
-  });
-  const saved = await periodicals.markSaved(entry.id, item.id);
-  const failed = await startProcessing(env, library, item.id);
-  if (failed) return { error: failed, itemId: item.id };
-  return { entry: saved ?? entry, itemId: item.id, created: true };
-}
-
 /** The Librarian's activity log, newest first. */
 api.get("/activity", async (c) => {
   try {
@@ -871,25 +849,13 @@ api.post("/acquisitions/:id/accept", async (c) => {
     return c.json({ acquisition, itemId: acquisition.itemId } satisfies AcquisitionAccepted);
   if (acquisition.state !== "pending")
     return c.json({ error: `already ${acquisition.state}` }, 409);
-  const origin = { from: "acquisitions", acquisitionId: acquisition.id };
-  let itemId: string;
-  if (acquisition.entryId) {
-    const saved = await saveEntry(c.env, c.var.userId, acquisition.entryId, origin);
-    if (saved === "missing") return c.json({ error: "the entry is gone" }, 410);
-    if ("error" in saved) return c.json({ error: saved.error, id: saved.itemId }, 503);
-    itemId = saved.itemId;
-  } else {
-    const library = new Library(c.env.DB, c.var.userId);
-    const item = await library.createItem(acquisition.url, {
-      ...(acquisition.title ? { title: acquisition.title } : {}),
-      origin,
-    });
-    const failed = await startProcessing(c.env, library, item.id);
-    if (failed) return c.json({ error: failed, id: item.id }, 503);
-    itemId = item.id;
-  }
-  const decided = await acquisitions.decide(acquisition.id, "accepted", itemId);
-  return c.json({ acquisition: decided ?? acquisition, itemId } satisfies AcquisitionAccepted, 201);
+  const accepted = await acceptAcquisition(c.env, c.var.userId, acquisition);
+  if (accepted === "gone") return c.json({ error: "the entry is gone" }, 410);
+  if ("error" in accepted) return c.json({ error: accepted.error, id: accepted.itemId }, 503);
+  return c.json(
+    { acquisition: accepted.acquisition, itemId: accepted.itemId } satisfies AcquisitionAccepted,
+    201,
+  );
 });
 
 /** Declining is remembered: the Librarian never suggests the address again. */
@@ -1060,16 +1026,6 @@ async function indexNoteLater(env: Env, userId: string, noteId: string): Promise
   await env.INGEST.send({ stage: "index", userId, noteId } satisfies PipelineMessage).catch(
     () => {},
   );
-}
-
-/**
- * Hands a comment to the Librarian. A run that cannot start now (the budget) leaves the comment
- * open; the owner sees it unanswered and the next reply tries again.
- */
-async function askAboutComment(env: Env, userId: string, commentId: string): Promise<void> {
-  await agentRuntime(env)
-    .run(userId, { kind: "comment", commentId }, `comment:${commentId}:${Date.now()}`)
-    .catch((error) => console.error("Comment run failed", commentId, error));
 }
 
 export default {

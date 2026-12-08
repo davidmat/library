@@ -296,7 +296,7 @@ describe("OAuth", () => {
 });
 
 describe("the tools", () => {
-  it("are search, read item, read highlights, save, tag, highlight, annotate and add to Collection, and none archives, dismisses or deletes", async () => {
+  it("read and add only: none archives, marks Done, unsubscribes, dismisses or deletes", async () => {
     const owner = library.addUser(crypto.randomUUID());
     const { client } = await connect(owner);
     const { tools } = await client.listTools();
@@ -311,14 +311,27 @@ describe("the tools", () => {
       "highlight",
       "annotate",
       "add_to_collection",
+      // Milestone 12: the Encyclopedia, Acquisitions and Periodicals.
+      "read_page",
+      "list_pages",
+      "read_encyclopedia_index",
+      "accept_acquisition",
+      "list_sources",
+      "list_entries",
+      "subscribe",
+      "save_entry",
+      "comment_on_page",
     ])
       expect(names).toContain(required);
-    const forbidden = /archive|dismiss|delete|remove|trash|purge|destroy|erase|clear|undo|untag/i;
+    const forbidden =
+      /archive|done|finish|unsubscribe|decline|dismiss|delete|remove|trash|purge|destroy|erase|clear|undo|untag|shelf|stacks|retire/i;
     for (const tool of tools) {
       expect(tool.name).not.toMatch(forbidden);
       expect(tool.annotations?.destructiveHint ?? false).toBe(false);
       // No tool takes an argument that could switch it to removing.
-      expect(JSON.stringify(tool.inputSchema)).not.toMatch(/"(remove|delete|archive|dismiss)/i);
+      expect(JSON.stringify(tool.inputSchema)).not.toMatch(
+        /"(remove|delete|archive|dismiss|done|unsubscribe|decline|stacks)/i,
+      );
     }
     for (const name of READ_TOOLS)
       expect(tools.find((t) => t.name === name)?.annotations?.readOnlyHint).toBe(true);
@@ -385,5 +398,58 @@ describe("the tools", () => {
       url: "https://example.com/essay",
       reason: "Asked to keep it",
     });
+  });
+
+  it("comment, accept, subscribe and save entries as the user and the client", async () => {
+    const owner = library.addUser(crypto.randomUUID());
+    library.pages.set("page-1", { userId: owner, title: "Link rot" });
+    const { client } = await connect(owner, { name: "Claude" });
+    const before = library.calls.length;
+    expect(
+      jsonOf(await client.callTool({ name: "read_page", arguments: { pageId: "page-1" } })),
+    ).toMatchObject({ id: "page-1", title: "Link rot" });
+    expect(
+      jsonOf(
+        await client.callTool({
+          name: "comment_on_page",
+          arguments: { pageId: "page-1", kind: "question", body: "What does this rest on?" },
+        }),
+      ),
+    ).toEqual({ commentId: "comment-1" });
+    const refused = await client.callTool({
+      name: "comment_on_page",
+      arguments: { pageId: "missing", kind: "suggestion", body: "Add more" },
+    });
+    expect(textOf(refused)).toBe("Not posted: no such page.");
+    await client.callTool({ name: "accept_acquisition", arguments: { acquisitionId: "a1" } });
+    await client.callTool({
+      name: "subscribe",
+      arguments: { kind: "some-kind", settings: { url: "https://example.com/feed.xml" } },
+    });
+    await client.callTool({ name: "save_entry", arguments: { entryId: "e1" } });
+    for (const name of [
+      "list_pages",
+      "read_encyclopedia_index",
+      "list_acquisitions",
+      "list_sources",
+      "list_entries",
+    ])
+      expect((await client.callTool({ name, arguments: {} })).isError ?? false).toBe(false);
+    const calls = library.calls.slice(before);
+    expect(calls.map((c) => c.method)).toEqual([
+      "readPage",
+      "commentOnPage",
+      "commentOnPage",
+      "acceptAcquisition",
+      "subscribe",
+      "saveEntry",
+      "listPages",
+      "readIndex",
+      "listAcquisitions",
+      "listSources",
+      "listEntries",
+    ]);
+    for (const call of calls.filter((c) => typeof c.caller !== "string"))
+      expect(call.caller).toMatchObject({ userId: owner, clientName: "Claude" });
   });
 });

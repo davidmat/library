@@ -114,6 +114,7 @@ export class Comments {
     input: NewComment,
     author: "owner" | "assistant" = "owner",
     origin: ActivityOrigin | null = null,
+    extra?: (commentId: string, at: number) => D1PreparedStatement[],
   ): Promise<PageComment | "missing"> {
     const page = await this.db
       .prepare("SELECT id, body FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
@@ -156,6 +157,7 @@ export class Comments {
         createdAt: at,
         updatedAt: at,
       }),
+      ...(extra?.(id, at) ?? []),
     ]);
     return (await this.get(id)) as PageComment;
   }
