@@ -11,8 +11,8 @@ Last updated: 08/12/2026
 - Work on one milestone at a time, on its own branch, in one pull request.
 - A milestone is complete when every acceptance criterion below is demonstrated by an automated test or a recorded check in the pull request description, and CI is green.
 - Scope is what the milestone lists. Anything else waits for its own milestone.
-- Milestones 1 to 15 are built in the cloud. Milestones 16 and 17 are built on the owner's Mac and are parked until milestone 15 is merged: the web app is completed first (decision 203).
-- Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 203 to 232).
+- Milestones 1 to 17 are built in the cloud. Milestones 18 and 19 are built on the owner's Mac and are parked until the owner accepts the web app in milestone 17: the web app is built, designed and accepted first (decisions 203, 233).
+- Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 203 to 232). They are built with the design system as it stands: a new screen is laid out from the existing components and patterns and gets no design canvas of its own, because every screen is redesigned in milestone 16 (decision 233).
 
 ## Milestone 1: Foundation
 
@@ -255,9 +255,37 @@ Acceptance criteria:
 - Changes made through a tool are in the activity log with WebMCP as their origin.
 - The origin-trial token is build configuration per environment; a recorded check shows the tools working in Chrome on staging.
 
-## Milestone 16: Sync and iOS
+## Milestone 16: Design refresh
 
-Parked until milestone 15 is merged. Built on the owner's Mac.
+Starts when milestone 15 is merged. This milestone is the exception to one pull request: the design is agreed with the owner first, then built in one pull request per area.
+
+Scope: an end-to-end redesign of the web app and the extension, screen by screen and flow by flow: interaction, user experience, information hierarchy and how it feels to use, not only how it looks (decision 233). The design system may change with it.
+
+Acceptance criteria:
+
+- A design review covers every screen and flow as built: the Library and its tabs, the reader, capture, Periodicals, the Encyclopedia and its comments, Collections, Chat, the Bulletin, the Writing desk, search, Membership, Activity, Deleted, Admin, sign-in and the extension. For each it names what is wrong in interaction, hierarchy and feel.
+- The five walkthroughs of the concept document are designed as flows from start to end, not as separate screens.
+- Every screen and flow has a design on a canvas page, for phone and desktop, in light and dark, with its empty, loading and error states. The owner agrees each design before it is built.
+- A change to the design system is made in `docs/design-system.md` and `docs/design/riso-tokens.json` first, then in code.
+- Every agreed design is built, and each pull request shows the screen before and after.
+- Keyboard use, focus order and contrast are checked on every screen.
+- Behaviour and the API contract stay as milestones 11 to 15 left them; a change the design calls for is put to the owner and recorded in `docs/decisions.md`.
+
+## Milestone 17: Acceptance
+
+Starts when milestone 16 is complete. Also an exception to one pull request: each note becomes its own small pull request.
+
+Scope: the owner uses the web app on production with his own library and goes through it screen by screen; the tweaks and fixes that come out of it (decision 233).
+
+Acceptance criteria:
+
+- The owner has walked through every screen and the five walkthroughs on production. Each note is recorded and becomes a small pull request, merged when green, showing before and after.
+- Every gap still open from earlier milestones is closed, or deferred by the owner with a decision.
+- The milestone is complete when the owner says the web app is accepted, recorded in `docs/decisions.md`. Milestone 18 does not start before that.
+
+## Milestone 18: Sync and iOS
+
+Parked until the owner accepts the web app in milestone 17. Built on the owner's Mac.
 
 Scope: the sync endpoints, the generated Swift client, the iOS app, the share extension, Sign in with Apple.
 
@@ -270,9 +298,9 @@ Acceptance criteria:
 - The Library with its views and Up next, the reader, highlights and captures, search, Periodicals, the Encyclopedia with comments, Chat, the Bulletin, the Writing desk and Membership are all present. Done and Archive are swipes.
 - The owner cannot tell where the article web view starts.
 
-## Milestone 17: macOS
+## Milestone 19: macOS
 
-Parked until milestone 16 is merged. Built on the owner's Mac.
+Parked until milestone 18 is merged. Built on the owner's Mac.
 
 Scope: the macOS target of the same SwiftUI codebase, its share extension, keyboard navigation and window behaviour.
 

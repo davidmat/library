@@ -4,6 +4,8 @@ Last updated: 08/12/2026
 
 The owner chose the Riso direction on 08/12/2026 from twelve explored directions (decision 194). This file is the summary that code follows. The full reference, with component previews, is the "Library Riso" design system artifact: https://claude.ai/artifact/SpG3TBodJ34fF2eXDkbB36. The exploration canvas is https://claude.ai/artifact/7TWS41y5WEX7obFqS86srv.
 
+Milestones 11 to 15 build new screens from what is here, without a design canvas of their own. Milestone 16 then redesigns the whole app end to end and may change this file (decision 233).
+
 Tokens are in `docs/design/riso-tokens.json`, the source of truth for both the web app and the Apple apps. Change a value there first, then in code.
 
 ## Principles

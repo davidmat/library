@@ -66,6 +66,6 @@ Sign in later from the web app's home page with **Sign in with a passkey**.
 
 Model repair needs a dynamic route named `repair` in the `library` AI Gateway (decision 97). Point it at a small generative model.
 
-## 6. Milestones 16 and 17
+## 6. Milestones 18 and 19
 
 Run Claude Code locally on your Mac in a clone of this repository. The cloud environment cannot build or run Apple apps.

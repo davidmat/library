@@ -47,7 +47,7 @@ apps/
   mcp/          MCP server and its OAuth server, for outside assistants (decision 183)
   web/          Web app
   extension/    Chrome extension
-  apple/        SwiftUI app for iOS and macOS (milestone 16 onward)
+  apple/        SwiftUI app for iOS and macOS (milestone 18 onward)
 packages/
   schema/       Data schema, validation, API contract
   api-client/   Generated TypeScript client
@@ -168,7 +168,7 @@ Where the browser exposes WebMCP (`document.modelContext`, a W3C community group
 
 ## Native apps
 
-Parked until the web app is complete (decision 203).
+Parked until the web app is built, redesigned and accepted by the owner (decisions 203, 233).
 
 SwiftUI, one codebase for iOS and macOS. Navigation, lists, gestures, menus, selection and settings are native. The article body renders in a web view using `packages/reader`. Acceptance: the owner cannot tell where the web view starts; if that fails on a device, the body gets a native renderer.
 
