@@ -5,6 +5,7 @@ const NAV = [
   ["/queue", "Queue"],
   ["/bulletin", "Bulletin"],
   ["/acquisitions", "Acquisitions"],
+  ["/desk", "Writing desk"],
   ["/search", "Search"],
   ["/periodicals", "Periodicals"],
   ["/collections", "Collections"],

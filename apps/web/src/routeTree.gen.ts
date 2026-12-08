@@ -22,10 +22,12 @@ import { Route as CollectionsIndexRouteImport } from './routes/collections.index
 import { Route as CollectionsCollectionIdRouteImport } from './routes/collections.$collectionId'
 import { Route as ConceptsIndexRouteImport } from './routes/concepts.index'
 import { Route as ConceptsConceptIdRouteImport } from './routes/concepts.$conceptId'
+import { Route as DeskIndexRouteImport } from './routes/desk.index'
 import { Route as ItemsItemIdRouteImport } from './routes/items.$itemId'
 import { Route as PeriodicalsIndexRouteImport } from './routes/periodicals.index'
 import { Route as TopicsIndexRouteImport } from './routes/topics.index'
 import { Route as TopicsTopicIdRouteImport } from './routes/topics.$topicId'
+import { Route as DeskDraftsDraftIdRouteImport } from './routes/desk.drafts.$draftId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -92,6 +94,11 @@ const ConceptsConceptIdRoute = ConceptsConceptIdRouteImport.update({
   path: '/concepts/$conceptId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeskIndexRoute = DeskIndexRouteImport.update({
+  id: '/desk/',
+  path: '/desk/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ItemsItemIdRoute = ItemsItemIdRouteImport.update({
   id: '/items/$itemId',
   path: '/items/$itemId',
@@ -112,6 +119,11 @@ const TopicsTopicIdRoute = TopicsTopicIdRouteImport.update({
   path: '/topics/$topicId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeskDraftsDraftIdRoute = DeskDraftsDraftIdRouteImport.update({
+  id: '/desk/drafts/$draftId',
+  path: '/desk/drafts/$draftId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -129,8 +141,10 @@ export interface FileRoutesByFullPath {
   '/topics/$topicId': typeof TopicsTopicIdRoute
   '/collections/': typeof CollectionsIndexRoute
   '/concepts/': typeof ConceptsIndexRoute
+  '/desk/': typeof DeskIndexRoute
   '/periodicals/': typeof PeriodicalsIndexRoute
   '/topics/': typeof TopicsIndexRoute
+  '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -148,8 +162,10 @@ export interface FileRoutesByTo {
   '/topics/$topicId': typeof TopicsTopicIdRoute
   '/collections': typeof CollectionsIndexRoute
   '/concepts': typeof ConceptsIndexRoute
+  '/desk': typeof DeskIndexRoute
   '/periodicals': typeof PeriodicalsIndexRoute
   '/topics': typeof TopicsIndexRoute
+  '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -168,8 +184,10 @@ export interface FileRoutesById {
   '/topics/$topicId': typeof TopicsTopicIdRoute
   '/collections/': typeof CollectionsIndexRoute
   '/concepts/': typeof ConceptsIndexRoute
+  '/desk/': typeof DeskIndexRoute
   '/periodicals/': typeof PeriodicalsIndexRoute
   '/topics/': typeof TopicsIndexRoute
+  '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -189,8 +207,10 @@ export interface FileRouteTypes {
     | '/topics/$topicId'
     | '/collections/'
     | '/concepts/'
+    | '/desk/'
     | '/periodicals/'
     | '/topics/'
+    | '/desk/drafts/$draftId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -208,8 +228,10 @@ export interface FileRouteTypes {
     | '/topics/$topicId'
     | '/collections'
     | '/concepts'
+    | '/desk'
     | '/periodicals'
     | '/topics'
+    | '/desk/drafts/$draftId'
   id:
     | '__root__'
     | '/'
@@ -227,8 +249,10 @@ export interface FileRouteTypes {
     | '/topics/$topicId'
     | '/collections/'
     | '/concepts/'
+    | '/desk/'
     | '/periodicals/'
     | '/topics/'
+    | '/desk/drafts/$draftId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -247,8 +271,10 @@ export interface RootRouteChildren {
   TopicsTopicIdRoute: typeof TopicsTopicIdRoute
   CollectionsIndexRoute: typeof CollectionsIndexRoute
   ConceptsIndexRoute: typeof ConceptsIndexRoute
+  DeskIndexRoute: typeof DeskIndexRoute
   PeriodicalsIndexRoute: typeof PeriodicalsIndexRoute
   TopicsIndexRoute: typeof TopicsIndexRoute
+  DeskDraftsDraftIdRoute: typeof DeskDraftsDraftIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -344,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConceptsConceptIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/desk/': {
+      id: '/desk/'
+      path: '/desk'
+      fullPath: '/desk/'
+      preLoaderRoute: typeof DeskIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/items/$itemId': {
       id: '/items/$itemId'
       path: '/items/$itemId'
@@ -372,6 +405,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TopicsTopicIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/desk/drafts/$draftId': {
+      id: '/desk/drafts/$draftId'
+      path: '/desk/drafts/$draftId'
+      fullPath: '/desk/drafts/$draftId'
+      preLoaderRoute: typeof DeskDraftsDraftIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -391,8 +431,10 @@ const rootRouteChildren: RootRouteChildren = {
   TopicsTopicIdRoute: TopicsTopicIdRoute,
   CollectionsIndexRoute: CollectionsIndexRoute,
   ConceptsIndexRoute: ConceptsIndexRoute,
+  DeskIndexRoute: DeskIndexRoute,
   PeriodicalsIndexRoute: PeriodicalsIndexRoute,
   TopicsIndexRoute: TopicsIndexRoute,
+  DeskDraftsDraftIdRoute: DeskDraftsDraftIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

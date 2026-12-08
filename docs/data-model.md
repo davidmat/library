@@ -1,6 +1,6 @@
 # Data model
 
-Last updated: 07/12/2026
+Last updated: 08/12/2026
 
 This describes entities and relationships, not final column lists. Milestones define the exact schema in `packages/schema`. Every entity belongs to one user, carries created and updated timestamps, and is soft-deleted.
 
@@ -50,8 +50,8 @@ An Entry becomes an Item only when the owner saves it or accepts it from Acquisi
 | Activity | Log of every agent action | role, action, target, reason, undo data, undone flag |
 | Bulletin entry | Something the Librarian reports | kind (insight, connection, change summary, question, answer); body; references; owner reply |
 | Acquisition | A suggested piece of content | URL or Entry; reason; origin (Periodicals, reference followed, web search); state (pending, accepted, declined) |
-| Pitch | A Publicist suggestion | angle, why now, format, supporting Highlights and Notes, grounding check result, state |
-| Draft | Writing on the Writing desk | belongs to a Pitch or stands alone; format; body; published flag and link |
+| Pitch | A Publicist suggestion | angle, why now, format, topic, claims with the Highlights, Notes or Items each cites, supporting Highlights and Notes, grounding check result, state |
+| Draft | Writing on the Writing desk | belongs to a Pitch or stands alone; format; topic; body with citation marks; published flag and link |
 | Membership | Owner preferences | structured settings; Notes to the Librarian; Publicist settings |
 | Interest profile | What the system has learned | weighted Topics, authors and sites; owner corrections |
 

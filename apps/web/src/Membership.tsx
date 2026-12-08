@@ -3,7 +3,15 @@
  * account-level settings, and the learned interest profile with the owner's corrections.
  * Everything here is loaded on every run of the Librarian.
  */
-import type { Interest, InterestKind, Membership, MembershipSettings } from "@library/schema";
+import {
+  FORMAT_LABEL,
+  type Interest,
+  type InterestKind,
+  type Membership,
+  type MembershipSettings,
+  type PitchFormat,
+  type PublicistSettings,
+} from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
 
@@ -108,6 +116,11 @@ export function MembershipPage({ api }: { api: Api }) {
   const [budget, setBudget] = useState("");
   const [notes, setNotes] = useState("");
   const [connectors, setConnectors] = useState<Record<string, Record<string, string>>>({});
+  const [publicist, setPublicist] = useState<PublicistSettings>({
+    formats: ["x", "linkedin", "article"],
+    pitchesPerWeek: 3,
+    notes: "",
+  });
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -121,6 +134,7 @@ export function MembershipPage({ api }: { api: Api }) {
     setBudget(String(m.budgetEur));
     setNotes(m.notes);
     setConnectors(m.settings.connectors);
+    setPublicist(m.settings.publicist);
   }, []);
   useEffect(() => {
     api
@@ -144,12 +158,13 @@ export function MembershipPage({ api }: { api: Api }) {
             bulletinFrequency: frequency,
             pushNotifications: push,
             connectors,
+            publicist,
           },
           ...(Number.isFinite(budgetEur) && budget !== "" ? { budgetEur } : {}),
           notes,
         }),
       );
-      setStatus("Saved. The Librarian follows these from its next run.");
+      setStatus("Saved. The Librarian and the Publicist follow these from their next run.");
     } catch (e) {
       setError((e as Error).message);
     }
@@ -218,6 +233,60 @@ export function MembershipPage({ api }: { api: Api }) {
           <br />
           <textarea rows={6} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </label>
+        <fieldset aria-label="Publicist">
+          <legend>Publicist</legend>
+          <p style={{ margin: 0 }}>
+            <small>
+              Pitches follow how much you read and highlight: none in a quiet week, up to the number
+              below in a busy one.
+            </small>
+          </p>
+          {(Object.keys(FORMAT_LABEL) as PitchFormat[]).map((format) => (
+            <label key={format} style={{ display: "block" }}>
+              <input
+                type="checkbox"
+                checked={publicist.formats.includes(format)}
+                disabled={publicist.formats.length === 1 && publicist.formats.includes(format)}
+                onChange={(e) =>
+                  setPublicist((p) => ({
+                    ...p,
+                    formats: e.target.checked
+                      ? [...p.formats, format]
+                      : p.formats.filter((f) => f !== format),
+                  }))
+                }
+              />{" "}
+              {FORMAT_LABEL[format]}
+            </label>
+          ))}
+          <label style={{ display: "block" }}>
+            Most pitches a week{" "}
+            <input
+              type="number"
+              min={0}
+              max={10}
+              value={publicist.pitchesPerWeek}
+              onChange={(e) =>
+                setPublicist((p) => ({
+                  ...p,
+                  pitchesPerWeek: Math.max(
+                    0,
+                    Math.min(10, Math.round(Number(e.target.value) || 0)),
+                  ),
+                }))
+              }
+            />
+          </label>
+          <label style={{ display: "block" }}>
+            Notes to the Publicist
+            <br />
+            <textarea
+              rows={3}
+              value={publicist.notes}
+              onChange={(e) => setPublicist((p) => ({ ...p, notes: e.target.value }))}
+            />
+          </label>
+        </fieldset>
         {membership.connectorSections.map((section) => (
           <fieldset key={section.kind}>
             <legend>{section.label}</legend>

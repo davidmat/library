@@ -327,6 +327,8 @@ export const SyncedEntity = z.enum([
   "acquisition",
   "membership",
   "interest",
+  "pitch",
+  "draft",
 ]);
 export type SyncedEntity = z.infer<typeof SyncedEntity>;
 

@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { SourceField } from "./periodicals";
+import { PublicistSettings } from "./publicist";
 
 export const AgentRole = z.enum(["librarian", "publicist"]);
 export type AgentRole = z.infer<typeof AgentRole>;
@@ -113,6 +114,8 @@ export const MembershipSettings = z.object({
   pushNotifications: z.boolean().default(false),
   /** Account-level settings of source connectors, by connector kind (decision 147). */
   connectors: z.record(z.string(), z.record(z.string(), z.string().max(2000))).default({}),
+  /** The Publicist's own section (product spec, "The Publicist"). */
+  publicist: PublicistSettings.prefault({}),
 });
 export type MembershipSettings = z.infer<typeof MembershipSettings>;
 

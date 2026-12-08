@@ -3,6 +3,8 @@
  * minutes. A user whose daily review is due gets one; a user with unread Periodicals entries gets
  * a reading run at most once an hour. Operation ids make a repeated call the same run.
  */
+import type { PipelineMessage } from "../pipeline";
+import { countCheck, MAX_CHECKS, stalledChecks, withholdUnchecked } from "../publicist";
 import { now } from "../util";
 import { type AgentRuntime, agentRuntime } from "./runtime";
 
@@ -44,4 +46,45 @@ export async function librarianSchedule(
       .then(() => readings++)
       .catch((error) => console.error("Librarian reading failed", id, error));
   return { reviews, readings };
+}
+
+/**
+ * When the Publicist runs (decision 51): once a day per user it looks for pitches, and pitches
+ * whose grounding check did not finish are checked again, or withheld after three tries.
+ */
+export async function publicistSchedule(
+  env: Env,
+  runtime: AgentRuntime = agentRuntime(env),
+  at = now(),
+): Promise<{ pitchRuns: number; rechecks: number }> {
+  const day = new Date(at).toISOString().slice(0, 10);
+  const due = await env.DB.prepare(
+    `SELECT id FROM users WHERE deleted_at IS NULL AND (publicist_pitch_at IS NULL OR publicist_pitch_at <= ?)
+     ORDER BY publicist_pitch_at LIMIT ?`,
+  )
+    .bind(at, USERS_PER_RUN)
+    .all<{ id: string }>();
+  let pitchRuns = 0;
+  for (const { id } of due.results)
+    await runtime
+      .run(id, { kind: "pitches" }, `pitches:${day}`)
+      .then(() => pitchRuns++)
+      .catch((error) => console.error("Publicist pitch run failed", id, error));
+  let rechecks = 0;
+  for (const stalled of await stalledChecks(env.DB, at)) {
+    if (stalled.checks >= MAX_CHECKS) {
+      await withholdUnchecked(env.DB, stalled.userId, stalled.pitchId, at);
+      continue;
+    }
+    const check = await countCheck(env.DB, stalled.userId, stalled.pitchId, at);
+    if (check === null) continue;
+    await env.INGEST.send({
+      stage: "ground",
+      userId: stalled.userId,
+      pitchId: stalled.pitchId,
+      check,
+    } satisfies PipelineMessage).catch(() => {});
+    rechecks++;
+  }
+  return { pitchRuns, rechecks };
 }

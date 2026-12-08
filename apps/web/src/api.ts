@@ -15,8 +15,12 @@ import {
   ConceptPage,
   ConceptPageList,
   ConnectorList,
+  type CreateDraft,
   type CreateHighlight,
   type CreateNote,
+  Draft,
+  DraftList,
+  type DraftUpdate,
   EntryList,
   type EntryQuery,
   EntrySaved,
@@ -41,6 +45,8 @@ import {
   type MembershipUpdate,
   Note,
   PdfLayout,
+  Pitch,
+  PitchList,
   type ProgressUpdate,
   SaveResponse,
   type SearchQuery,
@@ -148,6 +154,18 @@ export interface Api {
   correctInterest(kind: InterestKind, key: string, correction: number | null): Promise<Interest>;
   /** Asks the Librarian a question about the library. */
   ask(question: string): Promise<LibrarianAnswer>;
+  /** The Writing desk: pitches the Librarian has checked. */
+  pitches(): Promise<PitchList>;
+  dismissPitch(id: string): Promise<Pitch>;
+  /** Asks the Publicist for a pitch's starter draft and waits for it. */
+  requestDraft(pitchId: string): Promise<Draft>;
+  drafts(): Promise<DraftList>;
+  draft(id: string): Promise<Draft>;
+  createDraft(draft: CreateDraft): Promise<Draft>;
+  updateDraft(id: string, update: DraftUpdate): Promise<Draft>;
+  deleteDraft(id: string): Promise<void>;
+  /** Marks a draft published with its link, or (null) takes that back. */
+  publishDraft(id: string, url: string | null): Promise<Draft>;
   register(inviteToken: string, name: string): Promise<Me>;
   signIn(): Promise<Me>;
   signOut(): Promise<void>;
@@ -399,6 +417,41 @@ export function createApi(
     },
     async declineAcquisition(id) {
       return Acquisition.parse(await post(`/acquisitions/${encodeURIComponent(id)}/decline`));
+    },
+    async pitches() {
+      return PitchList.parse(await request("/pitches"));
+    },
+    async dismissPitch(id) {
+      return Pitch.parse(await post(`/pitches/${encodeURIComponent(id)}/dismiss`));
+    },
+    async requestDraft(pitchId) {
+      return Draft.parse(await post(`/pitches/${encodeURIComponent(pitchId)}/draft`));
+    },
+    async drafts() {
+      return DraftList.parse(await request("/drafts"));
+    },
+    async draft(id) {
+      return Draft.parse(await request(`/drafts/${encodeURIComponent(id)}`));
+    },
+    async createDraft(draft) {
+      return Draft.parse(await post("/drafts", draft));
+    },
+    async updateDraft(id, update) {
+      return Draft.parse(
+        await request(`/drafts/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(update),
+        }),
+      );
+    },
+    async deleteDraft(id) {
+      await request(`/drafts/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    async publishDraft(id, url) {
+      const path = `/drafts/${encodeURIComponent(id)}/publish`;
+      return Draft.parse(
+        url === null ? await request(path, { method: "DELETE" }) : await post(path, { url }),
+      );
     },
     async membership() {
       return Membership.parse(await request("/membership"));
