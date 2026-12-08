@@ -59,7 +59,7 @@ describe("the monthly budget", () => {
       "reduced",
     );
 
-    const models = modelsFor(env, id, gateway.runner);
+    const models = await modelsFor(env, id, gateway.runner);
     await expect(
       models.chat("relate", [{ role: "user", content: "hi" }], "optional"),
     ).rejects.toThrow(BudgetRefused);

@@ -6,6 +6,7 @@ on:
       environment: { type: string, required: true }
       api-url: { type: string, required: true }
       web-url: { type: string, required: true }
+      mcp-url: { type: string, required: true }
 
 jobs:
   deploy:
@@ -30,7 +31,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Create missing Cloudflare resources
-        run: node scripts/provision.ts ${{ inputs.environment }} apps/api/wrangler.jsonc
+        run: |
+          node scripts/provision.ts ${{ inputs.environment }} apps/api/wrangler.jsonc
+          node scripts/provision.ts ${{ inputs.environment }} apps/mcp/wrangler.jsonc
 
       - name: Apply D1 migrations
         working-directory: apps/api
@@ -38,6 +41,12 @@ jobs:
 
       - name: Deploy API
         working-directory: apps/api
+        run: pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
+
+      # After the API: its AssistantService entrypoint is what the MCP Worker's binding calls
+      # (decision 183).
+      - name: Deploy MCP Worker
+        working-directory: apps/mcp
         run: pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
 
       - name: Build and deploy web app
@@ -53,8 +62,8 @@ jobs:
       - name: Install Chromium for the browser check
         run: pnpm --filter @library/scripts exec playwright install --with-deps chromium
 
-      - name: Check the API and the web app in a browser report this commit
-        run: node scripts/check-deploy.ts "${{ inputs.api-url }}" "${{ inputs.web-url }}" "${COMMIT}"
+      - name: Check the API, the MCP Worker and the web app in a browser report this commit
+        run: node scripts/check-deploy.ts "${{ inputs.api-url }}" "${{ inputs.web-url }}" "${COMMIT}" "${{ inputs.mcp-url }}"
 
       # The Chrome extension is not published to a store: each deploy attaches a build for this
       # environment to the run, to load unpacked in Chrome (decision 123).

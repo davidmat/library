@@ -6,6 +6,9 @@ import {
   type AcquisitionState,
   Activity,
   ActivityList,
+  type AiSetting,
+  AiSettings,
+  type AiWorkload,
   BulletinEntry,
   BulletinList,
   Collection,
@@ -146,6 +149,11 @@ export interface Api {
   acquisitions(state?: AcquisitionState): Promise<AcquisitionList>;
   acceptAcquisition(id: string): Promise<AcquisitionAccepted>;
   declineAcquisition(id: string): Promise<Acquisition>;
+  /** The admin page's AI settings (admins only). */
+  aiSettings(): Promise<AiSettings>;
+  setAiSetting(workload: AiWorkload, setting: AiSetting): Promise<AiSettings>;
+  resetAiSetting(workload: AiWorkload): Promise<AiSettings>;
+  restartReembed(): Promise<AiSettings>;
   membership(): Promise<Membership>;
   updateMembership(update: MembershipUpdate): Promise<Membership>;
   /** The learned interest profile. */
@@ -452,6 +460,20 @@ export function createApi(
       return Draft.parse(
         url === null ? await request(path, { method: "DELETE" }) : await post(path, { url }),
       );
+    },
+    async aiSettings() {
+      return AiSettings.parse(await request("/admin/ai"));
+    },
+    async setAiSetting(workload, setting) {
+      return AiSettings.parse(
+        await request(`/admin/ai/${workload}`, { method: "PUT", body: JSON.stringify(setting) }),
+      );
+    },
+    async resetAiSetting(workload) {
+      return AiSettings.parse(await request(`/admin/ai/${workload}`, { method: "DELETE" }));
+    },
+    async restartReembed() {
+      return AiSettings.parse(await post("/admin/ai/reembed"));
     },
     async membership() {
       return Membership.parse(await request("/membership"));

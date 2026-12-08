@@ -1,0 +1,124 @@
+/**
+ * A stand-in for the API Worker's `AssistantService` (the `LIBRARY` binding): an in-memory library
+ * and sign-in hand-off, so these tests exercise MCP and OAuth alone. The real service is tested in
+ * apps/api (test/assistant-service.test.ts), and both run together in the conformance check.
+ */
+import type {
+  AssistantApi,
+  AssistantCaller,
+  AssistantItem,
+  AssistantSignIn,
+} from "@library/schema";
+
+export interface Call {
+  method: string;
+  caller: AssistantCaller | string;
+  input?: unknown;
+}
+
+export class FakeLibrary implements AssistantApi {
+  readonly users = new Map<string, { name: string; active: boolean }>();
+  readonly items = new Map<string, { userId: string; title: string }>();
+  readonly tickets = new Map<string, AssistantSignIn & { request: string; used: boolean }>();
+  readonly calls: Call[] = [];
+
+  addUser(id: string, name = "Owner") {
+    this.users.set(id, { name, active: true });
+    return id;
+  }
+
+  /** What the API's /assistant-sign-in does for a signed-in user: a ticket for this request. */
+  issueTicket(userId: string, request: string): string {
+    const ticket = crypto.randomUUID();
+    const user = this.users.get(userId);
+    if (!user) throw new Error("no such user");
+    this.tickets.set(ticket, { userId, name: user.name, request, used: false });
+    return ticket;
+  }
+
+  async signIn(ticket: string, authorizeUrl: string, consume: boolean) {
+    const found = this.tickets.get(ticket);
+    if (!found || found.used || found.request !== authorizeUrl) return null;
+    if (!this.users.get(found.userId)?.active) return null;
+    if (consume) found.used = true;
+    return { userId: found.userId, name: found.name };
+  }
+
+  async userActive(userId: string) {
+    return this.users.get(userId)?.active ?? false;
+  }
+
+  private mine(userId: string, itemId: string) {
+    const item = this.items.get(itemId);
+    return item && item.userId === userId ? item : null;
+  }
+
+  async search(userId: string, query: { query: string }) {
+    this.calls.push({ method: "search", caller: userId, input: query });
+    return {
+      results: [...this.items.entries()]
+        .filter(([, item]) => item.userId === userId)
+        .map(([id, item]) => ({ kind: "item", id, itemId: id, title: item.title, snippet: "" })),
+    };
+  }
+
+  async readItem(userId: string, query: { itemId: string }) {
+    const item = this.mine(userId, query.itemId);
+    if (!item) return { error: "No such item." };
+    return {
+      id: query.itemId,
+      type: "article",
+      title: item.title,
+      url: "https://example.com",
+      author: null,
+      site: null,
+      status: "ready",
+      progress: "unread",
+      savedAt: new Date(0).toISOString(),
+      summary: null,
+      keyPoints: [],
+      tags: [],
+      topics: [],
+      collections: [],
+      text: "",
+      textLength: 0,
+      nextOffset: null,
+    } satisfies AssistantItem;
+  }
+
+  async readHighlights(userId: string, query: { itemId?: string | undefined }) {
+    if (query.itemId && !this.mine(userId, query.itemId)) return { error: "No such item." };
+    return { highlights: [] };
+  }
+
+  async listCollections(userId: string) {
+    this.calls.push({ method: "listCollections", caller: userId });
+    return { collections: [] };
+  }
+
+  async save(caller: AssistantCaller, input: { url: string }) {
+    this.calls.push({ method: "save", caller, input });
+    return { itemId: "saved", status: "pending", alreadySaved: false };
+  }
+
+  async tag(caller: AssistantCaller, input: { itemId: string; tags: string[] }) {
+    this.calls.push({ method: "tag", caller, input });
+    if (!this.mine(caller.userId, input.itemId)) return { error: "no such item" };
+    return { summary: `Tagged with ${input.tags.join(", ")}` };
+  }
+
+  async highlight(caller: AssistantCaller, input: { itemId: string }) {
+    this.calls.push({ method: "highlight", caller, input });
+    return { highlightId: "h1", noteId: null };
+  }
+
+  async annotate(caller: AssistantCaller, input: { id: string }) {
+    this.calls.push({ method: "annotate", caller, input });
+    return { noteId: "n1" };
+  }
+
+  async addToCollection(caller: AssistantCaller, input: { itemId: string }) {
+    this.calls.push({ method: "addToCollection", caller, input });
+    return { collectionId: "c1", createdCollection: true };
+  }
+}

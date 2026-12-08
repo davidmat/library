@@ -86,7 +86,7 @@ describe("uploads", () => {
     render(
       <Library
         api={api({ upload, listItems })}
-        me={{ id: "u", name: "David" }}
+        me={{ id: "u", name: "David", admin: false }}
         onSignOut={() => {}}
       />,
     );

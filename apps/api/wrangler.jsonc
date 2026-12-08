@@ -6,8 +6,8 @@
   "name": "library-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  // global_fetch_strictly_public: fetches always leave through the public internet, which the
-  // OAuth server needs to fetch MCP clients' metadata documents safely (decision 171).
+  // global_fetch_strictly_public: fetches always leave through the public internet, so fetching a
+  // saved page cannot reach Cloudflare-internal addresses.
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "observability": { "enabled": true },
   // Periodicals: queues due source checks and expires entries (decision 150).
@@ -16,14 +16,15 @@
     "ENVIRONMENT": "local",
     "COMMIT": "local",
     "WEB_ORIGIN": "http://localhost:5173",
-    // The API's own origin: the OAuth issuer, and with /mcp the MCP server's resource (decision 170).
-    "API_ORIGIN": "http://localhost:8787",
+    // The MCP Worker's origin (apps/mcp): the only place the assistant sign-in hand-off returns to
+    // (decision 183).
+    "MCP_ORIGIN": "http://localhost:8788",
     // The Chrome extension's ID is fixed by the public key in apps/extension/manifest.json.
     "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
     "AI_GATEWAY_ID": "library",
-    // Workload aliases (decision 124): the models behind decide and embed, and every alias's
-    // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
-    // dynamic routes of the same name; keep their prices in step with the route's model.
+    // Workload aliases: the default model behind every alias and its price in US dollars per
+    // million tokens for the usage ledger. An admin can change both on the admin page, which
+    // stores them in D1 over these defaults (decision 179).
     "WORKLOADS": {
       "eurPerUsd": 0.86,
       "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
@@ -37,6 +38,14 @@
       // shape; transcribe is speech to text, priced per million seconds of audio.
       "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
       "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+      // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
+      // priced per million searches.
+      "websearch": { "model": "exa", "limit": 8 },
+      // Chat workloads, called by model name through the gateway (decision 179).
+      "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+      "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+      "relate": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+      "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
       "prices": {
         "decide": { "input": 0.1, "output": 0 },
         "embed": { "input": 0.012, "output": 0 },
@@ -45,6 +54,7 @@
         "relate": { "input": 3, "output": 15 },
         "watch": { "input": 0.5, "output": 3 },
         "transcribe": { "input": 8.55, "output": 0 },
+        "websearch": { "input": 7000, "output": 0 },
         "agent": { "input": 3, "output": 15 }
       }
     }
@@ -63,9 +73,6 @@
     }
   ],
   "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-local-snapshots" }],
-  // OAuth clients, grants and tokens for MCP clients (decision 171). Staging and production IDs are
-  // written in CI by scripts/provision.ts, like D1's; the namespace is titled library-<env>-oauth-kv.
-  "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "library-local-oauth" }],
   "queues": {
     "producers": [{ "binding": "INGEST", "queue": "library-local-ingest" }],
     "consumers": [{ "queue": "library-local-ingest", "max_retries": 5 }]
@@ -81,12 +88,12 @@
         "ENVIRONMENT": "staging",
         "COMMIT": "unknown",
         "WEB_ORIGIN": "https://library.stage.davidmat.com",
-        "API_ORIGIN": "https://api.library.stage.davidmat.com",
+        "MCP_ORIGIN": "https://mcp.library.stage.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
         "AI_GATEWAY_ID": "library",
-        // Workload aliases (decision 124): the models behind decide and embed, and every alias's
-        // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
-        // dynamic routes of the same name; keep their prices in step with the route's model.
+        // Workload aliases: the default model behind every alias and its price in US dollars per
+        // million tokens for the usage ledger. An admin can change both on the admin page, which
+        // stores them in D1 over these defaults (decision 179).
         "WORKLOADS": {
           "eurPerUsd": 0.86,
           "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
@@ -100,6 +107,14 @@
           // shape; transcribe is speech to text, priced per million seconds of audio.
           "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+          // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
+          // priced per million searches.
+          "websearch": { "model": "exa", "limit": 8 },
+          // Chat workloads, called by model name through the gateway (decision 179).
+          "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "relate": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
           "prices": {
             "decide": { "input": 0.1, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
@@ -108,6 +123,7 @@
             "relate": { "input": 3, "output": 15 },
             "watch": { "input": 0.5, "output": 3 },
             "transcribe": { "input": 8.55, "output": 0 },
+            "websearch": { "input": 7000, "output": 0 },
             "agent": { "input": 3, "output": 15 }
           }
         }
@@ -124,7 +140,6 @@
         }
       ],
       "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-staging-snapshots" }],
-      "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "PROVISIONED_IN_CI" }],
       "queues": {
         "producers": [{ "binding": "INGEST", "queue": "library-staging-ingest" }],
         "consumers": [{ "queue": "library-staging-ingest", "max_retries": 5 }]
@@ -140,12 +155,12 @@
         "ENVIRONMENT": "production",
         "COMMIT": "unknown",
         "WEB_ORIGIN": "https://library.davidmat.com",
-        "API_ORIGIN": "https://api.library.davidmat.com",
+        "MCP_ORIGIN": "https://mcp.library.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
         "AI_GATEWAY_ID": "library",
-        // Workload aliases (decision 124): the models behind decide and embed, and every alias's
-        // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
-        // dynamic routes of the same name; keep their prices in step with the route's model.
+        // Workload aliases: the default model behind every alias and its price in US dollars per
+        // million tokens for the usage ledger. An admin can change both on the admin page, which
+        // stores them in D1 over these defaults (decision 179).
         "WORKLOADS": {
           "eurPerUsd": 0.86,
           "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
@@ -159,6 +174,14 @@
           // shape; transcribe is speech to text, priced per million seconds of audio.
           "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+          // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
+          // priced per million searches.
+          "websearch": { "model": "exa", "limit": 8 },
+          // Chat workloads, called by model name through the gateway (decision 179).
+          "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "relate": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
           "prices": {
             "decide": { "input": 0.1, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
@@ -167,6 +190,7 @@
             "relate": { "input": 3, "output": 15 },
             "watch": { "input": 0.5, "output": 3 },
             "transcribe": { "input": 8.55, "output": 0 },
+            "websearch": { "input": 7000, "output": 0 },
             "agent": { "input": 3, "output": 15 }
           }
         }
@@ -183,7 +207,6 @@
         }
       ],
       "r2_buckets": [{ "binding": "SNAPSHOTS", "bucket_name": "library-production-snapshots" }],
-      "kv_namespaces": [{ "binding": "OAUTH_KV", "id": "PROVISIONED_IN_CI" }],
       "queues": {
         "producers": [{ "binding": "INGEST", "queue": "library-production-ingest" }],
         "consumers": [{ "queue": "library-production-ingest", "max_retries": 5 }]

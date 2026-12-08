@@ -1,12 +1,12 @@
 /**
- * Workload configuration: the `WORKLOADS` variable of the API Worker (JSON). It names the model
- * behind each decision, embedding, video and speech alias, and the price of every alias so calls can be metered
- * before the gateway's own logs arrive. Chat aliases are AI Gateway dynamic routes named after the
- * alias, so only their price is here. Model identifiers live here and in the gateway, never in
- * application code (CLAUDE.md, decision 29).
+ * Workload configuration. The `WORKLOADS` variable of the API Worker (JSON) holds the defaults: the
+ * model behind every alias and its price, so calls can be metered before the gateway's own logs
+ * arrive. The owner changes any of them on the admin page; those settings are stored in D1 and
+ * laid over the defaults by `applySettings`. Model identifiers live in configuration and settings,
+ * never in application code (CLAUDE.md, decision 29).
  */
 import { z } from "zod";
-import { WORKLOADS, type Workload } from "./workloads.ts";
+import { WORKLOAD_KIND, WORKLOADS, type Workload } from "./workloads.ts";
 
 /** US dollars per million tokens (or units) in and out, as the provider lists them. */
 const Price = z.object({ input: z.number().nonnegative(), output: z.number().nonnegative() });
@@ -52,6 +52,26 @@ const SpeechModel = z.object({
   chunkBytes: z.number().int().positive().default(1_048_576),
 });
 
+/**
+ * The web search provider behind `websearch` (decision 186): AI Gateway's Web Search API with a
+ * provider it offers (`exa`, `linkup`, `ceramic`). Its price is per million searches, so
+ * `prices.websearch.input` is dollars per million searches.
+ */
+const SearchProvider = z.object({
+  model: z.string().min(1),
+  /** Most results one search returns (the gateway allows 1 to 10). */
+  limit: z.number().int().min(1).max(10).default(8),
+});
+
+/**
+ * The model behind a chat alias (`repair`, `summarise`, `relate`, `agent`), and for the three
+ * called through `Models.chat` a model to try when the first one fails.
+ */
+const ChatModel = z.object({
+  model: z.string().min(1),
+  fallback: z.string().min(1).optional(),
+});
+
 export const WorkloadConfig = z.object({
   /** Euros per US dollar, for the monthly budget, which is in euros (decision 32). */
   eurPerUsd: z.number().positive(),
@@ -60,6 +80,12 @@ export const WorkloadConfig = z.object({
   embed: EmbeddingModel,
   watch: VideoModel,
   transcribe: SpeechModel,
+  websearch: SearchProvider,
+  /** Chat aliases without a model here call the AI Gateway dynamic route named after them. */
+  repair: ChatModel.optional(),
+  summarise: ChatModel.optional(),
+  relate: ChatModel.optional(),
+  agent: ChatModel.optional(),
 });
 export type WorkloadConfig = z.infer<typeof WorkloadConfig>;
 
@@ -67,9 +93,76 @@ export function parseWorkloadConfig(text: string): WorkloadConfig {
   return WorkloadConfig.parse(JSON.parse(text));
 }
 
-/** The gateway model name for a chat alias: its dynamic route. */
+/** The gateway model name for a chat alias without a configured model: its dynamic route. */
 export function chatRoute(workload: Workload): string {
   return `dynamic/${workload}`;
+}
+
+export type ChatWorkload = "repair" | "summarise" | "relate" | "agent";
+
+/** The model a chat alias calls, and its fallback if one is set. */
+export function chatModel(
+  config: WorkloadConfig,
+  workload: ChatWorkload,
+): { model: string; fallback?: string | undefined } {
+  return config[workload] ?? { model: chatRoute(workload) };
+}
+
+/**
+ * One workload's setting as the admin page stores it: the model, its price, and what the model's
+ * request shape needs. Which fields apply depends on the workload's kind (`WORKLOAD_KIND`).
+ */
+export const WorkloadSetting = z.discriminatedUnion("kind", [
+  ChatModel.extend({ kind: z.literal("chat"), price: Price }),
+  DecisionModel.extend({ kind: z.literal("decision"), price: Price }),
+  EmbeddingModel.extend({ kind: z.literal("embedding"), price: Price }),
+  VideoModel.extend({ kind: z.literal("video"), price: Price }),
+  SpeechModel.extend({ kind: z.literal("speech"), price: Price }),
+  SearchProvider.extend({ kind: z.literal("search"), price: Price }),
+]);
+export type WorkloadSetting = z.infer<typeof WorkloadSetting>;
+
+export type WorkloadSettings = Partial<Record<Workload, WorkloadSetting>>;
+
+/** A workload's setting as the configuration gives it (the default the admin page resets to). */
+export function settingOf(config: WorkloadConfig, workload: Workload): WorkloadSetting {
+  const price = config.prices[workload] ?? { input: 0, output: 0 };
+  switch (WORKLOAD_KIND[workload]) {
+    case "decision":
+      return { kind: "decision", ...config.decide, price };
+    case "embedding":
+      return { kind: "embedding", ...config.embed, price };
+    case "video":
+      return { kind: "video", ...config.watch, price };
+    case "speech":
+      return { kind: "speech", ...config.transcribe, price };
+    case "search":
+      return { kind: "search", ...config.websearch, price };
+    default:
+      return { kind: "chat", ...chatModel(config, workload as ChatWorkload), price };
+  }
+}
+
+/**
+ * The configuration with the admin page's settings laid over it. A setting whose kind does not
+ * match its workload is ignored rather than trusted.
+ */
+export function applySettings(base: WorkloadConfig, settings: WorkloadSettings): WorkloadConfig {
+  const config: WorkloadConfig = { ...base, prices: { ...base.prices } };
+  for (const workload of WORKLOADS) {
+    const setting = settings[workload];
+    if (!setting || setting.kind !== WORKLOAD_KIND[workload]) continue;
+    const { kind: _kind, price, ...model } = setting;
+    config.prices[workload] = price;
+    if (workload === "decide") config.decide = model as WorkloadConfig["decide"];
+    else if (workload === "embed") config.embed = model as WorkloadConfig["embed"];
+    else if (workload === "watch") config.watch = model as WorkloadConfig["watch"];
+    else if (workload === "transcribe") config.transcribe = model as WorkloadConfig["transcribe"];
+    else if (workload === "websearch") config.websearch = model as WorkloadConfig["websearch"];
+    else
+      config[workload as ChatWorkload] = model as { model: string; fallback?: string | undefined };
+  }
+  return config;
 }
 
 /** Cost of a call in micro-euros, from the token counts the provider reported or estimated. */

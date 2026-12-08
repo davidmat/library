@@ -4,10 +4,11 @@ import { describe, expect, it } from "vitest";
 import { evalModels, providerBody, recordingRunner, runEvaluation } from "../scripts/eval.ts";
 import { admits, budgetLevel } from "../src/budget.ts";
 import { cascade } from "../src/cascade.ts";
-import type { WorkloadConfig } from "../src/config.ts";
+import { applySettings, settingOf, type WorkloadConfig } from "../src/config.ts";
 import { findQuote } from "../src/links.ts";
 import { visualPass, watchTranscript } from "../src/media.ts";
 import {
+  BudgetRefused,
   type Gate,
   Models,
   normaliseAnswer,
@@ -29,11 +30,13 @@ const config: WorkloadConfig = {
     watch: { input: 1, output: 1 },
     transcribe: { input: 10, output: 0 },
     agent: { input: 1, output: 1 },
+    websearch: { input: 7000, output: 0 },
   },
   decide: { model: "decision-model", caseField: "input" },
   embed: { model: "embedding-model", protocol: "workers-ai", dimensions: 3, minSimilarity: 0.5 },
   watch: { model: "video-model", protocol: "gemini" },
   transcribe: { model: "speech-model", chunkBytes: 1024 },
+  websearch: { model: "search-provider", limit: 8 },
 };
 
 function gate(admitted: (workload: string, priority: string) => boolean = () => true) {
@@ -365,5 +368,177 @@ Last`;
       { start: 3, end: 5, text: "and more" },
       { start: 65.5, end: 67.25, text: "Last" },
     ]);
+  });
+});
+
+describe("web search (decision 186)", () => {
+  it("asks the configured provider, keeps web addresses and meters each search", async () => {
+    const sent: { model: string; body: unknown; workload: string }[] = [];
+    const runner: Runner = async (model, body, workload) => {
+      sent.push({ model, body, workload });
+      return {
+        items: [
+          {
+            url: "https://a.example/one",
+            title: "One",
+            description: "The first.",
+            lastModifiedDate: "2026-11-20T09:12:00",
+          },
+          { url: "https://b.example/two" },
+          { url: "javascript:alert(1)", title: "Not a page" },
+          { title: "No address" },
+        ],
+        metadata: { query: "q", requestId: "r", latencyMs: 5 },
+      };
+    };
+    const { gate: g, recorded } = gate();
+    const results = await new Models(config, runner, g).webSearch("queues", "optional", {
+      limit: 20,
+    });
+    // The configured limit caps what a caller asks for.
+    expect(sent).toEqual([
+      { model: "search-provider", body: { query: "queues", limit: 8 }, workload: "websearch" },
+    ]);
+    expect(results).toEqual([
+      {
+        url: "https://a.example/one",
+        title: "One",
+        description: "The first.",
+        modified: "2026-11-20T09:12:00",
+      },
+      {
+        url: "https://b.example/two",
+        title: "https://b.example/two",
+        description: null,
+        modified: null,
+      },
+    ]);
+    // $7,000 per million searches: one search is $0.007, 7,000 micro-euros at one euro a dollar.
+    expect(recorded).toEqual([{ workload: "websearch", priority: "optional", cost: 7000 }]);
+  });
+
+  it("refuses a reply without a results list, and makes no call past the budget", async () => {
+    const { gate: g } = gate();
+    await expect(
+      new Models(config, async () => ({ error: "nope" }), g).webSearch("q", "optional"),
+    ).rejects.toThrow(/no results list/);
+    const { gate: closed } = gate(() => false);
+    let called = false;
+    await expect(
+      new Models(
+        config,
+        async () => {
+          called = true;
+          return { items: [] };
+        },
+        closed,
+      ).webSearch("q", "optional"),
+    ).rejects.toBeInstanceOf(BudgetRefused);
+    expect(called).toBe(false);
+  });
+
+  it("is a setting of its own kind on the admin page", () => {
+    expect(settingOf(config, "websearch")).toEqual({
+      kind: "search",
+      model: "search-provider",
+      limit: 8,
+      price: { input: 7000, output: 0 },
+    });
+    const applied = applySettings(config, {
+      websearch: { kind: "search", model: "linkup", limit: 5, price: { input: 5000, output: 0 } },
+    });
+    expect(applied.websearch).toEqual({ model: "linkup", limit: 5 });
+    expect(applied.prices.websearch).toEqual({ input: 5000, output: 0 });
+  });
+});
+
+describe("admin page settings (decision 179)", () => {
+  it("lay a workload's model and price over the configuration, ignoring a setting of the wrong kind", () => {
+    const applied = applySettings(config, {
+      summarise: {
+        kind: "chat",
+        model: "chat-b",
+        fallback: "chat-c",
+        price: { input: 2, output: 3 },
+      },
+      embed: {
+        kind: "embedding",
+        model: "embedding-b",
+        protocol: "openai",
+        dimensions: 3,
+        minSimilarity: 0.3,
+        price: { input: 4, output: 0 },
+      },
+      decide: { kind: "chat", model: "wrong", price: { input: 9, output: 9 } },
+    });
+    expect(applied.summarise).toEqual({ model: "chat-b", fallback: "chat-c" });
+    expect(applied.prices.summarise).toEqual({ input: 2, output: 3 });
+    expect(applied.embed).toMatchObject({ model: "embedding-b", protocol: "openai" });
+    expect(applied.decide).toEqual(config.decide);
+    expect(applied.prices.decide).toEqual(config.prices.decide);
+    // The configuration itself is unchanged.
+    expect(config.summarise).toBeUndefined();
+  });
+
+  it("describe a chat alias without a model as its gateway route", () => {
+    expect(settingOf(config, "relate")).toEqual({
+      kind: "chat",
+      model: "dynamic/relate",
+      price: { input: 1, output: 1 },
+    });
+    expect(settingOf(config, "transcribe")).toMatchObject({ kind: "speech", chunkBytes: 1024 });
+  });
+
+  it("try the fallback model when the first one fails, and meter the call once", async () => {
+    const tried: string[] = [];
+    const runner: Runner = async (model) => {
+      tried.push(model);
+      if (model === "chat-a") throw new Error("provider down");
+      return chatReply("from the fallback");
+    };
+    const g = gate();
+    const models = new Models(
+      applySettings(config, {
+        summarise: {
+          kind: "chat",
+          model: "chat-a",
+          fallback: "chat-b",
+          price: { input: 1, output: 1 },
+        },
+      }),
+      runner,
+      g.gate,
+    );
+    expect(await models.chat("summarise", [{ role: "user", content: "hi" }], "standard")).toBe(
+      "from the fallback",
+    );
+    expect(tried).toEqual(["chat-a", "chat-b"]);
+    expect(g.recorded).toHaveLength(1);
+  });
+
+  it("send an Anthropic model called by name its own request shape", async () => {
+    const bodies: unknown[] = [];
+    const models = new Models(
+      applySettings(config, {
+        relate: { kind: "chat", model: "anthropic/x", price: { input: 1, output: 1 } },
+      }),
+      async (_model, body) => {
+        bodies.push(body);
+        return {
+          content: [{ type: "text", text: "ok" }],
+          usage: { input_tokens: 1, output_tokens: 1 },
+        };
+      },
+      gate().gate,
+    );
+    await models.chat(
+      "relate",
+      [
+        { role: "system", content: "s" },
+        { role: "user", content: "u" },
+      ],
+      "standard",
+    );
+    expect(bodies[0]).toMatchObject({ system: "s", messages: [{ role: "user", content: "u" }] });
   });
 });

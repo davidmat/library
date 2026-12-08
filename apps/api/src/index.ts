@@ -47,9 +47,11 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { highlightQuote, startProcessing } from "./actions";
 import { Activities } from "./activity";
+import { admin } from "./admin";
 import { AgentBudgetRefused, agentRuntime, DraftNotWritten } from "./agent/runtime";
 import { librarianSchedule, publicistSchedule } from "./agent/schedule";
 import { modelsFor } from "./ai";
+import { assistantSignIn } from "./assistant-service";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { Acquisitions, Bulletin } from "./bulletin";
 import { changesSince } from "./changes";
@@ -62,7 +64,6 @@ import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
 import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
 import { Members } from "./membership";
-import { routeOAuth } from "./oauth";
 import { Periodicals, runSchedule } from "./periodicals";
 import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
 import { WritingDesk } from "./publicist";
@@ -84,14 +85,32 @@ app.get("/health", (c) => {
 
 app.route("/auth", auth);
 
+/** The sign-in hand-off for an assistant connecting through the MCP Worker (decision 183). */
+app.get("/assistant-sign-in", assistantSignIn);
+
+/**
+ * The MCP server and its OAuth server moved to their own Worker (decision 183). A connector still
+ * set to this host is told where to go instead of being asked to sign in.
+ */
+for (const path of ["/mcp", "/authorize"])
+  app.all(path, (c) =>
+    c.json(
+      {
+        error: "moved",
+        error_description: `The Library's MCP server moved to ${c.env.MCP_ORIGIN}/mcp. Remove this connector and add that address.`,
+      },
+      410,
+    ),
+  );
+
 const api = new Hono<AppEnv>();
 api.use("*", requireUser);
 
 api.get("/me", async (c) => {
-  const user = await c.env.DB.prepare("SELECT id, name FROM users WHERE id = ?")
+  const user = await c.env.DB.prepare("SELECT id, name, admin FROM users WHERE id = ?")
     .bind(c.var.userId)
-    .first<Me>();
-  return c.json(Me.parse(user));
+    .first<{ id: string; name: string; admin: number }>();
+  return c.json(Me.parse(user ? { ...user, admin: user.admin === 1 } : null));
 });
 
 /**
@@ -527,7 +546,7 @@ api.get("/search", async (c) => {
     await search(
       c.env.DB,
       c.env.VECTORS,
-      modelsFor(c.env, c.var.userId),
+      await modelsFor(c.env, c.var.userId),
       c.var.userId,
       q,
       { type, topic, collection, kind },
@@ -874,6 +893,7 @@ api.get("/changes", async (c) => {
   return c.json(await changesSince(c.env.DB, c.var.userId, cursor, limit));
 });
 
+api.route("/admin", admin);
 app.route("/", api);
 
 /** Queues a check of a source. A queue that is down only delays it to the next scheduled run. */
@@ -890,16 +910,8 @@ async function indexNoteLater(env: Env, userId: string, noteId: string): Promise
   );
 }
 
-/**
- * The Worker's requests: OAuth and the MCP server first (they have their own CORS and origin
- * rules, decision 171), then the API.
- */
-export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  return (await routeOAuth(request, env, ctx)) ?? app.fetch(request, env, ctx);
-}
-
 export default {
-  fetch: handle,
+  fetch: app.fetch,
   queue: (batch, env) => handleBatch(batch as MessageBatch<PipelineMessage>, env),
   // Periodicals: due source checks and entry expiry (the cron trigger in wrangler.jsonc).
   scheduled: async (_controller, env) => {
@@ -912,4 +924,5 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 export { Librarian } from "./agent/pi";
+export { AssistantService } from "./assistant-service";
 export { app };

@@ -16,16 +16,19 @@ afterEach(() => {
 });
 
 const API = "http://localhost:8787";
-const AUTHORIZE = `${API}/authorize?response_type=code&client_id=abc&state=s1`;
+const AUTHORIZE = `${API}/assistant-sign-in?continue=${encodeURIComponent(
+  "http://localhost:8788/authorize?response_type=code&client_id=abc&state=s1",
+)}`;
 
 describe("signing in to connect an assistant", () => {
-  it("continues only to the API's authorisation page", () => {
+  it("continues only to the API's sign-in hand-off", () => {
     expect(continueTo(`?continue=${encodeURIComponent(AUTHORIZE)}`, API)).toBe(AUTHORIZE);
     expect(continueTo("", API)).toBeNull();
     expect(
       continueTo(`?continue=${encodeURIComponent("https://evil.example/authorize")}`, API),
     ).toBeNull();
     expect(continueTo(`?continue=${encodeURIComponent(`${API}/items`)}`, API)).toBeNull();
+    expect(continueTo(`?continue=${encodeURIComponent(`${API}/authorize`)}`, API)).toBeNull();
     expect(continueTo("?continue=javascript:alert(1)", API)).toBeNull();
   });
 
@@ -35,7 +38,7 @@ describe("signing in to connect an assistant", () => {
     const api = {
       ...emptyApi(),
       me: vi.fn(async () => null),
-      signIn: vi.fn(async () => ({ id: "u", name: "David" })),
+      signIn: vi.fn(async () => ({ id: "u", name: "David", admin: false })),
     };
     render(<Home api={api} navigate={navigate} />);
     expect(
@@ -52,7 +55,7 @@ describe("signing in to connect an assistant", () => {
     const navigate = vi.fn();
     render(
       <Home
-        api={{ ...emptyApi(), me: vi.fn(async () => ({ id: "u", name: "David" })) }}
+        api={{ ...emptyApi(), me: vi.fn(async () => ({ id: "u", name: "David", admin: false })) }}
         navigate={navigate}
       />,
     );

@@ -1,20 +1,26 @@
 /**
- * MCP conformance check (roadmap, milestone 10; decision 173). Runs the official MCP conformance
- * suite, `@modelcontextprotocol/conformance`, against the API Worker running locally:
+ * MCP conformance check (roadmap, milestone 10; decisions 173 and 183). Runs the official MCP
+ * conformance suite, `@modelcontextprotocol/conformance`, against the MCP Worker and the API
+ * Worker running locally, joined by the MCP Worker's Service Binding:
  *
- * 1. starts `wrangler dev --local` with a fresh local state, migrated, and one signed-in user;
- * 2. authorises a client the way an MCP client does: registers it, opens the consent page with
- *    the user's session, approves it and exchanges the code (PKCE) for an access token;
+ * 1. starts both with `wrangler dev --local`, the API with a fresh local state, migrated, and one
+ *    signed-in user;
+ * 2. authorises a client the way an MCP client does: registers it, opens the consent page through
+ *    the API's sign-in hand-off with the user's session, approves it and exchanges the code (PKCE)
+ *    for an access token;
  * 3. runs the authorisation-server scenarios against the issuer, the authorisation code grant
  *    driven through the consent page;
  * 4. runs the server scenarios that apply to an application server, at the current revision
- *    (2026-07-28) and at 2025-11-25 for older clients, through a local proxy that adds the token.
+ *    (2026-07-28) and at 2025-11-25 for older clients, through a local proxy that adds the token;
+ * 5. calls a reading and an adding tool, which proves the binding reaches the library and the
+ *    change lands in the activity log.
  *
  * The scenarios left out call fixture tools, prompts and resources that only the suite's
  * reference server has (`test_image_content`, `test_simple_prompt` and the like). Checks inside the
  * scenarios run that need such fixtures are listed, with reasons, in mcp-conformance-baseline.yml.
  *
- * Usage: node scripts/mcp-conformance.ts. Needs port 8787 (the API's local origin) and 8788 free.
+ * Usage: node scripts/mcp-conformance.ts. Needs ports 8787 (the API's local origin), 8788 (the MCP
+ * Worker's), 8789 and 8790 free.
  */
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -24,9 +30,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const API = "http://localhost:8787";
-const PROXY_PORT = 8788;
-const CALLBACK_PORT = 8789;
+const MCP = "http://localhost:8788";
+const PROXY_PORT = 8789;
+const CALLBACK_PORT = 8790;
 const apiDir = new URL("../apps/api/", import.meta.url).pathname;
+const mcpDir = new URL("../apps/mcp/", import.meta.url).pathname;
 const conformanceBin = new URL("./node_modules/.bin/conformance", import.meta.url).pathname;
 const baseline = new URL("./mcp-conformance-baseline.yml", import.meta.url).pathname;
 
@@ -87,7 +95,7 @@ async function waitFor(url: string, child: ChildProcess) {
 
 /** Registers a public client with this redirect URI (Dynamic Client Registration). */
 async function register(redirectUri: string): Promise<string> {
-  const response = await fetch(`${API}/oauth/register`, {
+  const response = await fetch(`${MCP}/oauth/register`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -103,25 +111,44 @@ async function register(redirectUri: string): Promise<string> {
   return ((await response.json()) as { client_id: string }).client_id;
 }
 
-/** Opens the consent page as the signed-in user and approves it. Returns the client's callback URL. */
+/** Follows one redirect, as a browser would, sending the session cookie only to the API. */
+async function follow(response: Response, cookie: string): Promise<Response> {
+  const location = response.headers.get("Location");
+  if (response.status !== 302 || !location) return response;
+  const headers: Record<string, string> = location.startsWith(API) ? { Cookie: cookie } : {};
+  return fetch(location, { headers, redirect: "manual" });
+}
+
+/**
+ * Opens the consent page as the signed-in user, through the API's sign-in hand-off, and approves
+ * it. Returns the client's callback URL.
+ */
 export async function approve(authorizationUrl: string, cookie: string): Promise<string> {
-  const shown = await fetch(authorizationUrl, { headers: { Cookie: cookie }, redirect: "manual" });
+  const handOff = await fetch(authorizationUrl, { redirect: "manual" });
+  const shown = await follow(await follow(handOff, cookie), cookie);
   const page = await shown.text();
-  const handle = /name="handle" value="([^"]+)"/.exec(page)?.[1];
+  const field = (name: string) =>
+    new RegExp(`name="${name}" value="([^"]+)"`).exec(page)?.[1]?.replaceAll("&#38;", "&");
+  const handle = field("handle");
   if (!handle) throw new Error(`no consent page (${shown.status}): ${page.slice(0, 200)}`);
   const consentCookie = shown.headers
     .getSetCookie()
     .map((c) => c.split(";")[0])
     .join("; ");
-  const form = new URLSearchParams({ handle, decision: "approve" });
+  const form = new URLSearchParams({
+    handle,
+    library_sign_in: field("library_sign_in") ?? "",
+    request: field("request") ?? "",
+    decision: "approve",
+  });
   form.append("scope", "library:read");
   form.append("scope", "library:write");
-  const sent = await fetch(`${API}/authorize`, {
+  const sent = await fetch(`${MCP}/authorize`, {
     method: "POST",
     headers: {
-      Cookie: `${cookie}; ${consentCookie}`,
+      Cookie: consentCookie,
       "Content-Type": "application/x-www-form-urlencoded",
-      Origin: API,
+      Origin: MCP,
     },
     body: form,
     redirect: "manual",
@@ -136,7 +163,7 @@ async function accessToken(cookie: string): Promise<string> {
   const redirectUri = "http://127.0.0.1:1/callback";
   const clientId = await register(redirectUri);
   const verifier = base64url(randomBytes(32));
-  const authorize = new URL(`${API}/authorize`);
+  const authorize = new URL(`${MCP}/authorize`);
   authorize.search = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
@@ -145,12 +172,12 @@ async function accessToken(cookie: string): Promise<string> {
     code_challenge_method: "S256",
     state: "conformance",
     scope: "library:read library:write",
-    resource: `${API}/mcp`,
+    resource: `${MCP}/mcp`,
   }).toString();
   const callback = new URL(await approve(authorize.href, cookie));
   const code = callback.searchParams.get("code");
   if (!code) throw new Error(`no code: ${callback.href}`);
-  const response = await fetch(`${API}/oauth/token`, {
+  const response = await fetch(`${MCP}/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -159,7 +186,7 @@ async function accessToken(cookie: string): Promise<string> {
       redirect_uri: redirectUri,
       client_id: clientId,
       code_verifier: verifier,
-      resource: `${API}/mcp`,
+      resource: `${MCP}/mcp`,
     }),
   });
   const body = (await response.json()) as { access_token?: string };
@@ -167,12 +194,12 @@ async function accessToken(cookie: string): Promise<string> {
   return body.access_token;
 }
 
-/** Hosts that name this machine, which the proxy sends on as the API's own host. */
+/** Hosts that name this machine, which the proxy sends on as the MCP Worker's own host. */
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 /**
- * Forwards to the Worker with the access token added, as the edge in front of the API would. A
- * local Host becomes the API's (the Worker answers only for its canonical resource); any other
+ * Forwards to the MCP Worker with the access token added. A local Host becomes the Worker's own
+ * (it answers only for its canonical resource); any other
  * Host is sent on unchanged, so DNS rebinding protection is tested against the Worker itself.
  */
 function proxy(token: string): Server {
@@ -180,11 +207,11 @@ function proxy(token: string): Server {
     const host = incoming.headers.host ?? "";
     const headers = {
       ...incoming.headers,
-      host: LOCAL_HOST.test(host) ? "localhost:8787" : host,
+      host: LOCAL_HOST.test(host) ? "localhost:8788" : host,
       authorization: `Bearer ${token}`,
     };
     const forward = httpRequest(
-      { host: "localhost", port: 8787, method: incoming.method, path: incoming.url, headers },
+      { host: "localhost", port: 8788, method: incoming.method, path: incoming.url, headers },
       (response) => {
         outgoing.writeHead(response.statusCode ?? 502, response.headers);
         response.pipe(outgoing);
@@ -193,6 +220,52 @@ function proxy(token: string): Server {
     forward.on("error", () => outgoing.destroy());
     incoming.pipe(forward);
   }).listen(PROXY_PORT);
+}
+
+/** One JSON-RPC call to the MCP server through the proxy (stateless, MCP 2026-07-28). */
+async function callTool(name: string, args: Record<string, unknown>) {
+  const response = await fetch(`http://localhost:${PROXY_PORT}/mcp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+      "MCP-Protocol-Version": "2025-11-25",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name, arguments: args },
+    }),
+  });
+  const text = await response.text();
+  const json = text.startsWith("{") ? text : (/^data: (.*)$/m.exec(text)?.[1] ?? "{}");
+  return { status: response.status, body: JSON.parse(json) as { result?: { isError?: boolean } } };
+}
+
+/**
+ * Calls a reading tool and an adding tool, which only work when the MCP Worker reaches the API's
+ * AssistantService; then finds the save in the activity log. Returns what failed, or null.
+ */
+async function libraryReached(state: string): Promise<string | null> {
+  const read = await callTool("list_collections", {});
+  if (read.status !== 200 || !read.body.result || read.body.result.isError)
+    return `list_collections answered ${read.status} ${JSON.stringify(read.body)}`;
+  const saved = await callTool("save", { url: "https://example.com/conformance" });
+  if (saved.status !== 200 || !saved.body.result || saved.body.result.isError)
+    return `save answered ${saved.status} ${JSON.stringify(saved.body)}`;
+  const logged = wrangler(
+    [
+      "d1",
+      "execute",
+      "DB",
+      "--json",
+      "--command",
+      "SELECT COUNT(*) AS n FROM activities WHERE role = 'assistant' AND action = 'save'",
+    ],
+    state,
+  );
+  return logged.includes('"n": 1') ? null : `the save is not in the activity log: ${logged}`;
 }
 
 /** Runs the suite; resolves with its exit code. `onLine` sees its output as it comes. */
@@ -212,19 +285,31 @@ function conformance(args: string[], onLine: (line: string) => void = () => {}):
 
 async function main() {
   const state = mkdtempSync(join(tmpdir(), "library-mcp-"));
-  let dev: ChildProcess | null = null;
+  // Both Workers find each other through a dev registry of their own.
+  const registry = mkdtempSync(join(tmpdir(), "library-registry-"));
+  const devEnv = { ...process.env, WRANGLER_REGISTRY_PATH: registry };
+  const devs: ChildProcess[] = [];
   let server: Server | null = null;
   const failed: string[] = [];
   try {
     wrangler(["d1", "migrations", "apply", "DB"], state);
     const cookie = seedUser(state);
-    dev = spawn(
+    const api = spawn(
       "pnpm",
       ["exec", "wrangler", "dev", "--local", "--port", "8787", "--persist-to", state],
-      { cwd: apiDir, stdio: "ignore", detached: true },
+      { cwd: apiDir, stdio: "ignore", detached: true, env: devEnv },
     );
-    await waitFor(`${API}/health`, dev);
-    server = proxy(await accessToken(cookie));
+    devs.push(api);
+    await waitFor(`${API}/health`, api);
+    const mcp = spawn(
+      "pnpm",
+      ["exec", "wrangler", "dev", "--local", "--port", "8788", "--persist-to", state],
+      { cwd: mcpDir, stdio: "ignore", detached: true, env: devEnv },
+    );
+    devs.push(mcp);
+    await waitFor(`${MCP}/health`, mcp);
+    const token = await accessToken(cookie);
+    server = proxy(token);
 
     // Both authorisation-server scenarios: discovery, then the authorisation code grant, which
     // prints the authorisation URL and waits for the browser to come back to its callback.
@@ -233,16 +318,16 @@ async function main() {
       [
         "authorization",
         "--url",
-        API,
+        MCP,
         "--client-id",
         await register(callback),
         "--resource",
-        `${API}/mcp`,
+        `${MCP}/mcp`,
         "--port",
         String(CALLBACK_PORT),
       ],
       (line) => {
-        if (!line.startsWith(`${API}/authorize?`)) return;
+        if (!line.startsWith(`${MCP}/authorize?`)) return;
         approve(line.trim(), cookie)
           .then((location) => fetch(location))
           .catch((error: Error) => console.error(`consent failed: ${error.message}`));
@@ -265,10 +350,14 @@ async function main() {
         ]);
         if (code !== 0) failed.push(`${scenario} (${revision})`);
       }
+
+    const reached = await libraryReached(state);
+    if (reached) failed.push(`the library through the Service Binding: ${reached}`);
   } finally {
     server?.close();
-    if (dev?.pid) process.kill(-dev.pid, "SIGTERM");
+    for (const dev of devs) if (dev.pid) process.kill(-dev.pid, "SIGTERM");
     rmSync(state, { recursive: true, force: true });
+    rmSync(registry, { recursive: true, force: true });
   }
   if (failed.length) {
     console.error(`\nMCP conformance failed: ${failed.join(", ")}`);

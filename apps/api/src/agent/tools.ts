@@ -6,6 +6,7 @@
  */
 import type { ToolRegistration } from "@earendil-works/pi-durable";
 import { arr, int, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
+import { BudgetRefused, type WebResult } from "@library/ai";
 import { contentText } from "@library/reader/text";
 import type { AcquisitionOrigin, Boldness, BulletinRef } from "@library/schema";
 import { modelsFor } from "../ai";
@@ -26,6 +27,9 @@ export interface ToolHost {
     conversation: string,
   ): { id: string; kind: AgentTaskKind | "ask" | "insights"; highlightId: string | null } | null;
 }
+
+/** Most web searches one discovery run may make (decision 186). */
+export const SEARCHES_PER_RUN = 6;
 
 /** Most Acquisitions one run may propose, by Membership boldness. */
 export const PROPOSALS_PER_RUN: Record<Boldness, number> = { cautious: 3, balanced: 5, bold: 10 };
@@ -64,7 +68,7 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
       const response = await search(
         env.DB,
         env.VECTORS,
-        modelsFor(env, host.userId()),
+        await modelsFor(env, host.userId()),
         host.userId(),
         query,
         {},
@@ -121,6 +125,70 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
             notes.find((n) => n.targetType === "highlight" && n.targetId === h.id)?.body ?? null,
         })),
       });
+    },
+  };
+
+  // Searches made by each run, so one run cannot search without end.
+  const searches = new Map<string, number>();
+  const WebArgs = obj({
+    query: str({
+      description: "What to look for, as you would type it into a search engine",
+      minLength: 2,
+      maxLength: 300,
+    }),
+  });
+  const searchWeb: ToolRegistration<typeof WebArgs> = {
+    name: "search_web",
+    description: `Search the web (only in a discovery run, at most ${SEARCHES_PER_RUN} searches a run). Returns addresses with a title and a description; each says whether it is already in the library, already suggested or declined.`,
+    parameters: WebArgs,
+    replay: "safe",
+    async execute({ query }, api) {
+      const run = host.run(String(api.conversationId));
+      if (run?.kind !== "discover")
+        return text("Not done: web search is only for discovery runs.", true);
+      const made = searches.get(run.id) ?? 0;
+      if (made >= SEARCHES_PER_RUN)
+        return text(`Not done: at most ${SEARCHES_PER_RUN} searches per run.`, true);
+      searches.set(run.id, made + 1);
+      const env = host.env();
+      let results: WebResult[];
+      try {
+        results = await (await modelsFor(env, host.userId())).webSearch(query, "optional");
+      } catch (error) {
+        if (error instanceof BudgetRefused)
+          return text("Not done: the monthly budget no longer allows discovery.", true);
+        return text(`Not done: the search failed (${(error as Error).message}).`, true);
+      }
+      if (!results.length) return text("No results.");
+      const urls = results.map((r) => r.url);
+      const marks = `(${urls.map(() => "?").join(", ")})`;
+      const [saved, suggested] = await Promise.all([
+        env.DB.prepare(
+          `SELECT url FROM items WHERE user_id = ? AND deleted_at IS NULL AND url IN ${marks}`,
+        )
+          .bind(host.userId(), ...urls)
+          .all<{ url: string }>(),
+        env.DB.prepare(`SELECT url, state FROM acquisitions WHERE user_id = ? AND url IN ${marks}`)
+          .bind(host.userId(), ...urls)
+          .all<{ url: string; state: string }>(),
+      ]);
+      const inLibrary = new Set(saved.results.map((r) => r.url));
+      const status = new Map(suggested.results.map((r) => [r.url, r.state]));
+      return text(
+        results.map((r) => ({
+          url: r.url,
+          title: r.title,
+          description: r.description?.slice(0, 500) ?? null,
+          modified: r.modified,
+          ...(inLibrary.has(r.url)
+            ? { already: "in the library" }
+            : status.get(r.url) === "declined"
+              ? { already: "declined by the owner" }
+              : status.has(r.url)
+                ? { already: "suggested" }
+                : {}),
+        })),
+      );
     },
   };
 
@@ -349,6 +417,7 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
     groupAction("topic"),
     mergeTopics,
     renameTopic,
+    searchWeb,
     proposeAcquisition,
     adjustInterest,
     postBulletin,

@@ -3,7 +3,13 @@
  * alias, shapes the request for the configured protocol, reads the reply, and asks the budget
  * gate before the call and reports usage after it (docs/architecture.md, "Budget": one place).
  */
-import { chatRoute, costMicroEur, estimateTokens, type WorkloadConfig } from "./config.ts";
+import {
+  type ChatWorkload,
+  chatModel,
+  costMicroEur,
+  estimateTokens,
+  type WorkloadConfig,
+} from "./config.ts";
 import type { Priority, Workload } from "./workloads.ts";
 
 /** Sends one request to the gateway: a model name (or `dynamic/<alias>` route) and a body. */
@@ -46,6 +52,15 @@ export interface SpeechResult {
   /** Length of the audio sent, when the model reports it. */
   duration: number | null;
   language: string | null;
+}
+
+/** One web search result: an address and what the provider says about it. */
+export interface WebResult {
+  url: string;
+  title: string;
+  description: string | null;
+  /** When the page last changed, if the provider knows (ISO 8601, no time zone). */
+  modified: string | null;
 }
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
@@ -125,12 +140,22 @@ export class Models {
     options: { maxTokens?: number } = {},
   ): Promise<string> {
     return this.call(workload, priority, async () => {
-      const reply = await this.run(
-        this.chatModels[workload] ?? chatRoute(workload),
-        { messages, ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}) },
-        workload,
-      );
-      const text = replyText(reply);
+      const configured = chatModel(this.config, workload as ChatWorkload);
+      const override = this.chatModels[workload];
+      const body = { messages, ...(options.maxTokens ? { max_tokens: options.maxTokens } : {}) };
+      const ask = async (model: string) => {
+        const reply = await this.run(model, providerBody(model, body), workload);
+        return { reply, text: replyText(reply) };
+      };
+      let answer: { reply: unknown; text: string };
+      try {
+        answer = await ask(override ?? configured.model);
+      } catch (error) {
+        // The fallback model set on the admin page answers when the first one fails.
+        if (override || !configured.fallback) throw error;
+        answer = await ask(configured.fallback);
+      }
+      const { reply, text } = answer;
       const counted = replyUsage(reply);
       return {
         result: text,
@@ -257,6 +282,41 @@ export class Models {
     });
   }
 
+  /**
+   * The `websearch` workload: searches the web through AI Gateway with the configured provider and
+   * returns its results, at most `limit` (and at most the configured limit). Metered per search.
+   */
+  webSearch(
+    query: string,
+    priority: Priority,
+    options: { limit?: number } = {},
+  ): Promise<WebResult[]> {
+    const { model, limit } = this.config.websearch;
+    return this.call("websearch", priority, async () => {
+      const body = { query, limit: Math.min(options.limit ?? limit, limit) };
+      const reply = (await this.run(model, body, "websearch")) as {
+        items?: {
+          url?: unknown;
+          title?: unknown;
+          description?: unknown;
+          lastModifiedDate?: unknown;
+        }[];
+      };
+      if (!Array.isArray(reply?.items)) throw new Error("websearch returned no results list");
+      const results: WebResult[] = [];
+      for (const item of reply.items) {
+        if (typeof item?.url !== "string" || !/^https?:\/\//.test(item.url)) continue;
+        results.push({
+          url: item.url,
+          title: typeof item.title === "string" ? item.title : item.url,
+          description: typeof item.description === "string" ? item.description : null,
+          modified: typeof item.lastModifiedDate === "string" ? item.lastModifiedDate : null,
+        });
+      }
+      return { result: results, usage: { input: 1, output: 0 } };
+    });
+  }
+
   /** The `embed` workload: one vector per text, in order. */
   embed(texts: string[], priority: Priority): Promise<number[][]> {
     const { model, protocol, dimensions } = this.config.embed;
@@ -276,6 +336,23 @@ export class Models {
       return { result: vectors, usage: { input, output: 0 } };
     });
   }
+}
+
+/**
+ * A chat request in the shape its model takes. Workers AI models and gateway routes take the
+ * chat-completions shape; Anthropic models called by name take system prompts apart from the
+ * messages, and need max_tokens.
+ */
+export function providerBody(model: string, body: unknown): unknown {
+  const chat = body as { messages?: { role: string; content: string }[]; max_tokens?: number };
+  if (!model.startsWith("anthropic/") || !Array.isArray(chat?.messages)) return body;
+  const system = chat.messages.filter((m) => m.role === "system").map((m) => m.content);
+  return {
+    ...chat,
+    messages: chat.messages.filter((m) => m.role !== "system"),
+    ...(system.length ? { system: system.join("\n\n") } : {}),
+    max_tokens: chat.max_tokens ?? 1024,
+  };
 }
 
 /**

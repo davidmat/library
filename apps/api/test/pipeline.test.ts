@@ -1,6 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
-import { gatewayRunner, modelsFor } from "../src/ai";
+import { gatewayRunner, modelsFor, workloadConfig } from "../src/ai";
 import { fetchPage, meteredRepair, repairText, visibleTextLength } from "../src/pipeline";
 import recorded from "./fixtures/repair-response.json";
 import { createUser } from "./helpers";
@@ -80,7 +80,7 @@ describe("model repair through AI Gateway", () => {
     const run = vi.fn(async () => recorded);
     const user = await createUser();
     const ai = { AI: { run } as never, AI_GATEWAY_ID: "library" as const };
-    const repair = meteredRepair(modelsFor(env, user.id, gatewayRunner(ai, user.id)));
+    const repair = meteredRepair(await modelsFor(env, user.id, gatewayRunner(ai, user.id)));
     const markdown = await repair({
       html: "<ul><li>First link</li></ul>",
       url: "https://example.com/",
@@ -93,7 +93,7 @@ describe("model repair through AI Gateway", () => {
       { messages: { role: string }[] },
       unknown,
     ];
-    expect(model).toBe("dynamic/repair");
+    expect(model).toBe(workloadConfig(env).repair?.model);
     expect(input.messages.map((m) => m.role)).toEqual(["system", "user"]);
     expect(options).toEqual({
       gateway: { id: "library", metadata: { userId: user.id, workload: "repair" } },

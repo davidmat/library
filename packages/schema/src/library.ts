@@ -354,5 +354,10 @@ export const ChangePage = z.object({
 });
 export type ChangePage = z.infer<typeof ChangePage>;
 
-export const Me = z.object({ id: z.string(), name: z.string() });
+export const Me = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** Admins see the admin page (decision 179). */
+  admin: z.boolean().default(false),
+});
 export type Me = z.infer<typeof Me>;
