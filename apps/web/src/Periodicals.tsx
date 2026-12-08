@@ -1,6 +1,7 @@
 import type { ConnectorInfo, Entry, Source } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { Empty, PageHeader } from "./Layout";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -90,144 +91,161 @@ export function PeriodicalsPage({ api }: { api: Api }) {
 
   return (
     <section>
-      <h1>Periodicals</h1>
+      <PageHeader
+        title="Periodicals"
+        lede="Your feeds. The Librarian reads every entry and promotes its picks to Acquisitions; save anything yourself."
+      />
       {error && <p role="alert">{error}</p>}
 
-      <h2>Subscribe</h2>
-      {connector ? (
-        <form
-          onSubmit={subscribe}
-          aria-label="Subscribe"
-          style={{ display: "grid", gap: "0.5rem" }}
-        >
-          {connectors.length > 1 && (
-            <label>
-              Kind{" "}
-              <select
-                value={kind}
-                onChange={(e) => {
-                  setKind(e.target.value);
-                  setValues({});
-                }}
-              >
-                {connectors.map((c) => (
-                  <option key={c.kind} value={c.kind}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+      <div className="split">
+        <div className="split-main">
+          <h2>Entries</h2>
+          {entries === null ? (
+            <p>Loading…</p>
+          ) : entries.length === 0 ? (
+            <Empty>
+              No entries. New ones arrive as subscriptions are checked; unread ones leave after 30
+              days.
+            </Empty>
+          ) : (
+            <ul aria-label="Entries" className="cards">
+              {entries.map((entry) => {
+                const source = byId.get(entry.sourceId);
+                return (
+                  <li key={entry.id}>
+                    <small className="card-head">
+                      {[
+                        source && sourceName(source),
+                        entry.author,
+                        entry.publishedAt !== null && DATE.format(entry.publishedAt),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                    <div className="item-row" style={{ marginTop: 6 }}>
+                      <a
+                        className="item-title"
+                        href={entry.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {entry.title ?? entry.url}
+                      </a>
+                    </div>
+                    {entry.summary && <p className="summary">{entry.summary}</p>}
+                    {entry.state === "saved" && entry.itemId ? (
+                      <small data-testid="entry-saved">
+                        Saved ·{" "}
+                        <a href={`/items/${encodeURIComponent(entry.itemId)}`}>
+                          Open in the library
+                        </a>
+                      </small>
+                    ) : (
+                      <button type="button" className="primary" onClick={() => void save(entry)}>
+                        Save
+                      </button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
-          <small>{connector.description}</small>
-          {connector.fields.map((field) => (
-            <label key={field.name} style={{ display: "grid" }}>
-              {field.label}
-              <input
-                type="text"
-                inputMode={field.type === "url" ? "url" : "text"}
-                required={field.required}
-                placeholder={field.placeholder}
-                value={values[field.name] ?? ""}
-                onChange={(e) => setValues({ ...values, [field.name]: e.target.value })}
-              />
-              {field.help && <small>{field.help}</small>}
-            </label>
-          ))}
-          <button type="submit">Subscribe</button>
-        </form>
-      ) : (
-        <p>Loading…</p>
-      )}
+          {next && (
+            <button type="button" onClick={() => void run(() => loadEntries(next))}>
+              More entries
+            </button>
+          )}
+        </div>
+        <aside className="split-side">
+          <h2>Subscriptions</h2>
+          {sources === null ? (
+            <p>Loading…</p>
+          ) : sources.length === 0 ? (
+            <p>No subscriptions yet.</p>
+          ) : (
+            <ul aria-label="Subscriptions" className="cards compact">
+              {sources.map((source) => (
+                <li key={source.id}>
+                  <strong>{sourceName(source)}</strong>
+                  <div>
+                    <small data-testid="source-status">{statusLine(source)}</small>
+                  </div>
+                  <div className="row-actions small">
+                    <button
+                      type="button"
+                      aria-pressed={filter === source.id}
+                      onClick={() => setFilter(filter === source.id ? "" : source.id)}
+                    >
+                      {filter === source.id ? "Show all entries" : "Only this one"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void run(() => api.checkSource(source.id))}
+                    >
+                      Check now
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void run(async () => {
+                          await api.unsubscribe(source.id);
+                          if (filter === source.id) setFilter("");
+                          await loadSources();
+                          await loadEntries();
+                        })
+                      }
+                    >
+                      Unsubscribe
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
 
-      <h2>Subscriptions</h2>
-      {sources === null ? (
-        <p>Loading…</p>
-      ) : sources.length === 0 ? (
-        <p>No subscriptions yet.</p>
-      ) : (
-        <ul aria-label="Subscriptions" className="cards">
-          {sources.map((source) => (
-            <li key={source.id}>
-              <strong>{sourceName(source)}</strong>
-              <br />
-              <small data-testid="source-status">{statusLine(source)}</small>
-              <div style={{ display: "flex", gap: "0.5rem", marginTop: "0.25rem" }}>
-                <button
-                  type="button"
-                  aria-pressed={filter === source.id}
-                  onClick={() => setFilter(filter === source.id ? "" : source.id)}
-                >
-                  {filter === source.id ? "Show all entries" : "Only this one"}
-                </button>
-                <button type="button" onClick={() => void run(() => api.checkSource(source.id))}>
-                  Check now
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    void run(async () => {
-                      await api.unsubscribe(source.id);
-                      if (filter === source.id) setFilter("");
-                      await loadSources();
-                      await loadEntries();
-                    })
-                  }
-                >
-                  Unsubscribe
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <h2>Entries</h2>
-      {entries === null ? (
-        <p>Loading…</p>
-      ) : entries.length === 0 ? (
-        <p>
-          No entries. New ones arrive as subscriptions are checked; unread ones leave after 30 days.
-        </p>
-      ) : (
-        <ul aria-label="Entries" className="cards">
-          {entries.map((entry) => {
-            const source = byId.get(entry.sourceId);
-            return (
-              <li key={entry.id}>
-                <a href={entry.url} target="_blank" rel="noopener noreferrer">
-                  {entry.title ?? entry.url}
-                </a>
-                <br />
-                <small>
-                  {[
-                    source && sourceName(source),
-                    entry.author,
-                    entry.publishedAt !== null && DATE.format(entry.publishedAt),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
-                {entry.summary && <p style={{ margin: "0.25rem 0" }}>{entry.summary}</p>}
-                {entry.state === "saved" && entry.itemId ? (
-                  <small data-testid="entry-saved">
-                    Saved ·{" "}
-                    <a href={`/items/${encodeURIComponent(entry.itemId)}`}>Open in the library</a>
-                  </small>
-                ) : (
-                  <button type="button" onClick={() => void save(entry)}>
-                    Save
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {next && (
-        <button type="button" onClick={() => void run(() => loadEntries(next))}>
-          More entries
-        </button>
-      )}
+          <h2>Subscribe</h2>
+          {connector ? (
+            <form onSubmit={subscribe} aria-label="Subscribe" className="card stack-form">
+              {connectors.length > 1 && (
+                <label>
+                  Kind{" "}
+                  <select
+                    value={kind}
+                    onChange={(e) => {
+                      setKind(e.target.value);
+                      setValues({});
+                    }}
+                  >
+                    {connectors.map((c) => (
+                      <option key={c.kind} value={c.kind}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              <small>{connector.description}</small>
+              {connector.fields.map((field) => (
+                <label key={field.name}>
+                  {field.label}
+                  <input
+                    type="text"
+                    inputMode={field.type === "url" ? "url" : "text"}
+                    required={field.required}
+                    placeholder={field.placeholder}
+                    value={values[field.name] ?? ""}
+                    onChange={(e) => setValues({ ...values, [field.name]: e.target.value })}
+                  />
+                  {field.help && <small>{field.help}</small>}
+                </label>
+              ))}
+              <button type="submit">Subscribe</button>
+            </form>
+          ) : (
+            <p>Loading…</p>
+          )}
+        </aside>
+      </div>
     </section>
   );
 }

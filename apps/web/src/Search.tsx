@@ -7,6 +7,7 @@ import type {
 } from "@library/schema";
 import { useEffect, useState } from "react";
 import type { Api } from "./api";
+import { Empty, PageHeader } from "./Layout";
 import { TYPE_LABEL } from "./Library";
 
 /** Quiet time after typing before searching. */
@@ -79,15 +80,16 @@ export function Search({ api }: { api: Api }) {
 
   return (
     <section>
+      <PageHeader title="Search" />
       <input
         type="search"
         aria-label="Search the library"
         placeholder="Search items, highlights, notes and concept pages"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        style={{ width: "100%", fontSize: "1.1rem", padding: "0.4rem" }}
+        className="search-box"
       />
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", margin: "0.5rem 0" }}>
+      <div className="filters">
         <select
           aria-label="Kind"
           value={kind}
@@ -144,14 +146,20 @@ export function Search({ api }: { api: Api }) {
       )}
       {response &&
         (response.results.length === 0 ? (
-          <p>No matches.</p>
+          <Empty>No matches. Try fewer words, or ask the Librarian on the Bulletin.</Empty>
         ) : (
           <ol aria-label="Search results" className="cards">
             {response.results.map((result) => (
               <li key={`${result.kind}:${result.id}`}>
-                <small>{KIND_LABEL[result.kind]}</small>{" "}
-                <a href={hrefFor(result)}>{result.title ?? "(untitled)"}</a>
-                {result.snippet && <p style={{ margin: "0.25rem 0" }}>{result.snippet}</p>}
+                <div className="card-head">
+                  <span className="chip">{KIND_LABEL[result.kind]}</span>
+                </div>
+                <div className="item-row" style={{ marginTop: 6 }}>
+                  <a className="item-title" href={hrefFor(result)}>
+                    {result.title ?? "(untitled)"}
+                  </a>
+                </div>
+                {result.snippet && <p className="prose">{result.snippet}</p>}
                 <small data-testid="matched-by">
                   {result.matchedBy
                     .map((m) => (m === "keyword" ? "keyword" : "meaning"))

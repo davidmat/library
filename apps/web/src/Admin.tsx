@@ -13,6 +13,7 @@ import type {
 } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { PageHeader } from "./Layout";
 
 /** What each workload is called on the page and what it does, in the product's words. */
 export const FEATURES: Record<AiWorkload, { name: string; does: string }> = {
@@ -218,7 +219,7 @@ function FeatureSection({
 
   return (
     <section aria-label={feature.name} className="card">
-      <h2 style={{ marginBottom: "0.25rem" }}>{feature.name}</h2>
+      <h2 style={{ margin: "0 0 4px" }}>{feature.name}</h2>
       <p style={{ marginTop: 0 }}>
         <small>{feature.does}</small>
       </p>
@@ -447,33 +448,35 @@ export function AdminPage({ api }: { api: Api }) {
   if (!settings) return <p>Loading…</p>;
   return (
     <div>
-      <h1>AI settings</h1>
-      <p>
-        Which model each AI feature uses, for every account. A change is in use within seconds, no
-        deploy needed. Every call still goes through AI Gateway, which holds the provider keys and
-        meters it.
-      </p>
-      {settings.workloads.map((state) => (
-        <div key={state.workload}>
-          <FeatureSection
-            state={state}
-            settings={settings}
-            onSave={async (setting) => setSettings(await api.setAiSetting(state.workload, setting))}
-            onReset={async () => setSettings(await api.resetAiSetting(state.workload))}
-          />
-          {state.workload === "embed" ? (
-            <ReembedStatus
+      <PageHeader
+        title="AI settings"
+        lede="Which model each AI feature uses, for every account. A change is in use within seconds, no deploy needed. Every call still goes through AI Gateway, which holds the provider keys and meters it."
+      />
+      <div className="cards">
+        {settings.workloads.map((state) => (
+          <div key={state.workload}>
+            <FeatureSection
+              state={state}
               settings={settings}
-              onRestart={() =>
-                void api
-                  .restartReembed()
-                  .then(setSettings)
-                  .catch((e: Error) => setError(e.message))
+              onSave={async (setting) =>
+                setSettings(await api.setAiSetting(state.workload, setting))
               }
+              onReset={async () => setSettings(await api.resetAiSetting(state.workload))}
             />
-          ) : null}
-        </div>
-      ))}
+            {state.workload === "embed" ? (
+              <ReembedStatus
+                settings={settings}
+                onRestart={() =>
+                  void api
+                    .restartReembed()
+                    .then(setSettings)
+                    .catch((e: Error) => setError(e.message))
+                }
+              />
+            ) : null}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
