@@ -8,11 +8,13 @@ Last updated: 08/12/2026
 
 ## Rules
 
-- Work on one milestone at a time, on its own branch, in one pull request.
-- A milestone is complete when every acceptance criterion below is demonstrated by an automated test or a recorded check in the pull request description, and CI is green.
+- Work on one milestone at a time, in roadmap order. Milestones 16 and 17 are the exception and run side by side.
+- Milestones 1 to 14 are one branch and one pull request each. Milestones 15 to 21 are made of many pull requests, as each describes.
+- A milestone is complete when every acceptance criterion below is demonstrated by an automated test or a recorded check in the pull request description, and CI is green. Where a criterion is the owner's word, it is recorded in `docs/decisions.md`.
 - Scope is what the milestone lists. Anything else waits for its own milestone.
-- Milestones 1 to 15 are built in the cloud. Milestones 16 and 17 are built on the owner's Mac and are parked until milestone 15 is merged: the web app is completed first (decision 203).
-- Milestones 11 to 15 build the concept agreed on 08/12/2026 (decisions 203 to 232).
+- The web app comes first (decisions 203, 235). Milestones 11 to 14 are the foundation: they build the concept agreed on 08/12/2026 (decisions 203 to 232). Then come design (15), a first acceptance round (16) alongside the AI optimisation round with WebMCP (17), polish and a second acceptance round (18), multi-user (19), hardening (20) and scaling (21). Everything on the roadmap is built in the cloud.
+- Milestones 11 to 14 are built with the design system as it stands: a new screen is laid out from the existing components and patterns and gets no design canvas of its own, because every screen is redesigned in milestone 15 (decision 233).
+- The iOS and macOS apps are in the backlog at the end of this file, without a number. They are looked at only after milestone 21.
 
 ## Milestone 1: Foundation
 
@@ -242,22 +244,118 @@ Acceptance criteria:
 - Encyclopedia pages embed captures as figures with their citation; a video moment opens the player at that time.
 - An item marked "do not process" sends no capture to a model provider (tested).
 
-## Milestone 15: WebMCP
+## Milestone 15: Design
 
-Scope: tools the web app offers to the browser's own agent (decision 222).
+Starts when milestone 14 is merged. The design is agreed with the owner first, then built in one pull request per area.
+
+Scope: an end-to-end redesign of the web app and the extension, screen by screen and flow by flow: interaction, user experience, information hierarchy and how it feels to use, not only how it looks (decision 233). The design system may change with it.
 
 Acceptance criteria:
 
-- The WebMCP specification and Chrome's documentation current at build time are read, and the version built against is recorded in `docs/decisions.md`.
+- A design review covers every screen and flow as built: the Library and its tabs, the reader, capture, Periodicals, the Encyclopedia and its comments, Collections, Chat, the Bulletin, the Writing desk, search, Membership, Activity, Deleted, Admin, sign-in and the extension. For each it names what is wrong in interaction, hierarchy and feel.
+- The five walkthroughs of the concept document are designed as flows from start to end, not as separate screens.
+- Every screen and flow has a design on a canvas page, for phone and desktop, in light and dark, with its empty, loading and error states. The owner agrees each design before it is built.
+- A change to the design system is made in `docs/design-system.md` and `docs/design/riso-tokens.json` first, then in code.
+- Every agreed design is built, and each pull request shows the screen before and after.
+- Keyboard use, focus order and contrast are checked on every screen.
+- Behaviour and the API contract stay as milestones 11 to 14 left them; a change the design calls for is put to the owner and recorded in `docs/decisions.md`.
+
+## Milestone 16: Acceptance, first round
+
+Starts when milestone 15 is complete and runs alongside milestone 17. Each note becomes its own small pull request.
+
+Scope: the owner uses the web app on production with his own library and goes through it screen by screen; the tweaks and fixes that come out of it (decision 233).
+
+Acceptance criteria:
+
+- The owner has walked through every screen and the five walkthroughs on production. Each note is recorded and becomes a small pull request, merged when green, showing before and after.
+- Every gap still open from earlier milestones is closed, or deferred by the owner with a decision.
+- The round is complete when the owner says so, recorded in `docs/decisions.md`.
+
+## Milestone 17: AI optimisation, with WebMCP
+
+Starts when milestone 15 is complete and runs alongside milestone 16, in its own threads. Each idea is its own pull request.
+
+Scope: WebMCP, and bringing the Librarian, the Encyclopedia and the outside-assistant surfaces to the current state of AI-native practice, from the ranked list in the gap analysis of 08/12/2026 (https://claude.ai/artifact/1rUj2G1d4ZPG9wFZYuAiwa; decisions 222, 234, 235).
+
+WebMCP is always built. Its acceptance criteria:
+
+- The WebMCP specification and Chrome's documentation current at build time are read, and the version built against is recorded in `docs/decisions.md`. Declarative form tools and the inspector are used where that version has them.
 - One module in the web app registers the tools when the browser exposes the API and has no effect when it does not (both tested).
 - Tools exist to search the library, save a link, read the open item and its highlights, highlight or add a note on the open item, comment on the open Encyclopedia page, ask the Librarian and read Bulletin cards.
 - Every tool calls the generated API client; a test enumerates the tools to prove that none archives, marks done, unsubscribes, dismisses or deletes.
 - Changes made through a tool are in the activity log with WebMCP as their origin.
 - The origin-trial token is build configuration per environment; a recorded check shows the tools working in Chrome on staging.
 
-## Milestone 16: Sync and iOS
+The other ideas, in rank order. The owner picks which are built:
 
-Parked until milestone 15 is merged. Built on the owner's Mac.
+1. Trace and score every Librarian run: agent tracing on the API Worker, spans for Pi runs, and scorers for the Encyclopedia's citations, outside knowledge, contradictions, page churn and cost per article.
+2. Library UI inside outside assistants through MCP Apps, built from the same components as Chat's cards.
+3. A typed memory of the owner for the Librarian: facts, events, instructions and tasks, superseded when they change, which the owner can see and correct.
+4. Code mode for compile and upkeep runs, if a spike shows it lowers the cost per article.
+5. An Agent Skill that teaches outside assistants to use the Library connector.
+6. The MCP features of the specification current at the time: tasks for long calls, follow-up questions within a call, trace context and client metadata documents.
+7. Multimodal embeddings for captures, video moments and PDF regions.
+8. Time-aware claims in the Encyclopedia: when a claim was true and when a later source superseded it.
+9. Voice: talking to the Librarian, in the same conversation as Chat.
+10. Active recall: Review cards that ask about what the owner has read.
+
+Acceptance criteria for the picked ideas:
+
+- At the start of the milestone the list is checked against what is current then: ideas that have moved on are updated, new ones are added, and the owner picks which are built. His choice is recorded in `docs/decisions.md`.
+- Every picked idea is built in its own pull request with its acceptance criteria in the description, and each new dependency or service has a decision entry.
+- Quality and cost are measured before and after on the recorded Encyclopedia runs and the test corpus, and no picked idea ships if it lowers the scores or raises the cost per article without the owner's agreement.
+- The read-and-add rule for outside assistants, the activity log with undo, and the budget ceiling hold for everything built in the milestone (tested).
+- The milestone is complete when WebMCP is merged and every picked idea is merged or deferred by the owner, recorded in `docs/decisions.md`.
+
+## Milestone 18: Polish and acceptance, second round
+
+Starts when milestones 16 and 17 are complete. Each note becomes its own small pull request.
+
+Scope: what milestone 17 added or changed is brought to the design agreed in milestone 15, and the owner goes through the whole web app again (decision 235).
+
+Acceptance criteria:
+
+- Every screen and flow that milestone 17 added or changed has a design the owner agreed, and is built to it.
+- The owner has walked through every screen and the five walkthroughs on production again. Each note becomes a small pull request, merged when green, showing before and after.
+- The milestone is complete when the owner says the web app is accepted for one user, recorded in `docs/decisions.md`. Milestone 19 does not start before that.
+
+## Milestone 19: Multi-user
+
+Starts when the owner has accepted the web app in milestone 18. The acceptance criteria are written with the owner at its start (decision 235).
+
+Scope: more than one person uses the app, each with a library of their own. Today a second account can be made by an invite from a GitHub workflow (decision 86), data is kept per user and the Librarian is one object per user, but nothing else was designed for other people.
+
+The milestone starts with an analysis, agreed with the owner and recorded in `docs/decisions.md`, that answers at least:
+
+- Who can invite and remove people, and where in the app.
+- Which settings are per person and which stay with the admin, such as the models and the budget.
+- How each person's spend is capped and how the admin sees it.
+- Whether anything is shared between people, or every library stays private.
+- How another person installs the extension, which today is loaded unpacked from a build (decision 123).
+- Which tests prove that no path through the API, the MCP server or an agent run reaches another person's library.
+
+## Milestone 20: Hardening
+
+Starts when milestone 19 is complete. The acceptance criteria are written with the owner at its start (decision 235).
+
+Scope, in outline: a security review of sign-in, the OAuth server, the MCP server, the extension and what saved content can make an agent do; backups with a tested restore; rate limits; error monitoring and alerts; recovery of queues and agent runs after a failure; the pre-release dependencies; export and deletion of an account.
+
+## Milestone 21: Scaling
+
+Starts when milestone 20 is complete. The acceptance criteria are written with the owner at its start (decision 235).
+
+Scope, in outline: the load and the cost of many people with libraries of up to 10,000 items each, measured against the limits of the database, the vector index, the queues and the agent runtime, and the changes those measurements call for.
+
+## Backlog
+
+Not scheduled and not numbered. Nothing here is started before milestone 21 is complete (decision 235).
+
+### iOS and macOS apps
+
+The first step is an analysis of what starting them means, put to the owner. They are built on the owner's Mac. What follows is the scope as last written, kept for that analysis.
+
+Sync and iOS.
 
 Scope: the sync endpoints, the generated Swift client, the iOS app, the share extension, Sign in with Apple.
 
@@ -270,9 +368,7 @@ Acceptance criteria:
 - The Library with its views and Up next, the reader, highlights and captures, search, Periodicals, the Encyclopedia with comments, Chat, the Bulletin, the Writing desk and Membership are all present. Done and Archive are swipes.
 - The owner cannot tell where the article web view starts.
 
-## Milestone 17: macOS
-
-Parked until milestone 16 is merged. Built on the owner's Mac.
+macOS.
 
 Scope: the macOS target of the same SwiftUI codebase, its share extension, keyboard navigation and window behaviour.
 
