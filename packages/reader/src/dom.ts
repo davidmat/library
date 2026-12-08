@@ -215,9 +215,21 @@ export function leafAt(root: HTMLElement, offset: number): HTMLElement | null {
 
 /** Text-model offset of the first content visible below `top` pixels of the viewport. */
 export function offsetAtTop(root: HTMLElement, top = 0): number {
-  for (const leaf of leaves(root))
-    if (leaf.getBoundingClientRect().bottom > top) return leafStart(leaf);
-  return 0;
+  const all = leaves(root);
+  for (const leaf of all) {
+    const rect = leaf.getBoundingClientRect();
+    if (rect.bottom <= top) continue;
+    // A tall leaf (a long code block) that starts above the line: estimate how far into it the
+    // line falls, so the position is not set back to the leaf's start.
+    if (rect.top < top && rect.height > 0) {
+      const into = Math.floor((leafLength(leaf) * (top - rect.top)) / rect.height);
+      return leafStart(leaf) + Math.min(into, Math.max(leafLength(leaf) - 1, 0));
+    }
+    return leafStart(leaf);
+  }
+  // Scrolled past the content (into the notes below it): the end, not the beginning.
+  const last = all.at(-1);
+  return last ? leafStart(last) + leafLength(last) : 0;
 }
 
 /** Scrolls so the content at a text-model offset is at the top. False if there is none. */

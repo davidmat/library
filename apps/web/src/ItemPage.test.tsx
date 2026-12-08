@@ -2,7 +2,7 @@ import type { Block, Highlight, Item, ItemContent, Note } from "@library/schema"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
-import { ItemPage, PROGRESS_SAVE_MS } from "./ItemPage";
+import { ItemPage, PROCESSING_POLL_MS, PROGRESS_SAVE_MS } from "./ItemPage";
 import { emptyApi } from "./testing";
 
 const CODE =
@@ -164,6 +164,31 @@ describe("item page", () => {
     expect(reader.querySelector("pre .hljs-keyword")?.textContent).toBe("def");
     expect(within(reader).getByRole("button", { name: "Copy python code" })).toBeTruthy();
     expect(api.opened).toHaveBeenCalledWith("item1");
+  });
+
+  it("shows an item opened while still processing once it is ready, without a reload", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const getItem = vi
+        .fn<Api["getItem"]>()
+        .mockResolvedValueOnce({ ...ITEM, status: "queued" })
+        .mockResolvedValueOnce({ ...ITEM, status: "extracting" })
+        .mockResolvedValue(ITEM);
+      const api = fakeApi({ getItem });
+      render(<ItemPage api={api} itemId="item1" />);
+      expect(await screen.findByText("Still processing…")).toBeTruthy();
+      expect(api.getContent).not.toHaveBeenCalled();
+      await act(() => vi.advanceTimersByTimeAsync(PROCESSING_POLL_MS));
+      await act(() => vi.advanceTimersByTimeAsync(PROCESSING_POLL_MS));
+      const reader = await screen.findByTestId("reader");
+      await vi.waitFor(() => expect(reader.querySelector("pre")).not.toBeNull());
+      expect(getItem).toHaveBeenCalledTimes(3);
+      // Ready: no more checks.
+      await act(() => vi.advanceTimersByTimeAsync(PROCESSING_POLL_MS * 3));
+      expect(getItem).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("restores the reading position", async () => {

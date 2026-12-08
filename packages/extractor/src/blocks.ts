@@ -366,9 +366,11 @@ function hasText(content: Inline[]): boolean {
 
 function absoluteUrl(value: string | null, base: string | undefined): string | undefined {
   if (!value) return undefined;
-  if (value.startsWith("#") || value.startsWith("javascript:")) return undefined;
+  if (value.startsWith("#")) return undefined;
   try {
-    return new URL(value, base).toString();
+    const url = new URL(value, base);
+    // Only links a reader can follow safely; javascript:, data: and the like are dropped.
+    return ["http:", "https:", "mailto:"].includes(url.protocol) ? url.toString() : undefined;
   } catch {
     return undefined;
   }
