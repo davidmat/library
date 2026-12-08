@@ -21,6 +21,7 @@ button.chip {
   border: 1px solid #cfc7b8; background: #fff; color: #1f1d1a; border-radius: 999px;
   padding: 3px 10px; font-size: 13px; cursor: pointer;
 }
+button.chip.suggested { border-style: dashed; }
 button.chip[aria-pressed="true"] { background: #3d6b4f; border-color: #3d6b4f; color: #fff; }
 input.new-collection { border: 1px dashed #cfc7b8; border-radius: 999px; padding: 3px 10px; font-size: 13px; width: 130px; }
 textarea {
@@ -79,6 +80,8 @@ export class PageUi {
   showConfirmation(options: {
     title: string;
     collections: Collection[];
+    /** Shown first and marked, but not selected: the owner decides (decision 199). */
+    suggested?: string[];
     selected: string[];
     dismissAfterMs: number;
     onCollections: (ids: string[]) => Promise<void>;
@@ -102,8 +105,15 @@ export class PageUi {
         },
       );
     };
+    const suggested = options.suggested ?? [];
     const chip = (collection: Collection) => {
-      const button = this.el("button", { className: "chip", type: "button" }, collection.name);
+      const isSuggested = suggested.includes(collection.id);
+      const button = this.el(
+        "button",
+        { className: isSuggested ? "chip suggested" : "chip", type: "button" },
+        collection.name,
+      );
+      if (isSuggested) button.title = "Suggested";
       button.setAttribute("aria-pressed", String(selected.has(collection.id)));
       button.addEventListener("click", () => {
         if (selected.has(collection.id)) selected.delete(collection.id);
@@ -113,7 +123,11 @@ export class PageUi {
       });
       return button;
     };
-    for (const collection of options.collections.slice(0, 8)) chips.append(chip(collection));
+    const ordered = [
+      ...suggested.flatMap((id) => options.collections.filter((c) => c.id === id)),
+      ...options.collections.filter((c) => !suggested.includes(c.id)),
+    ];
+    for (const collection of ordered.slice(0, 8)) chips.append(chip(collection));
     const create = this.el("input", {
       className: "new-collection",
       placeholder: "+ New Collection",

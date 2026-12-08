@@ -69,6 +69,31 @@ describe("saving", () => {
     await page.close();
   });
 
+  it("offers the Collections the API suggests first, marked but not chosen", async () => {
+    const url = "https://blog.example.test/posts/suggested";
+    await serve(session.context, url, await fixture("article-v1.html"));
+    const work = session.api.collections.find((c) => c.name === "Work");
+    session.api.suggested = [work?.id as string];
+    try {
+      const page = await session.context.newPage();
+      await page.goto(url);
+      const itemId = await clickSave(session, page);
+      const card = ui(page).locator(".confirmation");
+      await expect.poll(() => card.isVisible()).toBe(true);
+      const chips = card.locator("button.chip");
+      expect(await chips.allTextContents()).toEqual(["Work", "Reading group"]);
+      expect(await chips.first().getAttribute("class")).toBe("chip suggested");
+      expect(await chips.first().getAttribute("aria-pressed")).toBe("false");
+      const asked = session.api.requests.findLast(
+        (r) => r.method === "GET" && r.path.startsWith("/collections?"),
+      );
+      expect(new URLSearchParams(asked?.path.split("?")[1]).get("for")).toBe(itemId);
+      await page.close();
+    } finally {
+      session.api.suggested = [];
+    }
+  });
+
   it("confirms the save with Collection chips and a note field, then dismisses itself", async () => {
     const url = "https://blog.example.test/posts/confirmation";
     await serve(session.context, url, await fixture("article-v1.html"));

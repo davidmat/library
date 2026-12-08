@@ -21,6 +21,7 @@ export function ItemDetails({
   const [enrichment, setEnrichment] = useState<ItemEnrichment | null>(null);
   const [links, setLinks] = useState<Link[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [suggested, setSuggested] = useState<string[]>([]);
   const [memberOf, setMemberOf] = useState<string[]>([]);
   const [newCollection, setNewCollection] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +41,18 @@ export function ItemDetails({
   }, [api, item.id, item.enrichment, pending, onItem, fail]);
 
   useEffect(() => {
-    api.listCollections().then((list) => setCollections(list.collections), fail);
+    api.listCollections(item.id).then((list) => {
+      // Suggested Collections come first (decision 199).
+      const suggested = list.suggested ?? [];
+      setSuggested(suggested);
+      setCollections(
+        [...list.collections].sort(
+          (a, b) =>
+            (suggested.includes(b.id) ? 1 : 0) - (suggested.includes(a.id) ? 1 : 0) ||
+            suggested.indexOf(a.id) - suggested.indexOf(b.id),
+        ),
+      );
+    }, fail);
     api.itemCollections(item.id).then(setMemberOf, fail);
   }, [api, item.id, fail]);
 
@@ -160,6 +172,9 @@ export function ItemDetails({
             }}
           >
             {c.name}
+            {suggested.includes(c.id) && !memberOf.includes(c.id) ? (
+              <small className="suggested"> · suggested</small>
+            ) : null}
           </button>
         ))}
         <form onSubmit={addCollection} style={{ display: "inline" }}>

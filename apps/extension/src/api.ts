@@ -49,7 +49,14 @@ export const api = {
   highlights: (itemId: string) => call(ItemHighlights, `/items/${itemId}/highlights`),
   createHighlight: (itemId: string, selector: { quote: string; prefix: string; suffix: string }) =>
     call(HighlightCreated, `/items/${itemId}/highlights`, { method: "POST", body: selector }),
-  collections: () => call(CollectionList, "/collections"),
+  /** Collections; for an item (and the page's title), with suggestions (decision 199). */
+  collections: (forItem?: string, title?: string) =>
+    call(
+      CollectionList,
+      forItem
+        ? `/collections?${new URLSearchParams({ for: forItem, ...(title ? { title } : {}) })}`
+        : "/collections",
+    ),
   createCollection: (name: string) =>
     call(Collection, "/collections", { method: "POST", body: { name } }),
   itemCollections: (itemId: string) => call(ItemCollections, `/items/${itemId}/collections`),
