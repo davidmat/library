@@ -220,7 +220,10 @@ export function PageBody({ body, citations }: { body: string; citations: PageCit
     let last = 0;
     for (const match of text.matchAll(CITE)) {
       const at = match.index ?? 0;
-      if (at > last) out.push(text.slice(last, at).replace(/\s+$/, ""));
+      const between = text.slice(last, at);
+      // Citations side by side read as one mark: 1,2.
+      if (last > 0 && !between.trim()) out.push(<sup key={`${key}-s${at}`}>,</sup>);
+      else if (between) out.push(between.replace(/\s+$/, ""));
       const ref = `${match[1]}:${match[2]}`;
       const n = number(ref);
       const source = byKey.get(ref);

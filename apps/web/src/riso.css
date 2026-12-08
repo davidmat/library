@@ -1563,8 +1563,10 @@ textarea.draft-body {
   text-decoration: none;
 }
 
-.cite + .cite::before {
-  content: ",";
+.comment-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
 }
 
 .sources {

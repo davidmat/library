@@ -2,7 +2,7 @@
 
 A personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `library.davidmat.com`.
 
-Status: milestones 1 to 10 are built and live. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
+Status: milestones 1 to 12 are built. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
 
 ## Documents
 
