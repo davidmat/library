@@ -1,0 +1,217 @@
+import { env } from "cloudflare:test";
+import { AiSettings, Me, SearchResponse } from "@library/schema";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { forgetSettings, workloadConfig } from "../src/ai";
+import { call, createUser, drainQueue, queued, resetModels } from "./helpers";
+import { article, clearQueue, highlightPassage, saveAndProcess } from "./intelligence";
+import type { FakeGateway } from "./models";
+
+/**
+ * The admin page for AI settings (decision 179). Settings apply to every account, so each test
+ * puts the defaults back afterwards.
+ */
+let gateway: FakeGateway;
+beforeEach(() => {
+  gateway = resetModels();
+  clearQueue();
+});
+afterEach(async () => {
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM ai_settings"),
+    env.DB.prepare("DELETE FROM reembeds"),
+  ]);
+  forgetSettings();
+  clearQueue();
+});
+
+async function createAdmin() {
+  const user = await createUser("Owner");
+  await env.DB.prepare("UPDATE users SET admin = 1 WHERE id = ?").bind(user.id).run();
+  return user;
+}
+
+async function settings(cookie: string) {
+  const response = await call("/admin/ai", { cookie });
+  expect(response.status).toBe(200);
+  return AiSettings.parse(await response.json());
+}
+
+async function put(cookie: string, workload: string, body: unknown) {
+  return call(`/admin/ai/${workload}`, { method: "PUT", cookie, body: JSON.stringify(body) });
+}
+
+const CHAT_PRICE = { input: 2, output: 10 };
+
+describe("admin page for AI settings", () => {
+  it("is for admins only, and /me says who is one", async () => {
+    const member = await createUser();
+    expect((await call("/admin/ai", { cookie: member.cookie })).status).toBe(403);
+    expect(
+      (await put(member.cookie, "summarise", { kind: "chat", model: "x", price: CHAT_PRICE }))
+        .status,
+    ).toBe(403);
+    expect(Me.parse(await (await call("/me", { cookie: member.cookie })).json()).admin).toBe(false);
+
+    const owner = await createAdmin();
+    expect(Me.parse(await (await call("/me", { cookie: owner.cookie })).json()).admin).toBe(true);
+  });
+
+  it("lists every workload with its default model, and the catalogue of models to pick from", async () => {
+    const { cookie } = await createAdmin();
+    const view = await settings(cookie);
+    const base = workloadConfig(env);
+    expect(view.workloads.map((w) => w.workload).sort()).toEqual(
+      ["agent", "decide", "embed", "relate", "repair", "summarise", "transcribe", "watch"].sort(),
+    );
+    const decide = view.workloads.find((w) => w.workload === "decide");
+    expect(decide).toMatchObject({
+      kind: "decision",
+      current: { model: base.decide.model },
+      changed: null,
+    });
+    expect(decide?.current).toEqual(decide?.default);
+    for (const kind of ["chat", "decision", "embedding", "video", "speech"])
+      expect(
+        view.catalogue.some((m) => m.kind === kind),
+        kind,
+      ).toBe(true);
+    expect(view.embedDimensions).toBe(1024);
+    expect(view.reembed).toBeNull();
+  });
+
+  it("switches a feature's model for every account, meters at its price, and resets to the default", async () => {
+    const { cookie } = await createAdmin();
+    const member = await createUser();
+    const response = await put(cookie, "summarise", {
+      kind: "chat",
+      model: "provider/new-model",
+      fallback: "provider/backup",
+      price: CHAT_PRICE,
+    });
+    expect(response.status).toBe(200);
+    const view = AiSettings.parse(await response.json());
+    const summarise = view.workloads.find((w) => w.workload === "summarise");
+    expect(summarise?.current).toMatchObject({
+      model: "provider/new-model",
+      fallback: "provider/backup",
+    });
+    expect(summarise?.changed).toMatchObject({ by: expect.any(String) });
+
+    // Another account's next save is summarised by the new model.
+    await saveAndProcess(
+      member.cookie,
+      "https://example.com/switch",
+      article("Switching models", [
+        "Saving a page should take one click and ask nothing, because any question at save time means fewer saves.",
+        "A snapshot of the page as the reader saw it protects against link rot and lets extraction run again later.",
+      ]),
+    );
+    expect(gateway.callsFor("summarise").map((c) => c.model)).toEqual(["provider/new-model"]);
+    const cost = await env.DB.prepare(
+      "SELECT cost_micro_eur FROM usage WHERE user_id = ? AND workload = 'summarise'",
+    )
+      .bind(member.id)
+      .first<{ cost_micro_eur: number }>();
+    expect(cost?.cost_micro_eur).toBeGreaterThan(0);
+
+    const reset = await call("/admin/ai/summarise", { method: "DELETE", cookie });
+    const after = AiSettings.parse(await reset.json()).workloads.find(
+      (w) => w.workload === "summarise",
+    );
+    expect(after?.current).toEqual(after?.default);
+    expect(after?.changed).toBeNull();
+  });
+
+  it("refuses a setting of the wrong kind, an embedding of the wrong size, and a fallback for the Librarian", async () => {
+    const { cookie } = await createAdmin();
+    expect(
+      (await put(cookie, "decide", { kind: "chat", model: "x", price: CHAT_PRICE })).status,
+    ).toBe(400);
+    const wrongSize = await put(cookie, "embed", {
+      kind: "embedding",
+      model: "other-embedding",
+      protocol: "workers-ai",
+      dimensions: 768,
+      minSimilarity: 0.5,
+      price: { input: 0.01, output: 0 },
+    });
+    expect(wrongSize.status).toBe(400);
+    expect(await wrongSize.text()).toMatch(/1024/);
+    expect(
+      (
+        await put(cookie, "agent", {
+          kind: "chat",
+          model: "a",
+          fallback: "b",
+          price: CHAT_PRICE,
+        })
+      ).status,
+    ).toBe(400);
+    expect((await call("/admin/ai/nothing", { method: "DELETE", cookie })).status).toBe(404);
+  });
+
+  it("re-embeds every library when the embedding model changes, searching by keyword meanwhile", async () => {
+    const { cookie } = await createAdmin();
+    const member = await createUser();
+    const item = await saveAndProcess(
+      member.cookie,
+      "https://example.com/embeddings",
+      article("Vectors and meaning", [
+        "Embeddings place texts with similar meaning near each other, so a search can find a passage without sharing a word.",
+        "Vectors from two different models live in different spaces, so they cannot be compared with each other at all.",
+        "A library that changes its embedding model has to embed every text again before meaning-based search works.",
+      ]),
+    );
+    await highlightPassage(member.cookie, item, "Embeddings place texts", "Worth remembering");
+    await drainQueue();
+    gateway.calls = [];
+
+    const response = await put(cookie, "embed", {
+      kind: "embedding",
+      model: "new-embedding",
+      protocol: "workers-ai",
+      dimensions: 1024,
+      minSimilarity: 0.4,
+      price: { input: 0.02, output: 0 },
+    });
+    expect(response.status).toBe(200);
+    const started = AiSettings.parse(await response.json()).reembed;
+    expect(started).toMatchObject({ model: "new-embedding", running: true, done: 0 });
+    expect(started?.total).toBeGreaterThanOrEqual(3); // the item, the highlight and its note
+    expect(queued.some((m) => m.stage === "reembed" && m.userId === member.id)).toBe(true);
+
+    // Until the run ends, search does not compare old vectors with new ones.
+    const during = SearchResponse.parse(
+      await (await call("/search?q=meaning", { cookie: member.cookie })).json(),
+    );
+    expect(during.meaning).toBe(false);
+
+    await drainQueue();
+    const embedded = gateway.callsFor("embed");
+    expect(embedded.length).toBeGreaterThan(0);
+    expect(embedded.every((c) => c.model === "new-embedding")).toBe(true);
+    const finished = (await settings(cookie)).reembed;
+    expect(finished).toMatchObject({ running: false });
+    expect(finished?.done).toBe(finished?.total);
+
+    const afterRun = SearchResponse.parse(
+      await (await call("/search?q=meaning", { cookie: member.cookie })).json(),
+    );
+    expect(afterRun.meaning).toBe(true);
+    expect(gateway.callsFor("embed").at(-1)?.model).toBe("new-embedding");
+  });
+
+  it("does not re-embed when only the embedding price or cutoff changes", async () => {
+    const { cookie } = await createAdmin();
+    const base = workloadConfig(env).embed;
+    const response = await put(cookie, "embed", {
+      kind: "embedding",
+      ...base,
+      minSimilarity: 0.6,
+      price: { input: 0.5, output: 0 },
+    });
+    expect(response.status).toBe(200);
+    expect(AiSettings.parse(await response.json()).reembed).toBeNull();
+    expect(queued.some((m) => m.stage === "reembed")).toBe(false);
+  });
+});

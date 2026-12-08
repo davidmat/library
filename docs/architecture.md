@@ -87,7 +87,7 @@ Each stage is idempotent and retryable. A failed stage leaves the item usable wi
 
 ## Models
 
-All model calls go through AI Gateway. Application code names a **workload alias**; the gateway maps it to a model.
+All model calls go through AI Gateway. Application code names a **workload alias**; configuration maps it to a model. The defaults are in the API Worker's `WORKLOADS` variable, and an admin changes any alias's model, fallback and price on the admin page, which stores them in D1 over the defaults (decision 179).
 
 | Alias | Purpose | Class of model |
 |---|---|---|

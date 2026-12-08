@@ -21,9 +21,9 @@
     // The Chrome extension's ID is fixed by the public key in apps/extension/manifest.json.
     "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
     "AI_GATEWAY_ID": "library",
-    // Workload aliases (decision 124): the models behind decide and embed, and every alias's
-    // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
-    // dynamic routes of the same name; keep their prices in step with the route's model.
+    // Workload aliases: the default model behind every alias and its price in US dollars per
+    // million tokens for the usage ledger. An admin can change both on the admin page, which
+    // stores them in D1 over these defaults (decision 179).
     "WORKLOADS": {
       "eurPerUsd": 0.86,
       "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
@@ -37,6 +37,11 @@
       // shape; transcribe is speech to text, priced per million seconds of audio.
       "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
       "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+      // Chat workloads, called by model name through the gateway (decision 179).
+      "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+      "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+      "relate": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+      "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
       "prices": {
         "decide": { "input": 0.1, "output": 0 },
         "embed": { "input": 0.012, "output": 0 },
@@ -84,9 +89,9 @@
         "API_ORIGIN": "https://api.library.stage.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
         "AI_GATEWAY_ID": "library",
-        // Workload aliases (decision 124): the models behind decide and embed, and every alias's
-        // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
-        // dynamic routes of the same name; keep their prices in step with the route's model.
+        // Workload aliases: the default model behind every alias and its price in US dollars per
+        // million tokens for the usage ledger. An admin can change both on the admin page, which
+        // stores them in D1 over these defaults (decision 179).
         "WORKLOADS": {
           "eurPerUsd": 0.86,
           "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
@@ -100,6 +105,11 @@
           // shape; transcribe is speech to text, priced per million seconds of audio.
           "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+          // Chat workloads, called by model name through the gateway (decision 179).
+          "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "relate": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
           "prices": {
             "decide": { "input": 0.1, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
@@ -143,9 +153,9 @@
         "API_ORIGIN": "https://api.library.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
         "AI_GATEWAY_ID": "library",
-        // Workload aliases (decision 124): the models behind decide and embed, and every alias's
-        // price in US dollars per million tokens for the usage ledger. Chat aliases are the gateway's
-        // dynamic routes of the same name; keep their prices in step with the route's model.
+        // Workload aliases: the default model behind every alias and its price in US dollars per
+        // million tokens for the usage ledger. An admin can change both on the admin page, which
+        // stores them in D1 over these defaults (decision 179).
         "WORKLOADS": {
           "eurPerUsd": 0.86,
           "decide": { "model": "@cf/cloudflare/clef", "caseField": "state" },
@@ -159,6 +169,11 @@
           // shape; transcribe is speech to text, priced per million seconds of audio.
           "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
+          // Chat workloads, called by model name through the gateway (decision 179).
+          "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "summarise": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "relate": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
           "prices": {
             "decide": { "input": 0.1, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },

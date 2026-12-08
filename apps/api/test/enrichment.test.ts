@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { ChangePage, Item, ItemEnrichment, TopicList } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
+import { workloadConfig } from "../src/ai";
 import { call, createUser, drainQueue, resetModels, vectors } from "./helpers";
 import { article, clearQueue, saveAndProcess } from "./intelligence";
 import type { FakeGateway } from "./models";
@@ -39,7 +40,9 @@ describe("enrichment of a saved item", () => {
     expect(vectors.vectors.has(`${userId}|item:${id}`)).toBe(true);
 
     // The summary call went to the summarise alias; decisions to decide; the vector to embed.
-    expect(gateway.callsFor("summarise").map((c) => c.model)).toEqual(["dynamic/summarise"]);
+    expect(gateway.callsFor("summarise").map((c) => c.model)).toEqual([
+      workloadConfig(env).summarise?.model,
+    ]);
     expect(gateway.callsFor("decide")).toHaveLength(1);
     expect(gateway.callsFor("embed")).toHaveLength(1);
 

@@ -108,7 +108,7 @@ export function createLibraryServer(env: Env): McpServer {
       const response = await search(
         env.DB,
         env.VECTORS,
-        modelsFor(env, userId),
+        await modelsFor(env, userId),
         userId,
         query,
         type ? { type } : {},

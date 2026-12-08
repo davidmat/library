@@ -38,7 +38,10 @@ import {
   scoreSummarise,
   scoreTranscripts,
 } from "../src/eval/index.ts";
-import { type Gate, Models, type Runner } from "../src/models.ts";
+import { type Gate, Models, providerBody, type Runner } from "../src/models.ts";
+
+export { providerBody };
+
 import { isWorkload, WORKLOADS, type Workload } from "../src/workloads.ts";
 import { loadMentionSet } from "./sets.ts";
 
@@ -129,22 +132,6 @@ export async function runEvaluation(
     default:
       return scoreMentions(models, workload, loadMentionSet(workload) as MentionSet, model);
   }
-}
-
-/**
- * A candidate called by its catalogue name, not through a gateway route, takes its provider's own
- * request shape. Anthropic models take system prompts apart from the messages, and need max_tokens.
- */
-export function providerBody(model: string, body: unknown): unknown {
-  const chat = body as { messages?: { role: string; content: string }[]; max_tokens?: number };
-  if (!model.startsWith("anthropic/") || !Array.isArray(chat?.messages)) return body;
-  const system = chat.messages.filter((m) => m.role === "system").map((m) => m.content);
-  return {
-    ...chat,
-    messages: chat.messages.filter((m) => m.role !== "system"),
-    ...(system.length ? { system: system.join("\n\n") } : {}),
-    max_tokens: chat.max_tokens ?? 1024,
-  };
 }
 
 async function bindingRunner(): Promise<{ runner: Runner; dispose: () => Promise<void> }> {

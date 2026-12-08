@@ -4,15 +4,16 @@
  * attempt the item is marked failed and keeps whatever earlier stages produced.
  */
 
-import { type Models, REPAIR_PROMPT, type Runner } from "@library/ai";
+import { Models, REPAIR_PROMPT, type Runner } from "@library/ai";
 import { findMedia } from "@library/extractor/documents";
 import { extract, type Repair } from "@library/extractor/server";
 import { itemTypeForUrl, youtubeVideoId } from "@library/schema";
 import { agentRuntime } from "./agent/runtime";
-import { gatewayRunner, modelsFor } from "./ai";
+import { effectiveConfig, gatewayRunner, modelsFor } from "./ai";
 import { connectHighlight, indexNote } from "./connect";
 import { extractFile, fileItemType, fileSnapshotKey, hashObject } from "./documents";
 import { enrichItem } from "./enrichment";
+import { Ledger } from "./ledger";
 import { Library } from "./library";
 import {
   StageSkipped,
@@ -22,6 +23,7 @@ import {
   visualPassItem,
 } from "./media";
 import { type CheckMessage, Periodicals, sourceIo } from "./periodicals";
+import { type ReembedMessage, reembedBatch } from "./reembed";
 import { freshReferences } from "./references";
 import { sha256Hex } from "./util";
 
@@ -37,6 +39,8 @@ export type PipelineMessage =
   | { stage: "index"; userId: string; noteId: string }
   /** The Librarian's grounding check of a new pitch (decision 45); `check` counts the tries. */
   | { stage: "ground"; userId: string; pitchId: string; check: number }
+  /** One batch of re-embedding an account after the embedding model changed (decision 179). */
+  | ReembedMessage
   | CheckMessage;
 
 /** Must match max_retries of the queue consumer in wrangler.jsonc. */
@@ -110,7 +114,14 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   }
   const library = new Library(env.DB, message.userId);
   const runner = (deps.runner ?? ((userId: string) => gatewayRunner(env, userId)))(message.userId);
-  const models = modelsFor(env, message.userId, runner);
+  if (message.stage === "reembed") {
+    // Read the settings afresh: the run must embed with the model it was started for.
+    const config = await effectiveConfig(env, { fresh: true });
+    const models = new Models(config, runner, new Ledger(env.DB, message.userId));
+    await reembedBatch(env, models, message, config.embed.model);
+    return;
+  }
+  const models = await modelsFor(env, message.userId, runner);
   if (message.stage === "index") {
     await indexNote(env.DB, env.VECTORS, models, message.userId, message.noteId);
     return;
@@ -321,7 +332,12 @@ export async function handleBatch(
       const final = message.attempts >= MAX_ATTEMPTS || error instanceof StageSkipped;
       const reason = error instanceof Error ? error.message : String(error);
       const body = message.body;
-      if (body.stage === "index" || body.stage === "check" || body.stage === "ground") {
+      if (
+        body.stage === "index" ||
+        body.stage === "check" ||
+        body.stage === "ground" ||
+        body.stage === "reembed"
+      ) {
         if (message.attempts >= MAX_ATTEMPTS) message.ack();
         else message.retry({ delaySeconds: 10 * 2 ** (message.attempts - 1) });
         continue;

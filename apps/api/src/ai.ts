@@ -1,17 +1,90 @@
 /**
  * The API's access to models: a `Models` for one user, metered by that user's ledger, calling AI
  * Gateway through the `AI` binding. Model identifiers come from configuration only (the
- * `WORKLOADS` variable and the gateway's dynamic routes), never from this code.
+ * `WORKLOADS` variable, laid under the admin page's settings in D1), never from this code.
  */
-import { Models, parseWorkloadConfig, type Runner, type WorkloadConfig } from "@library/ai";
+import {
+  applySettings,
+  Models,
+  parseWorkloadConfig,
+  type Runner,
+  WORKLOADS,
+  type Workload,
+  type WorkloadConfig,
+  WorkloadSetting,
+  type WorkloadSettings,
+} from "@library/ai";
 import { Ledger } from "./ledger";
 
 let cached: { text: string; config: WorkloadConfig } | null = null;
 
+/** The defaults: the Worker's `WORKLOADS` variable. */
 export function workloadConfig(env: Pick<Env, "WORKLOADS">): WorkloadConfig {
   const text = typeof env.WORKLOADS === "string" ? env.WORKLOADS : JSON.stringify(env.WORKLOADS);
   if (cached?.text !== text) cached = { text, config: parseWorkloadConfig(text) };
   return cached.config;
+}
+
+/**
+ * How long an isolate keeps the admin page's settings before reading them again. A change made in
+ * another isolate is in use everywhere within this time.
+ */
+export const SETTINGS_TTL_MS = 10_000;
+
+let settingsCache: { db: D1Database; at: number; settings: WorkloadSettings } | null = null;
+
+export interface StoredSetting {
+  setting: WorkloadSetting;
+  updatedBy: string;
+  updatedAt: number;
+}
+
+/** The admin page's settings as stored, unreadable rows left out. */
+export async function storedSettings(db: D1Database): Promise<Map<Workload, StoredSetting>> {
+  const { results } = await db
+    .prepare("SELECT workload, setting, updated_by, updated_at FROM ai_settings")
+    .all<{ workload: string; setting: string; updated_by: string; updated_at: number }>();
+  const stored = new Map<Workload, StoredSetting>();
+  for (const row of results) {
+    if (!(WORKLOADS as readonly string[]).includes(row.workload)) continue;
+    const parsed = WorkloadSetting.safeParse(JSON.parse(row.setting));
+    if (parsed.success)
+      stored.set(row.workload as Workload, {
+        setting: parsed.data,
+        updatedBy: row.updated_by,
+        updatedAt: row.updated_at,
+      });
+  }
+  return stored;
+}
+
+/** Forgets this isolate's copy of the settings, after a change. */
+export function forgetSettings(): void {
+  settingsCache = null;
+}
+
+/**
+ * The configuration in use: the defaults with the admin page's settings laid over them. `fresh`
+ * reads D1 even when this isolate read it a moment ago.
+ */
+export async function effectiveConfig(
+  env: Pick<Env, "WORKLOADS" | "DB">,
+  options: { fresh?: boolean } = {},
+): Promise<WorkloadConfig> {
+  const base = workloadConfig(env);
+  const now = Date.now();
+  if (
+    options.fresh ||
+    !settingsCache ||
+    settingsCache.db !== env.DB ||
+    now - settingsCache.at > SETTINGS_TTL_MS
+  ) {
+    const settings: WorkloadSettings = {};
+    for (const [workload, stored] of await storedSettings(env.DB))
+      settings[workload] = stored.setting;
+    settingsCache = { db: env.DB, at: now, settings };
+  }
+  return applySettings(base, settingsCache.settings);
 }
 
 /** Sends requests through the gateway named in `AI_GATEWAY_ID`, tagged with user and workload. */
@@ -22,10 +95,10 @@ export function gatewayRunner(env: Pick<Env, "AI" | "AI_GATEWAY_ID">, userId: st
     }) as Promise<unknown>;
 }
 
-export function modelsFor(
+export async function modelsFor(
   env: Pick<Env, "AI" | "AI_GATEWAY_ID" | "WORKLOADS" | "DB">,
   userId: string,
   runner: Runner = gatewayRunner(env, userId),
-): Models {
-  return new Models(workloadConfig(env), runner, new Ledger(env.DB, userId));
+): Promise<Models> {
+  return new Models(await effectiveConfig(env), runner, new Ledger(env.DB, userId));
 }
