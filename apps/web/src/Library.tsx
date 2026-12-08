@@ -32,6 +32,7 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
   const [shown, setShown] = useState(PAGE_SIZE);
   const [url, setUrl] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [deleted, setDeleted] = useState<Item | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -78,6 +79,28 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
     }
   }
 
+  async function remove(item: Item) {
+    setError(null);
+    try {
+      await api.deleteItem(item.id);
+      setItems((shown) => shown?.filter((i) => i.id !== item.id) ?? null);
+      setDeleted(item);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function undo(item: Item) {
+    setError(null);
+    try {
+      await api.restoreItem(item.id);
+      setDeleted(null);
+      await refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   return (
     <section>
       <p>
@@ -118,6 +141,15 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
         </label>
       </form>
       {error && <p role="alert">{error}</p>}
+      {deleted && (
+        <p className="undo-notice" role="status">
+          <span>Deleted “{deleted.title ?? deleted.url}”.</span>
+          <button type="button" onClick={() => void undo(deleted)}>
+            Undo
+          </button>
+          <a href="/deleted">Deleted items</a>
+        </p>
+      )}
       {items === null ? (
         <p>Loading…</p>
       ) : items.length === 0 ? (
@@ -151,6 +183,14 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
                 )}
                 {item.status === "failed" && item.error ? ` (${item.error})` : ""}
               </small>
+              <button
+                type="button"
+                className="row-delete"
+                aria-label={`Delete ${item.title ?? item.url}`}
+                onClick={() => void remove(item)}
+              >
+                Delete
+              </button>
             </li>
           ))}
         </ul>
@@ -160,6 +200,11 @@ export function Library({ api, me, onSignOut }: { api: Api; me: Me; onSignOut: (
           Show more
         </button>
       )}
+      <p>
+        <small>
+          <a href="/deleted">Deleted items</a>
+        </small>
+      </p>
     </section>
   );
 }

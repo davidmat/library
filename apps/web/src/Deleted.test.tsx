@@ -1,0 +1,96 @@
+import type { Item } from "@library/schema";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DeletedPage } from "./Deleted";
+import { Library } from "./Library";
+import { emptyApi } from "./testing";
+
+const item = (over: Partial<Item>): Item => ({
+  id: "1",
+  type: "article",
+  url: "https://example.com/a",
+  title: null,
+  author: null,
+  site: "example.com",
+  language: null,
+  status: "ready",
+  error: null,
+  progress: "unread",
+  readingOffset: null,
+  readingFraction: 0,
+  queued: true,
+  queueRank: null,
+  dismissed: false,
+  triageScore: null,
+  notForPublication: false,
+  doNotProcess: false,
+  enrichment: "done",
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
+afterEach(cleanup);
+
+describe("deleting from the library", () => {
+  it("deletes a row and offers Undo, which restores it", async () => {
+    let items = [item({ id: "1", title: "Keep me" }), item({ id: "2", title: "Delete me" })];
+    const api = {
+      ...emptyApi(),
+      listItems: vi.fn(async () => ({ items, next: null })),
+      deleteItem: vi.fn(async (id: string) => {
+        items = items.filter((i) => i.id !== id);
+      }),
+      restoreItem: vi.fn(async (id: string) => {
+        const restored = item({ id, title: "Delete me" });
+        items = [...items, restored];
+        return restored;
+      }),
+    };
+    render(
+      <Library api={api} me={{ id: "u", name: "David", admin: false }} onSignOut={() => {}} />,
+    );
+    const list = await screen.findByRole("list", { name: "Saved items" });
+    fireEvent.click(within(list).getByRole("button", { name: "Delete Delete me" }));
+    const notice = await screen.findByRole("status");
+    expect(notice.textContent).toContain("Deleted “Delete me”");
+    expect(api.deleteItem).toHaveBeenCalledWith("2");
+    expect(within(list).queryByText("Delete me")).toBeNull();
+
+    fireEvent.click(within(notice).getByRole("button", { name: "Undo" }));
+    await screen.findByRole("link", { name: "Delete me" });
+    expect(api.restoreItem).toHaveBeenCalledWith("2");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("the Deleted page", () => {
+  it("restores an item, and deletes one permanently only after a second click", async () => {
+    const api = {
+      ...emptyApi(),
+      listItems: vi.fn(async () => ({
+        items: [item({ id: "1", title: "Old news" }), item({ id: "2", title: "Duplicate" })],
+        next: null,
+      })),
+      restoreItem: vi.fn(async (id: string) => item({ id })),
+    };
+    render(<DeletedPage api={api} />);
+    const list = await screen.findByRole("list", { name: "Deleted items" });
+    expect(api.listItems).toHaveBeenCalledWith({ view: "deleted", limit: 200 });
+    const [first, second] = within(list).getAllByRole("listitem") as HTMLElement[];
+
+    fireEvent.click(within(first as HTMLElement).getByRole("button", { name: "Restore" }));
+    await vi.waitFor(() => expect(within(list).queryByText("Old news")).toBeNull());
+    expect(api.restoreItem).toHaveBeenCalledWith("1");
+
+    fireEvent.click(
+      within(second as HTMLElement).getByRole("button", { name: "Delete permanently" }),
+    );
+    expect(api.deleteItemPermanently).not.toHaveBeenCalled();
+    fireEvent.click(
+      within(second as HTMLElement).getByRole("button", { name: "Yes, delete permanently" }),
+    );
+    await screen.findByText("Nothing deleted.");
+    expect(api.deleteItemPermanently).toHaveBeenCalledWith("2");
+  });
+});

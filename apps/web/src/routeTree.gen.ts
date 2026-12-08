@@ -14,6 +14,7 @@ import { Route as AcquisitionsRouteImport } from './routes/acquisitions'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BulletinRouteImport } from './routes/bulletin'
+import { Route as DeletedRouteImport } from './routes/deleted'
 import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -53,6 +54,11 @@ const AdminRoute = AdminRouteImport.update({
 const BulletinRoute = BulletinRouteImport.update({
   id: '/bulletin',
   path: '/bulletin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeletedRoute = DeletedRouteImport.update({
+  id: '/deleted',
+  path: '/deleted',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MembershipRoute = MembershipRouteImport.update({
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
+  '/deleted': typeof DeletedRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
   '/register': typeof RegisterRoute
@@ -159,6 +166,7 @@ export interface FileRoutesByTo {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
+  '/deleted': typeof DeletedRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
   '/register': typeof RegisterRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
+  '/deleted': typeof DeletedRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
   '/register': typeof RegisterRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/bulletin'
+    | '/deleted'
     | '/membership'
     | '/queue'
     | '/register'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/bulletin'
+    | '/deleted'
     | '/membership'
     | '/queue'
     | '/register'
@@ -250,6 +261,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/bulletin'
+    | '/deleted'
     | '/membership'
     | '/queue'
     | '/register'
@@ -273,6 +285,7 @@ export interface RootRouteChildren {
   ActivityRoute: typeof ActivityRoute
   AdminRoute: typeof AdminRoute
   BulletinRoute: typeof BulletinRoute
+  DeletedRoute: typeof DeletedRoute
   MembershipRoute: typeof MembershipRoute
   QueueRoute: typeof QueueRoute
   RegisterRoute: typeof RegisterRoute
@@ -325,6 +338,13 @@ declare module '@tanstack/react-router' {
       path: '/bulletin'
       fullPath: '/bulletin'
       preLoaderRoute: typeof BulletinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deleted': {
+      id: '/deleted'
+      path: '/deleted'
+      fullPath: '/deleted'
+      preLoaderRoute: typeof DeletedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/membership': {
@@ -441,6 +461,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActivityRoute: ActivityRoute,
   AdminRoute: AdminRoute,
   BulletinRoute: BulletinRoute,
+  DeletedRoute: DeletedRoute,
   MembershipRoute: MembershipRoute,
   QueueRoute: QueueRoute,
   RegisterRoute: RegisterRoute,

@@ -95,8 +95,14 @@ export interface Api {
   listItems(page?: {
     limit?: number;
     before?: string;
-    view?: "queue" | "stacks";
+    view?: "queue" | "stacks" | "deleted";
   }): Promise<{ items: Item[]; next: string | null }>;
+  /** Moves an item to Deleted, where it can be restored. */
+  deleteItem(id: string): Promise<void>;
+  /** Brings an item back from Deleted. */
+  restoreItem(id: string): Promise<Item>;
+  /** Deletes an item in Deleted for good. */
+  deleteItemPermanently(id: string): Promise<void>;
   save(url: string): Promise<SaveResponse>;
   getItem(id: string): Promise<Item>;
   getContent(id: string): Promise<ItemContent>;
@@ -278,6 +284,17 @@ export function createApi(
       return HighlightCreated.parse(
         await post(`/items/${encodeURIComponent(itemId)}/highlights`, highlight),
       );
+    },
+    async deleteItem(id) {
+      await request(`/items/${encodeURIComponent(id)}`, { method: "DELETE" });
+    },
+    async restoreItem(id) {
+      return Item.parse(
+        await request(`/items/${encodeURIComponent(id)}/restore`, { method: "POST" }),
+      );
+    },
+    async deleteItemPermanently(id) {
+      await request(`/items/${encodeURIComponent(id)}?permanently=true`, { method: "DELETE" });
     },
     async deleteHighlight(id) {
       await request(`/highlights/${encodeURIComponent(id)}`, { method: "DELETE" });
