@@ -53,6 +53,17 @@ const SpeechModel = z.object({
 });
 
 /**
+ * The web search provider behind `websearch` (decision 186): AI Gateway's Web Search API with a
+ * provider it offers (`exa`, `linkup`, `ceramic`). Its price is per million searches, so
+ * `prices.websearch.input` is dollars per million searches.
+ */
+const SearchProvider = z.object({
+  model: z.string().min(1),
+  /** Most results one search returns (the gateway allows 1 to 10). */
+  limit: z.number().int().min(1).max(10).default(8),
+});
+
+/**
  * The model behind a chat alias (`repair`, `summarise`, `relate`, `agent`), and for the three
  * called through `Models.chat` a model to try when the first one fails.
  */
@@ -69,6 +80,7 @@ export const WorkloadConfig = z.object({
   embed: EmbeddingModel,
   watch: VideoModel,
   transcribe: SpeechModel,
+  websearch: SearchProvider,
   /** Chat aliases without a model here call the AI Gateway dynamic route named after them. */
   repair: ChatModel.optional(),
   summarise: ChatModel.optional(),
@@ -106,6 +118,7 @@ export const WorkloadSetting = z.discriminatedUnion("kind", [
   EmbeddingModel.extend({ kind: z.literal("embedding"), price: Price }),
   VideoModel.extend({ kind: z.literal("video"), price: Price }),
   SpeechModel.extend({ kind: z.literal("speech"), price: Price }),
+  SearchProvider.extend({ kind: z.literal("search"), price: Price }),
 ]);
 export type WorkloadSetting = z.infer<typeof WorkloadSetting>;
 
@@ -123,6 +136,8 @@ export function settingOf(config: WorkloadConfig, workload: Workload): WorkloadS
       return { kind: "video", ...config.watch, price };
     case "speech":
       return { kind: "speech", ...config.transcribe, price };
+    case "search":
+      return { kind: "search", ...config.websearch, price };
     default:
       return { kind: "chat", ...chatModel(config, workload as ChatWorkload), price };
   }
@@ -143,6 +158,7 @@ export function applySettings(base: WorkloadConfig, settings: WorkloadSettings):
     else if (workload === "embed") config.embed = model as WorkloadConfig["embed"];
     else if (workload === "watch") config.watch = model as WorkloadConfig["watch"];
     else if (workload === "transcribe") config.transcribe = model as WorkloadConfig["transcribe"];
+    else if (workload === "websearch") config.websearch = model as WorkloadConfig["websearch"];
     else
       config[workload as ChatWorkload] = model as { model: string; fallback?: string | undefined };
   }

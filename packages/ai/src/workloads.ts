@@ -13,11 +13,12 @@ export const WORKLOADS = [
   "transcribe",
   "embed",
   "agent",
+  "websearch",
 ] as const;
 export type Workload = (typeof WORKLOADS)[number];
 
 /** The request shape a workload's model speaks. */
-export type WorkloadKind = "decision" | "chat" | "embedding" | "video" | "speech";
+export type WorkloadKind = "decision" | "chat" | "embedding" | "video" | "speech" | "search";
 
 export const WORKLOAD_KIND: Record<Workload, WorkloadKind> = {
   decide: "decision",
@@ -28,6 +29,7 @@ export const WORKLOAD_KIND: Record<Workload, WorkloadKind> = {
   transcribe: "speech",
   embed: "embedding",
   agent: "chat",
+  websearch: "search",
 };
 
 export function isWorkload(name: string): name is Workload {

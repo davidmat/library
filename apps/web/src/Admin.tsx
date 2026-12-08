@@ -48,6 +48,10 @@ export const FEATURES: Record<AiWorkload, { name: string; does: string }> = {
     name: "Watching videos",
     does: "Watches YouTube videos: a transcript when there are no captions, and the visual pass of slides, code and diagrams.",
   },
+  websearch: {
+    name: "Web search",
+    does: "Searches the web on your Topics for the Librarian, which suggests what it finds as Acquisitions.",
+  },
 };
 
 const OTHER = "__other";
@@ -58,6 +62,7 @@ const PRICE_UNIT: Record<AiModelKind, string> = {
   embedding: "US dollars per million tokens",
   video: "US dollars per million tokens",
   speech: "US dollars per million seconds of audio",
+  search: "US dollars per million searches",
 };
 
 /** A setting for a model picked from the catalogue: its request options and list price. */
@@ -90,6 +95,8 @@ function fromCatalogue(
         chunkBytes: entry.chunkBytes ?? draft.chunkBytes,
         price,
       };
+    case "search":
+      return { ...draft, model: entry.model, limit: entry.limit ?? draft.limit, price };
   }
 }
 
@@ -318,6 +325,21 @@ function FeatureSection({
           </label>
         </Row>
       ) : null}
+      {draft.kind === "search" ? (
+        <Row>
+          <label>
+            Results per search{" "}
+            <input
+              type="number"
+              min="1"
+              max="10"
+              value={draft.limit}
+              onChange={(e) => setDraft({ ...draft, limit: Number(e.target.value) })}
+              style={{ width: "4rem" }}
+            />
+          </label>
+        </Row>
+      ) : null}
       <Row>
         <fieldset style={{ border: "none", padding: 0, margin: 0 }}>
           <legend>
@@ -336,7 +358,7 @@ function FeatureSection({
               style={{ width: "6rem" }}
             />
           </label>{" "}
-          {state.kind === "speech" ? null : (
+          {state.kind === "speech" || state.kind === "search" ? null : (
             <label>
               Out{" "}
               <input

@@ -8,6 +8,7 @@ import { applySettings, settingOf, type WorkloadConfig } from "../src/config.ts"
 import { findQuote } from "../src/links.ts";
 import { visualPass, watchTranscript } from "../src/media.ts";
 import {
+  BudgetRefused,
   type Gate,
   Models,
   normaliseAnswer,
@@ -29,11 +30,13 @@ const config: WorkloadConfig = {
     watch: { input: 1, output: 1 },
     transcribe: { input: 10, output: 0 },
     agent: { input: 1, output: 1 },
+    websearch: { input: 7000, output: 0 },
   },
   decide: { model: "decision-model", caseField: "input" },
   embed: { model: "embedding-model", protocol: "workers-ai", dimensions: 3, minSimilarity: 0.5 },
   watch: { model: "video-model", protocol: "gemini" },
   transcribe: { model: "speech-model", chunkBytes: 1024 },
+  websearch: { model: "search-provider", limit: 8 },
 };
 
 function gate(admitted: (workload: string, priority: string) => boolean = () => true) {
@@ -365,6 +368,87 @@ Last`;
       { start: 3, end: 5, text: "and more" },
       { start: 65.5, end: 67.25, text: "Last" },
     ]);
+  });
+});
+
+describe("web search (decision 186)", () => {
+  it("asks the configured provider, keeps web addresses and meters each search", async () => {
+    const sent: { model: string; body: unknown; workload: string }[] = [];
+    const runner: Runner = async (model, body, workload) => {
+      sent.push({ model, body, workload });
+      return {
+        items: [
+          {
+            url: "https://a.example/one",
+            title: "One",
+            description: "The first.",
+            lastModifiedDate: "2026-11-20T09:12:00",
+          },
+          { url: "https://b.example/two" },
+          { url: "javascript:alert(1)", title: "Not a page" },
+          { title: "No address" },
+        ],
+        metadata: { query: "q", requestId: "r", latencyMs: 5 },
+      };
+    };
+    const { gate: g, recorded } = gate();
+    const results = await new Models(config, runner, g).webSearch("queues", "optional", {
+      limit: 20,
+    });
+    // The configured limit caps what a caller asks for.
+    expect(sent).toEqual([
+      { model: "search-provider", body: { query: "queues", limit: 8 }, workload: "websearch" },
+    ]);
+    expect(results).toEqual([
+      {
+        url: "https://a.example/one",
+        title: "One",
+        description: "The first.",
+        modified: "2026-11-20T09:12:00",
+      },
+      {
+        url: "https://b.example/two",
+        title: "https://b.example/two",
+        description: null,
+        modified: null,
+      },
+    ]);
+    // $7,000 per million searches: one search is $0.007, 7,000 micro-euros at one euro a dollar.
+    expect(recorded).toEqual([{ workload: "websearch", priority: "optional", cost: 7000 }]);
+  });
+
+  it("refuses a reply without a results list, and makes no call past the budget", async () => {
+    const { gate: g } = gate();
+    await expect(
+      new Models(config, async () => ({ error: "nope" }), g).webSearch("q", "optional"),
+    ).rejects.toThrow(/no results list/);
+    const { gate: closed } = gate(() => false);
+    let called = false;
+    await expect(
+      new Models(
+        config,
+        async () => {
+          called = true;
+          return { items: [] };
+        },
+        closed,
+      ).webSearch("q", "optional"),
+    ).rejects.toBeInstanceOf(BudgetRefused);
+    expect(called).toBe(false);
+  });
+
+  it("is a setting of its own kind on the admin page", () => {
+    expect(settingOf(config, "websearch")).toEqual({
+      kind: "search",
+      model: "search-provider",
+      limit: 8,
+      price: { input: 7000, output: 0 },
+    });
+    const applied = applySettings(config, {
+      websearch: { kind: "search", model: "linkup", limit: 5, price: { input: 5000, output: 0 } },
+    });
+    expect(applied.websearch).toEqual({ model: "linkup", limit: 5 });
+    expect(applied.prices.websearch).toEqual({ input: 5000, output: 0 });
   });
 });
 

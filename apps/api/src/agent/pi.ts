@@ -59,10 +59,12 @@ import {
   publicistTools,
 } from "./publicist";
 import type { AgentTask, RunReceipt } from "./runtime";
-import { librarianTools } from "./tools";
+import { librarianTools, SEARCHES_PER_RUN } from "./tools";
 
 /** Most tool rounds in one run. */
 const MAX_TURNS = 16;
+/** Topics one discovery run searches on. */
+const DISCOVER_TOPICS = 5;
 /** Periodicals entries one reading run looks at. */
 const ENTRIES_PER_RUN = 40;
 /** Recent highlights a pitch run is shown. */
@@ -76,6 +78,7 @@ const DAY = 24 * 3600_000;
 const PRIORITY: Record<string, Priority> = {
   insights: "optional",
   periodicals: "optional",
+  discover: "optional",
   references: "optional",
   reply: "standard",
   ask: "standard",
@@ -87,6 +90,7 @@ const PRIORITY: Record<string, Priority> = {
 type RunKind =
   | "insights"
   | "periodicals"
+  | "discover"
   | "references"
   | "reply"
   | "ask"
@@ -98,6 +102,7 @@ type RunKind =
 const ROLE_OF: Record<RunKind, "librarian" | "publicist" | "grounding"> = {
   insights: "librarian",
   periodicals: "librarian",
+  discover: "librarian",
   references: "librarian",
   reply: "librarian",
   ask: "librarian",
@@ -351,6 +356,8 @@ export class Librarian extends DurableObject<Env> {
         return this.review(opId);
       case "periodicals":
         return this.readPeriodicals(opId);
+      case "discover":
+        return this.discover(opId);
       case "references":
         return this.followReferences(opId, task.highlightId);
       case "reply":
@@ -455,6 +462,55 @@ export class Librarian extends DurableObject<Env> {
       "periodicals",
       operationId,
       `New Periodicals entries to read:\n${list}\n\nPromote only those the owner would clearly want, given the interest profile, Membership and their replies: call propose_acquisition with the entry's id and a reason for each. Skip the rest; they stay in Periodicals.`,
+    );
+  }
+
+  /**
+   * Searches the web on the owner's Topics (decision 186): the Topics the profile weighs most, then
+   * the largest, never one the owner avoids, and the interests written in Membership. The model
+   * searches with `search_web` and suggests its picks as Acquisitions.
+   */
+  private async discover(operationId: string): Promise<RunReceipt> {
+    const env = this.hostEnv();
+    const userId = this.userId();
+    if (!(await this.admits("discover")))
+      return { runId: "", status: "skipped", reason: "budget: no discovery above 80%" };
+    const members = new Members(env.DB, userId);
+    const [membership, interests, largest] = await Promise.all([
+      members.get(),
+      members.interests(),
+      env.DB.prepare(
+        `SELECT t.name, COUNT(it.item_id) AS items FROM topics t
+         JOIN item_topics it ON it.topic_id = t.id AND it.deleted_at IS NULL
+         WHERE t.user_id = ? AND t.deleted_at IS NULL GROUP BY t.id ORDER BY items DESC, t.name LIMIT 20`,
+      )
+        .bind(userId)
+        .all<{ name: string; items: number }>(),
+    ]);
+    const weight = new Map(
+      interests.filter((i) => i.kind === "topic").map((i) => [i.key.toLowerCase(), i.weight]),
+    );
+    const liked = interests
+      .filter((i) => i.kind === "topic" && i.weight > 0)
+      .sort((a, b) => b.weight - a.weight)
+      .map((i) => i.key);
+    const topics: string[] = [];
+    for (const name of [...liked, ...largest.results.map((t) => t.name)]) {
+      if (topics.length >= DISCOVER_TOPICS) break;
+      if ((weight.get(name.toLowerCase()) ?? 0) <= -0.5) continue;
+      if (!topics.some((t) => t.toLowerCase() === name.toLowerCase())) topics.push(name);
+    }
+    const written = membership.settings.interests;
+    if (!topics.length && !written.length)
+      return { runId: "", status: "skipped", reason: "no Topics or interests to search on yet" };
+    const lines = [
+      ...topics.map((t) => `- Topic: ${t}`),
+      ...written.map((i) => `- Interest from Membership: ${i}`),
+    ].join("\n");
+    return this.submit(
+      "discover",
+      operationId,
+      `Weekly discovery. Search the web for new material the owner would want on:\n${lines}\n\nUse search_web (at most ${SEARCHES_PER_RUN} searches; search the library first if you need to see what the owner already has on a subject). Prefer substantial, recent pieces from good sources over news and listicles. Skip results marked as already in the library, suggested or declined, and anything Membership excludes. Suggest only what is clearly worth the owner's time with propose_acquisition (the url, the title and a reason that says which Topic it serves). If nothing is good enough, suggest nothing.`,
     );
   }
 

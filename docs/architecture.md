@@ -98,6 +98,7 @@ All model calls go through AI Gateway. Application code names a **workload alias
 | `relate` | Low-confidence relation decisions, explanations, evidence quotes, concept pages | Top-tier generative |
 | `watch` | Video understanding: YouTube transcripts and the visual pass | Gemini multimodal |
 | `transcribe` | Speech to text for audio and video files | Speech recognition model (Whisper) |
+| `websearch` | The Librarian's web search on the owner's Topics, through AI Gateway's Web Search API | Search provider (Exa) |
 | `embed` | Embeddings | Multilingual embedding model |
 | `agent` | Librarian and Publicist reasoning | Top-tier generative |
 
