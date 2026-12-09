@@ -1691,6 +1691,8 @@ button.link {
 }
 
 .chat-messages {
+  /* The list fills the column's height; messages keep their own height at the top. */
+  align-content: start;
   display: grid;
   gap: 16px;
   list-style: none;
