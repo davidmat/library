@@ -58,6 +58,8 @@ const service = () =>
   );
 
 describe("an outside assistant's Chat question", () => {
+  // Its save drains a queue the other test files share, which on a busy CI runner takes past the
+  // 15-second default (issue #162); the 30 seconds match chat-stream's slow test.
   it("cannot make the Librarian change the library, whatever it asks", async () => {
     const { id: userId, cookie } = await createUser();
     const itemId = await saveAndProcess(cookie, "https://blog.example/queues", QUEUES);
@@ -106,7 +108,7 @@ describe("an outside assistant's Chat question", () => {
     };
     expect(activities.map((a) => a.action)).not.toContain("add_relation_type");
     expect(activities.map((a) => a.action)).not.toContain("set_tags");
-  });
+  }, 30_000);
 
   it("still lets the owner's own Chat message lead to housekeeping", async () => {
     const { id: userId, cookie } = await createUser();
