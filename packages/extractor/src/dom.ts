@@ -315,7 +315,34 @@ export function normaliseFootnoteBacklinks(document: Document): void {
 }
 
 /** Every normalisation a generic extractor's input gets. */
+/** Ad slot labels news sites print where an ad loads ("Advertisement", "Skip advertisement"). */
+const AD_LABEL = /^(skip\s+)?advertisement$/i;
+
+/**
+ * Removes furniture that generic extractors keep on news pages: the labels of ad slots (on a
+ * long page, one every few paragraphs) and figures that hold only a media player, whose caption
+ * repeats the page's description (the player is the item's media, not its text).
+ */
+export function removeNewsFurniture(document: Document): void {
+  for (const el of Array.from(document.querySelectorAll("p, a, span, div"))) {
+    if (!el.isConnected || el.children.length > 0) continue;
+    if (AD_LABEL.test((el.textContent ?? "").replace(/\s+/g, " ").trim())) el.remove();
+  }
+  for (const figure of Array.from(document.querySelectorAll("figure"))) {
+    if (figure.querySelector("img, picture, svg, table, pre, math, blockquote")) continue;
+    const player =
+      figure.querySelector(
+        'video, audio, [class*="player" i], button[aria-label^="Play" i], button[title^="Play" i]',
+      ) ??
+      Array.from(figure.querySelectorAll("*")).find((el) =>
+        /-(player|betamax|video|audio)\b/i.test(el.tagName),
+      );
+    if (player) figure.remove();
+  }
+}
+
 export function prepareForExtraction(document: Document): void {
+  removeNewsFurniture(document);
   normaliseFootnoteBacklinks(document);
   normaliseWidgets(document);
   normaliseCodeBlocks(document);

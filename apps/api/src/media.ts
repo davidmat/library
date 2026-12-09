@@ -23,7 +23,7 @@ import type {
   MediaStageStatus,
   VisualScene,
 } from "@library/schema";
-import { youtubeVideoId } from "@library/schema";
+import { inlineText, youtubeVideoId } from "@library/schema";
 import { changeRow } from "./changes";
 import type { Library, SnapshotRecord } from "./library";
 import { appendToItemIndex } from "./search";
@@ -110,7 +110,7 @@ export function withoutTranscript(blocks: Block[]): Block[] {
 
 export interface TranscriptResult {
   cues: Cue[];
-  source: "captions" | "watch" | "transcribe";
+  source: "captions" | "watch" | "transcribe" | "page";
   language: string | null;
   /** The media file the transcript is of, when there is one (played in the web app). */
   mediaKey: string | null;
@@ -304,9 +304,37 @@ export function transcriptRendition(
   ];
 }
 
+/** A page transcript is at least this long; a show's notes that mention a transcript are not one. */
+const MIN_PAGE_TRANSCRIPT_WORDS = 800;
+
+/**
+ * Whether the page's own text is the transcript (decision 470): it says so near the top ("This is
+ * an edited transcript of…", or a "Transcript" heading), and it is long enough to be one. Such a
+ * page needs no captions or model: its text is already what was said, edited by the publisher.
+ */
+export function pageTranscript(blocks: Block[]): boolean {
+  const text = (block: Block) =>
+    block.type === "paragraph" || block.type === "heading" ? inlineText(block.content) : "";
+  const opening = blocks.slice(0, 6).map(text).join(" ");
+  const headed = blocks.some(
+    (block) =>
+      block.type === "heading" && /^(full |episode |edited )?transcript$/i.test(text(block).trim()),
+  );
+  if (!headed && !/\b(edited |full |complete )?transcript\b/i.test(opening)) return false;
+  // Paragraphs with timings are a transcript this stage made earlier, not the page's text.
+  const words = blocks
+    .filter((block) => !(block.type === "paragraph" && block.time))
+    .map(text)
+    .join(" ")
+    .split(/\s+/)
+    .filter(Boolean).length;
+  return words >= MIN_PAGE_TRANSCRIPT_WORDS;
+}
+
 /**
  * The transcribe stage: finds the transcript, stores it, and puts it in the item's content as
- * timed paragraphs after the page's own content. Returns whether enrichment should run now.
+ * timed paragraphs after the page's own content. Returns whether enrichment should run now. A
+ * page whose text is the transcript keeps its content as it is (decision 470).
  */
 export async function transcribeItem(
   env: Pick<Env, "DB" | "SNAPSHOTS">,
@@ -320,6 +348,25 @@ export async function transcribeItem(
   const snapshot = await library.getSnapshot(itemId);
   const content = await library.getContent(itemId);
   if (!snapshot || !content) throw new Error("no snapshot or content to transcribe");
+  if (snapshot.contentType.startsWith("text/html") && pageTranscript(content.blocks)) {
+    const html = await (await env.SNAPSHOTS.get(snapshot.key))?.text();
+    const found = html ? findMedia(html, item.url) : null;
+    const result: TranscriptResult = {
+      cues: [],
+      source: "page",
+      language: item.language,
+      mediaKey: null,
+      // What the page plays, so the item page can play it (an episode's audio, a video file).
+      mediaUrl: youtubeUrl(item) ? null : (found?.audio ?? found?.video ?? null),
+    };
+    const at = now();
+    await env.DB.batch([
+      ...transcriptRendition(env.DB, library.userId, itemId, result, at),
+      library.jobDone(itemId, "transcribe", at),
+    ]);
+    // Content is unchanged, so enrichment (which waits for the transcript) starts now.
+    return { enrich: item.enrichment === "pending" || item.enrichment === "failed" };
+  }
   const result = await transcriptFor(env.SNAPSHOTS, models, item, snapshot, library.userId, deps);
   if (!result.cues.length) throw new StageSkipped("nothing is said in the media");
   const userId = library.userId;
@@ -416,6 +463,9 @@ export function visualPassAutomatic(item: Item): boolean {
   );
 }
 
+/** An address that names an audio file by its extension. */
+const AUDIO_FILE = /\.(mp3|m4a|aac|oga|ogg|opus|wav|flac)(?:[?#]|$)/i;
+
 function stageStatus(job: { status: string } | null, ready: boolean): MediaStageStatus {
   if (ready) return "done";
   if (!job) return "none";
@@ -457,7 +507,12 @@ export async function itemMedia(
   if (videoId) player = { kind: "youtube", videoId };
   else if (snapshot && isMediaType(snapshot.contentType)) player = { kind, src: fileUrl };
   else if (transcript?.mediaKey) player = { kind, src: fileUrl };
-  else if (typeof transcript?.mediaUrl === "string") player = { kind, src: transcript.mediaUrl };
+  else if (typeof transcript?.mediaUrl === "string")
+    // A video page may offer only its episode's audio (decision 470): it plays as audio.
+    player = {
+      kind: AUDIO_FILE.test(transcript.mediaUrl) ? "audio" : kind,
+      src: transcript.mediaUrl,
+    };
   const transcribeJob = job("transcribe");
   const visualJob = job("visual");
   return {

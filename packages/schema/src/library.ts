@@ -138,8 +138,11 @@ export const ItemMedia = z.object({
   player: MediaPlayer.nullable(),
   transcript: z.object({
     status: MediaStageStatus,
-    /** Where the transcript came from: the platform's captions, or a model. */
-    source: z.enum(["captions", "transcribe", "watch"]).nullable(),
+    /**
+     * Where the transcript came from: the platform's captions, a model, or the page itself (an
+     * edited transcript published as the page's text, without timings; decision 470).
+     */
+    source: z.enum(["captions", "transcribe", "watch", "page"]).nullable(),
     error: z.string().nullable(),
   }),
   visual: z.object({
