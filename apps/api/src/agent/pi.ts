@@ -88,6 +88,9 @@ export function generatedText(live: unknown): string {
 
 /** Most tool rounds in one run. */
 export const MAX_TURNS = 16;
+
+/** Object storage key for the marks a compile is taking before its run exists (issue #142). */
+const TAKING = "compile:taking";
 /** Topics one discovery run searches on. */
 const DISCOVER_TOPICS = 5;
 /** Periodicals entries one reading run looks at. */
@@ -445,6 +448,10 @@ export class Librarian extends DurableObject<Env> {
     let scoring = this.scoring.get(runId);
     if (!scoring) {
       scoring = this.givePendingBack(runId, status)
+        // Giving back is best effort: a failure is logged and never keeps the run from its score.
+        .catch((error) =>
+          console.error("giving back a compile run's material failed", runId, error),
+        )
         .then(() => this.scoreRun(runId, status))
         .finally(() => this.scoring.delete(runId));
       this.scoring.set(runId, scoring);
@@ -723,13 +730,22 @@ export class Librarian extends DurableObject<Env> {
     const userId = this.userId();
     if (!(await this.admits("compile")))
       return { runId: "", status: "skipped", reason: "budget: page writing waits for next month" };
+    // Marks a compile took before the object was evicted, with no run to cover them, come back.
+    const interrupted = this.ctx.storage.kv.get<{ ids: string[]; at: number }>(TAKING);
+    if (interrupted) {
+      await givePendingBack(env.DB, userId, interrupted.ids, interrupted.at, { count: false });
+      this.ctx.storage.kv.delete(TAKING);
+    }
     const plan = await planCompile(env.DB, userId);
     if (!plan.items.length && !plan.rewrite.length) {
       await takePending(env.DB, userId, plan.pendingIds);
       return { runId: "", status: "done", reason: "nothing new to take in" };
     }
-    // Taken before the run starts, so a run that ends at once can give it back.
+    // Taken before the run starts, so a run that ends at once can give it back. What is being taken
+    // is noted first: if the object is evicted before the run exists, the next compile gives it back
+    // (`TAKING`, above).
     const takenAt = now();
+    this.ctx.storage.kv.put(TAKING, { ids: plan.pendingIds, at: takenAt });
     await takePending(env.DB, userId, plan.pendingIds, takenAt);
     let receipt: RunReceipt;
     try {
@@ -740,11 +756,13 @@ export class Librarian extends DurableObject<Env> {
       });
     } catch (error) {
       await givePendingBack(env.DB, userId, plan.pendingIds, takenAt);
+      this.ctx.storage.kv.delete(TAKING);
       throw error;
     }
     // A run with this operation id already exists and covers its own material, not this.
     if (receipt.reason === "already submitted")
       await givePendingBack(env.DB, userId, plan.pendingIds, takenAt, { count: false });
+    this.ctx.storage.kv.delete(TAKING);
     return receipt;
   }
 

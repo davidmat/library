@@ -3,7 +3,7 @@
  * compile run takes in new material, upkeep checks pages and fills gaps from the web as
  * Acquisitions, and comments are answered, with item moves only on the owner's explicit words.
  */
-import { env } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
 import { fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
 import {
   AcquisitionList,
@@ -245,6 +245,25 @@ describe("the compile run", () => {
     await runtime.run(id, { kind: "compile" }, "compile:cut-off");
     await settleAll(id);
     expect(await open(id)).toBe(1);
+  });
+
+  it("gives back marks a compile took before it was cut short, with no run to cover them", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/evicted", ARCHIVING);
+    const mark = await env.DB.prepare("SELECT id FROM encyclopedia_pending WHERE user_id = ?")
+      .bind(id)
+      .first<{ id: string }>();
+    // As if the object was evicted between taking the mark and creating the run.
+    await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 77 WHERE id = ?")
+      .bind(mark?.id)
+      .run();
+    await runInDurableObject(librarian(id), (_instance, state) => {
+      state.storage.kv.put("compile:taking", { ids: [mark?.id], at: 77 });
+    });
+    const prompts = recorded([{ text: "Nothing to write yet." }]);
+    await runtime.run(id, { kind: "compile" }, "compile:after-eviction");
+    await settleAll(id);
+    expect(prompts[0]).toContain("Link rot and archiving");
   });
 
   it("gives back material taken by a second compile with an operation id already run", async () => {
