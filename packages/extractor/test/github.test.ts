@@ -18,6 +18,10 @@ describe("GitHub READMEs (issue #105)", () => {
     );
     expect(isBadge("https://badge.fury.io/js/hono.svg")).toBe(true);
     expect(isBadge("https://raw.githubusercontent.com/o/r/main/screenshot.png")).toBe(false);
+    // A picture called badge on an ordinary site is kept.
+    expect(isBadge("https://news.example/images/badge.png")).toBe(false);
+    expect(isBadge("https://museum.example/badge/medal.jpg")).toBe(false);
+    expect(isBadge("https://gitlab.com/o/r/badges/main/pipeline.svg")).toBe(true);
     const html = `<!doctype html><html><head><title>GitHub - request/request: 🏊🏾 Simplified HTTP request client.</title></head><body><article>
 <h1>Request</h1>
 <p><a href="https://npmjs.org/request"><img src="https://img.shields.io/npm/v/request.svg" alt="npm"></a>

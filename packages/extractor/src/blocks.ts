@@ -649,6 +649,23 @@ export function inlineContent(el: Element, baseUrl?: string, flattenBlocks = fal
 }
 
 /** Hosts that serve only status badges. */
+/** Code hosts and CI services, whose `badge.svg`-style paths are status badges. */
+const CODE_HOSTS = new Set([
+  "github.com",
+  "gitlab.com",
+  "codeberg.org",
+  "travis-ci.org",
+  "travis-ci.com",
+  "app.travis-ci.com",
+  "circleci.com",
+  "dl.circleci.com",
+  "codecov.io",
+  "coveralls.io",
+  "ci.appveyor.com",
+  "api.netlify.com",
+  "readthedocs.org",
+]);
+
 const BADGE_HOSTS = new Set([
   "img.shields.io",
   "shields.io",
@@ -669,5 +686,9 @@ export function isBadge(url: string): boolean {
     return false;
   }
   if (BADGE_HOSTS.has(parsed.hostname)) return true;
-  return /(^|\/)badges?(\.svg|\.png|\/|$)/i.test(parsed.pathname);
+  // A path like `/badge.svg` is a badge only on code hosts and CI services; elsewhere it can be a
+  // real picture (an award in an article).
+  return (
+    CODE_HOSTS.has(parsed.hostname) && /(^|\/)badges?(\.svg|\.png|\/|$)/i.test(parsed.pathname)
+  );
 }
