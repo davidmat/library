@@ -249,14 +249,14 @@ Every part: `docs/product-spec.md`, `docs/architecture.md`, `docs/data-model.md`
 
 Six pull requests in this order, each green and useful on its own. Part 2 needs part 1 only for "This device"; parts 3 to 6 need part 2; part 4 needs part 3.
 
-| Part | What | Size |
-|---|---|---|
-| 1 | Installable app: manifest, "This device", standalone layout, cross-fade | Small |
-| 2 | Service worker and app shell | Medium |
-| 3 | Offline reading | Medium |
-| 4 | Changes made offline: outbox, `Idempotency-Key`, Background Sync | Large |
-| 5 | Sharing in and out, file handling | Small |
-| 6 | Push for the Bulletin, badge | Medium |
+| Part | What | Size | Issue |
+|---|---|---|---|
+| 1 | Installable app: manifest, "This device", standalone layout, cross-fade | Small | [#168](https://github.com/davidmat/library/issues/168) |
+| 2 | Service worker and app shell | Medium | [#169](https://github.com/davidmat/library/issues/169) |
+| 3 | Offline reading | Medium | [#170](https://github.com/davidmat/library/issues/170) |
+| 4 | Changes made offline: outbox, `Idempotency-Key`, Background Sync | Large | [#171](https://github.com/davidmat/library/issues/171) |
+| 5 | Sharing in and out, file handling | Small | [#172](https://github.com/davidmat/library/issues/172) |
+| 6 | Push for the Bulletin, badge | Medium | [#173](https://github.com/davidmat/library/issues/173) |
 
 The last pull request says `Closes #131`.
 
