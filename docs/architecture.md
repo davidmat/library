@@ -29,6 +29,8 @@ Everything runs on Cloudflare.
 | Pages that need a real browser | Browser Rendering |
 | All model calls | AI Gateway |
 
+The library's D1 databases (`library-staging-weur`, `library-production-weur`) have their primary in Western Europe, where the owner is (decision 380). Every query is a round trip from the Worker to the primary, so the database's region sets the floor of every API answer. D1 cannot move a database, so a move is a new database that the deploy creates and fills from the old one (`scripts/move-database.ts`); the old database stays, untouched, as a backup.
+
 Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyperdrive) is the documented escape route if D1 limits are reached. Do not adopt it without a decision record.
 
 ## Environments

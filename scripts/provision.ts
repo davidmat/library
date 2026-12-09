@@ -11,6 +11,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { applyEdits, modify, parse } from "jsonc-parser";
+import { copyDatabase, MOVES } from "./move-database.ts";
 
 /** Decision 80: the index is created before the embedding model is chosen (milestone 5). */
 export const VECTORIZE_DIMENSIONS = 1024;
@@ -60,7 +61,11 @@ export function resourcesFor(configText: string, environment: string): Resources
   };
 }
 
-export type Api = (method: "GET" | "POST", path: string, body?: unknown) => Promise<ApiResponse>;
+export type Api = (
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+) => Promise<ApiResponse>;
 export type ApiResponse = { status: number; result: unknown };
 
 export function cloudflareApi(token: string, accountId: string, fetchImpl = fetch): Api {
@@ -93,7 +98,12 @@ export type Provisioned = {
 };
 
 /** Ensures every resource exists. Returns the IDs the config needs. Safe to run on every deploy. */
-export async function provision(api: Api, resources: Resources, log: Log): Promise<Provisioned> {
+export async function provision(
+  api: Api,
+  resources: Resources,
+  log: Log,
+  copy: typeof copyDatabase = copyDatabase,
+): Promise<Provisioned> {
   let databaseId: string | null = null;
   if (resources.d1) {
     const databases = (await api("GET", `/d1/database?name=${encodeURIComponent(resources.d1)}`))
@@ -102,12 +112,31 @@ export async function provision(api: Api, resources: Resources, log: Log): Promi
     if (databaseId) {
       log(`D1 ${resources.d1}: exists`);
     } else {
-      databaseId = (
-        (await api("POST", "/d1/database", { name: resources.d1 })).result as {
-          uuid: string;
+      // A database in MOVES starts as a copy of the one it replaces, in its new region.
+      const move = MOVES[resources.d1];
+      const body = move
+        ? { name: resources.d1, primary_location_hint: move.location }
+        : { name: resources.d1 };
+      const created = (await api("POST", "/d1/database", body)).result as { uuid: string };
+      databaseId = created.uuid;
+      log(`D1 ${resources.d1}: created${move ? ` in ${move.location}` : ""}`);
+      if (move) {
+        const old = (
+          (await api("GET", `/d1/database?name=${encodeURIComponent(move.from)}`)).result as {
+            name: string;
+            uuid: string;
+          }[]
+        ).find((db) => db.name === move.from);
+        try {
+          if (!old) throw new Error(`D1 ${move.from} to copy from does not exist`);
+          log(`D1 ${resources.d1}: copying ${move.from}`);
+          await copy(api, old.uuid, created.uuid, log);
+        } catch (error) {
+          // Leaves no half-copied database behind, so the next deploy copies again.
+          await api("DELETE", `/d1/database/${created.uuid}`);
+          throw error;
         }
-      ).uuid;
-      log(`D1 ${resources.d1}: created`);
+      }
     }
   }
 

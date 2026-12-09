@@ -146,7 +146,7 @@
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "library-staging",
+          "database_name": "library-staging-weur",
           "database_id": "PROVISIONED_IN_CI",
           "migrations_dir": "migrations"
         }
@@ -219,7 +219,7 @@
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "library-production",
+          "database_name": "library-production-weur",
           "database_id": "PROVISIONED_IN_CI",
           "migrations_dir": "migrations"
         }

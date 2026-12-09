@@ -8,7 +8,7 @@ const mcpConfig = readFileSync(new URL("../apps/mcp/wrangler.jsonc", import.meta
 describe("resourcesFor", () => {
   it.each(["staging", "production"])("reads the %s resources from the API config", (env) => {
     expect(resourcesFor(config, env)).toEqual({
-      d1: `library-${env}`,
+      d1: `library-${env}-weur`,
       r2: [`library-${env}-snapshots`],
       queues: [`library-${env}-ingest`],
       vectorize: [`library-${env}-items`],
@@ -42,6 +42,7 @@ function fakeAccount(existing: {
   queue?: boolean;
   index?: boolean;
   kv?: boolean;
+  oldD1?: boolean;
 }) {
   const calls: string[] = [];
   const api: Api = async (method, path, body) => {
@@ -50,11 +51,14 @@ function fakeAccount(existing: {
       return { status: 200, result: { uuid: "new-id" } };
     if (method === "POST" && path === "/storage/kv/namespaces")
       return { status: 200, result: { id: "new-kv" } };
-    if (method === "POST") return { status: 200, result: {} };
+    if (method === "POST" || method === "DELETE") return { status: 200, result: {} };
     if (path.startsWith("/d1/database"))
       return {
         status: 200,
-        result: existing.d1 ? [{ name: "library-staging", uuid: "old-id" }] : [],
+        result: [
+          ...(existing.d1 ? [{ name: "library-staging-weur", uuid: "old-id" }] : []),
+          ...(existing.oldD1 ? [{ name: "library-staging", uuid: "west-id" }] : []),
+        ].filter((db) => path.endsWith(`=${db.name}`)),
       };
     if (path.startsWith("/r2/buckets/")) return { status: existing.r2 ? 200 : 404, result: null };
     if (path.startsWith("/queues"))
@@ -79,14 +83,16 @@ describe("provision", () => {
     kv: resourcesFor(mcpConfig, "staging").kv,
   };
 
+  const noCopy = async () => {};
+
   it("creates every missing resource, with a 1024-dimension cosine index", async () => {
-    const { api, calls } = fakeAccount({});
-    expect(await provision(api, resources, () => {})).toEqual({
+    const { api, calls } = fakeAccount({ oldD1: true });
+    expect(await provision(api, resources, () => {}, noCopy)).toEqual({
       databaseId: "new-id",
       kvIds: { OAUTH_KV: "new-kv" },
     });
     expect(calls.filter((c) => c.startsWith("POST"))).toEqual([
-      'POST /d1/database {"name":"library-staging"}',
+      'POST /d1/database {"name":"library-staging-weur","primary_location_hint":"weur"}',
       'POST /r2/buckets {"name":"library-staging-snapshots"}',
       'POST /queues {"queue_name":"library-staging-ingest"}',
       'POST /vectorize/v2/indexes {"name":"library-staging-items","config":{"dimensions":1024,"metric":"cosine"}}',
@@ -113,11 +119,54 @@ describe("provision", () => {
   });
 });
 
+describe("provision, moving the database (decision 380)", () => {
+  const resources = resourcesFor(config, "staging");
+
+  it("creates the moved database in its region and copies the old one into it", async () => {
+    const { api } = fakeAccount({ oldD1: true, r2: true, queue: true, index: true });
+    const copies: string[] = [];
+    const copy = async (_: Api, from: string, to: string) => {
+      copies.push(`${from} -> ${to}`);
+    };
+    expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
+    expect(copies).toEqual(["west-id -> new-id"]);
+  });
+
+  it("copies nothing once the moved database exists", async () => {
+    const { api } = fakeAccount({ d1: true, oldD1: true, r2: true, queue: true, index: true });
+    const copy = async () => {
+      throw new Error("copied again");
+    };
+    expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("old-id");
+  });
+
+  it("deletes a half-made copy, so the next deploy starts again", async () => {
+    const { api, calls } = fakeAccount({ oldD1: true });
+    const copy = async () => {
+      throw new Error("Copy is incomplete: items (9 rows, copied 8)");
+    };
+    await expect(provision(api, resources, () => {}, copy)).rejects.toThrow(/incomplete/);
+    expect(calls).toContain("DELETE /d1/database/new-id");
+  });
+
+  it("refuses to start an empty database when there is nothing to copy", async () => {
+    const { api, calls } = fakeAccount({});
+    await expect(provision(api, resources, () => {}, noCopyEver)).rejects.toThrow(
+      /library-staging/,
+    );
+    expect(calls).toContain("DELETE /d1/database/new-id");
+  });
+});
+
+const noCopyEver = async () => {
+  throw new Error("should not copy");
+};
+
 describe("withDatabaseId", () => {
   it("sets only the chosen environment's database ID and keeps comments", () => {
     const updated = withDatabaseId(config, "staging", "abc-123");
     expect(updated).toContain("// API Worker.");
-    expect(resourcesFor(updated, "staging").d1).toBe("library-staging");
+    expect(resourcesFor(updated, "staging").d1).toBe("library-staging-weur");
     expect(updated.match(/"database_id": "abc-123"/g)).toHaveLength(1);
     expect(updated).toContain('"database_id": "PROVISIONED_IN_CI"'); // production untouched
   });
