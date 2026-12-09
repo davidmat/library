@@ -1,6 +1,12 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { changedSinceCopy, copyDatabase, copyOrder, plan } from "./move-database.ts";
+import {
+  changedSinceCopy,
+  compareDatabases,
+  copyDatabase,
+  copyOrder,
+  plan,
+} from "./move-database.ts";
 import type { Api } from "./provision.ts";
 
 /** D1's REST API over in-memory SQLite databases, by database ID. */
@@ -145,9 +151,11 @@ describe("copyDatabase", () => {
     const api = fakeD1({ west: from, europe: new DatabaseSync(":memory:") });
     const copied = await copyDatabase(api, "west", "europe", () => {});
     expect(await changedSinceCopy(api, "west", copied)).toEqual([]);
+    expect(await compareDatabases(api, "west", "europe")).toEqual([]);
     from.prepare("UPDATE items SET title = 'Renamed' WHERE id = 'i1'").run();
     from.prepare("INSERT INTO d1_migrations (name) VALUES ('0003_late.sql')").run();
     expect(await changedSinceCopy(api, "west", copied)).toEqual(["d1_migrations", "items"]);
+    expect(await compareDatabases(api, "west", "europe")).toEqual(["d1_migrations", "items"]);
   });
 
   it("stops when the source changed while it copied", async () => {

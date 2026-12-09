@@ -11,7 +11,13 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { applyEdits, modify, parse } from "jsonc-parser";
-import { copyDatabase, MOVE_CHECK, MOVES, type MoveCheck } from "./move-database.ts";
+import {
+  compareDatabases,
+  copyDatabase,
+  MOVE_CHECK,
+  MOVES,
+  type MoveCheck,
+} from "./move-database.ts";
 
 /** Decision 80: the index is created before the embedding model is chosen (milestone 5). */
 export const VECTORIZE_DIMENSIONS = 1024;
@@ -134,26 +140,32 @@ async function moveDatabase(
   worker: string | null,
   log: Log,
   copy: typeof copyDatabase,
+  compare: typeof compareDatabases,
 ): Promise<{ id: string; moved?: MoveCheck }> {
   const old = await findDatabase(api, move.from);
-  let existing = await findDatabase(api, name);
+  const existing = await findDatabase(api, name);
   if (existing && old) {
-    // Kept only once the live Worker is bound to it; otherwise (never went live, or the Worker
-    // was never deployed) the old database may have moved on, so the copy is made again.
+    // A copy the live Worker uses is the library now. One it does not use is kept only while it
+    // still matches the old database; otherwise a person decides, because either side may hold
+    // writes the other lacks (a deploy that copied and then failed, or a rollback past the move).
+    // Nothing here deletes a database that may have taken writes.
     let bindings: { type: string; id?: string; database_id?: string }[] = [];
     if (worker) {
       const live = await api("GET", `/workers/scripts/${worker}/settings`);
-      // 404: the Worker was never deployed. Anything else unreadable stops the deploy rather
-      // than trust a copy that may be stale.
+      // 404: the Worker was never deployed. Anything else unreadable stops the deploy.
       if (live.status !== 200 && live.status !== 404)
         throw new Error(`Cannot read ${worker}'s bindings (${live.status})`);
       if (live.status === 200)
         bindings = (live.result as { bindings?: typeof bindings }).bindings ?? [];
     }
     if (!bindings.some((b) => b.type === "d1" && (b.id ?? b.database_id) === existing)) {
-      log(`D1 ${name}: not live yet; copying ${move.from} again`);
-      await api("DELETE", `/d1/database/${existing}`);
-      existing = null;
+      const differing = await compare(api, old, existing);
+      if (differing.length > 0)
+        throw new Error(
+          `D1 ${name} exists but is not live, and differs from ${move.from} in: ${differing.join(", ")}. ` +
+            `Decide which holds the library: delete ${name} to copy ${move.from} again, or deploy to put it live.`,
+        );
+      log(`D1 ${name}: not live yet, and still matches ${move.from}`);
     }
   }
   if (existing) {
@@ -191,13 +203,22 @@ export async function provision(
   resources: Resources,
   log: Log,
   copy: typeof copyDatabase = copyDatabase,
+  compare: typeof compareDatabases = compareDatabases,
 ): Promise<Provisioned> {
   let databaseId: string | null = null;
   let moved: MoveCheck | undefined;
   if (resources.d1) {
     const move = MOVES[resources.d1];
     if (move) {
-      const result = await moveDatabase(api, resources.d1, move, resources.worker, log, copy);
+      const result = await moveDatabase(
+        api,
+        resources.d1,
+        move,
+        resources.worker,
+        log,
+        copy,
+        compare,
+      );
       databaseId = result.id;
       moved = result.moved;
     } else databaseId = await findOrCreateDatabase(api, resources.d1, log);

@@ -53,7 +53,7 @@ function fakeAccount(existing: {
   kv?: boolean;
   oldD1?: boolean;
   /** The database the live API Worker is bound to. */
-  live?: string | 403;
+  live?: string | 403 | undefined;
 }) {
   const calls: string[] = [];
   const api: Api = async (method, path, body) => {
@@ -171,23 +171,26 @@ describe("provision, moving the database (decision 410)", () => {
     expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("old-id");
   });
 
-  it("copies again when a deploy copied but never went live", async () => {
-    const { api, calls } = fakeAccount({
-      d1: true,
-      oldD1: true,
-      live: "west-id",
-      r2: true,
-      queue: true,
-      index: true,
-    });
-    const copies: string[] = [];
-    const copy = async (_: Api, from: string, to: string) => {
-      copies.push(`${from} -> ${to}`);
-      return {};
-    };
-    expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
-    expect(calls).toContain("DELETE /d1/database/old-id");
-    expect(copies).toEqual(["west-id -> new-id"]);
+  const live = { d1: true, oldD1: true, live: "west-id", r2: true, queue: true, index: true };
+
+  it("keeps a copy that is not live yet while it still matches the old database", async () => {
+    const { api, calls } = fakeAccount(live);
+    const same = async () => [];
+    expect((await provision(api, resources, () => {}, noCopyEver, same)).databaseId).toBe("old-id");
+    expect(calls.some((c) => c.startsWith("DELETE"))).toBe(false);
+  });
+
+  it("deletes nothing and stops when a copy that is not live differs from the old database", async () => {
+    // After a failed deploy the old database moved on; after a rollback past the move the copy
+    // holds the newer writes. Either way a person decides.
+    for (const state of [live, { ...live, live: undefined }]) {
+      const { api, calls } = fakeAccount(state);
+      const differs = async () => ["items", "changes"];
+      await expect(provision(api, resources, () => {}, noCopyEver, differs)).rejects.toThrow(
+        /differs from library-staging in: items, changes/,
+      );
+      expect(calls.some((c) => c.startsWith("DELETE"))).toBe(false);
+    }
   });
 
   it("copies again when the old database changed during the copy", async () => {
@@ -200,27 +203,6 @@ describe("provision, moving the database (decision 410)", () => {
     expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
     expect(tries).toBe(3);
     expect(calls.filter((c) => c.startsWith("DELETE"))).toHaveLength(2);
-  });
-
-  it("copies again when the Worker was never deployed", async () => {
-    const { api, calls } = fakeAccount({
-      d1: true,
-      oldD1: true,
-      r2: true,
-      queue: true,
-      index: true,
-    });
-    expect(
-      (
-        await provision(
-          api,
-          resources,
-          () => {},
-          async () => ({}),
-        )
-      ).databaseId,
-    ).toBe("new-id");
-    expect(calls).toContain("DELETE /d1/database/old-id");
   });
 
   it("stops when it cannot tell which database the live Worker uses", async () => {
