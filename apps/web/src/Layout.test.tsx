@@ -112,4 +112,21 @@ describe("Dialog", () => {
     fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
     expect(document.activeElement).toBe(go);
   });
+
+  it("enters at an end when focus is on the dialog itself, skipping disabled controls", () => {
+    render(
+      <Dialog title="Subscribe" onClose={() => {}}>
+        <input aria-label="Address" />
+        <button type="submit">Go</button>
+        <input aria-label="Later" disabled />
+      </Dialog>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Subscribe" });
+    dialog.focus();
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Go" }));
+    dialog.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Close" }));
+  });
 });

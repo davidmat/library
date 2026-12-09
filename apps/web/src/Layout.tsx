@@ -166,7 +166,7 @@ export function Dialog({
     const opener = document.activeElement as HTMLElement | null;
     const focusable = () => [
       ...(box.current?.querySelectorAll<HTMLElement>(
-        "input, select, textarea, button:not(:disabled), a[href]",
+        "input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href]",
       ) ?? []),
     ];
     // The first field, or the first control after the Close button, or else the dialog itself
@@ -182,7 +182,11 @@ export function Dialog({
       const all = focusable();
       const head = all[0];
       const tail = all[all.length - 1];
-      if (e.shiftKey && document.activeElement === head) {
+      // Focus on the dialog itself (or anywhere outside its controls) enters at an end.
+      if (!all.includes(document.activeElement as HTMLElement)) {
+        (e.shiftKey ? tail : head)?.focus();
+        e.preventDefault();
+      } else if (e.shiftKey && document.activeElement === head) {
         tail?.focus();
         e.preventDefault();
       } else if (!e.shiftKey && document.activeElement === tail) {

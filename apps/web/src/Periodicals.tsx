@@ -30,7 +30,7 @@ export function PeriodicalsPage({ api }: { api: Api }) {
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [subscribing, setSubscribing] = useState(false);
-  // The first load of entries fails on its own, so its Try again retries just that load.
+  // Loading the entries (first, or for a new filter) fails on its own, with its own Try again.
   const [entriesError, setEntriesError] = useState<string | null>(null);
 
   const loadSources = useCallback(
@@ -66,8 +66,10 @@ export function PeriodicalsPage({ api }: { api: Api }) {
     });
     void run(loadSources);
   }, [api, run, loadSources]);
+  // A new filter starts the list again, so a failure shows in place of the entries.
   const firstEntries = useCallback(async () => {
     setEntriesError(null);
+    setEntries(null);
     try {
       await loadEntries();
     } catch (e) {

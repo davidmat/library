@@ -257,4 +257,22 @@ describe("Periodicals", () => {
     expect(entries).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("shows a failure when the entries of another source cannot load", async () => {
+    const entries = vi
+      .fn()
+      .mockResolvedValueOnce({ entries: [entry({})], next: null })
+      .mockRejectedValueOnce(new Error("Entries are down."));
+    render(
+      <PeriodicalsPage api={api({ sources: async () => ({ sources: [source({})] }), entries })} />,
+    );
+    await screen.findByRole("list", { name: "Entries" });
+    const subscriptions = screen.getByRole("list", { name: "Subscriptions" });
+    fireEvent.click(
+      within(subscriptions).getAllByRole("button", { pressed: false })[0] as HTMLElement,
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe("Entries are down.");
+    expect(screen.queryByRole("list", { name: "Entries" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+  });
 });
