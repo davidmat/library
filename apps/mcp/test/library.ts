@@ -171,6 +171,16 @@ export class FakeLibrary implements AssistantApi {
     return { itemId: "accepted" };
   }
 
+  async ask(caller: AssistantCaller, input: { question: string }) {
+    this.calls.push({ method: "ask", caller, input });
+    return { answer: `About “${input.question}”: see [item:i1].`, outside: null, citations: [] };
+  }
+
+  async listCards(userId: string, query: { history?: boolean | undefined }) {
+    this.calls.push({ method: "listCards", caller: userId, input: query });
+    return { cards: [] };
+  }
+
   async listSources(userId: string) {
     this.calls.push({ method: "listSources", caller: userId });
     return { sources: [], connectors: [] };

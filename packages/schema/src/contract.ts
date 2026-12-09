@@ -55,14 +55,18 @@ import {
   AcquisitionList,
   Activity,
   ActivityList,
-  AskLibrarian,
-  BulletinEntry,
-  BulletinList,
-  BulletinReply,
+  Card,
+  CardAct,
+  CardActed,
+  CardList,
+  CardQuery,
+  ChatHistory,
+  ChatSaved,
+  ChatSend,
+  ChatSent,
   Interest,
   InterestCorrection,
   InterestProfile,
-  LibrarianAnswer,
   Membership,
   MembershipUpdate,
 } from "./librarian";
@@ -118,8 +122,11 @@ import {
 
 export type Method = "get" | "post" | "put" | "patch" | "delete";
 
-/** What a successful answer carries: a JSON body, a file, a redirect page, or nothing. */
-export type Answer = z.ZodType | "binary" | "redirect" | null;
+/**
+ * What a successful answer carries: a JSON body, a file, a redirect page, a stream of
+ * server-sent events, or nothing.
+ */
+export type Answer = z.ZodType | "binary" | "redirect" | "events" | null;
 
 export interface Operation {
   /** The operation's name in the OpenAPI document and the generated client. */
@@ -686,17 +693,63 @@ export const CONTRACT: Operation[] = [
     id: "bulletin",
     method: "get",
     path: "/bulletin",
-    summary: "The Bulletin, newest first",
-    query: PageQuery,
-    response: BulletinList,
+    summary: "The Bulletin's cards, newest first, or the card history",
+    query: CardQuery,
+    response: CardList,
   }),
   op({
-    id: "reply",
+    id: "getCard",
+    method: "get",
+    path: "/cards/{id}",
+    summary: "One card",
+    response: Card,
+  }),
+  op({
+    id: "actOnCard",
     method: "post",
-    path: "/bulletin/{id}/reply",
-    summary: "Replies to a Bulletin entry",
-    body: BulletinReply,
-    response: BulletinEntry,
+    path: "/cards/{id}/act",
+    summary: "Takes one of a card's actions",
+    body: CardAct,
+    response: CardActed,
+  }),
+  op({
+    id: "dismissCard",
+    method: "post",
+    path: "/cards/{id}/dismiss",
+    summary: "Dismisses a card: it moves to the card history",
+    response: Card,
+  }),
+  op({
+    id: "chat",
+    method: "get",
+    path: "/chat",
+    summary: "The conversation with the Librarian: the last 7 days",
+    response: ChatHistory,
+  }),
+  op({
+    id: "sendChat",
+    method: "post",
+    path: "/chat",
+    summary: "Says something to the Librarian; the answer follows on its stream",
+    body: ChatSend,
+    status: 202,
+    response: ChatSent,
+  }),
+  op({
+    id: "chatStream",
+    method: "get",
+    path: "/chat/{id}/stream",
+    summary: "An answer as it is written, as server-sent events of the message",
+    response: "events",
+    status: 200,
+  }),
+  op({
+    id: "saveChatAnswer",
+    method: "post",
+    path: "/chat/{id}/page",
+    summary: "Saves an answer as an answer page in the Encyclopedia",
+    status: 201,
+    response: ChatSaved,
   }),
   op({
     id: "acquisitions",
@@ -751,15 +804,6 @@ export const CONTRACT: Operation[] = [
     body: InterestCorrection,
     response: Interest,
   }),
-  op({
-    id: "ask",
-    method: "post",
-    path: "/librarian/ask",
-    summary: "Asks the Librarian about the library",
-    body: AskLibrarian,
-    response: LibrarianAnswer,
-  }),
-
   // The Publicist
   op({
     id: "pitches",

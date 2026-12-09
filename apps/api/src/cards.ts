@@ -1,0 +1,646 @@
+/**
+ * The Bulletin's cards (docs/product-spec.md, "The Librarian"; decisions 212 and 229). A card is
+ * one record: automatic work posts it to the board, and a card the owner asks for in Chat is the
+ * same record shown in the answer too. Acting on a card or dismissing it takes it off the board;
+ * an untouched card fades after 7 days. All three stay in the card history.
+ *
+ * Housekeeping and Encyclopedia changes are reported on one changes card a day, with an undo for
+ * each action in it (`reportChanges`).
+ */
+import type {
+  Acquisition,
+  Card,
+  CardActed,
+  CardAction,
+  CardKind,
+  CardLine,
+  CardList,
+  CardOrigin,
+  CardRef,
+  CardState,
+} from "@library/schema";
+import { acceptAcquisition } from "./acquire";
+import { Activities } from "./activity";
+import { Acquisitions } from "./bulletin";
+import { changeRow } from "./changes";
+import { Collections } from "./collections";
+import { Library } from "./library";
+import { Periodicals } from "./periodicals";
+import { newId, now } from "./util";
+
+const DAY = 24 * 3600_000;
+/** An untouched card fades after this long (decision 229). */
+export const CARD_FADE_MS = 7 * DAY;
+/** A card the Librarian posts on its own must be judged at least this notable (decision 212). */
+export const NOTABILITY_THRESHOLD = 0.6;
+/**
+ * Discovery and insight cards: optional work, which stops at 80% of the budget (decision 125).
+ * Acquisitions and source suggestions come from optional runs (discovery, Periodicals).
+ */
+export const OPTIONAL_KINDS = new Set<CardKind>([
+  "recommendation",
+  "insight",
+  "connection",
+  "contradiction",
+  "encyclopedia_update",
+  "source_suggestion",
+]);
+/** A changes card lists at most this many actions; the rest are in the activity log. */
+const LINES_PER_CARD = 60;
+/** Most recommendation cards in one day: recommendations are news, never a reading list. */
+export const RECOMMENDATIONS_PER_DAY = 2;
+
+/** What the Librarian's routine housekeeping and Encyclopedia work is called in the log. */
+export const HOUSEKEEPING = new Set([
+  "move_to_stacks",
+  "set_tags",
+  "set_topics",
+  "merge_topics",
+  "rename_topic",
+  "merge_items",
+  "add_relation_type",
+  "create_page",
+  "revise_page",
+  "split_page",
+  "merge_pages",
+  "retire_page",
+  "link_pages",
+  "add_page_kind",
+  "withdraw_sources",
+]);
+
+const ON_BOARD: CardState[] = ["new", "seen"];
+
+/** What a card's actions need, by kind. */
+export interface CardData {
+  /** recommendation: the item that became more relevant. */
+  itemId?: string;
+  /** source_suggestion: the connector kind and its fields. */
+  source?: { kind: string; settings: Record<string, string>; title?: string | null };
+  /** collection_suggestion: the Collection and the items to add to it. */
+  collectionId?: string;
+  itemIds?: string[];
+  /** changes: the actions it reports. */
+  lines?: { activityId: string; summary: string }[];
+  /** How many more actions the day had than the card lists. */
+  more?: number;
+}
+
+export interface CardDraft {
+  kind: CardKind;
+  body: string;
+  refs?: CardRef[];
+  data?: CardData;
+  subject?: { type: string; id: string } | null;
+  origin?: CardOrigin;
+  chatMessageId?: string | null;
+  notability?: number | null;
+  runId?: string | null;
+  day?: string | null;
+}
+
+interface CardRow {
+  id: string;
+  kind: CardKind;
+  origin: CardOrigin;
+  state: CardState;
+  body: string;
+  refs: string;
+  data: string;
+  subject_type: string | null;
+  subject_id: string | null;
+  chat_message_id: string | null;
+  acted_with: string | null;
+  acted_at: number | null;
+  created_at: number;
+  updated_at: number;
+}
+
+const COLUMNS =
+  "id, kind, origin, state, body, refs, data, subject_type, subject_id, chat_message_id, acted_with, acted_at, created_at, updated_at";
+
+/** The UTC day of a time, as a changes card is keyed. */
+export function dayOf(at: number): string {
+  return new Date(at).toISOString().slice(0, 10);
+}
+
+const LABELS: Record<CardRef["type"], string> = {
+  item: "SELECT COALESCE(NULLIF(TRIM(title), ''), url) AS label FROM items WHERE user_id = ? AND id = ?",
+  highlight: "SELECT quote AS label FROM highlights WHERE user_id = ? AND id = ?",
+  topic: "SELECT name AS label FROM topics WHERE user_id = ? AND id = ?",
+  acquisition:
+    "SELECT COALESCE(title, url) AS label FROM acquisitions WHERE user_id = ? AND id = ?",
+  activity: "SELECT summary AS label FROM activities WHERE user_id = ? AND id = ?",
+  entry: "SELECT COALESCE(title, url) AS label FROM entries WHERE user_id = ? AND id = ?",
+  page: "SELECT title AS label FROM pages WHERE user_id = ? AND id = ?",
+  collection: "SELECT name AS label FROM collections WHERE user_id = ? AND id = ?",
+};
+
+/** The buttons of a card on the board, besides Discuss and Dismiss. */
+function actionsOf(kind: CardKind, lines: CardLine[]): CardAction[] {
+  switch (kind) {
+    case "acquisition":
+      return [
+        { key: "accept", label: "Accept" },
+        { key: "decline", label: "Decline" },
+      ];
+    case "recommendation":
+      return [{ key: "read", label: "Back to Reading" }];
+    case "source_suggestion":
+      return [{ key: "subscribe", label: "Subscribe" }];
+    case "collection_suggestion":
+      return [{ key: "add", label: "Add to the Collection" }];
+    case "changes":
+      return [
+        ...lines
+          .filter((l) => !l.undone)
+          .map((l) => ({ key: `undo:${l.activityId}`, label: "Undo" })),
+        { key: "keep", label: "Keep all" },
+      ];
+    default:
+      return [{ key: "noted", label: "Noted" }];
+  }
+}
+
+export type CardActResult = CardActed | { error: string; status: 404 | 409 | 410 | 422 | 503 };
+
+export class Cards {
+  constructor(
+    private readonly db: D1Database,
+    readonly userId: string,
+  ) {}
+
+  /** Statements that post a card, with its change row. */
+  postStatements(draft: CardDraft, at = now()): { id: string; statements: D1PreparedStatement[] } {
+    const id = newId();
+    const refs = (draft.refs ?? []).map(({ type, id: refId }) => ({ type, id: refId }));
+    const data = draft.data ?? {};
+    const origin = draft.origin ?? "automatic";
+    return {
+      id,
+      statements: [
+        this.db
+          .prepare(
+            `INSERT INTO cards (id, user_id, kind, origin, state, body, refs, data, subject_type, subject_id,
+               chat_message_id, day, notability, run_id, fades_at, created_at, updated_at)
+             VALUES (?, ?, ?, ?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            id,
+            this.userId,
+            draft.kind,
+            origin,
+            draft.body,
+            JSON.stringify(refs),
+            JSON.stringify(data),
+            draft.subject?.type ?? null,
+            draft.subject?.id ?? null,
+            draft.chatMessageId ?? null,
+            draft.day ?? null,
+            draft.notability ?? null,
+            draft.runId ?? null,
+            at + CARD_FADE_MS,
+            at,
+            at,
+          ),
+        changeRow(this.db, this.userId, "card", id, {
+          kind: draft.kind,
+          origin,
+          state: "new",
+          body: draft.body,
+          refs,
+          chatMessageId: draft.chatMessageId ?? null,
+          createdAt: at,
+        }),
+      ],
+    };
+  }
+
+  async post(draft: CardDraft, at = now()): Promise<string> {
+    const { id, statements } = this.postStatements(draft, at);
+    await this.db.batch(statements);
+    return id;
+  }
+
+  /** The board (new and seen cards), or the history (acted on, dismissed, faded), newest first. */
+  async list(
+    options: { history?: boolean; before?: string; limit?: number } = {},
+  ): Promise<CardList> {
+    await fadeCards(this.db, now(), this.userId);
+    const limit = options.limit ?? 30;
+    const [at, id] = options.before ? cursorParts(options.before) : [Number.MAX_SAFE_INTEGER, ""];
+    const states = options.history ? ["acted", "dismissed", "faded"] : ON_BOARD;
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM cards
+         WHERE user_id = ? AND deleted_at IS NULL AND state IN (${states.map(() => "?").join(", ")})
+           AND (created_at < ? OR (created_at = ? AND id > ?))
+         ORDER BY created_at DESC, id LIMIT ?`,
+      )
+      .bind(this.userId, ...states, at, at, id, limit + 1)
+      .all<CardRow>();
+    const page = await Promise.all(results.slice(0, limit).map((row) => this.toCard(row)));
+    const last = page.at(-1);
+    return {
+      cards: page,
+      next: results.length > limit && last ? `${last.createdAt}.${last.id}` : null,
+    };
+  }
+
+  async get(id: string): Promise<Card | null> {
+    const row = await this.row(id);
+    return row ? this.toCard(row) : null;
+  }
+
+  private row(id: string): Promise<CardRow | null> {
+    return this.db
+      .prepare(`SELECT ${COLUMNS} FROM cards WHERE user_id = ? AND id = ? AND deleted_at IS NULL`)
+      .bind(this.userId, id)
+      .first<CardRow>();
+  }
+
+  /** The cards each Chat answer shows: the same records as on the board. */
+  async ofMessages(messageIds: string[]): Promise<Map<string, Card[]>> {
+    const shown = new Map<string, Card[]>();
+    if (!messageIds.length) return shown;
+    const { results } = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM cards WHERE user_id = ? AND deleted_at IS NULL
+         AND chat_message_id IN (SELECT value FROM json_each(?)) ORDER BY created_at, id`,
+      )
+      .bind(this.userId, JSON.stringify(messageIds))
+      .all<CardRow>();
+    for (const row of results) {
+      const card = await this.toCard(row);
+      const key = row.chat_message_id ?? "";
+      shown.set(key, [...(shown.get(key) ?? []), card]);
+    }
+    return shown;
+  }
+
+  private async toCard(row: CardRow): Promise<Card> {
+    const refs = JSON.parse(row.refs) as CardRef[];
+    const data = JSON.parse(row.data) as CardData;
+    let lines: CardLine[] = [];
+    if (row.kind === "changes" && data.lines?.length) {
+      const { results } = await this.db
+        .prepare(
+          "SELECT id, undone_at FROM activities WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))",
+        )
+        .bind(this.userId, JSON.stringify(data.lines.map((l) => l.activityId)))
+        .all<{ id: string; undone_at: number | null }>();
+      const undone = new Map(results.map((r) => [r.id, r.undone_at !== null]));
+      lines = data.lines.map((l) => ({ ...l, undone: undone.get(l.activityId) ?? false }));
+    }
+    let acquisition: Acquisition | null = null;
+    if (row.subject_type === "acquisition" && row.subject_id)
+      acquisition = await new Acquisitions(this.db, this.userId).get(row.subject_id);
+    return {
+      id: row.id,
+      kind: row.kind,
+      origin: row.origin,
+      state: row.state,
+      body: row.body,
+      refs: await Promise.all(refs.map(async (ref) => ({ ...ref, label: await this.label(ref) }))),
+      actions: ON_BOARD.includes(row.state) ? actionsOf(row.kind, lines) : [],
+      lines,
+      acquisition,
+      chatMessageId: row.chat_message_id,
+      actedWith: row.acted_with,
+      actedAt: row.acted_at,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  }
+
+  private async label(ref: CardRef): Promise<string | null> {
+    const query = LABELS[ref.type];
+    if (!query) return null;
+    const row = await this.db
+      .prepare(query)
+      .bind(this.userId, ref.id)
+      .first<{ label: string | null }>();
+    return row?.label ?? null;
+  }
+
+  /** Statements that move a card to a state, with its change row. */
+  stateStatements(
+    id: string,
+    state: CardState,
+    actedWith: string | null,
+    at = now(),
+  ): D1PreparedStatement[] {
+    const acted = state === "acted" || state === "dismissed";
+    return [
+      this.db
+        .prepare(
+          `UPDATE cards SET state = ?, acted_with = COALESCE(?, acted_with), acted_at = CASE WHEN ? THEN ? ELSE acted_at END,
+           updated_at = ? WHERE user_id = ? AND id = ?`,
+        )
+        .bind(state, actedWith, acted ? 1 : 0, at, at, this.userId, id),
+      changeRow(this.db, this.userId, "card", id, {
+        state,
+        ...(actedWith ? { actedWith } : {}),
+        ...(acted ? { actedAt: at } : {}),
+        updatedAt: at,
+      }),
+    ];
+  }
+
+  /** The owner looked at a card (opened it in Chat with Discuss). It stays on the board. */
+  async markSeen(id: string): Promise<void> {
+    const row = await this.row(id);
+    if (row?.state !== "new") return;
+    await this.db.batch(this.stateStatements(id, "seen", null));
+  }
+
+  /** The owner dismisses a card: it leaves the board for the card history. */
+  async dismiss(id: string): Promise<Card | "missing"> {
+    const row = await this.row(id);
+    if (!row) return "missing";
+    if (ON_BOARD.includes(row.state))
+      await this.db.batch(this.stateStatements(id, "dismissed", null));
+    return (await this.get(id)) ?? "missing";
+  }
+
+  /**
+   * Statements that take the cards about a record off the board, because the owner decided it
+   * elsewhere (an Acquisition accepted over MCP or on its own route).
+   */
+  settleSubjectStatements(
+    type: string,
+    id: string,
+    actedWith: string,
+    at = now(),
+  ): Promise<D1PreparedStatement[]> {
+    return this.db
+      .prepare(
+        "SELECT id FROM cards WHERE user_id = ? AND subject_type = ? AND subject_id = ? AND state IN ('new', 'seen') AND deleted_at IS NULL",
+      )
+      .bind(this.userId, type, id)
+      .all<{ id: string }>()
+      .then(({ results }) =>
+        results.flatMap((r) => this.stateStatements(r.id, "acted", actedWith, at)),
+      );
+  }
+
+  /** Takes one of a card's actions. The card leaves the board once it is acted on. */
+  async act(env: Env, id: string, action: string): Promise<CardActResult> {
+    const row = await this.row(id);
+    if (!row) return { error: "not found", status: 404 };
+    if (!ON_BOARD.includes(row.state))
+      return {
+        error: `the card was already ${row.state === "acted" ? "acted on" : row.state}`,
+        status: 409,
+      };
+    const data = JSON.parse(row.data) as CardData;
+    const done = async (extra: { itemId?: string | null; sourceId?: string | null } = {}) => {
+      await this.db.batch(this.stateStatements(id, "acted", action));
+      return this.answer(id, extra);
+    };
+    const unknown = { error: `this card has no action “${action}”`, status: 422 as const };
+
+    switch (row.kind) {
+      case "acquisition": {
+        if (action !== "accept" && action !== "decline") return unknown;
+        const acquisitions = new Acquisitions(this.db, this.userId);
+        const acquisition = row.subject_id ? await acquisitions.get(row.subject_id) : null;
+        if (!acquisition) return { error: "the suggestion is gone", status: 410 };
+        if (acquisition.state !== "pending")
+          return { error: `the suggestion was already ${acquisition.state}`, status: 409 };
+        if (action === "decline") {
+          await acquisitions.decide(acquisition.id, "declined", null);
+          return this.answer(id);
+        }
+        const accepted = await acceptAcquisition(env, this.userId, acquisition);
+        if (accepted === "gone") return { error: "the entry is gone", status: 410 };
+        if ("error" in accepted) return { error: accepted.error, status: 503 };
+        return this.answer(id, { itemId: accepted.itemId });
+      }
+      case "recommendation": {
+        if (action !== "read") return unknown;
+        const library = new Library(this.db, this.userId);
+        const item = data.itemId ? await library.getItem(data.itemId) : null;
+        if (!item) return { error: "the item is gone", status: 410 };
+        if (item.shelf !== "reading") await library.moveToShelf(item.id, "reading");
+        return done({ itemId: item.id });
+      }
+      case "source_suggestion": {
+        if (action !== "subscribe" || !data.source) return unknown;
+        const result = await new Periodicals(this.db, this.userId).subscribe(
+          data.source.kind,
+          data.source.settings,
+        );
+        if ("error" in result) return { error: result.error, status: 422 };
+        if (result.created)
+          await env.INGEST.send({
+            stage: "check",
+            userId: this.userId,
+            sourceId: result.source.id,
+          }).catch(() => {});
+        return done({ sourceId: result.source.id });
+      }
+      case "collection_suggestion": {
+        if (action !== "add" || !data.collectionId) return unknown;
+        const collections = new Collections(this.db, this.userId);
+        if (!(await collections.get(data.collectionId)))
+          return { error: "the Collection is gone", status: 410 };
+        const library = new Library(this.db, this.userId);
+        for (const itemId of data.itemIds ?? [])
+          if (await library.getItem(itemId)) await collections.addItem(data.collectionId, itemId);
+        return done();
+      }
+      case "changes": {
+        if (action === "keep") return done();
+        if (!action.startsWith("undo:")) return unknown;
+        const activityId = action.slice(5);
+        if (!data.lines?.some((l) => l.activityId === activityId)) return unknown;
+        const undone = await new Activities(this.db, this.userId).undo(activityId);
+        if (undone === "missing") return { error: "the action is gone", status: 410 };
+        if (undone === "already") return { error: "already undone", status: 409 };
+        if (undone === "restore")
+          return {
+            error: "restore the deleted item from Deleted to put these pages back",
+            status: 409,
+          };
+        // Once every line is undone there is nothing left to decide.
+        const card = await this.get(id);
+        if (card?.lines.every((l) => l.undone)) return done();
+        return this.answer(id);
+      }
+      default:
+        if (action !== "noted") return unknown;
+        return done();
+    }
+  }
+
+  private async answer(
+    id: string,
+    extra: { itemId?: string | null; sourceId?: string | null } = {},
+  ): Promise<CardActed> {
+    const card = await this.get(id);
+    if (!card) throw new Error("the card vanished");
+    return { card, itemId: extra.itemId ?? null, sourceId: extra.sourceId ?? null };
+  }
+}
+
+/**
+ * Fades untouched cards after 7 days (decision 229): they leave the board for the card history.
+ * A faded Acquisition is not a decline: its suggestion is withdrawn, so it does not count against
+ * its topic and may be suggested again, and an entry it promoted goes back to Periodicals.
+ */
+export async function fadeCards(db: D1Database, at = now(), userId?: string): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, user_id, subject_type, subject_id FROM cards
+       WHERE state IN ('new', 'seen') AND deleted_at IS NULL AND fades_at <= ? AND (? IS NULL OR user_id = ?)
+       LIMIT 500`,
+    )
+    .bind(at, userId ?? null, userId ?? null)
+    .all<{ id: string; user_id: string; subject_type: string | null; subject_id: string | null }>();
+  if (!results.length) return 0;
+  const statements: D1PreparedStatement[] = [];
+  for (const card of results) {
+    statements.push(...new Cards(db, card.user_id).stateStatements(card.id, "faded", null, at));
+    if (card.subject_type !== "acquisition" || !card.subject_id) continue;
+    const acquisition = await db
+      .prepare("SELECT state, entry_id FROM acquisitions WHERE user_id = ? AND id = ?")
+      .bind(card.user_id, card.subject_id)
+      .first<{ state: string; entry_id: string | null }>();
+    if (acquisition?.state !== "pending") continue;
+    statements.push(
+      db
+        .prepare(
+          "UPDATE acquisitions SET state = 'withdrawn', updated_at = ? WHERE user_id = ? AND id = ?",
+        )
+        .bind(at, card.user_id, card.subject_id),
+      changeRow(db, card.user_id, "acquisition", card.subject_id, { state: "withdrawn" }),
+    );
+    if (acquisition.entry_id)
+      statements.push(
+        db
+          .prepare(
+            "UPDATE entries SET state = 'read', updated_at = ? WHERE user_id = ? AND id = ? AND state = 'promoted'",
+          )
+          .bind(at, card.user_id, acquisition.entry_id),
+        changeRow(db, card.user_id, "entry", acquisition.entry_id, {
+          state: "read",
+          updatedAt: at,
+        }),
+      );
+  }
+  await db.batch(statements);
+  return results.length;
+}
+
+/**
+ * Reports the Librarian's housekeeping and Encyclopedia changes not reported yet on the day's one
+ * changes card (decision 212: at most one a day), each with its undo. A card already acted on
+ * that day goes back on the board with the new lines. Returns the card, or null when nothing new.
+ */
+export async function reportChanges(
+  db: D1Database,
+  userId: string,
+  at = now(),
+): Promise<string | null> {
+  const { results } = await db
+    .prepare(
+      `SELECT id, summary FROM activities
+       WHERE user_id = ? AND card_id IS NULL AND role = 'librarian' AND origin IS NULL AND undone_at IS NULL
+         AND action IN (SELECT value FROM json_each(?))
+       ORDER BY created_at, id LIMIT 200`,
+    )
+    .bind(userId, JSON.stringify([...HOUSEKEEPING]))
+    .all<{ id: string; summary: string }>();
+  if (!results.length) return null;
+  const day = dayOf(at);
+  const cards = new Cards(db, userId);
+  const existing = await db
+    .prepare(
+      "SELECT id, data, state FROM cards WHERE user_id = ? AND kind = 'changes' AND day = ? AND deleted_at IS NULL",
+    )
+    .bind(userId, day)
+    .first<{ id: string; data: string; state: CardState }>();
+  const data: CardData = existing ? (JSON.parse(existing.data) as CardData) : {};
+  const lines = [...(data.lines ?? [])];
+  let more = data.more ?? 0;
+  for (const r of results) {
+    if (lines.length < LINES_PER_CARD) lines.push({ activityId: r.id, summary: r.summary });
+    else more++;
+  }
+  const total = lines.length + more;
+  const body = `The Librarian made ${total} change${total === 1 ? "" : "s"} to the library today. Each can be undone here or in the activity log.${
+    more ? ` ${more} more are in the activity log.` : ""
+  }`;
+  const statements: D1PreparedStatement[] = [];
+  let cardId: string;
+  if (existing) {
+    cardId = existing.id;
+    statements.push(
+      db
+        .prepare(
+          `UPDATE cards SET body = ?, data = ?, state = CASE WHEN state IN ('new', 'seen') THEN state ELSE 'new' END,
+           acted_with = CASE WHEN state IN ('new', 'seen') THEN acted_with ELSE NULL END,
+           acted_at = CASE WHEN state IN ('new', 'seen') THEN acted_at ELSE NULL END,
+           fades_at = ?, updated_at = ? WHERE user_id = ? AND id = ?`,
+        )
+        .bind(body, JSON.stringify({ lines, more }), at + CARD_FADE_MS, at, userId, cardId),
+      changeRow(db, userId, "card", cardId, {
+        body,
+        state: ON_BOARD.includes(existing.state) ? existing.state : "new",
+        updatedAt: at,
+      }),
+    );
+  } else {
+    const posted = cards.postStatements(
+      { kind: "changes", body, data: { lines, more }, day, refs: [] },
+      at,
+    );
+    cardId = posted.id;
+    statements.push(...posted.statements);
+  }
+  statements.push(
+    db
+      .prepare(
+        "UPDATE activities SET card_id = ? WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))",
+      )
+      .bind(cardId, userId, JSON.stringify(results.map((r) => r.id))),
+  );
+  await db.batch(statements);
+  return cardId;
+}
+
+/** How many recommendation cards were posted on the day of `at` (UTC). */
+export async function recommendationsOn(
+  db: D1Database,
+  userId: string,
+  at = now(),
+): Promise<number> {
+  const start = Date.parse(`${dayOf(at)}T00:00:00Z`);
+  const row = await db
+    .prepare(
+      "SELECT COUNT(*) AS n FROM cards WHERE user_id = ? AND kind = 'recommendation' AND created_at >= ? AND created_at < ?",
+    )
+    .bind(userId, start, start + DAY)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}
+
+/** Users with housekeeping not reported yet, for the cron trigger. */
+export async function usersWithUnreported(db: D1Database): Promise<string[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT DISTINCT user_id FROM activities WHERE card_id IS NULL AND role = 'librarian'
+       AND origin IS NULL AND undone_at IS NULL AND action IN (SELECT value FROM json_each(?)) LIMIT 500`,
+    )
+    .bind(JSON.stringify([...HOUSEKEEPING]))
+    .all<{ user_id: string }>();
+  return results.map((r) => r.user_id);
+}
+
+function cursorParts(cursor: string): [number, string] {
+  const dot = cursor.indexOf(".");
+  const at = Number(cursor.slice(0, dot));
+  if (dot < 0 || !Number.isFinite(at)) throw new RangeError("invalid cursor");
+  return [at, cursor.slice(dot + 1)];
+}

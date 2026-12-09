@@ -2,7 +2,7 @@
 
 Last updated: 08/12/2026
 
-This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so is the Encyclopedia (milestone 12). The other parts that changed with it (Chat and Bulletin cards, media captures, WebMCP) are built in milestones 13, 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12) and Chat with Bulletin cards (milestone 13). The other parts that changed with it (media captures, WebMCP) are built in milestones 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
 
 This describes entities and relationships, not final column lists. Milestones define the exact schema in `packages/schema`. Every entity belongs to one user, carries created and updated timestamps, and is soft-deleted.
 
@@ -64,6 +64,8 @@ An Entry becomes an Item only when the owner saves it or accepts it from Acquisi
 | Draft | Writing on the Writing desk | belongs to a Pitch or stands alone; format; topic; body with citation marks; published flag and link |
 | Membership | Owner preferences | structured settings; Notes to the Librarian; Publicist settings |
 | Interest profile | What the system has learned | weighted Topics, authors and sites; owner corrections |
+
+As built in milestone 13 (migration 0017, decisions 268 to 278): cards are the table `cards` (kind, origin, state, body, refs, a `data` column with what its actions need, the subject it is about, the Chat answer that shows it, the changes card's day, notability, when it fades) and are in the change log as `card`. Chat messages are the table `chat_messages` (author, the assistant's name, body, outside-library text, citations, the steps shown while it works, status, the message it answers, the card it discusses, the page it was saved as); they are not synced and are deleted after 7 days. `activities.card_id` names the changes card that reported an action. The old `bulletin_entries` table stays, unused (decision 237). A faded Acquisition is `withdrawn`.
 
 ## Operations
 

@@ -330,7 +330,7 @@ Work like this:
 - Every sentence ends with the citation it rests on: [highlight:<id>], [note:<id>] or [item:<id>] from the material above or from pages you read. Write only what those sources say: nothing from your own knowledge and nothing from the web. Prefer the owner's highlights and notes, then Done items, then Reference, then unread items. Say so when a page rests only on unread sources.
 - Write in English whatever the sources' language; quote word for word, in the original language.
 - Split a page that would pass the size limit (split_page); merge pages that cover the same thing (merge_pages); retire a page nothing supports (retire_page).
-- Post to the Bulletin only when a change is notable (a contradiction between sources, a new page worth reading). Otherwise say nothing.`;
+- Post a card (post_card, kind contradiction or encyclopedia_update, with an honest notability) only when a change is notable: a contradiction between sources, a new page worth reading. Your edits are listed on the day's changes card without your doing anything. Otherwise say nothing.`;
 }
 
 export interface UpkeepPlan {
@@ -411,9 +411,9 @@ ${plan.pages
   .join("\n")}
 
 Look for:
-- Contradictions: pages or sources that disagree. Say so on the page (citing both sides) and post an insight to the Bulletin.
+- Contradictions: pages or sources that disagree. Say so on the page (citing both sides) and post a contradiction card (post_card).
 - Stale claims: a claim from an older source that a newer source in the library supersedes. Revise the section, citing the newer source.
 - Orphans: link the page under its Topic or parent with link_pages, merge it into the page it duplicates, or retire it if nothing supports it.
 - Gaps: a subject the pages keep mentioning that the library has too little on. Search the web for it (search_web, at most ${searches} searches) and suggest the best results with propose_acquisition; they count only once the owner accepts them. Never write web results into a page.
-Post each finding worth the owner's attention as one short Bulletin entry that names the page ([page:<id>] in refs). If everything holds up, say nothing.`;
+Post each finding worth the owner's attention as one short card (post_card) that names the page (type page in refs), with an honest notability. If everything holds up, say nothing.`;
 }

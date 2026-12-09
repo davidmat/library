@@ -1,26 +1,40 @@
 /**
- * The Librarian's surfaces: the Bulletin (with replies and questions), Acquisitions, the activity
- * log with undo, the queue and the Stacks.
+ * The Librarian's surfaces: Chat (one conversation, decisions 211 and 228), the Bulletin's board of
+ * cards (decisions 212 and 229) and the activity log with undo. A card asked for in Chat is the
+ * same record on the board and in the answer, so acting on it in one place shows in the other.
  */
-import type {
-  Acquisition,
-  Activity,
-  BulletinEntry,
-  BulletinRef,
-  LibrarianAnswer,
-} from "@library/schema";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import type { Activity, Card, CardRef, ChatMessage, Citation } from "@library/schema";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { Empty, PageHeader } from "./Layout";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-const KIND_LABEL: Record<BulletinEntry["kind"], string> = {
+export const KIND_LABEL: Record<Card["kind"], string> = {
+  recommendation: "Recommendation",
+  acquisition: "Acquisition",
   insight: "Insight",
+  contradiction: "Contradiction",
   connection: "Connection",
-  change_summary: "Changes",
+  source_suggestion: "Source suggestion",
+  collection_suggestion: "Collection suggestion",
+  encyclopedia_update: "Encyclopedia update",
+  changes: "Changes",
   question: "Question",
-  answer: "Answer",
+};
+
+const STATE_LABEL: Record<Card["state"], string> = {
+  new: "New",
+  seen: "Seen",
+  acted: "Acted on",
+  dismissed: "Dismissed",
+  faded: "Faded",
+};
+
+const ORIGIN_LABEL: Record<NonNullable<Card["acquisition"]>["origin"], string> = {
+  periodicals: "From Periodicals",
+  reference: "Cited in a highlight",
+  web_search: "Found on the web",
 };
 
 /** Runs an action and keeps its error for the page to show. */
@@ -37,18 +51,18 @@ function useAction(): [string | null, (action: () => Promise<unknown>) => Promis
   return [error, run];
 }
 
-function refHref(ref: BulletinRef): string | null {
+function refHref(ref: CardRef): string | null {
   if (ref.type === "item") return `/items/${encodeURIComponent(ref.id)}`;
   if (ref.type === "topic") return `/topics/${encodeURIComponent(ref.id)}`;
   if (ref.type === "page") return `/encyclopedia/${encodeURIComponent(ref.id)}`;
-  if (ref.type === "acquisition") return "/acquisitions";
+  if (ref.type === "collection") return `/collections/${encodeURIComponent(ref.id)}`;
   if (ref.type === "activity") return "/activity";
   if (ref.type === "entry") return "/periodicals";
   return null;
 }
 
-function Refs({ refs }: { refs: BulletinRef[] }) {
-  const shown = refs.filter((ref) => ref.label || refHref(ref));
+function Refs({ refs }: { refs: CardRef[] }) {
+  const shown = refs.filter((ref) => ref.type !== "acquisition" && (ref.label || refHref(ref)));
   if (shown.length === 0) return null;
   return (
     <ul aria-label="Referenced" className="chips">
@@ -71,130 +85,199 @@ function Refs({ refs }: { refs: BulletinRef[] }) {
   );
 }
 
-function BulletinCard({ entry, api }: { entry: BulletinEntry; api: Api }) {
-  const [shown, setShown] = useState(entry);
-  const [draft, setDraft] = useState("");
+/**
+ * One card, on the board or in a Chat answer: its kind, what it says, its actions, Discuss (Chat
+ * with the card as its subject) and Dismiss. `onChange` gets the card after an action.
+ */
+export function CardView({
+  card,
+  api,
+  onChange,
+  compact = false,
+}: {
+  card: Card;
+  api: Api;
+  onChange?: (card: Card) => void;
+  compact?: boolean;
+}) {
+  const [shown, setShown] = useState(card);
+  const [note, setNote] = useState<string | null>(null);
   const [error, run] = useAction();
-  async function reply(event: FormEvent) {
-    event.preventDefault();
-    if (!draft.trim()) return;
-    await run(async () => {
-      setShown(await api.reply(shown.id, draft.trim()));
-      setDraft("");
+  useEffect(() => setShown(card), [card]);
+  const update = (next: Card) => {
+    setShown(next);
+    onChange?.(next);
+  };
+  const act = (key: string) =>
+    run(async () => {
+      const result = await api.actOnCard(shown.id, key);
+      update(result.card);
+      if (result.itemId) setNote(`/items/${encodeURIComponent(result.itemId)}`);
     });
-  }
+  const dismiss = () => run(async () => update(await api.dismissCard(shown.id)));
+  const onBoard = shown.state === "new" || shown.state === "seen";
+  const lineActions = new Map(
+    shown.actions.filter((a) => a.key.startsWith("undo:")).map((a) => [a.key.slice(5), a]),
+  );
+  const acquisition = shown.acquisition;
   return (
-    <article aria-label={KIND_LABEL[shown.kind]} className="card">
+    <article
+      aria-label={KIND_LABEL[shown.kind]}
+      className="card bulletin-card"
+      data-state={shown.state}
+    >
       <div className="card-head">
         <span className="chip filled">{KIND_LABEL[shown.kind]}</span>
-        <time>{DATE.format(shown.createdAt)}</time>
+        {shown.origin === "chat" ? <span className="chip">Asked in Chat</span> : null}
+        {acquisition ? <span className="chip">{ORIGIN_LABEL[acquisition.origin]}</span> : null}
+        {!onBoard ? <span className="chip">{STATE_LABEL[shown.state]}</span> : null}
+        {compact ? null : <time>{DATE.format(shown.createdAt)}</time>}
       </div>
+      {acquisition ? (
+        <div className="item-row" style={{ marginTop: 8 }}>
+          <a className="item-title" href={acquisition.url} rel="noreferrer" target="_blank">
+            {acquisition.title ?? acquisition.url}
+          </a>
+        </div>
+      ) : null}
       <p className="prose">{shown.body}</p>
+      {shown.lines.length ? (
+        <ul className="card-lines" aria-label="Changes">
+          {shown.lines.map((line) => {
+            const undo = lineActions.get(line.activityId);
+            return (
+              <li key={line.activityId} className={line.undone ? "undone" : undefined}>
+                <span>{line.summary}</span>
+                {line.undone ? (
+                  <small>Undone</small>
+                ) : undo && onBoard ? (
+                  <button
+                    type="button"
+                    aria-label={`Undo: ${line.summary}`}
+                    onClick={() => void act(undo.key)}
+                  >
+                    Undo
+                  </button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
       <Refs refs={shown.refs} />
-      {shown.reply ? (
+      {onBoard ? (
+        <div className="row-actions">
+          {shown.actions
+            .filter((a) => !a.key.startsWith("undo:"))
+            .map((a, i) => (
+              <button
+                key={a.key}
+                type="button"
+                className={i === 0 ? "primary" : undefined}
+                onClick={() => void act(a.key)}
+              >
+                {a.label}
+              </button>
+            ))}
+          {compact ? null : (
+            <a className="button" href={`/chat?card=${encodeURIComponent(shown.id)}`}>
+              Discuss
+            </a>
+          )}
+          <button type="button" onClick={() => void dismiss()}>
+            Dismiss
+          </button>
+        </div>
+      ) : shown.actedWith ? (
         <p>
-          <strong>You replied:</strong> {shown.reply}
+          <small>
+            {shown.state === "acted" ? `You chose “${actedLabel(shown)}”.` : null}
+            {note ? (
+              <>
+                {" "}
+                <a href={note}>Open the item</a>
+              </>
+            ) : null}
+          </small>
         </p>
       ) : null}
-      <form onSubmit={reply} className="inline-form">
-        <input
-          aria-label={shown.reply ? "Reply again" : "Reply"}
-          placeholder={shown.reply ? "Reply again" : "Reply to steer the Librarian"}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-        />
-        <button type="submit" disabled={!draft.trim()}>
-          Send
-        </button>
-      </form>
       {error ? <p role="alert">{error}</p> : null}
     </article>
   );
 }
 
-/** Asks the Librarian about the library; the answer cites items and highlights. */
-function AskLibrarian({ api }: { api: Api }) {
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<LibrarianAnswer | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, run] = useAction();
-  async function ask(event: FormEvent) {
-    event.preventDefault();
-    if (!question.trim()) return;
-    setBusy(true);
-    await run(async () => setAnswer(await api.ask(question.trim())));
-    setBusy(false);
-  }
-  return (
-    <section aria-label="Questions" className="ask">
-      <form onSubmit={ask}>
-        <label htmlFor="ask-librarian">Ask the Librarian</label>
-        <div className="inline-form" style={{ marginTop: 0 }}>
-          <input
-            id="ask-librarian"
-            placeholder="What have I saved about…"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-          />
-          <button type="submit" disabled={busy || !question.trim()}>
-            {busy ? "Asking…" : "Ask"}
-          </button>
-        </div>
-      </form>
-      {error ? <p role="alert">{error}</p> : null}
-      {answer ? (
-        <div>
-          <p className="prose">{answer.answer}</p>
-          {answer.citations.length > 0 ? (
-            <ol aria-label="Sources">
-              {answer.citations.map((c) => (
-                <li key={`${c.type}:${c.id}`}>
-                  <a href={`/items/${encodeURIComponent(c.itemId)}`}>{c.title ?? "Untitled"}</a>
-                  {c.quote ? (
-                    <>
-                      {": "}
-                      <q>{c.quote}</q>
-                    </>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
-          ) : null}
-        </div>
-      ) : null}
-    </section>
-  );
+function actedLabel(card: Card): string {
+  const key = card.actedWith ?? "";
+  const labels: Record<string, string> = {
+    accept: "Accept",
+    decline: "Decline",
+    read: "Back to Reading",
+    subscribe: "Subscribe",
+    add: "Add to the Collection",
+    keep: "Keep all",
+    noted: "Noted",
+  };
+  return labels[key] ?? (key.startsWith("undo:") ? "Undo" : key);
 }
 
-/** The Bulletin: what the Librarian found and did. The owner replies here to steer it. */
+/** The Bulletin: a board of cards, and the history of the cards that left it. */
 export function BulletinPage({ api }: { api: Api }) {
-  const [entries, setEntries] = useState<BulletinEntry[] | null>(null);
+  const [history, setHistory] = useState(false);
+  const [cards, setCards] = useState<Card[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, run] = useAction();
   const load = useCallback(
     async (before?: string) => {
-      const page = await api.bulletin(before);
-      setEntries((shown) => (before && shown ? [...shown, ...page.entries] : page.entries));
+      const page = await api.bulletin(before ? { history, before } : { history });
+      setCards((shown) => (before && shown ? [...shown, ...page.cards] : page.cards));
       setNext(page.next);
     },
-    [api],
+    [api, history],
   );
   useEffect(() => {
+    setCards(null);
     void run(() => load());
   }, [run, load]);
   return (
     <div>
       <PageHeader
         title="Bulletin"
-        lede="What the Librarian found and did. Reply to any entry to steer it."
+        lede="What the Librarian found and did, one card each. Act on a card, discuss it in Chat, or dismiss it. Untouched cards fade after 7 days."
       />
-      <AskLibrarian api={api} />
+      <nav className="view-tabs" aria-label="Bulletin views">
+        <a
+          href="/bulletin"
+          aria-current={history ? undefined : "page"}
+          onClick={(e) => {
+            e.preventDefault();
+            setHistory(false);
+          }}
+        >
+          Board
+        </a>
+        <a
+          href="/bulletin?history=true"
+          aria-current={history ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setHistory(true);
+          }}
+        >
+          History
+        </a>
+      </nav>
       {error ? <p role="alert">{error}</p> : null}
-      {entries === null ? <p>Loading…</p> : null}
-      {entries?.length === 0 ? <Empty>The Librarian has nothing to report yet.</Empty> : null}
+      {cards === null ? <p>Loading…</p> : null}
+      {cards?.length === 0 ? (
+        <Empty>
+          {history
+            ? "No cards have left the board yet."
+            : "Nothing on the board. The Librarian posts only what is worth your attention."}
+        </Empty>
+      ) : null}
       <div className="cards">
-        {entries?.map((entry) => (
-          <BulletinCard key={entry.id} entry={entry} api={api} />
+        {cards?.map((card) => (
+          <CardView key={card.id} card={card} api={api} />
         ))}
       </div>
       {next ? (
@@ -206,73 +289,221 @@ export function BulletinPage({ api }: { api: Api }) {
   );
 }
 
-const ORIGIN_LABEL: Record<Acquisition["origin"], string> = {
-  periodicals: "From Periodicals",
-  reference: "Cited in a highlight",
-  web_search: "Found on the web",
-};
-
-/** Acquisitions: the Librarian's suggestions, each with its reason, until the owner decides. */
-export function AcquisitionsPage({ api }: { api: Api }) {
-  const [pending, setPending] = useState<Acquisition[] | null>(null);
-  const [decided, setDecided] = useState<Record<string, string>>({});
-  const [error, run] = useAction();
-  useEffect(() => {
-    void run(async () => setPending((await api.acquisitions("pending")).acquisitions));
-  }, [api, run]);
-  const accept = (a: Acquisition) =>
-    run(async () => {
-      const { itemId } = await api.acceptAcquisition(a.id);
-      setDecided((d) => ({ ...d, [a.id]: itemId }));
-    });
-  const decline = (a: Acquisition) =>
-    run(async () => {
-      await api.declineAcquisition(a.id);
-      setDecided((d) => ({ ...d, [a.id]: "" }));
-    });
+function CitationList({ citations }: { citations: Citation[] }) {
+  if (!citations.length) return null;
   return (
-    <div>
+    <ol aria-label="Sources" className="citations">
+      {citations.map((c) => (
+        <li key={`${c.type}:${c.id}`}>
+          <a
+            href={
+              c.type === "page"
+                ? `/encyclopedia/${encodeURIComponent(c.id)}`
+                : `/items/${encodeURIComponent(c.itemId ?? c.id)}`
+            }
+          >
+            {c.title ?? "Untitled"}
+          </a>
+          {c.quote ? (
+            <>
+              {": "}
+              <q>{c.quote}</q>
+            </>
+          ) : null}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** An answer's text without its citation marks, which are listed as Sources below it. */
+function plain(text: string): string {
+  return text.replace(/\s*\[(item|highlight|page):[A-Za-z0-9-]+\]/g, "");
+}
+
+function Message({
+  message,
+  api,
+  onChange,
+}: {
+  message: ChatMessage;
+  api: Api;
+  onChange: (message: ChatMessage) => void;
+}) {
+  const [error, run] = useAction();
+  const author =
+    message.author === "owner"
+      ? "You"
+      : message.author === "librarian"
+        ? "Librarian"
+        : `${message.authorName ?? "An assistant"} (connected assistant)`;
+  const save = () => run(async () => onChange((await api.saveAnswer(message.id)).message));
+  const working = message.status === "pending" || message.status === "answering";
+  return (
+    <li className={`chat-message from-${message.author}`} aria-label={`${author} said`}>
+      <div className="chat-author">
+        <strong>{author}</strong> <time>{DATE.format(message.createdAt)}</time>
+      </div>
+      {message.subject ? (
+        <p className="chat-subject">
+          <small>About the card: </small>
+          <q>{message.subject.body.slice(0, 160)}</q>
+        </p>
+      ) : null}
+      {working ? (
+        <div role="status" className="chat-working">
+          {message.steps.length ? (
+            <ul>
+              {message.steps.map((step, i) => (
+                // Steps only grow, so their position is their identity.
+                // biome-ignore lint/suspicious/noArrayIndexKey: an append-only list.
+                <li key={i}>{step}</li>
+              ))}
+            </ul>
+          ) : null}
+          <span>Thinking…</span>
+        </div>
+      ) : null}
+      {message.body ? <p className="prose">{plain(message.body)}</p> : null}
+      {message.status === "failed" && !message.body ? (
+        <p role="alert">The Librarian could not answer. Try again.</p>
+      ) : null}
+      <CitationList citations={message.citations} />
+      {message.outside ? (
+        <aside className="chat-outside" aria-label="From outside the library">
+          <strong>From outside the library</strong>
+          <p className="prose">{message.outside}</p>
+        </aside>
+      ) : null}
+      {message.cards.length ? (
+        <div className="cards">
+          {message.cards.map((card) => (
+            <CardView key={card.id} card={card} api={api} compact />
+          ))}
+        </div>
+      ) : null}
+      {message.author === "librarian" && message.status === "done" && message.citations.length ? (
+        message.pageId ? (
+          <p>
+            <small>
+              Saved as{" "}
+              <a href={`/encyclopedia/${encodeURIComponent(message.pageId)}`}>an answer page</a>.
+            </small>
+          </p>
+        ) : (
+          <button type="button" onClick={() => void save()}>
+            Save as a page
+          </button>
+        )
+      ) : null}
+      {error ? <p role="alert">{error}</p> : null}
+    </li>
+  );
+}
+
+/**
+ * Chat: the one conversation with the Librarian, 7 days of it. Answers stream in as the Librarian
+ * works and are stored, so a reload shows them; `cardId` opens it about a card (Discuss).
+ */
+export function ChatPage({ api, cardId }: { api: Api; cardId?: string | undefined }) {
+  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
+  const [subject, setSubject] = useState<Card | null>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, run] = useAction();
+  const end = useRef<HTMLDivElement>(null);
+  const put = useCallback((message: ChatMessage) => {
+    setMessages((shown) => {
+      const list = shown ?? [];
+      return list.some((m) => m.id === message.id)
+        ? list.map((m) => (m.id === message.id ? message : m))
+        : [...list, message];
+    });
+  }, []);
+  useEffect(() => {
+    void run(async () => {
+      const history = await api.chat();
+      setMessages(history.messages);
+      // An answer still being written when the page opened is followed from where it is.
+      for (const m of history.messages)
+        if (m.status === "pending" || m.status === "answering") void api.followAnswer(m.id, put);
+    });
+  }, [api, run, put]);
+  useEffect(() => {
+    if (!cardId) return;
+    void run(async () => {
+      const card = (await api.bulletin()).cards.find((c) => c.id === cardId);
+      setSubject(card ?? null);
+    });
+  }, [api, run, cardId]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scrolls when the conversation grows.
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: "end" });
+  }, [messages?.length]);
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const body = draft.trim();
+    if (!body) return;
+    setBusy(true);
+    await run(async () => {
+      const sent = await api.sendChat(body, subject?.id);
+      setDraft("");
+      setSubject(null);
+      put(sent.message);
+      put(sent.answer);
+      await api.followAnswer(sent.answer.id, put);
+    });
+    setBusy(false);
+  }
+  return (
+    <div className="chat">
       <PageHeader
-        title="Acquisitions"
-        lede="What the Librarian suggests adding. Nothing enters your library until you accept it."
+        title="Chat"
+        lede="Ask the Librarian about your library, or tell it what to do. It keeps 7 days of conversation; standing instructions go to its notes in Membership."
       />
       {error ? <p role="alert">{error}</p> : null}
-      {pending === null ? <p>Loading…</p> : null}
-      {pending?.length === 0 ? <Empty>No suggestions waiting.</Empty> : null}
-      <div className="cards">
-        {pending?.map((a) => {
-          const outcome = decided[a.id];
-          return (
-            <article key={a.id} aria-label={a.title ?? a.url} className="card">
-              <div className="card-head">
-                <span className="chip">{ORIGIN_LABEL[a.origin]}</span>
-              </div>
-              <div className="item-row" style={{ marginTop: 8 }}>
-                <a className="item-title" href={a.url} rel="noreferrer" target="_blank">
-                  {a.title ?? a.url}
-                </a>
-              </div>
-              <p className="prose">{a.reason}</p>
-              {outcome === undefined ? (
-                <div className="row-actions">
-                  <button type="button" className="primary" onClick={() => void accept(a)}>
-                    Accept
-                  </button>
-                  <button type="button" onClick={() => void decline(a)}>
-                    Decline
-                  </button>
-                </div>
-              ) : outcome ? (
-                <p>
-                  Added to the library. <a href={`/items/${encodeURIComponent(outcome)}`}>Open</a>
-                </p>
-              ) : (
-                <p>Declined. The Librarian will not suggest it again.</p>
-              )}
-            </article>
-          );
-        })}
-      </div>
+      {messages === null ? <p>Loading…</p> : null}
+      {messages?.length === 0 ? (
+        <Empty>Nothing in the last 7 days. Ask what you have saved about something.</Empty>
+      ) : null}
+      <ol className="chat-messages" aria-label="Conversation">
+        {messages?.map((m) => (
+          <Message key={m.id} message={m} api={api} onChange={put} />
+        ))}
+      </ol>
+      <div ref={end} />
+      <form className="chat-compose" onSubmit={send}>
+        {subject ? (
+          <p className="chat-subject">
+            <small>Discussing the card: </small>
+            <q>{subject.body.slice(0, 160)}</q>{" "}
+            <button type="button" onClick={() => setSubject(null)}>
+              Clear
+            </button>
+          </p>
+        ) : null}
+        <label htmlFor="chat-input" className="visually-hidden">
+          Message the Librarian
+        </label>
+        <div className="inline-form" style={{ marginTop: 0 }}>
+          <textarea
+            id="chat-input"
+            rows={2}
+            placeholder="What have I saved about…"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }}
+          />
+          <button type="submit" className="primary" disabled={busy || !draft.trim()}>
+            {busy ? "Sending…" : "Send"}
+          </button>
+        </div>
+      </form>
     </div>
   );
 }
@@ -282,6 +513,7 @@ export function actorOf(activity: Activity): string {
   if (activity.role === "assistant")
     return `${activity.origin?.via === "mcp" ? activity.origin.clientName : "An assistant"} (connected assistant)`;
   if (activity.origin?.via === "comment") return "Librarian, as you asked in a comment";
+  if (activity.origin?.via === "chat") return "Librarian, as you asked in Chat";
   return activity.role === "publicist" ? "Publicist" : "Librarian";
 }
 

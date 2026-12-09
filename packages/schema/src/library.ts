@@ -401,6 +401,7 @@ export const SyncedEntity = z.enum([
   "entry",
   "activity",
   "bulletin_entry",
+  "card",
   "acquisition",
   "membership",
   "interest",

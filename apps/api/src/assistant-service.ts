@@ -16,8 +16,10 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { contentText } from "@library/reader/text";
 import type {
   AssistantAcquisition,
+  AssistantAnswer,
   AssistantApi,
   AssistantCaller,
+  AssistantCard,
   AssistantConnector,
   AssistantEncyclopediaIndex,
   AssistantEntry,
@@ -36,10 +38,12 @@ import type {
 import { connectorList } from "@library/sources";
 import type { Context } from "hono";
 import { getCookie } from "hono/cookie";
+import { AgentBudgetRefused, agentRuntime } from "./agent/runtime";
 import { modelsFor } from "./ai";
 import { AssistantActions } from "./assistant";
 import { type AppEnv, SESSION_COOKIE, sessionUser } from "./auth";
 import { Acquisitions } from "./bulletin";
+import { Cards } from "./cards";
 import { Collections } from "./collections";
 import { Encyclopedia } from "./encyclopedia/pages";
 import { itemEnrichment } from "./enrichment";
@@ -444,6 +448,58 @@ export class AssistantService extends WorkerEntrypoint<Env> implements Assistant
   ): Promise<{ itemId: string } | AssistantRefusal> {
     const result = await this.actions(caller).acceptAcquisition(input.acquisitionId, input.reason);
     return "error" in result ? { error: result.error } : { itemId: result.itemId };
+  }
+
+  /**
+   * An outside assistant asks the Librarian (decision 221). The exchange is shown in the owner's
+   * Chat under the assistant's name; it is a question only and changes nothing in the library.
+   */
+  async ask(
+    caller: AssistantCaller,
+    input: { question: string },
+  ): Promise<AssistantAnswer | AssistantRefusal> {
+    const question = input.question.trim().slice(0, 4000);
+    if (!question) return { error: "ask a question" };
+    try {
+      const answer = await agentRuntime(this.env).ask(caller.userId, question, {
+        name: caller.clientName,
+      });
+      return {
+        answer: answer.answer,
+        outside: answer.outside,
+        citations: answer.citations.map((c) => ({
+          type: c.type,
+          id: c.id,
+          itemId: c.itemId,
+          title: c.title,
+        })),
+      };
+    } catch (error) {
+      if (error instanceof AgentBudgetRefused) return { error: error.message };
+      throw error;
+    }
+  }
+
+  /** The Bulletin's cards: the board, or the card history. */
+  async listCards(
+    userId: string,
+    query: { history?: boolean; limit?: number },
+  ): Promise<{ cards: AssistantCard[] }> {
+    const { cards } = await new Cards(this.env.DB, userId).list({
+      history: query.history ?? false,
+      limit: Math.min(Math.max(query.limit ?? 20, 1), 50),
+    });
+    return {
+      cards: cards.map((card) => ({
+        id: card.id,
+        kind: card.kind,
+        state: card.state,
+        body: card.body,
+        refs: card.refs.map((r) => ({ type: r.type, id: r.id, label: r.label ?? null })),
+        acquisitionId: card.acquisition?.state === "pending" ? card.acquisition.id : null,
+        createdAt: iso(card.createdAt),
+      })),
+    };
   }
 
   async listSources(

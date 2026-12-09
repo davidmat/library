@@ -20,6 +20,7 @@ import { Encyclopedia } from "../encyclopedia/pages";
 import { MAX_PAGE_CHARS } from "../encyclopedia/text";
 import type { ActionResult } from "../librarian";
 import { deleteVectors, pageEmbeddingText, upsertVector } from "../vectors";
+import { instructionOf } from "./cards";
 import type { ToolHost } from "./tools";
 
 type Output = { output: { type: "text"; text: string }[]; isError?: boolean };
@@ -322,7 +323,8 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
   const MoveArgs = obj({
     itemId: str(),
     instruction: str({
-      description: "The owner's words in the comment that ask for this, exactly as written",
+      description:
+        "The owner's words in the comment or Chat message that ask for this, exactly as written",
       minLength: 3,
       maxLength: 400,
     }),
@@ -337,25 +339,14 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
     parameters: MoveArgs,
     async execute({ itemId, instruction }, api) {
       const run = runOf(api.conversationId);
-      if (run?.kind !== "comment" || !run.commentId)
+      // Only the owner's own words, in a comment or a Chat message this run answers (decision 227).
+      const words = await instructionOf(db(), host.userId(), run);
+      if (!run || !words)
         return text(
-          "Not done: only when the owner asks for it in a comment you are answering.",
+          "Not done: only when the owner asks for it in a comment or a Chat message you are answering.",
           true,
         );
-      const comment = await new Comments(db(), host.userId()).row(run.commentId);
-      if (!comment) return text("Not done: no such comment.", true);
-      const said = await db()
-        .prepare(
-          "SELECT body FROM page_comment_messages WHERE user_id = ? AND comment_id = ? AND author <> 'librarian' ORDER BY created_at DESC LIMIT 1",
-        )
-        .bind(host.userId(), comment.id)
-        .first<{ body: string }>();
-      const moves = new InstructedActions(db(), host.userId(), run.id, {
-        id: comment.id,
-        pageId: comment.page_id,
-        body: said?.body ?? comment.body,
-        author: comment.author,
-      });
+      const moves = new InstructedActions(db(), host.userId(), run.id, words);
       return acted(await act(moves, itemId, instruction));
     },
   });
@@ -373,17 +364,17 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
     answerComment,
     instructed(
       "archive_item",
-      "Archive an item to the Stacks, only when the owner's comment tells you to. Never permanent.",
+      "Archive an item to the Stacks, only when the owner's comment or Chat message tells you to. Never permanent.",
       (a, id, words) => a.moveToShelf(id, "stacks", words),
     ),
     instructed(
       "mark_done",
-      "Mark an item Done, only when the owner's comment tells you to.",
+      "Mark an item Done, only when the owner's comment or Chat message tells you to.",
       (a, id, words) => a.moveToShelf(id, "done", words),
     ),
     instructed(
       "move_to_deleted",
-      "Move an item to Deleted, only when the owner's comment tells you to delete it. The owner can restore it; only the owner empties Deleted.",
+      "Move an item to Deleted, only when the owner's comment or Chat message tells you to delete it. The owner can restore it; only the owner empties Deleted.",
       (a, id, words) => a.moveToDeleted(id, words),
     ),
   ] as ToolRegistration[];

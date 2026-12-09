@@ -63,6 +63,11 @@ function operation(o: Operation, names: Map<z.ZodType, string>): Json {
       content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } },
     };
   else if (o.response === "redirect") success = { description: "Redirects onward." };
+  else if (o.response === "events")
+    success = {
+      description: "Server-sent events; each `data:` line is one JSON value.",
+      content: { "text/event-stream": { schema: { type: "string" } } },
+    };
   else {
     const name = names.get(o.response);
     success = {

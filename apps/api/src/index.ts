@@ -3,8 +3,11 @@ import {
   type AcquisitionList,
   AcquisitionState,
   AddToCollection,
-  AskLibrarian,
-  BulletinReply,
+  CardAct,
+  CardQuery,
+  type ChatSaved,
+  ChatSend,
+  type ChatSent,
   type CollectionDetail,
   type CollectionList,
   CollectionUpdate,
@@ -18,7 +21,6 @@ import {
   type DraftList,
   DraftUpdate,
   type EncyclopediaIndex,
-  type Entry,
   EntryQuery,
   type EntrySaved,
   type Health,
@@ -65,11 +67,14 @@ import { encyclopediaSchedule, librarianSchedule, publicistSchedule } from "./ag
 import { modelsFor } from "./ai";
 import { assistantSignIn } from "./assistant-service";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
-import { Acquisitions, Bulletin } from "./bulletin";
+import { Acquisitions } from "./bulletin";
+import { Cards, fadeCards, reportChanges, usersWithUnreported } from "./cards";
 import { changesSince } from "./changes";
+import { Chat, pruneChat } from "./chat";
 import { Collections } from "./collections";
 import { Deletion } from "./deletion";
 import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
+import { saveAnswerPage } from "./encyclopedia/answers";
 import { askAboutComment } from "./encyclopedia/ask";
 import { Comments } from "./encyclopedia/comments";
 import { syncTopicPages } from "./encyclopedia/compile";
@@ -129,6 +134,10 @@ for (const path of RETIRED_PATHS)
       410,
     ),
   );
+
+/** How long one Chat stream stays open, and how often it looks for more of the answer. */
+const STREAM_FOR_MS = 5 * 60_000;
+const STREAM_POLL_MS = 400;
 
 const api = new Hono<AppEnv>();
 api.use("*", requireUser);
@@ -803,31 +812,128 @@ api.post("/activity/:id/undo", async (c) => {
   return c.json(result);
 });
 
-/** The Bulletin, newest first. */
+/** The Bulletin: its board of cards, newest first, or (`history=true`) the card history. */
 api.get("/bulletin", async (c) => {
+  const query = CardQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid request", issues: query.error.issues }, 400);
   try {
-    return c.json(await new Bulletin(c.env.DB, c.var.userId).list(30, c.req.query("before")));
+    return c.json(
+      await new Cards(c.env.DB, c.var.userId).list({
+        history: query.data.history === "true",
+        ...(query.data.before ? { before: query.data.before } : {}),
+      }),
+    );
   } catch (error) {
     if (error instanceof RangeError) return c.json({ error: error.message }, 400);
     throw error;
   }
 });
 
-/** The owner replies to a Bulletin entry; the reply reaches the Librarian at once. */
-api.post("/bulletin/:id/reply", async (c) => {
-  const body = BulletinReply.safeParse(await c.req.json().catch(() => null));
+api.get("/cards/:id", async (c) => {
+  const card = await new Cards(c.env.DB, c.var.userId).get(c.req.param("id"));
+  return card ? c.json(card) : c.json({ error: "not found" }, 404);
+});
+
+/** The owner takes one of a card's actions; the card leaves the board (decision 229). */
+api.post("/cards/:id/act", async (c) => {
+  const body = CardAct.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
-  const entry = await new Bulletin(c.env.DB, c.var.userId).reply(c.req.param("id"), body.data.body);
-  if (!entry) return c.json({ error: "not found" }, 404);
-  // The reply is stored either way and steers every later run (it is part of their context).
-  await agentRuntime(c.env)
-    .run(
+  const result = await new Cards(c.env.DB, c.var.userId).act(
+    c.env,
+    c.req.param("id"),
+    body.data.action,
+  );
+  if ("error" in result) return c.json({ error: result.error }, result.status);
+  return c.json(result);
+});
+
+/** Dismissing takes a card off the board; it stays in the card history. */
+api.post("/cards/:id/dismiss", async (c) => {
+  const card = await new Cards(c.env.DB, c.var.userId).dismiss(c.req.param("id"));
+  return card === "missing" ? c.json({ error: "not found" }, 404) : c.json(card);
+});
+
+/** Chat: the last 7 days of the one conversation with the Librarian. */
+api.get("/chat", async (c) => c.json(await new Chat(c.env.DB, c.var.userId).list()));
+
+/**
+ * The owner says something to the Librarian, optionally about a card (Discuss). The answer is
+ * written by a Librarian run; follow it on `/chat/:id/stream`, or read it again with `/chat`.
+ */
+api.post("/chat", async (c) => {
+  const body = ChatSend.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  if (!(await new Ledger(c.env.DB, c.var.userId).admit("agent", "standard")))
+    return c.json({ error: "the monthly model budget is used up" }, 429);
+  const cards = new Cards(c.env.DB, c.var.userId);
+  if (body.data.cardId) {
+    if (!(await cards.get(body.data.cardId))) return c.json({ error: "no such card" }, 404);
+    await cards.markSeen(body.data.cardId);
+  }
+  const chat = new Chat(c.env.DB, c.var.userId);
+  const sent = await chat.send("owner", body.data.body, { cardId: body.data.cardId ?? null });
+  try {
+    await agentRuntime(c.env).run(
       c.var.userId,
-      { kind: "reply", bulletinId: entry.id },
-      `reply:${entry.id}:${entry.repliedAt}`,
-    )
-    .catch((error) => console.error("could not hand the reply to the Librarian", error));
-  return c.json(entry);
+      { kind: "chat", answerId: sent.answer.id },
+      `chat:${sent.answer.id}`,
+    );
+  } catch (error) {
+    console.error("could not hand the message to the Librarian", error);
+    await chat.fail(sent.answer.id, "The Librarian could not be reached. Try again.");
+  }
+  const answer = (await chat.message(sent.answer.id)) ?? sent.answer;
+  return c.json({ message: sent.message, answer } satisfies ChatSent, 202);
+});
+
+/**
+ * An answer as it is written: server-sent events, each the whole message as it stands, until it
+ * is done or failed (decision 268). A reader that goes away loses nothing: the answer is stored.
+ */
+api.get("/chat/:id/stream", async (c) => {
+  const chat = new Chat(c.env.DB, c.var.userId);
+  const id = c.req.param("id");
+  if (!(await chat.message(id))) return c.json({ error: "not found" }, 404);
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let last = "";
+      const deadline = Date.now() + STREAM_FOR_MS;
+      for (;;) {
+        const message = await chat.message(id);
+        if (!message) break;
+        const json = JSON.stringify(message);
+        if (json !== last) {
+          controller.enqueue(encoder.encode(`event: message\ndata: ${json}\n\n`));
+          last = json;
+        }
+        if (message.status === "done" || message.status === "failed" || Date.now() > deadline)
+          break;
+        await new Promise((resolve) => setTimeout(resolve, STREAM_POLL_MS));
+      }
+      controller.enqueue(encoder.encode("event: end\ndata: {}\n\n"));
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    headers: { "content-type": "text/event-stream", "cache-control": "no-cache" },
+  });
+});
+
+/** Saves an answer as an answer page; what came from outside the library is left out. */
+api.post("/chat/:id/page", async (c) => {
+  const chat = new Chat(c.env.DB, c.var.userId);
+  const answer = await chat.message(c.req.param("id"));
+  if (answer?.author !== "librarian") return c.json({ error: "not found" }, 404);
+  if (answer.status !== "done") return c.json({ error: "the answer is not written yet" }, 409);
+  if (answer.pageId)
+    return c.json({ pageId: answer.pageId, message: answer } satisfies ChatSaved, 201);
+  const question = answer.replyTo ? await chat.message(answer.replyTo) : null;
+  const saved = await saveAnswerPage(c.env.DB, c.var.userId, answer, question?.body ?? "");
+  if ("error" in saved) return c.json({ error: saved.error }, 422);
+  await chat.savedAs(answer.id, saved.pageId);
+  const message = (await chat.message(answer.id)) ?? answer;
+  return c.json({ pageId: saved.pageId, message } satisfies ChatSaved, 201);
 });
 
 /** Acquisitions: what the Librarian suggests, pending first. */
@@ -890,18 +996,6 @@ api.put("/interests", async (c) => {
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
   const { kind, key, correction } = body.data;
   return c.json(await new Members(c.env.DB, c.var.userId).correct(kind, key, correction));
-});
-
-/** Asks the Librarian a question; the answer cites items and highlights. */
-api.post("/librarian/ask", async (c) => {
-  const body = AskLibrarian.safeParse(await c.req.json().catch(() => null));
-  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
-  try {
-    return c.json(await agentRuntime(c.env).ask(c.var.userId, body.data.question));
-  } catch (error) {
-    if (error instanceof AgentBudgetRefused) return c.json({ error: error.message }, 429);
-    throw error;
-  }
 });
 
 /** The Writing desk: pitches the Librarian has checked, newest first (decision 45). */
@@ -1040,6 +1134,11 @@ export default {
     await publicistSchedule(env);
     // The Encyclopedia: source pages, compile runs once activity settles, daily upkeep.
     await encyclopediaSchedule(env);
+    // The Bulletin and Chat (decisions 228, 229): untouched cards fade after 7 days, the day's
+    // housekeeping goes on its one changes card, and messages older than 7 days are removed.
+    await fadeCards(env.DB);
+    for (const userId of await usersWithUnreported(env.DB)) await reportChanges(env.DB, userId);
+    await pruneChat(env.DB);
   },
 } satisfies ExportedHandler<Env>;
 

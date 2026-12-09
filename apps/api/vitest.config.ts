@@ -11,8 +11,11 @@ export default defineConfig(async () => {
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
           bindings: { TEST_MIGRATIONS: migrations },
-          // An empty database the data-migration tests build up one migration at a time.
-          d1Databases: { MIGRATION_DB: "migration-test" },
+          // Empty databases the data-migration tests build up one migration at a time.
+          d1Databases: {
+            MIGRATION_DB: "migration-test",
+            CARDS_MIGRATION_DB: "cards-migration-test",
+          },
         },
       }),
     ],

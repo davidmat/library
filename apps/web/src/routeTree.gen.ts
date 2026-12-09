@@ -14,6 +14,7 @@ import { Route as AcquisitionsRouteImport } from './routes/acquisitions'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as BulletinRouteImport } from './routes/bulletin'
+import { Route as ChatRouteImport } from './routes/chat'
 import { Route as DeletedRouteImport } from './routes/deleted'
 import { Route as MembershipRouteImport } from './routes/membership'
 import { Route as QueueRouteImport } from './routes/queue'
@@ -56,6 +57,11 @@ const AdminRoute = AdminRouteImport.update({
 const BulletinRoute = BulletinRouteImport.update({
   id: '/bulletin',
   path: '/bulletin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChatRoute = ChatRouteImport.update({
+  id: '/chat',
+  path: '/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DeletedRoute = DeletedRouteImport.update({
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
+  '/chat': typeof ChatRoute
   '/deleted': typeof DeletedRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
+  '/chat': typeof ChatRoute
   '/deleted': typeof DeletedRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/activity': typeof ActivityRoute
   '/admin': typeof AdminRoute
   '/bulletin': typeof BulletinRoute
+  '/chat': typeof ChatRoute
   '/deleted': typeof DeletedRoute
   '/membership': typeof MembershipRoute
   '/queue': typeof QueueRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/bulletin'
+    | '/chat'
     | '/deleted'
     | '/membership'
     | '/queue'
@@ -258,6 +268,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/bulletin'
+    | '/chat'
     | '/deleted'
     | '/membership'
     | '/queue'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/activity'
     | '/admin'
     | '/bulletin'
+    | '/chat'
     | '/deleted'
     | '/membership'
     | '/queue'
@@ -309,6 +321,7 @@ export interface RootRouteChildren {
   ActivityRoute: typeof ActivityRoute
   AdminRoute: typeof AdminRoute
   BulletinRoute: typeof BulletinRoute
+  ChatRoute: typeof ChatRoute
   DeletedRoute: typeof DeletedRoute
   MembershipRoute: typeof MembershipRoute
   QueueRoute: typeof QueueRoute
@@ -364,6 +377,13 @@ declare module '@tanstack/react-router' {
       path: '/bulletin'
       fullPath: '/bulletin'
       preLoaderRoute: typeof BulletinRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/chat': {
+      id: '/chat'
+      path: '/chat'
+      fullPath: '/chat'
+      preLoaderRoute: typeof ChatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/deleted': {
@@ -501,6 +521,7 @@ const rootRouteChildren: RootRouteChildren = {
   ActivityRoute: ActivityRoute,
   AdminRoute: AdminRoute,
   BulletinRoute: BulletinRoute,
+  ChatRoute: ChatRoute,
   DeletedRoute: DeletedRoute,
   MembershipRoute: MembershipRoute,
   QueueRoute: QueueRoute,

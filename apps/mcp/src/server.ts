@@ -40,6 +40,8 @@ export const READ_TOOLS = [
   "list_acquisitions",
   "list_sources",
   "list_entries",
+  "ask_librarian",
+  "list_cards",
 ] as const;
 export const WRITE_TOOLS = [
   "save",
@@ -62,6 +64,7 @@ const INSTRUCTIONS = `This is the user's personal Library: articles, videos, twe
 Use search to find items, highlights and notes; read_item to read an item's text, summary, tags and Topics; read_highlights for what the user highlighted.
 The Encyclopedia is the user's knowledge base, written by their Librarian from what the library holds: read_encyclopedia_index for its index, list_pages and read_page for pages. Every sentence of a page cites its source as [item:<id>], [highlight:<id>] or [note:<id>]. You cannot edit a page: comment_on_page to suggest a correction or ask a question, and the Librarian answers it.
 Periodicals are the user's subscriptions: list_sources (with the kinds of source they can subscribe to and their fields), list_entries, save_entry, subscribe. Acquisitions are the Librarian's suggestions: list_acquisitions, accept_acquisition.
+The Librarian is the user's agent that keeps the library: ask_librarian asks it a question about the library (the user sees the exchange in their Chat, under your name); list_cards reads its Bulletin cards. Asking is only ever a question: the Librarian will not archive, file or delete anything for you.
 You can save URLs, tag items, highlight passages (quote them exactly from read_item's text), add notes, add items to Collections, comment on pages, accept suggestions, subscribe and save entries. You cannot archive, mark Done, unsubscribe, dismiss or delete anything, and a comment never makes the Librarian do so.
 Every change you make is shown to the user in their activity log, with your reason, and can be undone. Give a short reason when you change something.`;
 
@@ -342,6 +345,37 @@ export function createLibraryServer(library: AssistantApi): McpServer {
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async (_args, ctx) => reply(await library.listAcquisitions(who(ctx).userId)),
+  );
+
+  server.registerTool(
+    "ask_librarian",
+    {
+      title: "Ask the Librarian",
+      description:
+        "Ask the user's Librarian a question about their library. The answer cites items, highlights and Encyclopedia pages as [item:<id>], [highlight:<id>] or [page:<id>]; anything it adds from outside the library is returned apart, as `outside`. The user sees the exchange in their Chat, under your name. It is a question only: the Librarian never archives, files or deletes anything because you asked. It can take a minute.",
+      inputSchema: z.object({ question: z.string().trim().min(1).max(4000) }),
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ question }, ctx) => {
+      const result = await library.ask(who(ctx), { question });
+      return refused(result) ? failure(`Not answered: ${result.error}.`) : reply(result);
+    },
+  );
+
+  server.registerTool(
+    "list_cards",
+    {
+      title: "List Bulletin cards",
+      description:
+        "The cards on the user's Bulletin, newest first: what the Librarian found and did (recommendations, Acquisitions, insights, contradictions, suggestions, changes). An Acquisition card gives its acquisitionId for accept_acquisition. history=true lists the cards that left the board.",
+      inputSchema: z.object({
+        history: z.boolean().optional(),
+        limit: z.number().int().min(1).max(50).optional(),
+      }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ history, limit }, ctx) =>
+      reply(await library.listCards(who(ctx).userId, { history, limit })),
   );
 
   server.registerTool(

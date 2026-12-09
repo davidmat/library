@@ -2,14 +2,14 @@
  * What deleting and restoring do to the Encyclopedia (decision 224). Deleting an item retires its
  * source page, removes every citation of it (and of its highlights and notes), and revises the
  * pages that cited it: a sentence resting only on it is dropped and a page left without evidence
- * is retired. The owner gets one Bulletin entry listing the revised pages. Restoring the item puts
+ * is retired. The day's changes card lists it, with the revised pages. Restoring the item puts
  * back every page the deletion changed and has not changed since, and the item is compiled again.
  * Deleting one highlight or note withdraws just that source the same way.
  */
-import type { BulletinRef } from "@library/schema";
 import { Activities, type UndoStep } from "../activity";
+import { reportChanges } from "../cards";
 import { changeRow } from "../changes";
-import { itemLabel, LibrarianActions } from "../librarian";
+import { itemLabel } from "../librarian";
 import { indexStatements, unindexStatement } from "../search";
 import { now } from "../util";
 import { EncyclopediaActions } from "./actions";
@@ -45,7 +45,7 @@ async function sourcesOfItem(db: D1Database, userId: string, itemId: string): Pr
 /**
  * Removes sources from the Encyclopedia: the item's source page is retired, and every page whose
  * current revision cites them is revised without them, in one activity record whose undo puts
- * the pages back. `label` names what was deleted, for the record and the Bulletin entry.
+ * the pages back. `label` names what was deleted, for the record and the changes card.
  */
 export async function withdrawSources(
   db: D1Database,
@@ -144,20 +144,8 @@ export async function withdrawSources(
     );
   }
   await db.batch([...statements, ...log]);
-  const lines = [
-    `“${subject.label}” was deleted, so the Encyclopedia no longer cites it.`,
-    revised.length ? `Revised: ${revised.map((p) => `“${p.title}”`).join(", ")}.` : "",
-    retired.length
-      ? `Retired, as nothing else supports them: ${retired.map((p) => `“${p.title}”`).join(", ")}.`
-      : "",
-    "Restoring it from Deleted puts these pages back.",
-  ].filter(Boolean);
-  await new LibrarianActions(db, userId).postBulletin("change_summary", lines.join(" "), [
-    { type: "activity", id: activityId },
-    ...[...revised, ...retired]
-      .slice(0, 18)
-      .map((p) => ({ type: "page", id: p.id }) as BulletinRef),
-  ]);
+  // Reported on the day's one changes card (decision 224, decision 212).
+  await reportChanges(db, userId, at);
   return { revised, retired, activityId };
 }
 

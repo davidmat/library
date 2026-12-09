@@ -6,7 +6,7 @@
 import { env } from "cloudflare:test";
 import {
   Activity,
-  BulletinList,
+  CardList,
   EncyclopediaIndex,
   Page,
   PageKindList,
@@ -408,11 +408,13 @@ describe("deleting a source", () => {
     const { pages: sources } = await json("/pages?kind=source", cookie, PageList);
     expect(sources.map((p) => p.itemId)).not.toContain(a);
 
-    const { entries } = await json("/bulletin", cookie, BulletinList);
-    const changes = entries.filter((e) => e.kind === "change_summary");
+    const { cards } = await json("/bulletin", cookie, CardList);
+    const changes = cards.filter((c) => c.kind === "changes");
     expect(changes).toHaveLength(1);
-    expect(changes[0]?.refs).toEqual(
-      expect.arrayContaining([expect.objectContaining({ type: "page", id: page.pageId })]),
+    // One changes card, a line per change, each with its undo (decision 212).
+    expect(changes[0]?.lines.length).toBeGreaterThan(0);
+    expect(changes[0]?.actions.map((a) => a.key)).toEqual(
+      expect.arrayContaining(changes[0]?.lines.map((l) => `undo:${l.activityId}`) ?? []),
     );
 
     expect((await call(`/items/${a}/restore`, { method: "POST", cookie })).ok).toBe(true);

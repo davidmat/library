@@ -285,6 +285,9 @@ describe("the assistant's library", () => {
         "listEntries",
         "subscribe",
         "saveEntry",
+        // Milestone 13: questions to the Librarian and reading the Bulletin.
+        "ask",
+        "listCards",
       ].sort(),
     );
   });

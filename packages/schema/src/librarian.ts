@@ -34,6 +34,8 @@ export type McpOrigin = z.infer<typeof McpOrigin>;
 export const ActivityOrigin = z.discriminatedUnion("via", [
   McpOrigin,
   z.object({ via: z.literal("comment"), commentId: z.string(), pageId: z.string() }),
+  /** The owner's own message in Chat told the Librarian to act (decision 227). */
+  z.object({ via: z.literal("chat"), messageId: z.string() }),
 ]);
 export type ActivityOrigin = z.infer<typeof ActivityOrigin>;
 
@@ -58,45 +60,6 @@ export const ActivityList = z.object({
   next: z.string().nullable(),
 });
 export type ActivityList = z.infer<typeof ActivityList>;
-
-/** What a Bulletin entry points at. */
-export const BulletinRef = z.object({
-  type: z.enum(["item", "highlight", "topic", "acquisition", "activity", "entry", "page"]),
-  id: z.string(),
-  /** A title or quote to show, resolved when the Bulletin is read. */
-  label: z.string().nullable().optional(),
-});
-export type BulletinRef = z.infer<typeof BulletinRef>;
-
-export const BulletinKind = z.enum([
-  "insight",
-  "connection",
-  "change_summary",
-  "question",
-  "answer",
-]);
-export type BulletinKind = z.infer<typeof BulletinKind>;
-
-export const BulletinEntry = z.object({
-  id: z.string(),
-  kind: BulletinKind,
-  body: z.string(),
-  refs: z.array(BulletinRef),
-  reply: z.string().nullable(),
-  repliedAt: z.number().nullable(),
-  createdAt: z.number(),
-});
-export type BulletinEntry = z.infer<typeof BulletinEntry>;
-
-export const BulletinList = z.object({
-  entries: z.array(BulletinEntry),
-  next: z.string().nullable(),
-});
-export type BulletinList = z.infer<typeof BulletinList>;
-
-/** Body of `POST /bulletin/:id/reply`. */
-export const BulletinReply = z.object({ body: z.string().trim().min(1).max(4000) });
-export type BulletinReply = z.infer<typeof BulletinReply>;
 
 export const AcquisitionOrigin = z.enum(["periodicals", "reference", "web_search"]);
 export type AcquisitionOrigin = z.infer<typeof AcquisitionOrigin>;
@@ -126,6 +89,114 @@ export type AcquisitionList = z.infer<typeof AcquisitionList>;
 /** Answer of `POST /acquisitions/:id/accept`. */
 export const AcquisitionAccepted = z.object({ acquisition: Acquisition, itemId: z.string() });
 export type AcquisitionAccepted = z.infer<typeof AcquisitionAccepted>;
+
+/** What a card points at: the records it is about. */
+export const CardRef = z.object({
+  type: z.enum([
+    "item",
+    "highlight",
+    "topic",
+    "acquisition",
+    "activity",
+    "entry",
+    "page",
+    "collection",
+  ]),
+  id: z.string(),
+  /** A title or quote to show, resolved when the card is read. */
+  label: z.string().nullable().optional(),
+});
+export type CardRef = z.infer<typeof CardRef>;
+
+/** The kinds of Bulletin card (decision 212). */
+export const CardKind = z.enum([
+  "recommendation",
+  "acquisition",
+  "insight",
+  "contradiction",
+  "connection",
+  "source_suggestion",
+  "collection_suggestion",
+  "encyclopedia_update",
+  "changes",
+  "question",
+]);
+export type CardKind = z.infer<typeof CardKind>;
+
+/** Automatic work, or a card the owner asked for in Chat (shown in both places, one record). */
+export const CardOrigin = z.enum(["automatic", "chat"]);
+export type CardOrigin = z.infer<typeof CardOrigin>;
+
+/**
+ * `new` and `seen` cards are on the board; `acted`, `dismissed` and `faded` (untouched for 7
+ * days) are in the card history (decision 229).
+ */
+export const CardState = z.enum(["new", "seen", "acted", "dismissed", "faded"]);
+export type CardState = z.infer<typeof CardState>;
+
+/** One button on a card. `undo:<activity id>` undoes one line of a changes card. */
+export const CardAction = z.object({
+  key: z.string(),
+  label: z.string(),
+});
+export type CardAction = z.infer<typeof CardAction>;
+
+/** One action listed on a changes card, with its own undo. */
+export const CardLine = z.object({
+  activityId: z.string(),
+  summary: z.string(),
+  undone: z.boolean(),
+});
+export type CardLine = z.infer<typeof CardLine>;
+
+/** One thing on the Bulletin. */
+export const Card = z.object({
+  id: z.string(),
+  kind: CardKind,
+  origin: CardOrigin,
+  state: CardState,
+  body: z.string(),
+  refs: z.array(CardRef),
+  /** What the owner can do with it; Discuss and Dismiss are on every card and not listed. */
+  actions: z.array(CardAction),
+  /** A changes card's actions, each with its undo. */
+  lines: z.array(CardLine),
+  /** An Acquisition card's suggestion. */
+  acquisition: Acquisition.nullable(),
+  /** The Chat answer that shows the card, when the owner asked for it there. */
+  chatMessageId: z.string().nullable(),
+  /** The action the owner took, once acted on. */
+  actedWith: z.string().nullable(),
+  actedAt: z.number().nullable(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type Card = z.infer<typeof Card>;
+
+export const CardList = z.object({
+  cards: z.array(Card),
+  next: z.string().nullable(),
+});
+export type CardList = z.infer<typeof CardList>;
+
+/** Query of `GET /bulletin`: the board, or (`history=true`) the cards that left it. */
+export const CardQuery = z.object({
+  history: z.enum(["true", "false"]).optional(),
+  before: z.string().optional(),
+});
+export type CardQuery = z.infer<typeof CardQuery>;
+
+/** Body of `POST /cards/:id/act`: one of the card's action keys. */
+export const CardAct = z.object({ action: z.string().min(1).max(100) });
+export type CardAct = z.infer<typeof CardAct>;
+
+/** Answer of `POST /cards/:id/act`, with what the action made, if anything. */
+export const CardActed = z.object({
+  card: Card,
+  itemId: z.string().nullable(),
+  sourceId: z.string().nullable(),
+});
+export type CardActed = z.infer<typeof CardActed>;
 
 /** How freely the Librarian acts and suggests. */
 export const Boldness = z.enum(["cautious", "balanced", "bold"]);
@@ -210,11 +281,12 @@ export type InterestCorrection = z.infer<typeof InterestCorrection>;
 export const AskLibrarian = z.object({ question: z.string().trim().min(1).max(2000) });
 export type AskLibrarian = z.infer<typeof AskLibrarian>;
 
-/** Something an answer rests on. */
+/** Something an answer rests on: an item, a highlight in one, or an Encyclopedia page. */
 export const Citation = z.object({
-  type: z.enum(["item", "highlight"]),
+  type: z.enum(["item", "highlight", "page"]),
   id: z.string(),
-  itemId: z.string(),
+  /** The item, for an item or a highlight; null for a page. */
+  itemId: z.string().nullable(),
   title: z.string().nullable(),
   /** The highlighted passage, for a highlight. */
   quote: z.string().nullable(),
@@ -224,5 +296,68 @@ export type Citation = z.infer<typeof Citation>;
 export const LibrarianAnswer = z.object({
   answer: z.string(),
   citations: z.array(Citation),
+  /**
+   * What the Librarian added from its own knowledge or the web, kept apart from the answer and
+   * labelled as coming from outside the library; it never reaches an Encyclopedia page.
+   */
+  outside: z.string().nullable().default(null),
 });
 export type LibrarianAnswer = z.infer<typeof LibrarianAnswer>;
+
+/** Who wrote a Chat message: the owner, the Librarian, or an outside assistant by name. */
+export const ChatAuthor = z.enum(["owner", "librarian", "assistant"]);
+export type ChatAuthor = z.infer<typeof ChatAuthor>;
+
+/**
+ * A Librarian message is `pending` until its run starts answering, `answering` while it works
+ * (its steps grow), then `done`, or `failed` when the run could not finish.
+ */
+export const ChatStatus = z.enum(["pending", "answering", "done", "failed"]);
+export type ChatStatus = z.infer<typeof ChatStatus>;
+
+/** One message of the owner's single conversation with the Librarian; kept for 7 days. */
+export const ChatMessage = z.object({
+  id: z.string(),
+  author: ChatAuthor,
+  /** The outside assistant's name, for its messages. */
+  authorName: z.string().nullable(),
+  body: z.string(),
+  /** For an answer: what came from outside the library, labelled as such (decision 228). */
+  outside: z.string().nullable(),
+  citations: z.array(Citation),
+  /** What the Librarian did while answering, one line each, such as "Searched the library". */
+  steps: z.array(z.string()),
+  status: ChatStatus,
+  /** The message this one answers. */
+  replyTo: z.string().nullable(),
+  /** The card the owner opened Chat about with Discuss. */
+  subject: Card.nullable(),
+  /** Cards the owner asked for in this exchange: the same records as on the board. */
+  cards: z.array(Card),
+  /** The answer page this answer was saved as. */
+  pageId: z.string().nullable(),
+  createdAt: z.number(),
+});
+export type ChatMessage = z.infer<typeof ChatMessage>;
+
+export const ChatHistory = z.object({
+  messages: z.array(ChatMessage),
+  /** How long messages are kept, in days. */
+  keepDays: z.number().int(),
+});
+export type ChatHistory = z.infer<typeof ChatHistory>;
+
+/** Body of `POST /chat`: a message, optionally about a card (Discuss). */
+export const ChatSend = z.object({
+  body: z.string().trim().min(1).max(4000),
+  cardId: z.string().optional(),
+});
+export type ChatSend = z.infer<typeof ChatSend>;
+
+/** Answer of `POST /chat`: the owner's message and the answer it started. */
+export const ChatSent = z.object({ message: ChatMessage, answer: ChatMessage });
+export type ChatSent = z.infer<typeof ChatSent>;
+
+/** Answer of `POST /chat/:id/page`: the answer page made from a Chat answer. */
+export const ChatSaved = z.object({ pageId: z.string(), message: ChatMessage });
+export type ChatSaved = z.infer<typeof ChatSaved>;

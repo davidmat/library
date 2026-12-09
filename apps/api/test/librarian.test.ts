@@ -9,12 +9,10 @@ import {
   AcquisitionList,
   Activity,
   ActivityList,
-  BulletinEntry,
-  BulletinList,
+  CardList,
   InterestProfile,
   Item,
   ItemList,
-  LibrarianAnswer,
   Membership,
 } from "@library/schema";
 import { registerConnector } from "@library/sources";
@@ -184,7 +182,7 @@ describe("the agent runtime", () => {
     });
     for (const [file, text] of Object.entries(sources)) {
       if (
-        /\/agent\/(pi|tools|publicist|host|encyclopedia)\.ts$/.test(file) ||
+        /\/agent\/(pi|tools|publicist|host|encyclopedia|cards)\.ts$/.test(file) ||
         file.endsWith("/index.ts")
       )
         continue;
@@ -499,6 +497,7 @@ describe("the activity log and undo", () => {
         "../src/review.ts",
         "../src/membership.ts",
         "../src/bulletin.ts",
+        "../src/cards.ts",
       ],
       { query: "?raw", import: "default", eager: true },
     );
@@ -534,12 +533,12 @@ describe("the daily review", () => {
     expect(await itemRow(old)).toMatchObject({ shelf: "reading" });
     expect(await itemRow(fresh)).toMatchObject({ shelf: "reading" });
     expect(await itemRow(reference)).toMatchObject({ shelf: "reference" });
-    const bulletin = await json("/bulletin", cookie, BulletinList);
-    const summary = bulletin.entries.filter((e) => e.kind === "change_summary");
+    const bulletin = await json("/bulletin", cookie, CardList);
+    const summary = bulletin.cards.filter((c) => c.kind === "changes");
     expect(summary).toHaveLength(1);
-    expect(summary[0]?.body).toMatch(/Forgotten essay/);
-    expect(summary[0]?.body).not.toMatch(/Up next/);
-    expect(summary[0]?.refs.find((r) => r.type === "item")?.label).toBe("Forgotten essay");
+    const lines = summary[0]?.lines.map((l) => l.summary).join("\n");
+    expect(lines).toMatch(/Forgotten essay/);
+    expect(lines).not.toMatch(/Up next/);
     const log = await json("/activity", cookie, ActivityList);
     expect(log.activities.find((a) => a.action === "move_to_stacks")?.reason).toMatch(/30 days/);
     // Not again the same day.
@@ -841,115 +840,6 @@ describe("web search", () => {
   });
 });
 
-describe("the Bulletin", () => {
-  it("shows entries; a reply reaches the Librarian and changes its next run", async () => {
-    const { id: userId, cookie } = await createUser();
-    const bulletinId = await new LibrarianActions(env.DB, userId).postBulletin(
-      "insight",
-      "You saved four pieces on crypto custody this week.",
-      [],
-    );
-    const shown = await json("/bulletin", cookie, BulletinList);
-    expect(shown.entries[0]).toMatchObject({ id: bulletinId, kind: "insight", reply: null });
-
-    // The recorded run that answers the reply.
-    const replyRun = await recorded([
-      {
-        tools: [
-          {
-            name: "adjust_interest",
-            arguments: {
-              kind: "topic",
-              key: "crypto",
-              adjustment: -2,
-              reason: "The owner asked for no more crypto.",
-            },
-          },
-        ],
-      },
-      { text: "Noted: no more crypto." },
-    ]);
-    const replied = await json(`/bulletin/${bulletinId}/reply`, cookie, BulletinEntry, {
-      method: "POST",
-      body: JSON.stringify({ body: "No more crypto, please. Distributed systems yes." }),
-    });
-    expect(replied.reply).toBe("No more crypto, please. Distributed systems yes.");
-    await settleAll(userId);
-    expect(replyRun[0]).toMatch(/Their reply:\nNo more crypto, please/);
-
-    // The next run: the crypto entry never reaches the model, the reply is in its context, and
-    // the recorded run suggests the other entry.
-    await addEntries(userId, [
-      {
-        title: "Crypto custody explained",
-        url: "https://f.example/crypto",
-        summary: "All about crypto wallets.",
-      },
-      { title: "Raft in plain words", url: "https://f.example/raft" },
-    ]);
-    const next = await recorded([
-      {
-        tools: [
-          {
-            name: "propose_acquisition",
-            arguments: { entryId: "@entry(Raft)", reason: "Distributed systems, as you asked." },
-          },
-        ],
-      },
-      { text: "One suggestion." },
-    ]);
-    await runtime.run(userId, { kind: "periodicals" }, "after-reply");
-    await settleAll(userId);
-    expect(next[0]).not.toMatch(/Crypto custody/);
-    expect(next[0]).toMatch(/No more crypto, please/);
-    expect(next[0]).toMatch(/topic "crypto": -1\.00/);
-    const titles = (await json("/acquisitions", cookie, AcquisitionList)).acquisitions.map(
-      (a) => a.title,
-    );
-    expect(titles).toEqual(["Raft in plain words"]);
-  });
-});
-
-describe("asking the Librarian", () => {
-  it("answers with citations of items and highlights", async () => {
-    const { id: userId, cookie } = await createUser();
-    const itemId = await saveAndProcess(
-      cookie,
-      "https://blog.example/retries",
-      article("Retries and backoff", [
-        "Retries need jitter, or every client retries at the same moment and the server falls over.",
-        "Exponential backoff spreads the load over time, which matters for any queue consumer.",
-        "Idempotency keys make a retried request safe to process twice.",
-      ]),
-    );
-    const { highlight } = await highlightPassage(cookie, itemId, "Retries need jitter");
-    await settleAll(userId);
-    const requests = await recorded([
-      { tools: [{ name: "search_library", arguments: { query: "jitter" } }] },
-      {
-        text: `Add jitter to retries [highlight:${highlight.id}], with exponential backoff [item:${itemId}]. See also [item:not-in-the-library].`,
-      },
-    ]);
-    const answer = await json("/librarian/ask", cookie, LibrarianAnswer, {
-      method: "POST",
-      body: JSON.stringify({ question: "How should my consumers retry?" }),
-    });
-    expect(requests[0]).toMatch(/How should my consumers retry\?/);
-    expect(requests[1]).toMatch(/Retries and backoff/); // the search tool's result reached the model
-    expect(answer.citations).toEqual([
-      {
-        type: "highlight",
-        id: highlight.id,
-        itemId,
-        title: "Retries and backoff",
-        quote: "Retries need jitter",
-      },
-      { type: "item", id: itemId, itemId, title: "Retries and backoff", quote: null },
-    ]);
-    expect(answer.answer).not.toMatch(/not-in-the-library/);
-  });
-});
-
 describe("Membership and the interest profile", () => {
   it("are editable and loaded on every run", async () => {
     const { id: userId, cookie } = await createUser();
@@ -1097,17 +987,17 @@ describe("the budget", () => {
       (await json("/activity", cookie, ActivityList)).activities.map((a) => a.action),
     ).toContain("move_to_stacks");
 
-    const id = await new LibrarianActions(env.DB, userId).postBulletin(
-      "question",
-      "More papers?",
-      [],
-    );
+    // Chat is a standard call: it goes on past 80% (decision 230).
     await recorded([{ text: "Understood." }]);
-    await call(`/bulletin/${id}/reply`, {
-      method: "POST",
-      cookie,
-      body: JSON.stringify({ body: "Yes" }),
-    });
+    expect(
+      (
+        await call("/chat", {
+          method: "POST",
+          cookie,
+          body: JSON.stringify({ body: "More papers, yes." }),
+        })
+      ).status,
+    ).toBe(202);
     await settleAll(userId);
     expect(faux.state.callCount).toBe(before + 1);
     // Agent calls are metered like every other model call.
@@ -1125,21 +1015,11 @@ describe("the budget", () => {
   it("at 100% only essential enrichment of new saves continues", async () => {
     const { id: userId, cookie } = await createUser();
     await setSpent(userId, 1);
-    const id = await new LibrarianActions(env.DB, userId).postBulletin(
-      "question",
-      "More papers?",
-      [],
-    );
     const before = faux.state.callCount;
-    await call(`/bulletin/${id}/reply`, {
+    const asked = await call("/chat", {
       method: "POST",
       cookie,
-      body: JSON.stringify({ body: "Yes" }),
-    });
-    const asked = await call("/librarian/ask", {
-      method: "POST",
-      cookie,
-      body: JSON.stringify({ question: "What did I read on queues?" }),
+      body: JSON.stringify({ body: "What did I read on queues?" }),
     });
     expect(asked.status).toBe(429);
     expect(faux.state.callCount).toBe(before);

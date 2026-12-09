@@ -1,14 +1,18 @@
 /**
  * Item actions that reach into the Encyclopedia: moving an item to Deleted and back (decision
- * 224), and the moves the Librarian makes only when the owner's own comment tells it to: Archive,
- * Done and Delete (decision 227). Each instructed move is logged as asked by the owner, with the
- * owner's words, and is undone with one tap. Nothing here deletes permanently.
+ * 224), and the moves the Librarian makes only when the owner's own words tell it to, in a comment
+ * or in Chat: Archive, Done, Delete and changing a Collection (decision 227), and keeping a
+ * standing instruction in the Notes to the Librarian (decision 228). Each is logged as asked by
+ * the owner, with the owner's words, and is undone with one tap. Nothing here deletes permanently.
  */
-import type { Item, Shelf } from "@library/schema";
+import type { ActivityOrigin, Item, Shelf } from "@library/schema";
 import { Activities, type UndoStep } from "../activity";
+import { changeRow } from "../changes";
+import { Collections } from "../collections";
 import { Deletion } from "../deletion";
 import { type ActionResult, itemLabel } from "../librarian";
 import { Library } from "../library";
+import { Members } from "../membership";
 import { newId, now } from "../util";
 import { restoreItemPages, withdrawItem } from "./lifecycle";
 import { pendingStatements } from "./pending";
@@ -36,16 +40,22 @@ export async function restoreItem(
 }
 
 /** What the owner's words must say for each move (decision 227: only on explicit instruction). */
-const ASKS: Record<"archive" | "done" | "delete", RegExp> = {
+const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
   archive: /\b(archive|stacks?)\b/i,
   done: /\b(done|finished|mark(ed)? (it |this )?as read)\b/i,
   delete: /\b(delete|remove|trash|bin|get rid of)\b/i,
+  collection: /\bcollections?\b/i,
 };
 
+/** Where the owner's words came from: a comment on a page, or a message in Chat. */
+export type Instruction =
+  | { via: "comment"; id: string; pageId: string; body: string; author: "owner" | "assistant" }
+  | { via: "chat"; id: string; body: string; author: "owner" | "assistant" };
+
 /**
- * Moves the Librarian makes on the owner's instruction in a comment. `instruction` is the
- * owner's words that ask for it, which must be in the comment as written: a comment that does not
- * ask can only be answered with an offer, and a comment from an outside assistant never moves
+ * Moves the Librarian makes on the owner's instruction in a comment or in Chat. `instruction` is
+ * the owner's words that ask for it, which must be in the comment or message as written: one that
+ * does not ask can only be answered with an offer, and words from an outside assistant never move
  * anything (decision 227).
  */
 export class InstructedActions {
@@ -53,21 +63,26 @@ export class InstructedActions {
     private readonly db: D1Database,
     readonly userId: string,
     private readonly runId: string | null,
-    private readonly comment: {
-      id: string;
-      pageId: string;
-      body: string;
-      author: "owner" | "assistant";
-    },
+    private readonly source: Instruction,
   ) {}
 
-  private check(kind: keyof typeof ASKS, instruction: string): string | null {
-    if (this.comment.author !== "owner")
-      return "an outside assistant's comment is a question only: offer the move to the owner instead";
+  private get where(): string {
+    return this.source.via === "chat" ? "message" : "comment";
+  }
+
+  private get origin(): ActivityOrigin {
+    return this.source.via === "chat"
+      ? { via: "chat", messageId: this.source.id }
+      : { via: "comment", commentId: this.source.id, pageId: this.source.pageId };
+  }
+
+  private check(kind: keyof typeof ASKS, instruction: string, also?: string): string | null {
+    if (this.source.author !== "owner")
+      return `an outside assistant's ${this.where} is a question only: offer the move to the owner instead`;
     const words = instruction.trim();
-    if (words.length < 3 || !this.comment.body.toLowerCase().includes(words.toLowerCase()))
-      return "quote the owner's words that ask for this exactly as they wrote them in the comment";
-    if (!ASKS[kind].test(words))
+    if (words.length < 3 || !this.source.body.toLowerCase().includes(words.toLowerCase()))
+      return `quote the owner's words that ask for this exactly as they wrote them in the ${this.where}`;
+    if (!ASKS[kind].test(words) && !(also && words.toLowerCase().includes(also.toLowerCase())))
       return `the owner's words do not ask for this; offer it in your reply instead`;
     return null;
   }
@@ -97,16 +112,17 @@ export class InstructedActions {
     instruction: string,
     undo: UndoStep[],
     at: number,
+    targetType = "item",
   ) {
     return new Activities(this.db, this.userId).record(
       {
         role: "librarian",
-        origin: { via: "comment", commentId: this.comment.id, pageId: this.comment.pageId },
+        origin: this.origin,
         action,
-        targetType: "item",
+        targetType,
         targetId: itemId,
         summary,
-        reason: `Asked by the owner in a comment: “${instruction.trim()}”`,
+        reason: `Asked by the owner in ${this.source.via === "chat" ? "Chat" : "a comment"}: “${instruction.trim()}”`,
         undo,
         runId: this.runId,
       },
@@ -163,7 +179,7 @@ export class InstructedActions {
           this.userId,
           shelf === "done" ? "done" : "archived",
           itemId,
-          JSON.stringify({ from: item.shelf, via: "comment" }),
+          JSON.stringify({ from: item.shelf, via: this.source.via }),
           at,
         ),
       ...(shelf === "done"
@@ -192,6 +208,108 @@ export class InstructedActions {
     );
     await deleteItem(this.db, this.userId, itemId);
     await this.db.batch(statements);
+    return { ok: true, activityId: id, summary };
+  }
+
+  /**
+   * Adds an item to one of the owner's Collections, or takes it out, because the owner said so.
+   * The words must ask for it: they name a Collection, or this one by its name.
+   */
+  async changeCollection(
+    itemId: string,
+    collection: string,
+    change: "add" | "take_out",
+    instruction: string,
+  ): Promise<ActionResult> {
+    const collections = new Collections(this.db, this.userId);
+    const wanted = collection.trim().toLowerCase();
+    const target = (await collections.list()).find(
+      (c) => c.id === collection.trim() || c.name.toLowerCase() === wanted,
+    );
+    if (!target) return { error: "no such Collection: the owner creates Collections" };
+    const refused = this.check("collection", instruction, target.name);
+    if (refused) return { error: refused };
+    const item = await this.item(itemId);
+    if (!item) return { error: "no such item" };
+    const at = now();
+    const label = itemLabel(item);
+    if (change === "add") {
+      if ((await collections.ofItem(itemId)).includes(target.id))
+        return { error: `“${label}” is already in “${target.name}”` };
+      const added = collections.addStatements(target.id, itemId, at);
+      const summary = `Added “${label}” to the Collection “${target.name}”`;
+      const { id, statements } = this.record(
+        "add_to_collection",
+        itemId,
+        summary,
+        instruction,
+        [{ op: "remove", table: "collection_items", id: added.id }],
+        at,
+      );
+      await this.db.batch([...added.statements, ...statements]);
+      return { ok: true, activityId: id, summary };
+    }
+    const membership = await this.db
+      .prepare(
+        "SELECT id FROM collection_items WHERE user_id = ? AND collection_id = ? AND item_id = ? AND deleted_at IS NULL",
+      )
+      .bind(this.userId, target.id, itemId)
+      .first<{ id: string }>();
+    if (!membership) return { error: `“${label}” is not in “${target.name}”` };
+    const summary = `Took “${label}” out of the Collection “${target.name}”`;
+    const { id, statements } = this.record(
+      "take_out_of_collection",
+      itemId,
+      summary,
+      instruction,
+      [{ op: "restore", table: "collection_items", id: membership.id }],
+      at,
+    );
+    await this.db.batch([
+      this.db
+        .prepare(
+          "UPDATE collection_items SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+        )
+        .bind(at, at, this.userId, membership.id),
+      changeRow(this.db, this.userId, "collection_item", membership.id, {}, "delete"),
+      ...statements,
+    ]);
+    return { ok: true, activityId: id, summary };
+  }
+
+  /**
+   * Keeps a standing instruction from Chat in the Notes to the Librarian, so it outlives the
+   * 7 days of scrollback and steers every later run (decision 228). Only the owner's own message
+   * sets one.
+   */
+  async rememberInstruction(instruction: string): Promise<ActionResult> {
+    if (this.source.via !== "chat")
+      return { error: "standing instructions are kept from the owner's Chat messages" };
+    if (this.source.author !== "owner")
+      return { error: "an outside assistant cannot set the Librarian's instructions" };
+    const line = instruction.trim().replace(/\s+/g, " ");
+    if (line.length < 3) return { error: "write the instruction out" };
+    const members = new Members(this.db, this.userId);
+    const membership = await members.get();
+    if (membership.notes.toLowerCase().includes(line.toLowerCase()))
+      return { error: "the Notes to the Librarian already say this" };
+    const notes = `${membership.notes.trimEnd()}${membership.notes.trim() ? "\n" : ""}- ${line}`;
+    if (notes.length > 20_000) return { error: "the Notes to the Librarian are full" };
+    const at = now();
+    const summary = `Kept a standing instruction in the Notes to the Librarian: “${line.slice(0, 200)}”`;
+    const { id, statements } = this.record(
+      "remember_instruction",
+      this.userId,
+      summary,
+      this.source.body.slice(0, 400),
+      [{ op: "set", table: "memberships", id: this.userId, values: { notes: membership.notes } }],
+      at,
+      "membership",
+    );
+    await this.db.batch([
+      ...members.writeStatements(membership.settings, notes, at),
+      ...statements,
+    ]);
     return { ok: true, activityId: id, summary };
   }
 }

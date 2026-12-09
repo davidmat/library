@@ -15,8 +15,8 @@ export type AgentTask =
   | { kind: "discover" }
   /** Follow the references cited in a new highlight. */
   | { kind: "references"; highlightId: string }
-  /** The owner replied to a Bulletin entry. */
-  | { kind: "reply"; bulletinId: string }
+  /** Answer a Chat message: `answerId` is the Librarian's answer waiting to be written. */
+  | { kind: "chat"; answerId: string }
   /** The Publicist looks for pitches, as many as recent reading earns (decision 51). */
   | { kind: "pitches" }
   /** The Librarian checks a new pitch's claims before it is shown (decision 45). */
@@ -46,8 +46,12 @@ export interface AgentRuntime {
    * is one run.
    */
   run(userId: string, task: AgentTask, operationId?: string): Promise<RunReceipt>;
-  /** Asks the Librarian a question and waits for its answer. Throws `BudgetRefused` at 100%. */
-  ask(userId: string, question: string): Promise<LibrarianAnswer>;
+  /**
+   * An outside assistant asks the Librarian a question (decision 221) and waits for the answer.
+   * The exchange is shown in the owner's Chat under the assistant's name and is a question only.
+   * Throws `AgentBudgetRefused` at 100%.
+   */
+  ask(userId: string, question: string, asker: { name: string }): Promise<LibrarianAnswer>;
   /**
    * Asks the Publicist for the starter draft of a pitch and waits for it (decision 46). Throws
    * `AgentBudgetRefused` at 100% and `DraftNotWritten` when the run ends without a draft.
@@ -60,10 +64,11 @@ export function agentRuntime(env: Pick<Env, "LIBRARIAN">): AgentRuntime {
   return {
     run: (userId, task, operationId) =>
       env.LIBRARIAN.get(env.LIBRARIAN.idFromName(userId)).run(userId, task, operationId),
-    ask: async (userId, question) => {
+    ask: async (userId, question, asker) => {
       const answer = await env.LIBRARIAN.get(env.LIBRARIAN.idFromName(userId)).ask(
         userId,
         question,
+        asker,
       );
       if ("refused" in answer) throw new AgentBudgetRefused(answer.refused);
       return answer;

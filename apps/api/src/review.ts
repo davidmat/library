@@ -7,6 +7,7 @@
  */
 
 import type { Item, UpNextEntry } from "@library/schema";
+import { reportChanges } from "./cards";
 import { itemLabel, LibrarianActions } from "./librarian";
 import { ITEM_COLUMNS, type ItemRow, toItem } from "./library";
 import { interestWeight, Members, siteOf } from "./membership";
@@ -26,7 +27,8 @@ const RESURFACE_CONFIDENCE = 0.6;
 
 export interface ReviewResult {
   moved: { itemId: string; title: string }[];
-  bulletinId: string | null;
+  /** The changes card that reports the moves, when anything moved. */
+  cardId: string | null;
 }
 
 /**
@@ -61,20 +63,13 @@ export async function dailyReview(
     if ("ok" in result) moved.push({ itemId: item.id, title: itemLabel(item) });
   }
 
-  let bulletinId: string | null = null;
-  if (moved.length)
-    bulletinId = await actions.postBulletin(
-      "change_summary",
-      `Moved ${moved.length} item${moved.length === 1 ? "" : "s"} untouched for 30 days from Reading to the Stacks: ${moved
-        .map((m) => `“${m.title}”`)
-        .join(", ")}. Each can be put back from the activity log.`,
-      moved.map((m) => ({ type: "item" as const, id: m.itemId })),
-    );
+  // Aging is housekeeping: it is reported on the day's one changes card, each move with its undo.
+  const cardId = moved.length ? await reportChanges(db, userId, at) : null;
   await db
     .prepare("UPDATE users SET librarian_review_at = ? WHERE id = ?")
     .bind(at + DAY, userId)
     .run();
-  return { moved, bulletinId };
+  return { moved, cardId };
 }
 
 interface Candidate extends ItemRow {
@@ -212,6 +207,7 @@ export async function resurfaceRelated(
       row.id,
       `Closely related to “${source ? itemLabel(source) : itemId}”, which you just ${why === "finished" ? "finished" : "highlighted in"}.`,
       at,
+      [{ type: "item", id: itemId }],
     );
     if ("ok" in result) done.push(row.id);
   }

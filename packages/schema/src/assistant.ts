@@ -150,6 +150,26 @@ export interface AssistantConnector {
   fields: { name: string; label: string; type: string; required: boolean }[];
 }
 
+/** The Librarian's answer to an outside assistant's question (milestone 13). */
+export interface AssistantAnswer {
+  answer: string;
+  /** What the Librarian added from outside the library, labelled as such. */
+  outside: string | null;
+  citations: { type: string; id: string; itemId: string | null; title: string | null }[];
+}
+
+/** A Bulletin card as an outside assistant reads it. */
+export interface AssistantCard {
+  id: string;
+  kind: string;
+  state: string;
+  body: string;
+  refs: { type: string; id: string; label: string | null }[];
+  /** For an Acquisition card, the suggestion to accept with `accept_acquisition`. */
+  acquisitionId: string | null;
+  createdAt: string;
+}
+
 /** The signed-in Library user a sign-in hand-off names. */
 export interface AssistantSignIn {
   userId: string;
@@ -251,4 +271,17 @@ export interface AssistantApi {
     caller: AssistantCaller,
     input: { entryId: string; reason?: string | undefined },
   ): Promise<{ itemId: string; alreadySaved: boolean } | AssistantRefusal>;
+
+  /**
+   * The Librarian and the Bulletin (milestone 13). A question is shown in the owner's Chat under
+   * the assistant's name and is only ever a question: it never moves, files or deletes anything.
+   */
+  ask(
+    caller: AssistantCaller,
+    input: { question: string },
+  ): Promise<AssistantAnswer | AssistantRefusal>;
+  listCards(
+    userId: string,
+    query: { history?: boolean | undefined; limit?: number | undefined },
+  ): Promise<{ cards: AssistantCard[] }>;
 }
