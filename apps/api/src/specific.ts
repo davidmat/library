@@ -172,8 +172,8 @@ export async function anchorsOf(
     item: `SELECT COALESCE(NULLIF(TRIM(title), ''), url) || ' ' || COALESCE((SELECT json_extract(r.data, '$') FROM renditions r WHERE r.user_id = items.user_id AND r.item_id = items.id AND r.kind = 'summary' AND r.deleted_at IS NULL), '') AS text
            FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
     highlight: `SELECT h.quote || ' ' || COALESCE(i.title, '') || ' ' || COALESCE((SELECT n.body FROM notes n WHERE n.user_id = h.user_id AND n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL LIMIT 1), '') AS text
-           FROM highlights h JOIN items i ON i.id = h.item_id WHERE h.user_id = ? AND h.id = ? AND h.deleted_at IS NULL`,
-    page: "SELECT title || ' ' || summary AS text FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+           FROM highlights h JOIN items i ON i.id = h.item_id AND i.deleted_at IS NULL WHERE h.user_id = ? AND h.id = ? AND h.deleted_at IS NULL`,
+    page: "SELECT title || ' ' || summary AS text FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL AND status = 'active'",
     entry:
       "SELECT COALESCE(NULLIF(TRIM(title), ''), url) || ' ' || COALESCE(summary, '') AS text FROM entries WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
     collection:
