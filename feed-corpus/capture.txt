@@ -1,0 +1,152 @@
+# Feeds to add to the feed corpus: <slug> <category> <url>. The "Capture corpus pages" workflow
+# (label `capture` on a pull request) fetches every listed feed that has no source file yet and
+# commits it. See docs/feed-corpus.md.
+
+# personal blogs
+jvns blog https://jvns.ca/atom.xml
+simonwillison blog https://simonwillison.net/atom/everything/
+danluu blog https://danluu.com/atom.xml
+brandur blog https://brandur.org/articles.atom
+matklad blog https://matklad.github.io/feed.xml
+fasterthanlime blog https://fasterthanli.me/index.xml
+eli-bendersky blog https://eli.thegreenplace.net/feeds/all.atom.xml
+lilianweng blog https://lilianweng.github.io/index.xml
+martinfowler blog https://martinfowler.com/feed.atom
+joelonsoftware blog https://www.joelonsoftware.com/feed/
+hillelwayne blog https://www.hillelwayne.com/index.xml
+xeiaso blog https://xeiaso.net/blog.rss
+daringfireball blog https://daringfireball.net/feeds/main
+antirez blog http://antirez.com/rss
+rachelbythebay blog https://rachelbythebay.com/w/atom.xml
+drewdevault blog https://drewdevault.com/blog/index.xml
+karpathy blog https://karpathy.github.io/feed.xml
+colah blog https://colah.github.io/rss.xml
+jeffgeerling blog https://www.jeffgeerling.com/blog.xml
+maggieappleton blog https://maggieappleton.com/rss.xml
+overreacted blog https://overreacted.io/rss.xml
+nullprogram blog https://nullprogram.com/feed/
+withoutboats blog https://without.boats/index.xml
+ploeh blog https://blog.ploeh.dk/atom.xml
+krebsonsecurity blog https://krebsonsecurity.com/feed/
+schneier blog https://www.schneier.com/feed/atom/
+troyhunt blog https://www.troyhunt.com/rss/
+interconnected blog https://interconnected.org/home/feed
+hamel blog https://hamel.dev/index.xml
+ciechanowski blog https://ciechanow.ski/atom.xml
+xkcd blog https://xkcd.com/atom.xml
+mitchellh blog https://mitchellh.com/feed.xml
+tonsky blog https://tonsky.me/atom.xml
+stratechery blog https://stratechery.com/feed/
+gwern blog https://gwern.substack.com/feed
+lethain blog https://lethain.com/feeds.xml
+charity-wtf blog https://charity.wtf/feed/
+swyx blog https://www.swyx.io/rss.xml
+
+# engineering blogs of companies and projects
+cloudflare-blog engineering https://blog.cloudflare.com/rss/
+github-blog engineering https://github.blog/feed/
+netflix-techblog engineering https://netflixtechblog.com/feed
+stripe-blog engineering https://stripe.com/blog/feed.rss
+fly-blog engineering https://fly.io/blog/feed.xml
+aws-news engineering https://aws.amazon.com/blogs/aws/feed/
+google-security engineering https://security.googleblog.com/feeds/posts/default
+mozilla-hacks engineering https://hacks.mozilla.org/feed/
+webkit engineering https://webkit.org/feed/
+chrome-developers engineering https://developer.chrome.com/static/blog/feed.xml
+web-dev engineering https://web.dev/static/blog/feed.xml
+rust-blog engineering https://blog.rust-lang.org/feed.xml
+go-blog engineering https://go.dev/blog/feed.atom
+python-insider engineering https://blog.python.org/feeds/posts/default
+kubernetes-blog engineering https://kubernetes.io/feed.xml
+nodejs-blog engineering https://nodejs.org/en/feed/blog.xml
+typescript-blog engineering https://devblogs.microsoft.com/typescript/feed/
+tailscale-blog engineering https://tailscale.com/blog/index.xml
+supabase-blog engineering https://supabase.com/rss.xml
+vercel-blog engineering https://vercel.com/atom
+postgresql-news engineering https://www.postgresql.org/news.rss
+stackoverflow-blog engineering https://stackoverflow.blog/feed/
+figma-blog engineering https://www.figma.com/blog/feed/atom.xml
+dropbox-tech engineering https://dropbox.tech/feed
+slack-engineering engineering https://slack.engineering/feed/
+spotify-engineering engineering https://engineering.atspotify.com/feed/
+
+# AI labs and research
+openai-news ai https://openai.com/news/rss.xml
+deepmind-blog ai https://deepmind.google/blog/rss.xml
+huggingface-blog ai https://huggingface.co/blog/feed.xml
+bair-blog ai https://bair.berkeley.edu/blog/feed.xml
+distill ai https://distill.pub/rss.xml
+google-research ai https://research.google/blog/rss/
+thinking-machines ai https://thinkingmachines.ai/blog/index.xml
+arxiv-cs-lg-rss ai https://rss.arxiv.org/rss/cs.LG
+arxiv-cs-cl-atom ai https://rss.arxiv.org/atom/cs.CL
+
+# newsletters
+pragmatic-engineer newsletter https://newsletter.pragmaticengineer.com/feed
+one-useful-thing newsletter https://www.oneusefulthing.org/feed
+import-ai newsletter https://importai.substack.com/feed
+raschka-ahead-of-ai newsletter https://magazine.sebastianraschka.com/feed
+hillelwayne-buttondown newsletter https://buttondown.com/hillelwayne/rss
+tldr-tech newsletter https://tldr.tech/api/rss/tech
+changelog-news newsletter https://changelog.com/news/feed
+
+# aggregators, forums and planets
+hackernews aggregator https://news.ycombinator.com/rss
+hnrss-frontpage aggregator https://hnrss.org/frontpage
+lobsters aggregator https://lobste.rs/rss
+reddit-programming aggregator https://www.reddit.com/r/programming/.rss
+lwn-headlines aggregator https://lwn.net/headlines/newrss
+slashdot aggregator http://rss.slashdot.org/Slashdot/slashdotMain
+planet-postgresql aggregator https://planet.postgresql.org/rss20.xml
+planet-python aggregator https://planetpython.org/rss20.xml
+discourse-python aggregator https://discuss.python.org/latest.rss
+discourse-rust-users aggregator https://users.rust-lang.org/latest.rss
+devto aggregator https://dev.to/feed
+medium-tag-programming aggregator https://medium.com/feed/tag/programming
+
+# news and magazines
+arstechnica news https://feeds.arstechnica.com/arstechnica/index
+theverge news https://www.theverge.com/rss/index.xml
+heise-atom news https://www.heise.de/rss/heise-atom.xml
+tweakers news https://feeds.feedburner.com/tweakers/mixed
+korben news https://korben.info/feed
+quanta news https://www.quantamagazine.org/feed/
+ieee-spectrum news https://spectrum.ieee.org/feeds/feed.rss
+acm-queue news https://queue.acm.org/rss/feeds/queuecontent.xml
+css-tricks news https://css-tricks.com/feed/
+smashing-magazine news https://www.smashingmagazine.com/feed/
+a-list-apart news https://alistapart.com/main/feed/
+theregister news https://www.theregister.com/headlines.atom
+
+# code hosts, changelogs and release notes
+github-releases-workers-sdk releases https://github.com/cloudflare/workers-sdk/releases.atom
+github-commits-cloudflare-skills releases https://github.com/cloudflare/skills/commits/main.atom
+github-tags-sqlite releases https://github.com/sqlite/sqlite/tags.atom
+cloudflare-changelog releases https://developers.cloudflare.com/changelog/rss.xml
+claude-code-changelog releases https://code.claude.com/docs/en/changelog/rss.xml
+python-peps releases https://peps.python.org/peps.rss
+pypi-updates releases https://pypi.org/rss/updates.xml
+github-changelog releases https://github.blog/changelog/feed/
+
+# video, audio and social
+youtube-fireship media https://www.youtube.com/feeds/videos.xml?channel_id=UCsBjURrPoezykLs9EqgamOA
+youtube-playlist-3b1b media https://www.youtube.com/feeds/videos.xml?playlist_id=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab
+podcast-changelog media https://changelog.com/podcast/feed
+podcast-syntax media https://feed.syntax.fm/rss
+podcast-latent-space media https://api.substack.com/feed/podcast/1084089.rss
+podcast-oxide media https://feeds.transistor.fm/oxide-and-friends
+mastodon-gargron social https://mastodon.social/@Gargron.rss
+bluesky-simonwillison social https://bsky.app/profile/simonwillison.net/rss
+
+# JSON Feed
+jsonfeed-org jsonfeed https://www.jsonfeed.org/feed.json
+daringfireball-json jsonfeed https://daringfireball.net/feeds/json
+xeiaso-json jsonfeed https://xeiaso.net/blog.json
+manton-json jsonfeed https://www.manton.org/feed.json
+hnrss-frontpage-json jsonfeed https://hnrss.org/frontpage.jsonfeed
+inessential-json jsonfeed https://inessential.com/feed.json
+
+# feeds generated for sites that have none (Olshansk/rss-feeds, issue 154)
+generated-anthropic-engineering generated https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml
+generated-paulgraham generated https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_paulgraham.xml
+generated-ollama generated https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_ollama.xml
