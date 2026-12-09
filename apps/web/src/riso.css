@@ -3098,8 +3098,15 @@ kbd {
 
 .workload-model {
   display: grid;
+  /* One column wide on every row, so the models line up (acceptance round 1). */
+  flex: 0 0 13rem;
   margin: 0;
   text-align: right;
+}
+
+.workload-head > .grow {
+  flex: 1 1 20rem;
+  min-width: 0;
 }
 
 .workload-form > summary {
