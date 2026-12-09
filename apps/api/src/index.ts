@@ -852,8 +852,9 @@ api.post("/sources/import", async (c) => {
   if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
   if (Number(c.req.header("content-length") ?? 0) > MAX_LIST_FILE_BYTES)
     return c.json({ error: "the file is too large" }, 413);
-  const text = await c.req.text();
-  if (text.length > MAX_LIST_FILE_BYTES) return c.json({ error: "the file is too large" }, 413);
+  // Read with a cap: a body sent without a length is stopped at the limit (PR 157 review).
+  const text = await cappedText(c.req.raw, MAX_LIST_FILE_BYTES);
+  if (text === null) return c.json({ error: "the file is too large" }, 413);
   const result = await new Periodicals(c.env.DB, c.var.userId).importList(query.data.kind, text);
   if ("error" in result) return c.json({ error: result.error }, 422);
   // First checks go out a hundred at a time (a queue batch's limit).
@@ -1347,6 +1348,26 @@ api.get("/changes", async (c) => {
 api.route("/admin", admin);
 api.route("/webmcp", webmcp);
 app.route("/", api);
+
+/** A request's body as text, or null when it is longer than `limit` bytes. */
+async function cappedText(request: Request, limit: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
 
 /** Queues a check of a source. A queue that is down only delays it to the next scheduled run. */
 async function queueCheck(env: Env, userId: string, sourceId: string): Promise<void> {

@@ -697,6 +697,9 @@ export class Periodicals {
     const byKey = new Map(known.map((k) => [k.key, k]));
     const rows: StoredEntry[] = [];
     const changed: StoredEntry[] = [];
+    // Entries stored before content hashes existed take the feed's content and hash quietly: they
+    // did not change, so they get no change row and keep their page (PR 157 review).
+    const adopted: StoredEntry[] = [];
     for (const draft of drafts) {
       const hash = contentHash(draft);
       const existing = byKey.get(draft.key);
@@ -706,7 +709,9 @@ export class Periodicals {
         !existing.deleted_at &&
         existing.state !== "expired"
       )
-        changed.push(stored(existing.id, draft, hash, at));
+        (existing.content_hash === null ? adopted : changed).push(
+          stored(existing.id, draft, hash, at),
+        );
     }
     const statements: D1PreparedStatement[] = [];
     for (const chunk of chunks(rows.map(withoutBlocks)))
@@ -737,20 +742,23 @@ export class Periodicals {
           )
           .bind(at, this.userId, sourceId, at),
       );
+    const update = (chunk: unknown[], touch: boolean) =>
+      this.db
+        .prepare(
+          `UPDATE entries SET
+             url = json_extract(c.value, '$.url'), title = json_extract(c.value, '$.title'),
+             author = json_extract(c.value, '$.author'), summary = json_extract(c.value, '$.summary'),
+             content = json_extract(c.value, '$.content'), content_kind = json_extract(c.value, '$.content_kind'),
+             image = json_extract(c.value, '$.image'), enclosures = json_extract(c.value, '$.enclosures'),
+             content_hash = json_extract(c.value, '$.content_hash')${touch ? ", updated_at = ?3" : ""}
+           FROM json_each(?1) AS c
+           WHERE entries.user_id = ?2 AND entries.id = json_extract(c.value, '$.id')`,
+        )
+        .bind(JSON.stringify(chunk), this.userId, ...(touch ? [at] : []));
+    for (const chunk of chunks(adopted.map(withoutBlocks))) statements.push(update(chunk, false));
     for (const chunk of chunks(changed.map(withoutBlocks)))
       statements.push(
-        this.db
-          .prepare(
-            `UPDATE entries SET
-               url = json_extract(c.value, '$.url'), title = json_extract(c.value, '$.title'),
-               author = json_extract(c.value, '$.author'), summary = json_extract(c.value, '$.summary'),
-               content = json_extract(c.value, '$.content'), content_kind = json_extract(c.value, '$.content_kind'),
-               image = json_extract(c.value, '$.image'), enclosures = json_extract(c.value, '$.enclosures'),
-               content_hash = json_extract(c.value, '$.content_hash'), updated_at = ?
-             FROM json_each(?) AS c
-             WHERE entries.user_id = ? AND entries.id = json_extract(c.value, '$.id')`,
-          )
-          .bind(at, JSON.stringify(chunk), this.userId),
+        update(chunk, true),
         this.db
           .prepare(
             `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
@@ -770,7 +778,7 @@ export class Periodicals {
       );
     // The feed's version of each new or changed entry, as blocks. A new row that lost to a
     // concurrent insert has no entry of this user under its id, so its content is not written.
-    const contents = [...rows, ...changed].map((r) => ({
+    const contents = [...rows, ...changed, ...adopted].map((r) => ({
       id: r.id,
       blocks: JSON.stringify(r.blocks),
       words: r.words,
@@ -965,6 +973,11 @@ function withoutBlocks({ blocks: _blocks, words: _words, ...row }: StoredEntry) 
 }
 
 /** What identifies a version of an entry: a change in any of these is an update. */
+/**
+ * What makes an entry changed: its address, words, image and attachments. The HTML is left out,
+ * so markup that differs on every fetch (counters, ad ids in addresses) does not count as a change
+ * (PR 157 review).
+ */
 function contentHash(draft: EntryDraft): string {
   return hashText(
     JSON.stringify([
@@ -972,7 +985,7 @@ function contentHash(draft: EntryDraft): string {
       draft.title,
       draft.author,
       draft.summary,
-      draft.html ?? draft.content,
+      draft.content,
       draft.image ?? null,
       draft.enclosures ?? [],
     ]),

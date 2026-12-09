@@ -359,6 +359,41 @@ describe("a changed entry", () => {
     expect(changed?.updatedAt).toBeGreaterThan(entry?.updatedAt ?? 0);
   });
 
+  it("takes an older entry's content quietly, and ignores markup that changes on every fetch", async () => {
+    const { cookie } = await createUser();
+    const address = "https://quiet.example.com/feed";
+    const source = await subscribed(cookie, address, excerptFeed(address, 1));
+    const [entry] = await entries(cookie);
+    // Stored before content hashes existed.
+    await env.DB.prepare("UPDATE entries SET content_hash = NULL WHERE id = ?")
+      .bind(entry?.id)
+      .run();
+    const changeRows = async () =>
+      (
+        await env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM changes WHERE entity = 'entry' AND entity_id = ?",
+        )
+          .bind(entry?.id)
+          .first<{ n: number }>()
+      )?.n;
+    const before = await changeRows();
+    // The feed now sends a counter in an address: the words are the same.
+    for (const n of [7, 8]) {
+      web[address] = {
+        body: excerptFeed(address, 1).replace(
+          "</description>",
+          ` &lt;a href="https://quiet.example.com/?ref=${n}"&gt;&lt;/a&gt;</description>`,
+        ),
+        type: "application/rss+xml",
+      };
+      await call(`/sources/${source.id}/check`, { method: "POST", cookie });
+      await drainQueue(deps);
+    }
+    const [after] = await entries(cookie);
+    expect(after?.updatedAt).toBe(entry?.updatedAt);
+    expect(await changeRows()).toBe(before);
+  });
+
   it("reads its page again after the feed changes it (PR 157 review)", async () => {
     const { cookie } = await createUser();
     const address = "https://moving.example.com/feed";
