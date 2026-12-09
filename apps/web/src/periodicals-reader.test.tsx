@@ -455,6 +455,29 @@ describe("Periodicals as a feed reader", () => {
     expect(one).toHaveBeenCalledWith("e9");
   });
 
+  it("asks once for the next page, however often it is asked for (PR 158 review)", async () => {
+    let finishMore: (page: { entries: Entry[]; next: null }) => void = () => {};
+    const entries = vi.fn((query: { before?: string }) =>
+      query.before
+        ? new Promise<{ entries: Entry[]; next: null }>((resolve) => {
+            finishMore = resolve;
+          })
+        : Promise.resolve({ entries: [entry()], next: "cursor-2" as string | null }),
+    );
+    render(<Periodicals at="/periodicals?view=all" api={api({ entries } as Partial<Api>)} />);
+    const list = await screen.findByRole("list", { name: "Entries" });
+    await within(list).findByText("Why queues beat cron jobs");
+    const more = await screen.findByRole("button", { name: /More entries/ });
+    fireEvent.click(more);
+    fireEvent.click(more);
+    await act(async () =>
+      finishMore({ entries: [entry({ id: "e2", title: "Second post" })], next: null }),
+    );
+    await within(list).findByText("Second post");
+    expect(entries.mock.calls.filter(([q]) => q.before === "cursor-2")).toHaveLength(1);
+    expect(within(list).getAllByText("Second post")).toHaveLength(1);
+  });
+
   it("keeps the feed's version with the reason when the page cannot be read", async () => {
     render(
       <Periodicals

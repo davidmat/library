@@ -152,12 +152,25 @@ export function PeriodicalsPage({
   // The list on screen now: an answer for a list the owner has left is dropped.
   const currentList = useRef(list);
   currentList.current = list;
+  // The next page being fetched: the button, its observer and j at the end can all ask for it.
+  const loadingMore = useRef<string | null>(null);
   const loadEntries = useCallback(
     async (before?: string) => {
-      const page = await api.entries({ ...query, ...(before ? { before } : {}) });
+      if (before && loadingMore.current === before) return;
+      if (before) loadingMore.current = before;
+      let page: Awaited<ReturnType<Api["entries"]>>;
+      try {
+        page = await api.entries({ ...query, ...(before ? { before } : {}) });
+      } finally {
+        if (before && loadingMore.current === before) loadingMore.current = null;
+      }
       if (!sameList(currentList.current, list)) return;
       if (!before) setLoadedAt(page.asOf ?? 0);
-      setEntries((shown) => (before && shown ? [...shown, ...page.entries] : page.entries));
+      setEntries((shown) => {
+        if (!before || !shown) return page.entries;
+        const ids = new Set(shown.map((e) => e.id));
+        return [...shown, ...page.entries.filter((e) => !ids.has(e.id))];
+      });
       setEntriesOf(list);
       setNext(page.next);
     },
