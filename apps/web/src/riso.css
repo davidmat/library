@@ -1618,6 +1618,20 @@ textarea.draft-body {
   padding-left: 10px;
 }
 
+.comment-moves ul {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+
+.comment-moves li {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 6px;
+}
+
 .comments .reply,
 .comment-form {
   display: flex;

@@ -469,6 +469,29 @@ describe("moves the owner asks for in a comment", () => {
     expect((await item(cookie, itemId)).shelf).toBe("done");
   });
 
+  it('archives on "drop it" and lists the move in the thread with Undo and Delete (walkthrough 5)', async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "deprecated-repo");
+    await ask(
+      cookie,
+      pageId,
+      "This repo is deprecated, drop it.",
+      "archive_item",
+      itemId,
+      "drop it",
+    );
+    await settleAll(id);
+    expect((await item(cookie, itemId)).shelf).toBe("stacks");
+    let page = await json(`/pages/${pageId}`, cookie, Page);
+    const [move] = page.comments[0]?.moves ?? [];
+    expect(move).toMatchObject({ action: "archive_item", itemId, shelf: "stacks", undone: false });
+
+    // Delete from the thread is the owner's own delete: the move then shows the item in Deleted.
+    expect((await call(`/items/${itemId}`, { method: "DELETE", cookie })).ok).toBe(true);
+    page = await json(`/pages/${pageId}`, cookie, Page);
+    expect(page.comments[0]?.moves[0]).toMatchObject({ itemId, shelf: null });
+  });
+
   it("moves to Deleted only on the owner's words, and Deleted can be restored", async () => {
     const { id, cookie } = await createUser();
     const { itemId, pageId } = await sourcePage(cookie, "delete-me");
