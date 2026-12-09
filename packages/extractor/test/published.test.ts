@@ -16,6 +16,10 @@ describe("the day a page was published", () => {
     expect(dayOf("sometime last year", today)).toBeNull();
     expect(dayOf("1850-01-01", today)).toBeNull();
     expect(dayOf("2027-06-01", today)).toBeNull();
+    expect(dayOf("2025-02-30", today)).toBeNull();
+    expect(dayOf("2025-13-01", today)).toBeNull();
+    expect(dayOf("2025-02-30T10:00:00Z", today)).toBeNull();
+    expect(dayOf("2024-02-29", today)).toBe("2024-02-29");
   });
 
   it("takes it from the page's metadata", async () => {

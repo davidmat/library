@@ -382,6 +382,12 @@ export function dayOf(value: string | null | undefined, today = Date.now()): str
   if (!text) return null;
   // A bare date is that day wherever the reader is; anything else is read as written.
   const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  // A written date must be a real one: Date.UTC and Date.parse roll 2025-02-30 over to March.
+  const written = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  if (written) {
+    const day = Date.UTC(+written[1]!, +written[2]! - 1, +written[3]!);
+    if (new Date(day).toISOString().slice(0, 10) !== written[0]) return null;
+  }
   const time = bare ? Date.UTC(+bare[1]!, +bare[2]! - 1, +bare[3]!) : Date.parse(text);
   if (Number.isNaN(time) || time < Date.UTC(1900, 0, 1) || time > today + 86_400_000) return null;
   return new Date(time).toISOString().slice(0, 10);
