@@ -3253,6 +3253,16 @@ kbd {
   transform: translateX(-50%);
 }
 
+.popover-quote {
+  margin: 0 0 0.5rem;
+  white-space: pre-wrap;
+}
+
+/* Next to its mark, the panel does not repeat the highlighted text. */
+.floating.popover:not(.unanchored) .popover-quote {
+  display: none;
+}
+
 .floating.popover[role="dialog"] {
   max-width: min(26rem, calc(100vw - 16px));
 }

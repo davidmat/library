@@ -404,7 +404,8 @@ export function ItemPage({
     // One highlight at a time: a second release before the first is stored is left alone.
     let creating = false;
     const onDown = (event: PointerEvent) => {
-      began = !!articleRef.current?.contains(event.target as Node);
+      // Only the main button selects: a right click on a selection (to copy it) is left alone.
+      began = event.button === 0 && !!articleRef.current?.contains(event.target as Node);
       if (began) setSelecting(true);
     };
     const onUp = (event: PointerEvent) => {
@@ -1028,11 +1029,10 @@ export function ItemPage({
           <div className="popover-body">
             {activeHighlight.capture ? (
               captureView(activeHighlight)
-            ) : activeHighlight.position ? null : (
-              // A highlight with no place in the text shown (a PDF page) is quoted instead.
-              <blockquote style={{ whiteSpace: "pre-wrap", margin: "0 0 0.5rem" }}>
-                {activeHighlight.quote}
-              </blockquote>
+            ) : (
+              // Shown only while the panel is not next to its mark (a PDF page that is not drawn,
+              // a highlight that found no place in the text): the stylesheet hides it otherwise.
+              <blockquote className="popover-quote">{activeHighlight.quote}</blockquote>
             )}
             {playButton(activeHighlight)}
             <NoteEditor

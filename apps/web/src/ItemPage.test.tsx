@@ -321,6 +321,17 @@ describe("item page", () => {
     expect(panel.style.top).toBe("128px");
   });
 
+  it("leaves a right click on a selection alone", async () => {
+    const api = fakeApi();
+    const reader = await open(api);
+    selectText(reader, "oldest program", "there is");
+    fireEvent.pointerDown(reader, { pointerType: "mouse", button: 2 });
+    fireEvent.pointerUp(reader, { pointerType: "mouse", button: 2 });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(api.createHighlight).not.toHaveBeenCalled();
+    expect(screen.getByRole("toolbar", { name: "Selection" })).toBeTruthy();
+  });
+
   it("offers Highlight next to a selection on a touch screen, or with auto-highlight off", async () => {
     const api = fakeApi();
     const reader = await open(api);
