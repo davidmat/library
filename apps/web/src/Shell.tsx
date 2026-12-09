@@ -12,6 +12,7 @@ import type { Api } from "./api";
 import { BuildInfo } from "./BuildInfo";
 import { SignIn } from "./Home";
 import { Icon, type IconName } from "./Icon";
+import { Failure } from "./Layout";
 
 type Place = { href: string; label: string; icon: IconName; count?: keyof Counts };
 type Counts = { reading: number; unread: number; cards: number };
@@ -132,30 +133,46 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
   );
 }
 
-/** Reading count, unread entries and new cards; each is left out when it cannot be read. */
-function useCounts(api: Api, me: Me | null | undefined, path: string): Partial<Counts> {
+/** How often the counts refresh while the app is open. */
+export const COUNTS_MS = 60_000;
+
+/**
+ * Reading count, unread entries and new cards; each is left out when it cannot be read. They are
+ * read when the account loads, every minute, when the window regains focus and after a save, not
+ * on every page change; they are cleared when the account goes.
+ */
+function useCounts(api: Api, me: Me | null | undefined): Partial<Counts> {
   const [counts, setCounts] = useState<Partial<Counts>>({});
-  // biome-ignore lint/correctness/useExhaustiveDependencies: recounts when the page changes.
   useEffect(() => {
+    setCounts({});
     if (!me) return;
     let live = true;
     const set = (patch: Partial<Counts>) => live && setCounts((c) => ({ ...c, ...patch }));
-    api.shelves().then(
-      (s) => set({ reading: s.reading }),
-      () => {},
-    );
-    api.sources().then(
-      (s) => set({ unread: s.sources.reduce((n, source) => n + source.unreadCount, 0) }),
-      () => {},
-    );
-    api.bulletin().then(
-      (b) => set({ cards: b.cards.filter((c) => c.state === "new").length }),
-      () => {},
-    );
+    const load = () => {
+      api.shelves().then(
+        (s) => set({ reading: s.reading }),
+        () => {},
+      );
+      api.sources().then(
+        (s) => set({ unread: s.sources.reduce((n, source) => n + source.unreadCount, 0) }),
+        () => {},
+      );
+      api.bulletin().then(
+        (b) => set({ cards: b.cards.filter((c) => c.state === "new").length }),
+        () => {},
+      );
+    };
+    load();
+    const timer = setInterval(load, COUNTS_MS);
+    window.addEventListener("focus", load);
+    window.addEventListener("library:saved", load);
     return () => {
       live = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", load);
+      window.removeEventListener("library:saved", load);
     };
-  }, [api, me, path]);
+  }, [api, me]);
   return counts;
 }
 
@@ -164,25 +181,33 @@ export function Shell({
   path,
   children,
   commit = "local",
+  navigate = (to) => window.location.assign(to),
 }: {
   api: Api;
   path: string;
   children: ReactNode;
   /** The web app's commit, shown with the API's under the welcome screen (the deploy check reads it). */
   commit?: string;
+  /** Goes to a page inside the app without reloading it (the router's navigate). */
+  navigate?: (to: string) => void;
 }) {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
+  // A failed account check that is not "signed out" (a network or server error): Try again.
+  const [meError, setMeError] = useState<string | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [saving, setSaving] = useState(false);
   const [drawer, setDrawer] = useState(false);
-  const counts = useCounts(api, me, path);
+  const counts = useCounts(api, me);
 
   useEffect(() => {
     const load = () =>
-      api
-        .me()
-        .then((m) => setMe(m ?? null))
-        .catch(() => setMe(null));
+      api.me().then(
+        (m) => {
+          setMeError(null);
+          setMe(m ?? null);
+        },
+        (e: Error) => setMeError(e.message),
+      );
     void load();
     window.addEventListener("library:signed-in", load);
     return () => window.removeEventListener("library:signed-in", load);
@@ -204,8 +229,8 @@ export function Shell({
   const openSearch = useCallback(() => {
     if (window.location.pathname === "/search") {
       document.querySelector<HTMLInputElement>("input[type='search']")?.focus();
-    } else window.location.assign("/search");
-  }, []);
+    } else navigate("/search");
+  }, [navigate]);
 
   // Shortcuts: `/` searches and `n` adds, from anywhere but a field (decision 298).
   useEffect(() => {
@@ -223,6 +248,29 @@ export function Shell({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [me, saving, openSearch]);
+
+  // The account check failed for another reason than being signed out: say so, with Try again.
+  if (meError && me === undefined) {
+    return (
+      <main className="welcome">
+        <div className="welcome-card">
+          <p className="welcome-mark" aria-hidden="true">
+            Library
+          </p>
+          <Failure
+            message={`The library could not be reached: ${meError}`}
+            onRetry={() => {
+              setMeError(null);
+              window.dispatchEvent(new Event("library:signed-in"));
+            }}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  // Until the account is known, draw nothing, so no shell flashes for a visitor.
+  if (me === undefined) return <div className="app-pending" aria-busy="true" />;
 
   // Signed out: no shell, only the welcome screen with the page's sign-in or register form.
   if (me === null) {

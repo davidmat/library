@@ -110,6 +110,31 @@ describe("Shell", () => {
     input.remove();
   });
 
+  it("opens Search with / through the router, not a reload", async () => {
+    const navigate = vi.fn();
+    await act(async () => {
+      render(
+        <Shell api={api()} path="/" navigate={navigate}>
+          <p>Page</p>
+        </Shell>,
+      );
+    });
+    fireEvent.keyDown(document.body, { key: "/" });
+    expect(navigate).toHaveBeenCalledWith("/search");
+  });
+
+  it("shows Try again, not the sign-in screen, when the account check fails", async () => {
+    const me = vi.fn().mockRejectedValueOnce(new Error("Network down"));
+    me.mockResolvedValue({ id: "u1", name: "David", admin: false });
+    await renderShell("/", { ...api(), me } as unknown as ReturnType<typeof api>);
+    expect(screen.queryByRole("button", { name: "Sign in with a passkey" })).toBeNull();
+    expect(screen.getByRole("alert").textContent).toContain("Network down");
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    });
+    expect(screen.getByRole("navigation", { name: "Sections" })).toBeTruthy();
+  });
+
   it("closes the account menu on Escape and gives focus back", async () => {
     await renderShell("/");
     const button = screen.getByRole("button", { name: /David/ });
