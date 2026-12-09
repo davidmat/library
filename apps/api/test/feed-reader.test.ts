@@ -358,6 +358,29 @@ describe("a changed entry", () => {
     expect(changed?.readAt).not.toBeNull();
     expect(changed?.updatedAt).toBeGreaterThan(entry?.updatedAt ?? 0);
   });
+
+  it("reads its page again after the feed changes it (PR 157 review)", async () => {
+    const { cookie } = await createUser();
+    const address = "https://moving.example.com/feed";
+    const source = await subscribed(cookie, address, excerptFeed(address, 1));
+    const [entry] = await entries(cookie);
+    web["https://moving.example.com/story-1"] = { body: ARTICLE_PAGE(400) };
+    const first = EntryContent.parse((await content(cookie, entry?.id ?? "")).body);
+    expect(first.origin).toBe("page");
+    // The feed corrects the entry's address: the old page is not shown for the new one.
+    web[address] = {
+      body: excerptFeed(address, 1).replace("/story-1</link>", "/story-1-fixed</link>"),
+      type: "application/rss+xml",
+    };
+    web["https://moving.example.com/story-1-fixed"] = {
+      body: ARTICLE_PAGE(400).replace(/Paragraph/g, "Corrected"),
+    };
+    await call(`/sources/${source.id}/check`, { method: "POST", cookie });
+    await drainQueue(deps);
+    const again = EntryContent.parse((await content(cookie, entry?.id ?? "")).body);
+    expect(again.origin).toBe("page");
+    expect(JSON.stringify(again.blocks)).toContain("Corrected");
+  });
 });
 
 describe("sources", () => {
@@ -427,6 +450,30 @@ describe("sources", () => {
     expect(theirs.map((s) => [s.address, s.title, s.folder]).sort()).toEqual(
       list.map((s) => [s.address, s.title, s.folder]).sort(),
     );
+    queued.length = 0;
+  });
+
+  it("imports a list of hundreds of feeds in one request, with every first check queued", async () => {
+    const { cookie } = await createUser();
+    queued.length = 0;
+    const outlines = Array.from(
+      { length: 600 },
+      (_, i) => `<outline text="Blog ${i}" type="rss" xmlUrl="https://blog${i}.example.org/feed"/>`,
+    ).join("");
+    const response = await call("/sources/import?kind=feed", {
+      method: "POST",
+      cookie,
+      body: `<?xml version="1.0"?><opml version="1.0"><body><outline text="Many">${outlines}</outline><outline text="Bad" xmlUrl="ftp://bad"/></body></opml>`,
+      headers: { "Content-Type": "text/x-opml" },
+    });
+    expect(response.status).toBe(200);
+    const report = SourceImport.parse(await response.json());
+    expect(report.sources.filter((s) => s.outcome === "added")).toHaveLength(600);
+    expect(report.sources.at(-1)).toMatchObject({ outcome: "refused" });
+    expect(queued.filter((m) => m.stage === "check")).toHaveLength(600);
+    const list = await sources(cookie);
+    expect(list).toHaveLength(600);
+    expect(list.every((s) => s.folder === "Many" && s.title?.startsWith("Blog "))).toBe(true);
     queued.length = 0;
   });
 

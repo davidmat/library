@@ -177,6 +177,24 @@ function sourceFields(source: Omit<Source, "id" | "unreadCount">): Record<string
   return { ...source };
 }
 
+/** Statements per D1 batch when an import writes its new subscriptions. */
+const IMPORT_BATCH = 100;
+
+/** A subscription form's values checked and turned into the source's address and settings. */
+function prepareSubscription(
+  connector: Connector,
+  values: Record<string, string>,
+): { address: string; settings: Record<string, string> } | { error: string } {
+  const fields = readFields(connector, values);
+  if (typeof fields === "string") return { error: fields };
+  try {
+    return connector.prepare(fields);
+  } catch (error) {
+    if (error instanceof SourceError) return { error: error.message };
+    throw error;
+  }
+}
+
 export class Periodicals {
   constructor(
     private readonly db: D1Database,
@@ -265,35 +283,93 @@ export class Periodicals {
       if (error instanceof SourceError) return { error: error.message };
       throw error;
     }
+    // The whole list in a few statements, not a subscription at a time: a Feedbin export can
+    // hold hundreds of feeds, more than one request may query one by one (PR 157 review).
+    const { results: known } = await this.db
+      .prepare(
+        "SELECT id, address FROM sources WHERE user_id = ? AND kind = ? AND deleted_at IS NULL",
+      )
+      .bind(this.userId, kind)
+      .all<{ id: string; address: string }>();
+    const existing = new Map(known.map((row) => [row.address, row.id]));
     const report: ImportedSource[] = [];
     const created: string[] = [];
+    const writes: D1PreparedStatement[] = [];
+    const at = now();
     for (const entry of listed) {
       const address = Object.values(entry.settings)[0] ?? "";
-      const result = await this.subscribe(kind, entry.settings);
-      if ("error" in result) {
+      const prepared = prepareSubscription(connector, entry.settings);
+      if ("error" in prepared) {
         report.push({
           address,
           title: entry.title,
           outcome: "refused",
-          reason: result.error,
+          reason: prepared.error,
           sourceId: null,
         });
         continue;
       }
-      if (result.created) {
-        created.push(result.source.id);
-        await this.updateSource(result.source.id, {
-          ...(entry.title ? { title: entry.title } : {}),
-          ...(entry.folder ? { folder: entry.folder } : {}),
+      const subscribed = existing.get(prepared.address);
+      if (subscribed) {
+        report.push({
+          address,
+          title: entry.title,
+          outcome: "subscribed",
+          reason: null,
+          sourceId: subscribed,
         });
+        continue;
       }
-      report.push({
-        address,
-        title: entry.title,
-        outcome: result.created ? "added" : "subscribed",
-        reason: null,
-        sourceId: result.source.id,
-      });
+      const id = newId();
+      existing.set(prepared.address, id);
+      created.push(id);
+      const title = entry.title?.trim().slice(0, 200) || null;
+      const folder = entry.folder?.trim().slice(0, 100) || null;
+      writes.push(
+        this.db
+          .prepare(
+            "INSERT INTO sources (id, user_id, kind, address, settings, name, folder, next_check_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          )
+          .bind(
+            id,
+            this.userId,
+            kind,
+            prepared.address,
+            JSON.stringify(prepared.settings),
+            title,
+            folder,
+            at,
+            at,
+            at,
+          ),
+        changeRow(
+          this.db,
+          this.userId,
+          "source",
+          id,
+          sourceFields({
+            kind,
+            address: prepared.address,
+            title,
+            feedTitle: null,
+            folder,
+            content: "auto",
+            iconUrl: null,
+            siteUrl: null,
+            settings: prepared.settings,
+            status: "pending",
+            error: null,
+            lastCheckedAt: null,
+            nextCheckAt: at,
+            createdAt: at,
+            updatedAt: at,
+          }),
+        ),
+      );
+      report.push({ address, title: entry.title, outcome: "added", reason: null, sourceId: id });
+    }
+    for (let i = 0; i < writes.length; i += IMPORT_BATCH) {
+      await this.db.batch(writes.slice(i, i + IMPORT_BATCH));
     }
     return { sources: report, created };
   }
@@ -326,15 +402,8 @@ export class Periodicals {
   ): Promise<{ source: Source; created: boolean } | { error: string }> {
     const connector = connectorFor(kind);
     if (!connector) return { error: `unknown kind of source: ${kind}` };
-    const fields = readFields(connector, values);
-    if (typeof fields === "string") return { error: fields };
-    let prepared: { address: string; settings: Record<string, string> };
-    try {
-      prepared = connector.prepare(fields);
-    } catch (error) {
-      if (error instanceof SourceError) return { error: error.message };
-      throw error;
-    }
+    const prepared = prepareSubscription(connector, values);
+    if ("error" in prepared) return prepared;
     const existing = await this.db
       .prepare(
         `SELECT ${SOURCE_COLUMNS} FROM sources WHERE user_id = ? AND kind = ? AND address = ? AND deleted_at IS NULL`,
@@ -690,6 +759,14 @@ export class Periodicals {
              ORDER BY sort_at, id`,
           )
           .bind(at, this.userId, JSON.stringify(chunk)),
+        // The page read for the old version (or its failure) is read again at the next opening:
+        // the feed may have changed the address or the article (PR 157 review).
+        this.db
+          .prepare(
+            `DELETE FROM entry_contents WHERE user_id = ? AND origin = 'page'
+               AND entry_id IN (SELECT json_extract(value, '$.id') FROM json_each(?))`,
+          )
+          .bind(this.userId, JSON.stringify(chunk.map((r) => ({ id: r.id })))),
       );
     // The feed's version of each new or changed entry, as blocks. A new row that lost to a
     // concurrent insert has no entry of this user under its id, so its content is not written.

@@ -856,7 +856,14 @@ api.post("/sources/import", async (c) => {
   if (text.length > MAX_LIST_FILE_BYTES) return c.json({ error: "the file is too large" }, 413);
   const result = await new Periodicals(c.env.DB, c.var.userId).importList(query.data.kind, text);
   if ("error" in result) return c.json({ error: result.error }, 422);
-  for (const id of result.created) await queueCheck(c.env, c.var.userId, id);
+  // First checks go out a hundred at a time (a queue batch's limit).
+  for (let i = 0; i < result.created.length; i += 100) {
+    await c.env.INGEST.sendBatch(
+      result.created.slice(i, i + 100).map((sourceId) => ({
+        body: { stage: "check", userId: c.var.userId, sourceId } satisfies PipelineMessage,
+      })),
+    ).catch(() => {});
+  }
   return c.json({ sources: result.sources } satisfies SourceImport);
 });
 
