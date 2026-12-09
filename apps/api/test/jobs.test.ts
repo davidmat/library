@@ -2,7 +2,12 @@ import { env } from "cloudflare:test";
 import { JobList, JobRun } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AgentRuntime } from "../src/agent/runtime";
-import { isoWeek, librarianSchedule } from "../src/agent/schedule";
+import {
+  encyclopediaSchedule,
+  isoWeek,
+  librarianSchedule,
+  publicistSchedule,
+} from "../src/agent/schedule";
 import {
   handleQueue,
   type JobMessage,
@@ -207,39 +212,69 @@ describe("a forced Periodicals run", () => {
   });
 });
 
-describe("a forced Librarian run", () => {
-  it("treats every account as due, with the same operation ids as the schedule", async () => {
-    // A stand-in database: the scheduler's first query lists accounts due before its first
-    // bound value; other tests' accounts in the shared database would crowd this one out.
-    const userId = "u-forced";
-    const dueBefore: number[] = [];
-    const db = {
-      prepare: (sql: string) => ({
-        bind: (...values: number[]) => ({
-          all: async () => {
-            if (!sql.includes("librarian_review_at")) return { results: [] };
-            dueBefore.push(values[0] as number);
-            return { results: (values[0] as number) > Date.now() ? [{ id: userId }] : [] };
-          },
-        }),
-      }),
-    } as unknown as D1Database;
+describe("forced agent runs", () => {
+  /** A runtime that records the runs handed to it for one account. */
+  function recorder(userId: string) {
     const calls: string[] = [];
     const runtime = {
       run: async (id: string, task: { kind: string }, operationId?: string) => {
-        calls.push(`${id} ${task.kind} ${operationId}`);
+        if (id === userId) calls.push(`${task.kind} ${operationId}`);
         return { runId: "r", status: "done" as const };
       },
     } as unknown as AgentRuntime;
+    return { calls, runtime };
+  }
+  const later = () => Date.now() + 86_400_000;
+
+  it("the Librarian: an account that is not due, with the schedule's operation ids", async () => {
+    const { id: userId } = await createUser();
+    await env.DB.prepare("UPDATE users SET librarian_review_at = ? WHERE id = ?")
+      .bind(later(), userId)
+      .run();
+    const { calls, runtime } = recorder(userId);
     const at = Date.now();
-    await librarianSchedule({ ...testEnv, DB: db }, runtime, at);
+    await librarianSchedule(testEnv, runtime, at);
     expect(calls).toEqual([]);
-    await librarianSchedule({ ...testEnv, DB: db }, runtime, at, { force: true });
-    expect(dueBefore).toEqual([at, Number.MAX_SAFE_INTEGER]);
+    await librarianSchedule(testEnv, runtime, at, { force: true });
     const day = new Date(at).toISOString().slice(0, 10);
-    expect(calls).toEqual([
-      `${userId} review review:${day}`,
-      `${userId} discover discover:${isoWeek(at)}`,
+    expect(calls).toEqual([`review review:${day}`, `discover discover:${isoWeek(at)}`]);
+  });
+
+  it("the Publicist: an account that is not due, once a day", async () => {
+    const { id: userId } = await createUser();
+    await env.DB.prepare("UPDATE users SET publicist_pitch_at = ? WHERE id = ?")
+      .bind(later(), userId)
+      .run();
+    const { calls, runtime } = recorder(userId);
+    const at = Date.now();
+    await publicistSchedule(testEnv, runtime, at);
+    expect(calls).toEqual([]);
+    await publicistSchedule(testEnv, runtime, at, { force: true });
+    expect(calls).toEqual([`pitches pitches:${new Date(at).toISOString().slice(0, 10)}`]);
+  });
+
+  it("the Encyclopedia: compiles material that has not settled, and tends pages early", async () => {
+    const { id: userId } = await createUser();
+    const at = Date.now();
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE users SET encyclopedia_activity_at = ?, encyclopedia_upkeep_at = ? WHERE id = ?",
+      ).bind(at, at, userId),
+      env.DB.prepare(
+        `INSERT INTO encyclopedia_pending (id, user_id, target_type, target_id, reason, created_at)
+         VALUES (?, ?, 'page', ?, 'test', ?)`,
+      ).bind(crypto.randomUUID(), userId, crypto.randomUUID(), at),
+      env.DB.prepare(
+        `INSERT INTO pages (id, user_id, kind, title, created_at, updated_at)
+         VALUES (?, ?, 'concept', 'Forced runs', ?, ?)`,
+      ).bind(crypto.randomUUID(), userId, at, at),
     ]);
+    const { calls, runtime } = recorder(userId);
+    await encyclopediaSchedule(testEnv, runtime, at);
+    expect(calls).toEqual([]);
+    await encyclopediaSchedule(testEnv, runtime, at, { force: true });
+    const minute = new Date(at).toISOString().slice(0, 16);
+    const day = new Date(at).toISOString().slice(0, 10);
+    expect(calls).toEqual([`compile compile:${minute}`, `upkeep upkeep:${day}`]);
   });
 });

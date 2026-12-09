@@ -4,7 +4,7 @@
  * (decision 186; a day it is skipped, as when the budget is past 80%, the next review tries
  * again); a user with unread Periodicals entries gets a reading run at most once an hour.
  * Operation ids make a repeated call the same run. `force` (the admin page's "Run now", decision
- * 370) treats every account as due; the operation ids still allow one review a day, one discovery
+ * 370) treats every account as due, with no limit on how many; the operation ids still allow one review a day, one discovery
  * a week and one reading an hour.
  */
 import { backfillPending, SETTLE_MS } from "../encyclopedia/pending";
@@ -16,6 +16,8 @@ import { type AgentRuntime, agentRuntime } from "./runtime";
 
 /** Users handled per scheduler call, for each kind of run. */
 const USERS_PER_RUN = 100;
+/** A forced run reaches every account (SQLite's "no limit"). */
+const EVERY_USER = -1;
 
 export async function librarianSchedule(
   env: Env,
@@ -31,7 +33,7 @@ export async function librarianSchedule(
       `SELECT id FROM users WHERE deleted_at IS NULL AND (librarian_review_at IS NULL OR librarian_review_at <= ?)
        ORDER BY librarian_review_at LIMIT ?`,
     )
-      .bind(force ? Number.MAX_SAFE_INTEGER : at, USERS_PER_RUN)
+      .bind(force ? Number.MAX_SAFE_INTEGER : at, force ? EVERY_USER : USERS_PER_RUN)
       .all<{ id: string }>(),
     env.DB.prepare(
       `SELECT DISTINCT user_id AS id FROM entries WHERE state = 'unread' AND deleted_at IS NULL AND expires_at > ?
@@ -91,7 +93,7 @@ export async function publicistSchedule(
     `SELECT id FROM users WHERE deleted_at IS NULL AND (publicist_pitch_at IS NULL OR publicist_pitch_at <= ?)
      ORDER BY publicist_pitch_at LIMIT ?`,
   )
-    .bind(force ? Number.MAX_SAFE_INTEGER : at, USERS_PER_RUN)
+    .bind(force ? Number.MAX_SAFE_INTEGER : at, force ? EVERY_USER : USERS_PER_RUN)
     .all<{ id: string }>();
   let pitchRuns = 0;
   for (const { id } of due.results)
@@ -161,13 +163,13 @@ export async function encyclopediaSchedule(
   const slot = new Date(at).toISOString().slice(0, 16);
   const day = new Date(at).toISOString().slice(0, 10);
   const [settled, upkeep] = await Promise.all([
-    dueForCompile(env.DB, force ? at + SETTLE_MS : at),
+    force ? dueForCompile(env.DB, at + SETTLE_MS, EVERY_USER) : dueForCompile(env.DB, at),
     env.DB.prepare(
       `SELECT u.id FROM users u WHERE u.deleted_at IS NULL AND COALESCE(u.encyclopedia_upkeep_at, 0) <= ?
          AND EXISTS (SELECT 1 FROM pages p WHERE p.user_id = u.id AND p.kind <> 'source' AND p.status = 'active' AND p.deleted_at IS NULL)
        ORDER BY u.encyclopedia_upkeep_at LIMIT ?`,
     )
-      .bind(force ? Number.MAX_SAFE_INTEGER : at - DAY_MS, USERS_PER_RUN)
+      .bind(force ? Number.MAX_SAFE_INTEGER : at - DAY_MS, force ? EVERY_USER : USERS_PER_RUN)
       .all<{ id: string }>(),
   ]);
   let compiles = 0;
