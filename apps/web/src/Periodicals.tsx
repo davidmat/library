@@ -148,9 +148,13 @@ export function PeriodicalsPage({
   );
   // When the list's first page arrived: Mark all as read takes what had arrived by then.
   const [loadedAt, setLoadedAt] = useState(0);
+  // The list on screen now: an answer for a list the owner has left is dropped.
+  const currentList = useRef(list);
+  currentList.current = list;
   const loadEntries = useCallback(
     async (before?: string) => {
       const page = await api.entries({ ...query, ...(before ? { before } : {}) });
+      if (!sameList(currentList.current, list)) return;
       if (!before) setLoadedAt(Date.now());
       setEntries((shown) => (before && shown ? [...shown, ...page.entries] : page.entries));
       setEntriesOf(list);
@@ -176,9 +180,9 @@ export function PeriodicalsPage({
     try {
       await loadEntries();
     } catch (e) {
-      setEntriesError((e as Error).message);
+      if (sameList(currentList.current, list)) setEntriesError((e as Error).message);
     }
-  }, [loadEntries]);
+  }, [loadEntries, list]);
   useEffect(() => {
     void firstEntries();
   }, [firstEntries]);

@@ -337,6 +337,38 @@ describe("Periodicals as a feed reader", () => {
     expect(entryContent).toHaveBeenCalledTimes(1);
   });
 
+  it("drops a list's entries that answer after the owner moved to another list (PR 158 review)", async () => {
+    let finishFirst: (page: { entries: Entry[]; next: null }) => void = () => {};
+    const entries = vi.fn((query: { source?: string }) =>
+      query.source === "s1"
+        ? new Promise<{ entries: Entry[]; next: null }>((resolve) => {
+            finishFirst = resolve;
+          })
+        : Promise.resolve({
+            entries: [entry({ id: "e2", sourceId: "s2", title: "From the other source" })],
+            next: null,
+          }),
+    );
+    render(
+      <Periodicals
+        at="/periodicals/sources/s1?view=all"
+        api={api({
+          sources: async () => ({
+            sources: [source(), source({ id: "s2", title: "Other" })],
+          }),
+          entries,
+        })}
+      />,
+    );
+    fireEvent.click(await screen.findByRole("link", { name: /^Other/ }));
+    const list = await screen.findByRole("list", { name: "Entries" });
+    await waitFor(() => expect(list.textContent).toContain("From the other source"));
+    await act(async () => finishFirst({ entries: [entry({ title: "Too late" })], next: null }));
+    const shown = screen.getByRole("list", { name: "Entries" });
+    expect(shown.textContent).toContain("From the other source");
+    expect(shown.textContent).not.toContain("Too late");
+  });
+
   it("keeps the feed's version with the reason when the page cannot be read", async () => {
     render(
       <Periodicals
