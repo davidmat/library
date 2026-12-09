@@ -1349,34 +1349,6 @@ textarea.draft-body {
   outline-offset: 2px;
 }
 
-/* The reader page: what enrichment found sits in a quiet card above the text, and highlights and
-   notes follow the text under a rule. */
-
-.item-about {
-  background: var(--paper-raised);
-  border: 2px solid var(--ink-line);
-  border-radius: var(--radius-card);
-  font-size: 15px;
-  margin: 8px 0 36px;
-  max-width: 680px;
-  padding: 4px 18px 12px;
-}
-
-.item-about h2 {
-  font-size: 17px;
-}
-
-.item-marks {
-  border-top: 3px solid var(--ink-line);
-  margin-top: 56px;
-  max-width: 680px;
-  padding-top: 24px;
-}
-
-.item-marks h2 {
-  font-size: 28px;
-}
-
 /* Library views (milestone 11): tabs for Reading, Reference, Stacks and All, with counts. */
 
 .view-tabs {
@@ -1532,31 +1504,8 @@ textarea.draft-body {
   border-color: var(--focus);
 }
 
-/* The reader's shelf moves, with Keep as reference and Delete under More. */
-
 .item-actions {
   align-items: center;
-}
-
-.item-menu {
-  position: relative;
-}
-
-.item-menu summary {
-  cursor: pointer;
-  font-weight: 600;
-  list-style: none;
-  padding: 6px 10px;
-}
-
-.item-menu > .card {
-  display: grid;
-  gap: 6px;
-  min-width: 200px;
-  position: absolute;
-  right: 0;
-  top: 100%;
-  z-index: 20;
 }
 
 .end-of-item {
@@ -2230,4 +2179,230 @@ input.title-input {
 .collection-settings .toggle {
   color: var(--ink-muted);
   font-size: 14px;
+}
+
+/* The reader (milestone 15): a toolbar that stays in reach, the text at once, and the item's
+   details in a right rail; on narrow screens the rail follows the text and Details jumps to it. */
+
+.content > .reader-page {
+  max-width: 1180px;
+}
+
+.reader-bar {
+  align-items: center;
+  backdrop-filter: blur(6px);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 8px 0;
+  position: sticky;
+  top: 0;
+  z-index: 15;
+}
+
+.reader-bar .grow {
+  flex: 1;
+}
+
+.reader-bar .rail-link {
+  display: none;
+}
+
+.reader-layout {
+  align-items: start;
+  display: grid;
+  gap: 56px;
+  grid-template-columns: minmax(0, 680px) minmax(260px, 340px);
+  justify-content: space-between;
+}
+
+.reader-main {
+  min-width: 0;
+}
+
+.reader-main .item-header {
+  margin-bottom: 28px;
+}
+
+.reader-main .item-header h1 {
+  font-size: clamp(30px, 4.4vw, 46px);
+  text-shadow: none;
+}
+
+.reader-rail {
+  border-left: 1px solid var(--hairline);
+  font-size: 14px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding-left: 24px;
+  position: sticky;
+  scroll-margin-top: 72px;
+  top: 64px;
+}
+
+.rail-section {
+  border-bottom: 1px solid var(--hairline);
+  margin: 0;
+  padding: 14px 0 16px;
+}
+
+.rail-section:last-child {
+  border-bottom: 0;
+}
+
+.rail-heading,
+.rail-section > legend.rail-heading {
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin: 0 0 8px;
+  padding: 0;
+  text-transform: uppercase;
+}
+
+.rail-section ul:not(.rail-links):not(.rail-list) {
+  margin: 8px 0;
+  padding-left: 18px;
+}
+
+.rail-section h3 {
+  font-size: 14px;
+  margin: 12px 0 6px;
+}
+
+.rail-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0 0 12px;
+}
+
+.rail-list,
+.rail-links {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rail-list > li,
+.rail-links > li {
+  border-bottom: 1px solid var(--hairline);
+  padding: 10px 0;
+}
+
+.rail-list > li:last-child,
+.rail-links > li:last-child {
+  border-bottom: 0;
+}
+
+.rail-list blockquote {
+  border-left: 3px solid var(--mark);
+  font-family: var(--font-reading);
+  font-size: 15px;
+  padding-left: 10px;
+}
+
+.rail-list button,
+.rail-links button {
+  margin: 6px 6px 0 0;
+}
+
+.reader-rail .chip {
+  margin: 0 6px 6px 0;
+  padding: 6px 10px;
+}
+
+.reader-rail .chip[aria-pressed="true"] {
+  background: var(--pink);
+  border-color: var(--pink);
+  color: #10163a;
+}
+
+.chip-form {
+  display: inline-block;
+}
+
+.chip-form input {
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  padding: 6px 12px;
+  width: 160px;
+}
+
+.rail-settings label {
+  display: block;
+  margin: 4px 0;
+}
+
+.muted {
+  color: var(--ink-muted);
+}
+
+.item-failed {
+  margin: 8px 0 24px;
+}
+
+/* Video and audio: the player stays at the top of the column while the transcript scrolls. */
+.reader-media {
+  background: var(--paper);
+  padding-bottom: 8px;
+  position: sticky;
+  top: 58px;
+  z-index: 5;
+}
+
+.reader-media .capture-actions {
+  margin: 6px 0 0;
+}
+
+@media (max-width: 1100px) {
+  .reader-layout {
+    display: block;
+  }
+
+  .reader-rail {
+    border-left: 0;
+    border-top: 3px solid var(--ink-line);
+    margin-top: 48px;
+    max-height: none;
+    overflow: visible;
+    padding-left: 0;
+    position: static;
+  }
+
+  .reader-bar .rail-link {
+    display: inline-flex;
+  }
+
+  .reader-media {
+    position: static;
+  }
+}
+
+@media (max-width: 800px) {
+  .reader-bar {
+    top: 56px;
+  }
+}
+
+/* Buttons in the rail are small and quiet, so the owner's words lead. */
+.reader-rail button:not(.chip) {
+  font-size: 12px;
+  min-height: 0;
+  padding: 4px 10px;
+}
+
+.reader-page > div:not(.reader-layout) {
+  max-width: 680px;
+}
+
+.reader-rail .chip-form {
+  margin-bottom: 4px;
 }

@@ -34,8 +34,8 @@ Both web fonts are under the SIL Open Font License and are bundled in the Apple 
 
 | Surface | Navigation |
 |---|---|
-| Web, desktop | `plate` sidebar with halftone dots, in the spec's groups (Read, Know, Librarian, Write) with counts, Add and Search at the top and the account menu at the bottom (decision 296); Library list with the Up next rail beside it; reader |
-| Web, mobile | Top bar with search and Add; tab bar of Library, Periodicals, Encyclopedia, Librarian and More; reader with a bottom bar (Highlight, Details, Done) |
+| Web, desktop | `plate` sidebar with halftone dots, in the spec's groups (Read, Know, Librarian, Write) with counts, Add and Search at the top and the account menu at the bottom (decision 296); Library list with the Up next rail beside it; reader with a sticky toolbar and the item's details in a right rail (decision 301) |
+| Web, mobile | Top bar with search and Add; tab bar of Library, Periodicals, Encyclopedia, Librarian and More; reader with its toolbar at the top (back, Done, Archive, Details, More) and the details after the text (decision 301) |
 | Web, signed out | No shell: a welcome card on the plate with the wordmark and one form (decision 297) |
 | iOS | Large title, system search field, tab bar on `paper-raised` (Library, Periodicals, Encyclopedia, Librarian, Desk) with the current tab on a pink pill; reader toolbar (Aa, highlight, ask the Librarian, Done); Done and Archive are swipes on Library rows |
 | macOS | Source list on `plate`, unified toolbar, list and reader |

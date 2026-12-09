@@ -351,12 +351,16 @@ describe("shelf moves in the reader", () => {
     const moveToShelf = vi.fn(async (_id: string, shelf: Item["shelf"]) => ({ ...ITEM, shelf }));
     await open(fakeApi({ moveToShelf }));
     expect(screen.getByTestId("shelf").textContent).toBe("Reading");
-    const actions = screen.getByText("More").closest(".item-actions") as HTMLElement;
+    // The toolbar shows the moves; Keep as reference, Open original and Delete are under More.
+    const actions = screen.getByRole("navigation", { name: "Item" });
+    fireEvent.click(within(actions).getByRole("button", { name: "More for this item" }));
     expect(
       within(actions)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Done", "Archive", "Keep as reference", "Delete"]);
+    ).toEqual(["Done", "Archive", "", "Keep as reference", "Delete"]);
+    expect(within(actions).getByRole("link", { name: "Open original" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Done" }));
     });
@@ -402,5 +406,40 @@ describe("shelf moves in the reader", () => {
       }),
     );
     await vi.waitFor(() => expect(screen.getByTestId("shelf").textContent).toBe("Reading"));
+  });
+});
+
+describe("reader states (milestone 15)", () => {
+  it("says a failed page could not be read, titled by its site, with Open original", async () => {
+    render(
+      <ItemPage
+        api={fakeApi({
+          getItem: vi.fn(async () => ({
+            ...ITEM,
+            title: null,
+            status: "failed" as const,
+            error: "The page answered 403.",
+          })),
+        })}
+        itemId="item1"
+      />,
+    );
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("Couldn't read this page.");
+    expect(alert.textContent).toContain("The page answered 403.");
+    expect(within(alert).getByRole("link", { name: "Open original" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("example.com");
+  });
+
+  it("offers Try again when the item cannot be loaded, and loads it again", async () => {
+    let calls = 0;
+    const getItem = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) throw new Error("The server did not answer.");
+      return ITEM;
+    });
+    render(<ItemPage api={fakeApi({ getItem })} itemId="item1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "On sums" })).toBeTruthy();
   });
 });
