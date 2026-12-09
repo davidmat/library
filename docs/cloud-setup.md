@@ -68,6 +68,10 @@ Sign in later from the web app's home page with **Sign in with a passkey**.
 
 Model repair needs a dynamic route named `repair` in the `library` AI Gateway (decision 97). Point it at a small generative model.
 
-## 6. The iOS and macOS apps (backlog)
+## 6. WebMCP origin trial
+
+The web app's tools for Chrome's own agent (decision 323) need Chrome's WebMCP origin trial until WebMCP ships. Register at https://developer.chrome.com/origintrials (trial "WebMCP") once for each web host, `https://library.stage.davidmat.com` and `https://library.davidmat.com`, and put each token in GitHub: Settings, Environments, `staging` or `production`, Environment variables, `WEBMCP_TRIAL_TOKEN`. The next deploy builds it in. Without a token the tools appear only in a Chrome with `chrome://flags/#enable-webmcp-testing` turned on.
+
+## 7. The iOS and macOS apps (backlog)
 
 Run Claude Code locally on your Mac in a clone of this repository. The cloud environment cannot build or run Apple apps.

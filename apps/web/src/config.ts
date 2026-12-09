@@ -4,6 +4,8 @@ import { createApi } from "./api";
 export const config = {
   apiUrl: import.meta.env.VITE_API_URL ?? "http://localhost:8787",
   commit: import.meta.env.VITE_COMMIT ?? "local",
+  /** Chrome's WebMCP origin-trial token for this environment's web host, when it has one. */
+  webmcpTrialToken: import.meta.env.VITE_WEBMCP_TRIAL_TOKEN,
 };
 
 export const api = createApi(config.apiUrl);

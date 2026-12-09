@@ -27,12 +27,20 @@ export const McpOrigin = z.object({
 export type McpOrigin = z.infer<typeof McpOrigin>;
 
 /**
+ * The browser's own agent, through the web app's WebMCP tools (milestone 17, decision 323). The
+ * browser does not say which agent it is, so there is no name to record.
+ */
+export const WebMcpOrigin = z.object({ via: z.literal("webmcp") });
+export type WebMcpOrigin = z.infer<typeof WebMcpOrigin>;
+
+/**
  * How an action arrived when no agent run started it on its own: an outside assistant over MCP
- * (decision 172), or the owner's comment on an Encyclopedia page that told the Librarian to act
+ * (decision 172) or the browser's agent over WebMCP (decision 323), or the owner's comment on an Encyclopedia page that told the Librarian to act
  * (decision 227).
  */
 export const ActivityOrigin = z.discriminatedUnion("via", [
   McpOrigin,
+  WebMcpOrigin,
   z.object({ via: z.literal("comment"), commentId: z.string(), pageId: z.string() }),
   /** The owner's own message in Chat told the Librarian to act (decision 227). */
   z.object({ via: z.literal("chat"), messageId: z.string() }),

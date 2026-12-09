@@ -2,7 +2,7 @@
 
 Last updated: 09/12/2026
 
-This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP, the last part that changed with it, is planned for milestone 17 of the roadmap (`docs/roadmap.md`); until it is merged, the app on `main` works as the earlier decisions describe.
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP, the last part that changed with it, is built too (milestone 17, decision 323).
 
 ## Principles
 
@@ -182,7 +182,9 @@ Built in milestone 10 against MCP 2026-07-28 (decisions 171 to 173) and moved to
 
 ## WebMCP
 
-Where the browser exposes WebMCP (`document.modelContext`, a W3C community group draft in a Chrome origin trial), the web app registers tools for the browser's own agent: one feature-detected module that has no effect elsewhere. Tools act on what the owner has on screen, call the generated API client with the owner's session, follow the MCP server's read-and-add rule, and are logged with WebMCP as their origin. Built last (milestone 15), against the specification current at that time (decision 222).
+Where the browser exposes WebMCP (`document.modelContext`, a W3C community group draft in a Chrome origin trial), the web app registers tools for the browser's own agent: one feature-detected module that has no effect elsewhere. Tools act on what the owner has on screen, call the generated API client with the owner's session, follow the MCP server's read-and-add rule, and are logged with WebMCP as their origin (decision 222).
+
+As built in milestone 17 (decision 323): `apps/web/src/webmcp.ts` registers nine tools from `main.tsx` (search the library, save a link, read the open item, highlight it, add a note to it, read the open Encyclopedia page, comment on it, ask the Librarian, read the Bulletin), with `readOnlyHint` and `untrustedContentHint` on the reading tools. Reads use the app's own routes; changes use the API's `/webmcp/*` routes (`apps/api/src/webmcp.ts`), which go through `AssistantActions` with the origin `{ via: "webmcp" }`, so they only add and are logged with undo steps, and a question to the Librarian is shown in Chat under "The browser's agent" as a question only. The origin-trial token is the GitHub environment variable `WEBMCP_TRIAL_TOKEN`, built in as `VITE_WEBMCP_TRIAL_TOKEN` and added to the page as a meta tag. `apps/web/test/webmcp.test.ts` checks the tools in Chromium with WebMCP turned on and that nothing is registered without it.
 
 ## Native apps
 

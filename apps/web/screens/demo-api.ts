@@ -154,6 +154,11 @@ export const demoApi: Api = {
   commentOnPage: () => fail(),
   replyToComment: () => fail(),
   usage: () => ok(F.USAGE),
+  webmcpSave: () => fail(),
+  webmcpHighlight: () => fail(),
+  webmcpNote: () => fail(),
+  webmcpComment: () => fail(),
+  webmcpAsk: () => fail(),
   librarianRuns: () =>
     data(F.LIBRARIAN_RUNS, {
       runs: [],

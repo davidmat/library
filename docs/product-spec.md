@@ -10,7 +10,7 @@ Version one is built for a single owner. The system is multi-tenant from the sta
 
 Success test for version one: the owner uses nothing else for 30 days.
 
-The concept was realigned with the owner on 08/12/2026 (decisions 203 to 232). The Library's shelves, Up next, the Add dialog, drag and drop and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP is planned for milestone 17 of the roadmap (`docs/roadmap.md`); until it is merged, the app still behaves as the earlier decisions describe.
+The concept was realigned with the owner on 08/12/2026 (decisions 203 to 232). The Library's shelves, Up next, the Add dialog, drag and drop and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP is built too (milestone 17, decision 323; see `docs/architecture.md`).
 
 ## Principles
 
@@ -220,7 +220,7 @@ A second agent role on the same runtime, with its own instructions and Membershi
 ## External assistants and browser agents
 
 - **MCP server:** lets assistants such as Claude and ChatGPT search, read items and pages, save, tag, highlight, annotate, add to Collections, ask the Librarian, read Bulletin cards, accept an Acquisition, read Periodicals, subscribe to a feed, save an entry and comment on a page. They read and add only: they cannot archive, mark done, unsubscribe, dismiss or delete.
-- **WebMCP:** where the browser supports it, the web app offers the same kind of tools to the browser's own agent for the page the owner has open, under the same read-and-add rule.
+- **WebMCP:** where the browser supports it, the web app offers nine tools to the browser's own agent for the page the owner has open (search, save a link, read, highlight and note on the open item, read and comment on the open Encyclopedia page, ask the Librarian, read the Bulletin), under the same read-and-add rule and logged with WebMCP as their origin (decision 323).
 - Every change either makes is in the activity log with its origin.
 - What an outside assistant says to the Librarian is a question, never an instruction to archive, change a Collection or delete.
 

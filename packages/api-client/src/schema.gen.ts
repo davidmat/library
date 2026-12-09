@@ -1432,6 +1432,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/webmcp/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saves a link for the browser's agent */
+        post: operations["webmcpSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webmcp/items/{id}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Highlights a passage of an item for the browser's agent */
+        post: operations["webmcpHighlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webmcp/items/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds a note to an item for the browser's agent */
+        post: operations["webmcpNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webmcp/pages/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comments on an Encyclopedia page for the browser's agent */
+        post: operations["webmcpComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/webmcp/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Asks the Librarian for the browser's agent; shown in the owner's Chat */
+        post: operations["webmcpAsk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/ai": {
         parameters: {
             query?: never;
@@ -1583,7 +1668,7 @@ export interface components {
             activities: components["schemas"]["Activity"][];
             next: string | null;
         };
-        ActivityOrigin: components["schemas"]["McpOrigin"] | {
+        ActivityOrigin: components["schemas"]["McpOrigin"] | components["schemas"]["WebMcpOrigin"] | {
             /** @constant */
             via: "comment";
             commentId: string;
@@ -2813,6 +2898,48 @@ export interface components {
             start: number;
             end: number;
             text: string;
+        };
+        WebMcpAsk: {
+            question: string;
+        };
+        WebMcpComment: {
+            /** @enum {string} */
+            kind: "correction" | "suggestion" | "question";
+            body: string;
+            quote?: string;
+            reason?: string;
+        };
+        WebMcpCommented: {
+            commentId: string;
+        };
+        WebMcpHighlight: {
+            quote: string;
+            note?: string;
+            reason?: string;
+        };
+        WebMcpHighlighted: {
+            highlight: components["schemas"]["Highlight"];
+            note: components["schemas"]["Note"] | null;
+        };
+        WebMcpNote: {
+            body: string;
+            reason?: string;
+        };
+        WebMcpNoted: {
+            note: components["schemas"]["Note"];
+        };
+        WebMcpOrigin: {
+            /** @constant */
+            via: "webmcp";
+        };
+        WebMcpSave: {
+            /** Format: uri */
+            url: string;
+            reason?: string;
+        };
+        WebMcpSaved: {
+            item: components["schemas"]["Item"];
+            existing: boolean;
         };
         WebSearchTrial: {
             provider: string;
@@ -6172,6 +6299,196 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Draft"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    webmcpSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uri */
+                    url: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebMcpSaved"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    webmcpHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    quote: string;
+                    note?: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebMcpHighlighted"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    webmcpNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebMcpNoted"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    webmcpComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "correction" | "suggestion" | "question";
+                    body: string;
+                    quote?: string;
+                    reason?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebMcpCommented"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    webmcpAsk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    question: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrarianAnswer"];
                 };
             };
             /** @description The request failed; `error` says why. */

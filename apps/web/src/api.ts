@@ -53,6 +53,7 @@ import {
   ItemMedia,
   type ItemType,
   type ItemUpdate,
+  LibrarianAnswer,
   LibrarianRunList,
   LinkList,
   Me,
@@ -78,6 +79,14 @@ import {
   TopicList,
   UpNext,
   UsageSummary,
+  type WebMcpComment,
+  WebMcpCommented,
+  type WebMcpHighlight,
+  WebMcpHighlighted,
+  type WebMcpNote,
+  WebMcpNoted,
+  type WebMcpSave,
+  WebMcpSaved,
   WebSearchTrial,
 } from "@library/schema";
 import {
@@ -176,6 +185,11 @@ export interface Api {
   replyToComment(commentId: string, body: string): Promise<PageComment>;
   usage(): Promise<UsageSummary>;
   librarianRuns(): Promise<LibrarianRunList>;
+  webmcpSave(body: WebMcpSave): Promise<WebMcpSaved>;
+  webmcpHighlight(itemId: string, body: WebMcpHighlight): Promise<WebMcpHighlighted>;
+  webmcpNote(itemId: string, body: WebMcpNote): Promise<WebMcpNoted>;
+  webmcpComment(pageId: string, body: WebMcpComment): Promise<WebMcpCommented>;
+  webmcpAsk(question: string): Promise<LibrarianAnswer>;
   /** The kinds of source Periodicals can subscribe to, with their forms. */
   connectors(): Promise<ConnectorList>;
   sources(): Promise<SourceList>;
@@ -476,6 +490,33 @@ export function createApi(
     },
     async usage() {
       return UsageSummary.parse(await unwrap(client.GET("/usage")));
+    },
+    async webmcpSave(body) {
+      return WebMcpSaved.parse(await unwrap(client.POST("/webmcp/items", { body: json(body) })));
+    },
+    async webmcpHighlight(itemId, body) {
+      return WebMcpHighlighted.parse(
+        await unwrap(
+          client.POST("/webmcp/items/{id}/highlights", { ...id(itemId), body: json(body) }),
+        ),
+      );
+    },
+    async webmcpNote(itemId, body) {
+      return WebMcpNoted.parse(
+        await unwrap(client.POST("/webmcp/items/{id}/notes", { ...id(itemId), body: json(body) })),
+      );
+    },
+    async webmcpComment(pageId, body) {
+      return WebMcpCommented.parse(
+        await unwrap(
+          client.POST("/webmcp/pages/{id}/comments", { ...id(pageId), body: json(body) }),
+        ),
+      );
+    },
+    async webmcpAsk(question) {
+      return LibrarianAnswer.parse(
+        await unwrap(client.POST("/webmcp/ask", { body: json({ question }) })),
+      );
     },
     async librarianRuns() {
       return LibrarianRunList.parse(await unwrap(client.GET("/librarian/runs")));
