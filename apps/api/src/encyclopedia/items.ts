@@ -52,9 +52,8 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
 
 /**
  * "drop it", "retire this", "shelve that" with nothing after the pronoun. It names the item only when
- * a sentence of the comment or message has the item as its subject ("the request repo is
- * deprecated, drop it"; not "the repo link is dead, drop it"), and only on a comment about the
- * whole page or in Chat: on a quoted passage, "it" is the passage.
+ * its own sentence has the item as its subject ("the request repo is deprecated, drop it"; not
+ * "the repo link is dead, drop it", nor "this repeats the summary, drop it" on a quoted passage).
  */
 const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
 /** The verb of a move: a negation counts only right before it ("don't drop it", "never delete"). */
@@ -84,7 +83,6 @@ export type Instruction =
       body: string;
       author: "owner" | "assistant";
       /** The comment is on a quoted passage rather than the whole page. */
-      onPassage: boolean;
     }
   | { via: "chat"; id: string; body: string; author: "owner" | "assistant" };
 
@@ -134,8 +132,7 @@ export class InstructedActions {
     const pronoun =
       kind === "archive" &&
       PRONOUN_ARCHIVE.test(words) &&
-      ITEM_SUBJECT.test(sentenceAt(this.source.body, at)) &&
-      !(this.source.via === "comment" && this.source.onPassage);
+      ITEM_SUBJECT.test(sentenceAt(this.source.body, at));
     if (
       !ASKS[kind].test(words) &&
       !pronoun &&

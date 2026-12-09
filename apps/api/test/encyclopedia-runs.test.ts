@@ -548,6 +548,31 @@ describe("moves the owner asks for in a comment", () => {
     expect(page.comments[0]?.moves[0]).toMatchObject({ itemId, shelf: null });
   });
 
+  it('archives on "this repo is deprecated, drop it" on a passage too (walkthrough 5 as written)', async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "deprecated-on-passage");
+    recorded([
+      { tools: [{ name: "archive_item", arguments: { itemId, instruction: "drop it" } }] },
+      {
+        tools: [
+          { name: "answer_comment", arguments: { commentId: "@comment", reply: "Archived." } },
+        ],
+      },
+      { text: "Done." },
+    ]);
+    await call(`/pages/${pageId}/comments`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({
+        kind: "suggestion",
+        body: "This repo is deprecated, drop it.",
+        passage: { quote: "Summary", prefix: "", suffix: "" },
+      }),
+    });
+    await settleAll(id);
+    expect((await item(cookie, itemId)).shelf).toBe("stacks");
+  });
+
   it("makes the move when a negation is not on its verb (PR 107 review)", async () => {
     const { id, cookie } = await createUser();
     const archived = await sourcePage(cookie, "not-maintained");
