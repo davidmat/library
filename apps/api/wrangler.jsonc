@@ -9,7 +9,7 @@
   // global_fetch_strictly_public: fetches always leave through the public internet, so fetching a
   // saved page cannot reach Cloudflare-internal addresses.
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "observability": { "enabled": true },
+  "observability": { "enabled": true, "traces": { "enabled": true } },
   // Periodicals: queues due source checks and expires entries (decision 150).
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {

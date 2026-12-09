@@ -7,6 +7,7 @@ import {
   FORMAT_LABEL,
   type Interest,
   type InterestKind,
+  type LibrarianRunList,
   type Membership,
   type MembershipSettings,
   type PitchFormat,
@@ -24,6 +25,78 @@ const lines = (text: string) =>
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean);
+
+const RUN_LABEL: Record<string, string> = {
+  compile: "Pages written",
+  upkeep: "Upkeep",
+  comment: "Comment answered",
+  chat: "Chat answer",
+  insights: "Insights",
+  periodicals: "Periodicals read",
+  discover: "Discovery",
+  references: "References followed",
+  pitches: "Pitches",
+  grounding: "Pitch check",
+  draft: "Draft",
+};
+
+const percent = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
+const euros = (n: number) =>
+  n < 0.01 && n > 0 ? `€${n.toFixed(4)}` : `€${n.toFixed(n < 1 ? 3 : 2)}`;
+
+/**
+ * What the Librarian's runs cost and how well the pages they wrote rest on the library (decision
+ * 322): the last 30 days in sum, then the latest runs.
+ */
+function LibrarianRunsSection({ api }: { api: Api }) {
+  const [list, setList] = useState<LibrarianRunList | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api.librarianRuns().then(setList, (e: unknown) => setError(String(e)));
+  }, [api]);
+  const sum = list?.last30Days;
+  return (
+    <section
+      aria-labelledby="librarian-runs"
+      id="librarian-runs-section"
+      className="settings-section"
+    >
+      <h2 id="librarian-runs">The Librarian's runs</h2>
+      <p className="muted">
+        <small>
+          What each run cost, and how much of what it wrote is found in the sources it cites.
+        </small>
+      </p>
+      {error ? <p role="alert">{error}</p> : null}
+      {sum ? (
+        <p>
+          Last 30 days: {sum.runs} run{sum.runs === 1 ? "" : "s"}, {euros(sum.costEur)}
+          {sum.costPerItemEur !== null ? `, ${euros(sum.costPerItemEur)} per article` : ""}
+          {sum.support !== null ? `, ${percent(sum.support)} supported by its sources` : ""}
+          {sum.unsupported ? ` (${sum.unsupported} sentences to check)` : ""}.
+        </p>
+      ) : null}
+      {list?.runs.length === 0 ? <p className="muted">No runs yet.</p> : null}
+      {list && list.runs.length > 0 ? (
+        <ul className="interest-rows">
+          {list.runs.slice(0, 10).map((r) => (
+            <li key={r.id} className="interest-row">
+              <span className="card-kind">{RUN_LABEL[r.kind] ?? r.kind}</span>
+              <span className="grow">
+                {new Date(r.finishedAt).toLocaleString()}
+                {r.status !== "done" ? ` · ${r.status}` : ""}
+                {r.revisions ? ` · ${r.revisions} revision${r.revisions === 1 ? "" : "s"}` : ""}
+                {r.support !== null ? ` · ${percent(r.support)} supported` : ""}
+                {r.churn !== null ? ` · ${percent(r.churn)} rewritten` : ""}
+              </span>
+              <span className="interest-weight">{euros(r.costEur)}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
 
 const KIND_LABEL: Record<InterestKind, string> = { topic: "Topic", author: "Author", site: "Site" };
 
@@ -152,6 +225,7 @@ const SECTIONS: [string, string][] = [
   ["budget-section", "Budget"],
   ["connectors-section", "Connectors"],
   ["interest-profile-section", "Interest profile"],
+  ["librarian-runs-section", "The Librarian's runs"],
   ["shortcuts-section", "Keyboard shortcuts"],
   ["about-build-section", "About this build"],
 ];
@@ -444,6 +518,7 @@ export function MembershipPage({ api }: { api: Api }) {
             </div>
           </form>
           <InterestProfileSection api={api} />
+          <LibrarianRunsSection api={api} />
           <section aria-labelledby="shortcuts" id="shortcuts-section" className="settings-section">
             <h2 id="shortcuts">Keyboard shortcuts</h2>
             <p className="muted">

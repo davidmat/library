@@ -9,7 +9,7 @@
   // global_fetch_strictly_public: fetches always leave through the public internet, which the
   // OAuth server needs to fetch MCP clients' metadata documents safely (decision 171).
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
-  "observability": { "enabled": true },
+  "observability": { "enabled": true, "traces": { "enabled": true } },
   "vars": {
     "ENVIRONMENT": "local",
     "COMMIT": "local",
