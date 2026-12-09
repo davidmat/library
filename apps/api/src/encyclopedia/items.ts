@@ -41,7 +41,7 @@ export async function restoreItem(
 
 /** What the owner's words must say for each move (decision 227: only on explicit instruction). */
 const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
-  archive: /\b(archive|stacks?)\b/i,
+  archive: /\b(archive|stacks?|drop|shelve|retire)\b/i,
   done: /\b(done|finished|mark(ed)? (it |this )?as read)\b/i,
   delete: /\b(delete|remove|trash|bin|get rid of)\b/i,
   collection: /\bcollections?\b/i,

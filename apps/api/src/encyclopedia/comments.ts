@@ -10,6 +10,7 @@ import type {
   CommentKind,
   CommentMark,
   CommentMessage,
+  CommentMove,
   CommentState,
   PageComment,
 } from "@library/schema";
@@ -81,6 +82,7 @@ export class Comments {
         revision: number | null;
         created_at: number;
       }>();
+    const moves = await this.moves(results.map((r) => r.id));
     return results.map((row) =>
       toComment(
         row,
@@ -94,8 +96,53 @@ export class Comments {
             revision: m.revision,
             createdAt: m.created_at,
           })),
+        moves.get(row.id) ?? [],
       ),
     );
+  }
+
+  /**
+   * The moves the Librarian made on items for these comments (its activity records carry the
+   * comment as their origin), each with the item as it is now.
+   */
+  private async moves(commentIds: string[]): Promise<Map<string, CommentMove[]>> {
+    const byComment = new Map<string, CommentMove[]>();
+    if (!commentIds.length) return byComment;
+    const { results } = await this.db
+      .prepare(
+        `SELECT a.id, a.action, a.target_id, a.undone_at, json_extract(a.origin, '$.commentId') AS comment_id,
+                i.title, i.url, i.shelf, i.deleted_at
+         FROM activities a JOIN items i ON i.id = a.target_id AND i.user_id = a.user_id
+         WHERE a.user_id = ? AND a.target_type = 'item' AND json_extract(a.origin, '$.via') = 'comment'
+           AND a.action IN ('archive_item', 'mark_done', 'move_to_deleted')
+           AND json_extract(a.origin, '$.commentId') IN (SELECT value FROM json_each(?))
+         ORDER BY a.created_at, a.id`,
+      )
+      .bind(this.userId, JSON.stringify(commentIds))
+      .all<{
+        id: string;
+        action: CommentMove["action"];
+        target_id: string;
+        undone_at: number | null;
+        comment_id: string;
+        title: string | null;
+        url: string;
+        shelf: NonNullable<CommentMove["shelf"]>;
+        deleted_at: number | null;
+      }>();
+    for (const r of results) {
+      const list = byComment.get(r.comment_id) ?? [];
+      list.push({
+        activityId: r.id,
+        action: r.action,
+        itemId: r.target_id,
+        title: r.title ?? r.url,
+        shelf: r.deleted_at ? null : r.shelf,
+        undone: r.undone_at !== null,
+      });
+      byComment.set(r.comment_id, list);
+    }
+    return byComment;
   }
 
   async get(id: string): Promise<PageComment | null> {
@@ -227,7 +274,12 @@ export class Comments {
   }
 }
 
-function toComment(row: CommentRow, body: string, messages: CommentMessage[]): PageComment {
+function toComment(
+  row: CommentRow,
+  body: string,
+  messages: CommentMessage[],
+  moves: CommentMove[],
+): PageComment {
   const position = row.quote
     ? anchor(body, { quote: row.quote, prefix: row.prefix, suffix: row.suffix, position: null })
     : null;
@@ -244,6 +296,7 @@ function toComment(row: CommentRow, body: string, messages: CommentMessage[]): P
     origin: row.origin ? (JSON.parse(row.origin) as ActivityOrigin) : null,
     state: row.state,
     messages,
+    moves,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
