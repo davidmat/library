@@ -80,7 +80,68 @@ export const SCREENS: Screen[] = [
       await box.press("Enter");
     },
   },
-  { name: "periodicals", path: "/periodicals", states: ["ready", "empty", "error"] },
+  // Periodicals as a feed reader (epic #152): lists, the open entry and its states.
+  { name: "periodicals", path: "/periodicals", states: ["ready", "empty", "loading", "error"] },
+  { name: "periodicals-all", path: "/periodicals?view=all", states: ["ready"] },
+  {
+    name: "periodicals-folder",
+    path: "/periodicals/folders/Engineering?view=all",
+    states: ["ready"],
+  },
+  {
+    name: "periodicals-read-everything",
+    path: "/periodicals/sources/src2?view=unread",
+    states: ["ready"],
+  },
+  {
+    name: "periodicals-entry",
+    path: "/periodicals/entries/en1?view=unread",
+    states: ["ready", "loading", "error"],
+  },
+  { name: "periodicals-full-page", path: "/periodicals/entries/en5?view=all", states: ["ready"] },
+  { name: "periodicals-page-failed", path: "/periodicals/entries/en4?view=all", states: ["ready"] },
+  { name: "periodicals-podcast", path: "/periodicals/entries/en6?view=all", states: ["ready"] },
+  { name: "periodicals-expired", path: "/periodicals/entries/en9?view=all", states: ["ready"] },
+  {
+    name: "periodicals-source-menu",
+    path: "/periodicals",
+    states: ["ready"],
+    act: async (page) => {
+      await page.getByRole("button", { name: /^More for Simon/ }).click();
+    },
+  },
+  {
+    name: "periodicals-content",
+    path: "/periodicals",
+    states: ["ready"],
+    act: async (page) => {
+      await page.getByRole("button", { name: /^More for Simon/ }).click();
+      await page.getByRole("button", { name: "Content…" }).click();
+    },
+  },
+  {
+    name: "periodicals-mark-all",
+    path: "/periodicals",
+    states: ["ready"],
+    act: async (page) => {
+      await page.getByRole("button", { name: "Mark all as read" }).click();
+    },
+  },
+  {
+    name: "periodicals-import",
+    path: "/periodicals",
+    states: ["ready"],
+    act: async (page) => {
+      await page.getByRole("button", { name: "More for Periodicals" }).click();
+      const chooser = page.waitForEvent("filechooser");
+      await page.getByRole("button", { name: "Import OPML…" }).click();
+      await (await chooser).setFiles({
+        name: "feedbin.opml",
+        mimeType: "text/x-opml",
+        buffer: Buffer.from("<opml/>"),
+      });
+    },
+  },
   { name: "membership", path: "/membership", states: ["ready"] },
   { name: "activity", path: "/activity", states: ["ready", "empty"] },
   { name: "deleted", path: "/deleted", states: ["ready", "empty"] },

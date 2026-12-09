@@ -13,6 +13,7 @@ import type {
   Draft,
   EncyclopediaIndex,
   Entry,
+  EntryContent,
   Highlight,
   Interest,
   Invite,
@@ -769,7 +770,7 @@ export const SOURCES: Source[] = [
     feedTitle: "Simon Willison’s Weblog",
     folder: "Engineering",
     content: "auto",
-    iconUrl: null,
+    iconUrl: "/favicon.svg",
     siteUrl: "https://simonwillison.net",
     settings: {},
     status: "ok",
@@ -798,6 +799,44 @@ export const SOURCES: Source[] = [
     unreadCount: 0,
     createdAt: NOW - 60 * DAY,
     updatedAt: NOW - 2 * HOUR,
+  },
+  {
+    id: "src3",
+    kind: "feed",
+    address: "https://www.quantamagazine.org/feed/",
+    title: "Quanta Magazine",
+    feedTitle: "Quanta Magazine",
+    folder: "Science",
+    content: "auto",
+    iconUrl: null,
+    siteUrl: "https://www.quantamagazine.org",
+    settings: {},
+    status: "ok",
+    error: null,
+    lastCheckedAt: NOW - 30 * 60_000,
+    nextCheckAt: NOW + 30 * 60_000,
+    unreadCount: 2,
+    createdAt: NOW - 20 * DAY,
+    updatedAt: NOW - 30 * 60_000,
+  },
+  {
+    id: "src4",
+    kind: "feed",
+    address: "https://changelog.example.org/podcast/feed",
+    title: "The Changelog",
+    feedTitle: "The Changelog: Software Development, Open Source",
+    folder: "Engineering",
+    content: "feed",
+    iconUrl: null,
+    siteUrl: "https://changelog.example.org",
+    settings: {},
+    status: "ok",
+    error: null,
+    lastCheckedAt: NOW - 50 * 60_000,
+    nextCheckAt: NOW + 10 * 60_000,
+    unreadCount: 1,
+    createdAt: NOW - 10 * DAY,
+    updatedAt: NOW - 50 * 60_000,
   },
 ];
 
@@ -837,9 +876,114 @@ export const ENTRIES: Entry[] = [
     title: "A tiny SQLite trick for full-text search",
     state: "saved",
     itemId: "a2",
+    readAt: NOW - DAY,
     publishedAt: NOW - 2 * DAY,
   }),
+  entry({
+    id: "en4",
+    sourceId: "src3",
+    sourceTitle: "Quanta Magazine",
+    title: "Mathematicians find a new kind of tiling",
+    author: "Erica Klarreich",
+    summary: "A single shape that covers the plane without ever repeating, found by a hobbyist.",
+    contentKind: "excerpt",
+    url: "https://www.quantamagazine.org/new-tiling/",
+    publishedAt: NOW - 3 * HOUR,
+    createdAt: NOW - 3 * HOUR,
+  }),
+  entry({
+    id: "en5",
+    sourceId: "src3",
+    sourceTitle: "Quanta Magazine",
+    title: "How the brain keeps time",
+    author: "Yasemin Saplakoglu",
+    summary: "Neurons that fire in sequence act as a clock for memories.",
+    contentKind: "excerpt",
+    url: "https://www.quantamagazine.org/brain-time/",
+    publishedAt: NOW - 8 * HOUR,
+    createdAt: NOW - 8 * HOUR,
+  }),
+  entry({
+    id: "en6",
+    sourceId: "src4",
+    sourceTitle: "The Changelog",
+    title: "Episode 612: Local-first, for real this time",
+    author: null,
+    summary: "We talk sync engines, CRDTs and what changed this year.",
+    url: "https://changelog.example.org/podcast/612",
+    publishedAt: NOW - 10 * HOUR,
+    createdAt: NOW - 10 * HOUR,
+  }),
+  entry({
+    id: "en7",
+    title: "Weeknotes: a quieter month",
+    summary: "Mostly maintenance, a new release of the CLI, and some reading.",
+    readAt: NOW - 2 * HOUR,
+    publishedAt: NOW - 3 * DAY,
+    createdAt: NOW - 3 * DAY,
+  }),
 ];
+
+/** What the open entry shows: the feed's version, or its page (decision 431). */
+export function entryContent(id: string, origin: "auto" | "feed" | "page"): EntryContent {
+  const found = ENTRIES.find((e) => e.id === id);
+  const opening = [p(found?.summary ?? "")];
+  const base: EntryContent = {
+    entryId: id,
+    origin: "feed",
+    blocks: ARTICLE,
+    words: 420,
+    feed: true,
+    page: "possible",
+    pageError: null,
+    enclosures: [],
+  };
+  // en4's page cannot be read: the opening stays, with the reason.
+  if (id === "en4") {
+    return origin === "feed"
+      ? { ...base, blocks: opening, words: 14 }
+      : {
+          ...base,
+          blocks: opening,
+          words: 14,
+          page: "failed",
+          pageError: "The page answered 403: it does not let the Library read it.",
+        };
+  }
+  if (id === "en5") {
+    return origin === "feed"
+      ? { ...base, blocks: opening, words: 11 }
+      : { ...base, origin: "page", page: "ready" };
+  }
+  if (id === "en6") {
+    return {
+      ...base,
+      blocks: [
+        p("This week we talk sync engines, CRDTs and what changed for local-first software."),
+        { type: "heading", level: 2, content: [{ text: "Chapters" }] },
+        {
+          type: "list",
+          ordered: false,
+          items: [[p("00:00 Welcome")], [p("04:12 Sync engines")], [p("31:40 CRDTs in practice")]],
+        },
+      ],
+      words: 40,
+      enclosures: [
+        {
+          url: "https://cdn.example.org/changelog-612.mp3",
+          type: "audio/mpeg",
+          length: 52_000_000,
+        },
+        {
+          url: "https://changelog.example.org/612/transcript.pdf",
+          type: "application/pdf",
+          length: null,
+        },
+      ],
+    };
+  }
+  return base;
+}
 
 const activity = (
   over: Partial<Activity> & Pick<Activity, "id" | "action" | "summary" | "reason">,
@@ -1196,6 +1340,7 @@ export const CONNECTORS: ConnectorInfo[] = [
         placeholder: "https://example.com/feed.xml",
       },
     ],
+    listFormat: { name: "OPML", accept: ".opml,.xml,text/x-opml" },
   },
 ];
 

@@ -110,6 +110,9 @@ describe("Membership", () => {
     const contents = screen.getByRole("navigation", { name: "Membership sections" });
     expect(within(contents).getByRole("link", { name: "Keyboard shortcuts" })).toBeTruthy();
     expect(screen.getByText("Open the focused row")).toBeTruthy();
+    // Periodicals' keys are listed too (epic #152).
+    expect(screen.getByRole("heading", { name: "In Periodicals" })).toBeTruthy();
+    expect(screen.getByText("Check for new entries")).toBeTruthy();
   });
 
   it("edits settings, Notes to the Librarian and connector account settings", async () => {

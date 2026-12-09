@@ -1,0 +1,576 @@
+import type { ConnectorInfo, Entry, EntryContent, Source } from "@library/schema";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useEffect, useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type Api, ApiError } from "./api";
+import { handleAppLinks } from "./links";
+import { PeriodicalsPage, REFRESH_AFTER_MS } from "./Periodicals";
+import { firstOrigin } from "./PeriodicalsArticle";
+import { placeHref, readPlace } from "./periodicals-place";
+import { emptyApi } from "./testing";
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+const FEED: ConnectorInfo = {
+  kind: "feed",
+  label: "Feed",
+  description: "A feed.",
+  fields: [{ name: "address", label: "Feed or site address", type: "url", required: true }],
+  listFormat: { name: "OPML", accept: ".opml" },
+};
+
+const source = (over: Partial<Source> = {}): Source => ({
+  id: "s1",
+  kind: "feed",
+  address: "https://fieldnotes.example.org/feed/",
+  title: "Field Notes",
+  feedTitle: "Field Notes",
+  folder: null,
+  content: "auto",
+  iconUrl: null,
+  siteUrl: null,
+  settings: {},
+  status: "ok",
+  error: null,
+  lastCheckedAt: 1,
+  nextCheckAt: 2,
+  unreadCount: 2,
+  createdAt: 1,
+  updatedAt: 1,
+  ...over,
+});
+
+const entry = (over: Partial<Entry> = {}): Entry => ({
+  id: "e1",
+  sourceId: "s1",
+  sourceTitle: "Field Notes",
+  readAt: null,
+  contentKind: "full",
+  image: null,
+  url: "https://fieldnotes.example.org/a",
+  title: "Why queues beat cron jobs",
+  author: "Ana Lima",
+  publishedAt: Date.UTC(2026, 11, 4),
+  summary: "A queue lets each piece fail on its own.",
+  state: "unread",
+  itemId: null,
+  expiresAt: 3,
+  createdAt: 10,
+  updatedAt: 10,
+  ...over,
+});
+
+const paragraph = (text: string) => ({ type: "paragraph" as const, content: [{ text }] });
+
+const content = (over: Partial<EntryContent> = {}): EntryContent => ({
+  entryId: "e1",
+  origin: "feed",
+  blocks: [paragraph("The whole article, from the feed.")],
+  words: 6,
+  feed: true,
+  page: "possible",
+  pageError: null,
+  enclosures: [],
+  ...over,
+});
+
+function api(over: Partial<Api>): Api {
+  return {
+    ...emptyApi(),
+    connectors: async () => ({ connectors: [FEED] }),
+    sources: async () => ({ sources: [source()] }),
+    entries: async () => ({
+      entries: [entry(), entry({ id: "e2", title: "Second post", createdAt: 9 })],
+      next: null,
+    }),
+    entryContent: async (id) => content({ entryId: id }),
+    markEntryRead: async (id, read) =>
+      entry({ id, readAt: read ? 99 : null, ...(id === "e2" ? { title: "Second post" } : {}) }),
+    ...over,
+  };
+}
+
+/** The page at an address, following its own links as the router would. */
+function Periodicals({ api, at = "/periodicals" }: { api: Api; at?: string }) {
+  const [href, setHref] = useState(at);
+  useEffect(
+    () =>
+      handleAppLinks({ navigate: async ({ href }) => setHref(href), preloadRoute: async () => {} }),
+    [],
+  );
+  const url = new URL(href, "http://localhost");
+  return (
+    <>
+      <output data-testid="address">{href}</output>
+      <PeriodicalsPage api={api} place={readPlace(url.pathname, url.search)} navigate={setHref} />
+    </>
+  );
+}
+
+const address = () => screen.getByTestId("address").textContent;
+const key = (k: string, init: KeyboardEventInit = {}) =>
+  fireEvent.keyDown(document.body, { key: k, ...init });
+
+describe("Periodicals as a feed reader: places", () => {
+  it("reads and writes the address of a list, a folder, a source and an open entry", () => {
+    expect(readPlace("/periodicals", "")).toEqual({
+      source: null,
+      folder: null,
+      view: "unread",
+      entry: null,
+    });
+    expect(readPlace("/periodicals/folders/Dev%20tools", "?view=all").folder).toBe("Dev tools");
+    const open = readPlace("/periodicals/entries/e1", "?view=saved&source=s1");
+    expect(open).toEqual({ source: "s1", folder: null, view: "saved", entry: "e1" });
+    expect(placeHref(open)).toBe("/periodicals/entries/e1?source=s1&view=saved");
+    expect(placeHref({ ...open, entry: null })).toBe("/periodicals/sources/s1?view=saved");
+    expect(placeHref({ source: null, folder: "A/B", view: "all", entry: null })).toBe(
+      "/periodicals/folders/A%2FB?view=all",
+    );
+    // An unknown view falls back to the remembered one.
+    expect(readPlace("/periodicals", "?view=starred", "all").view).toBe("all");
+  });
+
+  it("opens an entry as its page when the source or the rule says so", () => {
+    expect(firstOrigin("auto", "full")).toBe("feed");
+    expect(firstOrigin("auto", "excerpt")).toBe("page");
+    expect(firstOrigin("auto", "none")).toBe("page");
+    expect(firstOrigin("feed", "none")).toBe("feed");
+    expect(firstOrigin("page", "full")).toBe("page");
+  });
+});
+
+describe("Periodicals as a feed reader", () => {
+  it("lists Unread by default and remembers the view chosen", async () => {
+    const entries = vi.fn(async () => ({ entries: [entry()], next: null }));
+    const { unmount } = render(<Periodicals api={api({ entries })} />);
+    await screen.findByRole("list", { name: "Entries" });
+    expect(entries).toHaveBeenCalledWith({ view: "unread" });
+    const views = screen.getByRole("navigation", { name: "Entry views" });
+    expect(
+      within(views)
+        .getByRole("link", { name: /Unread/ })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    fireEvent.click(within(views).getByRole("link", { name: "All" }));
+    await waitFor(() => expect(entries).toHaveBeenLastCalledWith({ view: "all" }));
+    unmount();
+    // The last view chosen is the default next time.
+    expect(
+      readPlace("/periodicals", "", localStorage.getItem("periodicals.view") as "all").view,
+    ).toBe("all");
+  });
+
+  it("says when everything is read, with a way to All", async () => {
+    render(<Periodicals api={api({ entries: async () => ({ entries: [], next: null }) })} />);
+    expect(await screen.findByText(/You have read everything/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Show all entries" }).getAttribute("href")).toBe(
+      "/periodicals?view=all",
+    );
+  });
+
+  it("opens an entry in the reader, marks it read and keeps the row in the Unread list", async () => {
+    const markEntryRead = vi.fn(async (id: string, read: boolean) =>
+      entry({ id, readAt: read ? 99 : null }),
+    );
+    render(<Periodicals api={api({ markEntryRead })} />);
+    const list = await screen.findByRole("list", { name: "Entries" });
+    expect(within(list).getAllByText("Unread:")).toHaveLength(2);
+    fireEvent.click(within(list).getByRole("link", { name: /Why queues beat cron jobs/ }));
+    expect(address()).toBe("/periodicals/entries/e1?view=unread");
+    const reader = await screen.findByTestId("reader");
+    await waitFor(() => expect(reader.textContent).toContain("The whole article, from the feed."));
+    await waitFor(() => expect(markEntryRead).toHaveBeenCalledWith("e1", true));
+    // The row stays, now read; the count follows.
+    await waitFor(() => expect(within(list).getAllByText("Unread:")).toHaveLength(1));
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    const sources = screen.getByRole("list", { name: "Subscriptions" });
+    expect(within(sources).getByRole("link", { name: /Field Notes/ }).textContent).toContain(
+      "1 unread",
+    );
+    // The title links to the original; the article names its source and author.
+    const article = screen.getByRole("article", { name: "Entry" });
+    expect(
+      within(article).getByRole("heading", { level: 1 }).querySelector("a")?.getAttribute("href"),
+    ).toBe("https://fieldnotes.example.org/a");
+    expect(within(article).getByText(/Ana Lima/)).toBeTruthy();
+    // Mark as unread keeps it unread until it is opened again.
+    fireEvent.click(within(article).getByRole("button", { name: "Mark as unread" }));
+    await waitFor(() => expect(markEntryRead).toHaveBeenLastCalledWith("e1", false));
+    await waitFor(() => expect(within(list).getAllByText("Unread:")).toHaveLength(2));
+    expect(markEntryRead).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the feed's version of an excerpt while its page is read, then the page", async () => {
+    let finishPage: (c: EntryContent) => void = () => {};
+    const entryContent = vi.fn((_id: string, origin?: string) =>
+      origin === "feed"
+        ? Promise.resolve(content({ blocks: [paragraph("Only the opening.")], page: "possible" }))
+        : new Promise<EntryContent>((resolve) => {
+            finishPage = resolve;
+          }),
+    );
+    render(
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
+        api={api({
+          entries: async () => ({
+            entries: [entry({ contentKind: "excerpt", readAt: 5 })],
+            next: null,
+          }),
+          entryContent,
+        })}
+      />,
+    );
+    const reader = await screen.findByTestId("reader");
+    await waitFor(() => expect(reader.textContent).toContain("Only the opening."));
+    expect(screen.getByText("Reading the full page…")).toBeTruthy();
+    expect(entryContent).toHaveBeenCalledWith("e1", "auto");
+    await act(async () =>
+      finishPage(
+        content({
+          origin: "page",
+          blocks: [paragraph("The whole piece, from its page.")],
+          page: "ready",
+        }),
+      ),
+    );
+    await waitFor(() => expect(reader.textContent).toContain("The whole piece, from its page."));
+    expect(screen.queryByText("Reading the full page…")).toBeNull();
+    const version = screen.getByRole("group", { name: "Version" });
+    expect(
+      within(version).getByRole("button", { name: "Full page" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    // The toggle shows the feed's version again.
+    fireEvent.click(within(version).getByRole("button", { name: "Feed" }));
+    await waitFor(() => expect(entryContent).toHaveBeenLastCalledWith("e1", "feed"));
+    await waitFor(() => expect(reader.textContent).toContain("Only the opening."));
+  });
+
+  it("keeps the feed's version with the reason when the page cannot be read", async () => {
+    render(
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
+        api={api({
+          entries: async () => ({
+            entries: [entry({ contentKind: "excerpt", readAt: 5 })],
+            next: null,
+          }),
+          entryContent: async (_id, origin) =>
+            content({
+              blocks: [paragraph("Only the opening.")],
+              page: origin === "feed" ? "possible" : "failed",
+              pageError: origin === "feed" ? null : "The page answered 503",
+            }),
+        })}
+      />,
+    );
+    const note = await screen.findByText("The full page could not be read.");
+    const box = note.closest(".feed-note") as HTMLElement;
+    expect(box.textContent).toContain("The page answered 503");
+    expect(within(box).getByRole("link", { name: "Open original" }).getAttribute("href")).toBe(
+      "https://fieldnotes.example.org/a",
+    );
+  });
+
+  it("says when the open entry has expired", async () => {
+    render(
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
+        api={api({
+          entries: async () => ({ entries: [entry({ readAt: 5 })], next: null }),
+          entryContent: async () => {
+            throw new ApiError(410, "this entry has expired");
+          },
+        })}
+      />,
+    );
+    expect(await screen.findByText("This entry has expired.")).toBeTruthy();
+  });
+
+  it("plays a video entry, audio enclosures, and lists other files", async () => {
+    render(
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
+        api={api({
+          entries: async () => ({
+            entries: [entry({ url: "https://www.youtube.com/watch?v=abc123", readAt: 5 })],
+            next: null,
+          }),
+          entryContent: async () =>
+            content({
+              enclosures: [
+                {
+                  url: "https://www.youtube.com/v/abc123",
+                  type: "application/x-shockwave-flash",
+                  length: null,
+                },
+                { url: "https://cdn.example.org/show-12.mp3", type: "audio/mpeg", length: 1000 },
+                {
+                  url: "https://cdn.example.org/slides.pdf",
+                  type: "application/pdf",
+                  length: null,
+                },
+              ],
+            }),
+        })}
+      />,
+    );
+    const player = await screen.findByTitle("Video player");
+    expect(player.getAttribute("src")).toContain("youtube-nocookie.com/embed/abc123");
+    await waitFor(() =>
+      expect(document.querySelector("audio")?.getAttribute("src")).toBe(
+        "https://cdn.example.org/show-12.mp3",
+      ),
+    );
+    const files = screen.getByRole("list", { name: "Attachments" });
+    expect(
+      within(files)
+        .getAllByRole("link")
+        .map((a) => a.textContent),
+    ).toEqual(["slides.pdf"]);
+  });
+
+  it("moves with j and k, toggles read with m, saves with s and switches version with c", async () => {
+    const markEntryRead = vi.fn(async (id: string, read: boolean) =>
+      entry({
+        id,
+        readAt: read ? 99 : null,
+        title: id === "e2" ? "Second post" : "Why queues beat cron jobs",
+      }),
+    );
+    const saveEntry = vi.fn(async (id: string) => ({
+      entry: entry({ id, state: "saved", itemId: "item7", readAt: 99 }),
+      itemId: "item7",
+    }));
+    const entryContent = vi.fn(async (id: string, origin?: string) =>
+      content({ entryId: id, origin: origin === "page" ? "page" : "feed" }),
+    );
+    render(<Periodicals api={api({ markEntryRead, saveEntry, entryContent })} />);
+    await screen.findByRole("list", { name: "Entries" });
+    key("j");
+    expect(address()).toBe("/periodicals/entries/e1?view=unread");
+    await waitFor(() => expect(markEntryRead).toHaveBeenCalledWith("e1", true));
+    key("j");
+    expect(address()).toBe("/periodicals/entries/e2?view=unread");
+    key("k");
+    expect(address()).toBe("/periodicals/entries/e1?view=unread");
+    await screen.findByRole("button", { name: "Mark as unread" });
+    key("m");
+    await waitFor(() => expect(markEntryRead).toHaveBeenLastCalledWith("e1", false));
+    await screen.findByRole("group", { name: "Version" });
+    key("c");
+    await waitFor(() => expect(entryContent).toHaveBeenLastCalledWith("e1", "page"));
+    key("s");
+    await waitFor(() => expect(saveEntry).toHaveBeenCalledWith("e1"));
+    expect(await screen.findByTestId("entry-saved")).toBeTruthy();
+    // v opens the original in a new tab.
+    const open = vi.spyOn(window, "open").mockImplementation(() => null);
+    key("v");
+    expect(open).toHaveBeenCalledWith(
+      "https://fieldnotes.example.org/a",
+      "_blank",
+      "noopener,noreferrer",
+    );
+    open.mockRestore();
+  });
+
+  it("marks all as read after a confirmation naming the count, up to the newest entry loaded", async () => {
+    const markAllRead = vi.fn(async () => ({ marked: 2 }));
+    const sources = vi
+      .fn()
+      .mockResolvedValueOnce({ sources: [source()] })
+      .mockResolvedValue({ sources: [source({ unreadCount: 0 })] });
+    render(
+      <Periodicals at="/periodicals/sources/s1?view=unread" api={api({ markAllRead, sources })} />,
+    );
+    await screen.findByRole("list", { name: "Entries" });
+    key("A", { shiftKey: true });
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("Mark 2 entries in Field Notes as read?");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as read" }));
+    await waitFor(() => expect(markAllRead).toHaveBeenCalledWith({ before: 10, source: "s1" }));
+    const list = screen.getByRole("list", { name: "Entries" });
+    await waitFor(() => expect(within(list).queryAllByText("Unread:")).toHaveLength(0));
+  });
+
+  it("checks the list's sources for new entries with r", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const checkSource = vi.fn(async () => {});
+      const entries = vi.fn(async () => ({ entries: [entry()], next: null }));
+      render(
+        <Periodicals
+          api={api({
+            sources: async () => ({ sources: [source(), source({ id: "s2", title: "Other" })] }),
+            checkSource,
+            entries,
+          })}
+        />,
+      );
+      await screen.findByRole("list", { name: "Entries" });
+      await screen.findByRole("link", { name: /^Other/ });
+      const before = entries.mock.calls.length;
+      key("r");
+      await waitFor(() => expect(checkSource).toHaveBeenCalledTimes(2));
+      // The list is read again once the checks had time to run.
+      await act(async () => {
+        await Promise.resolve();
+        await vi.advanceTimersByTimeAsync(REFRESH_AFTER_MS);
+      });
+      await waitFor(async () => {
+        await act(() => vi.advanceTimersByTimeAsync(100));
+        expect(entries.mock.calls.length).toBeGreaterThan(before);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("groups sources in folders that collapse and list their entries", async () => {
+    const entries = vi.fn(async () => ({ entries: [entry()], next: null }));
+    render(
+      <Periodicals
+        api={api({
+          sources: async () => ({
+            sources: [
+              source({ folder: "Engineering", unreadCount: 3 }),
+              source({ id: "s2", title: "Lobsters", folder: "Engineering", unreadCount: 4 }),
+              source({ id: "s3", title: "Loose", unreadCount: 0 }),
+            ],
+          }),
+          entries,
+        })}
+      />,
+    );
+    const folder = await screen.findByRole("link", { name: /^Engineering/ });
+    expect(folder.textContent).toContain("7 unread");
+    const members = screen.getByRole("list", { name: "Engineering" });
+    expect(within(members).getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Collapse Engineering" }));
+    expect(screen.queryByRole("list", { name: "Engineering" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Expand Engineering" })).toBeTruthy();
+    fireEvent.click(folder);
+    await waitFor(() =>
+      expect(entries).toHaveBeenLastCalledWith({ view: "unread", folder: "Engineering" }),
+    );
+    expect(address()).toBe("/periodicals/folders/Engineering?view=unread");
+  });
+
+  it("renames a source, files it in a folder and sets what opens first", async () => {
+    const updateSource = vi.fn(async (_id: string, update: Partial<Source>) =>
+      source({ ...update, title: update.title ?? "Field Notes" }),
+    );
+    render(<Periodicals api={api({ updateSource })} />);
+    const menu = async (name: string) => {
+      fireEvent.click(await screen.findByRole("button", { name: "More for Field Notes" }));
+      fireEvent.click(screen.getByRole("button", { name }));
+      return screen.findByRole("dialog");
+    };
+    let dialog = await menu("Rename…");
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: "Notes" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateSource).toHaveBeenCalledWith("s1", { title: "Notes" }));
+    expect(await screen.findByRole("link", { name: /^Notes/ })).toBeTruthy();
+
+    updateSource.mockImplementation(async (_id, update) => source({ ...update }));
+    fireEvent.click(await screen.findByRole("button", { name: "More for Notes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Folder…" }));
+    dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByRole("combobox"), { target: { value: "Reading" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateSource).toHaveBeenLastCalledWith("s1", { folder: "Reading" }));
+
+    dialog = await menu("Content…");
+    fireEvent.click(within(dialog).getByLabelText(/Full page/));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updateSource).toHaveBeenLastCalledWith("s1", { content: "page" }));
+  });
+
+  it("imports a list file with a report per source, and exports one", async () => {
+    const importSources = vi.fn(async () => ({
+      sources: [
+        {
+          address: "https://a.example.org/feed",
+          title: "A",
+          outcome: "added" as const,
+          reason: null,
+          sourceId: "s9",
+        },
+        {
+          address: "https://b.example.org/feed",
+          title: "B",
+          outcome: "subscribed" as const,
+          reason: null,
+          sourceId: "s1",
+        },
+        {
+          address: "ftp://c",
+          title: "C",
+          outcome: "refused" as const,
+          reason: "not a web address",
+          sourceId: null,
+        },
+      ],
+    }));
+    const exportSources = vi.fn(async () => ({
+      blob: new Blob(["<opml/>"]),
+      filename: "library-subscriptions.opml",
+    }));
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    render(<Periodicals api={api({ importSources, exportSources })} />);
+    fireEvent.click(await screen.findByRole("button", { name: "More for Periodicals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import OPML…" }));
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!input) throw new Error("no file input");
+    expect(input.accept).toBe(".opml");
+    const file = new File(["<opml/>"], "feedbin.opml", { type: "text/x-opml" });
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(importSources).toHaveBeenCalledWith("feed", file));
+    const report = await screen.findByRole("list", { name: "Imported subscriptions" });
+    expect(
+      within(report)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["AAdded", "BAlready subscribed", "CNot added: not a web address"]);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.click(screen.getByRole("button", { name: "More for Periodicals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export OPML" }));
+    await waitFor(() => expect(exportSources).toHaveBeenCalledWith("feed"));
+  });
+
+  it("offers Save to highlight for a selection, which saves the entry and opens the item", async () => {
+    const saveEntry = vi.fn(async (id: string) => ({
+      entry: entry({ id, state: "saved", itemId: "item7", readAt: 99 }),
+      itemId: "item7",
+    }));
+    render(
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
+        api={api({
+          entries: async () => ({ entries: [entry({ readAt: 5 })], next: null }),
+          saveEntry,
+        })}
+      />,
+    );
+    const reader = await screen.findByTestId("reader");
+    await waitFor(() => expect(reader.textContent).toContain("The whole article"));
+    const walker = document.createTreeWalker(reader, NodeFilter.SHOW_TEXT);
+    let text = walker.nextNode();
+    while (text && (text.textContent ?? "").length < 5) text = walker.nextNode();
+    if (!text) throw new Error("no text");
+    const range = document.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, 5);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+    fireEvent(document, new Event("selectionchange"));
+    fireEvent.click(await screen.findByRole("button", { name: "Save to highlight" }));
+    await waitFor(() => expect(saveEntry).toHaveBeenCalledWith("e1"));
+    await waitFor(() => expect(address()).toBe("/items/item7"));
+  });
+});
