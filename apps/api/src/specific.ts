@@ -45,7 +45,15 @@ const clip = (value: string | null | undefined, length: number) => {
  * (shelf, Topics, summary), their latest highlights with any note, and the Encyclopedia pages
  * changed most recently.
  */
-export async function libraryEvidence(db: D1Database, userId: string): Promise<string> {
+export async function libraryEvidence(
+  db: D1Database,
+  userId: string,
+  /** Topics the owner avoids and Membership exclusions: material that names one is left out. */
+  avoid: readonly string[] = [],
+): Promise<string> {
+  const avoided = avoid.map((a) => a.trim().toLowerCase()).filter(Boolean);
+  const clean = (...texts: (string | null)[]) =>
+    !avoided.some((a) => texts.join("\n").toLowerCase().includes(a));
   const [items, highlights, pages] = await Promise.all([
     db
       .prepare(
@@ -57,7 +65,7 @@ export async function libraryEvidence(db: D1Database, userId: string): Promise<s
          FROM items i WHERE i.user_id = ? AND i.deleted_at IS NULL
          ORDER BY MAX(i.created_at, i.touched_at, i.shelf_changed_at) DESC LIMIT ?`,
       )
-      .bind(userId, EVIDENCE_ITEMS)
+      .bind(userId, EVIDENCE_ITEMS * 3)
       .all<{
         id: string;
         title: string;
@@ -73,7 +81,7 @@ export async function libraryEvidence(db: D1Database, userId: string): Promise<s
          FROM highlights h JOIN items i ON i.id = h.item_id AND i.deleted_at IS NULL
          WHERE h.user_id = ? AND h.deleted_at IS NULL ORDER BY h.created_at DESC LIMIT ?`,
       )
-      .bind(userId, EVIDENCE_HIGHLIGHTS)
+      .bind(userId, EVIDENCE_HIGHLIGHTS * 3)
       .all<{ id: string; item_id: string; quote: string; title: string; note: string | null }>(),
     db
       .prepare(
@@ -83,10 +91,20 @@ export async function libraryEvidence(db: D1Database, userId: string): Promise<s
       .bind(userId, EVIDENCE_PAGES)
       .all<{ id: string; title: string; kind: string; summary: string }>(),
   ]);
+  const shownItems = items.results
+    .filter((i) => clean(i.title, i.summary, i.topics))
+    .slice(0, EVIDENCE_ITEMS);
+  const hidden = new Set(
+    items.results.filter((i) => !clean(i.title, i.summary, i.topics)).map((i) => i.id),
+  );
+  const shownHighlights = highlights.results
+    .filter((h) => !hidden.has(h.item_id) && clean(h.title, h.quote, h.note))
+    .slice(0, EVIDENCE_HIGHLIGHTS);
+  const shownPages = pages.results.filter((p) => clean(p.title, p.summary));
   const sections: string[] = [];
-  if (items.results.length)
+  if (shownItems.length)
     sections.push(
-      `Items the owner saved or touched most recently:\n${items.results
+      `Items the owner saved or touched most recently:\n${shownItems
         .map(
           (i) =>
             `- [item:${i.id}] “${clip(i.title, 160)}” (${i.shelf}${i.topics ? `; ${i.topics}` : ""}${
@@ -95,9 +113,9 @@ export async function libraryEvidence(db: D1Database, userId: string): Promise<s
         )
         .join("\n")}`,
     );
-  if (highlights.results.length)
+  if (shownHighlights.length)
     sections.push(
-      `The owner's latest highlights (the strongest sign of what they care about):\n${highlights.results
+      `The owner's latest highlights (the strongest sign of what they care about):\n${shownHighlights
         .map(
           (h) =>
             `- [highlight:${h.id}] in [item:${h.item_id}] “${clip(h.title, 80)}”: “${clip(h.quote, 280)}”${
@@ -106,9 +124,9 @@ export async function libraryEvidence(db: D1Database, userId: string): Promise<s
         )
         .join("\n")}`,
     );
-  if (pages.results.length)
+  if (shownPages.length)
     sections.push(
-      `Encyclopedia pages changed most recently:\n${pages.results
+      `Encyclopedia pages changed most recently:\n${shownPages
         .map(
           (p) =>
             `- [page:${p.id}] “${clip(p.title, 120)}” (${p.kind})${p.summary ? `: ${clip(p.summary, 200)}` : ""}`,

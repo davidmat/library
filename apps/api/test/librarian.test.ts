@@ -720,7 +720,8 @@ describe("web search", () => {
     });
     const other = await addItem(userId, "Retry budgets");
     await addTopic(userId, "Message queues", [saved, other]);
-    await addTopic(userId, "Celebrity gossip", [other]);
+    const gossip = await addItem(userId, "Who wore it best");
+    await addTopic(userId, "Celebrity gossip", [gossip]);
     await env.DB.prepare(
       "INSERT INTO interests (id, user_id, kind, key, learned, correction, created_at, updated_at) VALUES (?, ?, 'topic', 'Celebrity gossip', 0, -1, ?, ?)",
     )
@@ -781,6 +782,8 @@ describe("web search", () => {
     // It also sees what the owner actually saved, so it can search from specifics.
     expect(requests[0]).toMatch(/\[item:[^\]]+\] “Retry budgets”/);
     expect(requests[0]).toMatch(/never from a Topic name alone/);
+    // Material on a Topic the owner avoids is never a seed.
+    expect(requests[0]).not.toContain(gossip);
     // The three generic suggestions were refused, each saying why.
     expect(requests[2]).toMatch(/primer or overview/);
     expect(requests[2]).toMatch(/the item, highlight or page in the library it builds on/);

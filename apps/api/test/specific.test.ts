@@ -120,5 +120,9 @@ describe("evidence", () => {
     );
     expect(evidence).toContain(`[highlight:${highlight}] in [item:${item}]`);
     expect(evidence).toContain("“Taste is the bottleneck now.”");
+    // Material on an avoided subject is never shown, nor its highlights.
+    const hidden = await libraryEvidence(env.DB, userId, ["slop"]);
+    expect(hidden).not.toContain(item);
+    expect(hidden).not.toContain(highlight);
   });
 });

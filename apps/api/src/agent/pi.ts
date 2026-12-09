@@ -902,7 +902,10 @@ export class Librarian extends DurableObject<Env> {
           }\n  ${(e.summary ?? "").slice(0, 300)}`,
       )
       .join("\n");
-    const evidence = await libraryEvidence(env.DB, userId);
+    const evidence = await libraryEvidence(env.DB, userId, [
+      ...avoided.filter((i) => i.kind === "topic").map((i) => i.key),
+      ...membership.settings.exclusions,
+    ]);
     return this.submit(
       "periodicals",
       operationId,
@@ -952,11 +955,15 @@ export class Librarian extends DurableObject<Env> {
       ...topics.map((t) => `- Topic: ${t}`),
       ...written.map((i) => `- Interest from Membership: ${i}`),
     ].join("\n");
-    const evidence = await libraryEvidence(env.DB, userId);
+    // Material on a Topic the owner avoids or a subject Membership excludes is never a seed.
+    const evidence = await libraryEvidence(env.DB, userId, [
+      ...interests.filter((i) => i.kind === "topic" && i.weight <= -0.5).map((i) => i.key),
+      ...membership.settings.exclusions,
+    ]);
     return this.submit(
       "discover",
       operationId,
-      `Weekly discovery. The owner's Topics and interests:\n${lines}\n\nWhat the owner actually saved, highlighted and has in the Encyclopedia:\n${evidence}\n\nFind new material that takes this particular reading further. Build every search from something specific above (a named idea, claim, method, person, project or tool in an item or a highlight, or an open question on a page), never from a Topic name alone: searching "artificial intelligence" finds primers the owner does not need. Look for the next step: a follow-up by the same author, the primary source behind a claim, a serious counterpoint, a deeper treatment of a passage they highlighted. Use search_web (at most ${SEARCHES_PER_RUN} searches; search the library first if you need more of what the owner has). Prefer substantial, recent pieces from good sources over news and listicles; never suggest an overview, introduction, "what is" page or encyclopedia article, which are refused. Skip results marked as already in the library, suggested or declined, and anything Membership excludes. Suggest only what is clearly worth the owner's time with propose_acquisition: the url, the title, because (the items, highlights or pages it builds on) and a reason that names them and says what this adds, such as “Goes past the passage you highlighted in [title] on X: …”. If nothing is good enough, suggest nothing.`,
+      `Weekly discovery. The owner's Topics and interests:\n${lines}\n\nWhat the owner actually saved, highlighted and has in the Encyclopedia:\n${evidence}\n\nFind new material that takes this particular reading further. Build every search from something specific above (a named idea, claim, method, person, project or tool in an item or a highlight, or an open question on a page), never from a Topic name alone: searching "artificial intelligence" finds primers the owner does not need. A search names the idea, claim, person, title or tool; never put the owner's highlighted passages or notes into a search, which goes to an outside provider. Look for the next step: a follow-up by the same author, the primary source behind a claim, a serious counterpoint, a deeper treatment of a passage they highlighted. Use search_web (at most ${SEARCHES_PER_RUN} searches; search the library first if you need more of what the owner has). Prefer substantial, recent pieces from good sources over news and listicles; never suggest an overview, introduction, "what is" page or encyclopedia article, which are refused. Skip results marked as already in the library, suggested or declined, and anything Membership excludes. Suggest only what is clearly worth the owner's time with propose_acquisition: the url, the title, because (the items, highlights or pages it builds on) and a reason that names them and says what this adds, such as “Goes past the passage you highlighted in [title] on X: …”. If nothing is good enough, suggest nothing.`,
     );
   }
 
