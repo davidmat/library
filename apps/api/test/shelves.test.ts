@@ -5,10 +5,11 @@
 import { env } from "cloudflare:test";
 import { contentText } from "@library/reader/text";
 import { ActivityList, type Block, Item, ItemList, ShelfCounts, UpNext } from "@library/schema";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { LibrarianActions } from "../src/librarian";
 import { Library } from "../src/library";
 import { Members } from "../src/membership";
-import { dailyReview } from "../src/review";
+import { AGE_PER_REVIEW, dailyReview } from "../src/review";
 import { newId } from "../src/util";
 import { call, createUser, settleBackground } from "./helpers";
 
@@ -456,6 +457,39 @@ describe("aging into the Stacks", () => {
     expect(result.moved.map((m) => m.itemId)).toEqual([rankedOnly]);
     for (const id of [opened, readFurther, highlighted, noted, collected])
       expect(await row(id), id).toMatchObject({ shelf: "reading" });
+  });
+
+  it("ages at most a batch per review and comes back on the next check for the rest (issue #88)", async () => {
+    const { id: userId } = await createUser();
+    for (let i = 0; i <= AGE_PER_REVIEW; i++) await addItem(userId, `Old ${i}`, { ageDays: 40 });
+    const at = Date.now();
+    const first = await dailyReview(env.DB, userId, { at });
+    expect(first.moved).toHaveLength(AGE_PER_REVIEW);
+    const due = await env.DB.prepare("SELECT librarian_review_at AS t FROM users WHERE id = ?")
+      .bind(userId)
+      .first<{ t: number }>();
+    expect(due?.t).toBe(at);
+    const second = await dailyReview(env.DB, userId, { at });
+    expect(second.moved).toHaveLength(1);
+  });
+
+  it("waits a day after a full batch whose items failed to move, so it cannot loop (PR 101 review)", async () => {
+    const { id: userId } = await createUser();
+    for (let i = 0; i < AGE_PER_REVIEW; i++) await addItem(userId, `Stuck ${i}`, { ageDays: 40 });
+    const spy = vi
+      .spyOn(LibrarianActions.prototype, "ageToStacks")
+      .mockResolvedValue({ error: "failed" });
+    try {
+      const at = Date.now();
+      const result = await dailyReview(env.DB, userId, { at });
+      expect(result.moved).toHaveLength(0);
+      const due = await env.DB.prepare("SELECT librarian_review_at AS t FROM users WHERE id = ?")
+        .bind(userId)
+        .first<{ t: number }>();
+      expect(due?.t).toBe(at + DAY);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 

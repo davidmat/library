@@ -14,7 +14,16 @@ export function changeRow(
   entityId: string,
   fields: Record<string, unknown>,
   op: "upsert" | "delete" = "upsert",
+  /** Write the row only when this condition holds when the statement runs (in its batch). */
+  when?: { sql: string; bind: unknown[] },
 ): D1PreparedStatement {
+  if (when)
+    return db
+      .prepare(
+        `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+         SELECT ?, ?, ?, ?, ?, ? WHERE ${when.sql}`,
+      )
+      .bind(userId, entity, entityId, op, JSON.stringify(fields), now(), ...when.bind);
   return db
     .prepare(
       "INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at) VALUES (?, ?, ?, ?, ?, ?)",
