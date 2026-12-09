@@ -51,6 +51,8 @@ interface ContentRow {
 }
 
 /** Which version an entry opens as, when the reader does not say (decision 432). */
+const LESS_TO_READ = "The page has less to read than the feed sends";
+
 export function firstOrigin(
   setting: SourceContent,
   kind: "full" | "excerpt" | "none",
@@ -114,19 +116,27 @@ export async function entryContent(
     enclosures,
   });
 
+  // Chosen by the rule, the page must have at least as much to read as the feed; asked for by the
+  // owner (the toggle, or the source's setting), any accepted extraction is shown. Either way an
+  // accepted extraction is kept, so the toggle can show it (PR 157 review).
+  const chosen = query.origin === "page" || entry.setting === "page";
+  const serve = (page: { blocks: Block[]; words: number }) =>
+    want !== "page"
+      ? answer("feed", feed, "ready")
+      : chosen || page.words >= feed.words
+        ? answer("page", page, "ready")
+        : answer("feed", feed, "ready", LESS_TO_READ);
   const pageRow = stored.get("page");
   const at = now();
-  if (pageRow?.blocks) {
-    const page = { blocks: JSON.parse(pageRow.blocks) as Block[], words: pageRow.words };
-    return want === "page" ? answer("page", page, "ready") : answer("feed", feed, "ready");
-  }
+  if (pageRow?.blocks)
+    return serve({ blocks: JSON.parse(pageRow.blocks) as Block[], words: pageRow.words });
   const failedRecently = pageRow?.error && pageRow.created_at > at - PAGE_RETRY_MS;
   if (want === "feed") return answer("feed", feed, failedRecently ? "failed" : "possible");
   if (failedRecently)
     return answer("feed", feed, "failed", pageRow?.error ?? "The page could not be read");
 
   const read = await readPage(entry.url, entry.title, fetchImpl);
-  if ("blocks" in read && read.words >= feed.words) {
+  if ("blocks" in read) {
     await db
       .prepare(
         `INSERT INTO entry_contents (entry_id, user_id, origin, blocks, words, extractor, error, created_at)
@@ -143,9 +153,9 @@ export async function entryContent(
         at,
       )
       .run();
-    return answer("page", read, "ready");
+    return serve(read);
   }
-  const reason = "error" in read ? read.error : "The page has less to read than the feed sends";
+  const reason = read.error;
   await db
     .prepare(
       `INSERT INTO entry_contents (entry_id, user_id, origin, blocks, words, error, created_at)

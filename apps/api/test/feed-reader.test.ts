@@ -230,6 +230,20 @@ describe("the full article", () => {
     expect(kept.pageError).toMatch(/less to read|no article/);
   });
 
+  it("shows a shorter page when it is asked for, though the rule keeps the feed's (PR 157 review)", async () => {
+    const { cookie } = await createUser();
+    const address = "https://short.example.com/feed";
+    await subscribed(cookie, address, excerptFeed(address, 1));
+    const [entry] = await entries(cookie);
+    web["https://short.example.com/story-1"] = { body: ARTICLE_PAGE(48) };
+    const auto = EntryContent.parse((await content(cookie, entry?.id ?? "")).body);
+    expect(auto).toMatchObject({ origin: "feed", page: "ready" });
+    expect(auto.pageError).toMatch(/less to read/);
+    const asked = EntryContent.parse((await content(cookie, entry?.id ?? "", "page")).body);
+    expect(asked).toMatchObject({ origin: "page", page: "ready", pageError: null });
+    expect(asked.words).toBeLessThan(auto.words);
+  });
+
   it("opens what the source's content setting says first", async () => {
     const { cookie } = await createUser();
     const address = "https://setting.example.com/feed";

@@ -701,16 +701,17 @@ export class Periodicals {
     // did not change, so they get no change row and keep their page (PR 157 review).
     const adopted: StoredEntry[] = [];
     for (const draft of drafts) {
-      const hash = contentHash(draft);
+      const blocks = draftBlocks(draft);
+      const hash = contentHash(draft, blocks);
       const existing = byKey.get(draft.key);
-      if (!existing) rows.push(stored(newId(), draft, hash, at));
+      if (!existing) rows.push(stored(newId(), draft, blocks, hash, at));
       else if (
         existing.content_hash !== hash &&
         !existing.deleted_at &&
         existing.state !== "expired"
       )
         (existing.content_hash === null ? adopted : changed).push(
-          stored(existing.id, draft, hash, at),
+          stored(existing.id, draft, blocks, hash, at),
         );
     }
     const statements: D1PreparedStatement[] = [];
@@ -946,8 +947,13 @@ const ENTRY_CHANGE = `json_object('sourceId', source_id, 'url', url, 'title', ti
   'readAt', read_at, 'contentKind', content_kind, 'image', image, 'expiresAt', expires_at,
   'createdAt', created_at, 'updatedAt', updated_at)`;
 
-function stored(id: string, draft: EntryDraft, hash: string, at: number): StoredEntry {
-  const blocks = draftBlocks(draft);
+function stored(
+  id: string,
+  draft: EntryDraft,
+  blocks: Block[],
+  hash: string,
+  at: number,
+): StoredEntry {
   return {
     id,
     key: draft.key,
@@ -972,20 +978,20 @@ function withoutBlocks({ blocks: _blocks, words: _words, ...row }: StoredEntry) 
   return row;
 }
 
-/** What identifies a version of an entry: a change in any of these is an update. */
 /**
- * What makes an entry changed: its address, words, image and attachments. The HTML is left out,
- * so markup that differs on every fetch (counters, ad ids in addresses) does not count as a change
- * (PR 157 review).
+ * What makes an entry changed: its address, title, author, summary, the blocks the reader shows,
+ * image and attachments. Blocks rather than the HTML, so markup that differs on every fetch
+ * without changing what is shown (attributes, scripts, tracking pixels) is not a change, and a
+ * corrected link, image or code block is (PR 157 review).
  */
-function contentHash(draft: EntryDraft): string {
+function contentHash(draft: EntryDraft, blocks: Block[]): string {
   return hashText(
     JSON.stringify([
       draft.url,
       draft.title,
       draft.author,
       draft.summary,
-      draft.content,
+      blocks,
       draft.image ?? null,
       draft.enclosures ?? [],
     ]),
