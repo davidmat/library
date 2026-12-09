@@ -295,6 +295,10 @@ describe("sayTheSame", () => {
     // An instruction counts "them" and "their" as meaning, so more than half is not in the quote.
     expect(sayTheSame("Show them their own notes", "show my notes")).toBe(false);
     expect(sayTheSame("Show them their own notes", "show my notes", true)).toBe(true);
+    // A memory must keep to two thirds of the owner's words, so it cannot add a claim.
+    expect(
+      sayTheSame("The owner is writing a book and hates their editor.", "I'm writing a book", true),
+    ).toBe(false);
     // A memory says "the owner" where the owner said "I".
     expect(sayTheSame("The owner lives in Antwerp.", "I live in Antwerp", true)).toBe(true);
   });

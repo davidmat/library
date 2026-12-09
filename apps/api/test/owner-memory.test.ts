@@ -56,7 +56,8 @@ async function say(userId: string, cookie: string, body: string): Promise<ChatMe
     body: JSON.stringify({ body }),
   });
   await settleAll(userId);
-  for (let i = 0; i < 50; i++) {
+  // Up to 10 s: a run with several tool calls can take a while when the suite runs in parallel.
+  for (let i = 0; i < 200; i++) {
     const { messages } = await json("/chat", cookie, ChatHistory);
     const answer = messages.find((m) => m.id === sent.answer.id);
     if (answer && (answer.status === "done" || answer.status === "failed")) return answer;
@@ -171,7 +172,7 @@ describe("what the Librarian knows about the owner", () => {
             name: "remember_about_owner",
             arguments: {
               kind: "fact",
-              memory: "The owner lives in Antwerp.",
+              memory: "The owner moved to Antwerp.",
               words: "we moved to Antwerp",
               supersedes: city.id,
             },
@@ -201,7 +202,7 @@ describe("what the Librarian knows about the owner", () => {
     ]);
     await say(userId, cookie, "We moved to Antwerp last month. Also, I renewed the library card.");
     let { memories: kept } = await memories(cookie);
-    const antwerp = kept.find((m) => m.body === "The owner lives in Antwerp.");
+    const antwerp = kept.find((m) => m.body === "The owner moved to Antwerp.");
     expect(antwerp?.state).toBe("current");
     expect(kept.find((m) => m.id === city.id)).toMatchObject({
       state: "superseded",
@@ -215,7 +216,7 @@ describe("what the Librarian knows about the owner", () => {
     // A replaced fact and a done task are no longer in the prompt.
     const next = recorded([{ text: "Hello." }]);
     await say(userId, cookie, "Hi");
-    expect(next[0]).toContain("The owner lives in Antwerp.");
+    expect(next[0]).toContain("The owner moved to Antwerp.");
     expect(next[0]).not.toContain("Ghent");
     expect(next[0]).not.toContain("Renew the library card");
 
@@ -425,6 +426,11 @@ describe("what the Librarian knows about the owner", () => {
     expect(kept).toEqual([
       expect.objectContaining({ id: ghent.id, state: "current", supersededBy: null }),
     ]);
+    // Forgotten means the words are gone, not only hidden.
+    const row = await env.DB.prepare("SELECT body, quote FROM owner_memories WHERE id = ?")
+      .bind(wrong.id)
+      .first<{ body: string; quote: string | null }>();
+    expect(row).toEqual({ body: "", quote: null });
   });
 
   it("refuses a date that is not a real day", async () => {

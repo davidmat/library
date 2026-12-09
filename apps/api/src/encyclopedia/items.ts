@@ -545,7 +545,9 @@ function mentions(memory: string, quote: string): boolean {
  * match.
  */
 export function sayTheSame(instruction: string, quote: string, aboutOwner = false): boolean {
-  const stem = (w: string) => [...w].slice(0, 5).join("");
+  // A memory turns "I keep bees" into "The owner keeps bees", so it drops English endings first.
+  const stem = (w: string) =>
+    [...(aboutOwner ? w.replace(/(?:ing|ed|es|s|e)$/u, "") : w)].slice(0, 5).join("");
   const said = new Set(meaningful(quote, aboutOwner).map(stem));
   // Kept word for word (as in scripts written without spaces), it says what the owner said.
   const bare = (t: string) => t.toLowerCase().replace(/[\s\p{P}]+/gu, "");
@@ -553,5 +555,6 @@ export function sayTheSame(instruction: string, quote: string, aboutOwner = fals
   const asked = meaningful(instruction, aboutOwner);
   if (!asked.length || !said.size) return false;
   const kept = asked.filter((w) => said.has(stem(w))).length;
-  return kept >= 1 && kept * 2 >= asked.length;
+  // A memory is a statement about the person, so it must keep closer to their words: two thirds.
+  return kept >= 1 && (aboutOwner ? kept * 3 >= asked.length * 2 : kept * 2 >= asked.length);
 }

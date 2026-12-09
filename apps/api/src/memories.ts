@@ -210,7 +210,8 @@ export class OwnerMemories {
       ),
       this.db
         .prepare(
-          "UPDATE owner_memories SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+          // Forgotten means forgotten: the words go, only the row's id stays for sync.
+          "UPDATE owner_memories SET deleted_at = ?, updated_at = ?, body = '', quote = NULL WHERE user_id = ? AND id = ?",
         )
         .bind(at, at, this.userId, id),
       changeRow(this.db, this.userId, "memory", id, {}, "delete"),
