@@ -46,7 +46,7 @@ function fakeAccount(existing: {
   kv?: boolean;
   oldD1?: boolean;
   /** The database the live API Worker is bound to. */
-  live?: string;
+  live?: string | 403;
 }) {
   const calls: string[] = [];
   const api: Api = async (method, path, body) => {
@@ -65,9 +65,11 @@ function fakeAccount(existing: {
         ].filter((db) => path.endsWith(`=${db.name}`)),
       };
     if (path.endsWith("/settings"))
-      return existing.live
-        ? { status: 200, result: { bindings: [{ type: "d1", database_id: existing.live }] } }
-        : { status: 404, result: null };
+      return existing.live === 403
+        ? { status: 403, result: null }
+        : existing.live
+          ? { status: 200, result: { bindings: [{ type: "d1", name: "DB", id: existing.live }] } }
+          : { status: 404, result: null };
     if (path.startsWith("/r2/buckets/")) return { status: existing.r2 ? 200 : 404, result: null };
     if (path.startsWith("/queues"))
       return {
@@ -171,6 +173,11 @@ describe("provision, moving the database (decision 390)", () => {
     expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
     expect(calls).toContain("DELETE /d1/database/old-id");
     expect(copies).toEqual(["west-id -> new-id"]);
+  });
+
+  it("stops when it cannot tell which database the live Worker uses", async () => {
+    const { api } = fakeAccount({ d1: true, oldD1: true, live: 403 });
+    await expect(provision(api, resources, () => {}, noCopyEver)).rejects.toThrow(/bindings/);
   });
 
   it("deletes a half-made copy, so the next deploy starts again", async () => {

@@ -137,11 +137,14 @@ async function moveDatabase(
   let existing = await findDatabase(api, name);
   if (existing && old && worker) {
     const live = await api("GET", `/workers/scripts/${worker}/settings`);
+    // 404: the Worker was never deployed. Anything else unreadable stops the deploy rather than
+    // trust a copy that may be stale.
+    if (live.status !== 200 && live.status !== 404)
+      throw new Error(`Cannot read ${worker}'s bindings (${live.status})`);
+    type Binding = { type: string; id?: string; database_id?: string };
     const bindings =
-      live.status === 200
-        ? ((live.result as { bindings?: { type: string; database_id?: string }[] }).bindings ?? [])
-        : [];
-    if (bindings.some((b) => b.type === "d1" && b.database_id === old)) {
+      live.status === 200 ? ((live.result as { bindings?: Binding[] }).bindings ?? []) : [];
+    if (bindings.some((b) => b.type === "d1" && (b.id ?? b.database_id) === old)) {
       log(`D1 ${name}: ${worker} still uses ${move.from}; copying it again`);
       await api("DELETE", `/d1/database/${existing}`);
       existing = null;
