@@ -1,29 +1,14 @@
 {
-  "comment": "The models the admin page offers for each kind of workload, with list prices in US dollars per million tokens (per million seconds of audio for speech, per million searches for web search). Scores are from the Evaluate models runs (decisions 137 and 243). Any other model can still be entered by name on the page. Prices checked 08/12/2026.",
+  "comment": "The models the admin page offers for each kind of workload, ranked per workload by `scores` (decision 400), with list prices in US dollars per million tokens (per million seconds of audio for speech, per million searches for web search). Scores are from 0 to 1: the model test bench's runs where it measured the workload (docs/test-bench.md, Recorded runs), else the Evaluate models run of decision 243. Scores from different sources are never mixed within one workload. Any other model can still be entered by name on the page. Prices checked 09/12/2026.",
   "models": [
     {
-      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
-      "label": "Mistral Small 3.1 24B",
-      "provider": "Workers AI",
+      "model": "anthropic/claude-sonnet-5.5",
+      "label": "Claude Sonnet 5.5",
+      "provider": "Anthropic",
       "kind": "chat",
-      "price": { "input": 0.351, "output": 0.555 },
-      "note": "Scored summarise 0.933, relate 0.908, agent 1.0"
-    },
-    {
-      "model": "@cf/qwen/qwen3.8-27b",
-      "label": "Qwen 3.8 27B",
-      "provider": "Workers AI",
-      "kind": "chat",
-      "price": { "input": 0.45, "output": 3.2 },
-      "note": "Scored summarise 0.4, relate 0.578"
-    },
-    {
-      "model": "@cf/thinkingmachines/inkling-2-small",
-      "label": "Inkling 2 Small",
-      "provider": "Workers AI",
-      "kind": "chat",
-      "price": { "input": 0.3, "output": 1 },
-      "note": "Scored summarise 0.067, relate 0.594"
+      "price": { "input": 2, "output": 10 },
+      "scores": { "summarise": 0.96, "relate": 0.985, "agent": 0.945, "repair": 0.981 },
+      "note": "Best measured on summaries, repair, the Librarian's questions (bench, 09/12) and relations (evaluation, 08/12). About €0.013 a summary, €0.07 a repaired page"
     },
     {
       "model": "anthropic/claude-haiku-5.5",
@@ -31,15 +16,17 @@
       "provider": "Anthropic",
       "kind": "chat",
       "price": { "input": 0.1, "output": 0.5 },
-      "note": "Scored summarise 0.987, relate 0.949, agent 1.0"
+      "scores": { "summarise": 0.89, "relate": 0.949, "agent": 0.944, "repair": 0.954 },
+      "note": "A twentieth of Sonnet's price. About €0.0006 a summary, €0.004 a repaired page"
     },
     {
-      "model": "anthropic/claude-sonnet-5.5",
-      "label": "Claude Sonnet 5.5",
-      "provider": "Anthropic",
+      "model": "@cf/mistralai/mistral-small-3.1-24b-instruct",
+      "label": "Mistral Small 3.1 24B",
+      "provider": "Workers AI",
       "kind": "chat",
-      "price": { "input": 2, "output": 10 },
-      "note": "Scored summarise 0.983, relate 0.985, agent 1.0"
+      "price": { "input": 0.351, "output": 0.555 },
+      "scores": { "summarise": 0.87, "relate": 0.908, "agent": 0.863, "repair": 0.931 },
+      "note": "Runs on Cloudflare, so it is the fallback when Anthropic is down"
     },
     {
       "model": "openai/gpt-5.5",
@@ -47,7 +34,8 @@
       "provider": "OpenAI",
       "kind": "chat",
       "price": { "input": 5, "output": 30 },
-      "note": "Scored summarise 0.987, relate 0.969"
+      "scores": { "relate": 0.969 },
+      "note": "The bench's judge. Dearest of the four and not better on relations"
     },
     {
       "model": "@cf/cloudflare/clef",
@@ -56,7 +44,7 @@
       "kind": "decision",
       "caseField": "state",
       "price": { "input": 0.24, "output": 0 },
-      "note": "Scored 0.929 to 0.937"
+      "scores": { "decide": 0.93 }
     },
     {
       "model": "@cf/cloudflare/clef-flash",
@@ -65,7 +53,7 @@
       "kind": "decision",
       "caseField": "state",
       "price": { "input": 0.038, "output": 0 },
-      "note": "Scored 0.929"
+      "scores": { "decide": 0.929 }
     },
     {
       "model": "google/gemini-decision-1",
@@ -74,16 +62,7 @@
       "kind": "decision",
       "caseField": "input",
       "price": { "input": 0.1, "output": 0 },
-      "note": "Scored 0.921"
-    },
-    {
-      "model": "typesafe/jev",
-      "label": "Jev",
-      "provider": "Typesafe",
-      "kind": "decision",
-      "caseField": "state",
-      "price": { "input": 0.1, "output": 0 },
-      "note": "Not scored yet"
+      "scores": { "decide": 0.921 }
     },
     {
       "model": "@cf/qwen/qwen3-embedding-0.6b",
@@ -94,18 +73,7 @@
       "dimensions": 1024,
       "minSimilarity": 0.49,
       "price": { "input": 0.012, "output": 0 },
-      "note": "Scored 0.989"
-    },
-    {
-      "model": "@cf/baai/bge-m3",
-      "label": "BGE-M3",
-      "provider": "Workers AI",
-      "kind": "embedding",
-      "protocol": "workers-ai",
-      "dimensions": 1024,
-      "minSimilarity": 0.5,
-      "price": { "input": 0.012, "output": 0 },
-      "note": "Scored 0.957"
+      "scores": { "embed": 0.989 }
     },
     {
       "model": "openai/text-embedding-3-small",
@@ -116,7 +84,28 @@
       "dimensions": 1024,
       "minSimilarity": 0.3,
       "price": { "input": 0.02, "output": 0 },
-      "note": "Scored 0.967"
+      "scores": { "embed": 0.967 }
+    },
+    {
+      "model": "@cf/baai/bge-m3",
+      "label": "BGE-M3",
+      "provider": "Workers AI",
+      "kind": "embedding",
+      "protocol": "workers-ai",
+      "dimensions": 1024,
+      "minSimilarity": 0.5,
+      "price": { "input": 0.012, "output": 0 },
+      "scores": { "embed": 0.957 }
+    },
+    {
+      "model": "google/gemini-3.7-flash",
+      "label": "Gemini 3.7 Flash",
+      "provider": "Google",
+      "kind": "video",
+      "protocol": "gemini",
+      "price": { "input": 0.75, "output": 3.75 },
+      "scores": { "watch": 0.825 },
+      "note": "Hears more of a talk and answers faster than Gemini 3 Flash. About €0.08 a video"
     },
     {
       "model": "google/gemini-3-flash",
@@ -124,7 +113,9 @@
       "provider": "Google",
       "kind": "video",
       "protocol": "gemini",
-      "price": { "input": 0.5, "output": 3 }
+      "price": { "input": 0.5, "output": 3 },
+      "scores": { "watch": 0.75 },
+      "note": "About €0.05 a video"
     },
     {
       "model": "@cf/openai/whisper-large-v3-turbo",
@@ -141,7 +132,7 @@
       "kind": "search",
       "limit": 8,
       "price": { "input": 7000, "output": 0 },
-      "note": "$7 per 1,000 searches. Uses the Exa key stored in the gateway under the alias default, else gateway credits"
+      "note": "Uses the Exa key stored in the gateway under the alias default, else gateway credits"
     },
     {
       "model": "linkup",
@@ -150,7 +141,7 @@
       "kind": "search",
       "limit": 8,
       "price": { "input": 5000, "output": 0 },
-      "note": "$5 per 1,000 searches. Uses a Linkup key stored in the gateway under the alias default, else gateway credits"
+      "note": "Uses a Linkup key stored in the gateway under the alias default, else gateway credits"
     },
     {
       "model": "ceramic",
@@ -159,7 +150,7 @@
       "kind": "search",
       "limit": 8,
       "price": { "input": 250, "output": 0 },
-      "note": "$0.25 per 1,000 searches. Uses a Ceramic key stored in the gateway under the alias default, else gateway credits"
+      "note": "Uses a Ceramic key stored in the gateway under the alias default, else gateway credits"
     }
   ]
 }

@@ -1778,6 +1778,9 @@ export interface components {
             provider: string;
             kind: components["schemas"]["AiModelKind"];
             price: components["schemas"]["AiPrice"];
+            scores?: {
+                [key: string]: number;
+            };
             note?: string;
             /** @enum {string} */
             caseField?: "input" | "state";

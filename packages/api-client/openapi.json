@@ -312,6 +312,29 @@
           "price": {
             "$ref": "#/components/schemas/AiPrice"
           },
+          "scores": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "summarise",
+                "decide",
+                "relate",
+                "embed",
+                "agent",
+                "repair",
+                "transcribe",
+                "watch",
+                "websearch",
+                "describe"
+              ]
+            },
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
           "note": {
             "type": "string"
           },

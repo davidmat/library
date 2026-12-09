@@ -39,28 +39,37 @@
       // shape; transcribe is speech to text, priced per million seconds of audio.
       // Google models go only to Google AI Studio, where the gateway holds our key (decision 202).
       "providers": { "google": "google-ai-studio" },
-      "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
+      "watch": { "model": "google/gemini-3.7-flash", "protocol": "gemini" },
       "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
       // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
       // priced per million searches.
       "websearch": { "model": "exa", "limit": 8 },
       // Chat workloads, called by model name through the gateway (decision 179).
-      "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
-      "summarise": { "model": "anthropic/claude-haiku-5.5" },
-      "relate": { "model": "anthropic/claude-sonnet-5.5" },
-      "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+      "repair": {
+        "model": "anthropic/claude-haiku-5.5",
+        "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+      },
+      "summarise": {
+        "model": "anthropic/claude-sonnet-5.5",
+        "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+      },
+      "relate": {
+        "model": "anthropic/claude-sonnet-5.5",
+        "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+      },
+      "agent": { "model": "anthropic/claude-sonnet-5.5" },
       // Describes captured images, PDF regions and video frames (decision 280): reads images.
       "describe": { "model": "anthropic/claude-haiku-5.5" },
       "prices": {
-        "decide": { "input": 0.1, "output": 0 },
+        "decide": { "input": 0.24, "output": 0 },
         "embed": { "input": 0.012, "output": 0 },
-        "repair": { "input": 1, "output": 5 },
-        "summarise": { "input": 0.1, "output": 0.5 },
+        "repair": { "input": 0.1, "output": 0.5 },
+        "summarise": { "input": 2, "output": 10 },
         "relate": { "input": 2, "output": 10 },
-        "watch": { "input": 0.5, "output": 3 },
-        "transcribe": { "input": 8.55, "output": 0 },
+        "watch": { "input": 0.75, "output": 3.75 },
+        "transcribe": { "input": 8.33, "output": 0 },
         "websearch": { "input": 7000, "output": 0 },
-        "agent": { "input": 3, "output": 15 },
+        "agent": { "input": 2, "output": 10 },
         "describe": { "input": 0.1, "output": 0.5 }
       }
     }
@@ -114,28 +123,37 @@
           // shape; transcribe is speech to text, priced per million seconds of audio.
           // Google models go only to Google AI Studio, where the gateway holds our key (decision 202).
           "providers": { "google": "google-ai-studio" },
-          "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
+          "watch": { "model": "google/gemini-3.7-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
           // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
           // priced per million searches.
           "websearch": { "model": "exa", "limit": 8 },
           // Chat workloads, called by model name through the gateway (decision 179).
-          "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
-          "summarise": { "model": "anthropic/claude-haiku-5.5" },
-          "relate": { "model": "anthropic/claude-sonnet-5.5" },
-          "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "repair": {
+            "model": "anthropic/claude-haiku-5.5",
+            "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+          },
+          "summarise": {
+            "model": "anthropic/claude-sonnet-5.5",
+            "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+          },
+          "relate": {
+            "model": "anthropic/claude-sonnet-5.5",
+            "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+          },
+          "agent": { "model": "anthropic/claude-sonnet-5.5" },
           // Describes captured images, PDF regions and video frames (decision 280): reads images.
           "describe": { "model": "anthropic/claude-haiku-5.5" },
           "prices": {
-            "decide": { "input": 0.1, "output": 0 },
+            "decide": { "input": 0.24, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
-            "repair": { "input": 1, "output": 5 },
-            "summarise": { "input": 0.1, "output": 0.5 },
+            "repair": { "input": 0.1, "output": 0.5 },
+            "summarise": { "input": 2, "output": 10 },
             "relate": { "input": 2, "output": 10 },
-            "watch": { "input": 0.5, "output": 3 },
-            "transcribe": { "input": 8.55, "output": 0 },
+            "watch": { "input": 0.75, "output": 3.75 },
+            "transcribe": { "input": 8.33, "output": 0 },
             "websearch": { "input": 7000, "output": 0 },
-            "agent": { "input": 3, "output": 15 },
+            "agent": { "input": 2, "output": 10 },
             "describe": { "input": 0.1, "output": 0.5 }
           }
         }
@@ -187,28 +205,37 @@
           // shape; transcribe is speech to text, priced per million seconds of audio.
           // Google models go only to Google AI Studio, where the gateway holds our key (decision 202).
           "providers": { "google": "google-ai-studio" },
-          "watch": { "model": "google/gemini-3-flash", "protocol": "gemini" },
+          "watch": { "model": "google/gemini-3.7-flash", "protocol": "gemini" },
           "transcribe": { "model": "@cf/openai/whisper-large-v3-turbo", "chunkBytes": 1048576 },
           // Web search for the Librarian (decision 186): AI Gateway's Web Search API with Exa,
           // priced per million searches.
           "websearch": { "model": "exa", "limit": 8 },
           // Chat workloads, called by model name through the gateway (decision 179).
-          "repair": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
-          "summarise": { "model": "anthropic/claude-haiku-5.5" },
-          "relate": { "model": "anthropic/claude-sonnet-5.5" },
-          "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          "repair": {
+            "model": "anthropic/claude-haiku-5.5",
+            "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+          },
+          "summarise": {
+            "model": "anthropic/claude-sonnet-5.5",
+            "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+          },
+          "relate": {
+            "model": "anthropic/claude-sonnet-5.5",
+            "fallback": "@cf/mistralai/mistral-small-3.1-24b-instruct"
+          },
+          "agent": { "model": "anthropic/claude-sonnet-5.5" },
           // Describes captured images, PDF regions and video frames (decision 280): reads images.
           "describe": { "model": "anthropic/claude-haiku-5.5" },
           "prices": {
-            "decide": { "input": 0.1, "output": 0 },
+            "decide": { "input": 0.24, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
-            "repair": { "input": 1, "output": 5 },
-            "summarise": { "input": 0.1, "output": 0.5 },
+            "repair": { "input": 0.1, "output": 0.5 },
+            "summarise": { "input": 2, "output": 10 },
             "relate": { "input": 2, "output": 10 },
-            "watch": { "input": 0.5, "output": 3 },
-            "transcribe": { "input": 8.55, "output": 0 },
+            "watch": { "input": 0.75, "output": 3.75 },
+            "transcribe": { "input": 8.33, "output": 0 },
             "websearch": { "input": 7000, "output": 0 },
-            "agent": { "input": 3, "output": 15 },
+            "agent": { "input": 2, "output": 10 },
             "describe": { "input": 0.1, "output": 0.5 }
           }
         }
