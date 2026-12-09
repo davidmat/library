@@ -13,6 +13,7 @@ import {
   CollectionUpdate,
   CommentReply,
   type ConnectorList,
+  CreateCapture,
   CreateCollection,
   CreateComment,
   CreateDraft,
@@ -24,6 +25,7 @@ import {
   EntryQuery,
   type EntrySaved,
   type Health,
+  type HighlightCreated,
   InterestCorrection,
   type InterestProfile,
   ItemCollections,
@@ -73,7 +75,13 @@ import { changesSince } from "./changes";
 import { Chat, pruneChat } from "./chat";
 import { Collections } from "./collections";
 import { Deletion } from "./deletion";
-import { fileSnapshotKey, pageLayout, titleFromName, uploadMediaType } from "./documents";
+import {
+  fileSnapshotKey,
+  mapImages,
+  pageLayout,
+  titleFromName,
+  uploadMediaType,
+} from "./documents";
 import { saveAnswerPage } from "./encyclopedia/answers";
 import { askAboutComment } from "./encyclopedia/ask";
 import { Comments } from "./encyclopedia/comments";
@@ -87,6 +95,7 @@ import { Knowledge } from "./knowledge";
 import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
 import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
+import { ASSET_PATH, assetKey, CaptureError, createCapture } from "./media-captures";
 import { Members } from "./membership";
 import { Periodicals, runSchedule } from "./periodicals";
 import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
@@ -286,7 +295,13 @@ api.post("/items/:id/restore", async (c) => {
 
 api.get("/items/:id/content", async (c) => {
   const content = await new Library(c.env.DB, c.var.userId).getContent(c.req.param("id"));
-  return content ? c.json(content) : c.json({ error: "not found" }, 404);
+  if (!content) return c.json({ error: "not found" }, 404);
+  // Images kept from the item's file are served by this API: their addresses are made absolute.
+  const origin = new URL(c.req.url).origin;
+  return c.json({
+    ...content,
+    blocks: mapImages(content.blocks, (src) => (ASSET_PATH.test(src) ? origin + src : src)),
+  });
 });
 
 /**
@@ -417,6 +432,64 @@ api.post("/items/:id/highlights", async (c) => {
   );
   return c.json(created, 201);
 });
+
+/**
+ * Captures an image, a region of a PDF page or a moment in a video (decision 217). The capture is a
+ * highlight; its description is written in the connect stage.
+ */
+api.post("/items/:id/captures", async (c) => {
+  const body = CreateCapture.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  try {
+    const created = await createCapture(
+      c.env,
+      new Library(c.env.DB, c.var.userId),
+      c.req.param("id"),
+      body.data,
+    );
+    c.executionCtx.waitUntil(
+      resurfaceRelated(c.env.DB, c.var.userId, c.req.param("id"), "highlighted").catch(() => []),
+    );
+    return c.json(created satisfies HighlightCreated, 201);
+  } catch (error) {
+    if (error instanceof CaptureError) return c.json({ error: error.message }, error.status);
+    throw error;
+  }
+});
+
+/** A capture's stored image: the captured image, the PDF region or the video frame. */
+api.get("/highlights/:id/media", async (c) => {
+  const media = await new Highlights(c.env.DB, c.var.userId).mediaOf(c.req.param("id"));
+  const object = media ? await c.env.SNAPSHOTS.get(media.key) : null;
+  if (!media || !object) return c.json({ error: "not found" }, 404);
+  return imageResponse(object, media.mediaType);
+});
+
+/** An image kept from an item's file, such as a picture in an EPUB, shown in the reading view. */
+api.get("/items/:id/assets/:name", async (c) => {
+  const id = c.req.param("id");
+  if (!(await new Library(c.env.DB, c.var.userId).getItem(id)))
+    return c.json({ error: "not found" }, 404);
+  const name = c.req.param("name");
+  if (!/^[A-Za-z0-9._-]+$/.test(name)) return c.json({ error: "not found" }, 404);
+  const object = await c.env.SNAPSHOTS.get(assetKey(c.var.userId, id, name));
+  if (!object) return c.json({ error: "not found" }, 404);
+  return imageResponse(object, object.httpMetadata?.contentType ?? "application/octet-stream");
+});
+
+function imageResponse(object: R2ObjectBody, contentType: string): Response {
+  return new Response(object.body, {
+    headers: {
+      "Content-Type": contentType,
+      "Content-Length": String(object.size),
+      "Cache-Control": "private, max-age=86400",
+      // An SVG is shown as an image, never run as a page of this origin.
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      "X-Content-Type-Options": "nosniff",
+      ETag: object.httpEtag,
+    },
+  });
+}
 
 api.delete("/highlights/:id", async (c) => {
   const highlights = new Highlights(c.env.DB, c.var.userId);

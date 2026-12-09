@@ -42,6 +42,8 @@ const item = (over: Partial<Item>): Item => ({
 const highlight = (over: Partial<Highlight>): Highlight => ({
   id: "h1",
   itemId: "item1",
+  kind: "text",
+  capture: null,
   quote: "",
   prefix: "",
   suffix: "",

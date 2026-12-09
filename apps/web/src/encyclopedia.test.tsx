@@ -99,6 +99,7 @@ const PAGE: Page = {
       title: "Link rot and archiving",
       quote: "Half of all links",
       shelf: "reading",
+      capture: null,
     },
     {
       type: "item",
@@ -107,6 +108,7 @@ const PAGE: Page = {
       title: "Link rot and archiving",
       quote: null,
       shelf: "reading",
+      capture: null,
     },
   ],
   links: [

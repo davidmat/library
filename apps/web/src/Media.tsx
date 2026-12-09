@@ -6,6 +6,13 @@ import type { Api } from "./api";
 /** Plays an item's media from a time: the item page calls it for passages and highlights. */
 export interface MediaHandle {
   seek(seconds: number): void;
+  /** Where playback is now, in seconds. */
+  position(): number;
+  /**
+   * The frame on screen as a PNG, when the player lets the page draw it (a file the API serves);
+   * null for YouTube, whose frames the server makes instead.
+   */
+  frame(): Promise<{ mediaType: "image/png"; data: string } | null>;
 }
 
 /** How often the media panel refreshes while a transcript or visual pass is under way. */
@@ -15,9 +22,11 @@ export const MEDIA_POLL_MS = 3000;
 function YouTubePlayer({
   videoId,
   frameRef,
+  startAt,
 }: {
   videoId: string;
   frameRef: React.RefObject<HTMLIFrameElement | null>;
+  startAt: number | null;
 }) {
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return (
@@ -25,7 +34,7 @@ function YouTubePlayer({
       <iframe
         ref={frameRef}
         title="Video player"
-        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?enablejsapi=1&origin=${encodeURIComponent(origin)}`}
+        src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(videoId)}?enablejsapi=1&origin=${encodeURIComponent(origin)}${startAt !== null ? `&start=${Math.floor(startAt)}` : ""}`}
         allow="autoplay; encrypted-media; picture-in-picture"
         allowFullScreen
         style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }}
@@ -80,12 +89,21 @@ export const MediaPanel = forwardRef<
     onTranscript?: () => void;
     /** Where playback is, in seconds, and how long the media is: the item's progress. */
     onPosition?: (seconds: number, duration: number) => void;
+    /** Opens the player at this second (a video moment's link, `?t=`). */
+    startAt?: number | null;
+    /** Captures the moment on screen (videos only; decision 217). */
+    onCaptureMoment?: () => void;
   }
->(function MediaPanel({ api, item, onTranscript, onPosition }, ref) {
+>(function MediaPanel(
+  { api, item, onTranscript, onPosition, startAt = null, onCaptureMoment },
+  ref,
+) {
   const [media, setMedia] = useState<ItemMedia | null>(null);
   const [error, setError] = useState<string | null>(null);
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const mediaRef = useRef<HTMLMediaElement | null>(null);
+  /** The last position YouTube's player reported. */
+  const youtubePosition = useRef(startAt ?? 0);
 
   const load = useCallback(async () => {
     try {
@@ -144,8 +162,10 @@ export const MediaPanel = forwardRef<
         };
         if (message.event !== "infoDelivery" || !message.info) return;
         if (typeof message.info.duration === "number") duration = message.info.duration;
-        if (typeof message.info.currentTime === "number")
+        if (typeof message.info.currentTime === "number") {
+          youtubePosition.current = message.info.currentTime;
           onPosition(message.info.currentTime, duration);
+        }
       } catch {
         // Not a message from the player.
       }
@@ -178,7 +198,40 @@ export const MediaPanel = forwardRef<
     },
     [player],
   );
-  useImperativeHandle(ref, () => ({ seek }), [seek]);
+  // A file opened at a time starts there once its metadata is in.
+  useEffect(() => {
+    const element = mediaRef.current;
+    if (!element || startAt === null || player?.kind === "youtube") return;
+    const start = () => {
+      element.currentTime = startAt;
+    };
+    if (element.readyState >= 1) start();
+    else element.addEventListener("loadedmetadata", start, { once: true });
+    return () => element.removeEventListener("loadedmetadata", start);
+  }, [player, startAt]);
+
+  const position = useCallback(
+    () =>
+      player?.kind === "youtube" ? youtubePosition.current : (mediaRef.current?.currentTime ?? 0),
+    [player],
+  );
+  const frame = useCallback(async () => {
+    const video = mediaRef.current;
+    if (player?.kind !== "video" || !(video instanceof HTMLVideoElement) || !video.videoWidth)
+      return null;
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d")?.drawImage(video, 0, 0);
+      // Throws when the video came from elsewhere without permission to read it.
+      const url = canvas.toDataURL("image/png");
+      return { mediaType: "image/png" as const, data: url.slice(url.indexOf(",") + 1) };
+    } catch {
+      return null;
+    }
+  }, [player]);
+  useImperativeHandle(ref, () => ({ seek, position, frame }), [seek, position, frame]);
 
   async function ask(action: () => Promise<void>) {
     setError(null);
@@ -194,8 +247,17 @@ export const MediaPanel = forwardRef<
   const { transcript, visual } = media;
   return (
     <section aria-label="Media" style={{ margin: "1rem 0" }}>
-      {player?.kind === "youtube" && <YouTubePlayer videoId={player.videoId} frameRef={frameRef} />}
+      {player?.kind === "youtube" && (
+        <YouTubePlayer videoId={player.videoId} frameRef={frameRef} startAt={startAt} />
+      )}
       {player && player.kind !== "youtube" && <FilePlayer player={player} mediaRef={mediaRef} />}
+      {player && player.kind !== "audio" && onCaptureMoment ? (
+        <p className="capture-actions">
+          <button type="button" onClick={onCaptureMoment}>
+            Capture this moment
+          </button>
+        </p>
+      ) : null}
       <p data-testid="transcript-status">
         {transcript.status === "done"
           ? `Transcript ${transcript.source === "captions" ? "from the platform's captions" : "made by a model"}. Click a passage to play from there.`

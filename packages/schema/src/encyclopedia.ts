@@ -52,6 +52,19 @@ export const PageCitation = z.object({
   quote: z.string().nullable(),
   /** Where the cited item sits: what its weight as evidence follows from. */
   shelf: Shelf.nullable(),
+  /**
+   * For a highlight that is a capture, what a figure of it shows (decision 281): its kind, the
+   * second a video moment opens the player at, whether it has an image to show
+   * (`GET /highlights/:id/media`), and its description.
+   */
+  capture: z
+    .object({
+      kind: z.enum(["image", "pdf_region", "video_moment"]),
+      at: z.number().nullable(),
+      hasMedia: z.boolean(),
+      description: z.string().nullable(),
+    })
+    .nullable(),
 });
 export type PageCitation = z.infer<typeof PageCitation>;
 
@@ -155,7 +168,10 @@ export type PageComment = z.infer<typeof PageComment>;
 
 /** Body of `GET /pages/:id`. */
 export const Page = PageSummary.extend({
-  /** Markdown with a citation such as [highlight:<id>] after every sentence. */
+  /**
+   * Markdown with a citation such as [highlight:<id>] after every sentence, and figures as
+   * [figure:<highlight id>] alone on a line.
+   */
   body: z.string(),
   citations: z.array(PageCitation),
   links: z.array(PageLink),

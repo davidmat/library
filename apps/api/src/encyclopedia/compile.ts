@@ -119,6 +119,12 @@ export async function syncTopicPages(
   if (statements.length) await db.batch(statements);
 }
 
+const CAPTURE_LABEL: Record<string, string> = {
+  image: "an image",
+  pdf_region: "a region of a PDF page",
+  video_moment: "a moment in the video",
+};
+
 /** The evidence one item offers, strongest first: highlights and notes, then its key points. */
 async function itemEvidence(
   db: D1Database,
@@ -128,12 +134,19 @@ async function itemEvidence(
   const [highlights, notes, points] = await Promise.all([
     db
       .prepare(
-        `SELECT h.id, h.quote, n.id AS note_id, n.body AS note FROM highlights h
+        `SELECT h.id, h.kind, h.quote, h.description, n.id AS note_id, n.body AS note FROM highlights h
          LEFT JOIN notes n ON n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL
          WHERE h.user_id = ? AND h.item_id = ? AND h.deleted_at IS NULL ORDER BY h.created_at DESC LIMIT ?`,
       )
       .bind(userId, item.id, HIGHLIGHTS_PER_ITEM)
-      .all<{ id: string; quote: string; note_id: string | null; note: string | null }>(),
+      .all<{
+        id: string;
+        kind: string;
+        quote: string;
+        description: string | null;
+        note_id: string | null;
+        note: string | null;
+      }>(),
     db
       .prepare(
         `SELECT id, body FROM notes WHERE user_id = ? AND item_id = ? AND target_type = 'item' AND deleted_at IS NULL
@@ -151,11 +164,23 @@ async function itemEvidence(
   ]);
   const evidence: Evidence[] = [];
   for (const h of highlights.results) {
+    const captured = h.kind !== "text";
     evidence.push({
       ref: `highlight:${h.id}`,
       weight: evidenceWeight("highlight", item),
-      label: "the owner's highlight",
-      text: h.quote.slice(0, 800),
+      // A capture can be shown on a page as a figure (decision 281).
+      label: captured
+        ? `the owner's capture (${CAPTURE_LABEL[h.kind] ?? "media"}; may be shown as [figure:${h.id}])`
+        : "the owner's highlight",
+      text: captured
+        ? [
+            h.description ? `Shows: ${h.description}` : null,
+            h.quote ? `Text with it: ${h.quote}` : null,
+          ]
+            .filter(Boolean)
+            .join("\n")
+            .slice(0, 800) || "(not described)"
+        : h.quote.slice(0, 800),
     });
     if (h.note_id && h.note)
       evidence.push({
@@ -329,6 +354,7 @@ Work like this:
 - Create a page (create_page) only when the material supports it: a concept, technology, organisation or person needs several sources about it, not one mention or an author's byline. File a new page under its Topic or parent pages (parents; several are fine) with part_of, and link makers with made_by.
 - Every sentence ends with the citation it rests on: [highlight:<id>], [note:<id>] or [item:<id>] from the material above or from pages you read. Write only what those sources say: nothing from your own knowledge and nothing from the web. Prefer the owner's highlights and notes, then Done items, then Reference, then unread items. Say so when a page rests only on unread sources.
 - Write in English whatever the sources' language; quote word for word, in the original language.
+- A capture (an image, a PDF region, a video moment) can be shown as a figure: put [figure:<highlight id>] alone on its own line, next to the sentences that cite it. Show one only where it helps the reader.
 - Split a page that would pass the size limit (split_page); merge pages that cover the same thing (merge_pages); retire a page nothing supports (retire_page).
 - Post a card (post_card, kind contradiction or encyclopedia_update, with an honest notability) only when a change is notable: a contradiction between sources, a new page worth reading. Your edits are listed on the day's changes card without your doing anything. Otherwise say nothing.`;
 }

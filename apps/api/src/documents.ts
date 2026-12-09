@@ -6,6 +6,7 @@
  */
 import {
   EPUB_EXTRACTOR,
+  EPUB_IMAGE_PREFIX,
   extractEpub,
   extractPdf,
   PDF_EXTRACTOR,
@@ -13,6 +14,7 @@ import {
 import { type Block, type ItemType, PdfLayout, UPLOAD_TYPES } from "@library/schema";
 import { changeRow } from "./changes";
 import type { Library, SnapshotRecord } from "./library";
+import { assetKey } from "./media-captures";
 import { now, sha256Hex } from "./util";
 
 /** Where an uploaded or fetched file is stored: the item's snapshot. */
@@ -101,12 +103,22 @@ export async function extractFile(
   const bytes = new Uint8Array(await object.arrayBuffer());
   if (type === "epub") {
     const book = extractEpub(bytes);
+    // The book's images are stored beside it and shown in the reading view (decision 217).
+    for (const image of book.images)
+      await env.SNAPSHOTS.put(assetKey(library.userId, itemId, image.name), image.data, {
+        httpMetadata: { contentType: image.mediaType },
+      });
+    const blocks = mapImages(book.blocks, (src) =>
+      src.startsWith(EPUB_IMAGE_PREFIX)
+        ? `/items/${itemId}/assets/${src.slice(EPUB_IMAGE_PREFIX.length)}`
+        : src,
+    );
     return {
       type,
       ...(await library.recordContent(itemId, {
-        blocks: book.blocks,
+        blocks,
         extractor: EPUB_EXTRACTOR,
-        quality: book.blocks.length ? 1 : 0,
+        quality: blocks.length ? 1 : 0,
         trace: { file: snapshot.contentType },
         title: book.title ?? title,
         author: book.author,
@@ -162,6 +174,17 @@ export async function extractFile(
       layout,
     })),
   };
+}
+
+/** The blocks with every image's address changed by `change`. */
+export function mapImages(blocks: Block[], change: (src: string) => string): Block[] {
+  return blocks.map((block): Block => {
+    if (block.type === "image") return { ...block, src: change(block.src) };
+    if (block.type === "list")
+      return { ...block, items: block.items.map((item) => mapImages(item, change)) };
+    if (block.type === "quote") return { ...block, blocks: mapImages(block.blocks, change) };
+    return block;
+  });
 }
 
 /** A PDF item's page layout, if it has one. */

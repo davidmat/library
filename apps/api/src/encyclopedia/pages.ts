@@ -9,6 +9,7 @@ import { contentText } from "@library/reader/text";
 import type {
   Block,
   EncyclopediaIndex,
+  HighlightKind,
   Item,
   Page,
   PageCitation,
@@ -214,7 +215,8 @@ export class Encyclopedia {
     const { results } = await this.db
       .prepare(
         `SELECT c.target_type, c.target_id, c.item_id, i.title, i.url, i.shelf,
-           h.quote AS quote, n.body AS note
+           h.quote AS quote, h.kind AS kind, h.moment AS moment, h.media_type AS media_type,
+           h.description AS description, h.time_start AS time_start, h.time_end AS time_end, n.body AS note
          FROM page_citations c
          LEFT JOIN items i ON i.id = c.item_id AND i.deleted_at IS NULL
          LEFT JOIN highlights h ON c.target_type = 'highlight' AND h.id = c.target_id AND h.deleted_at IS NULL
@@ -230,6 +232,12 @@ export class Encyclopedia {
         url: string | null;
         shelf: Shelf | null;
         quote: string | null;
+        kind: HighlightKind | null;
+        moment: number | null;
+        media_type: string | null;
+        description: string | null;
+        time_start: number | null;
+        time_end: number | null;
         note: string | null;
       }>();
     return results.map((r) => ({
@@ -239,6 +247,16 @@ export class Encyclopedia {
       title: r.title?.trim() || r.url,
       quote: r.target_type === "highlight" ? r.quote : r.target_type === "note" ? r.note : null,
       shelf: r.shelf,
+      // What a figure shows (decision 281): the capture, and where in the video it is.
+      capture:
+        r.target_type === "highlight" && r.kind && r.kind !== "text"
+          ? {
+              kind: r.kind,
+              at: r.moment ?? r.time_start,
+              hasMedia: r.media_type !== null,
+              description: r.description,
+            }
+          : null,
     }));
   }
 
@@ -465,12 +483,19 @@ export class Encyclopedia {
       } else if (ref.type === "highlight") {
         const row = await this.db
           .prepare(
-            `SELECT h.quote, h.item_id FROM highlights h JOIN items i ON i.id = h.item_id
+            `SELECT h.quote, h.item_id, h.kind, h.description FROM highlights h JOIN items i ON i.id = h.item_id
              WHERE h.user_id = ? AND h.id = ? AND h.deleted_at IS NULL AND i.deleted_at IS NULL`,
           )
           .bind(this.userId, ref.id)
-          .first<{ quote: string; item_id: string }>();
-        if (row) out.set(refKey(ref), { ref, text: row.quote, itemId: row.item_id });
+          .first<{ quote: string; item_id: string; kind: string; description: string | null }>();
+        if (row)
+          out.set(refKey(ref), {
+            ref,
+            // A capture's quotes may come from the text with it or from its description.
+            text: [row.quote, row.description].filter(Boolean).join("\n"),
+            itemId: row.item_id,
+            capture: row.kind !== "text",
+          });
       } else {
         const row = await this.db
           .prepare(

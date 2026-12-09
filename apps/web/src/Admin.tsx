@@ -56,6 +56,10 @@ export const FEATURES: Record<AiWorkload, { name: string; does: string }> = {
     name: "Web search",
     does: "Searches the web on your Topics for the Librarian, which suggests what it finds as Acquisitions.",
   },
+  describe: {
+    name: "Describing captures",
+    does: "Describes the images, PDF regions and video frames you capture, so they can be found by search. Needs a model that reads images.",
+  },
 };
 
 const OTHER = "__other";

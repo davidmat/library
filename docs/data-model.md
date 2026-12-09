@@ -2,7 +2,7 @@
 
 Last updated: 08/12/2026
 
-This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12) and Chat with Bulletin cards (milestone 13). The other parts that changed with it (media captures, WebMCP) are built in milestones 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP, the last part that changed with it, is planned for milestone 17 of the roadmap (`docs/roadmap.md`); until it is merged, the app on `main` works as the earlier decisions describe.
 
 This describes entities and relationships, not final column lists. Milestones define the exact schema in `packages/schema`. Every entity belongs to one user, carries created and updated timestamps, and is soft-deleted.
 

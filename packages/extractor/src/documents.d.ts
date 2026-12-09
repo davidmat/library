@@ -12,8 +12,15 @@ export interface PdfExtraction {
   language: string | null;
 }
 
+export interface EpubImage {
+  name: string;
+  mediaType: string;
+  data: Uint8Array;
+}
+
 export interface EpubExtraction {
   blocks: Block[];
+  images: EpubImage[];
   title: string | null;
   author: string | null;
   language: string | null;
@@ -34,7 +41,8 @@ export interface PageMedia {
 }
 
 export declare const PDF_EXTRACTOR: { readonly name: "pdf"; readonly version: "1" };
-export declare const EPUB_EXTRACTOR: { readonly name: "epub"; readonly version: "1" };
+export declare const EPUB_EXTRACTOR: { readonly name: "epub"; readonly version: "2" };
+export declare const EPUB_IMAGE_PREFIX = "epub-image:";
 export declare function extractPdf(data: Uint8Array): Promise<PdfExtraction>;
 export declare function extractEpub(data: Uint8Array): EpubExtraction;
 export declare function findMedia(html: string, url: string): PageMedia;

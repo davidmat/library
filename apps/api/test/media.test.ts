@@ -427,6 +427,7 @@ describe("PDF and EPUB uploads", () => {
     expect(content.blocks.map((b) => b.type)).toEqual([
       "heading",
       "paragraph",
+      "image",
       "heading",
       "code",
       "quote",

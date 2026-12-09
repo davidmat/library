@@ -14,6 +14,7 @@ export const WORKLOADS = [
   "embed",
   "agent",
   "websearch",
+  "describe",
 ] as const;
 export type Workload = (typeof WORKLOADS)[number];
 
@@ -30,6 +31,7 @@ export const WORKLOAD_KIND: Record<Workload, WorkloadKind> = {
   embed: "embedding",
   agent: "chat",
   websearch: "search",
+  describe: "chat",
 };
 
 export function isWorkload(name: string): name is Workload {

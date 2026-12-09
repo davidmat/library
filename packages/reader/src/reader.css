@@ -335,3 +335,30 @@
 .pdf-highlight.has-note {
   border-bottom: 2px solid rgba(180, 120, 0, 0.8);
 }
+
+/* Capturing a region of a PDF page (decision 217): drag a rectangle; text is not selectable. */
+.pdf-document.capturing .pdf-page {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pdf-document.capturing .pdf-text-layer {
+  pointer-events: none;
+  user-select: none;
+}
+
+.pdf-marquee {
+  border: 2px dashed var(--reader-capture, #d6337a);
+  pointer-events: none;
+  position: absolute;
+}
+
+/* An image in the content that the owner captured. */
+.reader .reader-image img {
+  cursor: pointer;
+}
+
+.reader .reader-image.captured img {
+  outline: 3px solid var(--reader-capture, #d6337a);
+  outline-offset: 3px;
+}

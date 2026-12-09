@@ -29,6 +29,10 @@ export type Command =
       dismissAfterMs: number;
     }
   | { type: "save-failed"; reason: string; signIn?: string }
+  /** The alternative text of the image at `src` on the page, for a capture. */
+  | { type: "image-alt"; src: string }
+  /** Tells the page how capturing an image went. */
+  | { type: "captured"; ok: boolean; message: string }
   | { type: "refresh-highlights" };
 
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: string; status?: number };

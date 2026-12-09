@@ -9,6 +9,18 @@ import type { CitationType } from "@library/schema";
 /** A citation mark in a body: `[item:<id>]`, `[highlight:<id>]` or `[note:<id>]`. */
 export const CITATION = /\[(item|highlight|note):([A-Za-z0-9-]+)\]/g;
 
+/**
+ * A figure in a body (decision 281): `[figure:<highlight id>]` alone on its line shows a capture
+ * with its citation. It cites that highlight, and is not a sentence.
+ */
+export const FIGURE = /^\s*\[figure:([A-Za-z0-9-]+)\]\s*$/gm;
+const FIGURE_LINE = /^\s*\[figure:([A-Za-z0-9-]+)\]\s*$/;
+
+/** The captures a body shows as figures, in order. */
+export function figuresIn(text: string): string[] {
+  return [...new Set([...text.matchAll(FIGURE)].map((m) => m[1] as string))];
+}
+
 /** The most characters a page's body may hold; a longer page is split (decision 215). */
 export const MAX_PAGE_CHARS = 12_000;
 
@@ -22,7 +34,11 @@ export const refKey = (ref: CitationRef) => `${ref.type}:${ref.id}`;
 export function citationsIn(text: string): CitationRef[] {
   const seen = new Set<string>();
   const refs: CitationRef[] = [];
-  for (const [, type, id] of text.matchAll(CITATION)) {
+  const marks = [
+    ...[...text.matchAll(CITATION)].map(([, type, id]) => ({ type, id })),
+    ...figuresIn(text).map((id) => ({ type: "highlight", id })),
+  ];
+  for (const { type, id } of marks) {
     const ref = { type: type as CitationType, id: id as string };
     if (seen.has(refKey(ref))) continue;
     seen.add(refKey(ref));
@@ -106,6 +122,7 @@ export function sentencesOf(body: string): Sentence[] {
       .replace(/^(?:[-*+]|\d+[.)]|>)\s+/, "")
       .trim();
     if (!line || /^#{1,6}\s/.test(line) || /^(?:-{3,}|\*{3,})$/.test(line)) continue;
+    if (FIGURE_LINE.test(line)) continue;
     for (const part of line.split(SENTENCE_END)) {
       const text = part.trim();
       // A fragment with no words (a lone citation, punctuation) is not a sentence.
@@ -163,6 +180,8 @@ export function readsAsEnglish(body: string): boolean {
 export interface SourceText {
   ref: CitationRef;
   text: string;
+  /** A highlight that is a capture, which may be shown as a figure. */
+  capture?: boolean;
 }
 
 export interface BodyProblems {
@@ -202,6 +221,9 @@ export function checkBody(
     for (const quote of quotesIn(sentence.text))
       if (!cited.some((s) => normalise(s.text).includes(normalise(quote)))) misquoted.push(quote);
   }
+  // A figure shows a capture: it must name one of the owner's captures.
+  for (const id of figuresIn(body))
+    if (!sources.get(`highlight:${id}`)?.capture) unknown.add(`figure:${id}`);
   return {
     uncited,
     unknown: [...unknown],
@@ -230,7 +252,7 @@ export function describeProblems(p: BodyProblems): string {
     );
   if (p.unknown.length)
     parts.push(
-      `these citations name nothing you may cite (only the owner's highlights, their notes on items and highlights, and items in the library): ${p.unknown.slice(0, 5).join(", ")}`,
+      `these citations name nothing you may cite (only the owner's highlights, their notes on items and highlights, and items in the library; a figure only the owner's captures): ${p.unknown.slice(0, 5).join(", ")}`,
     );
   if (p.misquoted.length)
     parts.push(

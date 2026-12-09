@@ -195,20 +195,47 @@ function PageTiles({ pages, label }: { pages: PageSummary[]; label: string }) {
   );
 }
 
-/** Where a citation leads: the item, at the highlight or note when it is one. */
+/**
+ * Where a citation leads: the item, at the highlight or note when it is one. A video moment opens
+ * the player at its time (decision 281).
+ */
 function citationHref(c: PageCitation): string | null {
   if (!c.itemId) return null;
   const item = `/items/${encodeURIComponent(c.itemId)}`;
+  if (c.capture?.kind === "video_moment" && c.capture.at !== null)
+    return `${item}?t=${Math.floor(c.capture.at)}#highlight-${encodeURIComponent(c.id)}`;
   return c.type === "item" ? item : `${item}#${c.type}-${encodeURIComponent(c.id)}`;
 }
 
 const CITE = /\[(item|highlight|note):([A-Za-z0-9-]+)\]/g;
+/** A figure: a capture shown on its own line (decision 281). */
+const FIGURE = /^\[figure:([A-Za-z0-9-]+)\]$/;
+
+/** Seconds as m:ss, or h:mm:ss. */
+function formatTime(seconds: number): string {
+  const s = Math.floor(seconds);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+
+const CAPTURE_NAME = { image: "Image", pdf_region: "PDF region", video_moment: "Video moment" };
 
 /**
  * A page body: ## headings, - lists and paragraphs, shown as text (never as HTML), with each
  * citation as a numbered link to its source.
  */
-export function PageBody({ body, citations }: { body: string; citations: PageCitation[] }) {
+export function PageBody({
+  body,
+  citations,
+  mediaUrl,
+}: {
+  body: string;
+  citations: PageCitation[];
+  /** Where a capture's image is served; without it, figures show their description only. */
+  mediaUrl?: (highlightId: string) => string;
+}) {
   const order = new Map<string, number>();
   const byKey = new Map(citations.map((c) => [`${c.type}:${c.id}`, c]));
   const number = (key: string) => {
@@ -270,6 +297,44 @@ export function PageBody({ body, citations }: { body: string; citations: PageCit
         continue;
       }
       flush();
+      const figure = FIGURE.exec(trimmed);
+      if (figure) {
+        const id = figure[1] as string;
+        const source = byKey.get(`highlight:${id}`);
+        const capture = source?.capture;
+        if (!source || !capture) continue;
+        const n = number(`highlight:${id}`);
+        const href = citationHref(source);
+        const at = capture.at;
+        nodes.push(
+          <figure
+            key={`f${nodes.length}`}
+            className="page-figure"
+            aria-label={CAPTURE_NAME[capture.kind]}
+          >
+            {capture.hasMedia && mediaUrl ? (
+              <img
+                src={mediaUrl(id)}
+                alt={capture.description ?? source.quote ?? ""}
+                loading="lazy"
+              />
+            ) : null}
+            <figcaption>
+              {capture.description ?? source.quote ?? CAPTURE_NAME[capture.kind]}{" "}
+              <sup className="cite">{href ? <a href={href}>{n}</a> : n}</sup>
+              {capture.kind === "video_moment" && at !== null && href ? (
+                <>
+                  {" "}
+                  <a href={href} className="play">
+                    ▶ Play from {formatTime(at)}
+                  </a>
+                </>
+              ) : null}
+            </figcaption>
+          </figure>,
+        );
+        continue;
+      }
       const heading = /^(#{1,6}) (.*)$/.exec(trimmed);
       const k = `n${nodes.length}`;
       if (heading) nodes.push(<h2 key={k}>{heading[2]}</h2>);
@@ -313,7 +378,11 @@ export function PageBody({ body, citations }: { body: string; citations: PageCit
 }
 
 /** The plain text of a body, as a comment's passage is found in it. */
-const plain = (body: string) => body.replace(CITE, "").replace(/^#+ /gm, "");
+const plain = (body: string) =>
+  body
+    .replace(/^\[figure:[A-Za-z0-9-]+\]$/gm, "")
+    .replace(CITE, "")
+    .replace(/^#+ /gm, "");
 
 const KINDS: { kind: CommentKind; mark?: CommentMark; label: string }[] = [
   { kind: "correction", label: "Correction" },
@@ -614,7 +683,11 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
           {/* biome-ignore lint/a11y/noStaticElementInteractions: selecting text is the interaction */}
           <div ref={bodyRef} onMouseUp={pickPassage} onKeyUp={pickPassage} className="generated">
             {page.body ? (
-              <PageBody body={page.body} citations={page.citations} />
+              <PageBody
+                body={page.body}
+                citations={page.citations}
+                mediaUrl={api.captureMediaUrl}
+              />
             ) : (
               <Empty>The Librarian has not written this page yet.</Empty>
             )}

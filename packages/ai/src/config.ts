@@ -93,6 +93,8 @@ export const WorkloadConfig = z.object({
   summarise: ChatModel.optional(),
   relate: ChatModel.optional(),
   agent: ChatModel.optional(),
+  /** Describes captured images (decision 280): a chat model that reads images. */
+  describe: ChatModel.optional(),
 });
 export type WorkloadConfig = z.infer<typeof WorkloadConfig>;
 
@@ -115,7 +117,7 @@ export function chatRoute(workload: Workload): string {
   return `dynamic/${workload}`;
 }
 
-export type ChatWorkload = "repair" | "summarise" | "relate" | "agent";
+export type ChatWorkload = "repair" | "summarise" | "relate" | "agent" | "describe";
 
 /** The model a chat alias calls, and its fallback if one is set. */
 export function chatModel(

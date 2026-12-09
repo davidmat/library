@@ -328,3 +328,60 @@ describe("highlights on the live page", () => {
     await page.close();
   });
 });
+
+describe("capturing an image on a live page (milestone 14)", () => {
+  const CHART = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#1f3fb0"/></svg>`;
+
+  /** Runs the context menu's "Capture image to Library" on an image of the page. */
+  function captureImage(page: Page, src: string): Promise<boolean> {
+    return session.worker.evaluate(
+      async ({ url, src }) => {
+        const tab = (await chrome.tabs.query({})).find((candidate) => candidate.url === url);
+        const library = (
+          globalThis as unknown as {
+            library: { captureImage(tab: unknown, src: string): Promise<boolean> };
+          }
+        ).library;
+        return library.captureImage(tab, src);
+      },
+      { url: page.url(), src },
+    );
+  }
+
+  it("saves the page if needed, sends the image as the browser sees it, and confirms", async () => {
+    const api = session.api;
+    api.files.set("/static/chart.svg", { type: "image/svg+xml", body: CHART });
+    api.files.set("/static/charts.html", {
+      type: "text/html; charset=utf-8",
+      body: `<!doctype html><html lang="en"><head><title>Charts</title></head><body><article><h1>Charts</h1>
+<p>Every saved page passes through a queue of stages, and each stage can be retried on its own.</p>
+<p>The snapshot is kept, so extraction can run again later with a better extractor than today.</p>
+<img src="${api.url}/static/chart.svg" alt="Queue depth over a day"></article></body></html>`,
+    });
+    const page = await session.context.newPage();
+    await page.goto(`${api.url}/static/charts.html`);
+    await page.locator("img").waitFor();
+    const saves = api.extensionRequests("POST", /^\/items$/).length;
+    // The first answer says the page is still being processed: the extension waits and tries again.
+    api.capturesBusy = 1;
+
+    expect(await captureImage(page, `${api.url}/static/chart.svg`)).toBe(true);
+    expect(api.extensionRequests("POST", /^\/items$/)).toHaveLength(saves + 1);
+    expect(api.extensionRequests("POST", /\/captures$/)).toHaveLength(2);
+    const [sent] = api.captures;
+    expect(sent?.body).toMatchObject({
+      kind: "image",
+      source: `${api.url}/static/chart.svg`,
+      alt: "Queue depth over a day",
+      image: { mediaType: "image/svg+xml", data: btoa(CHART) },
+    });
+    await expect
+      .poll(() => ui(page).locator(".message").textContent())
+      .toContain("Image captured to Library");
+
+    // A second capture on the same page does not save it again.
+    expect(await captureImage(page, `${api.url}/static/chart.svg`)).toBe(true);
+    expect(api.extensionRequests("POST", /^\/items$/)).toHaveLength(saves + 1);
+    await page.close();
+  });
+});

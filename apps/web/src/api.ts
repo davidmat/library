@@ -22,6 +22,7 @@ import {
   CollectionList,
   type CollectionUpdate,
   ConnectorList,
+  type CreateCapture,
   type CreateComment,
   type CreateDraft,
   CreatedInvite,
@@ -133,6 +134,13 @@ export interface Api {
     itemId: string,
     highlight: CreateHighlight,
   ): Promise<{ highlight: Highlight; note: Note | null }>;
+  /** Captures an image, a PDF region or a video moment (decision 217). */
+  createCapture(
+    itemId: string,
+    capture: CreateCapture,
+  ): Promise<{ highlight: Highlight; note: Note | null }>;
+  /** Where a capture's stored image is served, for an `<img>`. */
+  captureMediaUrl(highlightId: string): string;
   deleteHighlight(id: string): Promise<void>;
   addNote(note: CreateNote): Promise<Note>;
   editNote(id: string, body: string): Promise<Note>;
@@ -327,6 +335,14 @@ export function createApi(
           client.POST("/items/{id}/highlights", { ...id(itemId), body: json(highlight) }),
         ),
       );
+    },
+    async createCapture(itemId, capture) {
+      return HighlightCreated.parse(
+        await unwrap(client.POST("/items/{id}/captures", { ...id(itemId), body: json(capture) })),
+      );
+    },
+    captureMediaUrl(highlightId) {
+      return `${baseUrl.replace(/\/$/, "")}/highlights/${encodeURIComponent(highlightId)}/media`;
     },
     async deleteItem(itemId) {
       await unwrap(client.DELETE("/items/{id}", id(itemId)));

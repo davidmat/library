@@ -70,6 +70,8 @@ export function emptyApi(): Api {
     opened: vi.fn(async (id: string) => makeItem({ id })),
     listHighlights: vi.fn(async () => ({ highlights: [], notes: [] })),
     createHighlight: fail("createHighlight"),
+    createCapture: fail("createCapture"),
+    captureMediaUrl: (id: string) => `https://api.test/highlights/${id}/media`,
     deleteItem: vi.fn(async () => {}),
     restoreItem: fail("restoreItem"),
     deleteItemPermanently: vi.fn(async () => {}),

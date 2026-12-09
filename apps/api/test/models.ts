@@ -62,6 +62,11 @@ export class FakeGateway {
     if (workload === "watch") return this.watch(b);
     if (workload === "transcribe") return this.transcribe(b);
     if (workload === "websearch") return this.webResults;
+    if (workload === "describe")
+      return {
+        choices: [{ message: { role: "assistant", content: this.description } }],
+        usage: { prompt_tokens: 1700, completion_tokens: 40 },
+      };
     // Anthropic models called by name take the system prompt apart from the messages.
     const messages = b.messages as { role: string; content: string }[];
     return this.chat(
@@ -169,6 +174,11 @@ export class FakeGateway {
     };
   }
 
+  /** What the image model says a captured image shows (`describe`). */
+  description = "A diagram of a queue with three stages: snapshot, extract and enrich.";
+  /** What the video model says is on screen around a captured moment. */
+  moment = "A slide titled Backpressure shows a bar chart of queue depth.";
+
   /** What the video model says is said in a video (`watch` transcripts). */
   spoken = [
     { start: 0, end: 6, text: "Welcome to a talk about queues." },
@@ -180,6 +190,11 @@ export class FakeGateway {
 
   private watch(body: Record<string, unknown>) {
     const prompt = JSON.stringify(body.contents);
+    if (prompt.includes("on screen in this part"))
+      return {
+        candidates: [{ content: { parts: [{ text: this.moment }] } }],
+        usageMetadata: { promptTokenCount: 3_000, candidatesTokenCount: 60 },
+      };
     const reply = prompt.includes("Transcribe everything")
       ? { language: "en", segments: this.spoken }
       : { scenes: this.scenes };

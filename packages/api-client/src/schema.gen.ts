@@ -346,6 +346,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/items/{id}/assets/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An image kept from the item's file, such as a picture in an EPUB */
+        get: operations["getAsset"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/items/{id}/layout": {
         parameters: {
             query?: never;
@@ -460,6 +477,40 @@ export interface paths {
         put?: never;
         /** Highlights a passage, with a note when given */
         post: operations["createHighlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/items/{id}/captures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Captures an image, a region of a PDF page or a moment in a video */
+        post: operations["createCapture"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/highlights/{id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A capture's stored image */
+        get: operations["getCaptureMedia"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1587,7 +1638,7 @@ export interface components {
         };
         AiWorkloadState: {
             /** @enum {string} */
-            workload: "summarise" | "decide" | "relate" | "embed" | "agent" | "repair" | "transcribe" | "watch" | "websearch";
+            workload: "summarise" | "decide" | "relate" | "embed" | "agent" | "repair" | "transcribe" | "watch" | "websearch" | "describe";
             kind: components["schemas"]["AiModelKind"];
             current: components["schemas"]["AiSetting"];
             default: components["schemas"]["AiSetting"];
@@ -1652,6 +1703,18 @@ export interface components {
         BlockType: "paragraph" | "heading" | "code" | "list" | "quote" | "image" | "table" | "math";
         /** @enum {string} */
         Boldness: "cautious" | "balanced" | "bold";
+        Capture: {
+            source: string | null;
+            mediaType: string | null;
+            at: number | null;
+            description: string | null;
+            descriptionStatus: components["schemas"]["DescriptionStatus"];
+        };
+        CaptureImage: {
+            /** @enum {string} */
+            mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/avif" | "image/svg+xml";
+            data: string;
+        };
         Card: {
             id: string;
             kind: components["schemas"]["CardKind"];
@@ -1827,6 +1890,27 @@ export interface components {
         ConnectorList: {
             connectors: components["schemas"]["ConnectorInfo"][];
         };
+        CreateCapture: {
+            /** @constant */
+            kind: "image";
+            source: string;
+            /** @default  */
+            alt: string;
+            image?: components["schemas"]["CaptureImage"];
+            note?: string;
+        } | {
+            /** @constant */
+            kind: "pdf_region";
+            rect: components["schemas"]["PageRect"];
+            image: components["schemas"]["CaptureImage"];
+            note?: string;
+        } | {
+            /** @constant */
+            kind: "video_moment";
+            at: number;
+            image?: components["schemas"]["CaptureImage"];
+            note?: string;
+        };
         CreateCollection: {
             name: string;
         };
@@ -1876,6 +1960,8 @@ export interface components {
             /** @enum {string} */
             permanently?: "true" | "false";
         };
+        /** @enum {string} */
+        DescriptionStatus: "pending" | "done" | "skipped" | "failed";
         Draft: {
             id: string;
             pitchId: string | null;
@@ -1974,12 +2060,14 @@ export interface components {
         Highlight: {
             id: string;
             itemId: string;
+            kind: components["schemas"]["HighlightKind"];
             quote: string;
             prefix: string;
             suffix: string;
             position: components["schemas"]["Position"] | null;
             time: components["schemas"]["TimeRange"] | null;
             rects: components["schemas"]["PageRect"][] | null;
+            capture: components["schemas"]["Capture"] | null;
             createdAt: number;
             updatedAt: number;
         };
@@ -1987,6 +2075,8 @@ export interface components {
             highlight: components["schemas"]["Highlight"];
             note: components["schemas"]["Note"] | null;
         };
+        /** @enum {string} */
+        HighlightKind: "text" | "image" | "pdf_region" | "video_moment";
         Inline: {
             text: string;
             marks?: components["schemas"]["Mark"][];
@@ -2277,6 +2367,13 @@ export interface components {
             title: string | null;
             quote: string | null;
             shelf: components["schemas"]["Shelf"] | null;
+            capture: {
+                /** @enum {string} */
+                kind: "image" | "pdf_region" | "video_moment";
+                at: number | null;
+                hasMedia: boolean;
+                description: string | null;
+            } | null;
         };
         PageComment: {
             id: string;
@@ -3412,6 +3509,38 @@ export interface operations {
             };
         };
     };
+    getAsset: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getLayout: {
         parameters: {
             query?: never;
@@ -3656,6 +3785,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HighlightCreated"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createCapture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @constant */
+                    kind: "image";
+                    source: string;
+                    /** @default  */
+                    alt?: string;
+                    image?: {
+                        /** @enum {string} */
+                        mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/avif" | "image/svg+xml";
+                        data: string;
+                    };
+                    note?: string;
+                } | {
+                    /** @constant */
+                    kind: "pdf_region";
+                    rect: {
+                        page: number;
+                        x: number;
+                        y: number;
+                        w: number;
+                        h: number;
+                    };
+                    image: {
+                        /** @enum {string} */
+                        mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/avif" | "image/svg+xml";
+                        data: string;
+                    };
+                    note?: string;
+                } | {
+                    /** @constant */
+                    kind: "video_moment";
+                    at: number;
+                    image?: {
+                        /** @enum {string} */
+                        mediaType: "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/avif" | "image/svg+xml";
+                        data: string;
+                    };
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightCreated"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getCaptureMedia: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             /** @description The request failed; `error` says why. */

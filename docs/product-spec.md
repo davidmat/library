@@ -10,7 +10,7 @@ Version one is built for a single owner. The system is multi-tenant from the sta
 
 Success test for version one: the owner uses nothing else for 30 days.
 
-The concept was realigned with the owner on 08/12/2026 (decisions 203 to 232). The Library's shelves, Up next, the Add dialog, drag and drop and the generated API client are built (milestone 11). The other parts that changed are built in milestones 12 to 14 of the roadmap (`docs/roadmap.md`), and WebMCP in milestone 17; until a milestone is merged, the app still behaves as the earlier decisions describe.
+The concept was realigned with the owner on 08/12/2026 (decisions 203 to 232). The Library's shelves, Up next, the Add dialog, drag and drop and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP is planned for milestone 17 of the roadmap (`docs/roadmap.md`); until it is merged, the app still behaves as the earlier decisions describe.
 
 ## Principles
 

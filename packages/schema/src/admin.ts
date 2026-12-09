@@ -14,6 +14,7 @@ export const AI_WORKLOADS = [
   "transcribe",
   "watch",
   "websearch",
+  "describe",
 ] as const;
 export type AiWorkload = (typeof AI_WORKLOADS)[number];
 

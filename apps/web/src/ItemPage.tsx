@@ -1,7 +1,7 @@
 import { contentText, formatTime, ReaderView, type Selector } from "@library/reader";
 import "@library/reader/reader.css";
-import type { Highlight, Item, ItemContent, Note } from "@library/schema";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { CreateCapture, Highlight, Item, ItemContent, Note } from "@library/schema";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
 import { ItemDetails } from "./ItemDetails";
 import { movesFor, ProgressBar, SHELF_LABEL } from "./Library";
@@ -19,6 +19,25 @@ const PROGRESS_LABEL: Record<Item["progress"], string> = {
   in_progress: "In progress",
   finished: "Read to the end",
 };
+
+/** How often captures still being described are checked again, and for how long. */
+export const CAPTURE_POLL_MS = 5000;
+const CAPTURE_POLLS = 12;
+
+const CAPTURE_LABEL: Record<Highlight["kind"], string> = {
+  text: "Highlight",
+  image: "Image",
+  pdf_region: "PDF region",
+  video_moment: "Video moment",
+};
+
+/** Whether an image element in the reader shows the image a capture was taken from. */
+function showsSource(img: HTMLImageElement, source: string): boolean {
+  const src = img.getAttribute("src") ?? "";
+  return (
+    src === source || img.src === source || (source.startsWith("/") && img.src.endsWith(source))
+  );
+}
 
 /** How often the playback position of video and audio is saved while it plays. */
 export const POSITION_SAVE_MS = 5000;
@@ -40,10 +59,13 @@ export function ItemPage({
   api,
   itemId,
   renderPdf = pdfRenderer,
+  startAt = null,
 }: {
   api: Api;
   itemId: string;
   renderPdf?: (data: ArrayBuffer) => Promise<PageRenderer>;
+  /** Opens a video or audio item's player at this second (`?t=`, a video moment's link). */
+  startAt?: number | null;
 }) {
   const [item, setItem] = useState<Item | null>(null);
   const [deleted, setDeleted] = useState(false);
@@ -54,6 +76,9 @@ export function ItemPage({
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selector | null>(null);
   const [active, setActive] = useState<string | null>(null);
+  /** An image in the reader the owner clicked, offered for capture. */
+  const [imageTarget, setImageTarget] = useState<{ src: string; alt: string } | null>(null);
+  const [capturingRegion, setCapturingRegion] = useState(false);
   const articleRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<ReaderView | PdfView | null>(null);
   const mediaRef = useRef<MediaHandle | null>(null);
@@ -114,6 +139,11 @@ export function ItemPage({
       const time = highlightsRef.current.find((h) => h.id === id)?.time;
       if (time) mediaRef.current?.seek(time.start);
     };
+    const onImageClick = (event: Event) => {
+      const target = event.target as HTMLElement;
+      if (!(target instanceof HTMLImageElement) || !target.closest(".reader-image")) return;
+      setImageTarget({ src: target.getAttribute("src") ?? target.src, alt: target.alt });
+    };
     let view: ReaderView | PdfView | null = null;
     let cancelled = false;
     if (isPdf) {
@@ -134,16 +164,49 @@ export function ItemPage({
         onHighlightClick,
         onTimeClick: (seconds) => mediaRef.current?.seek(seconds),
       });
+      // Clicking an image in the content offers to capture it (decision 217).
+      root.addEventListener("click", onImageClick);
       viewRef.current = view;
       if (restoreOffset) view.scrollToOffset(restoreOffset);
       setViewReady((n) => n + 1);
     }
     return () => {
       cancelled = true;
+      root.removeEventListener("click", onImageClick);
       view?.destroy();
       viewRef.current = null;
     };
   }, [content, isPdf]);
+
+  // Images the owner captured are marked in the content.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: viewReady is when the view exists
+  useEffect(() => {
+    const root = articleRef.current;
+    if (!root || isPdf) return;
+    const sources = highlights.flatMap((h) =>
+      h.kind === "image" && h.capture?.source ? [h.capture.source] : [],
+    );
+    for (const img of Array.from(root.querySelectorAll<HTMLImageElement>(".reader-image img")))
+      img.closest(".reader-image")?.classList.toggle(
+        "captured",
+        sources.some((source) => showsSource(img, source)),
+      );
+  }, [highlights, content, viewReady, isPdf]);
+
+  // Captures are described in the background: look again until their descriptions are in.
+  const describing = highlights.some((h) => h.capture?.descriptionStatus === "pending");
+  useEffect(() => {
+    if (!describing) return;
+    let polls = 0;
+    const timer = setInterval(() => {
+      if (++polls > CAPTURE_POLLS) return clearInterval(timer);
+      api
+        .listHighlights(itemId)
+        .then((annotations) => setHighlights(annotations.highlights))
+        .catch(() => {});
+    }, CAPTURE_POLL_MS);
+    return () => clearInterval(timer);
+  }, [api, itemId, describing]);
 
   // Show highlights; those with a note are marked. Runs again once the content is rendered.
   // biome-ignore lint/correctness/useExhaustiveDependencies: viewReady is when the view exists
@@ -255,6 +318,53 @@ export function ItemPage({
     }
   }
 
+  async function capture(body: CreateCapture, withNote = false) {
+    try {
+      const created = await api.createCapture(itemId, body);
+      setHighlights((list) => [...list, created.highlight]);
+      if (withNote) setActive(created.highlight.id);
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  async function captureImage(withNote: boolean) {
+    if (!imageTarget) return;
+    const { src, alt } = imageTarget;
+    setImageTarget(null);
+    await capture({ kind: "image", source: src, alt }, withNote);
+  }
+
+  function toggleRegionCapture() {
+    const view = viewRef.current;
+    if (!(view instanceof PdfView)) return;
+    if (capturingRegion) {
+      view.cancelRegion();
+      setCapturingRegion(false);
+      return;
+    }
+    setCapturingRegion(true);
+    view.captureRegion(
+      (rect, image) => {
+        setCapturingRegion(false);
+        if (!image) {
+          setError("That page is not drawn yet. Scroll it into view and try again.");
+          return;
+        }
+        void capture({ kind: "pdf_region", rect, image });
+      },
+      () => setCapturingRegion(false),
+    );
+  }
+
+  async function captureMoment() {
+    const player = mediaRef.current;
+    if (!player) return;
+    const at = Math.max(0, player.position());
+    const image = await player.frame();
+    await capture({ kind: "video_moment", at, ...(image ? { image } : {}) });
+  }
+
   const noteFor = useCallback(
     (highlightId: string) =>
       notes.find((n) => n.targetType === "highlight" && n.targetId === highlightId) ?? null,
@@ -345,16 +455,51 @@ export function ItemPage({
       .catch(fail);
   }, [api, itemId, fail]);
 
-  const playButton = (h: Highlight) =>
-    h.time && (
-      <button
-        type="button"
-        aria-label={`Play from ${formatTime(h.time.start)}`}
-        onClick={() => h.time && mediaRef.current?.seek(h.time.start)}
-      >
-        ▶ {formatTime(h.time.start)}
-      </button>
+  const playButton = (h: Highlight) => {
+    const at = h.capture?.at ?? h.time?.start;
+    return (
+      at !== undefined &&
+      at !== null && (
+        <button
+          type="button"
+          aria-label={`Play from ${formatTime(at)}`}
+          onClick={() => mediaRef.current?.seek(at)}
+        >
+          ▶ {formatTime(at)}
+        </button>
+      )
     );
+  };
+
+  /** What a capture shows: its image, its description, and the text that goes with it. */
+  const captureView = (h: Highlight) => {
+    const c = h.capture;
+    if (!c) return null;
+    return (
+      <>
+        <p className="capture-kind">{CAPTURE_LABEL[h.kind]}</p>
+        {c.mediaType ? (
+          <img
+            className="capture-media"
+            src={api.captureMediaUrl(h.id)}
+            alt={c.description ?? h.quote ?? CAPTURE_LABEL[h.kind]}
+            loading="lazy"
+          />
+        ) : null}
+        <p data-testid="capture-description">
+          {c.description ??
+            (c.descriptionStatus === "pending"
+              ? "Describing…"
+              : c.descriptionStatus === "skipped"
+                ? "Not described: this item is never sent to a model."
+                : "No description could be made.")}
+        </p>
+        {h.quote ? (
+          <blockquote style={{ whiteSpace: "pre-wrap", margin: 0 }}>{h.quote}</blockquote>
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <article>
@@ -421,6 +566,11 @@ export function ItemPage({
                   </button>
                 </div>
               </details>
+              {isPdf && item.status === "ready" ? (
+                <button type="button" aria-pressed={capturingRegion} onClick={toggleRegionCapture}>
+                  {capturingRegion ? "Cancel region capture" : "Capture a region"}
+                </button>
+              ) : null}
             </div>
             {moved ? (
               <p className="undo-notice" role="status">
@@ -441,6 +591,8 @@ export function ItemPage({
               item={item}
               onTranscript={reloadContent}
               onPosition={onPosition}
+              startAt={startAt}
+              {...(item.type === "video" ? { onCaptureMoment: () => void captureMoment() } : {})}
             />
           )}
           {item.status === "ready" && (
@@ -491,6 +643,35 @@ export function ItemPage({
         </div>
       )}
 
+      {imageTarget && (
+        <div
+          role="toolbar"
+          aria-label="Image"
+          className="floating"
+          style={{ bottom: "1.5rem", padding: "0.5rem", display: "flex", gap: "0.5rem" }}
+        >
+          <button type="button" onClick={() => void captureImage(false)}>
+            Capture image
+          </button>
+          <button type="button" onClick={() => void captureImage(true)}>
+            Capture and add note
+          </button>
+          <button type="button" onClick={() => setImageTarget(null)}>
+            Cancel
+          </button>
+        </div>
+      )}
+
+      {capturingRegion && (
+        <p
+          role="status"
+          className="floating"
+          style={{ bottom: "1.5rem", padding: "0.5rem 0.9rem" }}
+        >
+          Drag a rectangle on a page to capture it. Esc cancels.
+        </p>
+      )}
+
       {activeHighlight && (
         <aside
           role="dialog"
@@ -498,9 +679,13 @@ export function ItemPage({
           className="floating"
           style={{ bottom: "1rem", width: "min(36rem, calc(100% - 2rem))", padding: "0.9rem" }}
         >
-          <blockquote style={{ whiteSpace: "pre-wrap", margin: "0 0 0.5rem" }}>
-            {activeHighlight.quote}
-          </blockquote>
+          {activeHighlight.capture ? (
+            captureView(activeHighlight)
+          ) : (
+            <blockquote style={{ whiteSpace: "pre-wrap", margin: "0 0 0.5rem" }}>
+              {activeHighlight.quote}
+            </blockquote>
+          )}
           {playButton(activeHighlight)}
           <NoteEditor
             key={activeHighlight.id}
@@ -515,7 +700,7 @@ export function ItemPage({
             }}
           />
           <button type="button" onClick={() => void removeHighlight(activeHighlight.id)}>
-            Delete highlight
+            {activeHighlight.capture ? "Delete capture" : "Delete highlight"}
           </button>
           <button type="button" onClick={() => setActive(null)}>
             Close
@@ -546,16 +731,38 @@ export function ItemPage({
         />
         <h3>Highlights</h3>
         {highlights.length === 0 ? (
-          <p>No highlights yet. Select text to highlight it.</p>
+          <p>
+            No highlights yet. Select text to highlight it
+            {isPdf
+              ? ", or capture a region of a page"
+              : item?.type === "video"
+                ? ", or capture a moment of the video"
+                : ", or click an image to capture it"}
+            .
+          </p>
         ) : (
           <ol aria-label="Highlights" className="cards">
             {highlights.map((h) => {
               const note = noteFor(h.id);
               return (
-                <li key={h.id}>
-                  <blockquote style={{ whiteSpace: "pre-wrap", margin: 0 }}>{h.quote}</blockquote>
+                <li key={h.id} id={`highlight-${h.id}`}>
+                  {h.capture ? (
+                    captureView(h)
+                  ) : (
+                    <blockquote style={{ whiteSpace: "pre-wrap", margin: 0 }}>{h.quote}</blockquote>
+                  )}
                   {playButton(h)}
-                  {h.position === null && (
+                  {h.kind === "pdf_region" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        viewRef.current?.markOf(h.id)?.scrollIntoView({ block: "center" })
+                      }
+                    >
+                      Show on the page
+                    </button>
+                  )}
+                  {h.kind === "text" && h.position === null && (
                     <p>
                       <small>Not found in the current text of this item.</small>
                     </p>
@@ -566,7 +773,7 @@ export function ItemPage({
                     onSave={(body) => saveNote("highlight", h.id, note, body)}
                     onRemove={note ? () => removeNote(note) : undefined}
                   />
-                  {h.position && (
+                  {h.kind === "text" && h.position && (
                     <button
                       type="button"
                       onClick={() =>
@@ -577,7 +784,7 @@ export function ItemPage({
                     </button>
                   )}
                   <button type="button" onClick={() => void removeHighlight(h.id)}>
-                    Delete highlight
+                    {h.capture ? "Delete capture" : "Delete highlight"}
                   </button>
                 </li>
               );

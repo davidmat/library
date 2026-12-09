@@ -11,6 +11,7 @@ import { anchor, anchorIgnoringWhitespace, contentText, describe } from "@librar
 import {
   type Block,
   type Collection,
+  CreateCapture,
   type Highlight,
   itemTypeForUrl,
   type Note,
@@ -42,6 +43,10 @@ export class FakeApi {
   /** What `GET /collections?for=` suggests. */
   suggested: string[] = [];
   readonly memberships = new Map<string, string[]>();
+  /** Captures the extension sent (decision 217). */
+  readonly captures: { itemId: string; body: CreateCapture }[] = [];
+  /** How many capture requests answer 409 first, as for a page still being processed. */
+  capturesBusy = 0;
   /** Static files served under /static/ (the reader harness). */
   readonly files = new Map<string, { type: string; body: string }>();
   private readonly server: Server;
@@ -113,6 +118,41 @@ export class FakeApi {
     const contentOf = path.match(/^\/items\/([^/]+)\/content$/);
     const highlightsOf = path.match(/^\/items\/([^/]+)\/highlights$/);
     const itemPath = path.match(/^\/items\/([^/]+)$/);
+    const capturesOf = path.match(/^\/items\/([^/]+)\/captures$/);
+    if (method === "POST" && capturesOf) {
+      const item = this.items.get(capturesOf[1] as string);
+      if (!item) return send(res, 404, { error: "not found" });
+      if (this.capturesBusy > 0) {
+        this.capturesBusy--;
+        return send(res, 409, { error: "the item is still being processed" });
+      }
+      const parsed = CreateCapture.safeParse(body);
+      if (!parsed.success) return send(res, 400, { error: "invalid request" });
+      this.captures.push({ itemId: item.id, body: parsed.data });
+      const capture = parsed.data;
+      const highlight: Highlight = {
+        id: this.id("highlight"),
+        itemId: item.id,
+        kind: capture.kind,
+        quote: capture.kind === "image" ? capture.alt : "",
+        prefix: "",
+        suffix: "",
+        position: null,
+        time: null,
+        rects: null,
+        capture: {
+          source: capture.kind === "image" ? capture.source : null,
+          mediaType: capture.image?.mediaType ?? null,
+          at: null,
+          description: null,
+          descriptionStatus: "pending",
+        },
+        createdAt: 0,
+        updatedAt: 0,
+      };
+      this.highlights.push(highlight);
+      return send(res, 201, { highlight, note: null });
+    }
     if (method === "POST" && path === "/items") {
       const { url: pageUrl, html } = body as { url: string; html?: string };
       const id = this.id("item");
@@ -217,10 +257,12 @@ export class FakeApi {
       const highlight: Highlight = {
         id: this.id("highlight"),
         itemId: item.id,
+        kind: "text",
         ...describe(text, found),
         position: found,
         time: null,
         rects: null,
+        capture: null,
         createdAt: 0,
         updatedAt: 0,
       };
