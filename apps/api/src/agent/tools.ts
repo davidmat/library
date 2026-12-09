@@ -85,6 +85,11 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
         {},
         limit ?? 8,
       );
+      const withheld = await doNotProcess(
+        env.DB,
+        host.userId(),
+        response.results.map((r) => r.itemId).filter((id): id is string => !!id),
+      );
       return text(
         response.results
           // The owner's notes on pages are theirs alone and never reach a model (decision 213).
@@ -95,7 +100,8 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
             id: r.id,
             itemId: r.itemId,
             title: r.title,
-            snippet: r.snippet,
+            // An item marked "do not process" sends none of its content to a model (decision 285).
+            snippet: r.itemId && withheld.has(r.itemId) ? null : r.snippet,
           })),
       );
     },
@@ -112,6 +118,19 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
       const library = new Library(db(), host.userId());
       const item = await library.getItem(itemId);
       if (!item) return text("No such item.", true);
+      // An item marked "do not process" sends none of its content to a model (decision 285).
+      if (item.doNotProcess)
+        return text({
+          id: item.id,
+          type: item.type,
+          title: item.title,
+          url: item.url,
+          author: item.author,
+          shelf: item.shelf,
+          progress: item.progress,
+          doNotProcess: true,
+          note: "The owner marked this item “do not process”: its text, highlights and notes are not shown to you.",
+        });
       const [enrichment, content, highlights] = await Promise.all([
         itemEnrichment(db(), host.userId(), itemId),
         library.getContent(itemId),
@@ -561,4 +580,20 @@ export async function duplicateGroups(
     if (out.length >= 20) break;
   }
   return out;
+}
+
+/** Which of these items the owner marked "do not process". */
+async function doNotProcess(
+  db: D1Database,
+  userId: string,
+  itemIds: string[],
+): Promise<Set<string>> {
+  if (!itemIds.length) return new Set();
+  const { results } = await db
+    .prepare(
+      "SELECT id FROM items WHERE user_id = ? AND do_not_process = 1 AND id IN (SELECT value FROM json_each(?))",
+    )
+    .bind(userId, JSON.stringify([...new Set(itemIds)]))
+    .all<{ id: string }>();
+  return new Set(results.map((r) => r.id));
 }

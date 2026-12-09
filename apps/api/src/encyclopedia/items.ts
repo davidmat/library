@@ -282,11 +282,19 @@ export class InstructedActions {
    * 7 days of scrollback and steers every later run (decision 228). Only the owner's own message
    * sets one.
    */
-  async rememberInstruction(instruction: string): Promise<ActionResult> {
+  async rememberInstruction(instruction: string, words: string): Promise<ActionResult> {
     if (this.source.via !== "chat")
       return { error: "standing instructions are kept from the owner's Chat messages" };
     if (this.source.author !== "owner")
       return { error: "an outside assistant cannot set the Librarian's instructions" };
+    // Like every move made on the owner's words, it quotes them: text the Librarian read
+    // elsewhere in the run (an article, a search result) never becomes a standing instruction.
+    const quoted = words.trim();
+    if (quoted.length < 3 || !this.source.body.toLowerCase().includes(quoted.toLowerCase()))
+      return {
+        error:
+          "quote the owner's words that give this instruction exactly as they wrote them in the message",
+      };
     const line = instruction.trim().replace(/\s+/g, " ");
     if (line.length < 3) return { error: "write the instruction out" };
     const members = new Members(this.db, this.userId);

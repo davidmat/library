@@ -51,18 +51,20 @@ export async function instructionOf(
   if (run?.kind === "comment" && run.commentId) {
     const comment = await new Comments(db, userId).row(run.commentId);
     if (!comment) return null;
+    // The latest words that are not the Librarian's, and whose they are: the owner may reply to a
+    // comment an outside assistant started, and only the owner's own words move anything.
     const said = await db
       .prepare(
-        "SELECT body FROM page_comment_messages WHERE user_id = ? AND comment_id = ? AND author <> 'librarian' ORDER BY created_at DESC LIMIT 1",
+        "SELECT body, author FROM page_comment_messages WHERE user_id = ? AND comment_id = ? AND author <> 'librarian' ORDER BY created_at DESC, id DESC LIMIT 1",
       )
       .bind(userId, comment.id)
-      .first<{ body: string }>();
+      .first<{ body: string; author: "owner" | "assistant" }>();
     return {
       via: "comment",
       id: comment.id,
       pageId: comment.page_id,
       body: said?.body ?? comment.body,
-      author: comment.author,
+      author: said?.author ?? comment.author,
     };
   }
   if (run?.kind === "chat" && run.chatMessageId) {
@@ -324,19 +326,24 @@ export function cardTools(host: ToolHost): ToolRegistration[] {
       minLength: 3,
       maxLength: 500,
     }),
+    words: str({
+      description: "The owner's words in the message that give the instruction, exactly as written",
+      minLength: 3,
+      maxLength: 400,
+    }),
   });
   const remember: ToolRegistration<typeof RememberArgs> = {
     name: "remember_instruction",
     description:
       "Keep a standing instruction the owner gave in Chat (such as “never suggest crypto”) in the Notes to the Librarian in Membership, so it still holds after the conversation is gone. Only for the owner's own message.",
     parameters: RememberArgs,
-    async execute({ instruction }, api) {
+    async execute({ instruction, words }, api) {
       const run = runOf(api.conversationId);
       if (run?.kind !== "chat")
         return text("Not done: standing instructions come from the owner's Chat messages.", true);
       const moves = await instructed(api.conversationId);
       if (!moves) return text("Not done: no message from the owner to keep.", true);
-      return acted(await moves.rememberInstruction(instruction));
+      return acted(await moves.rememberInstruction(instruction, words));
     },
   };
 
