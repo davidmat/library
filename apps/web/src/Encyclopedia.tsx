@@ -691,10 +691,16 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
   );
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  const refresh = useCallback(
-    () => api.page(pageId).then(setPage, (e: Error) => setError(e.message)),
-    [api, pageId],
-  );
+  // Every look at the page takes a number, and only the latest one's answer is shown: a poll that
+  // returns after a refresh (from Undo or Delete) cannot put the older page back.
+  const latest = useRef(0);
+  const load = useCallback(() => {
+    const n = ++latest.current;
+    return api.page(pageId).then((p) => {
+      if (n === latest.current) setPage(p);
+    });
+  }, [api, pageId]);
+  const refresh = useCallback(() => load().catch((e: Error) => setError(e.message)), [load]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -715,10 +721,10 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
     const timer = setInterval(() => {
       if (Date.now() - started > ANSWER_POLL_LIMIT_MS) return clearInterval(timer);
       if (document.hidden) return;
-      api.page(pageId).then(setPage, () => {});
+      load().catch(() => {});
     }, ANSWER_POLL_MS);
     return () => clearInterval(timer);
-  }, [waiting, api, pageId]);
+  }, [waiting, load]);
 
   /** A selection inside the body becomes the passage the next comment is on. */
   function pickPassage() {
