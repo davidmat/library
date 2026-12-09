@@ -1,0 +1,105 @@
+{
+  "format": "atom",
+  "title": "The Verge",
+  "siteUrl": "https://www.theverge.com",
+  "content": "excerpt",
+  "notes": "Atom with a few paragraphs of content that end in an ellipsis and a link to the full story.",
+  "entries": [
+    {
+      "key": "https://www.theverge.com/?p=1028004",
+      "url": "https://www.theverge.com/gadgets/1028004/best-gifts-under-100-2026",
+      "title": "The Verge’s guide to the best gifts under $100",
+      "author": "Ryan Waniata",
+      "published": "2026-12-09T16:00:34Z",
+      "words": 117,
+      "start": "Even in an era of inflation like the one we're living through now, $100 can stil",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.theverge.com/?p=1052717",
+      "url": "https://www.theverge.com/tech/1052717/microsoft-windows-pc-gaming-improvements-2027",
+      "title": "Microsoft is on a mission to improve PC gaming with Windows",
+      "author": "Tom Warren",
+      "published": "2026-12-09T16:00:00Z",
+      "words": 120,
+      "start": "2026 hasn't quite been the year of the Linux desktop, but it's certainly been on",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.theverge.com/?p=1052817",
+      "url": "https://www.theverge.com/transportation/1052817/ferrari-ceo-luce-blue",
+      "title": "Ferrari’s CEO blames the Luce’s paint job for design backlash",
+      "author": "Stevie Bonifield",
+      "published": "2026-12-09T15:00:52Z",
+      "words": 115,
+      "start": "Ferrari CEO Benedetto Vigna said the Luce EV's launch colors were to blame for i",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.theverge.com/?p=1052441",
+      "url": "https://www.theverge.com/video/1052441/2027-predictions-tech-car-buttons-ai-home-robots-auracast",
+      "title": "What we predict will happen in 2027",
+      "author": "Verge Staff",
+      "published": "2026-12-09T15:00:00Z",
+      "words": 125,
+      "start": "We've reached that time of year when we ask the newsroom for their hottest takes",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.theverge.com/?p=1052532",
+      "url": "https://www.theverge.com/tech/1052532/google-gemini-ai-agent-work-minis",
+      "title": "Google is rolling out its Gemini AI agent for work",
+      "author": "Jay Peters",
+      "published": "2026-12-09T14:30:00Z",
+      "words": 118,
+      "start": "Google is now globally rolling out the Gemini agent, a work-focused AI agent tha",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.theverge.com/?p=1052757",
+      "url": "https://www.theverge.com/entertainment/1052757/vevo-shutting-down-2027",
+      "title": "Vevo is shutting down",
+      "author": "Emma Roth",
+      "published": "2026-12-09T14:15:53Z",
+      "words": 122,
+      "start": "Vevo, the music video distribution platform whose name was once ubiquitous acros",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.theverge.com/?p=1052759",
+      "url": "https://www.theverge.com/tech/1052759/spotify-unlimited-listening-catalog-audiobooks-plus-subscribers",
+      "title": "Spotify added a new catalog of unlimited audiobooks",
+      "author": "Andrew Liszewski",
+      "published": "2026-12-09T14:09:16Z",
+      "words": 114,
+      "start": "Spotify subscribers who also pay for the Audiobooks Plus add-on to expand the nu",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.theverge.com/?p=1052410",
+      "url": "https://www.theverge.com/transportation/1052410/rivian-point-to-point-hands-free-driving-test-drive",
+      "title": "Rivian’s new point-to-point driving assistant surprised me with its confidence",
+      "author": "Andrew J. Hawkins",
+      "published": "2026-12-09T14:00:00Z",
+      "words": 109,
+      "start": "This year, Rivian plans on rolling out a point-to-point, hands-free (but eyes-on",
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

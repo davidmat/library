@@ -1,0 +1,124 @@
+{
+  "format": "rss",
+  "title": "Hillel Wayne",
+  "siteUrl": "https://www.hillelwayne.com/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://www.hillelwayne.com/post/predicate-logic/",
+      "url": "https://www.hillelwayne.com/post/predicate-logic/",
+      "title": "A Crash Course in Predicate Logic",
+      "author": null,
+      "published": "2026-09-01T00:00:00Z",
+      "words": 6014,
+      "start": "I started writing Logic for Programmers because there weren’t any good resources",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote",
+        "table"
+      ]
+    },
+    {
+      "key": "https://www.hillelwayne.com/post/lfp/",
+      "url": "https://www.hillelwayne.com/post/lfp/",
+      "title": "Logic for Programmers is Now Available",
+      "author": null,
+      "published": "2026-07-29T00:00:00Z",
+      "words": 239,
+      "start": "I am delighted to announce that my book, Logic for Programmers, is now available"
+    },
+    {
+      "key": "https://www.hillelwayne.com/post/pizza/",
+      "url": "https://www.hillelwayne.com/post/pizza/",
+      "title": "Chicago vs New York Pizza is the Wrong Argument",
+      "author": null,
+      "published": "2026-04-01T00:00:00Z",
+      "words": 1012,
+      "start": "It’s April Cools! It’s like April Fools, except instead of cringe comedy you mak",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://www.hillelwayne.com/post/z3-examples/",
+      "url": "https://www.hillelwayne.com/post/z3-examples/",
+      "title": "Some Silly Z3 Scripts I Wrote",
+      "author": null,
+      "published": "2026-02-23T00:00:00Z",
+      "words": 2870,
+      "start": "As part of writing Logic for Programmers I produced a lot of “chaff”, code sampl",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.hillelwayne.com/post/algdt-history/",
+      "url": "https://www.hillelwayne.com/post/algdt-history/",
+      "title": "A Very Early History of Algebraic Data Types",
+      "author": null,
+      "published": "2025-09-25T00:00:00Z",
+      "words": 3374,
+      "start": "Been quiet around here! I’ve been putting almost all of my writing time into Log",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.hillelwayne.com/post/vidja-games/",
+      "url": "https://www.hillelwayne.com/post/vidja-games/",
+      "title": "Gamer Games for Non-Gamers",
+      "author": null,
+      "published": "2025-04-01T00:00:00Z",
+      "words": 2576,
+      "start": "It’s April Cools! It’s like April Fools, except instead of cringe comedy you mak",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.hillelwayne.com/post/javascript-puzzle/",
+      "url": "https://www.hillelwayne.com/post/javascript-puzzle/",
+      "title": "A Perplexing Javascript Parsing Puzzle",
+      "author": null,
+      "published": "2025-03-12T00:00:00Z",
+      "words": 352,
+      "start": "What does this print? x = 1 x --> 0 Think it through, then try it in a browser c",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.hillelwayne.com/post/hoc/",
+      "url": "https://www.hillelwayne.com/post/hoc/",
+      "title": "The Hierarchy of Controls (or how to stop devs from dropping prod)",
+      "author": null,
+      "published": "2025-03-04T00:00:00Z",
+      "words": 2279,
+      "start": "The other day a mechanical engineer introduced me to the Hierarchy of Controls (",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ]
+    }
+  ]
+}

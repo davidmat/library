@@ -1,0 +1,118 @@
+{
+  "format": "atom",
+  "title": "null program",
+  "siteUrl": "https://nullprogram.com",
+  "content": "full",
+  "entries": [
+    {
+      "key": "urn:uuid:b46c3a39-cd7b-892a-8874-ac2710d5d7e0",
+      "url": "https://nullprogram.com/blog/2026/11/27/",
+      "title": "Safe, automated bug discovery and fixing with Prospero",
+      "author": "Christopher Wellons",
+      "published": "2026-11-27T03:00:00Z",
+      "words": 1059,
+      "start": "Fuzz testing remains an effective tool for discovering software defects, more so",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "quote"
+      ]
+    },
+    {
+      "key": "urn:uuid:b62a4635-27cc-8d16-8e4a-6e39942cdcc4",
+      "url": "https://nullprogram.com/blog/2026/11/05/",
+      "title": "We can do better than line-buffered output",
+      "author": "Christopher Wellons",
+      "published": "2026-11-05T00:25:25Z",
+      "words": 825,
+      "start": "Buffered output typically comes in two flavors: fully buffered and line buffered",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "urn:uuid:6d69f504-f96a-8e26-8a48-b4aa367ee034",
+      "url": "https://nullprogram.com/blog/2026/10/31/",
+      "title": "Prospero: a new coding harness for a more civilized age",
+      "author": "Christopher Wellons",
+      "published": "2026-10-31T03:38:07Z",
+      "words": 1888,
+      "start": "I’ve been fascinated with local LLMs for a couple of years now. The better open ",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "urn:uuid:21156575-515c-862e-9b0f-8a86d5b229fc",
+      "url": "https://nullprogram.com/blog/2026/10/13/",
+      "title": "tugz: a new deflate library with three applications",
+      "author": "Christopher Wellons",
+      "published": "2026-10-13T22:32:24Z",
+      "words": 710,
+      "start": "I spent a week creating a new deflate implementation from scratch in C named tug",
+      "blocks": [
+        "code",
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "urn:uuid:bee8d4c0-5185-8d4b-b14a-4aba71276e87",
+      "url": "https://nullprogram.com/blog/2026/10/04/",
+      "title": "A new, bespoke static site generator to replace Jekyll",
+      "author": "Christopher Wellons",
+      "published": "2026-10-04T16:35:49Z",
+      "words": 1445,
+      "start": "My blog began as a blosxom (Perl) site running on a VPS. In 2011 I moved to the ",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "urn:uuid:843e3ff4-8bd3-4106-bca9-608a80e66545",
+      "url": "https://nullprogram.com/blog/2026/09/20/",
+      "title": "What's been going on in w64devkit the past year",
+      "author": "Christopher Wellons",
+      "published": "2026-09-20T01:49:36Z",
+      "words": 1889,
+      "start": "The past year has been exciting for w64devkit, which like any software distribut",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "urn:uuid:0b80f9d8-07a1-4d9f-a26d-f119b08364da",
+      "url": "https://nullprogram.com/blog/2026/09/17/",
+      "title": "A custom virtual machine for the Stars! 4X game",
+      "author": "Christopher Wellons",
+      "published": "2026-09-17T02:00:00Z",
+      "words": 1103,
+      "start": "Stars! is a 1995 4X game (explore, expand, exploit, exterminate) for 16-bit Wind",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "urn:uuid:d877f4c2-b213-4af7-8fb9-269558ee6b86",
+      "url": "https://nullprogram.com/blog/2026/05/06/",
+      "title": "Concurrent, atomic MSI hash tables",
+      "author": "Christopher Wellons",
+      "published": "2026-05-06T02:01:17Z",
+      "words": 978,
+      "start": "Readers will be familiar with Mask-Step-Index (MSI) hash tables, a technique for",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    }
+  ]
+}

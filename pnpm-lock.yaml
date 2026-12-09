@@ -412,6 +412,9 @@ importers:
         specifier: ^0.18.15
         version: 0.18.15
     devDependencies:
+      '@library/extractor':
+        specifier: workspace:*
+        version: link:../extractor
       '@types/node':
         specifier: ^22.20.7
         version: 22.20.7

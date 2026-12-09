@@ -1,0 +1,81 @@
+{
+  "format": "rss",
+  "title": "Hacker News",
+  "siteUrl": "https://news.ycombinator.com/",
+  "content": "none",
+  "notes": "No guid. The description is only a Comments link; the article is at the link.",
+  "entries": [
+    {
+      "key": null,
+      "url": "https://weightspacelabs.ai/theta/",
+      "title": "Theta. The first foundation model of neural networks",
+      "author": null,
+      "published": "2026-12-09T14:59:58Z",
+      "words": 1,
+      "start": "Comments"
+    },
+    {
+      "key": null,
+      "url": "https://news.ycombinator.com/item?id=50822944",
+      "title": "Why are we taking AI executives seriously?",
+      "author": null,
+      "published": "2026-12-09T14:23:33Z",
+      "words": 1,
+      "start": "Comments"
+    },
+    {
+      "key": null,
+      "url": "https://github.com/google/anneal",
+      "title": "Anneal – Formal verification for Rust programs in Lean 4",
+      "author": null,
+      "published": "2026-12-09T03:30:24Z",
+      "words": 1,
+      "start": "Comments"
+    },
+    {
+      "key": null,
+      "url": "https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/",
+      "title": "Kodak Revives Microfilm for Long-Term Records Preservation",
+      "author": null,
+      "published": "2026-12-09T05:08:06Z",
+      "words": 1,
+      "start": "Comments"
+    },
+    {
+      "key": null,
+      "url": "https://www.daniellowengrub.com/blog/2026/11/29/vnp",
+      "title": "Understanding the VP ≠ VNP Proof",
+      "author": null,
+      "published": "2026-12-05T15:42:57Z",
+      "words": 1,
+      "start": "Comments"
+    },
+    {
+      "key": null,
+      "url": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/nano-banana-3/",
+      "title": "Nano Banana 3",
+      "author": null,
+      "published": "2026-12-08T17:03:55Z",
+      "words": 1,
+      "start": "Comments"
+    },
+    {
+      "key": null,
+      "url": "https://fragcoord.xyz/t/tf1bv2g5",
+      "title": "The 10 Levels of Shader Math",
+      "author": null,
+      "published": "2026-12-06T03:20:29Z",
+      "words": 1,
+      "start": "Comments"
+    },
+    {
+      "key": null,
+      "url": "https://betterstack.com/blog/hetzner-locks-our-servers/",
+      "title": "Hetzner threatened to lock out BetterStack",
+      "author": null,
+      "published": "2026-12-09T15:41:11Z",
+      "words": 1,
+      "start": "Comments"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "url": "https://changelog.com/news/feed",
+  "capturedAt": "2026-12-09T16:37:49Z",
+  "category": "newsletter",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "\"de3c43ac2f47a60586146616028bb4b6\"",
+    "last-modified": "Sun, 13 Sep 2026 17:29:11 GMT",
+    "cache-control": "max-age=3600, s-maxage=604800, stale-while-revalidate=604800, stale-if-error=604800"
+  },
+  "bytesSent": 788864,
+  "entriesSent": 185,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

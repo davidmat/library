@@ -1,0 +1,14 @@
+{
+  "url": "https://overreacted.io/rss.xml",
+  "capturedAt": "2026-12-09T16:37:35Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "W/\"2812a668ccd4dd78455a5e8fdb2c2bb1\"",
+    "cache-control": "public, max-age=0, must-revalidate"
+  },
+  "bytesSent": 24139,
+  "entriesSent": 59,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

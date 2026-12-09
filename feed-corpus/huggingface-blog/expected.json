@@ -1,0 +1,72 @@
+{
+  "format": "rss",
+  "title": "Hugging Face - Blog",
+  "siteUrl": "https://huggingface.co/blog",
+  "content": "none",
+  "entries": [
+    {
+      "key": "https://huggingface.co/blog/recall-eval",
+      "url": "https://huggingface.co/blog/recall-eval",
+      "title": "Can Your Agent's Memory Find the Answer? Introducing recall-eval",
+      "author": null,
+      "published": "2026-12-09T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://huggingface.co/blog/allenai/specter3",
+      "url": "https://huggingface.co/blog/allenai/specter3",
+      "title": "SPECTER3: Embeddings for scientific search and patent retrieval",
+      "author": null,
+      "published": "2026-12-08T20:06:21Z",
+      "words": 0
+    },
+    {
+      "key": "https://huggingface.co/blog/ssh-post-quantum",
+      "url": "https://huggingface.co/blog/ssh-post-quantum",
+      "title": "Post-quantum SSH on the Hub",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://huggingface.co/blog/harness-adapters-for-all",
+      "url": "https://huggingface.co/blog/harness-adapters-for-all",
+      "title": "Harness Adapters for All, Now!",
+      "author": null,
+      "published": "2026-12-07T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+      "url": "https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model",
+      "title": "Ash: a leading Physical AI model built for the edge",
+      "author": null,
+      "published": "2026-12-04T15:30:06Z",
+      "words": 0
+    },
+    {
+      "key": "https://huggingface.co/blog/qwen4",
+      "url": "https://huggingface.co/blog/qwen4",
+      "title": "Welcome Qwen 4: Cutting-edge intelligence on-device",
+      "author": null,
+      "published": "2026-12-04T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://huggingface.co/blog/qvac/visionpsy2-blog",
+      "url": "https://huggingface.co/blog/qvac/visionpsy2-blog",
+      "title": "VisionPsy2: Pushing the Sub-1B Frontier for On-Device VLMs",
+      "author": null,
+      "published": "2026-12-03T05:01:31Z",
+      "words": 0
+    },
+    {
+      "key": "https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual",
+      "url": "https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual",
+      "title": "EVA-Bench Goes Multilingual: What English Scores Don't Tell You",
+      "author": null,
+      "published": "2026-12-02T15:06:47Z",
+      "words": 0
+    }
+  ]
+}

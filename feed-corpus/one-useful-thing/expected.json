@@ -1,0 +1,120 @@
+{
+  "format": "rss",
+  "title": "One Useful Thing",
+  "siteUrl": "https://www.oneusefulthing.org",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
+      "url": "https://www.oneusefulthing.org/p/the-organizational-ai-gap",
+      "title": "The Organizational AI Gap",
+      "author": "Ethan Mollick",
+      "published": "2026-11-30T22:03:20Z",
+      "words": 3354,
+      "start": "I keep hearing the same story when I speak to executives at companies that have ",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.oneusefulthing.org/p/fable-52-and-jagged-agi",
+      "url": "https://www.oneusefulthing.org/p/fable-52-and-jagged-agi",
+      "title": "Fable 5.2 and Jagged AGI",
+      "author": "Ethan Mollick",
+      "published": "2026-11-09T19:04:26Z",
+      "words": 3245,
+      "start": "Before getting started, I wanted to thank my readers for making my new book, Co-",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.oneusefulthing.org/p/30-months-on-the-exponential-in-charts",
+      "url": "https://www.oneusefulthing.org/p/30-months-on-the-exponential-in-charts",
+      "title": "30 Months on the Exponential (in Charts)",
+      "author": "Ethan Mollick",
+      "published": "2026-10-20T15:57:59Z",
+      "words": 1291,
+      "start": "My second book on AI, Co-Existence, is out today (and you can get it here), 30 m",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.oneusefulthing.org/p/the-dot-and-the-swarm",
+      "url": "https://www.oneusefulthing.org/p/the-dot-and-the-swarm",
+      "title": "The Dot and the Swarm",
+      "author": "Ethan Mollick",
+      "published": "2026-10-01T10:54:12Z",
+      "words": 1859,
+      "start": "I generally think I have done a good job anticipating the direction and pace of ",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.oneusefulthing.org/p/the-overhang",
+      "url": "https://www.oneusefulthing.org/p/the-overhang",
+      "title": "The Overhang",
+      "author": "Ethan Mollick",
+      "published": "2026-09-18T17:54:32Z",
+      "words": 2096,
+      "start": "We are still on an exponential curve of AI development. I try to put out a Subst",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.oneusefulthing.org/p/agency-and-agents",
+      "url": "https://www.oneusefulthing.org/p/agency-and-agents",
+      "title": "Agency and Agents",
+      "author": "Ethan Mollick",
+      "published": "2026-08-31T00:24:35Z",
+      "words": 2352,
+      "start": "Agency is the initiative to act. Increasingly, it is going to determine what hap",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.oneusefulthing.org/p/an-opinionated-guide-to-which-ai-b22",
+      "url": "https://www.oneusefulthing.org/p/an-opinionated-guide-to-which-ai-b22",
+      "title": "An opinionated guide to which AI to use to do stuff",
+      "author": "Ethan Mollick",
+      "published": "2026-07-23T18:05:24Z",
+      "words": 2364,
+      "start": "Every few months, I write a guide for people who want to use AI to do stuff. Thi",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.oneusefulthing.org/p/the-twilight-of-the-chatbots",
+      "url": "https://www.oneusefulthing.org/p/the-twilight-of-the-chatbots",
+      "title": "The twilight of the chatbots",
+      "author": "Ethan Mollick",
+      "published": "2026-06-30T22:18:12Z",
+      "words": 1258,
+      "start": "If you feel like things are accelerating in AI, you are probably right. Better A",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

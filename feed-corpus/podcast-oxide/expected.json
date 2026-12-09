@@ -1,0 +1,113 @@
+{
+  "format": "rss",
+  "title": "Oxide and Friends",
+  "siteUrl": "http://oxide.computer",
+  "content": "full",
+  "notes": "Episodes carry an audio enclosure and iTunes fields.",
+  "entries": [
+    {
+      "key": "62b1ce29-bcc1-4622-9a86-ce1839f7a918",
+      "url": "https://share.transistor.fm/s/99a1e968",
+      "title": "People Who Are Really Serious About Packets Should Make Their Own NICs",
+      "author": "Oxide Computer Company",
+      "published": "2026-12-03T15:00:00Z",
+      "words": 267,
+      "start": "Alan Kay's famous quip that \"people who are serious about software should make t",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "1a224090-de43-47f4-8a6f-f999850d28df",
+      "url": "https://share.transistor.fm/s/65c96e56",
+      "title": "The Power of the Purse with Libby Cantrill",
+      "author": "Oxide Computer Company",
+      "published": "2026-11-20T15:00:00Z",
+      "words": 150,
+      "start": "Earlier this month we saw what was perhaps the most transformative electoral shi",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "2d02fcbd-b806-498e-9945-746aca7a27f9",
+      "url": "https://share.transistor.fm/s/52eb3e81",
+      "title": "Books in the Box VI",
+      "author": "Oxide Computer Company",
+      "published": "2026-10-29T14:00:00Z",
+      "words": 396,
+      "start": "It's the annual Oxide and Friends tradition: Books in the Box! What books have t",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "e65a12e5-9093-4bd7-be78-c7723e4221f0",
+      "url": "https://share.transistor.fm/s/226b1683",
+      "title": "Dead Printers Tell No Tales",
+      "author": "Oxide Computer Company",
+      "published": "2026-10-24T14:00:00Z",
+      "words": 242,
+      "start": "We've talked about Oxide's Root of Trust--the hardware underpinning the security",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "0a42f03e-ec9c-4e6e-91d5-38e71a967097",
+      "url": "https://share.transistor.fm/s/867a87b6",
+      "title": "Oxide's $445M Series D",
+      "author": "Oxide Computer Company",
+      "published": "2026-10-18T14:00:00Z",
+      "words": 174,
+      "start": "After raising $200M in February... we raised another $445M in July! Your favorit",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "d2a2e3f8-36a8-4d52-bce0-77e326c5e114",
+      "url": "https://share.transistor.fm/s/de6986c8",
+      "title": "Working on Wicked Problems",
+      "author": "Oxide Computer Company",
+      "published": "2026-10-16T14:00:00Z",
+      "words": 181,
+      "start": "Wicked problems defy simple solutions. Even as we describe the problem, we may b",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "c69e7677-0e72-41ae-9b8b-bbbf86341c46",
+      "url": "https://share.transistor.fm/s/27f44a32",
+      "title": "For Want of a Resistor",
+      "author": "Oxide Computer Company",
+      "published": "2026-09-16T14:00:00Z",
+      "words": 191,
+      "start": "When the supply chain crunch catches up with you, sometimes a tiny resistor the ",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "8f4f9033-7551-4c18-98f1-e08d8a9b8895",
+      "url": "https://share.transistor.fm/s/4810d351",
+      "title": "Emulating Oxide: How Faux Can You Go?",
+      "author": "Oxide Computer Company",
+      "published": "2026-09-11T14:00:00Z",
+      "words": 536,
+      "start": "We've been hosting a live show weekly on Mondays at 5p for about an hour, and re",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

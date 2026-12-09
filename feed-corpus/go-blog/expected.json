@@ -1,0 +1,121 @@
+{
+  "format": "atom",
+  "title": "The Go Blog",
+  "siteUrl": null,
+  "content": "full",
+  "notes": "The feed names only a self link, so it has no site address. The content is the whole page's markup, with the site header inside it.",
+  "entries": [
+    {
+      "key": "tag:blog.golang.org,2013:blog.golang.org/17years",
+      "url": "https://go.dev/blog/17years",
+      "title": "Go Turns 17",
+      "author": "Austin Clements, for the Go team",
+      "published": "2026-11-10T00:00:00Z",
+      "words": 2696,
+      "start": "The Go Blog Go Turns 17 Austin Clements, for the Go team 10 November 2026 Today,",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "tag:blog.golang.org,2013:blog.golang.org/jsonv2",
+      "url": "https://go.dev/blog/jsonv2",
+      "title": "A new Go API for JSON",
+      "author": "Michael Pratt, Joe Tsai, Daniel Martí, Johan Brandhorst-Satzkorn, Roger Peppe, Chris Hines, and Damien Neil",
+      "published": "2026-11-04T00:00:00Z",
+      "words": 3122,
+      "start": "The Go Blog A new Go API for JSON Michael Pratt, Joe Tsai, Daniel Martí, Johan B",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blog.golang.org,2013:blog.golang.org/emudhra-incident",
+      "url": "https://go.dev/blog/emudhra-incident",
+      "title": "Our Response To The eMudhra Key Disclosure Incident",
+      "author": "Roland Shoemaker, on behalf of the Go Security team",
+      "published": "2026-10-26T00:00:00Z",
+      "words": 1283,
+      "start": "The Go Blog Our Response To The eMudhra Key Disclosure Incident Roland Shoemaker",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "tag:blog.golang.org,2013:blog.golang.org/survey2026-announce",
+      "url": "https://go.dev/blog/survey2026-announce",
+      "title": "Help set Go's priorities for next year",
+      "author": "Cameron Balahan, on behalf of the Go team",
+      "published": "2026-10-21T00:00:00Z",
+      "words": 195,
+      "start": "The Go Blog Help set Go's priorities for next year Cameron Balahan, on behalf of",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "tag:blog.golang.org,2013:blog.golang.org/interactive-refactoring",
+      "url": "https://go.dev/blog/interactive-refactoring",
+      "title": "Interactive refactoring in gopls",
+      "author": "Hongxiang Jiang",
+      "published": "2026-10-16T00:00:00Z",
+      "words": 1471,
+      "start": "The Go Blog Interactive refactoring in gopls Hongxiang Jiang 16 October 2026 Whe",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blog.golang.org,2013:blog.golang.org/http-connection-reuse",
+      "url": "https://go.dev/blog/http-connection-reuse",
+      "title": "Better HTTP/1 connection reuse",
+      "author": "Nicholas Husin and Damien Neil",
+      "published": "2026-10-14T00:00:00Z",
+      "words": 1497,
+      "start": "The Go Blog Better HTTP/1 connection reuse Nicholas Husin and Damien Neil 14 Oct",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blog.golang.org,2013:blog.golang.org/archsimd",
+      "url": "https://go.dev/blog/archsimd",
+      "title": "Arch-specific SIMD in Go",
+      "author": "Junyang Shao and David Chase",
+      "published": "2026-10-02T00:00:00Z",
+      "words": 2574,
+      "start": "The Go Blog Arch-specific SIMD in Go Junyang Shao and David Chase 2 October 2026",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blog.golang.org,2013:blog.golang.org/simd-experiment",
+      "url": "https://go.dev/blog/simd-experiment",
+      "title": "Platform-independent SIMD in Go",
+      "author": "David Chase and Junyang Shao",
+      "published": "2026-09-24T00:00:00Z",
+      "words": 3386,
+      "start": "The Go Blog Platform-independent SIMD in Go David Chase and Junyang Shao 24 Sept",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "table"
+      ]
+    }
+  ]
+}

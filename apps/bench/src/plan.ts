@@ -66,13 +66,13 @@ export function typedSetting(
 }
 
 /** Reads `name input output` lines: one typed-in model per line, prices in dollars per million. */
-export function parseTyped(text: string): {
+export function parseTyped(text: string | undefined): {
   models: { model: string; price: { input: number; output: number } }[];
   errors: string[];
 } {
   const models: { model: string; price: { input: number; output: number } }[] = [];
   const errors: string[] = [];
-  for (const raw of text.split("\n")) {
+  for (const raw of (text ?? "").split("\n")) {
     const line = raw.trim();
     if (!line) continue;
     const [model, input, output, ...rest] = line.split(/\s+/);

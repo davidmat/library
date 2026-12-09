@@ -1,0 +1,14 @@
+{
+  "url": "https://www.troyhunt.com/rss/",
+  "capturedAt": "2026-12-09T16:37:36Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8",
+    "etag": "W/\"13d30-DUNHI9+ZGH9GCkG2CxbikdeCMRs\"",
+    "cache-control": "public, max-age=14400"
+  },
+  "bytesSent": 81200,
+  "entriesSent": 15,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

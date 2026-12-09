@@ -1,0 +1,13 @@
+{
+  "url": "https://www.figma.com/blog/feed/atom.xml",
+  "capturedAt": "2026-12-09T16:37:45Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/rss+xml",
+    "cache-control": "public,max-age=30,stale-if-error=172800"
+  },
+  "bytesSent": 432956,
+  "entriesSent": 785,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

@@ -1,0 +1,127 @@
+{
+  "format": "rss",
+  "title": "TypeScript",
+  "siteUrl": "https://devblogs.microsoft.com/typescript/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://devblogs.microsoft.com/typescript/?p=5512",
+      "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-rc/",
+      "title": "Announcing TypeScript 7.1 RC",
+      "author": "Daniel Rosenwasser",
+      "published": "2026-12-04T18:47:44Z",
+      "words": 4987,
+      "start": "Today we’re excited to announce the Release Candidate (RC) of TypeScript 7.1! np",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://devblogs.microsoft.com/typescript/?p=5473",
+      "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-7-1-beta/",
+      "title": "Announcing TypeScript 7.1 Beta",
+      "author": "Daniel Rosenwasser",
+      "published": "2026-10-20T17:53:06Z",
+      "words": 4272,
+      "start": "Today we’re excited to announce the beta release of TypeScript 7.1! npm install ",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://devblogs.microsoft.com/typescript/?p=5246",
+      "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/",
+      "title": "Announcing TypeScript 7.0",
+      "author": "Daniel Rosenwasser",
+      "published": "2026-07-08T15:58:29Z",
+      "words": 4079,
+      "start": "Today we are proud to announce the availability of TypeScript 7, a 10x faster na",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://devblogs.microsoft.com/typescript/?p=5203",
+      "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-rc/",
+      "title": "Announcing TypeScript 7.0 RC",
+      "author": "Daniel Rosenwasser",
+      "published": "2026-06-18T14:31:17Z",
+      "words": 2962,
+      "start": "Today we are excited to announce the Release Candidate of TypeScript 7.0! If you",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://devblogs.microsoft.com/typescript/?p=5152",
+      "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-7-0-beta/",
+      "title": "Announcing TypeScript 7.0 Beta",
+      "author": "Daniel Rosenwasser",
+      "published": "2026-04-21T18:24:17Z",
+      "words": 2439,
+      "start": "Today we are absolutely thrilled to announce the release of TypeScript 7.0 Beta!",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://devblogs.microsoft.com/typescript/?p=5106",
+      "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/",
+      "title": "Announcing TypeScript 6.0",
+      "author": "Daniel Rosenwasser",
+      "published": "2026-03-23T16:34:10Z",
+      "words": 5910,
+      "start": "Today we are excited to announce the availability of TypeScript 6.0! If you are ",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://devblogs.microsoft.com/typescript/?p=5087",
+      "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-6-0-rc/",
+      "title": "Announcing TypeScript 6.0 RC",
+      "author": "Daniel Rosenwasser",
+      "published": "2026-03-06T19:13:14Z",
+      "words": 5871,
+      "start": "Today we are excited to announce the Release Candidate (RC) of TypeScript 6.0! T",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://devblogs.microsoft.com/typescript/?p=5055",
+      "url": "https://devblogs.microsoft.com/typescript/announcing-typescript-6-0-beta/",
+      "title": "Announcing TypeScript 6.0 Beta",
+      "author": "Daniel Rosenwasser",
+      "published": "2026-02-11T18:50:26Z",
+      "words": 5773,
+      "start": "Today we are announcing the beta release of TypeScript 6.0! To get started using",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

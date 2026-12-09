@@ -117,7 +117,24 @@ export const demoApi: Api = {
         ? { highlights: F.HIGHLIGHTS, notes: F.NOTES }
         : { highlights: [], notes: [] },
     ),
-  createHighlight: () => fail(),
+  createHighlight: (itemId, body) =>
+    ok({
+      highlight: {
+        id: "h-new",
+        itemId,
+        kind: "text" as const,
+        capture: null,
+        quote: body.quote,
+        prefix: body.prefix ?? "",
+        suffix: body.suffix ?? "",
+        position: body.position ?? null,
+        time: null,
+        rects: null,
+        createdAt: F.NOW,
+        updatedAt: F.NOW,
+      },
+      note: null,
+    }),
   createCapture: () => fail(),
   captureMediaUrl: (id) => `/screens-media/${id}.png`,
   deleteHighlight: () => ok(undefined),
@@ -188,8 +205,73 @@ export const demoApi: Api = {
   subscribe: () => fail(),
   unsubscribe: () => ok(undefined),
   checkSource: () => ok(undefined),
-  entries: () => data({ entries: F.ENTRIES, next: null }, { entries: [], next: null }),
+  entries: (query = {}) => {
+    const inFolder = (sourceId: string) =>
+      F.SOURCES.find((s) => s.id === sourceId)?.folder === query.folder;
+    const entries = F.ENTRIES.filter(
+      (e) =>
+        (!query.source || e.sourceId === query.source) &&
+        (!query.folder || inFolder(e.sourceId)) &&
+        (query.view === "unread"
+          ? e.readAt === null
+          : query.view === "saved"
+            ? e.state === "saved"
+            : true),
+    );
+    return data({ entries, next: null, asOf: Date.UTC(2026, 11, 9) }, { entries: [], next: null });
+  },
   saveEntry: () => fail(),
+  entry: (id) => {
+    const found =
+      F.ENTRIES.find((e) => e.id === id) ??
+      (id === "en9" && F.ENTRIES[0]
+        ? { ...F.ENTRIES[0], id, title: "Datasette 1.0 is out", state: "expired" as const }
+        : undefined);
+    return found ? data(found, found) : Promise.reject(new ApiError(404, "Not found"));
+  },
+  // en9 has expired while it was open.
+  entryContent: (id, origin = "auto") =>
+    id === "en9"
+      ? Promise.reject(new ApiError(410, "this entry has expired"))
+      : state === "loading"
+        ? never()
+        : state === "error"
+          ? fail()
+          : ok(F.entryContent(id, origin)),
+  markEntryRead: (id, read) => {
+    const found = F.ENTRIES.find((e) => e.id === id) ?? F.ENTRIES[0];
+    if (!found) return fail();
+    return ok({ ...found, readAt: read ? F.NOW : null });
+  },
+  markAllRead: () => ok({ marked: 3 }),
+  updateSource: () => fail(),
+  importSources: () =>
+    ok({
+      sources: [
+        {
+          address: "https://jvns.ca/atom.xml",
+          title: "Julia Evans",
+          outcome: "added",
+          reason: null,
+          sourceId: "src9",
+        },
+        {
+          address: "https://simonwillison.net/atom/everything/",
+          title: "Simon Willison’s Weblog",
+          outcome: "subscribed",
+          reason: null,
+          sourceId: "src1",
+        },
+        {
+          address: "feed://old.example.org/rss",
+          title: "Old blog",
+          outcome: "refused",
+          reason: "Feed or site address must be a web address",
+          sourceId: null,
+        },
+      ],
+    }),
+  exportSources: () => fail(),
   activity: () => data({ activities: F.ACTIVITY, next: null }, { activities: [], next: null }),
   undo: () => fail(),
   bulletin: (options) =>
@@ -208,8 +290,11 @@ export const demoApi: Api = {
   invites: () => data({ invites: F.INVITES }, { invites: [] }),
   createInvite: () => fail(),
   revokeInvite: () => fail(),
+  jobs: () => data({ jobs: F.JOBS }, { jobs: [] }),
+  runJob: () => fail(),
   membership: () => data(F.MEMBERSHIP, F.MEMBERSHIP),
   updateMembership: () => ok(F.MEMBERSHIP),
+  membershipCard: () => ok(F.MEMBERSHIP_CARD),
   interests: () => ok({ interests: state === "empty" ? [] : F.INTERESTS }),
   correctInterest: () => fail(),
   pitches: () => data({ pitches: F.PITCHES }, { pitches: [] }),

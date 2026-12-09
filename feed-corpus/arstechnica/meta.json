@@ -1,0 +1,14 @@
+{
+  "url": "https://feeds.arstechnica.com/arstechnica/index",
+  "capturedAt": "2026-12-09T16:37:54Z",
+  "category": "news",
+  "headers": {
+    "content-type": "application/rss+xml; charset=UTF-8",
+    "etag": "\"b8ff1d1b17b1520d67f2f13056e6828b\"",
+    "last-modified": "Wed, 09 Dec 2026 15:31:19 GMT"
+  },
+  "bytesSent": 77659,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

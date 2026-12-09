@@ -7,6 +7,9 @@ export const extract: typeof Declared.extract = Implemented.extract;
 export const STAGES: typeof Declared.STAGES = Implemented.STAGES;
 export const botWall: typeof Declared.botWall = Implemented.botWall;
 export const repairInput: typeof Declared.repairInput = Implemented.repairInput;
+export const feedBlocks: typeof Declared.feedBlocks = Implemented.feedBlocks;
+export const blockWords: typeof Declared.blockWords = Implemented.blockWords;
+export const EXTRACTOR_VERSION: typeof Declared.EXTRACTOR_VERSION = Implemented.EXTRACTOR_VERSION;
 
 import * as Documents from "./documents";
 import type * as DeclaredDocuments from "./documents.d";

@@ -33,6 +33,8 @@ import {
   DraftList,
   type DraftUpdate,
   EncyclopediaIndex,
+  Entry,
+  EntryContent,
   EntryList,
   type EntryQuery,
   EntrySaved,
@@ -53,11 +55,17 @@ import {
   ItemMedia,
   type ItemType,
   type ItemUpdate,
+  JobList,
+  type JobName,
+  JobRun,
   LibrarianAnswer,
   LibrarianRunList,
   LinkList,
+  type MarkAllRead,
+  MarkedRead,
   Me,
   Membership,
+  MembershipCard,
   type MembershipUpdate,
   type NewOwnerMemory,
   Note,
@@ -79,7 +87,9 @@ import {
   type Shelf,
   ShelfCounts,
   Source,
+  SourceImport,
   SourceList,
+  type SourceUpdate,
   TopicList,
   UpNext,
   UsageSummary,
@@ -104,6 +114,11 @@ export { ApiError };
 
 export interface Api {
   me(): Promise<Me | null>;
+  /**
+   * Asks for an item, its content and its highlights ahead of the reader, which takes the answers
+   * if it opens within a few seconds (decision 411). Stand-in APIs can leave it out.
+   */
+  prefetchItem?(id: string): void;
   /** Uploads a PDF or EPUB file. */
   upload(file: File): Promise<SaveResponse>;
   /** The player, transcript state and visual pass of a video or audio item. */
@@ -208,6 +223,18 @@ export interface Api {
   entries(query?: Partial<EntryQuery>): Promise<EntryList>;
   /** Saves an entry as an item. */
   saveEntry(id: string): Promise<EntrySaved>;
+  entry(id: string): Promise<Entry>;
+  /** An entry's article as blocks: `auto` lets the source's content setting decide. */
+  entryContent(id: string, origin?: "auto" | "feed" | "page"): Promise<EntryContent>;
+  /** Marks an entry read or unread for the owner. */
+  markEntryRead(id: string, read: boolean): Promise<Entry>;
+  /** Marks a list's unread entries read, up to the newest one the list had loaded. */
+  markAllRead(body: MarkAllRead): Promise<MarkedRead>;
+  updateSource(id: string, update: SourceUpdate): Promise<Source>;
+  /** Subscribes to every source in a connector's list file (OPML for feeds). */
+  importSources(kind: string, file: File): Promise<SourceImport>;
+  /** The subscriptions of one connector as its list file, to download. */
+  exportSources(kind: string): Promise<{ blob: Blob; filename: string }>;
   /** What the Librarian did, newest first, each with its reason. */
   activity(before?: string): Promise<ActivityList>;
   /** Undoes one action of the Librarian. */
@@ -238,7 +265,12 @@ export interface Api {
   invites(): Promise<InviteList>;
   createInvite(body: CreateInvite): Promise<CreatedInvite>;
   revokeInvite(id: string): Promise<Invite>;
+  /** Background jobs (admins only, decision 370): each with its last run. */
+  jobs(): Promise<JobList>;
+  /** Queues a run now; fails with 409 while one asked for is unfinished. */
+  runJob(job: JobName): Promise<JobRun>;
   membership(): Promise<Membership>;
+  membershipCard(): Promise<MembershipCard>;
   updateMembership(update: MembershipUpdate): Promise<Membership>;
   /** The learned interest profile. */
   interests(): Promise<InterestProfile>;
@@ -272,15 +304,50 @@ type Defined<T> = T extends readonly unknown[]
     : T;
 const json = <T>(value: T) => value as Defined<T>;
 
+/** How long an answer asked for ahead of time is good for. */
+export const PREFETCH_MS = 10_000;
+
 export function createApi(
   baseUrl: string,
   webauthn = { startRegistration, startAuthentication },
   fetchImpl: (input: Request) => Promise<Response> = (input) => fetch(input),
 ): Api {
-  const client = createClient(baseUrl, { fetch: fetchImpl });
+  // Answers asked for ahead of time, by URL. A screen's own GET takes one once; anything that
+  // changes the library drops them all, so nothing taken can predate a change made here.
+  // Opening an item is the exception: the reader sends it beside its first reads and merges
+  // the shelf it answers with into the item, so it must not spoil the item it is opening.
+  const warm = new Map<string, { at: number; response: Promise<Response> }>();
+  const send = (request: Request) => {
+    if (request.method !== "GET") {
+      if (!new URL(request.url).pathname.endsWith("/opened")) warm.clear();
+      return fetchImpl(request);
+    }
+    const ahead = warm.get(request.url);
+    warm.delete(request.url);
+    if (ahead && Date.now() - ahead.at < PREFETCH_MS)
+      return ahead.response.catch(() => fetchImpl(request));
+    return fetchImpl(request);
+  };
+  const ask = (request: Request) => {
+    const ahead = warm.get(request.url);
+    if (ahead && Date.now() - ahead.at < PREFETCH_MS) return ahead.response.then((r) => r.clone());
+    const response = fetchImpl(request);
+    warm.set(request.url, { at: Date.now(), response });
+    return response.then((r) => r.clone());
+  };
+  const client = createClient(baseUrl, { fetch: send });
   const id = (value: string) => ({ params: { path: { id: value } } });
 
   return {
+    prefetchItem(itemId) {
+      const ahead = { ...id(itemId), fetch: ask };
+      for (const call of [
+        client.GET("/items/{id}", ahead),
+        client.GET("/items/{id}/content", ahead),
+        client.GET("/items/{id}/highlights", ahead),
+      ])
+        call.catch(() => {});
+    },
     async health() {
       return Health.parse(await unwrap(client.GET("/health")));
     },
@@ -568,6 +635,53 @@ export function createApi(
     async saveEntry(entryId) {
       return EntrySaved.parse(await unwrap(client.POST("/entries/{id}/save", id(entryId))));
     },
+    async entry(entryId) {
+      return Entry.parse(await unwrap(client.GET("/entries/{id}", id(entryId))));
+    },
+    async entryContent(entryId, origin = "auto") {
+      return EntryContent.parse(
+        await unwrap(
+          client.GET("/entries/{id}/content", {
+            params: { path: { id: entryId }, query: { origin } },
+          }),
+        ),
+      );
+    },
+    async markEntryRead(entryId, read) {
+      return Entry.parse(
+        await unwrap(client.POST("/entries/{id}/read", { ...id(entryId), body: { read } })),
+      );
+    },
+    async markAllRead(body) {
+      return MarkedRead.parse(await unwrap(client.POST("/entries/read", { body: json(body) })));
+    },
+    async updateSource(sourceId, update) {
+      return Source.parse(
+        await unwrap(client.PATCH("/sources/{id}", { ...id(sourceId), body: json(update) })),
+      );
+    },
+    async importSources(kind, file) {
+      return SourceImport.parse(
+        await unwrap(
+          client.POST("/sources/import", {
+            params: { query: { kind } },
+            body: (await file.text()) as never,
+            bodySerializer: (body) => body,
+            headers: { "Content-Type": "text/x-opml" },
+          }),
+        ),
+      );
+    },
+    async exportSources(kind) {
+      const call = client.GET("/sources/export", {
+        params: { query: { kind } },
+        parseAs: "blob",
+      });
+      const { response } = await call;
+      const blob = (await unwrap(call)) as unknown as Blob;
+      const named = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "");
+      return { blob, filename: named?.[1] ?? `${kind}-subscriptions` };
+    },
     async activity(before) {
       return ActivityList.parse(
         await unwrap(client.GET("/activity", { params: { query: before ? { before } : {} } })),
@@ -694,8 +808,19 @@ export function createApi(
     async revokeInvite(inviteId) {
       return Invite.parse(await unwrap(client.DELETE("/admin/invites/{id}", id(inviteId))));
     },
+    async jobs() {
+      return JobList.parse(await unwrap(client.GET("/admin/jobs")));
+    },
+    async runJob(job) {
+      return JobRun.parse(
+        await unwrap(client.POST("/admin/jobs/{job}/run", { params: { path: { job } } })),
+      );
+    },
     async membership() {
       return Membership.parse(await unwrap(client.GET("/membership")));
+    },
+    async membershipCard() {
+      return MembershipCard.parse(await unwrap(client.GET("/membership/card")));
     },
     async updateMembership(update) {
       return Membership.parse(await unwrap(client.PATCH("/membership", { body: json(update) })));

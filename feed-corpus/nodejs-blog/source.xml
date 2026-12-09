@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+    <channel>
+        <title>Node.js Blog</title>
+        <link>https://nodejs.org/en</link>
+        <description></description>
+        <lastBuildDate>Wed, 09 Dec 2026 16:34:04 GMT</lastBuildDate>
+        <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
+        <generator>https://github.com/jpmonette/feed</generator>
+        <language>en</language>
+        <item>
+            <title><![CDATA[Node.js 26.15.0 (LTS)]]></title>
+            <link>https://nodejs.org/en/blog/release/v26.15.0</link>
+            <guid isPermaLink="false">/blog/release/v26.15.0?1796806656078</guid>
+            <pubDate>Wed, 09 Dec 2026 08:57:36 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Node.js 24.24.0 (LTS)]]></title>
+            <link>https://nodejs.org/en/blog/release/v24.24.0</link>
+            <guid isPermaLink="false">/blog/release/v24.24.0?1796806646532</guid>
+            <pubDate>Wed, 09 Dec 2026 08:57:26 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Node.js 22.24.0 (LTS)]]></title>
+            <link>https://nodejs.org/en/blog/release/v22.24.0</link>
+            <guid isPermaLink="false">/blog/release/v22.24.0?1796806642493</guid>
+            <pubDate>Wed, 09 Dec 2026 08:57:22 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Wednesday, December 9, 2026 Security Releases]]></title>
+            <link>https://nodejs.org/en/blog/vulnerability/december-2026-security-releases</link>
+            <guid isPermaLink="false">/blog/vulnerability/december-2026-security-releases?1796774400000</guid>
+            <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Node.js 24.23.0 (LTS)]]></title>
+            <link>https://nodejs.org/en/blog/release/v24.23.0</link>
+            <guid isPermaLink="false">/blog/release/v24.23.0?1796080114608</guid>
+            <pubDate>Mon, 30 Nov 2026 23:08:34 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Node.js 26.14.0 (LTS)]]></title>
+            <link>https://nodejs.org/en/blog/release/v26.14.0</link>
+            <guid isPermaLink="false">/blog/release/v26.14.0?1796080098588</guid>
+            <pubDate>Mon, 30 Nov 2026 23:08:18 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Node.js 27.0.0-alpha.0.2.0 (Alpha)]]></title>
+            <link>https://nodejs.org/en/blog/release/v27.0.0-alpha.0.2.0</link>
+            <guid isPermaLink="false">/blog/release/v27.0.0-alpha.0.2.0?1795689016201</guid>
+            <pubDate>Thu, 26 Nov 2026 10:30:16 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Node.js 27.0.0-alpha.0.1.1 (Alpha)]]></title>
+            <link>https://nodejs.org/en/blog/release/v27.0.0-alpha.0.1.1</link>
+            <guid isPermaLink="false">/blog/release/v27.0.0-alpha.0.1.1?1794904867602</guid>
+            <pubDate>Tue, 17 Nov 2026 08:41:07 GMT</pubDate>
+        </item>
+    </channel>
+</rss>

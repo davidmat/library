@@ -18,8 +18,9 @@ export interface MediaHandle {
   /** Where playback is now, in seconds. */
   position(): number;
   /**
-   * The frame on screen as a PNG, when the player lets the page draw it (a file the API serves);
-   * null for YouTube, whose frames the server makes instead.
+   * The frame on screen as a picture, for a video file the API serves: the page draws it. Null
+   * for a YouTube player, which is not the page's to read: such a moment keeps its time, its
+   * transcript and a description, and no picture (decision 421).
    */
   frame(): Promise<{ mediaType: "image/png"; data: string } | null>;
 }
@@ -33,7 +34,7 @@ const YOUTUBE_LISTEN_TRIES = 120;
 export const MEDIA_POLL_MS = 3000;
 
 /** YouTube's embedded player, seeked through its postMessage interface (no script to load). */
-function YouTubePlayer({
+export function YouTubePlayer({
   videoId,
   frameRef,
   startAt,
@@ -106,7 +107,7 @@ export const MediaPanel = forwardRef<
     /** Opens the player at this second (a video moment's link, `?t=`). */
     startAt?: number | null;
     /** Captures the moment on screen (videos only; decision 217). */
-    onCaptureMoment?: () => void;
+    onCaptureMoment?: () => void | Promise<void>;
   }
 >(function MediaPanel(
   { api, item, onTranscript, onPosition, startAt = null, onCaptureMoment },
@@ -119,6 +120,7 @@ export const MediaPanel = forwardRef<
   /** The last position YouTube's player reported. */
   const youtubePosition = useRef(startAt ?? 0);
   /** Whether YouTube's player has answered, and a seek asked for before it had. */
+  const [capturing, setCapturing] = useState(false);
   const youtubeReady = useRef(false);
   const pendingSeek = useRef<number | null>(null);
 
@@ -218,7 +220,10 @@ export const MediaPanel = forwardRef<
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frameRef.current?.contentWindow || typeof event.data !== "string")
         return;
-      let message: { event?: string; info?: { currentTime?: number; duration?: number } | null };
+      let message: {
+        event?: string;
+        info?: { currentTime?: number; duration?: number; playerState?: number } | null;
+      };
       try {
         message = JSON.parse(event.data);
       } catch {
@@ -279,7 +284,7 @@ export const MediaPanel = forwardRef<
       player?.kind === "youtube" ? youtubePosition.current : (mediaRef.current?.currentTime ?? 0),
     [player],
   );
-  const frame = useCallback(async () => {
+  const fileFrame = useCallback(async () => {
     const video = mediaRef.current;
     if (player?.kind !== "video" || !(video instanceof HTMLVideoElement) || !video.videoWidth)
       return null;
@@ -295,7 +300,11 @@ export const MediaPanel = forwardRef<
       return null;
     }
   }, [player]);
-  useImperativeHandle(ref, () => ({ seek, position, frame }), [seek, position, frame]);
+  useImperativeHandle(ref, () => ({ seek, position, frame: fileFrame }), [
+    seek,
+    position,
+    fileFrame,
+  ]);
 
   async function ask(action: () => Promise<void>) {
     setError(null);
@@ -318,8 +327,17 @@ export const MediaPanel = forwardRef<
       {player && player.kind !== "youtube" && <FilePlayer player={player} mediaRef={mediaRef} />}
       {player && player.kind !== "audio" && onCaptureMoment ? (
         <p className="capture-actions">
-          <button type="button" onClick={onCaptureMoment}>
-            Capture this moment
+          <button
+            type="button"
+            aria-disabled={capturing}
+            onClick={() => {
+              // One at a time.
+              if (capturing) return;
+              setCapturing(true);
+              void Promise.resolve(onCaptureMoment()).finally(() => setCapturing(false));
+            }}
+          >
+            {capturing ? "Capturing…" : "Capture this moment"}
           </button>
         </p>
       ) : null}

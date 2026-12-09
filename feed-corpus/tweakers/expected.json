@@ -1,0 +1,81 @@
+{
+  "format": "rss",
+  "title": "Tweakers Mixed RSS Feed",
+  "siteUrl": "https://tweakers.net/",
+  "content": "excerpt",
+  "notes": "Dutch, through FeedBurner.",
+  "entries": [
+    {
+      "key": "https://tweakers.net/downloads/72418",
+      "url": "https://tweakers.net/downloads/72418/snagit-202511.html",
+      "title": "Snagit 2025.1.1",
+      "author": "Bart van Klaveren",
+      "published": "2025-04-22T08:30:00Z",
+      "words": 81,
+      "start": "TechSmith heeft versie 2025.1.1 van Snagit uitgebracht. Met dit programma, dat v"
+    },
+    {
+      "key": "https://tweakers.net/nieuws/234180",
+      "url": "https://tweakers.net/nieuws/234180/nvidia-brengt-hotfix-uit-voor-bug-die-gpu-temperatuur-verkeerd-weergeeft.html",
+      "title": "Nvidia brengt hotfix uit voor bug die gpu-temperatuur verkeerd weergeeft",
+      "author": "Idriz Velghe",
+      "published": "2025-04-22T07:52:24Z",
+      "words": 34,
+      "start": "Nvidia heeft een hotfix uitgebracht voor de nieuwste GeForce-driver. Die moet on"
+    },
+    {
+      "key": "https://tweakers.net/downloads/72414",
+      "url": "https://tweakers.net/downloads/72414/bulk-rename-utility-4007.html",
+      "title": "Bulk Rename Utility 4.0.0.7",
+      "author": "Bart van Klaveren",
+      "published": "2025-04-22T07:00:00Z",
+      "words": 83,
+      "start": "Bulk Rename Utility is een programma waarmee de naam of locatie van meerdere bes"
+    },
+    {
+      "key": "https://tweakers.net/nieuws/234178",
+      "url": "https://tweakers.net/nieuws/234178/betaalprovider-adyen-getroffen-door-meerdere-ddos-aanvallen.html",
+      "title": "Betaalprovider Adyen getroffen door meerdere ddos-aanvallen",
+      "author": "Idriz Velghe",
+      "published": "2025-04-22T06:53:48Z",
+      "words": 34,
+      "start": "Het Nederlandse betaalplatform Adyen is afgelopen maandag getroffen door een dri"
+    },
+    {
+      "key": "https://tweakers.net/nieuws/234176",
+      "url": "https://tweakers.net/nieuws/234176/id-software-deelt-tweede-trailer-van-doom-the-dark-ages.html",
+      "title": "Id Software deelt tweede trailer van Doom: The Dark Ages",
+      "author": "Idriz Velghe",
+      "published": "2025-04-22T05:54:32Z",
+      "words": 38,
+      "start": "Ontwikkelaar id Software publiceert de tweede trailer van Doom: The Dark Ages. Z"
+    },
+    {
+      "key": "https://tweakers.net/downloads/72416",
+      "url": "https://tweakers.net/downloads/72416/scribus-164.html",
+      "title": "Scribus 1.6.4",
+      "author": "Bart van Klaveren",
+      "published": "2025-04-22T05:30:00Z",
+      "words": 57,
+      "start": "Versie 1.6.3 van Scribus is uitgekomen. Scribus is een opensourceprogramma voor "
+    },
+    {
+      "key": "https://tweakers.net/reviews/13118",
+      "url": "https://tweakers.net/reviews/13118/denkt-een-ai-model-in-het-engels-hoe-een-groot-taalmodel-van-binnen-werkt.html",
+      "title": "Denkt een AI-model in het Engels? - Hoe een groot taalmodel van binnen werkt",
+      "author": "Arnoud Wokke",
+      "published": "2025-04-22T04:00:00Z",
+      "words": 23,
+      "start": "Hoe een groot taalmodel eigenlijk van binnen werkt, was lang een mysterie. Nieuw"
+    },
+    {
+      "key": "https://tweakers.net/nieuws/234174",
+      "url": "https://tweakers.net/nieuws/234174/bethesda-onthult-dinsdag-the-elder-scrolls-iv-oblivion-remaster.html",
+      "title": "Bethesda onthult dinsdag The Elder Scrolls IV: Oblivion-remaster",
+      "author": "Jurian Ubachs",
+      "published": "2025-04-21T17:47:31Z",
+      "words": 39,
+      "start": "Bethesda Softworks onthult dinsdag de gemoderniseerde versie van The Elder Scrol"
+    }
+  ]
+}

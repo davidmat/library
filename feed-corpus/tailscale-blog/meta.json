@@ -1,0 +1,13 @@
+{
+  "url": "https://tailscale.com/blog/index.xml",
+  "capturedAt": "2026-12-09T16:37:44Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "text/xml",
+    "cache-control": "public"
+  },
+  "bytesSent": 7927,
+  "entriesSent": 15,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

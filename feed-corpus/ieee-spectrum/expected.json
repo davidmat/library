@@ -1,0 +1,119 @@
+{
+  "format": "rss",
+  "title": "IEEE Spectrum",
+  "siteUrl": "https://spectrum.ieee.org/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://spectrum.ieee.org/aurora-energy-flexible-data-center",
+      "url": "https://spectrum.ieee.org/aurora-energy-flexible-data-center",
+      "title": "New Data Center Demos an Energy-Saving Mode",
+      "author": "Emily Waltz",
+      "published": "2026-12-09T14:00:01Z",
+      "words": 1888,
+      "start": "As power-grid operators scramble to meet the skyrocketing electricity needs of A",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://spectrum.ieee.org/2026-ieee-genai-for-good",
+      "url": "https://spectrum.ieee.org/2026-ieee-genai-for-good",
+      "title": "Meet the Winners of the IEEE GenAI for Good Challenge",
+      "author": "Julianne Pepitone",
+      "published": "2026-12-07T19:00:01Z",
+      "words": 1645,
+      "start": "People are using generative AI to help them write messages, look up answers, and",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://spectrum.ieee.org/robot-sounds",
+      "url": "https://spectrum.ieee.org/robot-sounds",
+      "title": "The Ups and Downs of Robot Sounds",
+      "author": "Naomi Fitter",
+      "published": "2026-12-05T14:00:01Z",
+      "words": 974,
+      "start": "Some of the most beloved robots of science fiction don’t use speech to communica",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://spectrum.ieee.org/anthropic-ipo-security",
+      "url": "https://spectrum.ieee.org/anthropic-ipo-security",
+      "title": "Anthropic’s Claude Still Falls for Old Jailbreak Exploits",
+      "author": "David Kuszmar",
+      "published": "2026-12-04T14:00:01Z",
+      "words": 782,
+      "start": "Last month, I was watching news of Anthropic’s initial public offering with a mi",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://spectrum.ieee.org/ieee-tryengineering-nslc-partnership",
+      "url": "https://spectrum.ieee.org/ieee-tryengineering-nslc-partnership",
+      "title": "New Partnership Helps IEEE TryEngineering Summer Institute Expand",
+      "author": "Debra Gulick",
+      "published": "2026-12-03T19:00:01Z",
+      "words": 733,
+      "start": "“I found a new passion in engineering and learned a lot of new things,” said a p",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://spectrum.ieee.org/ieee-president-note-december-2026",
+      "url": "https://spectrum.ieee.org/ieee-president-note-december-2026",
+      "title": "IEEE President’s Note: A Global Enterprise, A Shared Mission",
+      "author": "Mary Ellen Randall",
+      "published": "2026-12-01T19:00:01Z",
+      "words": 620,
+      "start": "IEEE is the world’s largest technical professional organization, yet that distin",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://spectrum.ieee.org/erector-set-inventor",
+      "url": "https://spectrum.ieee.org/erector-set-inventor",
+      "title": "The Inventor of the Erector Set Believed Toys Were Transformative",
+      "author": "Allison Marsh",
+      "published": "2026-12-01T15:00:01Z",
+      "words": 1315,
+      "start": "Alfred Carlton Gilbert was a businessman and inventor whose toy company became s",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://spectrum.ieee.org/glenn-zorpette-retires",
+      "url": "https://spectrum.ieee.org/glenn-zorpette-retires",
+      "title": "Glenn Zorpette: The Editor Who Went to See for Himself",
+      "author": "Harry Goldstein",
+      "published": "2026-12-01T14:00:01Z",
+      "words": 695,
+      "start": "The year 1984 started with a bang if you were into technology. Apple debuted the",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

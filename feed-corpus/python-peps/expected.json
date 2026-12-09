@@ -1,0 +1,80 @@
+{
+  "format": "rss",
+  "title": "Newest Python PEPs",
+  "siteUrl": "https://peps.python.org/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://peps.python.org/pep-8108/",
+      "url": "https://peps.python.org/pep-8108/",
+      "title": "PEP 8108: 2027 Term Steering Council election",
+      "author": "Seth Larson",
+      "published": "2026-11-09T00:00:00Z",
+      "words": 35,
+      "start": "This document describes the schedule and other details of the 2026 election for "
+    },
+    {
+      "key": "https://peps.python.org/pep-0852/",
+      "url": "https://peps.python.org/pep-0852/",
+      "title": "PEP 852: Asynchronous functions in the C API",
+      "author": "Peter Bierma",
+      "published": "2026-11-02T00:00:00Z",
+      "words": 18,
+      "start": "This PEP describes a new suite of functions in the C API to interact with corout"
+    },
+    {
+      "key": "https://peps.python.org/pep-0851/",
+      "url": "https://peps.python.org/pep-0851/",
+      "title": "PEP 851: Add list.discard()",
+      "author": "Stan Ulbrych",
+      "published": "2026-10-27T00:00:00Z",
+      "words": 49,
+      "start": "Add list.discard(x), which removes the first item equal to x if one is present a"
+    },
+    {
+      "key": "https://peps.python.org/pep-0850/",
+      "url": "https://peps.python.org/pep-0850/",
+      "title": "PEP 850: Wheel Variants: Providers",
+      "author": "Michał Górny, Jonathan Dekhtiar, Konstantin Schütze, Ralf Gommers",
+      "published": "2026-10-15T00:00:00Z",
+      "words": 86,
+      "start": "This PEP extends PEP 825 by defining how variant properties are governed and how"
+    },
+    {
+      "key": "https://peps.python.org/pep-0849/",
+      "url": "https://peps.python.org/pep-0849/",
+      "title": "PEP 849: More Expressive Type Expressions",
+      "author": "Imogen Hergeth",
+      "published": "2026-09-20T00:00:00Z",
+      "words": 77,
+      "start": "Currently, the Python interpreter allows any expression to be used as an annotat"
+    },
+    {
+      "key": "https://peps.python.org/pep-0824/",
+      "url": "https://peps.python.org/pep-0824/",
+      "title": "PEP 824: None-coalescing operators",
+      "author": "Marc Mueller",
+      "published": "2026-09-20T00:00:00Z",
+      "words": 7,
+      "start": "This PEP proposes adding two new operators."
+    },
+    {
+      "key": "https://peps.python.org/pep-0823/",
+      "url": "https://peps.python.org/pep-0823/",
+      "title": "PEP 823: None-aware access operators",
+      "author": "Marc Mueller",
+      "published": "2026-09-20T00:00:00Z",
+      "words": 7,
+      "start": "This PEP proposes adding two new operators."
+    },
+    {
+      "key": "https://peps.python.org/pep-0848/",
+      "url": "https://peps.python.org/pep-0848/",
+      "title": "PEP 848: Generational Incremental Garbage Collection",
+      "author": "Mark Shannon",
+      "published": "2026-09-16T00:00:00Z",
+      "words": 38,
+      "start": "This PEP proposes adding a new cyclic garbage collector to CPython. The new coll"
+    }
+  ]
+}

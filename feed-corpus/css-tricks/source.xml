@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>CSS-Tricks</title>
+	<atom:link href="https://css-tricks.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://css-tricks.com</link>
+	<description>A learning community for front-end designers and developers</description>
+	<lastBuildDate>Wed, 09 Dec 2026 15:05:39 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://css-tricks.com/wp-content/uploads/2021/07/star-100x100.png</url>
+	<title>CSS-Tricks</title>
+	<link>https://css-tricks.com</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+<site xmlns="com-wordpress:feed-additions:1">45537868</site>	<item>
+		<title>7 CSS Features I Use For Writing Concise Code</title>
+		<link>https://css-tricks.com/7-css-features-for-concise-code/</link>
+					<comments>https://css-tricks.com/7-css-features-for-concise-code/#comments</comments>
+		
+		<dc:creator><![CDATA[Geoff Graham]]></dc:creator>
+		<pubDate>Wed, 09 Dec 2026 15:05:36 +0000</pubDate>
+				<category><![CDATA[Articles]]></category>
+		<category><![CDATA[css properties]]></category>
+		<category><![CDATA[syntax]]></category>
+		<guid isPermaLink="false">https://css-tricks.com/?p=396696</guid>
+
+					<description><![CDATA[<p>A few modern CSS rules — or at least modern ways of using existing ones — I have found that make my CSS cleaner and more concise in 2026 than previous approaches I’ve relied on in the past.</p>
+<hr />
+<p><small><a rel="nofollow" href="https://css-tricks.com/7-css-features-for-concise-code/">7 CSS Features I Use For Writing Concise Code</a> originally handwritten and published with love on <a rel="nofollow" href="https://css-tricks.com">CSS-Tricks</a>. You should really <a href="https://css-tricks.com/newsletters/">get the newsletter</a> as well.</p>
+]]></description>
+		
+					<wfw:commentRss>https://css-tricks.com/7-css-features-for-concise-code/feed/</wfw:commentRss>
+			<slash:comments>1</slash:comments>
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">396696</post-id>	</item>
+		<item>
+		<title>What’s !important Newsletter #23</title>
+		<link>https://css-tricks.com/newsletter/whats-important-23/</link>
+		
+		<dc:creator><![CDATA[Geoff Graham]]></dc:creator>
+		<pubDate>Tue, 08 Dec 2026 14:45:43 +0000</pubDate>
+				<guid isPermaLink="false">https://css-tricks.com/?post_type=newsletters&#038;p=398903</guid>
+
+					<description><![CDATA[<p>Here’s Kevin Powell saying something positive about vibe coding as a pathway to learning how to code, which is nice given how divisive AI is, especially in our industry. It’s also nice to see that vibe coding doesn’t necessarily suppress the desire to learn how to code, a stance that’s slightly more hopeful than others. And Kevin’s right, there have been many different pathways to learning how to code over the years, and this is just another one. Mine was Myspace. Anyway, regardless of what your front-end learning path looks like, this issue of What’s !important is pretty stacked and definitely for you!</p>
+<hr />
+<p><small><a rel="nofollow" href="https://css-tricks.com/newsletter/whats-important-23/">What’s !important Newsletter #23</a> originally handwritten and published with love on <a rel="nofollow" href="https://css-tricks.com">CSS-Tricks</a>. You should really <a href="https://css-tricks.com/newsletters/">get the newsletter</a> as well.</p>
+]]></description>
+		
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">398903</post-id>	</item>
+		<item>
+		<title>Let’s Create random() CSS Shapes</title>
+		<link>https://css-tricks.com/random-css-shapes/</link>
+					<comments>https://css-tricks.com/random-css-shapes/#respond</comments>
+		
+		<dc:creator><![CDATA[Temani Afif]]></dc:creator>
+		<pubDate>Mon, 07 Dec 2026 15:08:32 +0000</pubDate>
+				<category><![CDATA[Articles]]></category>
+		<category><![CDATA[CSS functions]]></category>
+		<category><![CDATA[shapes]]></category>
+		<guid isPermaLink="false">https://css-tricks.com/?p=398876</guid>
+
+					<description><![CDATA[<p>In case you missed it, we got a new <code>random()</code>! Follow along to master this new CSS feature while creating cool shapes!</p>
+<hr />
+<p><small><a rel="nofollow" href="https://css-tricks.com/random-css-shapes/">Let’s Create random() CSS Shapes</a> originally handwritten and published with love on <a rel="nofollow" href="https://css-tricks.com">CSS-Tricks</a>. You should really <a href="https://css-tricks.com/newsletters/">get the newsletter</a> as well.</p>
+]]></description>
+		
+					<wfw:commentRss>https://css-tricks.com/random-css-shapes/feed/</wfw:commentRss>
+			<slash:comments>0</slash:comments>
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">398876</post-id>	</item>
+		<item>
+		<title>Strings in text-overflow: A Win for Truncated Text!</title>
+		<link>https://css-tricks.com/css-text-overflow-strings/</link>
+					<comments>https://css-tricks.com/css-text-overflow-strings/#comments</comments>
+		
+		<dc:creator><![CDATA[Daniel Schwarz]]></dc:creator>
+		<pubDate>Fri, 04 Dec 2026 14:58:11 +0000</pubDate>
+				<category><![CDATA[Articles]]></category>
+		<category><![CDATA[text-overflow]]></category>
+		<category><![CDATA[typography]]></category>
+		<guid isPermaLink="false">https://css-tricks.com/?p=398723</guid>
+
+					<description><![CDATA[<p>What does <code>text-overflow: &#60;string&#62;</code> do, exactly? Well, <code>text-overflow: ellipsis</code> adds an ellipsis (…) to the end of the line box, replacing however many characters it takes up. </p>
+<hr />
+<p><small><a rel="nofollow" href="https://css-tricks.com/css-text-overflow-strings/">Strings in text-overflow: A Win for Truncated Text!</a> originally handwritten and published with love on <a rel="nofollow" href="https://css-tricks.com">CSS-Tricks</a>. You should really <a href="https://css-tricks.com/newsletters/">get the newsletter</a> as well.</p>
+]]></description>
+		
+					<wfw:commentRss>https://css-tricks.com/css-text-overflow-strings/feed/</wfw:commentRss>
+			<slash:comments>2</slash:comments>
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">398723</post-id>	</item>
+		<item>
+		<title>translate3d()</title>
+		<link>https://css-tricks.com/almanac/functions/t/translate3d/</link>
+		
+		<dc:creator><![CDATA[Gabriel Shoyombo]]></dc:creator>
+		<pubDate>Thu, 03 Dec 2026 16:26:16 +0000</pubDate>
+				<guid isPermaLink="false">https://css-tricks.com/?page_id=394943</guid>
+
+					<description><![CDATA[<p>The <code>translate3d()</code> transform function moves an element in a three-dimensional space along the x, y, and z axes.</p>
+<hr />
+<p><small><a rel="nofollow" href="https://css-tricks.com/almanac/functions/t/translate3d/">translate3d()</a> originally handwritten and published with love on <a rel="nofollow" href="https://css-tricks.com">CSS-Tricks</a>. You should really <a href="https://css-tricks.com/newsletters/">get the newsletter</a> as well.</p>
+]]></description>
+		
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">394943</post-id>	</item>
+		<item>
+		<title>Expanded Font Fallbacks</title>
+		<link>https://css-tricks.com/expanded-font-fallbacks/</link>
+					<comments>https://css-tricks.com/expanded-font-fallbacks/#comments</comments>
+		
+		<dc:creator><![CDATA[Geoff Graham]]></dc:creator>
+		<pubDate>Wed, 02 Dec 2026 15:03:43 +0000</pubDate>
+				<category><![CDATA[Articles]]></category>
+		<category><![CDATA[font-face]]></category>
+		<category><![CDATA[typography]]></category>
+		<guid isPermaLink="false">https://css-tricks.com/?p=396152</guid>
+
+					<description><![CDATA[<p class="wp-block-paragraph">I&#8217;m replacing the heading font in a project with a new variable file. Easy enough to register the new font with <code>@font-face</code> right?</p>
+<pre rel="CSS" class="wp-block-csstricks-code-block language-css" data-line=""><code markup="tt">@font-face {
+  font-family: "NewFont";
+  src: url("./fonts/NewFont-Variable.woff2") format("woff2") tech(variations);
+  font-display: swap;
+  font-weight: 200 700;
+}</code></pre>
+<p class="wp-block-paragraph">It&#8217;s declared on &#8230;</p>
+<hr />
+<p><small><a rel="nofollow" href="https://css-tricks.com/expanded-font-fallbacks/">Expanded Font Fallbacks</a> originally handwritten and published with love on <a rel="nofollow" href="https://css-tricks.com">CSS-Tricks</a>. You should really <a href="https://css-tricks.com/newsletters/">get the newsletter</a> as well.</p>
+]]></description>
+		
+					<wfw:commentRss>https://css-tricks.com/expanded-font-fallbacks/feed/</wfw:commentRss>
+			<slash:comments>3</slash:comments>
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">396152</post-id>	</item>
+		<item>
+		<title>alpha()</title>
+		<link>https://css-tricks.com/almanac/functions/a/alpha/</link>
+		
+		<dc:creator><![CDATA[Geoff Graham]]></dc:creator>
+		<pubDate>Tue, 01 Dec 2026 17:39:54 +0000</pubDate>
+				<guid isPermaLink="false">https://css-tricks.com/?page_id=398844</guid>
+
+					<description><![CDATA[<p>The CSS <code>alpha()</code> function takes a relative color and adds transparency to it.</p>
+<hr />
+<p><small><a rel="nofollow" href="https://css-tricks.com/almanac/functions/a/alpha/">alpha()</a> originally handwritten and published with love on <a rel="nofollow" href="https://css-tricks.com">CSS-Tricks</a>. You should really <a href="https://css-tricks.com/newsletters/">get the newsletter</a> as well.</p>
+]]></description>
+		
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">398844</post-id>	</item>
+		<item>
+		<title>CSS timeline-scope: One Scroll, Multiple Carousels</title>
+		<link>https://css-tricks.com/css-timeline-scope-multiple-carousels/</link>
+					<comments>https://css-tricks.com/css-timeline-scope-multiple-carousels/#comments</comments>
+		
+		<dc:creator><![CDATA[Preethi]]></dc:creator>
+		<pubDate>Mon, 30 Nov 2026 14:51:09 +0000</pubDate>
+				<category><![CDATA[Articles]]></category>
+		<category><![CDATA[animation]]></category>
+		<category><![CDATA[carousel]]></category>
+		<category><![CDATA[Scroll Driven Animation]]></category>
+		<guid isPermaLink="false">https://css-tricks.com/?p=395601</guid>
+
+					<description><![CDATA[<p>When an element tracks a timeline, like a scroll timeline or view timeline, that timeline can drive an animation in any of the parent element’s children or descendants because they’re all in scope. One scroll, many elements.</p>
+<hr />
+<p><small><a rel="nofollow" href="https://css-tricks.com/css-timeline-scope-multiple-carousels/">CSS timeline-scope: One Scroll, Multiple Carousels</a> originally handwritten and published with love on <a rel="nofollow" href="https://css-tricks.com">CSS-Tricks</a>. You should really <a href="https://css-tricks.com/newsletters/">get the newsletter</a> as well.</p>
+]]></description>
+		
+					<wfw:commentRss>https://css-tricks.com/css-timeline-scope-multiple-carousels/feed/</wfw:commentRss>
+			<slash:comments>3</slash:comments>
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">395601</post-id>	</item>
+	</channel>
+</rss>

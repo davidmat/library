@@ -1,0 +1,99 @@
+{
+  "format": "rss",
+  "title": "Discussions on Python.org - Latest topics",
+  "siteUrl": "https://discuss.python.org/latest",
+  "content": "full",
+  "notes": "Discourse: the first post of each topic, then a count of posts and Read full topic.",
+  "entries": [
+    {
+      "key": "discuss.python.org-topic-110539",
+      "url": "https://discuss.python.org/t/i-need-help-in-installing-python-correctly-on-my-system/110539",
+      "title": "I need help in installing python correctly on my system",
+      "author": "Ajayi Olawale",
+      "published": "2026-12-09T14:14:46Z",
+      "words": 31,
+      "start": "Good afternoon, please when installing python i forgot to Add python.exe to PATH"
+    },
+    {
+      "key": "discuss.python.org-topic-110535",
+      "url": "https://discuss.python.org/t/modernization-howto-guide/110535",
+      "title": "Modernization: HOWTO → Guide",
+      "author": "Ned Batchelder",
+      "published": "2026-12-08T21:41:46Z",
+      "words": 115,
+      "start": "The Python docs have a HOWTOs section. These pages are great. I want to change o"
+    },
+    {
+      "key": "discuss.python.org-topic-110534",
+      "url": "https://discuss.python.org/t/ratcheting-down-the-entry-points-format/110534",
+      "title": "Ratcheting down the Entry Points format",
+      "author": "William Woodruff",
+      "published": "2026-12-08T20:49:49Z",
+      "words": 347,
+      "start": "I’m opening this for general awareness/visibility before I push it forwards. TL;",
+      "blocks": [
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "discuss.python.org-topic-110533",
+      "url": "https://discuss.python.org/t/deprecate-hashes-and-file-sizes-in-record/110533",
+      "title": "Deprecate hashes and file sizes in RECORD",
+      "author": "konsti",
+      "published": "2026-12-08T17:54:34Z",
+      "words": 171,
+      "start": "The RECORD file records the hashes of every file in a distribution. This was ini"
+    },
+    {
+      "key": "discuss.python.org-topic-110532",
+      "url": "https://discuss.python.org/t/pep-440-specifiers-a-messy-abstraction-that-took-11-years-to-implement-correctly/110532",
+      "title": "PEP 440 Specifiers: A messy abstraction that took > 11 years to implement correctly",
+      "author": "Damian Shaw",
+      "published": "2026-12-08T17:28:23Z",
+      "words": 79,
+      "start": "Hi all, I decided to write up a blog post on the complexity of Version Specifier",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "discuss.python.org-topic-110531",
+      "url": "https://discuss.python.org/t/add-build-system-to-core-metadata/110531",
+      "title": "Add [build-system] to Core Metadata",
+      "author": "konsti",
+      "published": "2026-12-08T17:25:09Z",
+      "words": 488,
+      "start": "I propose adding the values from [build-system] to Core Metadata (METADATA and P",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "discuss.python.org-topic-110530",
+      "url": "https://discuss.python.org/t/python-3-15-3-and-3-14-11-are-out/110530",
+      "title": "Python 3.15.3 and 3.14.11 are out",
+      "author": "Hugo van Kemenade",
+      "published": "2026-12-08T16:10:57Z",
+      "words": 833,
+      "start": "Python 3.15.3 is now available python.org/downloads/release/python-3153/ This is",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "discuss.python.org-topic-110503",
+      "url": "https://discuss.python.org/t/the-general-case-of-using-structural-sub-typing-with-a-protocol-and-a-class/110503",
+      "title": "The general case of using structural sub-typing with a protocol and a class",
+      "author": "Armén Michaeli",
+      "published": "2026-12-07T09:40:21Z",
+      "words": 554,
+      "start": "I’ve come to appreciate structural sub-typing very much, reaching for in prefere",
+      "blocks": [
+        "code"
+      ]
+    }
+  ]
+}

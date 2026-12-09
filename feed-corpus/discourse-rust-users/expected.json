@@ -1,0 +1,93 @@
+{
+  "format": "rss",
+  "title": "The Rust Programming Language Forum - Latest topics",
+  "siteUrl": "https://users.rust-lang.org/latest",
+  "content": "full",
+  "entries": [
+    {
+      "key": "users.rust-lang.org-topic-144304",
+      "url": "https://users.rust-lang.org/t/next-requires-iterator-to-be-declared-mut/144304",
+      "title": ".next() requires iterator to be declared mut",
+      "author": "pynchia",
+      "published": "2026-12-09T15:37:41Z",
+      "words": 89,
+      "start": "I would like to know why a for loop works as expected let s = \"a few words\"; let",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "users.rust-lang.org-topic-144303",
+      "url": "https://users.rust-lang.org/t/will-anyone-be-addressing-the-rsa-crates-reliance-on-num-bigint-dig-v0-8-4/144303",
+      "title": "Will anyone be addressing the RSA crate's reliance on num-bigint-dig v0.8.4",
+      "author": "acyborgtab",
+      "published": "2026-12-09T15:12:40Z",
+      "words": 72,
+      "start": "**warning**: the following packages contain code that will be rejected by a futu"
+    },
+    {
+      "key": "users.rust-lang.org-topic-144296",
+      "url": "https://users.rust-lang.org/t/rustphp-a-php-like-interpreter-written-in-rust/144296",
+      "title": "RustPHP - a PHP-like interpreter written in Rust",
+      "author": "maplayer123",
+      "published": "2026-12-09T11:44:35Z",
+      "words": 154,
+      "start": "Hi everyone! I'd like to share RustPHP, an experimental PHP-like interpreter wri"
+    },
+    {
+      "key": "users.rust-lang.org-topic-144290",
+      "url": "https://users.rust-lang.org/t/how-to-fix-rustc-color-schema-for-windows/144290",
+      "title": "How to fix rustc color schema for Windows?",
+      "author": "MOCKBA",
+      "published": "2026-12-08T23:44:05Z",
+      "words": 107,
+      "start": "If someone is familiar with the terminal colorized output on Windows, could you ",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "users.rust-lang.org-topic-144286",
+      "url": "https://users.rust-lang.org/t/is-there-a-way-to-make-a-method-take-self-deref-target-self-as-a-receiver-and-move-out-of-it/144286",
+      "title": "Is there a way to make a method take `self: Deref<Target = Self>` as a receiver, and move out of it?",
+      "author": "ZenPZero",
+      "published": "2026-12-08T18:17:59Z",
+      "words": 233,
+      "start": "Currently working on code with a fully generic, recursive enum. But since recurs",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "users.rust-lang.org-topic-144285",
+      "url": "https://users.rust-lang.org/t/opt-in-at-the-type-level/144285",
+      "title": "Opt-in at the type level",
+      "author": "hseeberger",
+      "published": "2026-12-08T14:12:14Z",
+      "words": 185,
+      "start": "When tellus got timers, every actor paid for them, even actors that never use a ",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "users.rust-lang.org-topic-144281",
+      "url": "https://users.rust-lang.org/t/dezhban-retries-deadlines-and-circuit-breakers-in-rust/144281",
+      "title": "Dezhban — retries, deadlines, and circuit breakers in Rust",
+      "author": "SaeedSafi1999",
+      "published": "2026-12-08T12:39:18Z",
+      "words": 150,
+      "start": "A request fails after 40 ms. You wait 10 ms and retry, and the second attempt su"
+    },
+    {
+      "key": "users.rust-lang.org-topic-144276",
+      "url": "https://users.rust-lang.org/t/help-with-understanding-aes-and-pbkdf2/144276",
+      "title": "Help with understanding AES and PBKDF2",
+      "author": "wjgup7xyv3",
+      "published": "2026-12-08T09:24:37Z",
+      "words": 49,
+      "start": "Hello, I'm new to Rust crypto. I already tried to do something, but it all wasn'"
+    }
+  ]
+}

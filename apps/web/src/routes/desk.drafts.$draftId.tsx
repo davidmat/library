@@ -5,6 +5,6 @@ import { DraftPage } from "../WritingDesk";
 export const Route = createFileRoute("/desk/drafts/$draftId")({
   component: function DraftRoute() {
     const { draftId } = Route.useParams();
-    return <DraftPage api={api} draftId={draftId} />;
+    return <DraftPage key={draftId} api={api} draftId={draftId} />;
   },
 });

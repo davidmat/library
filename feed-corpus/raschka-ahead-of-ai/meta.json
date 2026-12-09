@@ -1,0 +1,14 @@
+{
+  "url": "https://magazine.sebastianraschka.com/feed",
+  "capturedAt": "2026-12-09T16:37:48Z",
+  "category": "newsletter",
+  "headers": {
+    "content-type": "application/xml; charset=utf-8",
+    "etag": "W/\"2c2774-rvW2Nt+uAiGg+ZXN8Ht/EMIn7Eg\"",
+    "cache-control": "no-cache"
+  },
+  "bytesSent": 2893684,
+  "entriesSent": 20,
+  "entriesKept": 3,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

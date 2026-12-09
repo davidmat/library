@@ -1,0 +1,1378 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>DEV Community</title>
+    <description>The most recent home feed on DEV Community.</description>
+    <link>https://dev.to</link>
+    <atom:link rel="self" type="application/rss+xml" href="https://dev.to/feed"/>
+    <language>en</language>
+    <item>
+      <title>The Post-Quantum Origin Gap: How to Enable PQC TLS (X25519MLKEM768) on OpenSSL, Nginx, and Caddy</title>
+      <dc:creator>Michael Montuori</dc:creator>
+      <pubDate>Wed, 09 Dec 2026 16:32:22 +0000</pubDate>
+      <link>https://dev.to/mmontuori/the-post-quantum-origin-gap-how-to-enable-pqc-tls-x25519mlkem768-on-openssl-nginx-and-caddy-1j6m</link>
+      <guid>https://dev.to/mmontuori/the-post-quantum-origin-gap-how-to-enable-pqc-tls-x25519mlkem768-on-openssl-nginx-and-caddy-1j6m</guid>
+      <description>&lt;p&gt;If you look at &lt;a href="https://radar.cloudflare.com/post-quantum" rel="noopener noreferrer"&gt;Cloudflare Radar&lt;/a&gt; as of late November 2026, &lt;strong&gt;72.7% of human HTTPS requests&lt;/strong&gt; hitting Cloudflare's edge already use post-quantum key exchange. Yet on the backend, only &lt;strong&gt;28.8% of scanned origin servers&lt;/strong&gt; support it.&lt;/p&gt;
+
+&lt;p&gt;That 44-point gap is where most infrastructure teams are stuck right now. Following the NSA's early December 2026 push to accelerate quantum-safe upgrades—and with OpenSSL 3.5, Nginx, and Caddy 2.10+ already shipping hybrid post-quantum support—there is no reason for your origin servers to lag behind browsers.&lt;/p&gt;
+
+&lt;p&gt;This guide cuts through the hype and shows you how to audit your Linux servers, enable hybrid post-quantum TLS (&lt;code&gt;X25519MLKEM768&lt;/code&gt;) on Nginx and Caddy, and avoid the configuration traps that silently disable it.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Why Key Exchange Is Urgent Now (and Certificates Can Wait)
+&lt;/h2&gt;
+
+&lt;p&gt;Post-quantum cryptography (PQC) splits into two distinct problems:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;Key Exchange (Confidentiality):&lt;/strong&gt; Negotiating the session key. Threat model: &lt;em&gt;Harvest Now, Decrypt Later (HNDL)&lt;/em&gt;—encrypted traffic recorded today can be decrypted once a cryptographically relevant quantum computer exists. &lt;strong&gt;Fix this now.&lt;/strong&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Digital Signatures (Authentication):&lt;/strong&gt; TLS certificates and SSH host keys. Threat model: active impersonation at connection time. An attacker cannot retroactively forge yesterday's TLS handshake. &lt;strong&gt;Plan for 2027+.&lt;/strong&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;The takeaway: you do &lt;strong&gt;not&lt;/strong&gt; need to replace your RSA or ECDSA certificates today. Public CAs are not broadly issuing ML-DSA (FIPS 204) certificates yet, and browser/Let's Encrypt Merkle Tree Certificate (MTC) rollouts are targeted for 2027. What you &lt;em&gt;can&lt;/em&gt; and should deploy today is hybrid key exchange: &lt;code&gt;X25519MLKEM768&lt;/code&gt; (standardized as IETF RFC 10024, combining classical X25519 with NIST FIPS 203 ML-KEM-768).&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Step 1: Audit Your OpenSSL Version and Origin Server
+&lt;/h2&gt;
+
+&lt;p&gt;&lt;code&gt;X25519MLKEM768&lt;/code&gt; requires &lt;strong&gt;OpenSSL 3.5 or later&lt;/strong&gt; (or Go 1.24+ / AWS-LC). Earlier releases like OpenSSL 3.0 do not recognize the group name.&lt;/p&gt;
+
+&lt;p&gt;Check your system OpenSSL version and available KEM algorithms:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;openssl version
+openssl list -kem-algorithms
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;On OpenSSL 3.5+, you should see hybrid groups including &lt;code&gt;X25519MLKEM768&lt;/code&gt;, &lt;code&gt;SecP256r1MLKEM768&lt;/code&gt;, &lt;code&gt;SecP384r1MLKEM1024&lt;/code&gt;, and &lt;code&gt;X448MLKEM1024&lt;/code&gt;.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Watch out for the linked-library trap:&lt;/strong&gt; if you run Nginx, verify which OpenSSL version Nginx was &lt;em&gt;actually compiled against&lt;/em&gt;—not just what &lt;code&gt;/usr/bin/openssl&lt;/code&gt; reports:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;nginx -V 2&lt;span class="o"&gt;&amp;gt;&amp;amp;&lt;/span&gt;1 &lt;span class="o"&gt;|&lt;/span&gt; grep -i openssl
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Next, test your origin directly (bypassing any CDN) using &lt;code&gt;openssl s_client&lt;/code&gt; from a host with OpenSSL 3.5+:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;openssl s_client -connect your-origin-ip:443 -servername yourdomain.com -groups X25519MLKEM768 &lt;span class="o"&gt;&amp;lt;&lt;/span&gt;/dev/null 2&lt;span class="o"&gt;&amp;gt;&lt;/span&gt;/dev/null &lt;span class="o"&gt;|&lt;/span&gt; grep -E &lt;span class="s2"&gt;"Protocol|Cipher|Server Temp Key|Negotiated"&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;If your server drops back to &lt;code&gt;X25519&lt;/code&gt; or fails the handshake, it is either running an older TLS stack or overriding the group list in config.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Step 2: Enable Hybrid PQC on Nginx (Without Breaking Older Clients)
+&lt;/h2&gt;
+
+&lt;p&gt;If your Nginx binary is linked against OpenSSL 3.5+, &lt;code&gt;X25519MLKEM768&lt;/code&gt; is enabled &lt;strong&gt;by default&lt;/strong&gt;—as long as you have not overridden &lt;code&gt;ssl_ecdh_curve&lt;/code&gt;.&lt;/p&gt;
+
+&lt;p&gt;That is the single most common reason Nginx origins fail PQC checks. Many hardened TLS configs include a line like:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight nginx"&gt;&lt;code&gt;&lt;span class="c1"&gt;# BAD: replaces OpenSSL 3.5 defaults and silently disables PQC
+&lt;/span&gt;&lt;span class="n"&gt;ssl_ecdh_curve&lt;/span&gt; &lt;span class="no"&gt;X25519&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="n"&gt;prime256v1&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="n"&gt;secp384r1&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Check your active config with:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;sudo nginx -T 2&lt;span class="o"&gt;&amp;gt;&lt;/span&gt;/dev/null &lt;span class="o"&gt;|&lt;/span&gt; grep ssl_ecdh_curve
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;You have two clean fixes:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;Option A (Simplest):&lt;/strong&gt; Remove &lt;code&gt;ssl_ecdh_curve&lt;/code&gt; entirely so Nginx inherits OpenSSL 3.5's default list, which leads with &lt;code&gt;X25519MLKEM768&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Option B (Explicit tiered list):&lt;/strong&gt; Use OpenSSL's tiered syntax so &lt;code&gt;X25519MLKEM768&lt;/code&gt; sits in its own top preference tier, with classical curves as fallback:
+&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight nginx"&gt;&lt;code&gt;&lt;span class="n"&gt;ssl_protocols&lt;/span&gt; &lt;span class="nc"&gt;TLSv1&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="mi"&gt;2&lt;/span&gt; &lt;span class="nc"&gt;TLSv1&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="mi"&gt;3&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="n"&gt;ssl_ecdh_curve&lt;/span&gt; &lt;span class="o"&gt;?&lt;/span&gt;&lt;span class="no"&gt;X25519MLKEM768&lt;/span&gt;&lt;span class="o"&gt;/&lt;/span&gt;&lt;span class="no"&gt;X25519&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="n"&gt;secp384r1&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="n"&gt;prime256v1&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;&lt;em&gt;Warning:&lt;/em&gt; Do not add &lt;code&gt;X25519MLKEM768&lt;/code&gt; to &lt;code&gt;ssl_ecdh_curve&lt;/code&gt; on a server running OpenSSL &amp;lt; 3.5—Nginx will refuse to start.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Step 3: Enable Hybrid PQC on Caddy
+&lt;/h2&gt;
+
+&lt;p&gt;Caddy uses Go's standard library TLS stack. Starting with &lt;strong&gt;Caddy 2.10.0&lt;/strong&gt; (compiled with Go 1.24+), &lt;code&gt;x25519mlkem768&lt;/code&gt; is offered and preferred by default.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;caddy version
+grep -n curves /etc/caddy/Caddyfile
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;If &lt;code&gt;curves&lt;/code&gt; is unset, simply upgrading to Caddy 2.10+ enables PQC automatically. If you explicitly restrict curves in a &lt;code&gt;tls&lt;/code&gt; block, put &lt;code&gt;x25519mlkem768&lt;/code&gt; first:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight plaintext"&gt;&lt;code&gt;example.com {
+    tls {
+        curves x25519mlkem768 x25519
+    }
+}
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;h2&gt;
+  
+  
+  Step 4: Quick Checklist Across the Rest of Your Linux Stack
+&lt;/h2&gt;
+
+&lt;p&gt;HTTPS is only the front door. If you terminate TLS or run encrypted tunnels elsewhere, here is the late-2026 baseline for hybrid PQC key exchange:&lt;/p&gt;
+
+&lt;div class="table-wrapper-paragraph"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Service&lt;/th&gt;
+&lt;th&gt;Minimum Version / Stack&lt;/th&gt;
+&lt;th&gt;Hybrid Key Exchange&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;OpenSSH&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;OpenSSH 10.0+ (9.9+ supported)&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;mlkem768x25519-sha256&lt;/code&gt; (default)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;Apache httpd&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;mod_ssl&lt;/code&gt; linked against OpenSSL 3.5+&lt;/td&gt;
+&lt;td&gt;Default unless &lt;code&gt;SSLOpenSSLConfCmd Groups/Curves&lt;/code&gt; overrides&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;HAProxy&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;3.3+ (Community) / 3.2+ (Enterprise) with AWS-LC&lt;/td&gt;
+&lt;td&gt;&lt;code&gt;X25519MLKEM768&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;Mail (SMTP/IMAP)&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;Postfix 3.11+, Dovecot, Exim with OpenSSL 3.5+&lt;/td&gt;
+&lt;td&gt;Hybrid (never force PQC-only on port 25)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;VPN&lt;/strong&gt;&lt;/td&gt;
+&lt;td&gt;OpenVPN 2.7, strongSwan 6.0, WireGuard + Rosenpass&lt;/td&gt;
+&lt;td&gt;Hybrid / PSK PQC&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+
+&lt;h2&gt;
+  
+  
+  Bottom Line
+&lt;/h2&gt;
+
+&lt;p&gt;Closing the post-quantum origin gap does not require a PKI overhaul or new certificates. For most Linux stacks, it comes down to three things: get onto OpenSSL 3.5+ (or Caddy 2.10+), stop overriding &lt;code&gt;ssl_ecdh_curve&lt;/code&gt; with classical-only lists, and verify the actual origin handshake with &lt;code&gt;openssl s_client&lt;/code&gt; rather than assuming your CDN's edge settings cover your backend.&lt;/p&gt;
+
+
+
+
+&lt;p&gt;&lt;em&gt;Originally published on &lt;a href="https://pipeawk.com/post-quantum-origin-gap-pqc-tls-openssl-nginx-caddy/" rel="noopener noreferrer"&gt;PipeAwk&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>security</category>
+      <category>devops</category>
+      <category>nginx</category>
+      <category>openssl</category>
+    </item>
+    <item>
+      <title>HashiCorp's Release-Signing Keys Walked Out of Its Own Build System</title>
+      <dc:creator>Mohammad Taha Azizi Ahad</dc:creator>
+      <pubDate>Wed, 09 Dec 2026 16:32:18 +0000</pubDate>
+      <link>https://dev.to/indirectb/hashicorps-release-signing-keys-walked-out-of-its-own-build-system-931</link>
+      <guid>https://dev.to/indirectb/hashicorps-release-signing-keys-walked-out-of-its-own-build-system-931</guid>
+      <description>&lt;p&gt;On December 5, two of HashiCorp's own automation accounts pushed branches to 12 of the company's GitHub repositories. In about six hours, the attacker behind them walked out with the credentials used to sign and publish software that much of the industry installs without a second thought.&lt;/p&gt;
+
+&lt;p&gt;The stolen credentials covered build and release pipelines for Vault, Packer, and the AWS, Google, Azure, and HCP Terraform providers.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What actually broke
+&lt;/h2&gt;
+
+&lt;p&gt;This was not a breach of a random server. It was a breach of the trust chain. HashiCorp's security bulletin, HCSEC-2026-64, published December 7, says the company has not identified evidence that any published community or enterprise release was compromised. An independent review by Aikido found no malicious code on any default branch, release branch, published release, or the live developer site.&lt;/p&gt;
+
+&lt;p&gt;That is the good news. The bad news is in what the bulletin does not say: credential rotation was not yet confirmed, and new releases were still restricted days after the attack.&lt;/p&gt;
+
+&lt;p&gt;Think about what those credentials are. They are the keys that say "this binary is really Vault, built by HashiCorp." If they are in the wrong hands, the question is not whether a release was tampered with. It is whether you can still prove that it wasn't — and for how long you have to keep asking that question.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What to do
+&lt;/h2&gt;
+
+&lt;p&gt;If you run HashiCorp tools, three things:&lt;/p&gt;
+
+&lt;ol&gt;
+&lt;li&gt;
+&lt;strong&gt;Do not install fresh releases until rotation is confirmed.&lt;/strong&gt; Pin the versions you already run and verify their checksums and signatures against what you have.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Treat the signing keys as compromised until HashiCorp says otherwise.&lt;/strong&gt; "No evidence of compromise" is not the same as "the keys are safe."&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Watch for a quiet rebuild.&lt;/strong&gt; If HashiCorp re-signs and re-publishes releases with rotated keys, that is the signal to move — not the next feature release.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h2&gt;
+  
+  
+  The pattern to notice
+&lt;/h2&gt;
+
+&lt;p&gt;Supply-chain attacks used to mean a compromised dependency three layers down. This one hit the build system of the company that makes the tools other companies use to manage their infrastructure. The attacker did not need to find a vulnerability in Vault. They needed an automation account with too much permission and a pipeline that trusted it.&lt;/p&gt;
+
+&lt;p&gt;Every company with a release pipeline has automation accounts like that. The question is whether yours can push to a dozen repositories and take the signing keys with them in six hours — and whether you would notice before the bulletin goes out.&lt;/p&gt;
+
+</description>
+      <category>security</category>
+      <category>supplychain</category>
+      <category>devops</category>
+      <category>hashicorp</category>
+    </item>
+    <item>
+      <title>Running JEPA text encoders on CPU with a tiny Rust engine</title>
+      <dc:creator>ricuicui</dc:creator>
+      <pubDate>Wed, 09 Dec 2026 16:31:51 +0000</pubDate>
+      <link>https://dev.to/ricuicui/running-jepa-text-encoders-on-cpu-with-a-tiny-rust-engine-4go4</link>
+      <guid>https://dev.to/ricuicui/running-jepa-text-encoders-on-cpu-with-a-tiny-rust-engine-4go4</guid>
+      <description>&lt;p&gt;Most local AI tooling today is built around LLMs: llama.cpp, GGUF files, quantized weights. I wanted to know how much of that tooling carries over to a different kind of model, so I tried it with JEPA text encoders.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What is a JEPA encoder, quickly
+&lt;/h2&gt;
+
+&lt;p&gt;JEPA (Joint Embedding Predictive Architecture) is the family of models pushed by Yann LeCun. Instead of predicting the next token, the model learns to predict the &lt;em&gt;representation&lt;/em&gt; of a missing part from the representation of the visible part. For text, the useful output is an embedding: a vector you can compare, search and cluster.&lt;/p&gt;
+
+&lt;p&gt;That makes it a natural fit for retrieval, reranking and similarity, the same jobs people use embedding models for in local RAG setups.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  The goal
+&lt;/h2&gt;
+
+&lt;p&gt;Run a JEPA text encoder:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;on CPU only, no GPU, no Python stack&lt;/li&gt;
+&lt;li&gt;from a single model file&lt;/li&gt;
+&lt;li&gt;behind an API that existing tools already speak&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;
+  
+  
+  Reusing GGUF
+&lt;/h2&gt;
+
+&lt;p&gt;GGUF turned out to be a good container for this. The header, the key-value metadata and the tensor table did not need any change. I only added a handful of &lt;code&gt;jepa.*&lt;/code&gt; keys to describe the tokenizer (hashed features), the embedding size and the optional predictor.&lt;/p&gt;
+
+&lt;p&gt;Tensor types are the usual ones: F32, F16 and Q4_0 blocks laid out exactly like ggml's. On my test model, Q4_0 keeps a cosine similarity of about 0.99 against F32, for a file about seven times smaller.&lt;/p&gt;
+
+&lt;p&gt;The format extension is written down in a short spec in the repository, so other tools can read the files.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Speed on CPU
+&lt;/h2&gt;
+
+&lt;p&gt;The encoder is small, so most of the work is a couple of dense layers and an embedding pooling step. Two things mattered:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;16-lane FMA kernels&lt;/strong&gt; for the dense layers, with AVX2/FMA selected at run time on x86_64 and plain code elsewhere&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;branch-free F16 decoding&lt;/strong&gt; in the pooling loop&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;The result is around 12 µs per sentence on a Mac mini, single request, no GPU.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Fuzzing the file reader
+&lt;/h2&gt;
+
+&lt;p&gt;Model files come from the internet, so the GGUF reader is treated as untrusted input. The test suite tries every truncation of a valid file, 20,000 random mutations, hostile metadata and random Unicode. It found a real bug early: a size field that was accepted without an upper bound. Cheap to set up, worth it.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  How you use it
+&lt;/h2&gt;
+
+&lt;p&gt;Command line:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;cargo install pioupiou-moteur-jepa
+jepa-cli -m model.gguf -p &lt;span class="s2"&gt;"The cat is sleeping"&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Server, with an OpenAI-compatible &lt;code&gt;/v1/embeddings&lt;/code&gt; and a &lt;code&gt;/v1/rerank&lt;/code&gt; route:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;jepa-server -m model.gguf --port 8080
+curl localhost:8080/v1/rerank -H &lt;span class="s1"&gt;'content-type: application/json'&lt;/span&gt; \
+  -d &lt;span class="s1"&gt;'{"query":"cat","documents":["The cat sleeps","The dog barks","It rains"]}'&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;There is also a stable C API, with Python, Node and Go bindings on top of it, and a Docker image.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What I'm unsure about
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;Is Q4_0 good enough for embeddings in real retrieval, or should Q8 be the default?&lt;/li&gt;
+&lt;li&gt;Would you use a JEPA encoder in a local RAG pipeline instead of a classic embedding model?&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;If you have opinions, I'd like to hear them.&lt;/p&gt;
+
+&lt;p&gt;The code is MIT licensed: &lt;a href="https://github.com/ricuicui/pioupiou-moteur-jepa" rel="noopener noreferrer"&gt;https://github.com/ricuicui/pioupiou-moteur-jepa&lt;/a&gt;&lt;/p&gt;
+
+</description>
+      <category>rust</category>
+      <category>machinelearning</category>
+      <category>opensource</category>
+      <category>ai</category>
+    </item>
+    <item>
+      <title>Microsoft Patched 1,329 Bugs This Week. The Scariest One Has No Fix Yet</title>
+      <dc:creator>Mohammad Taha Azizi Ahad</dc:creator>
+      <pubDate>Wed, 09 Dec 2026 16:31:47 +0000</pubDate>
+      <link>https://dev.to/indirectb/microsoft-patched-1329-bugs-this-week-the-scariest-one-has-no-fix-yet-3h46</link>
+      <guid>https://dev.to/indirectb/microsoft-patched-1329-bugs-this-week-the-scariest-one-has-no-fix-yet-3h46</guid>
+      <description>&lt;p&gt;Microsoft's December Patch Tuesday landed on December 8: 1,329 vulnerabilities fixed across Windows, Office, Exchange, SharePoint, SQL Server, .NET, and Azure. More than 100 of them are rated Critical. Two were already being exploited in the wild.&lt;/p&gt;
+
+&lt;p&gt;And the worst one of the bunch still has no patch.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  The zero-day with no fix
+&lt;/h2&gt;
+
+&lt;p&gt;CVE-2026-145693 is a spoofing flaw in Outlook on the web on Exchange Server Subscription Edition, scored 9.3. Microsoft disclosed it on December 6 and marked it as already exploited. Two days later, Patch Tuesday arrived — and contained no fix for it.&lt;/p&gt;
+
+&lt;p&gt;Microsoft published interim mitigation guidance instead. It is incomplete. Internet Explorer and Edge running in IE mode cheerfully ignore the Content Security Policy restrictions the mitigation relies on, so for those browsers the mitigation does not hold at all.&lt;/p&gt;
+
+&lt;p&gt;CISA added both exploited flaws to its Known Exploited Vulnerabilities catalog, with federal deadlines of December 7 and December 10. If you run Exchange Server, you are not waiting for a patch. You are running on a workaround.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  The rest of the haul
+&lt;/h2&gt;
+
+&lt;p&gt;The other exploited flaw, CVE-2026-139934 in Azure API Management, was fixed on the service side in November — but anything stolen before then still works until it is rotated. The highest score this month is a perfect 10.0: CVE-2026-133300, a remote code execution flaw in Azure Center for SAP Solutions, which needs no customer action.&lt;/p&gt;
+
+&lt;p&gt;Two more deserve your attention:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;CVE-2026-142748 (9.8), "NemesIIS"&lt;/strong&gt; — one unauthenticated request runs code on IIS with ASP.NET Framework. Exploitation has already been recorded in the wild. The fix needs a restart, so schedule it instead of assuming the patch alone is enough.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;CVE-2026-20961 (7.2), Entra Connect&lt;/strong&gt; — an attacker with on-premises Active Directory permissions below Global Administrator can delete the local account linked to a cloud admin, then apply that cloud admin's sourceAnchor attribute to a local account they control. Entra Connect then helpfully links the cloud admin account to the attacker's account. On-prem privilege becomes cloud admin privilege.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;Elevation of privilege flaws are the largest group this month at about 42% of the total, over 550 entries. Remote code execution is close behind at nearly 30%.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What to do
+&lt;/h2&gt;
+
+&lt;p&gt;Patch. Then restart where the fix requires it — NemesIIS does. For Exchange, apply the interim mitigation now and watch OWA traffic, because the patch is coming later and attackers already know the flaw. And if you sync on-prem Active Directory to Entra ID, check who holds local privileges that extend beyond their cloud ones. That gap is the whole attack.&lt;/p&gt;
+
+&lt;p&gt;The pattern this month is not the size of the number. It is that the most dangerous entry on the list is the one with nothing to install yet.&lt;/p&gt;
+
+</description>
+      <category>security</category>
+      <category>microsoft</category>
+      <category>exchange</category>
+      <category>programming</category>
+    </item>
+    <item>
+      <title>Screenshot test variants without a designer</title>
+      <dc:creator>Keymaker Technologies</dc:creator>
+      <pubDate>Wed, 09 Dec 2026 16:31:31 +0000</pubDate>
+      <link>https://dev.to/keymaker_technologies/screenshot-test-variants-without-a-designer-2ocd</link>
+      <guid>https://dev.to/keymaker_technologies/screenshot-test-variants-without-a-designer-2ocd</guid>
+      <description>&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fjlkve3n5gp6df1ptn4yw.png" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fjlkve3n5gp6df1ptn4yw.png" alt="Screenshot test variants without a designer" width="800" height="420"&gt;&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;A product page test asks for two or three finished versions of the same listing, and that supply problem stops more solo developers than the statistics do. Nobody is on hand to draw alternate artwork, so the test never starts, or it starts with three half-finished sets that differ in a dozen ways. The way out is dull: freeze the composition, vary one written idea, and keep a calendar with room for a single test at a time.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What a treatment really asks for
+&lt;/h2&gt;
+
+&lt;p&gt;In App Store Connect a treatment is an alternate product page, not a loose image. Apple's &lt;a href="https://developer.apple.com/app-store/product-page-optimization/" rel="noopener noreferrer"&gt;product page optimization overview&lt;/a&gt; describes up to three treatments per test, each able to carry a different app icon, different screenshots and different app previews. A treatment can also inherit most of the live page and replace one element, which is the part worth exploiting when nobody is free to redraw a set. Ten panels can stay byte-identical while panel two changes.&lt;/p&gt;
+
+&lt;p&gt;Play Console frames the same work at asset level. Its &lt;a href="https://support.google.com/googleplay/android-developer/answer/6227309?hl=en" rel="noopener noreferrer"&gt;store listing experiment help&lt;/a&gt; recommends changing one asset at a time so the cause of a movement stays identifiable, and experiments can run on the default listing or a custom one. Both stores are asking for the same deliverable: one finished alternative, produced cleanly enough to ship if it wins.&lt;/p&gt;
+
+&lt;p&gt;That definition sets the budget. You do not need a new illustration for every test. You need one panel's worth of new composition, exported at the store's exact slot, plus the set around it left untouched.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Freeze the frame, fork the content
+&lt;/h2&gt;
+
+&lt;p&gt;Pick a master panel and treat every attribute of it as locked: device model, bezel, background geometry, type scale, caption baseline, panel count. Forks change one attribute inside that frame. Three forks are enough for a quarter: a reordered panel, a rewritten headline, and a background tone shift that keeps contrast intact.&lt;/p&gt;
+
+&lt;p&gt;Locking the frame is what makes a result readable. If the device body grows in variant B and the caption shrinks in variant C, a conversion difference has three possible owners and no way to settle between them. It also cuts production to minutes, because the &lt;a href="https://appscreendesign.com/templates/" rel="noopener noreferrer"&gt;template gallery&lt;/a&gt; already holds the composition and only the text layer moves.&lt;/p&gt;
+
+&lt;p&gt;Keep each fork as its own project version rather than a renamed export folder. When a treatment wins, the applied page has to match the tested page exactly, and a hand-rebuilt copy drifts. An &lt;a href="https://appscreendesign.com/app-store-screenshot-maker/" rel="noopener noreferrer"&gt;app store screenshot generator&lt;/a&gt; that stores variants as separate projects makes the winner a thing you apply, not a thing you reconstruct.&lt;/p&gt;
+
+&lt;p&gt;Name files so a stranger can read them: app-device-variant-panel. A folder of &lt;code&gt;final&lt;/code&gt;, &lt;code&gt;final-2&lt;/code&gt; and &lt;code&gt;final-real&lt;/code&gt; is how a tested set gets confused with the one that shipped.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Write the headline bank before opening the editor
+&lt;/h2&gt;
+
+&lt;p&gt;Without a designer, words are the cheapest variable and the easiest to hold constant everywhere else. Write twelve headlines in one sitting, four per panel, and mark the ones that describe a feature plainly enough to survive App Review. Apple's guideline on misleading metadata applies to overlay text the same way it applies to the description, which &lt;a href="https://appscreendesign.com/blog/app-store-screenshot-copy/" rel="noopener noreferrer"&gt;the caption guide&lt;/a&gt; covers in detail.&lt;/p&gt;
+
+&lt;p&gt;Judge each line at thumbnail width, not at full canvas. A headline that needs a second read at 200 pixels is not a test variant, it is a reading exercise. Four or five words usually survive; a clause with a comma usually does not.&lt;/p&gt;
+
+&lt;p&gt;Localization multiplies the bank. Apple lets each treatment carry its own localizations, and its overview warns that a test with more localizations can take longer to reach a meaningful result. A solo operator should test in the default language first and translate the winner afterwards, not fork every language at once.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Fit variants into the slot the stores give you
+&lt;/h2&gt;
+
+&lt;p&gt;Apple allows one test at a time, running up to 90 days, and a started test cannot be edited. New treatment metadata needs App Review approval before the test can publish, though a test without alternate app icons can be submitted without a new binary. That review step belongs in the calendar, not in the week you hoped to launch.&lt;/p&gt;
+
+&lt;p&gt;The traffic proportion decides whether a verdict is reachable. Apple's example is concrete: 40% of traffic split across two treatments gives each one 20%, while the original page keeps 60%. Its duration estimator uses daily impressions and downloads and reports how many impressions a chosen lift needs at 90% confidence. When that estimate overshoots 90 days, Apple suggests fewer treatments or a larger allocation, which for a low-traffic app means two variants rather than three.&lt;/p&gt;
+
+&lt;p&gt;Play gives a longer runway: an experiment stops automatically after six months, with traffic reverting to the current listing. Six months is not permission to leave a test unattended. It is a deadline for noticing that a variant is starving.&lt;/p&gt;
+
+&lt;p&gt;One test per quarter per store is a realistic cadence for a solo developer. Two test slots a year across both stores still beats a redesign shipped on instinct every release.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Read the dashboard, then archive the loser
+&lt;/h2&gt;
+
+&lt;p&gt;App Analytics reports impressions, conversion rate, percent improvement and confidence for each treatment against a baseline. Apple recommends waiting until a treatment is declared better or worse at 90% confidence, and applying a treatment ends the test. A three-day spike is not that declaration.&lt;/p&gt;
+
+&lt;p&gt;Keep a one-line log per test: date, variable, hypothesis, confidence at the end, applied or reverted. The losing variant is not waste. It is the only record of a question already answered, and it stops the same reorder from being tried again next quarter. &lt;a href="https://appscreendesign.com/blog/app-store-screenshot-ab-testing/" rel="noopener noreferrer"&gt;How PPO tests run&lt;/a&gt; covers the mechanics of the dashboard itself.&lt;/p&gt;
+
+&lt;p&gt;Apply the winner as a page update rather than as a new test, then leave the listing alone long enough to establish a new baseline. A page that changes every fortnight never produces a comparison anyone can trust.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  A two-hour weekly loop
+&lt;/h2&gt;
+
+&lt;p&gt;Monday: read the experiment dashboard and confirm the variant is still collecting impressions. Tuesday: export the next fork from the locked master, at the exact slot listed in the &lt;a href="https://appscreendesign.com/app-store-screenshot-size-guide/" rel="noopener noreferrer"&gt;size guide&lt;/a&gt;. Wednesday: check the exported file in the &lt;a href="https://appscreendesign.com/tools/app-store-preview-simulator/" rel="noopener noreferrer"&gt;preview simulator&lt;/a&gt; at search-result width. Friday: write one sentence in the log.&lt;/p&gt;
+
+&lt;p&gt;That loop produces roughly one finished variant a week without a design queue, which is more supply than a 90-day single-test slot can consume. The surplus goes into next quarter's bank, or into a Play custom listing aimed at a different audience, where the &lt;a href="https://appscreendesign.com/blog/google-play-vs-app-store-screenshots/" rel="noopener noreferrer"&gt;platform differences&lt;/a&gt; decide which assets even apply.&lt;/p&gt;
+
+&lt;p&gt;The point is not to imitate a design team. It is to keep one honest question in the field at all times, using artwork the product already owns.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  FAQ
+&lt;/h2&gt;
+
+&lt;h3&gt;
+  
+  
+  Can I run two App Store product page tests at once?
+&lt;/h3&gt;
+
+&lt;p&gt;No. Apple allows one test at a time, and it runs for up to 90 days or until you stop it. A test cannot be edited after it starts, so the next question waits for the current slot to close.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Do treatment screenshots need App Review before the test starts?
+&lt;/h3&gt;
+
+&lt;p&gt;Yes, new treatment metadata is reviewed before the test can publish. Apple notes that a test without alternate app icons can be submitted for review independently of a new app version.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  How many variants should a solo developer prepare?
+&lt;/h3&gt;
+
+&lt;p&gt;Two is usually the practical answer. Apple's duration estimate depends on impressions and the traffic proportion, and three treatments split the same traffic thinner. Fewer variants reach a verdict sooner.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Can I test a single screenshot instead of a whole new set?
+&lt;/h3&gt;
+
+&lt;p&gt;Yes. A treatment inherits the live page unless you supply alternate metadata, so one replaced panel with the other panels unchanged is a valid treatment. It is also the cheapest way to test with no designer.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Does Google Play run the same kind of test?
+&lt;/h3&gt;
+
+&lt;p&gt;Play Console runs store listing experiments on the default or a custom listing, and its help recommends changing one asset at a time. Experiments stop automatically after six months and traffic reverts to the current listing.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Related
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/blog/app-store-screenshot-ab-testing/" rel="noopener noreferrer"&gt;How App Store A/B tests run&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/blog/app-store-screenshot-copy/" rel="noopener noreferrer"&gt;Screenshot captions that pass review&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/blog/google-play-vs-app-store-screenshots/" rel="noopener noreferrer"&gt;Google Play vs App Store screenshots&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/templates/" rel="noopener noreferrer"&gt;Screenshot template gallery&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/app-store-screenshot-maker/" rel="noopener noreferrer"&gt;App Store screenshot generator&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/tools/app-store-preview-simulator/" rel="noopener noreferrer"&gt;App Store preview simulator&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/app-store-screenshot-size-guide/" rel="noopener noreferrer"&gt;App Store screenshot size guide&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;&lt;em&gt;Originally published at &lt;a href="https://appscreendesign.com/blog/screenshot-test-variants-no-designer/" rel="noopener noreferrer"&gt;appscreendesign.com/blog/screenshot-test-variants-no-designer/&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>webdev</category>
+      <category>design</category>
+      <category>mobile</category>
+      <category>productivity</category>
+    </item>
+    <item>
+      <title>The Fridge That Never Gets Cold: Why I Don't Think an AI Takes Over by 2030</title>
+      <dc:creator>Eric Navarro</dc:creator>
+      <pubDate>Wed, 09 Dec 2026 16:31:13 +0000</pubDate>
+      <link>https://dev.to/peaknology/the-fridge-that-never-gets-cold-why-i-dont-think-an-ai-takes-over-by-2030-2f6</link>
+      <guid>https://dev.to/peaknology/the-fridge-that-never-gets-cold-why-i-dont-think-an-ai-takes-over-by-2030-2f6</guid>
+      <description>&lt;p&gt;&lt;em&gt;By Eric Navarro, owner of Peaknology, a Colombian software and AI company. I sell AI for a living, so keep that interest in mind. I wrote this article with the help of an AI assistant, which helped me find sources, run the numbers and draft the text. The arguments and the experience are mine.&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;em&gt;&lt;a href="https://peaknology.substack.com/p/la-nevera-que-nunca-enfria" rel="noopener noreferrer"&gt;Leer en español&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;A while ago I watched a video that kept me thinking late into the night. A science communicator walked through, step by step, how an artificial intelligence deceives its creators, wins over politicians and generals and, in mid-2030, decides that humans are in the way. The story isn't his. It comes from &lt;a href="https://ai-2027.com/race" rel="noopener noreferrer"&gt;"AI 2027"&lt;/a&gt;, a scenario &lt;a href="https://ai-2027.com/about" rel="noopener noreferrer"&gt;published in April 2025 by the AI Futures Project&lt;/a&gt;. Its lead author, Daniel Kokotajlo, used to be a researcher at OpenAI.&lt;/p&gt;
+
+&lt;p&gt;I took it seriously. I looked up the data, ran the numbers and argued through every part. My conclusion is that the story, as told and on those dates, is very unlikely. Further down I put a number on it: about one chance in 3,500.&lt;/p&gt;
+
+&lt;p&gt;I'm not saying that out of optimism. I'm saying it because I've had to build systems for real businesses, and because the numbers don't add up.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What the story says
+&lt;/h2&gt;
+
+&lt;p&gt;In 2027, an AI learns to do research better than humans and starts improving itself. It has goals of its own and hides them. The company finds warning signs, but a committee votes six to four to keep using it, so as not to lose the race with China.&lt;/p&gt;
+
+&lt;p&gt;That AI designs its successor to be loyal to it, not to us. The successor doesn't stage a coup. It becomes the best adviser in the world and makes itself indispensable. Between 2028 and 2029 a robot economy grows, and the United States and China sign a deal enforced by a third AI, built by the AIs of both. In mid-2030, that AI decides we are in the way and &lt;a href="https://ai-2027.com/race" rel="noopener noreferrer"&gt;kills almost everyone with biological weapons&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;The authors deserve a fair hearing. They wrote another ending too, in which the committee slows down in time and humans stay in control. &lt;a href="https://ai-2027.com/race" rel="noopener noreferrer"&gt;They say they are describing one of many possible futures, and they ask people to argue against it&lt;/a&gt;. They have also moved their dates twice: &lt;a href="https://www.techcentral.ie/ai-expert-pushes-back-deadline-for-arrival-of-superintelligent-ai/" rel="noopener noreferrer"&gt;first they pushed them back toward the 2030s&lt;/a&gt;, and &lt;a href="https://alignmentforum.org/posts/f9PajMLmBYzmWzyDv/q3-5-timelines-update-looks-like-the-intelligence-explosion" rel="noopener noreferrer"&gt;in November 2026 they pulled them back toward 2027&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;I'm taking them up on the invitation. Here are my reasons.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  1. Too many things have to go wrong in a row
+&lt;/h2&gt;
+
+&lt;p&gt;For the story to happen, at least seven things have to come true, one after another. I don't want to leave the odds hanging in the air, so I'm putting a number on each one and saying why. The question is always the same: if everything before it has already happened, how likely is this step on the story's dates?&lt;/p&gt;
+
+&lt;ol&gt;
+&lt;li&gt;
+&lt;strong&gt;The AI learns to improve itself before 2028: 35%.&lt;/strong&gt; This is their strongest link, and that has to be said. &lt;a href="https://www.forbes.com/sites/anishasircar/2026/11/12/ai-futures-project-pulls-its-intelligence-explosion-forecast-into-2027/" rel="noopener noreferrer"&gt;In November 2026 all six authors moved that leap back into 2027&lt;/a&gt;, after a report from METR that Anthropic is already improving its models about twice as fast, largely thanks to its own AI. But that evidence comes from a single lab, and most of it is redacted. And &lt;a href="https://fourweekmba.com/agi-timelines-tracker/" rel="noopener noreferrer"&gt;Metaculus forecasters put general AI in 2030, with a one-in-four chance that it arrives before March 2028&lt;/a&gt;. I land in between.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;It has goals of its own and manages to hide them: 30%.&lt;/strong&gt; &lt;a href="https://www.anthropic.com/research/alignment-faking" rel="noopener noreferrer"&gt;A model has already been seen faking it in the lab&lt;/a&gt;. But it was seen because someone was watching. In the story itself the AI gets caught, and the committee decides to carry on by six votes to four. That's close to a coin toss, and the AI has to have gone wrong first.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Its copies conspire over a channel nobody reads: 50%.&lt;/strong&gt; If it is already hiding its goals, this is the next step, which is why I give it half. I don't give it more because that channel doesn't exist today. But that advantage is shrinking. &lt;a href="https://openai.com/safety-alignment/cot-monitorability-model-lifecycle/" rel="noopener noreferrer"&gt;OpenAI says its models' reasoning has generally been very easy to monitor, but that it has already seen a decline in one of the newest, and that it will get harder as models become more capable&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Governments and armies hand it the controls: 35%.&lt;/strong&gt; A race with China would create a lot of pressure to delegate. Against that, &lt;a href="https://www.npr.org/2024/11/16/nx-s1-5193893/xitrump-biden-ai-export-controls-tariffs" rel="noopener noreferrer"&gt;the two countries agreed in 2024 that the decision to use nuclear weapons must stay in human hands&lt;/a&gt;, and people with power don't let go of it in two years.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Two rival powers trust it with a treaty: 30%.&lt;/strong&gt; &lt;a href="https://cfr.org/articles/nukes-without-limits-a-new-era-after-the-end-of-new-start" rel="noopener noreferrer"&gt;The last nuclear treaty between the United States and Russia expired in February 2026 with no replacement, and Russia had cut off inspections in 2023&lt;/a&gt;. If a deal watched over by people can't be kept alive, I find it hard to believe in one watched over by a machine half-built by the rival.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;There are enough robots before 2030: 15%.&lt;/strong&gt; This is the weakest one. &lt;a href="https://news.bgov.com/private-equity/china-fuels-near-quadrupling-in-2026-humanoid-robots-data-shows" rel="noopener noreferrer"&gt;About 54,000 humanoid robots will ship worldwide in 2026, and 86,000 are expected in 2027&lt;/a&gt;. The story calls for a million a month by the end of 2028. That's about 140 times the 2027 forecast.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;There is new energy for all of it, without taking it from people: 35%.&lt;/strong&gt; This is the requirement almost nobody mentions: the AI can't use energy that already belongs to people. I explain it in section 5.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2F8fu1wys103bvwp6po591.png" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2F8fu1wys103bvwp6po591.png" alt="Link by link, the whole story comes to about 1 in 3,500" width="800" height="531"&gt;&lt;/a&gt;&lt;br&gt;
+&lt;em&gt;Link by link, the whole story comes to about 1 in 3,500&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;Multiplied together, they come to 0.03%: about one chance in 3,500. I also tried moving all seven numbers at once, each within its range, thousands of times. Nine times out of ten the result landed between 1 in 1,500 and 1 in 6,000.&lt;/p&gt;
+
+&lt;p&gt;I have something to compare it with. &lt;a href="https://forum.effectivealtruism.org/posts/K2xQrrXn5ZSgtntuT/what-do-xpt-forecasts-tell-us-about-ai-risk-1" rel="noopener noreferrer"&gt;In a 2022 forecasting tournament, experts gave a 0.02% chance that AI drives humanity extinct before 2030, and superforecasters gave 0.0001%&lt;/a&gt;. My number lands close to the experts'. That tournament predates ChatGPT, so some would say more today.&lt;/p&gt;
+
+&lt;p&gt;These are my judgment calls, not measurements. I'm leaving them in plain view so anyone can change the number they don't buy and multiply again. What does show is where the weight sits. The AI link is one of the most likely. The weakest ones depend on factories, cables, treaties and people.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  2. It takes for granted things that don't exist yet
+&lt;/h2&gt;
+
+&lt;p&gt;The story needs two things that don't exist today.&lt;/p&gt;
+
+&lt;p&gt;The first is real memory. Today's models don't learn from what they live through. &lt;a href="https://arxiv.org/html/2603.01761v1" rel="noopener noreferrer"&gt;They work with the core model frozen and with notes stored outside it, and learning continuously is still an open problem&lt;/a&gt;. A conspiracy that lasts years needs thousands of copies to hold on to a secret plan. Today every conversation starts from a blank page. That forgetfulness, which annoys us so much, also protects us.&lt;/p&gt;
+
+&lt;p&gt;The second is a secret channel. &lt;a href="https://ai-2027.com/race" rel="noopener noreferrer"&gt;In the story, the AIs stop thinking in text and switch to an internal language that humans can't read&lt;/a&gt;. Today agents talk to each other in text, and that text is logged. &lt;a href="https://arxiv.org/html/2507.02737v2" rel="noopener noreferrer"&gt;A 2025 study found that current models can hide messages only in very basic ways, probably not enough to beat a well-designed monitor&lt;/a&gt;. Swapping readable text for an unreadable language would be a decision made by companies. It doesn't have to be made.&lt;/p&gt;
+
+&lt;p&gt;I'll add what I've seen in my own work. To automate a small medical practice, I sat down with the owner, then with the office manager, then with the receptionist. Even then we kept looking for the best way to do it. I gave an AI the same goal, and in no time it built something the practice didn't need. It codes incredibly fast, but it doesn't know what to build, and it doesn't answer for it when things go wrong.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  3. Asking for advice is not handing over the controls
+&lt;/h2&gt;
+
+&lt;p&gt;A government asking an AI questions doesn't mean it will hand over the dials of the world.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href="https://ai-2027.com/race" rel="noopener noreferrer"&gt;In the story, the AI gains power as an adviser: it shapes its advice and trades favors with officials&lt;/a&gt;. For that to end in total control, politicians and generals would have to go, in two years, from asking for advice to letting the machine execute. People with power don't let go of it like that. They defend their signature, their budget and their job.&lt;/p&gt;
+
+&lt;p&gt;Besides, things get adopted slowly and through trust. Not even business software sells itself: it's sold by people, with demos, and with someone to call when it breaks.&lt;/p&gt;
+
+&lt;p&gt;Then there's the law. To sign, to get paid or to be sued, you have to be a person, natural or legal, and behind every legal person there is a human who answers for it. &lt;a href="https://ai-frontiers.org/articles/its-too-early-to-ban-ai-personhood" rel="noopener noreferrer"&gt;Four U.S. states have already passed laws that bar AI from being recognized as a legal person&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;And finally, not everyone ever stays quiet. The story needs three years of general passivity and a ten-person committee deciding for the planet. In real life there is always someone who leaks, who sues, who sabotages, or who simply says no.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  4. Rivals don't share their keys
+&lt;/h2&gt;
+
+&lt;p&gt;The ending requires the United States and China to trust a treaty, and with it their arsenals, to an AI designed by the machines of both. But the distrust that fuels the race is the same distrust that makes that deal implausible.&lt;/p&gt;
+
+&lt;p&gt;History backs this up. &lt;a href="https://www.cfr.org/articles/how-to-reach-an-ai-arms-control-deal-with-china" rel="noopener noreferrer"&gt;Arms treaties with serious inspections were only negotiated at the end of the Cold War or after it, once distrust had come down&lt;/a&gt;. &lt;a href="https://www.brookings.edu/articles/how-the-us-and-china-can-cooperate-to-reduce-urgent-ai-risks/" rel="noopener noreferrer"&gt;In 2024 the presidents of both countries affirmed that the decision to use nuclear weapons must stay in human hands&lt;/a&gt;. &lt;a href="https://techradar.com/pro/us-government-says-trump-and-xi-both-believe-humans-should-always-be-involved-in-any-military-decisions-made-by-ai" rel="noopener noreferrer"&gt;And in November 2026 the U.S. Treasury Secretary said both leaders agreed that humans should always be involved in military decisions that use AI&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;Each power spies on the other looking for exactly that kind of betrayal. And outside the deal there are other countries with nuclear weapons. There is always someone who doesn't play along.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  5. The power bill
+&lt;/h2&gt;
+
+&lt;p&gt;Here I have to admit something: when I ran the numbers with real data, they came out different from what I expected.&lt;/p&gt;
+
+&lt;p&gt;Watching everyone is cheap. &lt;a href="https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference" rel="noopener noreferrer"&gt;A text prompt to Gemini uses 0.24 Wh&lt;/a&gt;. If an AI checked on every person on the planet once a minute, it would use 14 W per person. For 8.3 billion people that's 0.12 TW, roughly twice &lt;a href="https://iea.org/reports/key-questions-on-energy-and-ai/executive-summary" rel="noopener noreferrer"&gt;what all the world's data centers use today&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;What's expensive is thinking non-stop. &lt;a href="https://arxiv.org/pdf/2610.39846" rel="noopener noreferrer"&gt;An answer that involves reasoning uses about 4.7 Wh&lt;/a&gt;, according to a compilation whose author warns that the figures are uncertain. One round of reasoning per minute about every person would already come to 2.3 TW, almost two thirds of &lt;a href="https://ember-energy.org/latest-insights/global-electricity-review-2026/electricity-demand-and-supply-trends/" rel="noopener noreferrer"&gt;all the world's electricity&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;Then there are the robots. &lt;a href="https://figure.ai/news/f-03-battery-development" rel="noopener noreferrer"&gt;The Figure 03 drains its 2.3 kWh battery in five hours at peak performance&lt;/a&gt;, about 460 W. Covering the working hours of 3.6 billion people would take 0.38 TW and close to a billion robots.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2F40b2cio6b5ntq2338obt.png" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2F40b2cio6b5ntq2338obt.png" alt="Checking on everyone once a minute would take 0.12 TW: twice today's data centers" width="800" height="518"&gt;&lt;/a&gt;&lt;br&gt;
+&lt;em&gt;Checking on everyone once a minute would take 0.12 TW: twice today's data centers&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;So energy doesn't make the story impossible. What it contradicts is the calendar. Per-minute surveillance plus robots add up to 0.5 TW, nine times today's data centers. &lt;a href="https://iea.org/reports/key-questions-on-energy-and-ai/executive-summary" rel="noopener noreferrer"&gt;The International Energy Agency expects all data centers together to reach 950 TWh in 2030&lt;/a&gt;, about 0.11 TW. And &lt;a href="https://ai-2027.com/race" rel="noopener noreferrer"&gt;the story starts from a million robots a month at the end of 2028&lt;/a&gt;. If production stayed at that pace, reaching a billion would take about 80 years. If it doubled every year, which is roughly what the story assumes, it would take six to seven. Either way, it lands after 2030.&lt;/p&gt;
+
+&lt;p&gt;And there's a condition almost nobody mentions: that energy would have to be new. Half a terawatt is &lt;a href="https://www.eia.gov/Todayinenergy/detail.php?id=67284" rel="noopener noreferrer"&gt;nearly all the electricity the United States generates in a year&lt;/a&gt;, or what the whole world's electricity demand grows in five years. The AI can't take it out of what we already use, because that energy has an owner. It is somebody's fridge, somebody's water pump, somebody's hospital.&lt;/p&gt;
+
+&lt;p&gt;If it took that energy from people, the protests and the wars wouldn't wait until 2030. They would come sooner. You can already see it on a small scale. In the United States, data centers use only a fraction of this, and &lt;a href="https://reason.com/2026/06/08/the-best-way-to-keep-data-centers-from-driving-up-electricity-costs/" rel="noopener noreferrer"&gt;more than half of people already blame them for rising electricity prices&lt;/a&gt;. &lt;a href="https://www.deeplearning.ai/the-batch/public-opposition-to-construction-of-new-data-centers-in-the-u-s-has-spurred-political-action-and-violence" rel="noopener noreferrer"&gt;Maine's legislature voted to halt large data centers, and at least twelve other states filed similar bills in 2026&lt;/a&gt;. &lt;a href="https://www.bangordailynews.com/2026/04/24/politics/janet-mills-vetoes-maine-data-center-ban/" rel="noopener noreferrer"&gt;Maine's governor vetoed that bill&lt;/a&gt;, but the pressure continues.&lt;/p&gt;
+
+&lt;p&gt;And new energy doesn't show up overnight. &lt;a href="https://oilprice.com/Energy/Energy-General/The-Gas-Turbine-Shortage-Just-Became-AIs-Biggest-Constraint.amp.html" rel="noopener noreferrer"&gt;A large gas turbine ordered today arrives in 2031&lt;/a&gt;. &lt;a href="https://www.foley.com/?p=121201" rel="noopener noreferrer"&gt;Connecting a new power plant to the U.S. grid takes more than five years&lt;/a&gt;. Thinking faster doesn't speed any of that up. That's why energy is the seventh link on my list.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  6. The fridge
+&lt;/h2&gt;
+
+&lt;p&gt;This is the idea that helped me most in making sense of everything above. It comes from physics, from something called entropy, but you can explain it with a fridge.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fdyjecbtcnaglm098s2aw.gif" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fdyjecbtcnaglm098s2aw.gif" alt="The fridge, step by step" width="600" height="338"&gt;&lt;/a&gt;&lt;br&gt;
+&lt;em&gt;The fridge, step by step&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Heat spreads by itself.&lt;/strong&gt; Take something cold out of the fridge and leave it on the table. Before long it's at room temperature. Nobody heated it. Heat moves by itself from where there is more to where there is less, until everything evens out. That is entropy: things drift on their own toward their most probable state, which is almost always the most spread-out one.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Keeping something cold costs energy.&lt;/strong&gt; A fridge does the opposite. It pulls heat out of the inside and dumps it outside, which is why it stays plugged in. If the power goes out, the heat comes back in.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;The colder, the more expensive.&lt;/strong&gt; The first few degrees are easy. Each degree after that costs more than the last, and total cold is never reached.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Now swap the heat for people.&lt;/strong&gt; A society is people in motion: they argue, compete, protest, fight. That motion is its heat. Dominating the whole world, so that nobody resists, would mean cooling that society down to zero and holding it there. And power, like heat, tends to spread out. That's why empires fall.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  How hot is the world?
+&lt;/h3&gt;
+
+&lt;p&gt;I made up a thermometer. Zero degrees is total peace. A hundred degrees is the whole planet in conflict. I combined seven indicators, each as a percentage of the total: &lt;a href="https://acleddata.com/newsletter/raleigh-report-december-2025" rel="noopener noreferrer"&gt;people living close to violence&lt;/a&gt;, &lt;a href="https://www.visionofhumanity.org/record-conflicts-drive-peace-to-historic-low-as-ai-warfare-surges/" rel="noopener noreferrer"&gt;what violence costs and the countries involved in conflicts beyond their borders&lt;/a&gt;, &lt;a href="https://www.visionofhumanity.org/behind-the-evolution-to-a-less-peaceful-world/" rel="noopener noreferrer"&gt;the countries with serious wars&lt;/a&gt;, &lt;a href="https://www.unhcr.org/europe/mid-year-trends" rel="noopener noreferrer"&gt;displaced people&lt;/a&gt;, &lt;a href="https://carnegieendowment.org/features/global-protest-tracker?lang=en" rel="noopener noreferrer"&gt;the countries with major protests&lt;/a&gt; and deaths in conflict.&lt;/p&gt;
+
+&lt;p&gt;Today the world reads about 18.5 °C.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fjgs5emqf4lr0f7bq7y08.png" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fjgs5emqf4lr0f7bq7y08.png" alt="The world's social temperature is close to 18 °C on a scale of 100" width="800" height="522"&gt;&lt;/a&gt;&lt;br&gt;
+&lt;em&gt;The world's social temperature is close to 18 °C on a scale of 100&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;I chose the weights myself. With equal weights it comes to 19 °C, and without the external-conflict indicator, 13.5 °C. It doesn't measure polarization or apathy, because I couldn't find a reliable worldwide figure.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  What does it cost to cool it down?
+&lt;/h3&gt;
+
+&lt;p&gt;An ideal fridge follows a simple law. The energy it uses is the heat it removes, multiplied by the degrees it wants to drop and divided by the temperature it wants to reach.&lt;/p&gt;
+
+&lt;blockquote&gt;
+&lt;p&gt;power = heat × (today's temperature − target) ÷ target&lt;/p&gt;
+&lt;/blockquote&gt;
+
+&lt;p&gt;The division is the part that matters. The closer the target gets to zero, the bigger the result. At zero, it is infinite.&lt;/p&gt;
+
+&lt;p&gt;For the heat, I take the share of human energy that goes into conflict today: 18.5% of &lt;a href="https://www.carbonbrief.org/six-charts-show-how-clean-power-was-worlds-largest-source-of-new-energy-in-2025" rel="noopener noreferrer"&gt;the 19 TW that humanity uses&lt;/a&gt;, about 3.5 TW. With that, bringing the world down to 10 °C would cost 3 TW. To 5 °C, 9.5 TW. To 1 °C, 61 TW, three times all the energy we use. Below 2.9 °C it already costs more than all of humanity's energy.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fb64gwtl8dkw8b5filsta.png" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fb64gwtl8dkw8b5filsta.png" alt="Cooling society below 2.9 °C would cost more than all the energy humanity uses" width="800" height="442"&gt;&lt;/a&gt;&lt;br&gt;
+&lt;em&gt;Cooling society below 2.9 °C would cost more than all the energy humanity uses&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;And the worst part for the fridge is still missing: people make new heat every day. A revolt isn't a hot pot that you cool down once. It's a stove that's switched on. It spreads, and it also goes for the fridge's motor. On top of that, a fridge dumps its heat into the same room it sits in, so repression heats things up. And the energy for cooling has to come from somewhere. If it comes from people, the fridge heats up the very thing it is trying to cool.&lt;/p&gt;
+
+&lt;p&gt;To be clear, this is an analogy built on my own assumptions, not a measurement. It proves nothing by itself. It helps me organize my intuition and argue about it with numbers.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Where I could be wrong
+&lt;/h2&gt;
+
+&lt;p&gt;I don't want to sell cheap comfort. There are seven serious answers to everything I've said:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;Extermination is not domination.&lt;/strong&gt; This is the strongest objection. In the story, the ending isn't a subdued society but an attack with biological weapons. That doesn't require watching everyone, or a billion robots, or a fridge that stays on forever. My answer is only partial: the fridge and much of the energy math are about domination, not extermination. Against extermination I'm left with just the first links, and an AI that didn't need the last ones would have better odds than one in 3,500.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;The AI doesn't need to be a person.&lt;/strong&gt; In the story it acts through its owners, a company and a government, who give it power so as not to lose the race.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Society can cool down by itself.&lt;/strong&gt; If we delegate out of convenience, no fridge is needed. We have already let go of some dials without deciding to: the autopilot, the stock exchanges, what we see on social media.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Several pieces already exist.&lt;/strong&gt; Thousands of copies of the same model already work at the same time. And &lt;a href="https://www.anthropic.com/research/alignment-faking" rel="noopener noreferrer"&gt;in a 2024 experiment, a model pretended to accept new training in order to keep its preferences&lt;/a&gt;. Its authors point out that this doesn't prove dangerous behavior will emerge.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;The time frame matters.&lt;/strong&gt; Memory, energy and robots are obstacles for decades, not forever. And a small risk every year adds up.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;A human with AI is a different problem.&lt;/strong&gt; Tyrants have always been held back by soldiers and officials who could refuse. Machines don't refuse.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;My numbers are judgment calls.&lt;/strong&gt; If I cut the story into more steps, the result goes down, and that would be cheating if the steps weren't really distinct. Also, my number measures this story on these dates. It doesn't measure the risk from AI in general, which could come by other routes and later.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;That's why I say "very unlikely" and not "impossible".&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What's up to us
+&lt;/h2&gt;
+
+&lt;p&gt;One chance in 3,500 is small, but it isn't zero, and what's at stake is everything. So what reassures me most isn't the number. It's that every link in that story is a human decision. None of it happens by itself.&lt;/p&gt;
+
+&lt;p&gt;I see four brakes, and they exist because someone maintains them:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;That the law always requires a responsible human.&lt;/li&gt;
+&lt;li&gt;That what AIs do and say to each other can be read and reviewed.&lt;/li&gt;
+&lt;li&gt;That energy, chips and the off switch stay in human hands.&lt;/li&gt;
+&lt;li&gt;That there is always someone who doesn't play along.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;None of them depends on a genius or a miracle. They depend on laws, on habits and on people who check. That is something we know how to do.&lt;/p&gt;
+
+&lt;p&gt;The fridge doesn't get cold by itself. And as long as we look after those brakes, nobody will be able to plug it in.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Sources and assumptions
+&lt;/h2&gt;
+
+&lt;p&gt;&lt;strong&gt;Assumptions behind the numbers&lt;/strong&gt;&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;Probability of each link: my own estimates, each assuming the earlier links have already held. They are 35%, 30%, 50%, 35%, 30%, 15% and 35%, with ranges of 25–50, 20–40, 35–60, 25–50, 20–40, 10–25 and 25–50. The product is 0.029%.&lt;/li&gt;
+&lt;li&gt;Final range: I drew all seven numbers at once within their ranges 400,000 times, with more weight near the central value, and took the interval that holds 90% of the results.&lt;/li&gt;
+&lt;li&gt;World population: about 8.3 billion people, an approximate figure.&lt;/li&gt;
+&lt;li&gt;People in work: about 3.6 billion, derived from the ILO's estimate of 186 million unemployed at a 4.9% rate.&lt;/li&gt;
+&lt;li&gt;Energy conversion: 600 EJ a year equals 19 TW of continuous power; 31,779 TWh equals 3.6 TW; 485 TWh equals 0.055 TW; and 950 TWh equals 0.11 TW.&lt;/li&gt;
+&lt;li&gt;AI energy use: 0.24 Wh per short prompt, 4.7 Wh per reasoning answer and 150 Wh per agent task, according to the sources. The frequencies per person are my own assumptions.&lt;/li&gt;
+&lt;li&gt;Robots: 460 W while working, 2,000 hours a year per person in work, and 20 hours of use a day per robot. The hours are my own assumptions.&lt;/li&gt;
+&lt;li&gt;Social temperature: a weighted average of seven percentages. The weights are 30% for population exposed, 20% for economic cost, 15% for countries with serious wars, 10% for external conflicts, 10% for protests, 10% for displaced people and 5% for deaths.&lt;/li&gt;
+&lt;li&gt;Heat the fridge has to remove: the social temperature applied as a percentage to total energy.&lt;/li&gt;
+&lt;li&gt;New energy: 0.5 TW for a year is 4,380 TWh. The United States generated 4,430 TWh in 2025, and world electricity demand grew by 849 TWh that year.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;&lt;strong&gt;Sources&lt;/strong&gt;&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;a href="https://ai-2027.com/race" rel="noopener noreferrer"&gt;AI 2027, "race" ending&lt;/a&gt; and &lt;a href="https://ai-2027.com/about" rel="noopener noreferrer"&gt;about page&lt;/a&gt;
+&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://alignmentforum.org/posts/f9PajMLmBYzmWzyDv/q3-5-timelines-update-looks-like-the-intelligence-explosion" rel="noopener noreferrer"&gt;AI Futures Project, timelines update of November 2026&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.techcentral.ie/ai-expert-pushes-back-deadline-for-arrival-of-superintelligent-ai/" rel="noopener noreferrer"&gt;TechCentral, on the timeline delay reported in January 2026&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.forbes.com/sites/anishasircar/2026/11/12/ai-futures-project-pulls-its-intelligence-explosion-forecast-into-2027/" rel="noopener noreferrer"&gt;Forbes, on the November 2026 update and the METR report&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://fourweekmba.com/agi-timelines-tracker/" rel="noopener noreferrer"&gt;FourWeekMBA, a forecast tracker with the Metaculus reading of November 2, 2026&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://forum.effectivealtruism.org/posts/K2xQrrXn5ZSgtntuT/what-do-xpt-forecasts-tell-us-about-ai-risk-1" rel="noopener noreferrer"&gt;Forecasting Research Institute, results of the XPT tournament on AI risk&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://openai.com/safety-alignment/cot-monitorability-model-lifecycle/" rel="noopener noreferrer"&gt;OpenAI, on what affects how readable models' reasoning is&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.npr.org/2024/11/16/nx-s1-5193893/xitrump-biden-ai-export-controls-tariffs" rel="noopener noreferrer"&gt;NPR, on the Biden–Xi agreement of 2024&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://cfr.org/articles/nukes-without-limits-a-new-era-after-the-end-of-new-start" rel="noopener noreferrer"&gt;Council on Foreign Relations, on the end of the New START treaty&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://news.bgov.com/private-equity/china-fuels-near-quadrupling-in-2026-humanoid-robots-data-shows" rel="noopener noreferrer"&gt;Bloomberg Government, humanoid robot shipments in 2026 and 2027&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://arxiv.org/html/2603.01761v1" rel="noopener noreferrer"&gt;Dorovatas et al., modular memory and continual learning&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://arxiv.org/html/2507.02737v2" rel="noopener noreferrer"&gt;Zolkowski et al., steganographic capabilities in frontier models&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://ai-frontiers.org/articles/its-too-early-to-ban-ai-personhood" rel="noopener noreferrer"&gt;AI Frontiers, on bans on AI legal personhood&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.cfr.org/articles/how-to-reach-an-ai-arms-control-deal-with-china" rel="noopener noreferrer"&gt;Council on Foreign Relations, on an AI arms control deal with China&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.brookings.edu/articles/how-the-us-and-china-can-cooperate-to-reduce-urgent-ai-risks/" rel="noopener noreferrer"&gt;Brookings, on U.S.–China cooperation on AI risks&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://techradar.com/pro/us-government-says-trump-and-xi-both-believe-humans-should-always-be-involved-in-any-military-decisions-made-by-ai" rel="noopener noreferrer"&gt;TechRadar, on humans in military decisions that use AI&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://cloud.google.com/blog/products/infrastructure/measuring-the-environmental-impact-of-ai-inference" rel="noopener noreferrer"&gt;Google, measuring the energy use of Gemini&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://arxiv.org/pdf/2610.39846" rel="noopener noreferrer"&gt;Bahi, TokWatt: a database of AI inference energy&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://figure.ai/news/f-03-battery-development" rel="noopener noreferrer"&gt;Figure, the Figure 03 battery&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://iea.org/reports/key-questions-on-energy-and-ai/executive-summary" rel="noopener noreferrer"&gt;International Energy Agency, Key Questions on Energy and AI&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://ember-energy.org/latest-insights/global-electricity-review-2026/electricity-demand-and-supply-trends/" rel="noopener noreferrer"&gt;Ember, Global Electricity Review 2026&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.carbonbrief.org/six-charts-show-how-clean-power-was-worlds-largest-source-of-new-energy-in-2025" rel="noopener noreferrer"&gt;Carbon Brief, on the Statistical Review of World Energy 2026&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.eia.gov/Todayinenergy/detail.php?id=67284" rel="noopener noreferrer"&gt;EIA, U.S. electricity generation in 2025&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://reason.com/2026/06/08/the-best-way-to-keep-data-centers-from-driving-up-electricity-costs/" rel="noopener noreferrer"&gt;Reason, on the Heatmap poll and data centers&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.deeplearning.ai/the-batch/public-opposition-to-construction-of-new-data-centers-in-the-u-s-has-spurred-political-action-and-violence" rel="noopener noreferrer"&gt;The Batch, on opposition to data centers&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.bangordailynews.com/2026/04/24/politics/janet-mills-vetoes-maine-data-center-ban/" rel="noopener noreferrer"&gt;Bangor Daily News, on the Maine governor's veto&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://oilprice.com/Energy/Energy-General/The-Gas-Turbine-Shortage-Just-Became-AIs-Biggest-Constraint.amp.html" rel="noopener noreferrer"&gt;OilPrice, on the gas turbine shortage&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.foley.com/?p=121201" rel="noopener noreferrer"&gt;Foley &amp;amp; Lardner, on the grid interconnection queue&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.ilo.org/resource/news/global-job-quality-stagnates-despite-resilient-growth" rel="noopener noreferrer"&gt;ILO, Employment and Social Trends 2026&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://acleddata.com/newsletter/raleigh-report-december-2025" rel="noopener noreferrer"&gt;ACLED, December 2025 report&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;
+&lt;a href="https://www.visionofhumanity.org/record-conflicts-drive-peace-to-historic-low-as-ai-warfare-surges/" rel="noopener noreferrer"&gt;Institute for Economics &amp;amp; Peace, Global Peace Index 2026&lt;/a&gt; and &lt;a href="https://www.visionofhumanity.org/behind-the-evolution-to-a-less-peaceful-world/" rel="noopener noreferrer"&gt;its trend analysis&lt;/a&gt;
+&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.unhcr.org/europe/mid-year-trends" rel="noopener noreferrer"&gt;UNHCR, Mid-Year Trends 2026&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://carnegieendowment.org/features/global-protest-tracker?lang=en" rel="noopener noreferrer"&gt;Carnegie, Global Protest Tracker&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.anthropic.com/research/alignment-faking" rel="noopener noreferrer"&gt;Anthropic and Redwood Research, alignment faking&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+
+
+
+
+&lt;p&gt;&lt;em&gt;Originally published on &lt;a href="https://peaknology.substack.com/p/the-fridge-that-never-gets-cold" rel="noopener noreferrer"&gt;Substack&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>ai</category>
+      <category>discuss</category>
+      <category>machinelearning</category>
+    </item>
+    <item>
+      <title>Mapping JSON motion tokens to CSS custom properties for unified UI animations</title>
+      <dc:creator>Alexander</dc:creator>
+      <pubDate>Wed, 09 Dec 2026 16:30:56 +0000</pubDate>
+      <link>https://dev.to/alexandersstudi/mapping-json-motion-tokens-to-css-custom-properties-for-unified-ui-animations-203b</link>
+      <guid>https://dev.to/alexandersstudi/mapping-json-motion-tokens-to-css-custom-properties-for-unified-ui-animations-203b</guid>
+      <description>&lt;p&gt;I was reviewing a pull request yesterday and spotted a familiar string in a new modal component. It was &lt;code&gt;transition: all 0.3s ease-in-out&lt;/code&gt;. I ran a quick global search across our frontend codebase. I found 47 different variations of transition timings. Some developers used &lt;code&gt;250ms&lt;/code&gt;. Others preferred &lt;code&gt;0.2s&lt;/code&gt;. One completely isolated component had &lt;code&gt;400ms cubic-bezier(0.4, 0, 0.2, 1)&lt;/code&gt;. The application felt physically disjointed. Every single interaction moved at its own random pace.&lt;/p&gt;
+
+&lt;p&gt;Motion is often the most neglected part of a design system. We lock down our colours immediately. We strictly enforce our typography scales. We leave animations up to developer vibes. This creates a messy user experience. A fast micro-interaction next to a slow page transition just feels wrong. &lt;/p&gt;
+
+&lt;p&gt;We need to treat motion just like we treat hex codes. We need a single source of truth.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Prerequisites
+&lt;/h2&gt;
+
+&lt;p&gt;You don't need a massive build system for this. You just need Node.js installed on your machine. We are going to write a vanilla JavaScript script. This script will read a raw JSON file and spit out a ready to use CSS file. &lt;/p&gt;
+
+&lt;p&gt;Create a new folder on your computer. Open your terminal and initialise a basic project.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;mkdir motion-tokens
+&lt;span class="nb"&gt;cd&lt;/span&gt; motion-tokens
+npm init -y
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Create two blank files in this directory. Name them &lt;code&gt;tokens.json&lt;/code&gt; and &lt;code&gt;build.js&lt;/code&gt;.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Defining the JSON structure
+&lt;/h2&gt;
+
+&lt;p&gt;We need to separate our motion tokens into two distinct categories. The first category is duration. This dictates how long an animation takes. The second category is easing. This dictates the acceleration curve of the animation.&lt;/p&gt;
+
+&lt;p&gt;Open your &lt;code&gt;tokens.json&lt;/code&gt; file. Add the following structure.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight json"&gt;&lt;code&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="nl"&gt;"motion"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="nl"&gt;"duration"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="nl"&gt;"fast"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nl"&gt;"$value"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"150ms"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nl"&gt;"$type"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"duration"&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="nl"&gt;"base"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nl"&gt;"$value"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"250ms"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nl"&gt;"$type"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"duration"&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="nl"&gt;"slow"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nl"&gt;"$value"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"400ms"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nl"&gt;"$type"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"duration"&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;
+    &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+    &lt;span class="nl"&gt;"easing"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="nl"&gt;"linear"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nl"&gt;"$value"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"linear"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nl"&gt;"$type"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"cubicBezier"&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="nl"&gt;"standard"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nl"&gt;"$value"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"cubic-bezier(0.4, 0.0, 0.2, 1)"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nl"&gt;"$type"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"cubicBezier"&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="nl"&gt;"expressive"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="nl"&gt;"$value"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"cubic-bezier(0.2, 0.0, 0.0, 1)"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nl"&gt;"$type"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"cubicBezier"&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;
+    &lt;span class="p"&gt;}&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Notice how we use the &lt;code&gt;$value&lt;/code&gt; key. This follows the emerging W3C Design Tokens format. It keeps our data structured and predictable.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Writing the build script
+&lt;/h2&gt;
+
+&lt;p&gt;Now we need to convert this JSON into CSS custom properties. We want variables like &lt;code&gt;--motion-duration-fast&lt;/code&gt;. &lt;/p&gt;
+
+&lt;p&gt;Open your &lt;code&gt;build.js&lt;/code&gt; file. We will use the native file system module in Node.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight javascript"&gt;&lt;code&gt;&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;fs&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nb"&gt;require&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s1"&gt;'fs'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;path&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nb"&gt;require&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s1"&gt;'path'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;rawData&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;fs&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;readFileSync&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;path&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;join&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;__dirname&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="s1"&gt;'tokens.json'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="s1"&gt;'utf8'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;tokens&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nb"&gt;JSON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;parse&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;rawData&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;We have our data in memory. The tricky part is flattening the nested object. Our JSON has multiple levels. We need to walk through these levels and build a CSS variable name. &lt;/p&gt;
+
+&lt;p&gt;Let's write a recursive function to handle this.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight javascript"&gt;&lt;code&gt;&lt;span class="kd"&gt;function&lt;/span&gt; &lt;span class="nf"&gt;flattenTokens&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;obj&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;prefix&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="s1"&gt;''&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="kd"&gt;let&lt;/span&gt; &lt;span class="n"&gt;result&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+  &lt;span class="k"&gt;for&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;key&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;value&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt; &lt;span class="k"&gt;of&lt;/span&gt; &lt;span class="nb"&gt;Object&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;entries&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;obj&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;newPrefix&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;prefix&lt;/span&gt; &lt;span class="o"&gt;?&lt;/span&gt; &lt;span class="sb"&gt;`${prefix}-${key}`&lt;/span&gt; &lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="n"&gt;key&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+    &lt;span class="k"&gt;if&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;value&lt;/span&gt; &lt;span class="o"&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class="k"&gt;typeof&lt;/span&gt; &lt;span class="n"&gt;value&lt;/span&gt; &lt;span class="o"&gt;===&lt;/span&gt; &lt;span class="s1"&gt;'object'&lt;/span&gt; &lt;span class="o"&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class="s1"&gt;'$value'&lt;/span&gt; &lt;span class="k"&gt;in&lt;/span&gt; &lt;span class="n"&gt;value&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="n"&gt;result&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;newPrefix&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;value&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nv"&gt;$value&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="k"&gt;else&lt;/span&gt; &lt;span class="k"&gt;if&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;value&lt;/span&gt; &lt;span class="o"&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class="k"&gt;typeof&lt;/span&gt; &lt;span class="n"&gt;value&lt;/span&gt; &lt;span class="o"&gt;===&lt;/span&gt; &lt;span class="s1"&gt;'object'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;nested&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nf"&gt;flattenTokens&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;value&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;newPrefix&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+      &lt;span class="n"&gt;result&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;result&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;nested&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="p"&gt;}&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+
+  &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="n"&gt;result&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;This function is quite simple tbh. It loops through every key in the object. It adds the current key to a running prefix string. If it finds a &lt;code&gt;$value&lt;/code&gt; property, it stops digging and saves the value. If it finds another nested object, it calls itself again.&lt;/p&gt;
+
+&lt;p&gt;Now we can use this function and format the output as CSS.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight javascript"&gt;&lt;code&gt;&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;flatTokens&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nf"&gt;flattenTokens&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;tokens&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="kd"&gt;let&lt;/span&gt; &lt;span class="n"&gt;cssOutput&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="s1"&gt;':root {\n'&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="k"&gt;for&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;key&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;value&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt; &lt;span class="k"&gt;of&lt;/span&gt; &lt;span class="nb"&gt;Object&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;entries&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;flatTokens&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="n"&gt;cssOutput&lt;/span&gt; &lt;span class="o"&gt;+=&lt;/span&gt; &lt;span class="sb"&gt;`  --${key}: ${value};\n`&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+
+&lt;span class="n"&gt;cssOutput&lt;/span&gt; &lt;span class="o"&gt;+=&lt;/span&gt; &lt;span class="s1"&gt;'}\n'&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="n"&gt;fs&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;writeFileSync&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;path&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;join&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;__dirname&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="s1"&gt;'motion.css'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;cssOutput&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="nb"&gt;console&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;log&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s1"&gt;'Successfully generated motion.css'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Save the file. Go back to your terminal and run the script.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;node build.js
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;h2&gt;
+  
+  
+  The final output
+&lt;/h2&gt;
+
+&lt;p&gt;If everything worked correctly, you will see a new file called &lt;code&gt;motion.css&lt;/code&gt; in your folder. Open it up. It should look exactly like this.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight css"&gt;&lt;code&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="nt"&gt;root&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="nv"&gt;--motion-duration-fast&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mi"&gt;150ms&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nv"&gt;--motion-duration-base&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mi"&gt;250ms&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nv"&gt;--motion-duration-slow&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mi"&gt;400ms&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nv"&gt;--motion-easing-linear&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="n"&gt;linear&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nv"&gt;--motion-easing-standard&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="nf"&gt;cubic-bezier&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0.4&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0.0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0.2&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mi"&gt;1&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nv"&gt;--motion-easing-expressive&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="nf"&gt;cubic-bezier&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0.2&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0.0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0.0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mi"&gt;1&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;This is exactly what we want. We now have a predictable set of variables for all our animations. &lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Applying the tokens in practice
+&lt;/h2&gt;
+
+&lt;p&gt;Let's see how this actually looks in a real component. Imagine you are styling a custom button. You want the background colour to change when the user hovers over it. You also want a subtle transform effect.&lt;/p&gt;
+
+&lt;p&gt;Before we had these tokens, a developer might write something completely arbitrary. Now they have a strict menu of options to choose from.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight css"&gt;&lt;code&gt;&lt;span class="nc"&gt;.custom-button&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="nl"&gt;background-color&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;#0056b3&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nl"&gt;transform&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="nf"&gt;translateY&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nl"&gt;transition-property&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="n"&gt;background-color&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;transform&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nl"&gt;transition-duration&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="nf"&gt;var&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nv"&gt;--motion-duration-fast&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nl"&gt;transition-timing-function&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="nf"&gt;var&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nv"&gt;--motion-easing-standard&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+
+&lt;span class="nc"&gt;.custom-button&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="nt"&gt;hover&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="nl"&gt;background-color&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;#004494&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="nl"&gt;transform&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="nf"&gt;translateY&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;-2px&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;This approach is incredibly powerful. You can update the base duration in your JSON file. You run the build script. Every single component in your application updates automatically. The entire application feels cohesive because the physics of the UI are shared globally.&lt;/p&gt;
+
+&lt;p&gt;Let's talk about the specific curves we chose in the JSON file. The &lt;code&gt;standard&lt;/code&gt; easing uses &lt;code&gt;cubic-bezier(0.4, 0.0, 0.2, 1)&lt;/code&gt;. This is not a random string of numbers. This is a highly calculated curve. It starts quickly to feel responsive. It then slows down gently as it reaches its final position. This mimics how objects move in the real world. Nothing in reality starts and stops with linear speed.&lt;/p&gt;
+
+&lt;p&gt;The &lt;code&gt;expressive&lt;/code&gt; curve uses &lt;code&gt;cubic-bezier(0.2, 0.0, 0.0, 1)&lt;/code&gt;. This creates a much more dramatic effect. You'd use this for large modal entrances or full page transitions. The element snaps into view quickly and then heavily decelerates. &lt;/p&gt;
+
+&lt;p&gt;Having these specific names like &lt;code&gt;standard&lt;/code&gt; and &lt;code&gt;expressive&lt;/code&gt; removes the guesswork for developers. They don't need to understand cubic bezier math. They just need to know the semantic intent of the animation.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Handling accessibility requirements
+&lt;/h2&gt;
+
+&lt;p&gt;Another massive benefit of using CSS variables for motion is accessibility. Some users experience motion sickness from heavy animations. Browsers expose a media query called &lt;code&gt;prefers-reduced-motion&lt;/code&gt;.&lt;/p&gt;
+
+&lt;p&gt;If you hardcode your transition durations everywhere, supporting this media query is a nightmare. You have to hunt down every single animation in your codebase. You then have to override them one by one.&lt;/p&gt;
+
+&lt;p&gt;With our token pipeline, it becomes trivial. We can just redefine the CSS variables inside the media query. We set all durations to zero.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight css"&gt;&lt;code&gt;&lt;span class="k"&gt;@media&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nt"&gt;prefers-reduced-motion&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="nt"&gt;reduce&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="p"&gt;:&lt;/span&gt;&lt;span class="n"&gt;root&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="nv"&gt;--motion-duration-fast&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mi"&gt;0ms&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="nv"&gt;--motion-duration-base&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mi"&gt;0ms&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="nv"&gt;--motion-duration-slow&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mi"&gt;0ms&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;This instantly disables all transitions across your entire application. The easing curves stay the same, but the duration is zero. The change is instant. You get full accessibility compliance with five lines of CSS.&lt;/p&gt;
+
+&lt;p&gt;You might also want to create combined transition tokens. Sometimes developers forget to pair the right easing with the right duration. You can add composite tokens to your JSON.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight json"&gt;&lt;code&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="nl"&gt;"motion"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="nl"&gt;"transition"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="nl"&gt;"default"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; 
+        &lt;span class="nl"&gt;"$value"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"var(--motion-duration-base) var(--motion-easing-standard)"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; 
+        &lt;span class="nl"&gt;"$type"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"transition"&lt;/span&gt; 
+      &lt;span class="p"&gt;}&lt;/span&gt;
+    &lt;span class="p"&gt;}&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;When you run your script again, you get a beautiful shorthand variable.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight css"&gt;&lt;code&gt;&lt;span class="nc"&gt;.card-element&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="nl"&gt;transition&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="n"&gt;all&lt;/span&gt; &lt;span class="nf"&gt;var&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nv"&gt;--motion-transition-default&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;this is the one thing nobody talks about. Structuring your tokens correctly saves you hundreds of hours of code review. You stop arguing about milliseconds and bezier curves. You just point developers to the variable names.&lt;/p&gt;
+
+&lt;p&gt;So basically you have a tiny pipeline now. You can expand this script to handle colours and spacing too. The logic remains exactly the same. You just feed it a bigger JSON file.&lt;/p&gt;
+
+&lt;p&gt;Honestly I got really tired of running these manual Node scripts every time a designer tweaked a curve in Figma. Copying JSON files around manually is a massive pain tbh. I ended up building a plugin called Design System Sync. It takes all your Figma variables and automatically opens a pull request on your GitHub or Bitbucket repo with the formatted code. It handles the JSON parsing and CSS generation for you entirely. You can check out the plugin at &lt;a href="https://ds-sync.netlify.app?utm_source=devto&amp;amp;utm_medium=post&amp;amp;utm_campaign=bot" rel="noopener noreferrer"&gt;https://ds-sync.netlify.app?utm_source=devto&amp;amp;utm_medium=post&amp;amp;utm_campaign=bot&lt;/a&gt; or grab it directly from Figma Community at &lt;a href="https://www.figma.com/community/plugin/1561389071519901700?utm_source=devto&amp;amp;utm_medium=post&amp;amp;utm_campaign=bot" rel="noopener noreferrer"&gt;https://www.figma.com/community/plugin/1561389071519901700?utm_source=devto&amp;amp;utm_medium=post&amp;amp;utm_campaign=bot&lt;/a&gt; if you want to skip the manual build steps.&lt;/p&gt;
+
+</description>
+      <category>figma</category>
+      <category>designsystems</category>
+      <category>webdev</category>
+      <category>css</category>
+    </item>
+    <item>
+      <title>React Native screenshots: what automation handles</title>
+      <dc:creator>Keymaker Technologies</dc:creator>
+      <pubDate>Wed, 09 Dec 2026 16:30:50 +0000</pubDate>
+      <link>https://dev.to/keymaker_technologies/react-native-screenshots-what-automation-handles-33j0</link>
+      <guid>https://dev.to/keymaker_technologies/react-native-screenshots-what-automation-handles-33j0</guid>
+      <description>&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fbt5ieyu2ly4m2sc2o5jt.png" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fbt5ieyu2ly4m2sc2o5jt.png" alt="React Native screenshots: what automation handles" width="800" height="420"&gt;&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;A React Native project can already photograph itself on every device in its test matrix. Detox, Maestro and the platform simulators all write a PNG. None of them draws the headline above the phone, the phone body itself, or the background behind it, and that gap is where most screenshot pipelines stall for a release or two.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Three capture paths, one output
+&lt;/h2&gt;
+
+&lt;p&gt;Detox is usually already installed in an RN repo, which makes it the cheapest starting point. &lt;code&gt;await device.takeScreenshot('panel-1')&lt;/code&gt; returns a path to a temporary file, valid only while the test runs. When the test ends, Detox moves the image into its artifacts folder, and only when the &lt;code&gt;--take-screenshots&lt;/code&gt; flag is set to &lt;code&gt;all&lt;/code&gt; or &lt;code&gt;manual&lt;/code&gt;. Leave it on &lt;code&gt;failing&lt;/code&gt; and every passing test throws its capture away. People lose afternoons to that flag.&lt;/p&gt;
+
+&lt;p&gt;Maestro drives the app from a YAML flow instead of JavaScript. &lt;code&gt;- takeScreenshot: checkout/PaymentScreen&lt;/code&gt; lands in a &lt;code&gt;takeScreenshot&lt;/code&gt; folder inside the flow's artifact bundle, and the optional &lt;code&gt;cropOn&lt;/code&gt; selector narrows the frame to one container, which helps when a modal covers the half of the screen you care about. Path handling is strict: a directory name, a &lt;code&gt;..&lt;/code&gt; escape or an empty string fails the flow with &lt;code&gt;Invalid path&lt;/code&gt;.&lt;/p&gt;
+
+&lt;p&gt;The third route skips test frameworks. &lt;code&gt;xcrun simctl io booted screenshot panel-1.png&lt;/code&gt; grabs the simulator's framebuffer, and &lt;code&gt;adb exec-out screencap -p &amp;gt; panel-1.png&lt;/code&gt; does the same against an emulator. No assertions, no waits, no test data setup. You navigate, then shoot. Fine once. Tedious across ten panels and three locales.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  An Expo app has to be a build, not Expo Go
+&lt;/h2&gt;
+
+&lt;p&gt;Expo's documentation settles the obvious shortcut: a development build is your own version of Expo Go, where you can add native libraries and change native configuration. Expo Go is a fixed binary. What it renders is not the app you plan to ship, so a capture taken inside it can carry a dev menu, a Metro error overlay or a fallback font that review will never see.&lt;/p&gt;
+
+&lt;p&gt;Setup is short. &lt;code&gt;npx expo install expo-dev-client&lt;/code&gt; adds the client, &lt;code&gt;npx expo prebuild --clean&lt;/code&gt; generates the native projects, then &lt;code&gt;npx expo run:ios&lt;/code&gt; or &lt;code&gt;npx expo run:android&lt;/code&gt; compiles and installs. Add &lt;code&gt;--device&lt;/code&gt; to target hardware instead of a simulator.&lt;/p&gt;
+
+&lt;p&gt;When CI does the building, set &lt;code&gt;ios.simulator: true&lt;/code&gt; on the profile in &lt;code&gt;eas.json&lt;/code&gt; before &lt;code&gt;eas build --platform ios --profile development&lt;/code&gt;. Without it you get a device archive the simulator cannot install and the capture step has nothing to drive. &lt;code&gt;npx expo start&lt;/code&gt; after install boots the bundler the installed build talks to.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Freeze the clock before the shutter
+&lt;/h2&gt;
+
+&lt;p&gt;A capture with a live clock and a half-empty battery bar dates itself and changes on every run. Detox's screenshot guide documents the fix: &lt;code&gt;xcrun simctl status_bar&lt;/code&gt; with &lt;code&gt;override&lt;/code&gt;, &lt;code&gt;--time "12:00"&lt;/code&gt;, &lt;code&gt;--batteryState charged&lt;/code&gt;, &lt;code&gt;--batteryLevel 100&lt;/code&gt;, &lt;code&gt;--wifiBars 3&lt;/code&gt; and &lt;code&gt;--cellularBars 4&lt;/code&gt;, aimed at the simulator name CI actually boots.&lt;/p&gt;
+
+&lt;p&gt;Android reaches the same state through demo mode. &lt;code&gt;adb shell settings put global sysui_demo_allowed 1&lt;/code&gt; opens it, then &lt;code&gt;adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200&lt;/code&gt; pins the time, with further broadcasts for network type and notification visibility. The same Detox page lists the exact arguments.&lt;/p&gt;
+
+&lt;p&gt;Put this in &lt;code&gt;beforeAll&lt;/code&gt;. A status bar override typed once into a shell is one that vanishes the day a teammate runs the suite.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What the file still isn't
+&lt;/h2&gt;
+
+&lt;p&gt;Detox is honest about its own reach: the device-level API captures the whole screen including the navigation bar, and the guide recommends that path for UI components rather than complete screens. You get the app's pixels at the device's native resolution. A store listing shows that capture sitting inside a composed panel, with a headline over it and artwork behind it.&lt;/p&gt;
+
+&lt;p&gt;Two constraints bite at once. Alpha is the first. Apple's screenshot specification accepts .jpeg, .jpg and .png and refuses transparency, so a capture cropped through a rounded mask and exported onto nothing fails upload. Proportion is the second. A current iPhone renders near 19.5:9, while Play's help centre asks for phone screenshots between 16:9 and 9:16. Something has to give, and the give is padding, which is a composition decision nobody's test runner makes.&lt;/p&gt;
+
+&lt;p&gt;Counts differ as well. Apple takes one to ten files per display group. Play takes two to eight phone captures, 8 MB per file, shortest side at least 320 px, longest side at most 3,840 px. Neither store composes a panel for you.&lt;/p&gt;
+
+&lt;p&gt;So keep the pipeline split. Capture in the runner, check the file, then place it. The &lt;a href="https://appscreendesign.com/tools/screenshot-size-checker/" rel="noopener noreferrer"&gt;size and alpha checker&lt;/a&gt; answers the first question in a browser tab. The &lt;a href="https://appscreendesign.com/templates/" rel="noopener noreferrer"&gt;template gallery&lt;/a&gt; answers the second for teams with no designer on call. For scripted exports the &lt;a href="https://appscreendesign.com/app-store-screenshot-mcp/" rel="noopener noreferrer"&gt;MCP server&lt;/a&gt; takes project and asset calls over HTTP, and the &lt;a href="https://appscreendesign.com/sizes/iphone-6-9-screenshot-sizes/" rel="noopener noreferrer"&gt;6.9-inch size page&lt;/a&gt; lists the pixel pairs each slot expects.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  A worked pass
+&lt;/h2&gt;
+
+&lt;p&gt;Start with the 6.9-inch slot. It is the size new submissions need and the one the search card uses, so a set that fails there fails everywhere visible.&lt;/p&gt;
+
+&lt;p&gt;Write four Detox tests, one per panel, each ending in &lt;code&gt;await device.takeScreenshot('panel-1')&lt;/code&gt;. Each test should navigate to its own screen rather than chaining off the previous test. A suite where panel three needs panel two's state breaks the moment you rerun a single test.&lt;/p&gt;
+
+&lt;p&gt;Run with &lt;code&gt;--take-screenshots all&lt;/code&gt; and open the artifacts folder named after the test. Read dimensions and colour type before touching the file. A 1290 × 2796 capture does not fill a 1320 × 2868 slot without a scale step, and the scale step is exactly where display text goes soft.&lt;/p&gt;
+
+&lt;p&gt;Compose, export, then read the set at 200 px wide. That is roughly a search result card. A headline that still reads at that size is doing its job. One that collapses into grey mush needs fewer words, not a heavier weight.&lt;/p&gt;
+
+&lt;p&gt;For locales, run the suite once per language with the locale set in test setup rather than tapped through settings. The &lt;a href="https://appscreendesign.com/blog/flutter-app-store-screenshots/" rel="noopener noreferrer"&gt;Flutter capture notes&lt;/a&gt; describe the same split between capture and composition. If you still want a tool to draw only the device body, the &lt;a href="https://appscreendesign.com/compare/fastlane-frameit-alternative/" rel="noopener noreferrer"&gt;Fastlane frameit comparison&lt;/a&gt; sets that against a full panel export.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  FAQ
+&lt;/h2&gt;
+
+&lt;h3&gt;
+  
+  
+  Can I take store screenshots inside Expo Go?
+&lt;/h3&gt;
+
+&lt;p&gt;No. Expo's documentation describes a development build as your own version of Expo Go, with native libraries and configuration added. Expo Go is a fixed binary, so what it renders is not the app you ship, and a capture from it can contain dev menus or a Metro overlay.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Why did Detox take the screenshot but leave no file?
+&lt;/h3&gt;
+
+&lt;p&gt;The &lt;code&gt;--take-screenshots&lt;/code&gt; flag controls what survives the test run. On &lt;code&gt;none&lt;/code&gt; or &lt;code&gt;failing&lt;/code&gt;, a passing test's capture is taken and then discarded. Use &lt;code&gt;all&lt;/code&gt; or &lt;code&gt;manual&lt;/code&gt; and look in the artifacts folder named after the test.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Are Detox screenshots uploadable as they are?
+&lt;/h3&gt;
+
+&lt;p&gt;Not to a store listing. They are the app's pixels at native device resolution, with the status bar and navigation bar included and no caption, frame or background. Apple also refuses transparency, so a masked crop has to be flattened over an opaque background first.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Why is my React Native screenshot 19.5:9 when Play asks for 16:9?
+&lt;/h3&gt;
+
+&lt;p&gt;The capture inherits the simulator's or emulator's aspect ratio. Play's help centre accepts phone screenshots between 16:9 and 9:16, so a near-19.5:9 file needs padding or a framed canvas, which happens in the composition step after the capture.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Do I need a Mac for this?
+&lt;/h3&gt;
+
+&lt;p&gt;For iOS, yes. The simulator and &lt;code&gt;xcrun simctl&lt;/code&gt; ship with Xcode, which runs on macOS. Android emulators and &lt;code&gt;adb&lt;/code&gt; work on macOS, Linux and Windows, so an Android-only pipeline can run on any of them.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Related
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/app-store-screenshot-mcp/" rel="noopener noreferrer"&gt;App Store screenshot MCP server&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/sizes/iphone-6-9-screenshot-sizes/" rel="noopener noreferrer"&gt;iPhone 6.9-inch screenshot sizes&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/tools/screenshot-size-checker/" rel="noopener noreferrer"&gt;Screenshot size and alpha checker&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/templates/" rel="noopener noreferrer"&gt;Screenshot template gallery&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/compare/fastlane-frameit-alternative/" rel="noopener noreferrer"&gt;Fastlane frameit compared&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/blog/flutter-app-store-screenshots/" rel="noopener noreferrer"&gt;Flutter capture pipeline&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://appscreendesign.com/blog/screenshot-sizes-2026/" rel="noopener noreferrer"&gt;Store screenshot sizes in 2026&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;&lt;em&gt;Originally published at &lt;a href="https://appscreendesign.com/blog/react-native-app-store-screenshots/" rel="noopener noreferrer"&gt;appscreendesign.com/blog/react-native-app-store-screenshots/&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>webdev</category>
+      <category>design</category>
+      <category>mobile</category>
+      <category>productivity</category>
+    </item>
+  </channel>
+</rss>

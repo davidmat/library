@@ -1,0 +1,14 @@
+{
+  "url": "https://kubernetes.io/feed.xml",
+  "capturedAt": "2026-12-09T16:37:43Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "W/\"811fa55942bab32d034461ea66c0e1aa-ssl\"",
+    "cache-control": "public,max-age=0,must-revalidate"
+  },
+  "bytesSent": 1128709,
+  "entriesSent": 50,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

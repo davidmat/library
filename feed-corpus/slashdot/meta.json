@@ -1,0 +1,16 @@
+{
+  "url": "http://rss.slashdot.org/Slashdot/slashdotMain",
+  "finalUrl": "https://rss.slashdot.org/Slashdot/slashdotMain",
+  "capturedAt": "2026-12-09T16:37:51Z",
+  "category": "aggregator",
+  "headers": {
+    "content-type": "text/xml",
+    "etag": "W/\"f7df-662360eb3f4de\"",
+    "last-modified": "Wed, 09 Dec 2026 16:36:14 GMT",
+    "cache-control": "public, max-age=300, must-revalidate"
+  },
+  "bytesSent": 63455,
+  "entriesSent": 15,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

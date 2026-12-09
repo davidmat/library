@@ -5,6 +5,7 @@
  */
 export * from "./types";
 
+import type { Block } from "@library/schema";
 import type { ExtractInput, Extraction } from "./types";
 
 export declare function extract(input: ExtractInput): Promise<Extraction>;
@@ -14,3 +15,8 @@ export declare function repairInput(html: string, limit?: number): string;
 export declare function botWall(html: string): string | null;
 export declare const DEFUDDLE_VERSION: string;
 export declare const READABILITY_VERSION: string;
+/** An entry's feed HTML as canonical blocks (Periodicals, decision 431). */
+export declare function feedBlocks(html: string, baseUrl: string): Block[];
+/** Words in a list of blocks. */
+export declare function blockWords(blocks: Block[]): number;
+export declare const EXTRACTOR_VERSION: string;

@@ -1,0 +1,118 @@
+{
+  "format": "atom",
+  "title": "Google Online Security Blog",
+  "siteUrl": "http://security.googleblog.com/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "tag:blogger.com,1999:blog-1176949257541686127.post-820776653483778595",
+      "url": "http://security.googleblog.com/2026/04/ai-threats-in-wild-current-state-of.html",
+      "title": "AI threats in the wild: The current state of prompt injections on the web",
+      "author": "Kimberly Samra",
+      "published": "2026-04-23T21:38:00Z",
+      "words": 1614,
+      "start": "Posted by Thomas Brunner, Yu-Han Liu, Moni Pande At Google, our Threat Intellige",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blogger.com,1999:blog-1176949257541686127.post-1469360228826887140",
+      "url": "http://security.googleblog.com/2026/04/bringing-rust-to-pixel-baseband.html",
+      "title": "Bringing Rust to the Pixel Baseband",
+      "author": "Edward Fernandez",
+      "published": "2026-04-10T15:12:00Z",
+      "words": 1697,
+      "start": "Posted by Jiacheng Lu, Software Engineer, Google Pixel Team Google is continuous",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "tag:blogger.com,1999:blog-1176949257541686127.post-3718049046001981559",
+      "url": "http://security.googleblog.com/2026/04/protecting-cookies-with-device-bound.html",
+      "title": "Protecting Cookies with Device Bound Session Credentials",
+      "author": "Google",
+      "published": "2026-04-09T17:07:00Z",
+      "words": 924,
+      "start": "Posted by Ben Ackerman, Chrome team, Daniel Rubery, Chrome team and Guillaume Eh",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blogger.com,1999:blog-1176949257541686127.post-7611943504123181983",
+      "url": "http://security.googleblog.com/2026/04/google-workspaces-continuous-approach.html",
+      "title": "Google Workspace’s continuous approach to mitigating indirect prompt injections",
+      "author": "Kimberly Samra",
+      "published": "2026-04-02T16:00:00Z",
+      "words": 1145,
+      "start": "Posted by Adam Gavish, Google GenAI Security Team Indirect prompt injection (IPI",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "tag:blogger.com,1999:blog-1176949257541686127.post-8477748289206662812",
+      "url": "http://security.googleblog.com/2026/03/vrp-2025-year-in-review.html",
+      "title": "VRP 2025 Year in Review",
+      "author": "Kimberly Samra",
+      "published": "2026-03-31T16:55:00Z",
+      "words": 784,
+      "start": "Posted by Dirk Göhmann, Tony Mendez, and the Vulnerability Rewards Program Team ",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blogger.com,1999:blog-1176949257541686127.post-7888989345228003839",
+      "url": "http://security.googleblog.com/2026/03/post-quantum-cryptography-in-android.html",
+      "title": "Security for the Quantum Era: Implementing Post-Quantum Cryptography in Android",
+      "author": "Edward Fernandez",
+      "published": "2026-03-25T13:00:00Z",
+      "words": 1018,
+      "start": "Posted by Eric Lynch, Product Manager, Android and Dom Elliott, Group Product Ma",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blogger.com,1999:blog-1176949257541686127.post-231893256514002226",
+      "url": "http://security.googleblog.com/2026/02/cultivating-robust-and-efficient.html",
+      "title": "Cultivating a robust and efficient quantum-safe HTTPS",
+      "author": "Google",
+      "published": "2026-02-27T17:01:00Z",
+      "words": 1128,
+      "start": "Posted by Chrome Secure Web and Networking Team Today we're announcing a new pro",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:blogger.com,1999:blog-1176949257541686127.post-9139985917438838370",
+      "url": "http://security.googleblog.com/2026/02/strengthening-android-lead-in-scam-protection.html",
+      "title": "Staying One Step Ahead: Strengthening Android’s Lead in Scam Protection",
+      "author": "Edward Fernandez",
+      "published": "2026-02-25T15:17:00Z",
+      "words": 896,
+      "start": "Posted by Lyubov Farafonova, Product Manager, Phone by Google; Alberto Pastor Ni",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    }
+  ]
+}

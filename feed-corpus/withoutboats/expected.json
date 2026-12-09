@@ -1,0 +1,89 @@
+{
+  "format": "rss",
+  "title": "Without boats, dreams dry up",
+  "siteUrl": "https://without.boats/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://without.boats/blog/generators-with-unpin-cell/",
+      "url": "https://without.boats/blog/generators-with-unpin-cell/",
+      "title": "Generators with UnpinCell",
+      "author": null,
+      "published": "2024-10-25T00:00:00Z",
+      "words": 235,
+      "start": "In July, I described a way to make pinning more ergonomic by integrating it more"
+    },
+    {
+      "key": "https://without.boats/blog/unpin-cell/",
+      "url": "https://without.boats/blog/unpin-cell/",
+      "title": "UnpinCell",
+      "author": null,
+      "published": "2024-10-16T00:00:00Z",
+      "words": 114,
+      "start": "A variation on my previous design for pinned places has occurred to me that woul"
+    },
+    {
+      "key": "https://without.boats/blog/pinned-places/",
+      "url": "https://without.boats/blog/pinned-places/",
+      "title": "Pinned places",
+      "author": null,
+      "published": "2024-07-23T00:00:00Z",
+      "words": 404,
+      "start": "In the previous post, I described the goal of Rust’s Pin type and the history of"
+    },
+    {
+      "key": "https://without.boats/blog/pin/",
+      "url": "https://without.boats/blog/pin/",
+      "title": "Pin",
+      "author": null,
+      "published": "2024-07-19T00:00:00Z",
+      "words": 409,
+      "start": "The Pin type (and the concept of pinning in general) is a foundational building ",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://without.boats/blog/ownership/",
+      "url": "https://without.boats/blog/ownership/",
+      "title": "Ownership",
+      "author": null,
+      "published": "2024-06-22T00:00:00Z",
+      "words": 260,
+      "start": "This post is meant as an explainer about how substructural type theory can be ap"
+    },
+    {
+      "key": "https://without.boats/blog/references-are-like-jumps/",
+      "url": "https://without.boats/blog/references-are-like-jumps/",
+      "title": "References are like jumps",
+      "author": null,
+      "published": "2024-05-13T00:00:00Z",
+      "words": 521,
+      "start": "In a high-level language, the programmer is deprived of the dangerous power to u",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://without.boats/blog/coroutines-and-effects/",
+      "url": "https://without.boats/blog/coroutines-and-effects/",
+      "title": "Coroutines and effects",
+      "author": null,
+      "published": "2024-04-20T00:00:00Z",
+      "words": 191,
+      "start": "For the past few months I’ve been mulling over some things that Russell Johnston",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://without.boats/blog/iterators-and-traversables/",
+      "url": "https://without.boats/blog/iterators-and-traversables/",
+      "title": "Iterators and traversables",
+      "author": null,
+      "published": "2024-03-13T00:00:00Z",
+      "words": 10,
+      "start": "This is a brief note about the definition of iterator."
+    }
+  ]
+}

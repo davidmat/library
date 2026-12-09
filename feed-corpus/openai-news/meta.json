@@ -1,0 +1,13 @@
+{
+  "url": "https://openai.com/news/rss.xml",
+  "capturedAt": "2026-12-09T16:37:46Z",
+  "category": "ai",
+  "headers": {
+    "content-type": "text/xml; charset=utf-8",
+    "cache-control": "public, max-age=0"
+  },
+  "bytesSent": 884011,
+  "entriesSent": 1451,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

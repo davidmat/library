@@ -1,0 +1,15 @@
+{
+  "url": "https://tonsky.me/atom.xml",
+  "capturedAt": "2026-12-09T16:37:38Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/atom+xml; charset=UTF-8",
+    "etag": "W/\"1a258199000\"",
+    "last-modified": "Wed, 9 Dec 2026 00:00:00 GMT",
+    "cache-control": "no-cache, max-age=315360000"
+  },
+  "bytesSent": 54515,
+  "entriesSent": 7,
+  "entriesKept": 7,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

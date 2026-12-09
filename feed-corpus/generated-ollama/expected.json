@@ -1,0 +1,81 @@
+{
+  "format": "rss",
+  "title": "Ollama Blog",
+  "siteUrl": "https://ollama.com/blog",
+  "content": "excerpt",
+  "notes": "Made by Olshansk/rss-feeds; served as text/plain from GitHub.",
+  "entries": [
+    {
+      "key": "https://ollama.com/blog/open-models-long-horizon-agents",
+      "url": "https://ollama.com/blog/open-models-long-horizon-agents",
+      "title": "Making open models work for long-horizon agentic workloads",
+      "author": null,
+      "published": "2026-11-16T00:00:00Z",
+      "words": 24,
+      "start": "Prefix caching helps coding agents stay fast as conversations grow. Prompts, too"
+    },
+    {
+      "key": "https://ollama.com/blog/speech-models",
+      "url": "https://ollama.com/blog/speech-models",
+      "title": "Speech models in Ollama",
+      "author": null,
+      "published": "2026-10-24T00:00:00Z",
+      "words": 35,
+      "start": "Ollama now supports speech models, starting with Phonon from Gradium. Read text "
+    },
+    {
+      "key": "https://ollama.com/blog/clef",
+      "url": "https://ollama.com/blog/clef",
+      "title": "Clef is available on Ollama's cloud",
+      "author": null,
+      "published": "2026-10-19T00:00:00Z",
+      "words": 20,
+      "start": "Clef, a 27B multimodal decision model from Cloudflare, is now available on Ollam"
+    },
+    {
+      "key": "https://ollama.com/blog/reflection-beam",
+      "url": "https://ollama.com/blog/reflection-beam",
+      "title": "Reflection's Beam is freely available on Ollama for a limited time",
+      "author": null,
+      "published": "2026-10-16T00:00:00Z",
+      "words": 32,
+      "start": "Reflection's first open-weight model is now available on Ollama, and free for a "
+    },
+    {
+      "key": "https://ollama.com/blog/fly-io-sprites",
+      "url": "https://ollama.com/blog/fly-io-sprites",
+      "title": "Run AI agents safely with Ollama and Fly.io",
+      "author": null,
+      "published": "2026-10-13T00:00:00Z",
+      "words": 13,
+      "start": "AI agents can now use Ollama's cloud models safely inside Fly.io's cloud compute"
+    },
+    {
+      "key": "https://ollama.com/blog/ollama-now-supports-jev-style-decision-models",
+      "url": "https://ollama.com/blog/ollama-now-supports-jev-style-decision-models",
+      "title": "Ollama now supports Jev-style decision models",
+      "author": null,
+      "published": "2026-09-29T00:00:00Z",
+      "words": 45,
+      "start": "Ollama now supports decision models, based on TypeSafe's Jev API for fast, typed"
+    },
+    {
+      "key": "https://ollama.com/blog/transparent-pricing",
+      "url": "https://ollama.com/blog/transparent-pricing",
+      "title": "Ollama's transparent pricing",
+      "author": null,
+      "published": "2026-08-31T00:00:00Z",
+      "words": 17,
+      "start": "Ollama's Pro, Max, and Team plans now use industry-standard per-token pricing wi"
+    },
+    {
+      "key": "https://ollama.com/blog/claude-desktop",
+      "url": "https://ollama.com/blog/claude-desktop",
+      "title": "Claude Desktop support with Ollama",
+      "author": null,
+      "published": "2026-08-25T00:00:00Z",
+      "words": 24,
+      "start": "Claude Desktop can now be configured to work with Ollama as a third-party gatewa"
+    }
+  ]
+}

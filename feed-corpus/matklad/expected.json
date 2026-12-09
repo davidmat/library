@@ -1,0 +1,119 @@
+{
+  "format": "atom",
+  "title": "matklad",
+  "siteUrl": "https://matklad.github.io",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://matklad.github.io/2026/10/29/pub-calls-pub",
+      "url": "https://matklad.github.io/2026/10/29/pub-calls-pub.html",
+      "title": "Avoid Public Functions Calling Other Public Functions",
+      "author": "Alex Kladov",
+      "published": "2026-10-29T00:00:00Z",
+      "words": 550,
+      "start": "Avoid Public Functions Calling Other Public Functions Oct 29, 2026 A small-scale",
+      "blocks": [
+        "code",
+        "heading",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://matklad.github.io/2026/10/07/git-ref",
+      "url": "https://matklad.github.io/2026/10/07/git-ref.html",
+      "title": "On Git Refs",
+      "author": "Alex Kladov",
+      "published": "2026-10-07T00:00:00Z",
+      "words": 1057,
+      "start": "On Git Refs Oct 7, 2026 I have recently improved my mental model of Git. Conside",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://matklad.github.io/2026/10/05/benchmark-milliseconds",
+      "url": "https://matklad.github.io/2026/10/05/benchmark-milliseconds.html",
+      "title": "Benchmark In Milliseconds",
+      "author": "Alex Kladov",
+      "published": "2026-10-05T00:00:00Z",
+      "words": 221,
+      "start": "Benchmark In Milliseconds Oct 5, 2026 How long should a micro benchmark run? My ",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://matklad.github.io/2026/09/19/finding-bugs",
+      "url": "https://matklad.github.io/2026/09/19/finding-bugs.html",
+      "title": "Finding Bugs",
+      "author": "Alex Kladov",
+      "published": "2026-09-19T00:00:00Z",
+      "words": 2219,
+      "start": "Finding Bugs Sep 19, 2026 Are generative (randomized) tests significantly more e",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://matklad.github.io/2026/09/02/static-allocation-constant-work",
+      "url": "https://matklad.github.io/2026/09/02/static-allocation-constant-work.html",
+      "title": "Static Allocation, Constant Work",
+      "author": "Alex Kladov",
+      "published": "2026-09-02T00:00:00Z",
+      "words": 1315,
+      "start": "Static Allocation, Constant Work Sep 2, 2026 In reply to this email: Memory Safe",
+      "blocks": [
+        "code",
+        "heading",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://matklad.github.io/2026/08/31/cancelation-terminology",
+      "url": "https://matklad.github.io/2026/08/31/cancelation-terminology.html",
+      "title": "Cancelation Terminology",
+      "author": "Alex Kladov",
+      "published": "2026-08-31T00:00:00Z",
+      "words": 1088,
+      "start": "Cancelation Terminology Aug 31, 2026 A short note explaining the difference betw",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://matklad.github.io/2026/08/21/rust-glancer",
+      "url": "https://matklad.github.io/2026/08/21/rust-glancer.html",
+      "title": "Rust Glancer",
+      "author": "Alex Kladov",
+      "published": "2026-08-21T00:00:00Z",
+      "words": 915,
+      "start": "Rust Glancer Aug 21, 2026 Rust Glancer, a functional LSP server for Rust which u",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://matklad.github.io/2026/08/20/better-batteries",
+      "url": "https://matklad.github.io/2026/08/20/better-batteries.html",
+      "title": "Better Batteries",
+      "author": "Alex Kladov",
+      "published": "2026-08-20T00:00:00Z",
+      "words": 310,
+      "start": "Better Batteries Aug 20, 2026 One of the eternal schisms in programming is over ",
+      "blocks": [
+        "heading",
+        "quote"
+      ]
+    }
+  ]
+}

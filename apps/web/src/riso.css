@@ -2632,63 +2632,95 @@ button.quiet-action {
   }
 }
 
-/* Periodicals (milestone 15): two panes, sources on the left and entries as quiet rows; on a phone
-   the sources are a row of chips. */
+/* Periodicals as a feed reader (epic #152, decision 453): three panes from 1100 pixels (sources,
+   entries, the open entry), the sources as chips above two panes down to 700, and the list then
+   the article on a phone. Each pane scrolls on its own; the article is the item reader. */
 .content > .periodicals {
-  max-width: 1180px;
+  max-width: 1680px;
 }
 
 .feed-panes {
-  align-items: start;
+  border-top: 2px solid var(--ink-line);
   display: grid;
-  gap: 40px;
-  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-columns: minmax(180px, 230px) minmax(260px, 360px) minmax(0, 1fr);
+  height: calc(100dvh - 150px);
+  min-height: 520px;
+}
+
+.feed-sources,
+.feed-list,
+.feed-article {
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
 }
 
 .feed-sources {
-  position: sticky;
-  top: 16px;
+  border-right: 1px solid var(--hairline);
+  padding: 12px 10px 24px 0;
+}
+
+.feed-list {
+  border-right: 1px solid var(--hairline);
+  padding: 12px 0 24px;
+}
+
+.feed-article {
+  padding: 0 clamp(16px, 3vw, 44px) 64px;
+}
+
+.feed-article-empty {
+  align-items: center;
+  display: grid;
+  justify-items: center;
+  text-align: center;
 }
 
 .source-list {
   display: grid;
   gap: 2px;
+  grid-template-columns: minmax(0, 1fr);
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.source-list > li {
+.source-list > li:not(.folder),
+.folder-row {
   align-items: center;
   border-radius: 10px;
   display: flex;
-  gap: 4px;
+  gap: 2px;
+  min-width: 0;
 }
 
-.source-list > li.current {
+.source-list > li.current,
+.folder-row.current {
   background: var(--paper-raised);
   box-shadow: inset 0 0 0 2px var(--ink-line);
 }
 
-button.source-pick {
+.source-list.nested {
+  margin-left: 18px;
+}
+
+.source-pick {
   align-items: center;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
   color: var(--ink);
   display: flex;
   flex: 1;
   flex-wrap: wrap;
   font-size: 14px;
   gap: 2px 8px;
-  justify-content: flex-start;
   min-width: 0;
-  padding: 8px 10px;
-  text-align: left;
+  padding: 7px 10px 7px 8px;
+  text-decoration: none;
 }
 
 .source-pick .source-name {
+  flex: 1;
   font-weight: 700;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2701,12 +2733,43 @@ button.source-pick {
 }
 
 .source-pick .count {
-  margin-left: auto;
+  color: var(--ink-muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.folder-toggle.icon-button {
+  height: 28px;
+  margin: 0;
+  min-height: 0;
+  width: 28px;
+}
+
+.folder-toggle[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+
+.source-icon {
+  border-radius: 4px;
+  flex: none;
+  height: 16px;
+  object-fit: contain;
+  width: 16px;
+}
+
+.source-icon.letter {
+  align-items: center;
+  background: var(--ink);
+  color: var(--paper);
+  display: inline-flex;
+  font: 800 10px / 1 var(--font-display);
+  justify-content: center;
 }
 
 .status-dot {
   border-radius: 50%;
   display: inline-block;
+  flex: none;
   height: 8px;
   width: 8px;
 }
@@ -2717,23 +2780,109 @@ button.source-pick {
 
 .source-list .menu-button {
   border-color: transparent;
+  margin: 0;
+}
+
+.feed-list-head {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 0 14px;
+}
+
+.feed-list-head h2 {
+  font-size: 18px;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-list .view-tabs {
+  margin: 10px 0 0;
+  padding: 0 10px;
+}
+
+.feed-list .empty,
+.feed-list .failure,
+.feed-list .loading {
+  margin: 16px 14px;
+}
+
+.entry-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .entry-rows > li.entry-row {
-  align-items: flex-start;
-  display: flex;
-  gap: 12px;
+  border-bottom: 1px solid var(--hairline);
+  padding: 10px 14px 12px 24px;
+  position: relative;
 }
 
-.entry-row > .grow {
-  flex: 1;
+.entry-row .meta {
+  align-items: center;
+  color: var(--ink-muted);
+  display: flex;
+  font-size: 12px;
+  gap: 6px;
+}
+
+.entry-row .entry-source {
+  font-weight: 700;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-row .entry-age {
+  margin-left: auto;
+  white-space: nowrap;
 }
 
 .entry-row .item-title {
+  color: var(--ink);
   display: block;
-  font-size: 17px;
-  margin: 2px 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 3px 0 2px;
+  text-decoration: none;
+}
+
+/* The whole row opens the entry. */
+.entry-row .item-title::after {
+  content: "";
+  inset: 0;
+  position: absolute;
+}
+
+.entry-row .item-title:hover {
+  text-decoration: underline;
+}
+
+.entry-row.read .item-title {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.entry-row .unread-dot {
+  background: var(--pink);
+  border-radius: 50%;
+  height: 8px;
+  left: 9px;
+  position: absolute;
+  top: 34px;
+  width: 8px;
+}
+
+.entry-row.current {
+  background: var(--paper-raised);
+  box-shadow: inset 4px 0 0 var(--ink-line);
 }
 
 .entry-row .summary {
@@ -2741,13 +2890,186 @@ button.source-pick {
   -webkit-line-clamp: 2;
   color: var(--ink-muted);
   display: -webkit-box;
-  font-size: 14px;
+  font-size: 13px;
   margin: 0;
   overflow: hidden;
 }
 
+.entry-row .entry-saved {
+  color: var(--success);
+  font-size: 12px;
+  font-weight: 700;
+}
+
 .entry-saved {
   white-space: nowrap;
+}
+
+.more-rows {
+  margin: 12px 14px;
+}
+
+.feed-bar {
+  flex-wrap: wrap;
+  gap: 6px;
+  z-index: 2;
+}
+
+.feed-bar .icon-button {
+  height: 32px;
+  width: 32px;
+}
+
+.feed-bar button,
+.feed-bar .button {
+  margin: 0;
+}
+
+.feed-bar .button.small {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+/* Back to the list is for phones, where the list is its own screen. */
+.feed-back {
+  display: none;
+}
+
+.segmented {
+  display: inline-flex;
+}
+
+.segmented button {
+  margin: 0;
+}
+
+.segmented button:first-child {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.segmented button:last-child {
+  border-left: 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--pink);
+  color: var(--on-pink);
+}
+
+.feed-article-header {
+  margin: 8px 0 20px;
+  max-width: 680px;
+}
+
+.feed-article-header h1 {
+  font-size: clamp(24px, 2.4vw, 34px);
+  line-height: 1.15;
+  margin: 6px 0;
+}
+
+.feed-article-header h1 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.feed-article-header h1 a:hover {
+  text-decoration: underline;
+}
+
+.feed-article-header .meta-line {
+  align-items: center;
+  color: var(--ink-muted);
+  display: flex;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 6px;
+  margin: 0;
+}
+
+.feed-media {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 24px;
+  max-width: 680px;
+}
+
+.feed-media audio,
+.feed-media video {
+  width: 100%;
+}
+
+.feed-files {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.feed-note {
+  margin: 0 0 16px;
+  max-width: 680px;
+}
+
+.feed-selection {
+  align-items: center;
+  background: var(--paper-raised);
+  border: 2px solid var(--ink-line);
+  border-radius: var(--radius-card);
+  bottom: 12px;
+  box-shadow: var(--offset);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 8px 12px;
+  margin-top: 16px;
+  max-width: 680px;
+  padding: 10px 14px;
+  position: sticky;
+}
+
+.import-report {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.import-report li {
+  align-items: baseline;
+  display: flex;
+  gap: 12px;
+}
+
+.import-report .grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.import-report .refused {
+  color: var(--danger);
+}
+
+.choice-list {
+  border: 0;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.choice-list label {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+}
+
+.choice-list small {
+  color: var(--ink-muted);
+  display: block;
 }
 
 .stack-form {
@@ -2760,55 +3082,109 @@ button.source-pick {
   gap: 6px;
 }
 
-@media (max-width: 900px) {
+/* Between 700 and 1100 pixels the sources are a row of chips above the list and the article. */
+@media (max-width: 1099px) {
   .feed-panes {
-    display: block;
+    grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: calc(100dvh - 130px);
   }
 
   .feed-sources {
-    margin-bottom: 16px;
-    position: static;
+    border-bottom: 1px solid var(--hairline);
+    border-right: 0;
+    grid-column: 1 / -1;
+    max-height: 30vh;
+    padding: 10px 0;
   }
 
   /* Chips wrap rather than scroll: a scrolling row would clip each source's menu. */
-  .source-list {
+  .source-list,
+  .source-list.nested {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 6px;
+    margin: 0;
   }
 
-  .source-list > li {
+  .source-list > li.folder {
+    display: contents;
+  }
+
+  .source-list > li:not(.folder),
+  .folder-row {
     border: 2px solid var(--ink-line);
     border-radius: var(--radius-pill);
     flex: 0 0 auto;
   }
 
-  .source-list > li.current {
+  .source-list > li.current,
+  .folder-row.current {
     background: var(--pink);
     box-shadow: none;
   }
 
-  .source-list > li.current .source-pick {
-    color: #10163a;
+  .source-list > li.current .source-pick,
+  .folder-row.current .source-pick,
+  .source-list > li.current .source-pick .count,
+  .folder-row.current .source-pick .count {
+    color: var(--on-pink);
   }
 
-  button.source-pick {
+  .source-pick {
     flex-wrap: nowrap;
-    padding: 6px 4px 6px 12px;
+    padding: 5px 4px 5px 10px;
+  }
+
+  .source-pick .source-name {
+    max-width: 180px;
   }
 
   .source-pick .source-status {
     display: none;
   }
-
-  .source-list .source-pick .chip-count {
-    display: inline;
-  }
 }
 
-/* On wide screens the status line under the name already gives the unread count. */
-.source-pick .chip-count {
-  display: none;
+/* A phone: the list, or the open entry with Back, each a screen of its own. */
+@media (max-width: 699px) {
+  .feed-panes {
+    border-top: 0;
+    display: block;
+    height: auto;
+    min-height: 0;
+  }
+
+  .feed-sources,
+  .feed-list,
+  .feed-article {
+    border: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .feed-sources {
+    margin-bottom: 12px;
+    padding: 0;
+  }
+
+  .feed-list {
+    padding: 0;
+  }
+
+  .feed-article {
+    padding: 0;
+  }
+
+  .periodicals.entry-open .feed-sources,
+  .periodicals.entry-open .feed-list,
+  .periodicals.entry-open .page-header,
+  .periodicals:not(.entry-open) .feed-article {
+    display: none;
+  }
+
+  .feed-back {
+    display: inline-flex;
+  }
 }
 
 .menu-note {
@@ -3233,4 +3609,134 @@ kbd {
   max-height: 20rem;
   overflow-y: auto;
   padding-left: 1.2rem;
+}
+
+/* A panel next to what it is about: a selection, a highlight, a link, an image (decision 362).
+   Popover.tsx sets top and left; without an anchor on screen it sits at the bottom centre. */
+.floating.popover {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: min(30rem, calc(100vw - 16px));
+  padding: 0.5rem;
+  transform: none;
+}
+
+.floating.popover.unanchored {
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.popover-quote {
+  margin: 0 0 0.5rem;
+  white-space: pre-wrap;
+}
+
+/* Next to its mark, the panel does not repeat the highlighted text. */
+.floating.popover:not(.unanchored) .popover-quote {
+  display: none;
+}
+
+.floating.popover[role="dialog"] {
+  max-width: min(26rem, calc(100vw - 16px));
+}
+
+.floating.popover form {
+  min-width: min(22rem, calc(100vw - 40px));
+}
+
+.popover-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.popover-body > * {
+  flex-basis: 100%;
+}
+
+.popover-body > button {
+  flex-basis: auto;
+}
+
+/* A note not being edited: its buttons sit in the row with Delete and Close. */
+.popover-body > .note-actions {
+  display: contents;
+}
+
+.popover-body .note-body {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.popover-about {
+  color: var(--ink-muted, inherit);
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 12rem;
+  overflow: hidden;
+  padding: 0 4px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a touch screen the buttons are finger-sized. */
+@media (pointer: coarse) {
+  .floating.popover button,
+  .floating.popover a.button {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+}
+
+/* Background jobs on the admin page (decision 370): spacing, not rules, between the jobs. */
+.job-rows {
+  display: grid;
+  gap: 18px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.job-row {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.job-row > .grow {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.job-row h3 {
+  font-size: 16px;
+  margin: 0 0 2px;
+}
+
+.job-row p {
+  margin: 0;
+}
+
+.job-row .job-does {
+  font-size: 13px;
+}
+
+.job-row .job-last {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.job-row .job-last.failed {
+  color: var(--danger);
+}
+
+.job-row > button {
+  flex: 0 0 auto;
+  min-width: 7.5rem;
 }

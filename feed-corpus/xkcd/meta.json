@@ -1,0 +1,14 @@
+{
+  "url": "https://xkcd.com/atom.xml",
+  "capturedAt": "2026-12-09T16:37:37Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "text/xml; charset=UTF-8",
+    "etag": "\"6b16cbbe-c85\"",
+    "cache-control": "max-age=300"
+  },
+  "bytesSent": 3205,
+  "entriesSent": 5,
+  "entriesKept": 5,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

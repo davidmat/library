@@ -1,0 +1,81 @@
+{
+  "format": "atom",
+  "title": "cs.CL updates on arXiv.org",
+  "siteUrl": null,
+  "content": "full",
+  "notes": "The feed names only a self link. Entry ids are OAI identifiers, not addresses.",
+  "entries": [
+    {
+      "key": "oai:arXiv.org:2612.11742v1",
+      "url": "https://arxiv.org/abs/2612.11742",
+      "title": "Reflex-Guard: A Low-Latency Guardrail for LLM Prompt Safety Using Dense Semantic Embeddings",
+      "author": "Istiaque Ahmed, Most. Afia Anjum Borsha, Ranat Das Prangon, Abu-fuad Ahmad, Kentaroh Toyoda, Thi Hong Tran",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 182,
+      "start": "arXiv:2612.11742v1 Announce Type: new Abstract: Large Language Models (LLMs) dep"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11743v1",
+      "url": "https://arxiv.org/abs/2612.11743",
+      "title": "Does an Agent Reason in Language? Lessons from Adult Lesions for Evaluation",
+      "author": "Abhinav Madahar, Emanuele La Malfa",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 123,
+      "start": "arXiv:2612.11743v1 Announce Type: new Abstract: An agent's natural-language inte"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11744v1",
+      "url": "https://arxiv.org/abs/2612.11744",
+      "title": "Where Decisions End and Generation Begins: Discriminative Decision Primitives for Medical Agents",
+      "author": "Hao Wei, Wenjin Qi, Mengxian He, Minqing Zhang, Linyuan Li, Wu Yuan",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 320,
+      "start": "arXiv:2612.11744v1 Announce Type: new Abstract: Agents built on large language m"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11745v1",
+      "url": "https://arxiv.org/abs/2612.11745",
+      "title": "Decision Models on Bengali: Accuracy, Calibration and Robustness to Romanization",
+      "author": "Ismail Hossain Polas",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 273,
+      "start": "arXiv:2612.11745v1 Announce Type: new Abstract: Decision models answer a typed q"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11747v1",
+      "url": "https://arxiv.org/abs/2612.11747",
+      "title": "IMPACT: Measuring Conditional Workflow Responses to Single-Span Model Substitution in Stateful LLM Agents",
+      "author": "Yuncan Zhang, Yilang Tan, Wenshuang Shen, Zongze Yan, Fujun He, Wenqing Chen, Huaxiang Cai, Nianji Zhan, Zibin Zheng",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 229,
+      "start": "arXiv:2612.11747v1 Announce Type: new Abstract: Selectively replacing individual"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11774v1",
+      "url": "https://arxiv.org/abs/2612.11774",
+      "title": "Agents in the Archive: Does an Agentic Loop Improve LLM Transcription and Extraction of Historical Print?",
+      "author": "Paul G\\\"otz",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 232,
+      "start": "arXiv:2612.11774v1 Announce Type: new Abstract: When digitizing historical sourc"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11784v1",
+      "url": "https://arxiv.org/abs/2612.11784",
+      "title": "Interpretable Specifications for Sequential Refinement of LLM Output",
+      "author": "Samuel Chege Maina, Felermino D. M. A. Ali, Elizabeth A. Ankrah",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 226,
+      "start": "arXiv:2612.11784v1 Announce Type: new Abstract: Cross-lingual deployment of larg"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11785v1",
+      "url": "https://arxiv.org/abs/2612.11785",
+      "title": "fihrIA-ASR: State-of-the-Art Speech Recognition and Semantic Evaluation for Moroccan Darija",
+      "author": "Anas Belfadil, Ismail Berrada",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 254,
+      "start": "arXiv:2612.11785v1 Announce Type: new Abstract: Speech-language models now rival"
+    }
+  ]
+}

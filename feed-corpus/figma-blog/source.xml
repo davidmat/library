@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <id>https://www.figma.com/blog/</id>
+    <title>Figma Blog | Shortcut</title>
+    <updated>2026-12-09T00:30:35.653Z</updated>
+    <generator>https://github.com/jpmonette/feed</generator>
+    <link rel="alternate" href="https://www.figma.com/blog/"/>
+    <link rel="self" href="https://www.figma.com/blog/feed/atom.xml"/>
+    <subtitle>Welcome to Shortcut, Figma’s blog for telling stories about people, and the priorities, plans, and pivots they discover along the path of bringing new ideas to life.</subtitle>
+    <entry>
+        <title type="html"><![CDATA[Inside a Figma PM’s AI toolkit]]></title>
+        <id>https://www.figma.com/blog/inside-a-figma-pms-ai-toolkit/</id>
+        <link href="https://www.figma.com/blog/inside-a-figma-pms-ai-toolkit/"/>
+        <updated>2026-12-09T00:04:00.000Z</updated>
+        <content type="html"><![CDATA[Figma Product Manager Ezra Mechaber shares how he uses AI to keep up with everyday work, and how his experiments became a shared toolkit for other PMs.]]></content>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[How to prevent drift in your design system]]></title>
+        <id>https://www.figma.com/blog/how-to-prevent-drift-in-your-design-system/</id>
+        <link href="https://www.figma.com/blog/how-to-prevent-drift-in-your-design-system/"/>
+        <updated>2026-12-03T15:46:47.936Z</updated>
+        <content type="html"><![CDATA[Generated code can look right while losing the connections that make a design system maintainable. Here’s how to make sure your agent is using your components the way it should.]]></content>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[How we secure Figma’s multiplayer agent platform]]></title>
+        <id>https://www.figma.com/blog/how-we-secure-figmas-multiplayer-agent-platform/</id>
+        <link href="https://www.figma.com/blog/how-we-secure-figmas-multiplayer-agent-platform/"/>
+        <updated>2026-12-02T22:45:00.000Z</updated>
+        <content type="html"><![CDATA[Sandboxing untrusted code is familiar, but giving it authority to act on behalf of a user in a shared file isn’t. Here’s how we isolate and limit agents in Figma Make and the Figma agent.]]></content>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[Australia is one of Figma’s most collaborative and AI-forward markets]]></title>
+        <id>https://www.figma.com/blog/australia-team-collaboration-ai-adoption/</id>
+        <link href="https://www.figma.com/blog/australia-team-collaboration-ai-adoption/"/>
+        <updated>2026-12-01T15:00:00.000Z</updated>
+        <content type="html"><![CDATA[According to Figma’s new research, Australia is ahead of the global average on team collaboration and AI adoption. The quality of AI output is the next challenge.]]></content>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[The Figma agent is now available in FigJam and Slides]]></title>
+        <id>https://www.figma.com/blog/introducing-figma-agent-in-figjam-and-slides/</id>
+        <link href="https://www.figma.com/blog/introducing-figma-agent-in-figjam-and-slides/"/>
+        <updated>2026-11-23T20:54:00.000Z</updated>
+        <content type="html"><![CDATA[Whether you’re exploring an idea, preparing for a meeting, or presenting your designs, the Figma agent can help you move work forward.]]></content>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[Workflow lab: Turning context into a plan with Specs and the Figma agent]]></title>
+        <id>https://www.figma.com/blog/workflow-lab-specs-and-the-figma-agent/</id>
+        <link href="https://www.figma.com/blog/workflow-lab-specs-and-the-figma-agent/"/>
+        <updated>2026-11-20T22:17:00.000Z</updated>
+        <content type="html"><![CDATA[Bringing scattered context onto the canvas helps teams connect the diagrams, designs, and technical decisions they need to build, all in one place. This workflow shows how Specs and the Figma agent provide a container for that context so implementation is easy.]]></content>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[Source material: Creative Director Chase Rutherford on what makes something iconic]]></title>
+        <id>https://www.figma.com/blog/source-material-chase-rutherford/</id>
+        <link href="https://www.figma.com/blog/source-material-chase-rutherford/"/>
+        <updated>2026-11-18T19:43:00.000Z</updated>
+        <content type="html"><![CDATA[From internet ephemera and fashion to found images, objects, and cultural oddities, Chase explores how the things around us can be pulled apart, recontextualized, and turned into something new.]]></content>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[How 1Password uses Figma Make to design for trust and certainty]]></title>
+        <id>https://www.figma.com/blog/1password-figma-make/</id>
+        <link href="https://www.figma.com/blog/1password-figma-make/"/>
+        <updated>2026-11-16T18:03:00.000Z</updated>
+        <content type="html"><![CDATA[From autofill to AI agent approvals, every 1Password interaction counts. Here's how the design team uses Figma Make to design moments users trust.]]></content>
+    </entry>
+</feed>

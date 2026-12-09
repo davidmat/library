@@ -1,0 +1,14 @@
+{
+  "url": "https://www.manton.org/feed.json",
+  "capturedAt": "2026-12-09T16:38:05Z",
+  "category": "jsonfeed",
+  "headers": {
+    "content-type": "application/json",
+    "etag": "\"dngcdpt0nyladkl\"",
+    "last-modified": "Wed, 09 Dec 2026 16:28:01 GMT"
+  },
+  "bytesSent": 17589,
+  "entriesSent": 25,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

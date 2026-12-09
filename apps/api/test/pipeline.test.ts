@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { gatewayRunner, modelsFor, workloadConfig } from "../src/ai";
 import { Library, STAGE_LEASE_MS } from "../src/library";
 import { StageSkipped } from "../src/media";
-import { youtubeFrame } from "../src/media-captures";
 import {
   BUSY_RETRY_SECONDS,
   fetchPage,
@@ -160,11 +159,14 @@ describe("model repair through AI Gateway", () => {
     );
     const [model, input, options] = run.mock.calls[0] as unknown as [
       string,
-      { messages: { role: string }[] },
+      { messages: { role: string }[]; system?: string },
       unknown,
     ];
     expect(model).toBe(workloadConfig(env).repair?.model);
-    expect(input.messages.map((m) => m.role)).toEqual(["system", "user"]);
+    // The default is an Anthropic model, which takes the system prompt apart (decision 179).
+    expect(model).toMatch(/^anthropic\//);
+    expect(typeof input.system).toBe("string");
+    expect(input.messages.map((m) => m.role)).toEqual(["user"]);
     expect(options).toEqual({
       gateway: { id: "library", metadata: { userId: user.id, workload: "repair" } },
     });
@@ -172,6 +174,27 @@ describe("model repair through AI Gateway", () => {
       .bind(user.id)
       .all();
     expect(usage.results).toEqual([{ workload: "repair", priority: "essential" }]);
+  });
+
+  it("asks the fallback in its own request shape when the default model fails", async () => {
+    const run = vi.fn(async (model: string) => {
+      if (model === workloadConfig(env).repair?.model) throw new Error("upstream unavailable");
+      return recorded;
+    });
+    const user = await createUser();
+    const ai = { AI: { run } as never, AI_GATEWAY_ID: "library" as const };
+    const repair = meteredRepair(await modelsFor(env, user.id, gatewayRunner(ai, user.id)));
+    expect(
+      await repair({ html: "<ul><li>First link</li></ul>", url: "https://example.com/" }),
+    ).toBe("# Reading list\n\n- First link about extraction\n- Second link about passkeys");
+    const [model, input] = run.mock.calls[1] as unknown as [
+      string,
+      { messages: { role: string }[]; system?: string },
+    ];
+    expect(model).toBe(workloadConfig(env).repair?.fallback);
+    // A Workers AI model keeps the system prompt among the messages.
+    expect(input.system).toBeUndefined();
+    expect(input.messages.map((m) => m.role)).toEqual(["system", "user"]);
   });
 
   it("sends a pinned provider as the only provider the gateway may use", async () => {
@@ -309,27 +332,5 @@ describe("stalled stages", () => {
     await env.DB.prepare("UPDATE jobs SET status = 'done' WHERE item_id = ? AND stage = 'enrich'")
       .bind(itemId)
       .run();
-  });
-});
-
-describe("a YouTube moment's frame", () => {
-  it("tells YouTube which site embeds the player, or the frame is its error screen", async () => {
-    const quickAction = vi.fn(
-      async () =>
-        new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } }),
-    );
-    const frame = await youtubeFrame(
-      { BROWSER: { quickAction } as never, WEB_ORIGIN: "https://library.davidmat.com" },
-      { url: "https://www.youtube.com/watch?v=q1Talk" },
-      116.8,
-    );
-    expect(frame?.mediaType).toBe("image/jpeg");
-    expect(quickAction).toHaveBeenCalledWith(
-      "screenshot",
-      expect.objectContaining({
-        url: expect.stringContaining("/embed/q1Talk?start=116"),
-        setExtraHTTPHeaders: { Referer: "https://library.davidmat.com/" },
-      }),
-    );
   });
 });

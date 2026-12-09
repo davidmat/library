@@ -1,0 +1,99 @@
+{
+  "format": "atom",
+  "title": "Schneier on Security",
+  "siteUrl": "https://www.schneier.com/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://www.schneier.com/?p=73119",
+      "url": "https://www.schneier.com/blog/archives/2026/12/ais-cryptography-breakthroughs-present-a-danger-and-an-opportunity.html",
+      "title": "AI’s Cryptography Breakthroughs Present a Danger—and an Opportunity",
+      "author": "Bruce Schneier",
+      "published": "2026-12-09T12:03:32Z",
+      "words": 1170,
+      "start": "This essay originally appeared in The Guardian. It’s been a crazy week for crypt"
+    },
+    {
+      "key": "https://www.schneier.com/?p=73059",
+      "url": "https://www.schneier.com/blog/archives/2026/12/what-apple-knows-about-its-users.html",
+      "title": "What Apple Knows About Its Users",
+      "author": "Bruce Schneier",
+      "published": "2026-12-08T12:07:27Z",
+      "words": 151,
+      "start": "Interesting: What if we told you that every Mac ships a pair of daemons whose on",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.schneier.com/?p=73055",
+      "url": "https://www.schneier.com/blog/archives/2026/12/privacy-violations-in-llms.html",
+      "title": "Privacy Violations in LLMs",
+      "author": "Bruce Schneier",
+      "published": "2026-12-07T12:03:20Z",
+      "words": 218,
+      "start": "Turns out LLMs regularly violate privacy: We sent nearly two million AI prompts ",
+      "blocks": [
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.schneier.com/?p=72977",
+      "url": "https://www.schneier.com/blog/archives/2026/12/friday-squid-blogging-giant-squid-in-newfoundland-2.html",
+      "title": "Friday Squid Blogging: Giant Squid in Newfoundland",
+      "author": "Bruce Schneier",
+      "published": "2026-12-04T22:03:12Z",
+      "words": 31,
+      "start": "The two have an interesting history. As usual, you can also use this squid post "
+    },
+    {
+      "key": "https://www.schneier.com/?p=73052",
+      "url": "https://www.schneier.com/blog/archives/2026/12/detecting-police-cars-using-wi-fi-and-bluetooth.html",
+      "title": "Detecting Police Cars Using Wi-Fi and Bluetooth",
+      "author": "Bruce Schneier",
+      "published": "2026-12-04T12:02:30Z",
+      "words": 164,
+      "start": "SØPHIA is an Android app that detects undercover police cars by their electromag",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.schneier.com/?p=73093",
+      "url": "https://www.schneier.com/blog/archives/2026/12/nsa-urging-transition-to-post-quantum-cryptography.html",
+      "title": "NSA Urging Rapid Transition to Post-Quantum Cryptography",
+      "author": "Bruce Schneier",
+      "published": "2026-12-03T12:25:37Z",
+      "words": 651,
+      "start": "The NSA just published a press release—”NSA Advises Immediate Transition to Post",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.schneier.com/?p=73049",
+      "url": "https://www.schneier.com/blog/archives/2026/12/uk-forced-to-admit-it-served-apple-with-a-secret-decryption-order.html",
+      "title": "UK Forced to Admit it Served Apple with a Secret Decryption Order",
+      "author": "Bruce Schneier",
+      "published": "2026-12-03T12:07:51Z",
+      "words": 153,
+      "start": "We all kind of knew this, but the UK government has been forced to admit it: Up ",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://www.schneier.com/?p=73047",
+      "url": "https://www.schneier.com/blog/archives/2026/12/location-detection-using-quantum-mechanics.html",
+      "title": "Location Detection Using Quantum Mechanics",
+      "author": "Bruce Schneier",
+      "published": "2026-12-02T12:04:37Z",
+      "words": 193,
+      "start": "Totally impractical, but interesting: Here’s how that plays out for the new prot",
+      "blocks": [
+        "quote"
+      ]
+    }
+  ]
+}

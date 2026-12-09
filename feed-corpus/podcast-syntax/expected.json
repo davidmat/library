@@ -1,0 +1,120 @@
+{
+  "format": "rss",
+  "title": "Syntax - Tasty Web Development Treats",
+  "siteUrl": "https://syntax.fm",
+  "content": "full",
+  "notes": "Episodes carry an audio enclosure and iTunes fields; the guid is not an address.",
+  "entries": [
+    {
+      "key": "f69a78de-ee67-11f1-82fa-af50f5e0eebf",
+      "url": "https://syntax.fm/1062",
+      "title": "1062: Is Googling Dead? We Answer Your AI Engineering Questions",
+      "author": "Wes Bos & Scott Tolinski - Full Stack JavaScript Web Developers",
+      "published": "2026-12-09T12:00:00Z",
+      "words": 222,
+      "start": "Scott and CJ ask whether anyone still googles now that AI answers are the defaul",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "6d3d384e-ef23-11f1-be75-e30f7bde75e1",
+      "url": "https://syntax.fm/1061",
+      "title": "1061: Did AI break ALL Crypto?",
+      "author": "Wes Bos & Scott Tolinski - Full Stack JavaScript Web Developers",
+      "published": "2026-12-07T12:00:00Z",
+      "words": 318,
+      "start": "Scott and CJ dig into whether AI just broke all crypto, from a vague-posted cryp",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "eaff227c-e80e-11f1-b0b8-4bbfb18809c6",
+      "url": "https://syntax.fm/1060",
+      "title": "1060: You Can Build Literally Anything (Alchemy)",
+      "author": "Wes Bos & Scott Tolinski - Full Stack JavaScript Web Developers",
+      "published": "2026-12-02T12:00:00Z",
+      "words": 255,
+      "start": "Wes sits down with Sam Goodwin to dig into Alchemy, the Effect-powered, vertical",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "876b5e5a-ea9e-11f1-8962-73605cfe108f",
+      "url": "https://syntax.fm/1059",
+      "title": "1059: Google Cooked with Neon",
+      "author": "Wes Bos & Scott Tolinski - Full Stack JavaScript Web Developers",
+      "published": "2026-11-30T12:00:00Z",
+      "words": 390,
+      "start": "Scott, Wes, and CJ dig into Gemini 4 Neon and whether Google finally shipped an ",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "e15c9062-e7f3-11f1-97c6-177c5a1a3de7",
+      "url": null,
+      "title": "1058: Can we still be proud of what we build?",
+      "author": "Wes Bos & Scott Tolinski - Full Stack JavaScript Web Developers",
+      "published": "2026-11-25T12:00:00Z",
+      "words": 280,
+      "start": "Scott and Wes get into closing the gap between your taste and your skills, with ",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "7fb0ab6e-e294-11f1-82ce-973d980e3931",
+      "url": "https://syntax.fm/1057",
+      "title": "1057: Write Once, Deploy Everywhere",
+      "author": "Wes Bos & Scott Tolinski - Full Stack JavaScript Web Developers",
+      "published": "2026-11-23T12:00:00Z",
+      "words": 208,
+      "start": "Scott and CJ dig into Exact, Expo’s new Rust-based runtime that takes one codeba",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "ca646ee2-d958-11f1-953f-177239b88607",
+      "url": "https://syntax.fm/1056",
+      "title": "1056: Convince us that Effect.ts is good",
+      "author": "Wes Bos & Scott Tolinski - Full Stack JavaScript Web Developers",
+      "published": "2026-11-18T12:00:00Z",
+      "words": 247,
+      "start": "Scott and Wes sit down with Michael Arnaldi to dig into Effect v4 and why guardr",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "14678690-dd33-11f1-b943-2b9148b63cb2",
+      "url": "https://syntax.fm/1055",
+      "title": "1055: What the hell is going on with GitHub?",
+      "author": "Wes Bos & Scott Tolinski - Full Stack JavaScript Web Developers",
+      "published": "2026-11-11T12:00:00Z",
+      "words": 253,
+      "start": "Scott and Wes sit down with GitHub’s Kyle Daigle to ask what the hell is going o",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

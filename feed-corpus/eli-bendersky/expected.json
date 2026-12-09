@@ -1,0 +1,62 @@
+{
+  "format": "atom",
+  "title": "Eli Bendersky's website",
+  "siteUrl": "https://eli.thegreenplace.net/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "tag:eli.thegreenplace.net,2026-11-21:/2026/notes-on-the-discrete-fourier-transform-dft/",
+      "url": "https://eli.thegreenplace.net/2026/notes-on-the-discrete-fourier-transform-dft/",
+      "title": "Notes on the discrete Fourier transform (DFT)",
+      "author": "Eli Bendersky",
+      "published": "2026-11-21T22:26:00Z",
+      "words": 49,
+      "start": "In the previous post on this topic, we’ve seen how the Discrete-Time Fourier Ser"
+    },
+    {
+      "key": "tag:eli.thegreenplace.net,2026-11-10:/2026/monads-in-lean/",
+      "url": "https://eli.thegreenplace.net/2026/monads-in-lean/",
+      "title": "Monads in Lean",
+      "author": "Eli Bendersky",
+      "published": "2026-11-11T03:25:00Z",
+      "words": 52,
+      "start": "This post demonstrates how to use monads in the Lean programming language (Lean ",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "tag:eli.thegreenplace.net,2026-10-17:/2026/notes-on-the-complex-roots-of-unity/",
+      "url": "https://eli.thegreenplace.net/2026/notes-on-the-complex-roots-of-unity/",
+      "title": "Notes on the complex roots of unity",
+      "author": "Eli Bendersky",
+      "published": "2026-10-18T01:18:00Z",
+      "words": 51,
+      "start": "One of the most wonderful aspects of math is how deep we can get by studying see",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "tag:eli.thegreenplace.net,2026-10-07:/2026/monte-carlo-simulations/",
+      "url": "https://eli.thegreenplace.net/2026/monte-carlo-simulations/",
+      "title": "Monte-Carlo simulations",
+      "author": "Eli Bendersky",
+      "published": "2026-10-08T02:34:00Z",
+      "words": 51,
+      "start": "Monte Carlo simulations (or methods) is the technique of applying randomness and"
+    },
+    {
+      "key": "tag:eli.thegreenplace.net,2026-09-30:/2026/summary-of-reading-july-september-2026/",
+      "url": "https://eli.thegreenplace.net/2026/summary-of-reading-july-september-2026/",
+      "title": "Summary of reading: July - September 2026",
+      "author": "Eli Bendersky",
+      "published": "2026-10-01T00:05:00Z",
+      "words": 53,
+      "start": "\"Wuthering Heights\" by Emily Brontë - good writing, but the protagonists are qui",
+      "blocks": [
+        "list"
+      ]
+    }
+  ]
+}

@@ -75,8 +75,14 @@ describe("well-formed feeds", () => {
         title: "Vector search, explained slowly",
         author: "Sam Ortiz",
         published: Date.UTC(2026, 11, 5, 13, 30),
+        updated: null,
         summary: null,
         content: "The best introduction I have read. Read it.",
+        html: '<p>The best introduction I have read. <a href="https://example.org/vectors">Read it</a>.</p>',
+        fullContent: true,
+        image: null,
+        enclosures: [],
+        kind: "excerpt",
       },
       {
         id: "2",
@@ -84,8 +90,14 @@ describe("well-formed feeds", () => {
         title: null,
         author: "Guest Writer",
         published: Date.UTC(2026, 11, 4, 21),
+        updated: null,
         summary: null,
         content: "A quiet tool that does one thing well.",
+        html: "<p>A quiet tool that does one thing well.</p>",
+        fullContent: true,
+        image: null,
+        enclosures: [],
+        kind: "full",
       },
     ]);
   });
@@ -205,4 +217,113 @@ describe("parseDate", () => {
       expect(parseDate(value)).toBeNull();
     },
   );
+});
+
+describe("content for the reader (decision 431)", () => {
+  it("keeps the full content as HTML, with every author and addresses resolved", () => {
+    const parsed = feed("hostile-rss.xml");
+    expect(parsed.icon).toBe("https://hostile.example.com/icon.png");
+    const [first, second] = parsed.items;
+    expect(first?.url).toBe("https://hostile.example.com/posts/survive?a=1&b=2");
+    expect(first?.author).toBe("Ana Lima, Bo Chen");
+    expect(first?.fullContent).toBe(true);
+    expect(first?.html).toContain('<a href="https://hostile.example.com/relative"');
+    expect(first?.html).toContain('src="https://hostile.example.com/posts/images/figure.png"');
+    // Plain text for the Librarian is made as before: scripts and styles never in it.
+    expect(first?.content).not.toMatch(/alert|display: none/);
+    expect(first?.summary).toBe("A short summary.");
+    // HTML escaped twice is decoded once more.
+    expect(second?.html).toMatch(/^<p>A post escaped <em>twice<\/em>/);
+    expect(second?.fullContent).toBe(false);
+  });
+
+  it("reads enclosures, Media RSS, iTunes authors and the feed's image", () => {
+    const parsed = feed("media-rss.xml");
+    expect(parsed.icon).toBe("https://cast.example.com/cover.jpg");
+    const [first, second] = parsed.items;
+    expect(first).toMatchObject({
+      author: "Sam Ortiz",
+      enclosures: [{ url: "https://cdn.example.com/1.mp3", type: "audio/mpeg", length: 1234 }],
+      kind: "full",
+    });
+    expect(second).toMatchObject({
+      author: "Only In iTunes",
+      summary: "A description that lives in media:group.\n\nWith a second paragraph.",
+      html: "<p>A description that lives in media:group.</p>\n<p>With a second paragraph.</p>",
+      image: "https://cdn.example.com/2.jpg",
+      enclosures: [{ url: "https://cdn.example.com/2.mp4", type: "video/mp4", length: null }],
+    });
+  });
+
+  it("serialises Atom XHTML without its div and resolves against xml:base", () => {
+    const [first] = feed("blog-atom-xhtml.xml").items;
+    expect(first?.html).not.toMatch(/^<div/);
+    expect(first?.html).toContain("<em>eleven</em> tries");
+  });
+
+  it("keeps an image-only entry, and reads the entry's update time", () => {
+    const parsed = parseFeed(
+      `<feed xmlns="http://www.w3.org/2005/Atom"><title>Comics</title><entry><title>One</title><id>https://comics.example.com/1</id><link href="https://comics.example.com/1"/><updated>2026-12-07T00:00:00Z</updated><summary type="html">&lt;img src="/c/1.png" alt="A comic"&gt;</summary></entry></feed>`,
+      "https://comics.example.com/atom.xml",
+    );
+    if (parsed.format === "html") throw new Error("parsed as a page");
+    expect(parsed.items[0]).toMatchObject({
+      html: '<img src="https://comics.example.com/c/1.png" alt="A comic">',
+      updated: Date.UTC(2026, 11, 7),
+      published: Date.UTC(2026, 11, 7),
+      kind: "full",
+    });
+  });
+});
+
+describe("full, excerpt or none (decision 440)", () => {
+  const item = (over: Record<string, unknown>) =>
+    parseFeed(
+      `<rss><channel><title>T</title>${[0, 1, 2]
+        .map(
+          (i) =>
+            `<item><title>Post ${i}</title><link>https://x.example.com/${i}</link>${over.body ?? ""}</item>`,
+        )
+        .join("")}</channel></rss>`,
+      "https://x.example.com/feed",
+    );
+  const kinds = (body: string) => {
+    const parsed = item({ body });
+    return parsed.format === "html" ? [] : parsed.items.map((i) => i.kind);
+  };
+
+  it("classes an entry without text as none, and a teaser that leads on as an excerpt", () => {
+    expect(kinds("")).toEqual(["none", "none", "none"]);
+    expect(kinds("<description>Comments</description>")).toEqual(["none", "none", "none"]);
+    expect(
+      kinds("<description>A new release of the tool is ready for testing today.</description>"),
+    ).toEqual(["excerpt", "excerpt", "excerpt"]);
+    const words = Array.from({ length: 300 }, (_, i) => `word${i}`).join(" ");
+    expect(kinds(`<description>${words} Read the full story at Example.</description>`)[0]).toBe(
+      "excerpt",
+    );
+    expect(kinds(`<description>${words}.</description>`)[0]).toBe("full");
+  });
+
+  it("takes a closing Source link on its own line as a teaser, not a post ending in the word", () => {
+    const words = Array.from({ length: 300 }, (_, i) => `word${i}`).join(" ");
+    expect(
+      kinds(
+        `<description><![CDATA[<p>${words}.</p><p><a href="/a">Source</a></p>]]></description>`,
+      )[0],
+    ).toBe("excerpt");
+    expect(
+      kinds(
+        `<description><![CDATA[<p>${words} and the code is open source</p>]]></description>`,
+      )[0],
+    ).toBe("full");
+  });
+
+  it("classes a post with headings or code in its content as full", () => {
+    expect(
+      kinds(
+        "<content:encoded><![CDATA[<h2>Setup</h2><p>Install it.</p><pre><code>npm i</code></pre>]]></content:encoded>",
+      )[0],
+    ).toBe("full");
+  });
 });

@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:discourse="http://www.discourse.org/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>The Rust Programming Language Forum - Latest topics</title>
+    <link>https://users.rust-lang.org/latest</link>
+    <description>Latest topics</description>
+    
+    <atom:link href="https://users.rust-lang.org/latest.rss" rel="self" type="application/rss+xml" />
+    <atom:link href="https://users.rust-lang.org/latest.md" rel="alternate" type="text/markdown" />
+      <lastBuildDate>Wed, 09 Dec 2026 15:37:41 +0000</lastBuildDate>
+        <item>
+          <title>.next() requires iterator to be declared mut</title>
+          <dc:creator><![CDATA[pynchia]]></dc:creator>
+          <category>help</category>
+          <description><![CDATA[
+            <p>I would like to know why a for loop works as expected</p>
+<pre data-code-wrap="rust"><code class="lang-rust">    let s = "a few words";
+    let sw = s.split_whitespace();
+    for w in sw {
+        println!("word = {w}");
+    }
+</code></pre>
+<p>while adding a call to <code>.next()</code> on the iterator now requires the iterator to be mutable</p>
+<pre data-code-wrap="rust"><code class="lang-rust">    let s = "a few words";
+    let mut sw = s.split_whitespace();
+    println!("first word = {}", sw.next().unwrap());
+    for w in sw {
+        println!("word = {w}");
+    }
+</code></pre>
+<p>doesn't the for loop use <code>.next()</code> just as well?</p>
+            <p><small>10 posts - 4 participants</small></p>
+            <p><a href="https://users.rust-lang.org/t/next-requires-iterator-to-be-declared-mut/144304">Read full topic</a></p>
+          ]]></description>
+          <link>https://users.rust-lang.org/t/next-requires-iterator-to-be-declared-mut/144304</link>
+          <pubDate>Wed, 09 Dec 2026 15:37:41 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">users.rust-lang.org-topic-144304</guid>
+          <source url="https://users.rust-lang.org/t/next-requires-iterator-to-be-declared-mut/144304.rss">.next() requires iterator to be declared mut</source>
+        </item>
+        <item>
+          <title>Will anyone be addressing the RSA crate&#39;s reliance on num-bigint-dig v0.8.4</title>
+          <dc:creator><![CDATA[acyborgtab]]></dc:creator>
+          <category>uncategorized</category>
+          <description><![CDATA[
+            <p><code>**warning**: the following packages contain code that will be rejected by a future version of Rust: num-bigint-dig v0.8.4</code></p>
+<p>I believe the RSA crate is causing this, although my code uses numerous cryptography libraries and it doesn't explicitly say which one is relying on num-bigint-dig v0.8.4</p>
+<p>So, is this going to be fixed by anyone, or is the RSA crate going to essentially stop working?</p>
+            <p><small>8 posts - 3 participants</small></p>
+            <p><a href="https://users.rust-lang.org/t/will-anyone-be-addressing-the-rsa-crates-reliance-on-num-bigint-dig-v0-8-4/144303">Read full topic</a></p>
+          ]]></description>
+          <link>https://users.rust-lang.org/t/will-anyone-be-addressing-the-rsa-crates-reliance-on-num-bigint-dig-v0-8-4/144303</link>
+          <pubDate>Wed, 09 Dec 2026 15:12:40 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">users.rust-lang.org-topic-144303</guid>
+          <source url="https://users.rust-lang.org/t/will-anyone-be-addressing-the-rsa-crates-reliance-on-num-bigint-dig-v0-8-4/144303.rss">Will anyone be addressing the RSA crate&#39;s reliance on num-bigint-dig v0.8.4</source>
+        </item>
+        <item>
+          <title>RustPHP - a PHP-like interpreter written in Rust</title>
+          <dc:creator><![CDATA[maplayer123]]></dc:creator>
+          <category>announcements</category>
+          <description><![CDATA[
+            <p>Hi everyone!</p>
+<p>I'd like to share <strong>RustPHP</strong>, an experimental PHP-like interpreter written entirely in Rust.</p>
+<p>The idea behind this project is to explore how much of PHP's language functionality can be implemented in Rust, without relying on the PHP runtime itself.</p>
+<p>Current features:</p>
+<p>" PHP-style syntax and variables "</p>
+<p>" <code>echo</code>, arithmetic and string operations "</p>
+<p>" <code>if</code>, <code>else</code>, <code>while</code> and <code>for</code> "</p>
+<p>" Functions and return statements "</p>
+<p>" Arrays and <code>foreach</code> "</p>
+<p>" Built-in functions like <code>strlen()</code>, <code>trim()</code> and <code>strtolower()</code> "</p>
+<p>"A basic HTTP server capable of serving PHP files"</p>
+<p>The project also includes a small website with examples and demos.</p>
+<p>This is still an early experimental project, so PHP compatibility is incomplete. I'm actively working on expanding the language and improving the runtime.</p>
+<p><strong>GitHub:</strong> <a href="https://github.com/maplayer123/rustphp" class="inline-onebox" rel="noopener nofollow ugc">GitHub - maplayer123/rustphp: PHP in rust · GitHub</a></p>
+<p>Feedback, suggestions and contributions are welcome. Thanks for checking it out!</p>
+            <p><small>2 posts - 1 participant</small></p>
+            <p><a href="https://users.rust-lang.org/t/rustphp-a-php-like-interpreter-written-in-rust/144296">Read full topic</a></p>
+          ]]></description>
+          <link>https://users.rust-lang.org/t/rustphp-a-php-like-interpreter-written-in-rust/144296</link>
+          <pubDate>Wed, 09 Dec 2026 11:44:35 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">users.rust-lang.org-topic-144296</guid>
+          <source url="https://users.rust-lang.org/t/rustphp-a-php-like-interpreter-written-in-rust/144296.rss">RustPHP - a PHP-like interpreter written in Rust</source>
+        </item>
+        <item>
+          <title>How to fix rustc color schema for Windows?</title>
+          <dc:creator><![CDATA[MOCKBA]]></dc:creator>
+          <category>help</category>
+          <description><![CDATA[
+            <p>If someone is familiar with the terminal colorized output on Windows, could you provide a location of the source code in rustc github repository? This problem seems is a low priority, however it makes very difficult development on Windows. Error messages are displaying in 'bright white'<br>
+</p><div class="lightbox-wrapper"><a class="lightbox" href="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/e/9/e9fb9b4ba5c6a0442774aaf9173d577d4e7dde64.jpeg" data-download-href="/uploads/short-url/xnUjy5bVTsOyqqnq4vEp9VpRAX2.jpeg?dl=1" title="Screenshot_7-12-2026_181034_win-pc" rel="noopener nofollow ugc"><img src="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/optimized/3X/e/9/e9fb9b4ba5c6a0442774aaf9173d577d4e7dde64_2_690x260.jpeg" alt="Screenshot_7-12-2026_181034_win-pc" data-base62-sha1="xnUjy5bVTsOyqqnq4vEp9VpRAX2" width="690" height="260" srcset="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/optimized/3X/e/9/e9fb9b4ba5c6a0442774aaf9173d577d4e7dde64_2_690x260.jpeg, https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/e/9/e9fb9b4ba5c6a0442774aaf9173d577d4e7dde64.jpeg 1.5x, https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/e/9/e9fb9b4ba5c6a0442774aaf9173d577d4e7dde64.jpeg 2x" data-dominant-color="F8F8F8"></a></div><br>
+However Linux uses just 'bold' default color.<br>
+Clippy also uses a strange color on Windows<br>
+<div class="lightbox-wrapper"><a class="lightbox" href="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/c/9/c9774aee8ceed22ac879aa675f3766126df8b637.jpeg" data-download-href="/uploads/short-url/sKfyppeoHnUpCOh5xWOZudJqJld.jpeg?dl=1" title="Screenshot_8-12-2026_152123_win-pc" rel="noopener nofollow ugc"><img src="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/optimized/3X/c/9/c9774aee8ceed22ac879aa675f3766126df8b637_2_690x139.jpeg" alt="Screenshot_8-12-2026_152123_win-pc" data-base62-sha1="sKfyppeoHnUpCOh5xWOZudJqJld" width="690" height="139" srcset="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/optimized/3X/c/9/c9774aee8ceed22ac879aa675f3766126df8b637_2_690x139.jpeg, https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/c/9/c9774aee8ceed22ac879aa675f3766126df8b637.jpeg 1.5x, https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/c/9/c9774aee8ceed22ac879aa675f3766126df8b637.jpeg 2x" data-dominant-color="F5F6F6"></a></div><br>
+You can see that messages in the yellow are hardly visible. However they look fine on Linux<br>
+<div class="lightbox-wrapper"><a class="lightbox" href="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/e/2/e25a8b27eb9c43e74e922324aefb961723067fdc.jpeg" data-download-href="/uploads/short-url/wipTCekvLkKQAh24a1ImcgJ2iAs.jpeg?dl=1" title="Screenshot_8-12-2026_152213_pi" rel="noopener nofollow ugc"><img src="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/optimized/3X/e/2/e25a8b27eb9c43e74e922324aefb961723067fdc_2_690x101.jpeg" alt="Screenshot_8-12-2026_152213_pi" data-base62-sha1="wipTCekvLkKQAh24a1ImcgJ2iAs" width="690" height="101" srcset="https://us1.discourse-cdn.com/flex019/uploads/rust_lang/optimized/3X/e/2/e25a8b27eb9c43e74e922324aefb961723067fdc_2_690x101.jpeg, https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/e/2/e25a8b27eb9c43e74e922324aefb961723067fdc.jpeg 1.5x, https://us1.discourse-cdn.com/flex019/uploads/rust_lang/original/3X/e/2/e25a8b27eb9c43e74e922324aefb961723067fdc.jpeg 2x" data-dominant-color="F3F3F3"></a></div><br>
+A fix should be fairly easy just making Windows and Linux branches in sync. The problem appears up to version 1.100.<p></p>
+            <p><small>3 posts - 2 participants</small></p>
+            <p><a href="https://users.rust-lang.org/t/how-to-fix-rustc-color-schema-for-windows/144290">Read full topic</a></p>
+          ]]></description>
+          <link>https://users.rust-lang.org/t/how-to-fix-rustc-color-schema-for-windows/144290</link>
+          <pubDate>Tue, 08 Dec 2026 23:44:05 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">users.rust-lang.org-topic-144290</guid>
+          <source url="https://users.rust-lang.org/t/how-to-fix-rustc-color-schema-for-windows/144290.rss">How to fix rustc color schema for Windows?</source>
+        </item>
+        <item>
+          <title>Is there a way to make a method take `self: Deref&lt;Target = Self&gt;` as a receiver, and move out of it?</title>
+          <dc:creator><![CDATA[ZenPZero]]></dc:creator>
+          <category>help</category>
+          <description><![CDATA[
+            <p>Currently working on code with a fully generic, recursive <code>enum</code>. But since recursive type aliases are not a thing, all but the outer/root value is wrapped in a newtype struct. The struct has <code>Deref/DerefMut</code> so that the inner type can be used as usual.</p>
+<p>But now I found myself needing a method on the <code>enum</code> that takes <code>self</code> by value, consuming it. It works perfectly on the outer/root value, and fully extracted inner values. The issue however, is that if I call the method on a variant that contains the wrapper type (possible through <code>Deref</code>), it does not work because <code>self</code> can not be moved out from the wrapper.</p>
+<p>I can not find any workaround, apart from <code>From/Into</code>, <code>.0</code>, or an intermediate <code>.into_inner()</code> or similar. Is there any way to do something like the following:</p>
+<pre data-code-wrap="rust"><code class="lang-rust">impl T {
+  fn x(self: Deref&lt;self, Target = T&gt;) -&gt; U {
+    ...
+  }
+}
+</code></pre>
+<p>where<br>
+<code>Deref&lt;self, Target = T&gt;</code><br>
+would mean</p>
+<pre data-code-wrap="rust"><code class="lang-rust">If self is T, behave as fn x(self)
+Else If self is T through Deref, behave as fn x(v: Self)
+  where v is moved by value from whatever got dereffed (destroying/dropping the rest, which in my case is nothing since its a newtype)
+</code></pre>
+<p>I realize <code>Deref</code> might not be the best way to illustrate this, but AFAIK, there is no trait/feature that does this.</p>
+<p>Any help is appreciated</p>
+            <p><small>10 posts - 5 participants</small></p>
+            <p><a href="https://users.rust-lang.org/t/is-there-a-way-to-make-a-method-take-self-deref-target-self-as-a-receiver-and-move-out-of-it/144286">Read full topic</a></p>
+          ]]></description>
+          <link>https://users.rust-lang.org/t/is-there-a-way-to-make-a-method-take-self-deref-target-self-as-a-receiver-and-move-out-of-it/144286</link>
+          <pubDate>Tue, 08 Dec 2026 18:17:59 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">users.rust-lang.org-topic-144286</guid>
+          <source url="https://users.rust-lang.org/t/is-there-a-way-to-make-a-method-take-self-deref-target-self-as-a-receiver-and-move-out-of-it/144286.rss">Is there a way to make a method take `self: Deref&lt;Target = Self&gt;` as a receiver, and move out of it?</source>
+        </item>
+        <item>
+          <title>Opt-in at the type level</title>
+          <dc:creator><![CDATA[hseeberger]]></dc:creator>
+          <category>announcements</category>
+          <description><![CDATA[
+            <p>When <a href="https://github.com/tellus-rs/tellus" rel="noopener nofollow ugc">tellus</a> got timers, every actor paid for them, even actors that never use a timer: our benchmarks got slower on both x86_64 and ARM. We tried four cheaper versions of the run loop, but none of them was cheap enough.</p>
+<p>So now an actor says whether it wants timers, with an associated type: <code>type Timers = Timed</code> or <code>Untimed</code>. The compiler then picks the right loop, and untimed actors run without any timer code at all. We did the same for stashing later on.</p>
+<p>My latest blog post shows how it works and what it costs, e.g. two more lines per actor, because Rust has no stable defaults for associated types:</p>
+<aside class="onebox allowlistedgeneric" data-onebox-src="https://heikoseeberger.de/2026-12-08-opt-in-at-the-type-level/">
+  <header class="source">
+      <img src="https://heikoseeberger.de/img/favicon.ico" class="site-icon" alt="" width="32" height="32">
+
+      <a href="https://heikoseeberger.de/2026-12-08-opt-in-at-the-type-level/" target="_blank" rel="noopener nofollow ugc">Heiko Seeberger</a>
+  </header>
+
+  <article class="onebox-body">
+    <div class="aspect-image" style="--aspect-ratio:690/345;"><img src="https://heikoseeberger.de/brand/social-preview.png" class="thumbnail" alt="" width="690" height="345"></div>
+
+<h3><a href="https://heikoseeberger.de/2026-12-08-opt-in-at-the-type-level/" target="_blank" rel="noopener nofollow ugc">Opt-in at the type level</a></h3>
+
+  <p>Timers made every tellus actor slower, including the ones which never start a timer. How an associated type on the Actor trait lets those actors run a loop without any timer code, and what that costs.</p>
+
+
+  </article>
+
+  <div class="onebox-metadata">
+    
+    
+  </div>
+
+  <div style="clear: both"></div>
+</aside>
+
+<p>How do you keep a feature that only some users need from slowing down everyone else? I'm looking forward to your comments.</p>
+            <p><small>1 post - 1 participant</small></p>
+            <p><a href="https://users.rust-lang.org/t/opt-in-at-the-type-level/144285">Read full topic</a></p>
+          ]]></description>
+          <link>https://users.rust-lang.org/t/opt-in-at-the-type-level/144285</link>
+          <pubDate>Tue, 08 Dec 2026 14:12:14 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">users.rust-lang.org-topic-144285</guid>
+          <source url="https://users.rust-lang.org/t/opt-in-at-the-type-level/144285.rss">Opt-in at the type level</source>
+        </item>
+        <item>
+          <title>Dezhban — retries, deadlines, and circuit breakers in Rust</title>
+          <dc:creator><![CDATA[SaeedSafi1999]]></dc:creator>
+          <category>announcements</category>
+          <description><![CDATA[
+            <p>A request fails after 40 ms. You wait 10 ms and retry, and the second attempt succeeds after another 40 ms. If you set a 60 ms timeout, should the caller get the result?</p>
+<p>I put together a small example in <code>dezhban</code> that runs both versions. With a 60 ms deadline for the whole call, the caller gets a timeout. With 60 ms per attempt, the request succeeds after 90 ms. The same example opens a circuit breaker after two failures, so the third attempt never reaches the service.</p>
+<p><code>dezhban</code> has no third-party dependencies and supports sync and async operations. To try the example, run <code>cargo run --example retry_and_breaker</code> from a local checkout.</p>
+<p>If you give it a try, I'd like to hear whether the order of the policies is clear when you read the pipeline.<br>
+<a href="https://crates.io/crates/dezhban" rel="noopener nofollow ugc"> dezhban on crates.io</a><br>
+<a href="https://github.com/SaeedSafi1999/DEZHBAN" rel="noopener nofollow ugc">dezhban on GitHub</a></p>
+            <p><small>1 post - 1 participant</small></p>
+            <p><a href="https://users.rust-lang.org/t/dezhban-retries-deadlines-and-circuit-breakers-in-rust/144281">Read full topic</a></p>
+          ]]></description>
+          <link>https://users.rust-lang.org/t/dezhban-retries-deadlines-and-circuit-breakers-in-rust/144281</link>
+          <pubDate>Tue, 08 Dec 2026 12:39:18 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">users.rust-lang.org-topic-144281</guid>
+          <source url="https://users.rust-lang.org/t/dezhban-retries-deadlines-and-circuit-breakers-in-rust/144281.rss">Dezhban — retries, deadlines, and circuit breakers in Rust</source>
+        </item>
+        <item>
+          <title>Help with understanding AES and PBKDF2</title>
+          <dc:creator><![CDATA[wjgup7xyv3]]></dc:creator>
+          <category>help</category>
+          <description><![CDATA[
+            <p>Hello, I'm new to Rust crypto. I already tried to do something, but it all wasn't working well. I just don't understand current docs of aes and pbkdf2.</p>
+<p>Is there a good explanation with code examples? Sorry for asking this question.</p>
+            <p><small>7 posts - 3 participants</small></p>
+            <p><a href="https://users.rust-lang.org/t/help-with-understanding-aes-and-pbkdf2/144276">Read full topic</a></p>
+          ]]></description>
+          <link>https://users.rust-lang.org/t/help-with-understanding-aes-and-pbkdf2/144276</link>
+          <pubDate>Tue, 08 Dec 2026 09:24:37 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">users.rust-lang.org-topic-144276</guid>
+          <source url="https://users.rust-lang.org/t/help-with-understanding-aes-and-pbkdf2/144276.rss">Help with understanding AES and PBKDF2</source>
+        </item>
+  </channel>
+</rss>

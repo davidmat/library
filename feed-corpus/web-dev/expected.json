@@ -1,0 +1,80 @@
+{
+  "format": "rss",
+  "title": "web.dev: Blog",
+  "siteUrl": "https://web.dev/blog/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://web.dev/blog/web-platform-09-2026?hl=en",
+      "url": "https://web.dev/blog/web-platform-09-2026?hl=en",
+      "title": "New to the web platform in September",
+      "author": null,
+      "published": "2026-10-02T07:00:00Z",
+      "words": 18,
+      "start": "Discover some of the interesting features that have landed in stable and beta we"
+    },
+    {
+      "key": "https://web.dev/blog/baseline-digest-aug-2026?hl=en",
+      "url": "https://web.dev/blog/baseline-digest-aug-2026?hl=en",
+      "title": "August 2026 Baseline monthly digest",
+      "author": null,
+      "published": "2026-09-28T07:00:00Z",
+      "words": 9,
+      "start": "Read about various happenings with Baseline during August 2026."
+    },
+    {
+      "key": "https://web.dev/blog/coding-agents-interop-proposals?hl=en",
+      "url": "https://web.dev/blog/coding-agents-interop-proposals?hl=en",
+      "title": "Find features to support for Interop 2027 with your coding agent",
+      "author": null,
+      "published": "2026-09-18T07:00:00Z",
+      "words": 20,
+      "start": "Learn how you can use your coding agent to find Interop 2027 proposals to upvote"
+    },
+    {
+      "key": "https://web.dev/blog/interop-2027-proposals?hl=en",
+      "url": "https://web.dev/blog/interop-2027-proposals?hl=en",
+      "title": "Submit your proposals for Interop 2027",
+      "author": null,
+      "published": "2026-09-03T07:00:00Z",
+      "words": 16,
+      "start": "It's time to let us know which web platform features should be part of Interop 2"
+    },
+    {
+      "key": "https://web.dev/blog/web-platform-08-2026?hl=en",
+      "url": "https://web.dev/blog/web-platform-08-2026?hl=en",
+      "title": "New to the web platform in August",
+      "author": null,
+      "published": "2026-08-28T07:00:00Z",
+      "words": 18,
+      "start": "Discover some of the interesting features that have landed in stable and beta we"
+    },
+    {
+      "key": "https://web.dev/blog/baseline-digest-jul-2026?hl=en",
+      "url": "https://web.dev/blog/baseline-digest-jul-2026?hl=en",
+      "title": "July 2026 Baseline monthly digest",
+      "author": null,
+      "published": "2026-08-10T07:00:00Z",
+      "words": 9,
+      "start": "Read about various happenings with Baseline during July 2026."
+    },
+    {
+      "key": "https://web.dev/blog/web-platform-07-2026?hl=en",
+      "url": "https://web.dev/blog/web-platform-07-2026?hl=en",
+      "title": "New to the web platform in July",
+      "author": null,
+      "published": "2026-07-31T07:00:00Z",
+      "words": 18,
+      "start": "Discover some of the interesting features that have landed in stable and beta we"
+    },
+    {
+      "key": "https://web.dev/blog/baseline-lighthouse-features-audit?hl=en",
+      "url": "https://web.dev/blog/baseline-lighthouse-features-audit?hl=en",
+      "title": "The Baseline Features audit is now available in Lighthouse",
+      "author": null,
+      "published": "2026-07-27T07:00:00Z",
+      "words": 18,
+      "start": "Learn which web features are used on a page—and their Baseline status—with the n"
+    }
+  ]
+}

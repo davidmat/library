@@ -258,7 +258,8 @@ describe("capturing a moment in a video", () => {
     expect(frame.src).toContain("&start=45");
 
     fireEvent.click(screen.getByText("Capture this moment"));
-    // YouTube's frames cannot be drawn by the page: the server makes the frame.
+    // YouTube's player is not the page's to read: the moment is sent without a picture, and
+    // the browser is asked nothing (decision 421).
     await waitFor(() =>
       expect(createCapture).toHaveBeenCalledWith("item1", { kind: "video_moment", at: 45 }),
     );

@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:sy="http://purl.org/rss/1.0/modules/syndication/">
+<channel>
+<title>GitHub Changelog</title>
+<atom:link href="https://blog.github.com/changelog/feed/" rel="self" type="application/rss+xml" />
+<link>https://blog.github.com/changelog/</link>
+<description>Updates, ideas, and inspiration from GitHub to help developers build and design software.</description>
+<lastBuildDate>Tue, 08 Dec 2026 22:21:55 +0000</lastBuildDate>
+<language>en-US</language>
+<sy:updatePeriod>hourly</sy:updatePeriod>
+<sy:updateFrequency>1</sy:updateFrequency>
+<item>
+<title>Dependabot self-hosted runners will require Docker 23+</title>
+<link>https://blog.github.com/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga/</link>
+<pubDate>Tue, 08 Dec 2026 22:21:55 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Supply Chain Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga</guid>
+<description><![CDATA[<p>Starting February 1, 2027, Dependabot updates on self-hosted runners using Docker will require Docker Engine 23.0.0 or higher (released February 2023). If you manually pull Dependabot images for an a…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga/">Dependabot self-hosted runners will require Docker 23+</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+<content:encoded><![CDATA[<p>Starting February 1, 2027, Dependabot updates on self-hosted runners using Docker will require <a href="https://docs.docker.com/engine/release-notes/23.0/#2300">Docker Engine 23.0.0 or higher</a> (released February 2023). If you manually pull Dependabot images for an air-gapped instance, that machine must also run Docker 23.0.0 or higher.</p>
+<p>Dependabot self-hosted jobs on older Docker versions will fail once the requirement takes effect. Check the Docker Engine version on your runners and upgrade if needed. If you use Actions Runner Controller in <code>dind</code> mode, check the version of your <code>docker:dind</code> image. The chart's default, unpinned tag already meets this requirement.</p>
+<p>To learn more, see the <a href="https://docs.github.com/code-security/reference/supply-chain-security/dependabot-on-actions#requirements-for-using-dependabot-with-self-hosted-runners">self-hosted runner requirements</a> and the <a href="https://docs.github.com/enterprise-server@latest/admin/managing-github-actions-for-your-enterprise/enabling-github-actions-for-github-enterprise-server/managing-self-hosted-runners-for-dependabot-updates">GitHub Enterprise Server runner requirements</a>.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga/">Dependabot self-hosted runners will require Docker 23+</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></content:encoded>
+</item>
+<item>
+<title>Dependabot alerts now pause on inactive repositories</title>
+<link>https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/</link>
+<pubDate>Tue, 08 Dec 2026 21:56:45 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Supply Chain Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga</guid>
+<description><![CDATA[<p>GitHub now turns off Dependabot alerts on most repositories with no activity in the past year. Their existing alerts are archived, not deleted, and you can restore them at any time. With vulnerabilit…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/">Dependabot alerts now pause on inactive repositories</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+<content:encoded><![CDATA[<p>GitHub now turns off Dependabot alerts on most repositories with no activity in the past year. Their existing alerts are archived, not deleted, and you can restore them at any time. With vulnerability discovery and alert volume growing quickly, this keeps Dependabot fast and reliable for the repositories you’re actively developing.</p>
+<h2 id="what-counts-as-activity" tabindex="-1"><span id="h-what-counts-as-activity"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/#what-counts-as-activity">What counts as activity<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>GitHub counts any of these as activity:</p>
+<ul>
+<li>Pushing to any branch or tag</li>
+<li>Creating the repository</li>
+<li>Turning on Dependabot alerts</li>
+</ul>
+<h2 id="turn-alerts-back-on" tabindex="-1"><span id="h-turn-alerts-back-on"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/#turn-alerts-back-on">Turn alerts back on<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Any push to the repository automatically turns Dependabot alerts back on. You can also turn them on in the repository’s settings. Either way, GitHub restores the archived alerts, and the one-year clock starts over.</p>
+<h2 id="keep-alerts-on-regardless-of-activity" tabindex="-1"><span id="h-keep-alerts-on-regardless-of-activity"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/#keep-alerts-on-regardless-of-activity">Keep alerts on regardless of activity<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>GitHub won’t turn off alerts on repositories with an enforced security configuration that enables Dependabot alerts. It also skips repositories in enterprises whose Dependabot alerts policy doesn’t allow repository administrators to enable or disable alerts.</p>
+<p>This change applies to all plans on github.com and to GitHub Enterprise Cloud with data residency. For data residency customers, archived alerts are stored in the same region as the rest of your enterprise’s data. It doesn’t apply to GitHub Enterprise Server. Learn more about <a href="https://docs.github.com/code-security/dependabot/dependabot-alerts/viewing-and-updating-dependabot-alerts">managing Dependabot alerts</a>.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/">Dependabot alerts now pause on inactive repositories</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></content:encoded>
+</item>
+<item>
+<title>Manage custom pattern dry runs via REST API</title>
+<link>https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/</link>
+<pubDate>Tue, 08 Dec 2026 21:56:25 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api</guid>
+<description><![CDATA[<p>You can now start, monitor, and request cancellation of secret scanning custom pattern dry runs with the REST API.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/">Manage custom pattern dry runs via REST API</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+<content:encoded><![CDATA[<p>You can now start, monitor, and request cancellation of secret scanning custom pattern dry runs with the REST API.</p>
+<h2 id="whats-new" tabindex="-1"><span id="h-what-s-new"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/#whats-new">What's new<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>A single request dry runs up to 100 unpublished custom patterns. If any pattern fails validation, the batch doesn't start.</p>
+<p>Organization dry runs scan all eligible repositories or up to 10 that you select. Enterprise dry runs require 1 to 10 selected eligible repositories. Repositories must have secret scanning enabled.</p>
+<p>Per-pattern results include status, match counts, and an indication when the result limit is reached.</p>
+<p>The following endpoints are generally available:</p>
+<ul>
+<li><code>POST .../secret-scanning/custom-patterns/dry-runs</code> starts a dry run.</li>
+<li><code>GET .../secret-scanning/custom-patterns/dry-runs/{dry_run_id}</code> gets the run status and per-pattern match counts.</li>
+<li><code>DELETE .../secret-scanning/custom-patterns/dry-runs/{dry_run_id}</code> requests cancellation of an active dry run.</li>
+</ul>
+<p>The custom pattern list endpoints include each pattern's latest dry-run metadata when available and support the <code>dry_run_status</code> filter.</p>
+<p>Completion emails summarize the run for the user who started it. To receive completion notifications, subscribe to the <code>secret_scanning_custom_pattern</code> webhook event and handle the <code>bulk_dry_run_completed</code> action.</p>
+<h2 id="access-and-availability" tabindex="-1"><span id="h-access-and-availability"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/#access-and-availability">Access and availability<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Repository administrators, organization owners, and organization security managers can manage dry runs at their respective scopes. Enterprise endpoints are available to enterprise owners or enterprise security managers who also have permission to manage secret scanning in the organizations that own the selected repositories.</p>
+<p>Custom patterns are available for organization-owned repositories on GitHub Team or GitHub Enterprise with GitHub Secret Protection enabled. Enterprise-level endpoints require a personal access token (classic) with the <code>admin:enterprise</code> scope and don't support fine-grained tokens or GitHub Apps. Publishing a custom pattern is still completed in the UI.</p>
+<h2 id="learn-more" tabindex="-1"><span id="h-learn-more"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/#learn-more">Learn more<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Learn more in the <a href="https://docs.github.com/rest/secret-scanning/custom-patterns">REST API documentation for secret scanning custom patterns</a> and <a href="https://docs.github.com/code-security/how-tos/secure-your-secrets/customize-leak-detection/define-custom-patterns">about defining custom patterns</a>.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/">Manage custom pattern dry runs via REST API</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></content:encoded>
+</item>
+<item>
+<title>Secret scanning for GitHub Actions workflow logs is generally available</title>
+<link>https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/</link>
+<pubDate>Tue, 08 Dec 2026 21:48:06 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Release]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs</guid>
+<description><![CDATA[<p>Secret scanning alerts for GitHub Actions workflow logs are now generally available. They flag supported secrets exposed in workflow logs, in addition to the masking that Actions already applies.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/">Secret scanning for GitHub Actions workflow logs is generally available</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+<content:encoded><![CDATA[<p>Secret scanning alerts for GitHub Actions workflow logs are now generally available. They flag supported secrets exposed in workflow logs, in addition to the masking that Actions already applies.</p>
+<h2 id="alerts" tabindex="-1"><span id="h-alerts"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/#alerts">Alerts<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>When a workflow run completes, secret scanning checks its logs for <a href="https://docs.github.com/code-security/reference/secret-security/supported-secret-scanning-patterns#supported-provider-patterns">supported provider patterns</a> and creates alerts in your repository. Filter your repository's secret scanning alerts by <code>location:actions-logs</code> to find them. Alerts don't remove credentials from logs, so rotate the credential and check other runs of the same workflow for additional exposures.</p>
+<p>Only workflow runs that complete after you enable the feature are scanned. Previously existing logs aren't scanned. Generic patterns, custom patterns, and AI-detected secrets aren't included.</p>
+<p>In private and internal repositories, secret scanning opens up to 10 alerts per secret type in each workflow. Closed alerts count toward the limit. This limit doesn't apply to public repositories.</p>
+<h2 id="existing-actions-masking" tabindex="-1"><span id="h-existing-actions-masking"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/#existing-actions-masking">Existing Actions masking<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Actions masking isn't new and applies to everyone, with or without GitHub Secret Protection or GitHub Advanced Security. Before storing logs, Actions masks secrets passed to the job, <code>GITHUB_TOKEN</code>, <code>add-mask</code> values, and recognized credential formats, including:</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table aria-labelledby="existing-actions-masking"><thead><tr><th scope="col">Provider</th><th scope="col">Already masked by Actions (examples)</th></tr></thead><tbody><tr><td>GitHub</td><td>40-character classic personal access tokens; 93-character fine-grained personal access tokens</td></tr><tr><td>Azure</td><td>Identifiable Storage and Cosmos DB keys</td></tr><tr><td>npm</td><td><code>npm_</code> tokens with a 36-character suffix</td></tr><tr><td>NuGet</td><td><code>oy2</code> API keys</td></tr></tbody></table>
+<p>Masked values don't create alerts; supported provider secrets that stay visible can.</p>
+<h2 id="enablement" tabindex="-1"><span id="h-enablement"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/#enablement">Enablement<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Secret scanning alerts for GitHub Actions workflow logs are now generally available to GitHub Enterprise Cloud customers with GitHub Secret Protection or GitHub Advanced Security. Enterprise owners can enable "Secret scanning for Actions workflow logs" in enterprise settings under <strong>Policies > Advanced Security</strong>, by setting "All repositories" to <strong>Enabled</strong>. The policy is off by default and applies only to repositories with secret scanning enabled. Free secret scanning for public repositories doesn't include workflow log scanning.</p>
+<h2 id="learn-more" tabindex="-1"><span id="h-learn-more"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/#learn-more">Learn more<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Learn more in <a href="https://docs.github.com/enterprise-cloud@latest/code-security/concepts/secret-security/secret-scanning#secrets-detected-in-github-actions-workflow-logs">Secrets detected in GitHub Actions workflow logs</a>.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/">Secret scanning for GitHub Actions workflow logs is generally available</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></content:encoded>
+</item>
+<item>
+<title>New Lightfield detector, fewer Google false positives</title>
+<link>https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/</link>
+<pubDate>Tue, 08 Dec 2026 19:32:08 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga</guid>
+<description><![CDATA[<p>This update expands secret scanning's detection coverage:</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/">New Lightfield detector, fewer Google false positives</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+<content:encoded><![CDATA[<p>This update expands secret scanning's detection coverage:</p>
+<ul>
+<li><strong>New detector:</strong> Lightfield secrets are now detected.</li>
+<li><strong>Fewer false positives:</strong> Google detectors include additional false-positive filtering.</li>
+</ul>
+<h2 id="detectors-added" tabindex="-1"><span id="h-detectors-added"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/#detectors-added">Detectors added<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Secret scanning now automatically detects the following new secret type in your repositories.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table aria-labelledby="detectors-added"><thead><tr><th scope="col">Provider</th><th scope="col">Secret type</th></tr></thead><tbody><tr><td>Lightfield</td><td><code>lightfield_api_key</code></td></tr></tbody></table>
+<p><code>Partner</code> secrets are automatically reported to the secret issuer when found in public repositories through the <a href="https://docs.github.com/code-security/secret-scanning/secret-scanning-partnership-program/secret-scanning-partner-program">secret scanning partnership program</a>. <code>User</code> secrets generate secret scanning alerts when found in public or private repositories.</p>
+<h2 id="false-positives-reduced" tabindex="-1"><span id="h-false-positives-reduced"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/#false-positives-reduced">False positives reduced<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>The following detector improvements reduce false-positive matches for supported secrets.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<table aria-labelledby="false-positives-reduced"><thead><tr><th scope="col">Provider</th><th scope="col">Secret type</th><th scope="col">Improvement</th></tr></thead><tbody><tr><td>Google</td><td><code>google_api_key</code></td><td>Exclude non-secret API keys published in Google Cloud SDK tooling.</td></tr></tbody></table>
+<p><img src="https://blog.github.com/media/changelog/secret-scanning-adds-lightfield-cuts-google-false-positives-ga/lightfield-google-secret-scanning-alerts.png" alt="Secret scanning&#x27;s Secret type filter showing Google API Key and Lightfield API Key."></p>
+<p>These updates are free for public repositories and available for organization-owned private and internal repositories with GitHub Secret Protection.</p>
+<h2 id="learn-more" tabindex="-1"><span id="h-learn-more"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/#learn-more">Learn more<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Learn more about <a href="https://docs.github.com/code-security/secret-scanning/introduction/about-secret-scanning">secret scanning</a> and see the <a href="https://docs.github.com/code-security/secret-scanning/introduction/supported-secret-scanning-patterns">full list of supported secrets</a> in our documentation.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/">New Lightfield detector, fewer Google false positives</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></content:encoded>
+</item>
+<item>
+<title>Billing contact email verification is now available</title>
+<link>https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/</link>
+<pubDate>Fri, 04 Dec 2026 23:13:59 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Account Management]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-04-billing-contact-emails-need-verification</guid>
+<description><![CDATA[<p>Billing email verification is now available as an additional guardrail for organizations and enterprise accounts. It helps confirm access to billing contact email addresses and gives admins visibilit…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/">Billing contact email verification is now available</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+<content:encoded><![CDATA[<p>Billing email verification is now available as an additional guardrail for organizations and enterprise accounts. It helps confirm access to billing contact email addresses and gives admins visibility into each contact's verification status. Billing emails continue to be delivered regardless of verification status.</p>
+<p>Previously, GitHub didn't allow verification for billing contact emails, so anyone could list another company's address as a billing contact, creating a potential brand-impersonation risk.</p>
+<p>With this release:</p>
+<ul>
+<li>If you add your personal email on GitHub.com or an EMU admin email that matches a verified email on an owner's account for that organization or enterprise, it's verified immediately with no extra steps.</li>
+<li>Billing contacts that haven't been verified, including shared aliases like <code>address@example.com</code>, show an <strong>Unverified</strong> badge and continue receiving billing emails.</li>
+<li>The billing contacts page shows a banner when any contact is unverified, and admins can resend the verification email from there.</li>
+<li>For billing contacts you added before this release, select <strong>Resend verification</strong>. If the address matches a verified email on an owner's account for that organization or enterprise, it's verified right away without sending an email. Otherwise, the contact needs to verify through the email link.</li>
+</ul>
+<p>This new verification experience applies to enterprise accounts at <code>{enterprise}/billing/contacts</code> and organizations at <code>settings/billing/subscriptions</code>. If your billing contact is unverified, check the billing contacts page for the verification banner and resend the verification email from there.</p>
+<p>This is available now on GitHub.com and GitHub Enterprise Cloud.</p>
+<p>To learn more, see <a href="https://docs.github.com/enterprise-cloud@latest/billing/how-tos/set-up-payment/manage-payment-info#verifying-a-billing-contact">Managing your payment and billing information</a>.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/">Billing contact email verification is now available</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></content:encoded>
+</item>
+<item>
+<title>New GitHub Apps and OAuth apps require expiring user tokens</title>
+<link>https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/</link>
+<pubDate>Fri, 04 Dec 2026 22:59:55 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Application Security]]></category>
+<category domain="changelog-label"><![CDATA[Client Apps]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga</guid>
+<description><![CDATA[<p>Starting January 5, 2027, newly registered GitHub Apps and OAuth apps support only expiring user access tokens. Tokens issued before then aren't affected.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/">New GitHub Apps and OAuth apps require expiring user tokens</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+<content:encoded><![CDATA[<p>Starting January 5, 2027, newly registered GitHub Apps and OAuth apps support only expiring user access tokens. Tokens issued before then aren't affected.</p>
+<p>Expiring user tokens were already turned on by default for new apps, but you could opt out during registration and issue user tokens that never expired. A non-expiring token stays valid until it's revoked, so a leaked token can be used indefinitely. Requiring expiration limits that exposure for every new app.</p>
+<ul>
+<li>When you register a new GitHub App or OAuth app starting January 5, 2027, the setting to opt out of user token expiration will no longer be available.</li>
+<li>User access tokens for new apps expire after eight hours. Your app uses the refresh token it receives to get a new access token without asking the user to sign in again.</li>
+<li>Tokens that were already issued aren't affected by this change.</li>
+</ul>
+<p>If you're building a new app, make sure your app or authentication SDK supports the refresh token flow before you register it. This change applies to GitHub.com and GHE.com starting January 5, 2027.</p>
+<p>For implementation details, see <a href="https://docs.github.com/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens">Refreshing user access tokens</a> and the "Expiring access tokens" section of <a href="https://docs.github.com/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps#expiring-access-tokens">Authorizing OAuth apps</a>.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/">New GitHub Apps and OAuth apps require expiring user tokens</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></content:encoded>
+</item>
+<item>
+<title>Copilot usage metrics API adds user pull request activity</title>
+<link>https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/</link>
+<pubDate>Fri, 04 Dec 2026 22:38:42 +0000</pubDate>
+<category domain="changelog-type"><![CDATA[Improvement]]></category>
+<category domain="changelog-label"><![CDATA[Copilot]]></category>
+<category domain="changelog-label"><![CDATA[Enterprise Management Tools]]></category>
+<category domain="changelog-label"><![CDATA[Account Management]]></category>
+<guid isPermaLink="false">https://github.blog/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports</guid>
+<description><![CDATA[<p>The user-level 1-day and 28-day reports in the Copilot usage metrics API now include pull request activity for enterprises and organizations. Each user row includes a pull_requests object showing how…</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/">Copilot usage metrics API adds user pull request activity</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></description>
+<content:encoded><![CDATA[<p>The user-level 1-day and 28-day reports in the Copilot usage metrics API now include pull request activity for enterprises and organizations. Each user row includes a <code>pull_requests</code> object showing how many pull requests that user created, reviewed, and merged, and how much of that work involved Copilot cloud agent and Copilot code review.</p>
+<h2 id="whats-new" tabindex="-1"><span id="h-what-s-new"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/#whats-new">What's new<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<ul>
+<li><code>total_created</code>: Pull requests the user created on the day. Pull requests created by Copilot cloud agent count for the user who started the agent.</li>
+<li><code>total_created_by_copilot</code>: The subset of <code>total_created</code> that Copilot cloud agent created for the user.</li>
+<li><code>total_reviewed</code>: Pull requests the user reviewed on the day, not counting their own.</li>
+<li><code>total_reviewed_by_copilot</code>: The user's pull requests that were reviewed by Copilot code review on the day.</li>
+<li><code>total_merged</code>: The user's pull requests merged on the day.</li>
+<li><code>total_merged_created_by_copilot</code>: The subset of <code>total_merged</code> that Copilot cloud agent created.</li>
+<li><code>total_merged_reviewed_by_copilot</code>: The subset of <code>total_merged</code> that was reviewed by Copilot code review.</li>
+</ul>
+<h2 id="why-this-matters" tabindex="-1"><span id="h-why-this-matters"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/#why-this-matters">Why this matters<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<p>Pull request metrics were only available in aggregate enterprise, organization, and repository reports. Per-user counts let you compare pull request throughput and Copilot-assisted work across users and teams without combining data from separate API calls.</p>
+<h2 id="important-notes" tabindex="-1"><span id="h-important-notes"></span><a class="heading-link" href="https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/#important-notes">Important notes<span class="heading-link-symbol" aria-hidden="true"></span></a></h2>
+<ul>
+<li><strong>Scope:</strong> User-level 1-day and 28-day reports for enterprises and organizations. Field names match the existing <code>pull_requests</code> section in the aggregate reports.</li>
+<li><strong>Access:</strong> Available to enterprise owners and billing managers, organization owners, and anyone with a custom role that grants the "View Organization Copilot Metrics" or "View Enterprise Copilot Metrics" permission. The Copilot usage metrics policy must be enabled.</li>
+<li><strong>Copilot-active users only:</strong> Users appear in these reports only on days they used Copilot. Pull requests from bot accounts other than Copilot cloud agent aren't attributed to a user, while Copilot cloud agent pull requests are attributed to the user who started the agent. User totals can be lower than the enterprise or organization totals.</li>
+<li><strong>Reviews:</strong> A pull request with two reviewers counts once for each, so the sum of <code>total_reviewed</code> across users can exceed the aggregate.</li>
+<li><strong>No activity:</strong> Users with no pull request activity on a given day show zeros.</li>
+<li><strong>Not included:</strong> Median time to merge is available only in enterprise, organization, and repository reports.</li>
+</ul>
+<p>To get started, see <a href="https://docs.github.com/rest/copilot/copilot-usage-metrics">REST API endpoints for Copilot usage metrics</a>.</p>
+<p>The post <a href="https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/">Copilot usage metrics API adds user pull request activity</a> appeared first on <a href="https://blog.github.com">The GitHub Blog</a>.</p>]]></content:encoded>
+</item>
+</channel>
+</rss>
