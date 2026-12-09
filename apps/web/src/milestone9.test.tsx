@@ -172,6 +172,7 @@ describe("Membership", () => {
         boldness: "balanced",
         bulletinFrequency: "daily",
         pushNotifications: false,
+        recall: true,
         connectors: {},
         publicist: { formats: ["x", "linkedin", "article"], pitchesPerWeek: 3, notes: "" },
       },

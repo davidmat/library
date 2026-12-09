@@ -463,6 +463,7 @@ export function MembershipPage({ api }: { api: Api }) {
   const [boldness, setBoldness] = useState<MembershipSettings["boldness"]>("balanced");
   const [frequency, setFrequency] = useState<MembershipSettings["bulletinFrequency"]>("daily");
   const [push, setPush] = useState(false);
+  const [recall, setRecall] = useState(true);
   const [budget, setBudget] = useState("");
   const [notes, setNotes] = useState("");
   const [connectors, setConnectors] = useState<Record<string, Record<string, string>>>({});
@@ -484,6 +485,7 @@ export function MembershipPage({ api }: { api: Api }) {
     setBoldness(m.settings.boldness);
     setFrequency(m.settings.bulletinFrequency);
     setPush(m.settings.pushNotifications);
+    setRecall(m.settings.recall);
     setBudget(String(m.budgetEur));
     setNotes(m.notes);
     setConnectors(m.settings.connectors);
@@ -513,6 +515,7 @@ export function MembershipPage({ api }: { api: Api }) {
             boldness,
             bulletinFrequency: frequency,
             pushNotifications: push,
+            recall,
             connectors,
             publicist,
           },
@@ -532,6 +535,7 @@ export function MembershipPage({ api }: { api: Api }) {
     boldness,
     frequency,
     push,
+    recall,
     budget,
     notes,
     connectors,
@@ -623,6 +627,14 @@ export function MembershipPage({ api }: { api: Api }) {
               <label className="check">
                 <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} />
                 At most one push notification a day
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={recall}
+                  onChange={(e) => setRecall(e.target.checked)}
+                />
+                Recall cards: up to two questions a day on what you highlighted
               </label>
               <label>
                 Notes to the Librarian

@@ -7,6 +7,7 @@
  * Housekeeping and Encyclopedia changes are reported on one changes card a day, with an undo for
  * each action in it (`reportChanges`).
  */
+
 import type {
   Acquisition,
   Card,
@@ -26,6 +27,7 @@ import { changeRow } from "./changes";
 import { Collections } from "./collections";
 import { Library } from "./library";
 import { Periodicals } from "./periodicals";
+import { recordRecall } from "./recall";
 import { newId, now } from "./util";
 
 const DAY = 24 * 3600_000;
@@ -84,6 +86,8 @@ export interface CardData {
   lines?: { activityId: string; summary: string }[];
   /** How many more actions the day had than the card lists. */
   more?: number;
+  /** recall: the highlight the question is on (decision 328). */
+  highlightId?: string;
 }
 
 export interface CardDraft {
@@ -156,6 +160,11 @@ function actionsOf(kind: CardKind, lines: CardLine[]): CardAction[] {
           .filter((l) => !l.undone)
           .map((l) => ({ key: `undo:${l.activityId}`, label: "Undo" })),
         { key: "keep", label: "Keep all" },
+      ];
+    case "recall":
+      return [
+        { key: "remembered", label: "I remembered" },
+        { key: "forgot", label: "I forgot" },
       ];
     default:
       return [{ key: "noted", label: "Noted" }];
@@ -295,6 +304,16 @@ export class Cards {
     let acquisition: Acquisition | null = null;
     if (row.subject_type === "acquisition" && row.subject_id)
       acquisition = await new Acquisitions(this.db, this.userId).get(row.subject_id);
+    // A recall card's answer is the owner's highlight, word for word (decision 328).
+    const answer =
+      row.kind === "recall" && data.highlightId
+        ? ((
+            await this.db
+              .prepare("SELECT quote FROM highlights WHERE user_id = ? AND id = ?")
+              .bind(this.userId, data.highlightId)
+              .first<{ quote: string }>()
+          )?.quote ?? null)
+        : null;
     return {
       id: row.id,
       kind: row.kind,
@@ -305,6 +324,7 @@ export class Cards {
       actions: ON_BOARD.includes(row.state) ? actionsOf(row.kind, lines) : [],
       lines,
       acquisition,
+      answer,
       chatMessageId: row.chat_message_id,
       actedWith: row.acted_with,
       actedAt: row.acted_at,
@@ -471,6 +491,11 @@ export class Cards {
         const card = await this.get(id);
         if (card?.lines.every((l) => l.undone)) return done();
         return this.answer(id);
+      }
+      case "recall": {
+        if ((action !== "remembered" && action !== "forgot") || !data.highlightId) return unknown;
+        await recordRecall(this.db, this.userId, data.highlightId, action === "remembered");
+        return done();
       }
       default:
         if (action !== "noted") return unknown;

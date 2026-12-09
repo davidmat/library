@@ -2020,6 +2020,7 @@ export interface components {
             actions: components["schemas"]["CardAction"][];
             lines: components["schemas"]["CardLine"][];
             acquisition: components["schemas"]["Acquisition"] | null;
+            answer: string | null;
             chatMessageId: string | null;
             actedWith: string | null;
             actedAt: number | null;
@@ -2039,7 +2040,7 @@ export interface components {
             label: string;
         };
         /** @enum {string} */
-        CardKind: "recommendation" | "acquisition" | "insight" | "contradiction" | "connection" | "source_suggestion" | "collection_suggestion" | "encyclopedia_update" | "changes" | "question";
+        CardKind: "recommendation" | "acquisition" | "insight" | "contradiction" | "connection" | "source_suggestion" | "collection_suggestion" | "encyclopedia_update" | "changes" | "question" | "recall";
         CardLine: {
             activityId: string;
             summary: string;
@@ -2727,6 +2728,8 @@ export interface components {
              * @enum {string}
              */
             bulletinFrequency: "daily" | "weekly";
+            /** @default true */
+            recall: boolean;
             /** @default false */
             pushNotifications: boolean;
             /** @default {} */
@@ -2750,6 +2753,8 @@ export interface components {
                  * @enum {string}
                  */
                 bulletinFrequency: "daily" | "weekly";
+                /** @default true */
+                recall: boolean;
                 /** @default false */
                 pushNotifications: boolean;
                 /** @default {} */
@@ -6378,6 +6383,8 @@ export interface operations {
                          * @enum {string}
                          */
                         bulletinFrequency?: "daily" | "weekly";
+                        /** @default true */
+                        recall?: boolean;
                         /** @default false */
                         pushNotifications?: boolean;
                         /** @default {} */

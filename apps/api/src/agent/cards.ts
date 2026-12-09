@@ -9,6 +9,7 @@
  * only when the owner's words ask for them: never in a background run, never for an outside
  * assistant (`instructionOf`).
  */
+
 import type { ToolRegistration } from "@earendil-works/pi-durable";
 import { arr, map, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import type { CardRef } from "@library/schema";
@@ -26,6 +27,7 @@ import { Comments } from "../encyclopedia/comments";
 import { InstructedActions, type Instruction } from "../encyclopedia/items";
 import { Ledger } from "../ledger";
 import type { ActionResult } from "../librarian";
+import { postRecall } from "../recall";
 import { specificity, topicNames } from "../specific";
 import { now } from "../util";
 import type { ToolHost } from "./tools";
@@ -416,8 +418,30 @@ export function cardTools(host: ToolHost): ToolRegistration[] {
     },
   };
 
+  const RecallArgs = obj({
+    highlightId: str({ description: "A highlight listed under Recall in your task" }),
+    question: str({
+      description: "One short question its words answer, without giving the answer away",
+      minLength: 8,
+      maxLength: 300,
+    }),
+  });
+  const postRecallCard: ToolRegistration<typeof RecallArgs> = {
+    name: "post_recall",
+    description:
+      "Post a recall card: a question on one of the owner's highlights that is due today. The answer shown to the owner is the highlight itself.",
+    parameters: RecallArgs,
+    async execute({ highlightId, question }, api) {
+      const run = runOf(api.conversationId);
+      const result = await postRecall(db(), host.userId(), highlightId, question, run?.id ?? null);
+      if ("error" in result) return text(`Not posted: ${result.error}.`, true);
+      return text(`Posted recall card ${result.cardId}.`);
+    },
+  };
+
   return [
     postCard,
+    postRecallCard,
     suggestSource,
     suggestCollection,
     changeCollection,

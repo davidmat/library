@@ -1115,6 +1115,12 @@
               }
             ]
           },
+          "answer": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "chatMessageId": {
             "type": [
               "string",
@@ -1150,6 +1156,7 @@
           "actions",
           "lines",
           "acquisition",
+          "answer",
           "chatMessageId",
           "actedWith",
           "actedAt",
@@ -1226,7 +1233,8 @@
           "collection_suggestion",
           "encyclopedia_update",
           "changes",
-          "question"
+          "question",
+          "recall"
         ]
       },
       "CardLine": {
@@ -4439,6 +4447,10 @@
               "weekly"
             ]
           },
+          "recall": {
+            "default": true,
+            "type": "boolean"
+          },
           "pushNotifications": {
             "default": false,
             "type": "boolean"
@@ -4469,6 +4481,7 @@
           "exclusions",
           "boldness",
           "bulletinFrequency",
+          "recall",
           "pushNotifications",
           "connectors",
           "publicist"
@@ -4512,6 +4525,10 @@
                   "daily",
                   "weekly"
                 ]
+              },
+              "recall": {
+                "default": true,
+                "type": "boolean"
               },
               "pushNotifications": {
                 "default": false,
@@ -11727,6 +11744,10 @@
                           "daily",
                           "weekly"
                         ]
+                      },
+                      "recall": {
+                        "default": true,
+                        "type": "boolean"
                       },
                       "pushNotifications": {
                         "default": false,
