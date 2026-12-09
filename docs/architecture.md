@@ -154,7 +154,7 @@ The Encyclopedia is the compiled layer over the immutable sources, after the "LL
 
 A connector implements three operations: check for new entries, map them to the common entry format, and report a cursor for the next check. The feed connector (RSS, Atom, JSON Feed) is the only one in version one. Connector settings and credentials appear as a section in Membership.
 
-A Cron Trigger on the API Worker runs every 15 minutes: it queues a check message on the pipeline queue for each source that is due and expires entries older than 30 days. Checks are conditional and back off when a source fails (decisions 147 to 150). The same trigger queues pipeline stages that stalled again: a stage queued or running for 20 minutes without a change, because its consumer died or its message was lost (decision 351).
+A Cron Trigger on the API Worker runs every 15 minutes: it queues a check message on the pipeline queue for each source that is due and expires entries older than 30 days. Checks are conditional and back off when a source fails (decisions 147 to 150). The same trigger queues pipeline stages that stalled again: a stage queued or running for 20 minutes without a change, because its consumer died or its message was lost (decision 361).
 
 ## Search
 
