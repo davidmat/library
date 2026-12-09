@@ -40,4 +40,25 @@ describe("api client", () => {
     );
     await expect(broken.listItems()).rejects.toEqual(new ApiError(500, "boom"));
   });
+
+  it("hands the reader what was asked for ahead, once, and drops it after a change", async () => {
+    const asked: string[] = [];
+    const api = createApi("https://api.test", undefined, async (request) => {
+      asked.push(`${request.method} ${new URL(request.url).pathname}`);
+      return Response.json({ highlights: [], notes: [] });
+    });
+    api.prefetchItem?.("i1");
+    api.prefetchItem?.("i1");
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(asked).toEqual(["GET /items/i1", "GET /items/i1/content", "GET /items/i1/highlights"]);
+    expect(await api.listHighlights("i1")).toEqual({ highlights: [], notes: [] });
+    expect(asked).toHaveLength(3);
+    await api.listHighlights("i1");
+    expect(asked).toHaveLength(4);
+
+    api.prefetchItem?.("i2");
+    await api.deleteHighlight("h1");
+    await api.listHighlights("i2");
+    expect(asked.slice(-2)).toEqual(["DELETE /highlights/h1", "GET /items/i2/highlights"]);
+  });
 });

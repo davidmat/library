@@ -108,6 +108,11 @@ export { ApiError };
 
 export interface Api {
   me(): Promise<Me | null>;
+  /**
+   * Asks for an item, its content and its highlights ahead of the reader, which takes the answers
+   * if it opens within a few seconds (decision 411). Stand-in APIs can leave it out.
+   */
+  prefetchItem?(id: string): void;
   /** Uploads a PDF or EPUB file. */
   upload(file: File): Promise<SaveResponse>;
   /** The player, transcript state and visual pass of a video or audio item. */
@@ -281,15 +286,48 @@ type Defined<T> = T extends readonly unknown[]
     : T;
 const json = <T>(value: T) => value as Defined<T>;
 
+/** How long an answer asked for ahead of time is good for. */
+export const PREFETCH_MS = 10_000;
+
 export function createApi(
   baseUrl: string,
   webauthn = { startRegistration, startAuthentication },
   fetchImpl: (input: Request) => Promise<Response> = (input) => fetch(input),
 ): Api {
-  const client = createClient(baseUrl, { fetch: fetchImpl });
+  // Answers asked for ahead of time, by URL. A screen's own GET takes one once; anything that
+  // changes the library drops them all, so nothing taken can predate a change made here.
+  const warm = new Map<string, { at: number; response: Promise<Response> }>();
+  const send = (request: Request) => {
+    if (request.method !== "GET") {
+      warm.clear();
+      return fetchImpl(request);
+    }
+    const ahead = warm.get(request.url);
+    warm.delete(request.url);
+    if (ahead && Date.now() - ahead.at < PREFETCH_MS)
+      return ahead.response.catch(() => fetchImpl(request));
+    return fetchImpl(request);
+  };
+  const ask = (request: Request) => {
+    const ahead = warm.get(request.url);
+    if (ahead && Date.now() - ahead.at < PREFETCH_MS) return ahead.response.then((r) => r.clone());
+    const response = fetchImpl(request);
+    warm.set(request.url, { at: Date.now(), response });
+    return response.then((r) => r.clone());
+  };
+  const client = createClient(baseUrl, { fetch: send });
   const id = (value: string) => ({ params: { path: { id: value } } });
 
   return {
+    prefetchItem(itemId) {
+      const ahead = { ...id(itemId), fetch: ask };
+      for (const call of [
+        client.GET("/items/{id}", ahead),
+        client.GET("/items/{id}/content", ahead),
+        client.GET("/items/{id}/highlights", ahead),
+      ])
+        call.catch(() => {});
+    },
     async health() {
       return Health.parse(await unwrap(client.GET("/health")));
     },
