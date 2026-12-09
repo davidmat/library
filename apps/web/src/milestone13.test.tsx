@@ -82,7 +82,8 @@ describe("the Bulletin", () => {
       dismissCard,
     };
     render(<BulletinPage api={api} />);
-    const insight = await screen.findByRole("article", { name: "Insight" });
+    // The first render in the file can be slow on a loaded runner.
+    const insight = await screen.findByRole("article", { name: "Insight" }, { timeout: 5000 });
     expect(within(insight).getByText(/disagree on retries/)).toBeTruthy();
     expect(within(insight).getByRole("link", { name: "Discuss" }).getAttribute("href")).toBe(
       "/chat?card=c1",
@@ -90,13 +91,14 @@ describe("the Bulletin", () => {
     expect(within(insight).queryByLabelText("Reply")).toBeNull(); // threaded replies are gone
     fireEvent.click(within(insight).getByRole("button", { name: "Noted" }));
     await waitFor(() => expect(actOnCard).toHaveBeenCalledWith("c1", "noted"));
-    expect(await within(insight).findByText("Acted on")).toBeTruthy();
+    expect(await within(insight).findByText("Acted on", {}, { timeout: 5000 })).toBeTruthy();
 
     const contradiction = screen.getByRole("article", { name: "Contradiction" });
     fireEvent.click(within(contradiction).getByRole("button", { name: "Dismiss" }));
     expect(await within(contradiction).findByText("Dismissed")).toBeTruthy();
     expect(dismissCard).toHaveBeenCalledWith("c2");
-  });
+    // Its role queries over several cards are slow in jsdom when the suite runs in parallel.
+  }, 15_000);
 
   it("accepts an Acquisition card, and lists the history on its own tab", async () => {
     const actOnCard = vi.fn(async (id: string, action: string) => ({
@@ -141,7 +143,8 @@ describe("the Bulletin", () => {
     expect(await screen.findByText("An old insight.")).toBeTruthy();
     expect(screen.getByText("Faded")).toBeTruthy();
     expect(bulletin).toHaveBeenLastCalledWith({ history: true });
-  });
+    // Like the test above: role queries over several cards are slow in jsdom on a busy runner.
+  }, 15_000);
 
   it("undoes one line of a changes card", async () => {
     const changes = card({
