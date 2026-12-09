@@ -3,7 +3,9 @@ import "@library/reader/reader.css";
 import type { CreateCapture, Highlight, Item, ItemContent, Note } from "@library/schema";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
+import { Icon } from "./Icon";
 import { ItemDetails } from "./ItemDetails";
+import { Failure, Loading, Menu } from "./Layout";
 import { movesFor, ProgressBar, SHELF_LABEL } from "./Library";
 import { type MediaHandle, MediaPanel } from "./Media";
 import { NoteEditor } from "./NoteEditor";
@@ -87,7 +89,10 @@ export function ItemPage({
   highlightsRef.current = highlights;
 
   const fail = useCallback((e: unknown) => setError((e as Error).message), []);
+  /** Bumped by Try again when the item could not be loaded at all. */
+  const [attempt, setAttempt] = useState(0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt asks for the load again.
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -123,7 +128,7 @@ export function ItemPage({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [api, itemId, fail]);
+  }, [api, itemId, fail, attempt]);
 
   // Render the content once, then restore the reading position.
   const restoreOffset = item?.readingOffset ?? null;
@@ -501,13 +506,175 @@ export function ItemPage({
     );
   };
 
+  const marksSection = (
+    <section aria-label="Highlights and notes" className="item-marks rail-section">
+      <h2 className="rail-heading">Highlights and notes</h2>
+      <h3>Notes on this item</h3>
+      <ul aria-label="Item notes" className="rail-list">
+        {itemNotes.map((note) => (
+          <li key={note.id}>
+            <NoteEditor
+              note={note}
+              label="Add note"
+              onSave={(body) => saveNote("item", itemId, note, body)}
+              onRemove={() => removeNote(note)}
+            />
+          </li>
+        ))}
+      </ul>
+      <NoteEditor
+        key={`new-${itemNotes.length}`}
+        note={null}
+        label="Add a note to this item"
+        onSave={(body) => saveNote("item", itemId, null, body)}
+      />
+      <h3>Highlights</h3>
+      {highlights.length === 0 ? (
+        <p className="muted">
+          No highlights yet. Select text to highlight it
+          {isPdf
+            ? ", or capture a region of a page"
+            : item?.type === "video"
+              ? ", or capture a moment of the video"
+              : ", or click an image to capture it"}
+          .
+        </p>
+      ) : (
+        <ol aria-label="Highlights" className="rail-list">
+          {highlights.map((h) => {
+            const note = noteFor(h.id);
+            return (
+              <li key={h.id} id={`highlight-${h.id}`}>
+                {h.capture ? (
+                  captureView(h)
+                ) : (
+                  <blockquote style={{ whiteSpace: "pre-wrap", margin: 0 }}>{h.quote}</blockquote>
+                )}
+                {playButton(h)}
+                {h.kind === "pdf_region" && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      viewRef.current?.markOf(h.id)?.scrollIntoView({ block: "center" })
+                    }
+                  >
+                    Show on the page
+                  </button>
+                )}
+                {h.kind === "text" && h.position === null && (
+                  <p>
+                    <small>Not found in the current text of this item.</small>
+                  </p>
+                )}
+                <NoteEditor
+                  note={note}
+                  label="Add note"
+                  onSave={(body) => saveNote("highlight", h.id, note, body)}
+                  onRemove={note ? () => removeNote(note) : undefined}
+                />
+                {h.kind === "text" && h.position && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      viewRef.current?.markOf(h.id)?.scrollIntoView({ block: "center" })
+                    }
+                  >
+                    Show in text
+                  </button>
+                )}
+                <button type="button" onClick={() => void removeHighlight(h.id)}>
+                  {h.capture ? "Delete capture" : "Delete highlight"}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
+  );
+
+  if (!item) {
+    return (
+      <article className="reader-page">
+        {error ? (
+          <Failure
+            message={error}
+            onRetry={() => {
+              setError(null);
+              setAttempt((n) => n + 1);
+            }}
+          />
+        ) : (
+          <Loading rows={8} label="Loading the item…" />
+        )}
+      </article>
+    );
+  }
+
+  const title = item.title ?? item.site ?? hostOf(item.url);
+  const canOpenOriginal = !item.url.startsWith("upload:");
+  const bar = movesFor(item.shelf)
+    // Reading and Reference swap from the More menu.
+    .filter((m) => !(isReadingOrReference(item.shelf) && isReadingOrReference(m.to)));
+
   return (
-    <article>
-      <p className="back">
-        <a href="/">← Library</a>
-      </p>
+    <article className="reader-page">
+      {/* The toolbar stays in reach while reading (milestone 15). */}
+      <nav className="reader-bar item-actions" aria-label="Item">
+        <a className="icon-button" href="/" aria-label="Back to the Library">
+          <Icon name="back" size={18} />
+        </a>
+        <span className="grow" />
+        {deleted
+          ? null
+          : bar.map((m) => (
+              <button
+                key={m.to}
+                type="button"
+                className={m.to === "done" ? "primary small" : "small"}
+                onClick={() => void moveTo(m.to)}
+              >
+                {m.label}
+              </button>
+            ))}
+        {isPdf && item.status === "ready" && !deleted ? (
+          <button
+            type="button"
+            className="small"
+            aria-pressed={capturingRegion}
+            onClick={toggleRegionCapture}
+          >
+            {capturingRegion ? "Cancel region capture" : "Capture a region"}
+          </button>
+        ) : null}
+        {item.status === "ready" && !deleted ? (
+          <a className="button small rail-link" href="#item-rail">
+            Details
+          </a>
+        ) : null}
+        {deleted ? null : (
+          <Menu label="More for this item">
+            {isReadingOrReference(item.shelf) ? (
+              <button
+                type="button"
+                onClick={() => void moveTo(item.shelf === "reading" ? "reference" : "reading")}
+              >
+                {item.shelf === "reading" ? "Keep as reference" : "Move to Reading"}
+              </button>
+            ) : null}
+            {canOpenOriginal ? (
+              <a href={item.url} rel="noopener noreferrer" target="_blank">
+                Open original
+              </a>
+            ) : null}
+            <button type="button" className="danger" onClick={() => void removeItem()}>
+              Delete
+            </button>
+          </Menu>
+        )}
+      </nav>
       {error && <p role="alert">{error}</p>}
-      {deleted && item ? (
+      {deleted ? (
         <p className="undo-notice" role="status">
           <span>Deleted “{item.title ?? item.url}”.</span>
           <button type="button" onClick={() => void undoDelete()}>
@@ -515,108 +682,85 @@ export function ItemPage({
           </button>
           <a href="/deleted">Deleted items</a>
         </p>
-      ) : !item ? (
-        !error && <p>Loading…</p>
       ) : (
-        <>
-          <header className="item-header">
-            <h1>{item.title ?? item.url}</h1>
-            <p className="meta-line">
-              {item.url.startsWith("upload:") ? (
-                <span>Uploaded file</span>
-              ) : (
-                <a href={item.url} rel="noopener noreferrer">
-                  {item.site ?? item.url}
-                </a>
-              )}
-              {item.author ? ` · ${item.author}` : ""} ·{" "}
-              <span data-testid="shelf">{SHELF_LABEL[item.shelf]}</span> ·{" "}
-              <span data-testid="progress">{PROGRESS_LABEL[item.progress]}</span>{" "}
-              <ProgressBar item={item} />
-            </p>
-            <div className="page-actions item-actions">
-              {movesFor(item.shelf)
-                // Reading and Reference swap from the More menu.
-                .filter((m) => !(isReadingOrReference(item.shelf) && isReadingOrReference(m.to)))
-                .map((m) => (
+        <div className={item.status === "ready" ? "reader-layout" : undefined}>
+          <div className="reader-main">
+            <header className="item-header">
+              <h1>{title}</h1>
+              <p className="meta-line">
+                {canOpenOriginal ? (
+                  <a href={item.url} rel="noopener noreferrer">
+                    {item.site ?? hostOf(item.url)}
+                  </a>
+                ) : (
+                  <span>Uploaded file</span>
+                )}
+                {item.author ? ` · ${item.author}` : ""} ·{" "}
+                <span data-testid="shelf">{SHELF_LABEL[item.shelf]}</span> ·{" "}
+                <span data-testid="progress">{PROGRESS_LABEL[item.progress]}</span>{" "}
+                <ProgressBar item={item} />
+              </p>
+              {moved ? (
+                <p className="undo-notice" role="status">
+                  <span>Moved to {SHELF_LABEL[moved.to]}.</span>
                   <button
-                    key={m.to}
                     type="button"
-                    className={m.to === "done" ? "primary" : undefined}
-                    onClick={() => void moveTo(m.to)}
+                    onClick={() => void moveTo(moved.from).then(() => setMoved(null))}
                   >
-                    {m.label}
+                    Undo
                   </button>
-                ))}
-              <details className="item-menu">
-                <summary>More</summary>
-                <div className="card">
-                  {item.shelf !== "reference" && item.shelf !== "reading" ? null : (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void moveTo(item.shelf === "reading" ? "reference" : "reading")
-                      }
-                    >
-                      {item.shelf === "reading" ? "Keep as reference" : "Move to Reading"}
-                    </button>
-                  )}
-                  <button type="button" className="danger" onClick={() => void removeItem()}>
-                    Delete
-                  </button>
-                </div>
-              </details>
-              {isPdf && item.status === "ready" ? (
-                <button type="button" aria-pressed={capturingRegion} onClick={toggleRegionCapture}>
-                  {capturingRegion ? "Cancel region capture" : "Capture a region"}
-                </button>
+                </p>
               ) : null}
-            </div>
-            {moved ? (
-              <p className="undo-notice" role="status">
-                <span>Moved to {SHELF_LABEL[moved.to]}.</span>
-                <button
-                  type="button"
-                  onClick={() => void moveTo(moved.from).then(() => setMoved(null))}
-                >
-                  Undo
+            </header>
+            {item.status === "ready" && (item.type === "video" || item.type === "audio") && (
+              <div className="reader-media">
+                <MediaPanel
+                  ref={mediaRef}
+                  api={api}
+                  item={item}
+                  onTranscript={reloadContent}
+                  onPosition={onPosition}
+                  startAt={startAt}
+                  {...(item.type === "video"
+                    ? { onCaptureMoment: () => void captureMoment() }
+                    : {})}
+                />
+              </div>
+            )}
+            {item.status === "failed" ? (
+              <div className="failure item-failed" role="alert">
+                <p>
+                  <strong>Couldn't read this page.</strong> {item.error ?? ""}
+                </p>
+                {canOpenOriginal ? (
+                  <a className="button" href={item.url} rel="noopener noreferrer" target="_blank">
+                    Open original
+                  </a>
+                ) : null}
+              </div>
+            ) : item.status !== "ready" ? (
+              <p className="muted" role="status">
+                Still processing…
+              </p>
+            ) : null}
+            <div ref={articleRef} data-testid="reader" />
+            {item.progress === "finished" && item.shelf !== "done" ? (
+              <p className="undo-notice end-of-item" role="status">
+                <span>You reached the end. Finished with it?</span>
+                <button type="button" className="primary" onClick={() => void moveTo("done")}>
+                  Done
                 </button>
               </p>
             ) : null}
-          </header>
-          {item.status === "ready" && (item.type === "video" || item.type === "audio") && (
-            <MediaPanel
-              ref={mediaRef}
-              api={api}
-              item={item}
-              onTranscript={reloadContent}
-              onPosition={onPosition}
-              startAt={startAt}
-              {...(item.type === "video" ? { onCaptureMoment: () => void captureMoment() } : {})}
-            />
+          </div>
+          {item.status === "ready" ? (
+            <aside className="reader-rail" id="item-rail" aria-label="Details">
+              <ItemDetails api={api} item={item} onItem={setItem} marks={marksSection} />
+            </aside>
+          ) : (
+            marksSection
           )}
-          {item.status === "ready" && (
-            <div className="item-about">
-              <ItemDetails api={api} item={item} onItem={setItem} />
-            </div>
-          )}
-          {item.status !== "ready" && (
-            <p>
-              {item.status === "failed"
-                ? `Processing failed: ${item.error ?? ""}`
-                : "Still processing…"}
-            </p>
-          )}
-          <div ref={articleRef} data-testid="reader" />
-          {item.progress === "finished" && item.shelf !== "done" ? (
-            <p className="undo-notice end-of-item" role="status">
-              <span>You reached the end. Finished with it?</span>
-              <button type="button" className="primary" onClick={() => void moveTo("done")}>
-                Done
-              </button>
-            </p>
-          ) : null}
-        </>
+        </div>
       )}
 
       {selection && (
@@ -707,91 +851,15 @@ export function ItemPage({
           </button>
         </aside>
       )}
-
-      <section aria-label="Highlights and notes" className="item-marks">
-        <h2>Highlights and notes</h2>
-        <h3>Notes on this item</h3>
-        <ul aria-label="Item notes" className="cards">
-          {itemNotes.map((note) => (
-            <li key={note.id}>
-              <NoteEditor
-                note={note}
-                label="Add note"
-                onSave={(body) => saveNote("item", itemId, note, body)}
-                onRemove={() => removeNote(note)}
-              />
-            </li>
-          ))}
-        </ul>
-        <NoteEditor
-          key={`new-${itemNotes.length}`}
-          note={null}
-          label="Add a note to this item"
-          onSave={(body) => saveNote("item", itemId, null, body)}
-        />
-        <h3>Highlights</h3>
-        {highlights.length === 0 ? (
-          <p>
-            No highlights yet. Select text to highlight it
-            {isPdf
-              ? ", or capture a region of a page"
-              : item?.type === "video"
-                ? ", or capture a moment of the video"
-                : ", or click an image to capture it"}
-            .
-          </p>
-        ) : (
-          <ol aria-label="Highlights" className="cards">
-            {highlights.map((h) => {
-              const note = noteFor(h.id);
-              return (
-                <li key={h.id} id={`highlight-${h.id}`}>
-                  {h.capture ? (
-                    captureView(h)
-                  ) : (
-                    <blockquote style={{ whiteSpace: "pre-wrap", margin: 0 }}>{h.quote}</blockquote>
-                  )}
-                  {playButton(h)}
-                  {h.kind === "pdf_region" && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        viewRef.current?.markOf(h.id)?.scrollIntoView({ block: "center" })
-                      }
-                    >
-                      Show on the page
-                    </button>
-                  )}
-                  {h.kind === "text" && h.position === null && (
-                    <p>
-                      <small>Not found in the current text of this item.</small>
-                    </p>
-                  )}
-                  <NoteEditor
-                    note={note}
-                    label="Add note"
-                    onSave={(body) => saveNote("highlight", h.id, note, body)}
-                    onRemove={note ? () => removeNote(note) : undefined}
-                  />
-                  {h.kind === "text" && h.position && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        viewRef.current?.markOf(h.id)?.scrollIntoView({ block: "center" })
-                      }
-                    >
-                      Show in text
-                    </button>
-                  )}
-                  <button type="button" onClick={() => void removeHighlight(h.id)}>
-                    {h.capture ? "Delete capture" : "Delete highlight"}
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
     </article>
   );
+}
+
+/** The address's host, for items saved without a site name or title. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }

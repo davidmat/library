@@ -1,5 +1,5 @@
 import type { Collection, Item, ItemEnrichment, Link } from "@library/schema";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
 
 /** How often the page checks for enrichment while it is still running. */
@@ -7,16 +7,21 @@ export const ENRICHMENT_POLL_MS = 3000;
 
 /**
  * What the system and the owner add to an item: summary, key points, "why this matters to you",
- * tags and Topics; the publication and processing switches; Collections; typed links.
+ * tags and Topics; the publication and processing switches; Collections; typed links. In the
+ * reader's rail they come in a quiet order: summary, then the owner's own `marks` (highlights and
+ * notes), Collections, Links, and the settings last (milestone 15).
  */
 export function ItemDetails({
   api,
   item,
   onItem,
+  marks,
 }: {
   api: Api;
   item: Item;
   onItem: (item: Item) => void;
+  /** The owner's highlights and notes, shown after the summary. */
+  marks?: ReactNode;
 }) {
   const [enrichment, setEnrichment] = useState<ItemEnrichment | null>(null);
   const [links, setLinks] = useState<Link[]>([]);
@@ -96,11 +101,12 @@ export function ItemDetails({
   }
 
   return (
-    <section aria-label="About this item" style={{ margin: "1rem 0 2rem" }}>
+    <section aria-label="About this item" className="item-details">
       {error && <p role="alert">{error}</p>}
-      {pending && <p>Summarising and organising…</p>}
+      {pending && <p className="muted">Summarising and organising…</p>}
       {enrichment?.summary && (
-        <section aria-label="Summary">
+        <section aria-label="Summary" className="rail-section">
+          <h2 className="rail-heading">Summary</h2>
           <p>{enrichment.summary}</p>
           {enrichment.keyPoints.length > 0 && (
             <ul aria-label="Key points">
@@ -117,13 +123,9 @@ export function ItemDetails({
         </section>
       )}
       {enrichment && (enrichment.topics.length > 0 || enrichment.tags.length > 0) && (
-        <p>
+        <p className="rail-topics">
           {enrichment.topics.map((t) => (
-            <a
-              key={t.id}
-              href={`/topics/${encodeURIComponent(t.id)}`}
-              style={{ marginRight: "0.5rem" }}
-            >
+            <a key={t.id} href={`/topics/${encodeURIComponent(t.id)}`}>
               {t.name}
             </a>
           ))}
@@ -131,7 +133,72 @@ export function ItemDetails({
         </p>
       )}
 
-      <fieldset className="plain" style={{ display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+      {marks}
+
+      <fieldset className="plain rail-section">
+        <legend className="rail-heading">Collections</legend>
+        {collections.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            aria-pressed={memberOf.includes(c.id)}
+            className="chip"
+            onClick={() => void toggleCollection(c.id)}
+          >
+            {c.name}
+            {suggested.includes(c.id) && !memberOf.includes(c.id) ? (
+              <small className="suggested"> · suggested</small>
+            ) : null}
+          </button>
+        ))}
+        <form onSubmit={addCollection} className="chip-form">
+          <input
+            aria-label="Add to a new Collection"
+            placeholder="New Collection"
+            value={newCollection}
+            onChange={(e) => setNewCollection(e.target.value)}
+          />
+        </form>
+      </fieldset>
+
+      {links.length > 0 && (
+        <section aria-label="Links" className="rail-section">
+          <h2 className="rail-heading">Links</h2>
+          <ul className="rail-links">
+            {links.map((link) => {
+              const other = link.source.itemId === item.id ? link.target : link.source;
+              const href =
+                other.type === "page"
+                  ? `/encyclopedia/${encodeURIComponent(other.id)}`
+                  : `/items/${encodeURIComponent(other.itemId ?? other.id)}`;
+              return (
+                <li key={link.id}>
+                  <div>
+                    <em>
+                      {other === link.source && link.relation.key === "links_to"
+                        ? "linked from"
+                        : link.relation.name}
+                    </em>{" "}
+                    <a href={href}>{other.title ?? "Untitled"}</a>
+                  </div>
+                  <div>{link.explanation}</div>
+                  <small className="muted">
+                    {[link.evidence.source, link.evidence.target]
+                      .filter(Boolean)
+                      .map((quote) => `“${quote}”`)
+                      .join(" · ")}
+                  </small>{" "}
+                  <button type="button" className="small" onClick={() => void dismiss(link)}>
+                    Dismiss
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+      <fieldset className="plain rail-section rail-settings">
+        <legend className="rail-heading">Settings</legend>
         <label>
           <input
             type="checkbox"
@@ -149,72 +216,6 @@ export function ItemDetails({
           Do not process
         </label>
       </fieldset>
-
-      <fieldset className="plain" style={{ margin: "0.75rem 0" }}>
-        <legend>Collections</legend>
-        {collections.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={memberOf.includes(c.id)}
-            onClick={() => void toggleCollection(c.id)}
-            style={{
-              marginRight: "0.4rem",
-              fontWeight: memberOf.includes(c.id) ? "bold" : "normal",
-            }}
-          >
-            {c.name}
-            {suggested.includes(c.id) && !memberOf.includes(c.id) ? (
-              <small className="suggested"> · suggested</small>
-            ) : null}
-          </button>
-        ))}
-        <form onSubmit={addCollection} style={{ display: "inline" }}>
-          <input
-            aria-label="Add to a new Collection"
-            placeholder="New Collection"
-            value={newCollection}
-            onChange={(e) => setNewCollection(e.target.value)}
-          />
-        </form>
-      </fieldset>
-
-      {links.length > 0 && (
-        <section aria-label="Links">
-          <h2>Links</h2>
-          <ul className="cards">
-            {links.map((link) => {
-              const other = link.source.itemId === item.id ? link.target : link.source;
-              const href =
-                other.type === "page"
-                  ? `/encyclopedia/${encodeURIComponent(other.id)}`
-                  : `/items/${encodeURIComponent(other.itemId ?? other.id)}`;
-              return (
-                <li key={link.id} style={{ marginBottom: "0.75rem" }}>
-                  <div>
-                    <em>
-                      {other === link.source && link.relation.key === "links_to"
-                        ? "linked from"
-                        : link.relation.name}
-                    </em>{" "}
-                    <a href={href}>{other.title ?? "Untitled"}</a>
-                  </div>
-                  <div>{link.explanation}</div>
-                  <small>
-                    {[link.evidence.source, link.evidence.target]
-                      .filter(Boolean)
-                      .map((quote) => `“${quote}”`)
-                      .join(" · ")}
-                  </small>{" "}
-                  <button type="button" onClick={() => void dismiss(link)}>
-                    Dismiss
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
     </section>
   );
 }
