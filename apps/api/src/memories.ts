@@ -179,12 +179,24 @@ export class OwnerMemories {
     return memoryOf({ ...row, ...values, updated_at: at });
   }
 
-  /** The owner deletes one: the Librarian no longer knows it. */
+  /**
+   * The owner deletes one: the Librarian no longer knows it. What it had replaced is current again,
+   * so deleting a wrong correction does not lose the fact it corrected.
+   */
   async remove(id: string): Promise<boolean> {
     const row = await this.row(id);
     if (!row) return false;
     const at = now();
+    const replaced = await this.db
+      .prepare(
+        "SELECT id FROM owner_memories WHERE user_id = ? AND superseded_by = ? AND deleted_at IS NULL",
+      )
+      .bind(this.userId, id)
+      .all<{ id: string }>();
     await this.db.batch([
+      ...replaced.results.flatMap((r) =>
+        this.set(r.id, { state: "current", superseded_by: null }, at),
+      ),
       this.db
         .prepare(
           "UPDATE owner_memories SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",

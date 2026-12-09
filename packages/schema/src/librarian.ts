@@ -297,7 +297,13 @@ export type OwnerMemoryKind = z.infer<typeof OwnerMemoryKind>;
 export const OwnerMemoryState = z.enum(["current", "superseded", "done"]);
 export type OwnerMemoryState = z.infer<typeof OwnerMemoryState>;
 
-const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a date as YYYY-MM-DD");
+/** Whether a string is a real calendar day written YYYY-MM-DD (not 2026-02-31). */
+export function isDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
+const Day = z.string().refine(isDay, "a date as YYYY-MM-DD");
 
 export const OwnerMemory = z.object({
   id: z.string(),

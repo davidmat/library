@@ -157,6 +157,7 @@ describe("what the Librarian knows about the owner", () => {
     const store = new OwnerMemories(env.DB, userId);
     const city = await store.add({ kind: "fact", body: "The owner lives in Ghent." });
     const task = await store.add({ kind: "task", body: "Renew the library card." });
+    const dentist = await store.add({ kind: "task", body: "Call the dentist." });
     recorded([
       {
         tools: [
@@ -173,6 +174,11 @@ describe("what the Librarian knows about the owner", () => {
             name: "complete_task",
             arguments: { memoryId: task.id, words: "I renewed the library card" },
           },
+          // Words about another task do not close this one.
+          {
+            name: "complete_task",
+            arguments: { memoryId: dentist.id, words: "I renewed the library card" },
+          },
         ],
       },
       { text: "Noted." },
@@ -186,6 +192,7 @@ describe("what the Librarian knows about the owner", () => {
       supersededBy: antwerp?.id,
     });
     expect(kept.find((m) => m.id === task.id)?.state).toBe("done");
+    expect(kept.find((m) => m.id === dentist.id)?.state).toBe("current");
 
     // A replaced fact and a done task are no longer in the prompt.
     const next = recorded([{ text: "Hello." }]);
@@ -209,6 +216,7 @@ describe("what the Librarian knows about the owner", () => {
     ({ memories: kept } = await memories(cookie));
     expect(kept.map((m) => [m.body, m.state])).toEqual([
       ["The owner lives in Ghent.", "current"],
+      ["Call the dentist.", "current"],
       ["Renew the library card.", "current"],
     ]);
     expect(kept.find((m) => m.id === city.id)?.supersededBy).toBeNull();
@@ -344,6 +352,34 @@ describe("what the Librarian knows about the owner", () => {
     await settleAll(userId);
     expect(requests).toEqual([]);
     expect((await memories(cookie)).memories).toEqual([]);
+  });
+
+  it("brings back what a deleted correction had replaced", async () => {
+    const { id: userId, cookie } = await createUser();
+    const store = new OwnerMemories(env.DB, userId);
+    const ghent = await store.add({ kind: "fact", body: "The owner lives in Ghent." });
+    const wrong = await store.add({ kind: "fact", body: "The owner lives in Bruges." });
+    await env.DB.batch(
+      store.set(ghent.id, { state: "superseded", superseded_by: wrong.id }, Date.now()),
+    );
+    expect((await call(`/memories/${wrong.id}`, { cookie, method: "DELETE" })).status).toBe(204);
+    const { memories: kept } = await memories(cookie);
+    expect(kept).toEqual([
+      expect.objectContaining({ id: ghent.id, state: "current", supersededBy: null }),
+    ]);
+  });
+
+  it("refuses a date that is not a real day", async () => {
+    const { cookie } = await createUser();
+    const add = (onDate: string) =>
+      call("/memories", {
+        cookie,
+        method: "POST",
+        body: JSON.stringify({ kind: "event", body: "A trip.", onDate }),
+      });
+    expect((await add("2026-02-31")).status).toBe(400);
+    expect((await add("2026-13-01")).status).toBe(400);
+    expect((await add("2028-02-29")).status).toBe(201);
   });
 
   it("caps each kind on its own, so many facts never crowd out a task", async () => {

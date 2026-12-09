@@ -5,7 +5,13 @@
  * standing instruction in the Notes to the Librarian (decision 228). Each is logged as asked by
  * the owner, with the owner's words, and is undone with one tap. Nothing here deletes permanently.
  */
-import type { ActivityOrigin, Item, OwnerMemoryKind, Shelf } from "@library/schema";
+import {
+  type ActivityOrigin,
+  type Item,
+  isDay,
+  type OwnerMemoryKind,
+  type Shelf,
+} from "@library/schema";
 import { Activities, type UndoStep } from "../activity";
 import { changeRow } from "../changes";
 import { Collections } from "../collections";
@@ -374,8 +380,8 @@ export class InstructedActions {
         error:
           "the memory must say what the owner's words say: quote the words that say it, and keep it to them",
       };
-    if (onDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(onDate))
-      return { error: "give the date as YYYY-MM-DD" };
+    if (onDate !== null && !isDay(onDate))
+      return { error: "give the date as YYYY-MM-DD, a real day" };
     const memories = new OwnerMemories(this.db, this.userId);
     const known = await memories.list();
     const same = known.find(
@@ -426,6 +432,9 @@ export class InstructedActions {
     const task = await memories.row(memoryId);
     if (!task || task.kind !== "task") return { error: "no such task" };
     if (task.state !== "current") return { error: "that task is not open" };
+    // The owner's words must be about this task, not another one in the same message.
+    if (!mentions(task.body, quoted))
+      return { error: "quote the owner's words that say this task is done" };
     const at = now();
     const summary = `Marked the owner's task done: “${task.body.slice(0, 200)}”`;
     const recorded = this.record(
@@ -484,6 +493,13 @@ function meaningful(text: string, aboutOwner = false): string[] {
   return (
     text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.'-]*[\p{L}\p{N}]|[\p{L}\p{N}]/gu) ?? []
   ).filter((w) => [...w].length > 2 && !LITTLE.has(w) && !(aboutOwner && THIRD_PERSON.has(w)));
+}
+
+/** Whether the owner's words name something the memory is about: one meaningful word in common. */
+function mentions(memory: string, quote: string): boolean {
+  const stem = (w: string) => [...w].slice(0, 4).join("");
+  const said = new Set(meaningful(quote, true).map(stem));
+  return meaningful(memory, true).some((w) => said.has(stem(w)));
 }
 
 /**
