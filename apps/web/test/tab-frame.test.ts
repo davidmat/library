@@ -22,9 +22,10 @@ const browsers: Browser[] = [];
 
 async function open(args: string[]) {
   const browser = await chromium.launch({
+    // Full Chromium in its new headless mode: the headless shell cannot show a tab to a page.
     ...(process.env.PLAYWRIGHT_CHROMIUM_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
-      : {}),
+      : { channel: "chromium" }),
     args,
   });
   browsers.push(browser);

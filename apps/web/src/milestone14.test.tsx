@@ -315,6 +315,39 @@ describe("capturing a moment in a video", () => {
     await screen.findByText("Capture this moment");
   });
 
+  it("pauses the video at the moment again when the picture could not be taken", async () => {
+    const createCapture = vi.fn(async () => ({
+      highlight: highlight({ id: "m4", kind: "video_moment", capture: capture({ at: 45.2 }) }),
+      note: null,
+    }));
+    const api = page(video, TRANSCRIPT, { createCapture, media: vi.fn(async () => YOUTUBE) });
+    render(<ItemPage api={api} itemId="item1" />);
+    const frame = (await screen.findByTitle("Video player")) as HTMLIFrameElement;
+    const player = frame.contentWindow as Window;
+    const posted = vi.spyOn(player, "postMessage").mockImplementation(() => {});
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source: player,
+        data: JSON.stringify({
+          event: "infoDelivery",
+          info: { currentTime: 45.2, duration: 600, playerState: 2 },
+        }),
+      }),
+    );
+    vi.mocked(tabFrame).mockImplementationOnce(async (_element, ready) => {
+      void ready?.();
+      return null;
+    });
+    fireEvent.click(screen.getByText("Capture this moment"));
+    await waitFor(() =>
+      expect(createCapture).toHaveBeenCalledWith("item1", { kind: "video_moment", at: 45.2 }),
+    );
+    const funcs = posted.mock.calls
+      .map(([data]) => (JSON.parse(String(data)) as { func?: string }).func)
+      .filter(Boolean);
+    expect(funcs.slice(-2)).toEqual(["seekTo", "pauseVideo"]);
+  });
+
   it("sends the frame it can draw from a video file", async () => {
     const createCapture = vi.fn(async () => ({
       highlight: highlight({ id: "m2", kind: "video_moment", capture: capture({ at: 0 }) }),

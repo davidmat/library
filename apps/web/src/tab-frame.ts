@@ -13,6 +13,9 @@ type CroppableTrack = MediaStreamTrack & { cropTo(target: unknown): Promise<void
 
 /** How long the tab's cut picture may take to arrive. */
 const FRAME_MS = 4000;
+/** New pictures to see after the page is ready, and how long to wait for them. */
+const FRESH_FRAMES = 2;
+const FRESH_MS = 600;
 
 export function canTakeTabFrame(): boolean {
   return (
@@ -47,10 +50,10 @@ export async function tabFrame(
     // Cutting to the element only works on this tab's own picture: anything else is refused.
     if (!track || typeof track.cropTo !== "function") return null;
     await track.cropTo(target);
-    await ready?.();
     video.muted = true;
     video.srcObject = stream;
     await video.play();
+    await ready?.();
     const box = element.getBoundingClientRect();
     // Pictures from before the cut are of the whole tab: wait for one in the element's shape.
     const cut = () =>
@@ -61,6 +64,17 @@ export async function tabFrame(
       if (Date.now() > until) return null;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
+    // The picture in hand may be from before `ready` (the video elsewhere, or still loading): take
+    // one that arrives now. A tab that does not change sends none, so the wait is short.
+    await new Promise<void>((resolve) => {
+      let frames = 0;
+      const next = () => {
+        if (++frames >= FRESH_FRAMES) resolve();
+        else video.requestVideoFrameCallback(next);
+      };
+      video.requestVideoFrameCallback(next);
+      setTimeout(resolve, FRESH_MS);
+    });
     const canvas = document.createElement("canvas");
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;

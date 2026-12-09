@@ -321,7 +321,9 @@ export const MediaPanel = forwardRef<
         if (!element || !youtubeReady.current) return null;
         element.scrollIntoView?.({ block: "nearest" });
         const paused = youtubePaused.current;
+        let moved = false;
         const image = await tabFrame(element, async () => {
+          moved = true;
           // The video ran on while the browser asked: back to the moment, and wait until it
           // plays there (the player has told its time twice), so the picture is that moment.
           const before = youtubeTicks.current;
@@ -334,8 +336,8 @@ export const MediaPanel = forwardRef<
             await new Promise((resolve) => setTimeout(resolve, 50));
           await new Promise((resolve) => setTimeout(resolve, YOUTUBE_SETTLE_MS));
         });
-        // A video the owner had paused on the moment stays paused there.
-        if (image && paused) {
+        // A video the owner had paused on the moment stays paused there, picture or not.
+        if (moved && paused) {
           command("seekTo", [at, true]);
           command("pauseVideo", []);
         }
