@@ -299,8 +299,11 @@ export async function specificity(
     // Material named only by a Topic's words (an item titled "Kubernetes" on that Topic) is
     // mentioned by naming it.
     if (!words.length) {
-      const plain = distinctiveWords(input.words);
-      return [...distinctiveWords(a.text)].some((w) => plain.has(w));
+      // Nothing distinctive at all ("Why Go?"): any word of it, short ones too, counts.
+      const short = (v: string) =>
+        new Set((v.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !EMPTY.has(w)));
+      const plain = short(input.words);
+      return [...short(a.text)].some((w) => plain.has(w));
     }
     return words.some((w) => said.has(w));
   });

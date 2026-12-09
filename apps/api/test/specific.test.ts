@@ -129,6 +129,13 @@ describe("specificity", () => {
         refs: [{ type: "item", id: rag }],
       }),
     ).toBeNull();
+    const go = await addItem(userId, "Why Go?");
+    expect(
+      await specificity(env.DB, userId, {
+        words: "A rebuttal to your Go essay.",
+        refs: [{ type: "item", id: go }],
+      }),
+    ).toBeNull();
     // Someone else's item is not an anchor.
     const other = await createUser();
     const theirs = await addItem(other.id, "The Bitter Lesson");
