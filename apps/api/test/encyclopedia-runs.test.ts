@@ -548,6 +548,32 @@ describe("moves the owner asks for in a comment", () => {
     expect(page.comments[0]?.moves[0]).toMatchObject({ itemId, shelf: null });
   });
 
+  it("makes the move when a negation is not on its verb (PR 107 review)", async () => {
+    const { id, cookie } = await createUser();
+    const archived = await sourcePage(cookie, "not-maintained");
+    await ask(
+      cookie,
+      archived.pageId,
+      "The repo is not maintained any more so archive it.",
+      "archive_item",
+      archived.itemId,
+      "archive it",
+    );
+    await settleAll(id);
+    expect((await item(cookie, archived.itemId)).shelf).toBe("stacks");
+    const done = await sourcePage(cookie, "not-useful");
+    await ask(
+      cookie,
+      done.pageId,
+      "This isn't useful any more, mark it as done.",
+      "mark_done",
+      done.itemId,
+      "mark it as done",
+    );
+    await settleAll(id);
+    expect((await item(cookie, done.itemId)).shelf).toBe("done");
+  });
+
   it('does not archive when "drop" is about the page (PR 107 review)', async () => {
     const { id, cookie } = await createUser();
     const { itemId, pageId } = await sourcePage(cookie, "drop-a-paragraph");

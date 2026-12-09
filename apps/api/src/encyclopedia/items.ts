@@ -57,8 +57,11 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
  * whole page or in Chat: on a quoted passage, "it" is the passage.
  */
 const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
-/** A negation in the clause that asks: "don't drop it", "never retire the repo", "no need to archive". */
-const NEGATION = /\b(not|never|no need|cannot)\b|n['’]t\b|\bdont\b/i;
+/** The verb of a move: a negation counts only right before it ("don't drop it", "never delete"). */
+const MOVE_VERB =
+  /\b(drop|retire|shelve|archive|stack|delete|remove|trash|bin|get rid of|mark|finish|move|add|put|file)\b/i;
+/** A negation that ends right before the verb, with at most one word between ("do not ever drop"). */
+const NEGATED = /(\bnot|\bnever|n['’]t|\bdont|\bno need to|\bcannot)\s+([\w'’]+\s+)?$/i;
 
 /** A sentence whose subject is the item: "This repo is deprecated", "The old article was wrong". */
 const ITEM_SUBJECT =
@@ -122,13 +125,11 @@ export class InstructedActions {
       kind === "archive"
         ? quoted + (this.source.body.slice(at + quoted.length).match(/^[^.,;:!?)]*/)?.[0] ?? "")
         : quoted;
-    // "Don't drop it", "please do not delete the repo": a negation in the clause asks for the opposite.
-    const clause =
-      this.source.body
-        .slice(0, at)
-        .split(/[.,;:!?]\s/)
-        .pop() ?? "";
-    if (NEGATION.test(`${clause} ${words}`))
+    // "Don't drop it", "please do not delete the repo": a negation on the verb asks for the opposite.
+    // Only right before the verb: "the repo is not maintained, archive it" still asks.
+    const lead = `${this.source.body.slice(0, at)}${words}`;
+    const verb = MOVE_VERB.exec(words);
+    if (verb && NEGATED.test(lead.slice(0, at + verb.index)))
       return `the owner's words ask not to do this; leave the item where it is`;
     const pronoun =
       kind === "archive" &&
