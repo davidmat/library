@@ -51,6 +51,7 @@ import {
   ItemHighlights,
   ItemList,
   ItemMedia,
+  type ItemType,
   type ItemUpdate,
   LibrarianRunList,
   LinkList,
@@ -109,6 +110,8 @@ export interface Api {
     limit?: number;
     before?: string;
     shelf?: Shelf;
+    type?: ItemType;
+    collection?: string;
     view?: "deleted";
   }): Promise<{ items: Item[]; next: string | null }>;
   /** How many items each Library view holds. */

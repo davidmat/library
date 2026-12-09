@@ -132,16 +132,31 @@ export class Library {
   async listItems(
     limit = 100,
     before?: string,
-    shelf?: Shelf,
+    filter: {
+      shelf?: Shelf | undefined;
+      type?: ItemType | undefined;
+      collection?: string | undefined;
+    } = {},
   ): Promise<{ items: Item[]; next: string | null }> {
+    const { shelf, type, collection } = filter;
     const [beforeAt, beforeId] = parseCursor(before);
     const { results } = await this.db
       .prepare(
         `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL
-         ${shelf ? "AND shelf = ?" : ""}
+         ${shelf ? "AND shelf = ?" : ""} ${type ? "AND type = ?" : ""}
+         ${collection ? "AND id IN (SELECT ci.item_id FROM collection_items ci JOIN collections c ON c.id = ci.collection_id AND c.user_id = ci.user_id WHERE ci.user_id = ? AND ci.collection_id = ? AND ci.deleted_at IS NULL AND c.deleted_at IS NULL)" : ""}
          AND (created_at < ? OR (created_at = ? AND id > ?)) ORDER BY created_at DESC, id LIMIT ?`,
       )
-      .bind(this.userId, ...(shelf ? [shelf] : []), beforeAt, beforeAt, beforeId, limit + 1)
+      .bind(
+        this.userId,
+        ...(shelf ? [shelf] : []),
+        ...(type ? [type] : []),
+        ...(collection ? [this.userId, collection] : []),
+        beforeAt,
+        beforeAt,
+        beforeId,
+        limit + 1,
+      )
       .all<ItemRow>();
     const items = results.slice(0, limit).map(toItem);
     const last = items.at(-1);

@@ -1,5 +1,5 @@
 import type { Note } from "@library/schema";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 /** Adds, edits and removes one note. */
 export function NoteEditor({
@@ -7,16 +7,26 @@ export function NoteEditor({
   label,
   onSave,
   onRemove,
+  startEditing = false,
 }: {
   note: Note | null;
   label: string;
   onSave: (body: string) => Promise<void>;
   onRemove?: (() => Promise<void>) | undefined;
+  /** Open with the note field ready ("Highlight and add note"). */
+  startEditing?: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing && !note);
   const [body, setBody] = useState(note?.body ?? "");
 
   useEffect(() => setBody(note?.body ?? ""), [note]);
+
+  // The field appears only when the owner asks for it, so it takes focus: typing must never fall
+  // through to the page's shortcuts (`n` opened Add in acceptance round 1).
+  const field = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (editing) field.current?.focus();
+  }, [editing]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -42,6 +52,7 @@ export function NoteEditor({
   return (
     <form onSubmit={submit}>
       <textarea
+        ref={field}
         aria-label="Note"
         value={body}
         rows={3}

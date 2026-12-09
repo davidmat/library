@@ -224,6 +224,25 @@ describe("shelves", () => {
     expect(await ids("?shelf=reference")).toEqual([tool]);
     expect(await ids("?shelf=stacks")).toEqual([stacked]);
     expect(await ids("")).toEqual([tool, stacked, newer, done, older]);
+    // The All view's filters (issue #91): one type, and one shelf with it.
+    expect(await ids("?type=tool")).toEqual([tool]);
+    expect(await ids("?type=article&shelf=done")).toEqual([done]);
+    expect((await call("/items?type=podcast", { cookie })).status).toBe(400);
+    const collection = (await (
+      await call("/collections", { method: "POST", cookie, body: JSON.stringify({ name: "Kept" }) })
+    ).json()) as { id: string };
+    await call(`/collections/${collection.id}/items`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ itemId: older }),
+    });
+    expect(await ids(`?collection=${collection.id}`)).toEqual([older]);
+    expect(await ids(`?collection=${collection.id}&shelf=done`)).toEqual([]);
+    // A deleted Collection filters to nothing, even if its links were left behind (PR 104 review).
+    await env.DB.prepare("UPDATE collections SET deleted_at = ? WHERE id = ?")
+      .bind(Date.now(), collection.id)
+      .run();
+    expect(await ids(`?collection=${collection.id}`)).toEqual([]);
     expect(await json("/shelves", cookie, ShelfCounts)).toEqual({
       reading: 2,
       reference: 1,

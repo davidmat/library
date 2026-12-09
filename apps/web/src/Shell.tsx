@@ -10,6 +10,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { AddDialog } from "./AddDialog";
 import type { Api } from "./api";
 import { BuildInfo } from "./BuildInfo";
+import { CHANGED } from "./events";
 import { SignIn } from "./Home";
 import { Icon, type IconName } from "./Icon";
 import { Failure } from "./Layout";
@@ -166,11 +167,13 @@ function useCounts(api: Api, me: Me | null | undefined): Partial<Counts> {
     const timer = setInterval(load, COUNTS_MS);
     window.addEventListener("focus", load);
     window.addEventListener("library:saved", load);
+    window.addEventListener(CHANGED, load);
     return () => {
       live = false;
       clearInterval(timer);
       window.removeEventListener("focus", load);
       window.removeEventListener("library:saved", load);
+      window.removeEventListener(CHANGED, load);
     };
   }, [api, me]);
   return counts;
