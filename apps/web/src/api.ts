@@ -59,7 +59,11 @@ import {
   Me,
   Membership,
   type MembershipUpdate,
+  type NewOwnerMemory,
   Note,
+  OwnerMemory,
+  OwnerMemoryList,
+  type OwnerMemoryUpdate,
   Page,
   PageComment,
   PageKindList,
@@ -185,6 +189,11 @@ export interface Api {
   replyToComment(commentId: string, body: string): Promise<PageComment>;
   usage(): Promise<UsageSummary>;
   librarianRuns(): Promise<LibrarianRunList>;
+  /** What the Librarian knows about the owner (decision 325). */
+  memories(): Promise<OwnerMemoryList>;
+  addMemory(body: NewOwnerMemory): Promise<OwnerMemory>;
+  updateMemory(id: string, body: OwnerMemoryUpdate): Promise<OwnerMemory>;
+  deleteMemory(id: string): Promise<void>;
   webmcpSave(body: WebMcpSave): Promise<WebMcpSaved>;
   webmcpHighlight(itemId: string, body: WebMcpHighlight): Promise<WebMcpHighlighted>;
   webmcpNote(itemId: string, body: WebMcpNote): Promise<WebMcpNoted>;
@@ -520,6 +529,20 @@ export function createApi(
     },
     async librarianRuns() {
       return LibrarianRunList.parse(await unwrap(client.GET("/librarian/runs")));
+    },
+    async memories() {
+      return OwnerMemoryList.parse(await unwrap(client.GET("/memories")));
+    },
+    async addMemory(body) {
+      return OwnerMemory.parse(await unwrap(client.POST("/memories", { body: json(body) })));
+    },
+    async updateMemory(memoryId, body) {
+      return OwnerMemory.parse(
+        await unwrap(client.PATCH("/memories/{id}", { ...id(memoryId), body: json(body) })),
+      );
+    },
+    async deleteMemory(memoryId) {
+      await unwrap(client.DELETE("/memories/{id}", id(memoryId)));
     },
     async connectors() {
       return ConnectorList.parse(await unwrap(client.GET("/connectors")));

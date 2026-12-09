@@ -5,7 +5,13 @@
  * standing instruction in the Notes to the Librarian (decision 228). Each is logged as asked by
  * the owner, with the owner's words, and is undone with one tap. Nothing here deletes permanently.
  */
-import type { ActivityOrigin, Item, Shelf } from "@library/schema";
+import {
+  type ActivityOrigin,
+  type Item,
+  isDay,
+  type OwnerMemoryKind,
+  type Shelf,
+} from "@library/schema";
 import { Activities, type UndoStep } from "../activity";
 import { changeRow } from "../changes";
 import { Collections } from "../collections";
@@ -13,6 +19,7 @@ import { Deletion } from "../deletion";
 import { type ActionResult, itemLabel } from "../librarian";
 import { Library } from "../library";
 import { Members } from "../membership";
+import { MAX_CURRENT_MEMORIES, OwnerMemories } from "../memories";
 import { newId, now } from "../util";
 import { restoreItemPages, withdrawItem } from "./lifecycle";
 import { pendingStatements } from "./pending";
@@ -390,6 +397,128 @@ export class InstructedActions {
     ]);
     return { ok: true, activityId: id, summary };
   }
+
+  /** The owner's quoted words, checked as `rememberInstruction` checks them, or an error. */
+  private quote(words: string, what: string): string | { error: string } {
+    if (this.source.author !== "owner")
+      return { error: `an outside assistant's words never become ${what}` };
+    // Text the Librarian read elsewhere in the run (an article, a search result) is never kept:
+    // only words the owner wrote in the message or comment being answered.
+    const quoted = words.trim();
+    if (quoted.length < 3 || !this.source.body.toLowerCase().includes(quoted.toLowerCase()))
+      return {
+        error: `quote the owner's words exactly as they wrote them in the ${this.where}`,
+      };
+    return quoted;
+  }
+
+  /**
+   * Keeps something the owner said about themselves (decision 325): a fact, an event with its
+   * date, or a task with its due date. It must say what the owner's quoted words say. `supersedes`
+   * names a current memory it replaces (a fact that changed, an event moved), which is kept as
+   * replaced. Undo takes the new one away and puts the old one back.
+   */
+  async remember(
+    kind: OwnerMemoryKind,
+    memory: string,
+    words: string,
+    onDate: string | null,
+    supersedes: string | null,
+  ): Promise<ActionResult> {
+    const quoted = this.quote(words, "a memory");
+    if (typeof quoted !== "string") return quoted;
+    const body = memory.trim().replace(/\s+/g, " ");
+    if (body.length < 3) return { error: "write the memory out" };
+    if (!sayTheSame(body, quoted, true))
+      return {
+        error:
+          "the memory must say what the owner's words say: quote the words that say it, and keep it to them",
+      };
+    if (onDate !== null && !isDay(onDate))
+      return { error: "give the date as YYYY-MM-DD, a real day" };
+    // One memory change at a time, so two calls in one turn cannot both pass the checks.
+    return serially(this.userId, async () => {
+      const memories = new OwnerMemories(this.db, this.userId);
+      const known = await memories.current();
+      if (known.length >= MAX_CURRENT_MEMORIES && !supersedes)
+        return {
+          error: `the owner has ${MAX_CURRENT_MEMORIES} current memories: replace one (supersedes) instead`,
+        };
+      const same = known.find(
+        (m) => m.kind === kind && m.body.toLowerCase() === body.toLowerCase(),
+      );
+      if (same) return { error: `already known as [memory:${same.id}]` };
+      const old = supersedes ? known.find((m) => m.id === supersedes) : null;
+      if (supersedes && (!old || old.state !== "current"))
+        return { error: "supersedes must name a current memory" };
+      if (old && old.kind !== kind)
+        return { error: `supersedes must name a ${kind}: keep a new one, or mark a task done` };
+      const at = now();
+      const { row, statements } = memories.insert(
+        {
+          kind,
+          body,
+          on_date: onDate,
+          source_type: this.source.via,
+          source_id: this.source.id,
+          quote: quoted.slice(0, 400),
+        },
+        at,
+      );
+      const undo: UndoStep[] = [{ op: "remove", table: "owner_memories", id: row.id }];
+      if (old)
+        undo.push({
+          op: "set",
+          table: "owner_memories",
+          id: old.id,
+          values: { state: "current", superseded_by: null },
+        });
+      const kept = old
+        ? `Updated what it knows about the owner: “${body.slice(0, 200)}” (replacing [memory:${old.id}])`
+        : `Kept ${kind === "task" ? "a task" : kind === "event" ? "an event" : "a fact"} about the owner: “${body.slice(0, 200)}”`;
+      // The date is the Librarian's reading of the owner's words, so the log shows it to check.
+      const summary = onDate ? `${kept}, ${kind === "task" ? "due" : "on"} ${onDate}` : kept;
+      const recorded = this.record("remember", row.id, summary, quoted, undo, at, "memory");
+      await this.db.batch([
+        ...statements,
+        ...(old ? memories.set(old.id, { state: "superseded", superseded_by: row.id }, at) : []),
+        ...recorded.statements,
+      ]);
+      return { ok: true, activityId: recorded.id, summary };
+    });
+  }
+
+  /** Marks a task the owner says is done (decision 325). Undo opens it again. */
+  async completeTask(memoryId: string, words: string): Promise<ActionResult> {
+    const quoted = this.quote(words, "a change to a memory");
+    if (typeof quoted !== "string") return quoted;
+    // One memory change at a time, so two calls in one turn cannot both pass the checks.
+    return serially(this.userId, async () => {
+      const memories = new OwnerMemories(this.db, this.userId);
+      const task = await memories.row(memoryId);
+      if (!task || task.kind !== "task") return { error: "no such task" };
+      if (task.state !== "current") return { error: "that task is not open" };
+      // The owner's words must be about this task, not another one in the same message.
+      if (!mentions(task.body, quoted))
+        return { error: "quote the owner's words that say this task is done" };
+      const at = now();
+      const summary = `Marked the owner's task done: “${task.body.slice(0, 200)}”`;
+      const recorded = this.record(
+        "complete_task",
+        task.id,
+        summary,
+        quoted,
+        [{ op: "set", table: "owner_memories", id: task.id, values: { state: "current" } }],
+        at,
+        "memory",
+      );
+      await this.db.batch([
+        ...memories.set(task.id, { state: "done" }, at),
+        ...recorded.statements,
+      ]);
+      return { ok: true, activityId: recorded.id, summary };
+    });
+  }
 }
 
 /** Words that carry meaning, for comparing an instruction with the owner's words. */
@@ -428,10 +557,46 @@ const LITTLE = new Set([
   "is",
   "it",
 ]);
-function meaningful(text: string): string[] {
+/** A memory says “the owner” where the owner said “I” (decision 325): only memories skip these. */
+const THIRD_PERSON = new Set(["owner", "owner's", "their", "they", "them"]);
+const NEGATIONS =
+  /\b(?:not|no|never|none|nothing|nobody|nowhere|neither|nor|cannot)\b|n['\u2019]t\b/giu;
+/** Whether a sentence is negated: an odd number of negations, so "not never" says yes. */
+function negated(text: string): boolean {
+  return (text.match(NEGATIONS)?.length ?? 0) % 2 === 1;
+}
+function meaningful(text: string, aboutOwner = false): string[] {
   return (
     text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.'-]*[\p{L}\p{N}]|[\p{L}\p{N}]/gu) ?? []
-  ).filter((w) => [...w].length > 2 && !LITTLE.has(w));
+  ).filter((w) => [...w].length > 2 && !LITTLE.has(w) && !(aboutOwner && THIRD_PERSON.has(w)));
+}
+
+/** Memory changes still running, per owner: the Librarian's object runs one owner's tools. */
+const memoryWrites = new Map<string, Promise<unknown>>();
+function serially<T>(userId: string, work: () => Promise<T>): Promise<T> {
+  const before = memoryWrites.get(userId) ?? Promise.resolve();
+  const next = before.then(work, work);
+  memoryWrites.set(
+    userId,
+    next.catch(() => {}),
+  );
+  return next;
+}
+
+/**
+ * Whether the owner's words are about this memory: at least half of its meaningful words, and two
+ * when it has two or more (by their first four letters, so "renew" and "renewed" match), so a word
+ * shared with another task is not enough.
+ */
+function mentions(memory: string, quote: string): boolean {
+  // "I didn't renew it" mentions the task but does not say it is done. A task may be worded with a
+  // negation ("Don't miss the dentist"), so only the owner's words count.
+  if (negated(quote)) return false;
+  const stem = (w: string) => [...w].slice(0, 4).join("");
+  const said = new Set(meaningful(quote, true).map(stem));
+  const words = meaningful(memory, true);
+  const kept = words.filter((w) => said.has(stem(w))).length;
+  return kept >= Math.min(2, words.length) && kept * 2 >= words.length;
 }
 
 /**
@@ -439,14 +604,21 @@ function meaningful(text: string): string[] {
  * at least one) appear in the quote, by their first five letters so "suggest" and "suggestions"
  * match.
  */
-export function sayTheSame(instruction: string, quote: string): boolean {
-  const stem = (w: string) => [...w].slice(0, 5).join("");
-  const said = new Set(meaningful(quote).map(stem));
+export function sayTheSame(instruction: string, quote: string, aboutOwner = false): boolean {
+  // A memory turns "I keep bees" into "The owner keeps bees", so it drops English endings first.
+  const stem = (w: string) =>
+    [...(aboutOwner ? w.replace(/(?:ing|ed|es|s|e)$/u, "") : w)].slice(0, 5).join("");
+  const said = new Set(meaningful(quote, aboutOwner).map(stem));
+  // Negations are too short or too common to count as meaningful words, yet they flip what a
+  // sentence says: "The owner does not live in Antwerp" is not what "I live in Antwerp" says. Only
+  // for a memory: an instruction often turns "don't suggest podcasts" into "Avoid podcasts".
+  if (aboutOwner && negated(instruction) !== negated(quote)) return false;
   // Kept word for word (as in scripts written without spaces), it says what the owner said.
   const bare = (t: string) => t.toLowerCase().replace(/[\s\p{P}]+/gu, "");
   if (bare(instruction).length >= 3 && bare(quote).includes(bare(instruction))) return true;
-  const asked = meaningful(instruction);
+  const asked = meaningful(instruction, aboutOwner);
   if (!asked.length || !said.size) return false;
   const kept = asked.filter((w) => said.has(stem(w))).length;
-  return kept >= 1 && kept * 2 >= asked.length;
+  // A memory is a statement about the person, so it must keep closer to their words: two thirds.
+  return kept >= 1 && (aboutOwner ? kept * 3 >= asked.length * 2 : kept * 2 >= asked.length);
 }

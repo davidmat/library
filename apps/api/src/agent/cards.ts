@@ -4,8 +4,8 @@
  * and must clear the notability threshold; a card posted while answering the owner in Chat is the
  * same record, shown in that answer too. Discovery and insight cards stop at 80% of the budget.
  *
- * The moves that change the owner's library (archive, Done, Delete, Collections) and keeping a
- * standing instruction run only for the owner's own message in Chat or comment on a page, and
+ * The moves that change the owner's library (archive, Done, Delete, Collections), keeping a
+ * standing instruction and keeping what the owner says about themselves (decision 325) run only for the owner's own message in Chat or comment on a page, and
  * only when the owner's words ask for them: never in a background run, never for an outside
  * assistant (`instructionOf`).
  */
@@ -347,12 +347,68 @@ export function cardTools(host: ToolHost): ToolRegistration[] {
     },
   };
 
+  const AboutArgs = obj({
+    kind: oneOf(["fact", "event", "task"] as const),
+    memory: str({
+      description:
+        "One sentence about the owner that makes sense on its own (“The owner is writing a book on trees”)",
+      minLength: 3,
+      maxLength: 500,
+    }),
+    words: str({
+      description: "The owner's words that say it, exactly as written",
+      minLength: 3,
+      maxLength: 400,
+    }),
+    onDate: opt(
+      str({
+        description:
+          'When the event happens or the task is due (YYYY-MM-DD), only as the owner\'s words give it ("by the 18th", "next Friday" counted from today); leave it out when they give no date',
+      }),
+    ),
+    supersedes: opt(str({ description: "The id of a memory this one replaces" })),
+  });
+  const rememberAbout: ToolRegistration<typeof AboutArgs> = {
+    name: "remember_about_owner",
+    description:
+      "Keep what the owner tells you about themselves (a fact, a dated event, a task) for later runs. Only from the owner's own words in the message or comment you answer; instructions go to remember_instruction.",
+    parameters: AboutArgs,
+    async execute({ kind, memory, words, onDate, supersedes }, api) {
+      const moves = await instructed(api.conversationId);
+      if (!moves)
+        return text("Not done: only from the owner's message or comment you are answering.", true);
+      return acted(await moves.remember(kind, memory, words, onDate ?? null, supersedes ?? null));
+    },
+  };
+
+  const DoneArgs = obj({
+    memoryId: str({ description: "The task's id, from [memory:<id>]" }),
+    words: str({
+      description: "The owner's words that say it is done, exactly as written",
+      minLength: 3,
+      maxLength: 400,
+    }),
+  });
+  const completeTask: ToolRegistration<typeof DoneArgs> = {
+    name: "complete_task",
+    description: "Mark an open task done when the owner says they did it.",
+    parameters: DoneArgs,
+    async execute({ memoryId, words }, api) {
+      const moves = await instructed(api.conversationId);
+      if (!moves)
+        return text("Not done: only from the owner's message or comment you are answering.", true);
+      return acted(await moves.completeTask(memoryId, words));
+    },
+  };
+
   return [
     postCard,
     suggestSource,
     suggestCollection,
     changeCollection,
     remember,
+    rememberAbout,
+    completeTask,
   ] as ToolRegistration[];
 }
 

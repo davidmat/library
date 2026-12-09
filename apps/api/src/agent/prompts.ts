@@ -63,3 +63,10 @@ export async function contextSections(
       : "(nothing learned yet)",
   };
 }
+
+/**
+ * What the owner said about themselves (decision 325): the instruction and the memories, one
+ * section that only runs answering the owner's own words load, so other runs neither see nor pay
+ * for it.
+ */
+export const OWNER_INSTRUCTIONS = `About the owner: what the owner told you about themselves, each as [memory:<id>]. Let it shape your answers and suggestions, keep it current with remember_about_owner (supersedes) and complete_task, and never cite it in the Encyclopedia.`;

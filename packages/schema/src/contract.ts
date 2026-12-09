@@ -71,6 +71,10 @@ import {
   LibrarianRunList,
   Membership,
   MembershipUpdate,
+  NewOwnerMemory,
+  OwnerMemory,
+  OwnerMemoryList,
+  OwnerMemoryUpdate,
 } from "./librarian";
 import {
   AddToCollection,
@@ -856,6 +860,37 @@ export const CONTRACT: Operation[] = [
     summary: "Corrects one line of the profile",
     body: InterestCorrection,
     response: Interest,
+  }),
+  op({
+    id: "memories",
+    method: "get",
+    path: "/memories",
+    summary: "What the Librarian knows about the owner",
+    response: OwnerMemoryList,
+  }),
+  op({
+    id: "addMemory",
+    method: "post",
+    path: "/memories",
+    summary: "The owner writes down something the Librarian should know",
+    body: NewOwnerMemory,
+    response: OwnerMemory,
+    status: 201,
+  }),
+  op({
+    id: "updateMemory",
+    method: "patch",
+    path: "/memories/{id}",
+    summary: "Corrects a memory, or marks a task done or open again",
+    body: OwnerMemoryUpdate,
+    response: OwnerMemory,
+  }),
+  op({
+    id: "deleteMemory",
+    method: "delete",
+    path: "/memories/{id}",
+    summary: "Deletes a memory",
+    response: null,
   }),
   // The Publicist
   op({
