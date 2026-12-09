@@ -69,7 +69,7 @@ The build reads only the repository, so it runs offline and spends nothing. Mate
 | `embed` | 46 queries over 41 passages | `apps/bench/data/sets/embed.json` |
 | `watch` | 20 public talks on YouTube | A list of addresses with phrases each talk says |
 | `transcribe` | 20 corpus paragraphs read aloud, and the 2 public-domain recordings of the old set | Paragraphs of `expected.md`, read by the `BENCH` voices the first time a run needs them and kept in `MEDIA`, paid from that run's budget (the hold includes it); the recordings have no reference text and are scored on phrases they say, like `watch` |
-| `describe` | 20 figures with captions from corpus pages | The image's address in the page, its caption and alt text; the image is fetched by the bench Worker the first time a run needs it and kept in `MEDIA` |
+| `describe` | 20 figures with captions from corpus pages | The image's address in the page, its caption and alt text; the image is fetched by the bench Worker the first time a run needs it (with a User-Agent of its own, which Wikimedia requires) and kept in `MEDIA` |
 | `websearch` | 20 questions a corpus page answers | The page's title and subject; the page's address is the expected result |
 | `agent` | 20 questions over a shelf of 12 short items | Hand-written questions with the items to cite and phrases the answer needs (`apps/bench/data/agent.json`) |
 

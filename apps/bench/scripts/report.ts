@@ -35,6 +35,51 @@ function query(environment: string, sql: string): Row[] {
   return parsed[0]?.results ?? [];
 }
 
+/**
+ * The state of the run's Workflow instance (its id is the run id), for a run that has not written
+ * its row: a run whose Workflow failed before that would otherwise be waited for until the time
+ * runs out (issue #141). Null when Wrangler cannot say.
+ */
+function instance(
+  environment: string,
+  runId: string,
+): { status: string; error: string | null } | null {
+  try {
+    const out = execFileSync(
+      "pnpm",
+      [
+        "exec",
+        "wrangler",
+        "workflows",
+        "instances",
+        "describe",
+        `library-bench-run-${environment}`,
+        runId,
+        "--json",
+      ],
+      { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    );
+    return instanceState(JSON.parse(out.slice(out.indexOf("{"))));
+  } catch {
+    return null;
+  }
+}
+
+/** The status and error of a Workflow instance, from the API's answer, wrapped or not. */
+export function instanceState(answer: unknown): { status: string; error: string | null } | null {
+  const body = (answer as { result?: unknown })?.result ?? answer;
+  const status = (body as { status?: unknown })?.status;
+  if (typeof status !== "string") return null;
+  const error = (body as { error?: { name?: unknown; message?: unknown } | null })?.error;
+  const message = error
+    ? [error.name, error.message].filter((part) => typeof part === "string" && part).join(": ")
+    : "";
+  return { status, error: message || null };
+}
+
+/** Instance states from which the run will never write its row. */
+export const INSTANCE_ENDED = new Set(["errored", "terminated", "complete"]);
+
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 const eur = (micro: unknown) => `€${(Number(micro ?? 0) / 1e6).toFixed(4)}`;
 const score = (value: unknown) =>
@@ -76,6 +121,13 @@ async function main() {
       `SELECT runs.*, (SELECT COUNT(*) FROM results WHERE run_id = runs.id) AS cases_done FROM runs WHERE id = ${quote(runId)}`,
     )[0];
     if (run && TERMINAL.has(String(run.status))) break;
+    if (!run) {
+      const state = instance(environment, runId);
+      if (state && INSTANCE_ENDED.has(state.status))
+        throw new Error(
+          `no run ${runId}: its Workflow ended ${state.status} before the run started${state.error ? ` (${state.error})` : ""}`,
+        );
+    }
     if (Date.now() > until) break;
     console.error(
       run
