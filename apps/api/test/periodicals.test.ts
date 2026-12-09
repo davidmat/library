@@ -12,7 +12,7 @@ import {
 import { registerConnector } from "@library/sources";
 import { counterConnector } from "@library/sources/testing";
 import { beforeEach, describe, expect, it } from "vitest";
-import { CHECK_INTERVAL_MS, ENTRY_LIFETIME_MS, runSchedule } from "../src/periodicals";
+import { CHECK_INTERVAL_MS, ENTRY_LIFETIME_MS, Periodicals, runSchedule } from "../src/periodicals";
 import { ARTICLE, call, createUser, drainQueue, noFetch, queued, testEnv } from "./helpers";
 
 /** The saved feeds of packages/sources, the same fixtures its own tests read. */
@@ -167,6 +167,12 @@ describe("subscribing, browsing and unsubscribing", () => {
     expect(first.entries).toHaveLength(3);
     // The server's time of the answer: Mark all as read sends it back as its cutoff.
     expect(first.asOf).toBeGreaterThanOrEqual(asked);
+    // It is the time the request started, not after the query (PR 158 review): an entry a check
+    // inserts while the query runs is not in the page and must not fall under that cutoff.
+    const { id: userId } = await createUser();
+    expect(
+      (await new Periodicals(env.DB, userId).listEntries({ limit: 3 } as never, 1234)).asOf,
+    ).toBe(1234);
     const rest = EntryList.parse(
       await (await call(`/entries?limit=3&before=${first.next}`, { cookie })).json(),
     );
