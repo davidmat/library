@@ -259,6 +259,10 @@ export function PeriodicalsPage({ api }: { api: Api }) {
             ) : (
               <Loading rows={6} />
             )
+          ) : entries.length === 0 && filter ? (
+            <Empty>
+              No entries from this source yet. New ones appear here after its next check.
+            </Empty>
           ) : entries.length === 0 ? (
             <Empty
               action={
