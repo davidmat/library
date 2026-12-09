@@ -50,13 +50,15 @@ A run is a set of workloads, a set of models per workload, a budget and the data
 
 The Workflow takes the cases one at a time per workload and model, four in parallel, each in its own `step.do`: call the model, score the reply, write the result row. A step is retried by the Workflow if the Worker dies, and its result is kept, so a reload or a deploy loses nothing. A failed model call is a result too (score 0, the error kept), not a retry: the comparison counts failures. `embed` embeds the documents once in a step of its own, then ranks each query as a case.
 
-Before each case the step reserves the case's highest possible cost (its input's tokens and the reply's token limit at the model's price, and the judge's call when it has one) against both the run's budget and the month's, in one conditional D1 update; a case that does not fit is not started. After the case the reservation is replaced by what it really cost. So parallel cases and runs started together cannot spend past either budget, except where a provider reports more tokens than the limit allowed. Every model in a run has a price, because a typed-in model needs one before the run starts, so every case can be reserved. A run that cannot reserve its next case stops and is marked "Stopped at its budget"; every result so far is kept. Stop from the page marks the run stopping, and no further case is started.
+Before each case the step reserves the case's highest possible cost (its input's tokens and the reply's token limit at the model's price, and the judge's call when it has one) against both the run's budget and the month's. A hold is a row in a `reservations` table, written by one `INSERT … SELECT … WHERE` statement whose condition adds up the run's spend and holds and the month's spend and holds, so the check and the hold are one atomic statement and there is no half to release; a case that does not fit is not started. After the case one D1 batch (a transaction) deletes the hold, writes the result and adds the real cost to the run's and the month's spend. Holds a run still has when it ends are deleted with it. So parallel cases and runs started together cannot spend past either budget, except where a provider reports more tokens than the limit allowed. Every model in a run has a price, because a typed-in model needs one before the run starts, so every case can be reserved. A run that cannot reserve its next case stops and is marked "Stopped at its budget"; every result so far is kept. Stop from the page marks the run stopping, and no further case is started.
 
 Each case's step catches a failed model call and records it as a failed result, so it does not throw. The step is retried (up to twice) only when the Worker itself fails before the result is written, and it first looks for a result already written for that case, so a retry never calls the model twice for a written result.
 
 ## Datasets
 
 A dataset is a workload's list of cases. `apps/bench/scripts/datasets.ts` builds every dataset from the repository at deploy and writes them as static assets, one JSON file per workload with its version (a hash of its content). A test fails when a workload in `WORKLOADS` (`packages/ai/src/workloads.ts`) has no dataset or fewer than 20 cases, so a workload added later needs its dataset first (decision 334).
+
+The build reads only the repository, so it runs offline and spends nothing. Material from outside (images, the two recordings, the talks) is fetched by the bench Worker during a run, the first time a case needs it, and a case whose material cannot be had is unavailable, not failed. The phrases expected from each talk are taken from its published transcript; the first staging run checks them, and a phrase that no model hears is reviewed and corrected in `apps/bench/data/watch.json`.
 
 | Workload | Cases | Drawn from |
 |---|---|---|
@@ -66,8 +68,8 @@ A dataset is a workload's list of cases. `apps/bench/scripts/datasets.ts` builds
 | `decide` | 30 bounded choices | `packages/ai/eval/decide.json` |
 | `embed` | 46 queries over 41 passages | `packages/ai/eval/embed.json` |
 | `watch` | 20 public talks on YouTube | A list of addresses with phrases each talk says |
-| `transcribe` | 20 corpus paragraphs read aloud, and the 2 public-domain recordings of the old set | Paragraphs of `expected.md`, read by the `BENCH` voices once and kept in `MEDIA`; the recordings have no reference text and are scored on phrases they say, like `watch` |
-| `describe` | 20 figures with captions from corpus pages | The image, fetched once and kept in `MEDIA`; its caption and alt text |
+| `transcribe` | 20 corpus paragraphs read aloud, and the 2 public-domain recordings of the old set | Paragraphs of `expected.md`, read by the `BENCH` voices the first time a run needs them and kept in `MEDIA`, paid from that run's budget (the hold includes it); the recordings have no reference text and are scored on phrases they say, like `watch` |
+| `describe` | 20 figures with captions from corpus pages | The image's address in the page, its caption and alt text; the image is fetched by the bench Worker the first time a run needs it and kept in `MEDIA` |
 | `websearch` | 20 questions a corpus page answers | The page's title and subject; the page's address is the expected result |
 | `agent` | 20 questions over a shelf of 8 corpus pages | Hand-written questions with the pages to cite and phrases the answer needs |
 
@@ -90,7 +92,7 @@ Every case scores from 0 to 1. Where the answer can be checked, it is checked; w
 | `describe` | Half the caption's key words found, half judge (accurate, specific, nothing invented) |
 | `agent` | Citations right (0.4), required phrases (0.3), judge (0.3: answers the question, only from the shelf) |
 
-The judge is one model, pinned in the `BENCH` variable with its price, and its prompt is fixed in code with the rubric for each workload: it answers in JSON, a mark from 0 to 4 per criterion and one sentence of reason. Changing the judge's model or rubric starts a new dataset version, because its scores are not comparable with the old ones. Judge calls are part of the run's cost but not of the model's.
+The judge is one model, pinned in the `BENCH` variable with its price, and its prompt is fixed in code with the rubric for each workload: it answers in JSON, a mark from 0 to 4 per criterion and one sentence of reason. Scores from different judges are not comparable, so for the judged workloads the dataset version is a hash of the cases, the rubric and the judge's version in code, and a run also records the judge's model; history and "make default" compare a judged workload only within the same dataset version and judge model. Judge calls are part of the run's cost but not of the model's.
 
 A case that every model in a run fails is marked "check the case": the dataset may be wrong rather than the models.
 
