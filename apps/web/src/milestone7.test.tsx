@@ -64,7 +64,9 @@ function api(over: Partial<Api>): Api {
 
 /** Subscribe is a dialog opened from the page header (milestone 15). */
 async function openSubscribe() {
-  fireEvent.click(await screen.findByRole("button", { name: "Subscribe…" }));
+  // The header's button; an empty page offers a second one.
+  const [header] = await screen.findAllByRole("button", { name: "Subscribe…" });
+  fireEvent.click(header as HTMLElement);
   return screen.findByRole("form", { name: "Subscribe" });
 }
 
@@ -236,5 +238,10 @@ describe("Periodicals", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Feed or site address must be a web address",
     );
+    // Closing the dialog takes the failure with it; it is not shown again on reopening.
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await openSubscribe();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

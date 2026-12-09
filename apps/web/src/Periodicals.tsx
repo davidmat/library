@@ -142,13 +142,26 @@ export function PeriodicalsPage({ api }: { api: Api }) {
   return (
     <section className="periodicals">
       <PageHeader title="Periodicals">
-        <button type="button" className="primary" onClick={() => setSubscribing(true)}>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            setError(null);
+            setSubscribing(true);
+          }}
+        >
           Subscribe…
         </button>
       </PageHeader>
       {error && !subscribing && <p role="alert">{error}</p>}
       {subscribing ? (
-        <Dialog title="Subscribe" onClose={() => setSubscribing(false)}>
+        <Dialog
+          title="Subscribe"
+          onClose={() => {
+            setError(null);
+            setSubscribing(false);
+          }}
+        >
           {subscribeForm}
         </Dialog>
       ) : null}
@@ -237,7 +250,13 @@ export function PeriodicalsPage({ api }: { api: Api }) {
           ) : entries.length === 0 ? (
             <Empty
               action={
-                <button type="button" onClick={() => setSubscribing(true)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setSubscribing(true);
+                  }}
+                >
                   Subscribe…
                 </button>
               }

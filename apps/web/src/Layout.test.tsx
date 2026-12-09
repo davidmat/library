@@ -82,6 +82,21 @@ describe("Dialog", () => {
     opener.remove();
   });
 
+  it("holds focus itself until late content arrives, then moves it to the first field", () => {
+    const { rerender } = render(
+      <Dialog title="Subscribe" onClose={() => {}}>
+        <p>Loading…</p>
+      </Dialog>,
+    );
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Subscribe" }));
+    rerender(
+      <Dialog title="Subscribe" onClose={() => {}}>
+        <input aria-label="Address" />
+      </Dialog>,
+    );
+    expect(document.activeElement).toBe(screen.getByLabelText("Address"));
+  });
+
   it("keeps Tab and Shift+Tab inside", () => {
     render(
       <Dialog title="Subscribe" onClose={() => {}}>

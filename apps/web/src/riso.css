@@ -2685,12 +2685,11 @@ button.source-pick {
     position: static;
   }
 
+  /* Chips wrap rather than scroll: a scrolling row would clip each source's menu. */
   .source-list {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
   }
 
   .source-list > li {

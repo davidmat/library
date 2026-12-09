@@ -169,9 +169,12 @@ export function Dialog({
         "input, select, textarea, button:not(:disabled), a[href]",
       ) ?? []),
     ];
-    // The first field, or the first control after the Close button.
+    // The first field, or the first control after the Close button, or else the dialog itself
+    // until its content arrives (the effect below then moves focus to the first field).
     const first =
-      box.current?.querySelector<HTMLElement>("input, select, textarea") ?? focusable()[1];
+      box.current?.querySelector<HTMLElement>("input, select, textarea") ??
+      focusable()[1] ??
+      box.current;
     first?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close.current();
@@ -193,10 +196,17 @@ export function Dialog({
       opener?.focus?.();
     };
   }, []);
+  // Content that loads after the dialog opens (such as a form built from the server's answer)
+  // takes focus from the dialog itself once it is there.
+  useEffect(() => {
+    if (document.activeElement !== box.current) return;
+    box.current?.querySelector<HTMLElement>("input, select, textarea")?.focus();
+  });
   return (
     <div className="dialog-backdrop">
       <div
         ref={box}
+        tabIndex={-1}
         className="card focal add-dialog"
         role="dialog"
         aria-modal="true"

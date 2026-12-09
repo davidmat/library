@@ -295,6 +295,10 @@ export function Library({
   // The focused row is the one holding focus anywhere inside it (title, button or menu); after a
   // move takes it off the list, focus goes to the row that took its place.
   const lastRow = useRef(-1);
+  // The key handler reads the latest items through a ref: a key pressed after a render but before
+  // the effect below re-runs would otherwise see the items of the render before.
+  const shownItems = useRef(items);
+  shownItems.current = items;
   const refocus = useRef<number | null>(null);
   useEffect(() => {
     if (refocus.current === null || !list.current || !items) return;
@@ -324,7 +328,7 @@ export function Library({
         event.preventDefault();
         return;
       }
-      const item = inside >= 0 ? items?.[inside] : undefined;
+      const item = inside >= 0 ? shownItems.current?.[inside] : undefined;
       if (!item) return;
       const to = event.key === "e" ? "done" : "stacks";
       if (movesFor(item.shelf).some((m) => m.to === to)) {
