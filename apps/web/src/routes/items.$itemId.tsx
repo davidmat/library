@@ -8,9 +8,13 @@ export const Route = createFileRoute("/items/$itemId")({
     const t = Number(search.t);
     return Number.isFinite(t) && t >= 0 ? { t } : {};
   },
+  /** Pointing at a link to the item asks for its data, which the reader then takes (decision 411). */
+  loader: ({ params, preload }) => {
+    if (preload) api.prefetchItem?.(params.itemId);
+  },
   component: function ItemRoute() {
     const { itemId } = Route.useParams();
     const { t } = Route.useSearch();
-    return <ItemPage api={api} itemId={itemId} startAt={t ?? null} />;
+    return <ItemPage key={itemId} api={api} itemId={itemId} startAt={t ?? null} />;
   },
 });
