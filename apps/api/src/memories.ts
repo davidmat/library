@@ -241,7 +241,7 @@ export class OwnerMemories {
       )
       .bind(today, this.userId, PROMPT_MEMORIES_PER_KIND)
       .all<MemoryRow & { of_kind: number }>();
-    if (!rows.results.length) return `Today is ${today}. (Nothing kept about the owner yet.)`;
+    if (!rows.results.length) return `Today is ${today} (UTC). (Nothing kept about the owner yet.)`;
     const group = (kind: OwnerMemoryKind, title: string) => {
       const lines = rows.results
         .filter((r) => r.kind === kind)
@@ -259,7 +259,7 @@ export class OwnerMemories {
       return `${title}:\n${lines.join("\n")}${more}`;
     };
     return [
-      `Today is ${today}.`,
+      `Today is ${today} (UTC).`,
       group("fact", "Facts"),
       group("event", "Events"),
       group("task", "Open tasks"),

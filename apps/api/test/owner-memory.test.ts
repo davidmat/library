@@ -141,7 +141,7 @@ describe("what the Librarian knows about the owner", () => {
       `[memory:${kept[0]?.id}] The owner is writing a book on urban trees.`,
     );
     expect(next[0]).toContain("Send the tree chapter to the editor. (due 2026-12-18");
-    expect(next[0]).toMatch(/Today is \d{4}-\d{2}-\d{2}\./);
+    expect(next[0]).toMatch(/Today is \d{4}-\d{2}-\d{2} \(UTC\)\./);
 
     // A compile run writes pages, which memories never feed: it is not shown them, and the
     // memory tools are not offered, so it pays nothing for them (decision 325).
@@ -473,14 +473,14 @@ describe("what the Librarian knows about the owner", () => {
     const { id: userId } = await createUser();
     const store = new OwnerMemories(env.DB, userId);
     expect(await store.promptSection("2026-12-09")).toBe(
-      "Today is 2026-12-09. (Nothing kept about the owner yet.)",
+      "Today is 2026-12-09 (UTC). (Nothing kept about the owner yet.)",
     );
     await store.add({ kind: "task", body: "File the tax return.", onDate: "2026-12-01" });
     await store.add({ kind: "event", body: "Trip to Lisbon.", onDate: "2026-12-20" });
     await store.add({ kind: "fact", body: "The owner reads in Dutch and English." });
     const section = await store.promptSection("2026-12-09");
     expect(section).toMatch(
-      /^Today is 2026-12-09\.\nFacts:\n- \[memory:[\w-]+\] The owner reads in Dutch and English\.\nEvents:\n- \[memory:[\w-]+\] Trip to Lisbon\. \(2026-12-20\)\nOpen tasks:\n- \[memory:[\w-]+\] File the tax return\. \(due 2026-12-01, overdue\)$/,
+      /^Today is 2026-12-09 \(UTC\)\.\nFacts:\n- \[memory:[\w-]+\] The owner reads in Dutch and English\.\nEvents:\n- \[memory:[\w-]+\] Trip to Lisbon\. \(2026-12-20\)\nOpen tasks:\n- \[memory:[\w-]+\] File the tax return\. \(due 2026-12-01, overdue\)$/,
     );
   });
 });
