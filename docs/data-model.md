@@ -81,6 +81,7 @@ As built in milestone 13 (migration 0017, decisions 268 to 278): cards are the t
 | AI setting change | Every change of a workload's model, from the admin page or the model test bench (decision 338) | workload, setting before and after (after empty: back to the default), changed by, source (admin, or the bench run with its score, case count and dataset version), time |
 | Bench sign-in | One-time ticket that signs the admin in to the model test bench (decision 332) | ticket hash, user, state hash, expires, used |
 | Re-embed | Progress of re-embedding one account after the embedding model changed | user, model, kind and cursor reached, done, total, started, finished |
+| Job run | One run of a step of the cron trigger, on schedule or asked for on the admin page (decision 370); kept 14 days | step, trigger (schedule or admin), the admin who asked, status (queued, running, ok, failed), counts of what it did, error, queued, started, finished |
 
 The model test bench keeps its runs in its own D1 database (runs, results, reservations, spend, sessions); `docs/test-bench.md` describes them.
 

@@ -1,0 +1,205 @@
+import { env } from "cloudflare:test";
+import { JobList, JobRun } from "@library/schema";
+import { beforeEach, describe, expect, it } from "vitest";
+import type { AgentRuntime } from "../src/agent/runtime";
+import { isoWeek, librarianSchedule } from "../src/agent/schedule";
+import { type JobMessage, RUN_LOST_AFTER_MS, runQueuedJob, runScheduledJobs } from "../src/jobs";
+import { FORCED_CHECK_GAP_MS, runSchedule } from "../src/periodicals";
+import { call, createUser, queued, testEnv } from "./helpers";
+
+/** Background jobs on the admin page (decision 370). */
+
+async function createAdmin() {
+  const user = await createUser("Owner");
+  await env.DB.prepare("UPDATE users SET admin = 1 WHERE id = ?").bind(user.id).run();
+  return user;
+}
+
+const runNow = (job: string, cookie: string) =>
+  call(`/admin/jobs/${job}/run`, { method: "POST", cookie });
+
+async function jobs(cookie: string) {
+  return JobList.parse(await (await call("/admin/jobs", { cookie })).json()).jobs;
+}
+
+/** Takes the job messages the API queued. */
+function takeJobs(): JobMessage[] {
+  const mine = queued.filter((m) => (m as { stage: string }).stage === "job");
+  queued.splice(0, queued.length, ...queued.filter((m) => !mine.includes(m)));
+  return mine as unknown as JobMessage[];
+}
+
+/** Clears admin runs other tests left unfinished, so each test starts a run of its own. */
+beforeEach(async () => {
+  takeJobs();
+  await env.DB.prepare("DELETE FROM job_runs").run();
+});
+
+describe("background jobs on the admin page", () => {
+  it("are for admins only", async () => {
+    const member = await createUser();
+    expect((await call("/admin/jobs", { cookie: member.cookie })).status).toBe(403);
+    expect((await runNow("bulletin", member.cookie)).status).toBe(403);
+    expect(takeJobs()).toEqual([]);
+  });
+
+  it("lists every step of the cron trigger in order, with nothing run yet", async () => {
+    const owner = await createAdmin();
+    const list = await jobs(owner.cookie);
+    expect(list.map((j) => j.job)).toEqual([
+      "stalled",
+      "periodicals",
+      "librarian",
+      "publicist",
+      "encyclopedia",
+      "bulletin",
+    ]);
+    expect(list.every((j) => j.last === null && j.active === null)).toBe(true);
+    expect((await runNow("nonsense", owner.cookie)).status).toBe(404);
+  });
+
+  it("queues a run, refuses a second while it is unfinished, and records what it did", async () => {
+    const owner = await createAdmin();
+    const response = await runNow("bulletin", owner.cookie);
+    expect(response.status).toBe(202);
+    const run = JobRun.parse(await response.json());
+    expect(run).toMatchObject({ job: "bulletin", trigger: "admin", by: "Owner", status: "queued" });
+
+    // A second press while the first is queued starts nothing.
+    const again = await runNow("bulletin", owner.cookie);
+    expect(again.status).toBe(409);
+    expect(((await again.json()) as { run: JobRun }).run.id).toBe(run.id);
+    const messages = takeJobs();
+    expect(messages).toEqual([{ stage: "job", job: "bulletin", runId: run.id }]);
+    expect((await jobs(owner.cookie)).find((j) => j.job === "bulletin")?.active?.id).toBe(run.id);
+
+    const forced: boolean[] = [];
+    const stub = async (_env: Env, _job: string, force: boolean) => {
+      forced.push(force);
+      return { faded: 2 };
+    };
+    await runQueuedJob(testEnv, messages[0] as JobMessage, stub);
+    // The queue delivers a message again: the run is not repeated.
+    await runQueuedJob(testEnv, messages[0] as JobMessage, stub);
+    expect(forced).toEqual([true]);
+
+    const state = (await jobs(owner.cookie)).find((j) => j.job === "bulletin");
+    expect(state?.active).toBeNull();
+    expect(state?.last).toMatchObject({ id: run.id, status: "ok", result: { faded: 2 } });
+    // Finished, so it can run again.
+    expect((await runNow("bulletin", owner.cookie)).status).toBe(202);
+  });
+
+  it("records a failed run with its reason", async () => {
+    const owner = await createAdmin();
+    const run = JobRun.parse(await (await runNow("periodicals", owner.cookie)).json());
+    await runQueuedJob(testEnv, { stage: "job", job: "periodicals", runId: run.id }, async () => {
+      throw new Error("the feed host is down");
+    });
+    const last = (await jobs(owner.cookie)).find((j) => j.job === "periodicals")?.last;
+    expect(last).toMatchObject({ status: "failed", error: "the feed host is down" });
+  });
+
+  it("treats a run that never finished as failed, and lets the admin start another", async () => {
+    const owner = await createAdmin();
+    const run = JobRun.parse(await (await runNow("encyclopedia", owner.cookie)).json());
+    await env.DB.prepare("UPDATE job_runs SET queued_at = ? WHERE id = ?")
+      .bind(Date.now() - RUN_LOST_AFTER_MS - 1, run.id)
+      .run();
+    const state = (await jobs(owner.cookie)).find((j) => j.job === "encyclopedia");
+    expect(state?.active).toBeNull();
+    expect(state?.last).toMatchObject({ id: run.id, status: "failed", error: "it did not finish" });
+    expect((await runNow("encyclopedia", owner.cookie)).status).toBe(202);
+  });
+
+  it("records every step of the cron trigger; one that fails does not stop the rest", async () => {
+    const owner = await createAdmin();
+    const ran: string[] = [];
+    await runScheduledJobs(testEnv, async (_env, job, force) => {
+      expect(force).toBe(false);
+      ran.push(job);
+      if (job === "librarian") throw new Error("the Librarian is unreachable");
+      return { done: 1 };
+    });
+    expect(ran).toHaveLength(6);
+    const list = await jobs(owner.cookie);
+    expect(list.find((j) => j.job === "librarian")?.last).toMatchObject({
+      trigger: "cron",
+      by: null,
+      status: "failed",
+      error: "the Librarian is unreachable",
+    });
+    expect(list.find((j) => j.job === "bulletin")?.last).toMatchObject({
+      status: "ok",
+      result: { done: 1 },
+    });
+    // The schedule's runs never block an admin's.
+    expect((await runNow("librarian", owner.cookie)).status).toBe(202);
+  });
+});
+
+describe("a forced Periodicals run", () => {
+  it("checks sources that are not due yet, but not one checked a moment ago", async () => {
+    const { id: userId } = await createUser();
+    const at = Date.now();
+    const insert = (id: string, lastChecked: number) =>
+      env.DB.prepare(
+        `INSERT INTO sources (id, user_id, kind, address, status, last_checked_at, next_check_at, created_at, updated_at)
+         VALUES (?, ?, 'rss', ?, 'ok', ?, ?, ?, ?)`,
+      )
+        .bind(id, userId, `https://example.com/${id}.xml`, lastChecked, at + 3600_000, at, at)
+        .run();
+    const idle = crypto.randomUUID();
+    const fresh = crypto.randomUUID();
+    await insert(idle, at - FORCED_CHECK_GAP_MS - 1);
+    await insert(fresh, at - 1000);
+    const checked = () =>
+      queued
+        .filter((m) => m.stage === "check")
+        .map((m) => (m as { sourceId: string }).sourceId)
+        .filter((id) => id === idle || id === fresh);
+
+    queued.length = 0;
+    await runSchedule(testEnv, at);
+    expect(checked()).toEqual([]);
+    await runSchedule(testEnv, at, { force: true });
+    expect(checked()).toEqual([idle]);
+  });
+});
+
+describe("a forced Librarian run", () => {
+  it("treats every account as due, with the same operation ids as the schedule", async () => {
+    // A stand-in database: the scheduler's first query lists accounts due before its first
+    // bound value; other tests' accounts in the shared database would crowd this one out.
+    const userId = "u-forced";
+    const dueBefore: number[] = [];
+    const db = {
+      prepare: (sql: string) => ({
+        bind: (...values: number[]) => ({
+          all: async () => {
+            if (!sql.includes("librarian_review_at")) return { results: [] };
+            dueBefore.push(values[0] as number);
+            return { results: (values[0] as number) > Date.now() ? [{ id: userId }] : [] };
+          },
+        }),
+      }),
+    } as unknown as D1Database;
+    const calls: string[] = [];
+    const runtime = {
+      run: async (id: string, task: { kind: string }, operationId?: string) => {
+        calls.push(`${id} ${task.kind} ${operationId}`);
+        return { runId: "r", status: "done" as const };
+      },
+    } as unknown as AgentRuntime;
+    const at = Date.now();
+    await librarianSchedule({ ...testEnv, DB: db }, runtime, at);
+    expect(calls).toEqual([]);
+    await librarianSchedule({ ...testEnv, DB: db }, runtime, at, { force: true });
+    expect(dueBefore).toEqual([at, Number.MAX_SAFE_INTEGER]);
+    const day = new Date(at).toISOString().slice(0, 10);
+    expect(calls).toEqual([
+      `${userId} review review:${day}`,
+      `${userId} discover discover:${isoWeek(at)}`,
+    ]);
+  });
+});

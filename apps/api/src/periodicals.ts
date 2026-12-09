@@ -46,6 +46,8 @@ const CHUNK_CHARS = 800_000;
 const CONTENT_CHARS = 20_000;
 /** Due sources queued per scheduler run, and entries expired per run. */
 const SCHEDULE_LIMIT = 500;
+/** A forced run leaves alone a source checked this recently. */
+export const FORCED_CHECK_GAP_MS = 5 * 60_000;
 const EXPIRE_LIMIT = 2000;
 
 /** The queue message that checks one source. */
@@ -561,17 +563,20 @@ function parseCursor(cursor: string | undefined): [number, string] {
 /**
  * The scheduled run (every 15 minutes): queues a check for each source that is due, and expires
  * entries whose 30 days have passed. Checks are spread through the queue, so one slow or broken
- * source never holds up the others.
+ * source never holds up the others. `force` (the admin page's "Run now", decision 370) also checks
+ * sources that are not due yet, except those checked in the last `FORCED_CHECK_GAP_MS`.
  */
 export async function runSchedule(
   env: Pick<Env, "DB" | "INGEST">,
   at = now(),
+  { force = false }: { force?: boolean } = {},
 ): Promise<{ queued: number; expired: number }> {
   const { results } = await env.DB.prepare(
-    `SELECT id, user_id FROM sources WHERE deleted_at IS NULL AND next_check_at <= ?
-     ORDER BY next_check_at LIMIT ?`,
+    `SELECT id, user_id FROM sources WHERE deleted_at IS NULL
+       AND (next_check_at <= ?1 OR (?2 = 1 AND COALESCE(last_checked_at, 0) <= ?1 - ?3))
+     ORDER BY next_check_at LIMIT ?4`,
   )
-    .bind(at, SCHEDULE_LIMIT)
+    .bind(at, force ? 1 : 0, FORCED_CHECK_GAP_MS, SCHEDULE_LIMIT)
     .all<{ id: string; user_id: string }>();
   if (results.length) {
     // Queued sources are not queued again by the next run while they wait their turn.

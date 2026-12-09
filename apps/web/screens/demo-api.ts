@@ -208,6 +208,8 @@ export const demoApi: Api = {
   invites: () => data({ invites: F.INVITES }, { invites: [] }),
   createInvite: () => fail(),
   revokeInvite: () => fail(),
+  jobs: () => data({ jobs: F.JOBS }, { jobs: [] }),
+  runJob: () => fail(),
   membership: () => data(F.MEMBERSHIP, F.MEMBERSHIP),
   updateMembership: () => ok(F.MEMBERSHIP),
   interests: () => ok({ interests: state === "empty" ? [] : F.INTERESTS }),
