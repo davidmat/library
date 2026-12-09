@@ -296,10 +296,12 @@ export function createApi(
 ): Api {
   // Answers asked for ahead of time, by URL. A screen's own GET takes one once; anything that
   // changes the library drops them all, so nothing taken can predate a change made here.
+  // Opening an item is the exception: the reader sends it beside its first reads and merges
+  // the shelf it answers with into the item, so it must not spoil the item it is opening.
   const warm = new Map<string, { at: number; response: Promise<Response> }>();
   const send = (request: Request) => {
     if (request.method !== "GET") {
-      warm.clear();
+      if (!new URL(request.url).pathname.endsWith("/opened")) warm.clear();
       return fetchImpl(request);
     }
     const ahead = warm.get(request.url);
