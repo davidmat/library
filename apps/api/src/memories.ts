@@ -196,11 +196,13 @@ export class OwnerMemories {
   async update(
     id: string,
     update: OwnerMemoryUpdate,
-  ): Promise<OwnerMemory | null | "replaced" | "not a task"> {
+  ): Promise<OwnerMemory | null | "replaced" | "not a task" | "a fact has no date" | "full"> {
     const row = await this.row(id);
     if (!row) return null;
     if (row.state === "superseded") return "replaced";
     if (update.state !== undefined && row.kind !== "task") return "not a task";
+    if (update.onDate && row.kind === "fact") return "a fact has no date";
+    if (update.state === "current" && row.state !== "current" && (await this.full())) return "full";
     const values: Parameters<OwnerMemories["set"]>[1] = {};
     if (update.body !== undefined) {
       values.body = update.body.replace(/\s+/g, " ");

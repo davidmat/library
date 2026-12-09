@@ -560,5 +560,16 @@ describe("what the Librarian knows about the owner", () => {
     expect((await add()).status).toBe(409);
     await call(`/memories/cap-${userId}-0`, { cookie, method: "DELETE" });
     expect((await add()).status).toBe(201);
+    // A done task reopened counts too, and a fact takes no date.
+    const task = await new OwnerMemories(env.DB, userId).add({ kind: "task", body: "Call Anna." });
+    expect((await add()).status).toBe(409);
+    const patch = (id: string, body: unknown) =>
+      call(`/memories/${id}`, { cookie, method: "PATCH", body: JSON.stringify(body) });
+    expect((await patch(`cap-${userId}-1`, { onDate: "2027-01-01" })).status).toBe(409);
+    // Done, it leaves 200 current, so it cannot be opened again until one goes.
+    expect((await patch(task.id, { state: "done" })).status).toBe(200);
+    expect((await patch(task.id, { state: "current" })).status).toBe(409);
+    await call(`/memories/cap-${userId}-2`, { cookie, method: "DELETE" });
+    expect((await patch(task.id, { state: "current" })).status).toBe(200);
   });
 });

@@ -1126,6 +1126,9 @@ api.patch("/memories/:id", async (c) => {
   if (memory === "replaced")
     return c.json({ error: "this memory was replaced; correct the one that replaced it" }, 409);
   if (memory === "not a task") return c.json({ error: "only a task can be done or open" }, 409);
+  if (memory === "a fact has no date") return c.json({ error: memory }, 409);
+  if (memory === "full")
+    return c.json({ error: "200 current memories kept: forget or finish one first" }, 409);
   return memory ? c.json(memory) : c.json({ error: "not found" }, 404);
 });
 
