@@ -346,7 +346,7 @@ describe("Library views", () => {
       within(row)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Done", "", "Archive", "Keep as reference", "Delete"]);
+    ).toEqual(["Done", "", "Archive", "Keep as reference", "Add to Collection…", "Delete"]);
     fireEvent.keyDown(document, { key: "Escape" });
     const before = upNext.mock.calls.length;
     await act(async () => {
@@ -389,7 +389,15 @@ describe("Library views", () => {
         within(row)
           .getAllByRole("button")
           .map((b) => b.textContent),
-      ).toEqual(["Done", "", "Done", "Archive", "Keep as reference", "Delete"]);
+      ).toEqual([
+        "Done",
+        "",
+        "Done",
+        "Archive",
+        "Keep as reference",
+        "Add to Collection…",
+        "Delete",
+      ]);
       expect(matchMedia).toHaveBeenCalledWith("(max-width: 800px)");
     } finally {
       vi.unstubAllGlobals();
@@ -445,7 +453,38 @@ describe("Library views", () => {
       within(row)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Move to Reading", "", "Delete"]);
+    ).toEqual(["Move to Reading", "", "Add to Collection…", "Delete"]);
+  });
+
+  it("adds a row's item to a Collection from its menu (issue #105)", async () => {
+    const listItems = vi.fn(async () => ({
+      items: [item({ id: "1", title: "Old", shelf: "stacks", status: "ready" })],
+      next: null,
+    }));
+    const api = fakeApi({ listItems });
+    api.listCollections = vi.fn(async () => ({
+      collections: [
+        { id: "c1", name: "Agent design" } as never,
+        { id: "c2", name: "Home renovation" } as never,
+      ],
+      suggested: ["c2"],
+    }));
+    render(<Library api={api} me={me} view="stacks" />);
+    const row = await screen.findByRole("listitem");
+    fireEvent.click(within(row).getByRole("button", { name: "More for Old" }));
+    fireEvent.click(within(row).getByRole("button", { name: "Add to Collection: Old" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add to Collection" });
+    // Suggested first, as in the reader.
+    const chips = await within(dialog).findAllByRole("button", { pressed: false });
+    expect(chips.map((c) => c.textContent)).toEqual([
+      "Home renovation · suggested",
+      "Agent design",
+    ]);
+    fireEvent.click(chips[1] as HTMLElement);
+    await vi.waitFor(() => expect(api.setItemCollections).toHaveBeenCalledWith("1", ["c1"]));
+    expect(await within(dialog).findByRole("button", { pressed: true })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("shows progress on rows and asks whether a finished item is Done", async () => {
