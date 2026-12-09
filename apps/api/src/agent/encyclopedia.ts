@@ -77,6 +77,9 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
     return acted(result);
   };
   const reads = new Map<string, number>();
+  // The open comments each run has been shown by read_page: a compile or upkeep run may answer
+  // those, a comment run only its own (issue #88).
+  const shown = new Map<string, Set<string>>();
 
   const PageArgs = obj({ pageId: str() });
   const readPage: ToolRegistration<typeof PageArgs> = {
@@ -95,6 +98,11 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
       }
       const page = await new Encyclopedia(db(), host.userId()).get(pageId);
       if (!page) return text("No such page.", true);
+      if (run) {
+        const seen = shown.get(run.id) ?? new Set<string>();
+        for (const c of page.comments) if (c.state !== "answered") seen.add(c.id);
+        shown.set(run.id, seen);
+      }
       // A highlight in an item marked "do not process" (perhaps after the page was written) is
       // cited by reference only: its quote never reaches a model (decision 285).
       const withheld = await doNotProcess(
@@ -320,7 +328,17 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
     name: "answer_comment",
     description: "Answer the owner's comment once you have acted on it. This closes the thread.",
     parameters: AnswerArgs,
-    async execute({ commentId, reply }) {
+    async execute({ commentId, reply }, api) {
+      const run = runOf(api.conversationId);
+      const allowed =
+        run?.kind === "comment"
+          ? run.commentId === commentId
+          : run?.kind !== "chat" && !!shown.get(run?.id ?? "")?.has(commentId);
+      if (!allowed)
+        return text(
+          "Not done: answer only the comment this run was asked about, or an open comment you read on a page in this run.",
+          true,
+        );
       const result = await new Comments(db(), host.userId()).answer(commentId, reply);
       return result === "missing"
         ? text("No such comment.", true)

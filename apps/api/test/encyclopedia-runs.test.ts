@@ -397,6 +397,37 @@ describe("comments", () => {
   });
 });
 
+describe("which comments a run may answer (issue #88)", () => {
+  it("a comment run answers its own comment only, not another open one", async () => {
+    const { id, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://example.com/own-comment", ARCHIVING);
+    const pageId = await concept(
+      id,
+      "Link rot",
+      `Links stop working within a decade [item:${itemId}].`,
+    );
+    const comments = new Comments(env.DB, id);
+    const other = await comments.create(pageId, { kind: "question", body: "Is this still true?" });
+    const own = await comments.create(pageId, {
+      kind: "question",
+      body: "What does this rest on?",
+    });
+    if (other === "missing" || own === "missing") throw new Error("missing");
+    const requests = recorded([
+      { tools: [{ name: "answer_comment", arguments: { commentId: other.id, reply: "Hidden." } }] },
+      {
+        tools: [{ name: "answer_comment", arguments: { commentId: "@comment", reply: "Noted." } }],
+      },
+      { text: "Done." },
+    ]);
+    await runtime.run(id, { kind: "comment", commentId: own.id }, `comment:${own.id}`);
+    await settleAll(id);
+    expect(requests[1]).toContain("Not done: answer only the comment this run was asked about");
+    expect((await comments.get(other.id))?.state).not.toBe("answered");
+    expect((await comments.get(own.id))?.state).toBe("answered");
+  });
+});
+
 describe("moves the owner asks for in a comment", () => {
   async function sourcePage(cookie: string, path: string) {
     const itemId = await saveAndProcess(cookie, `https://example.com/${path}`, ARCHIVING);

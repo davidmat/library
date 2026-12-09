@@ -212,6 +212,23 @@ describe("Chat", () => {
       undoneAt: null,
     });
 
+    // Undo takes out only the line it added: what the owner wrote in the Notes since stays (#88).
+    await call("/membership", {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ notes: `${membership.notes}\nPrefer long reads.` }),
+    });
+    const kept = log.activities.find((a) => a.action === "remember_instruction");
+    expect((await call(`/activity/${kept?.id}/undo`, { method: "POST", cookie })).ok).toBe(true);
+    const after = await json("/membership", cookie, Membership);
+    expect(after.notes).toContain("Prefer long reads.");
+    expect(after.notes).not.toContain("Never suggest anything about crypto.");
+    await call("/membership", {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ notes: membership.notes }),
+    });
+
     // Eight days later the conversation is gone, from Chat and from the Librarian's view.
     await env.DB.prepare("UPDATE chat_messages SET created_at = created_at - ? WHERE user_id = ?")
       .bind(8 * DAY, userId)

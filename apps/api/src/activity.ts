@@ -79,7 +79,12 @@ export type UndoStep =
    * Bring an item back from Deleted with everything that went with it, as the owner's Restore
    * does (an item the Librarian moved to Deleted on the owner's instruction, decision 227).
    */
-  | { op: "restore_item"; table: "items"; id: string };
+  | { op: "restore_item"; table: "items"; id: string }
+  /**
+   * Take one line the action added out of a text column, leaving the rest as it is now: the owner
+   * may have edited the text since (a standing instruction in the Notes to the Librarian).
+   */
+  | { op: "remove_line"; table: "memberships"; id: string; column: "notes"; line: string };
 
 export interface ActivityDraft {
   role?: ActivityRole;
@@ -121,6 +126,15 @@ function toActivity(row: ActivityRow): Activity {
     undoneAt: row.undone_at,
     createdAt: row.created_at,
   };
+}
+
+/** The text without the first line that is exactly `line` (ignoring surrounding spaces). */
+export function withoutLine(text: string, line: string): string {
+  const lines = text.split("\n");
+  const at = lines.findIndex((l) => l.trim() === line.trim());
+  if (at < 0) return text;
+  lines.splice(at, 1);
+  return lines.join("\n");
 }
 
 const camel = (column: string) => column.replace(/_([a-z])/g, (_, c: string) => c.toUpperCase());
@@ -231,7 +245,18 @@ export class Activities {
       touched.set(`${step.table}:${step.id}`, step);
       const scope = step.table === "memberships" ? "user_id = ?" : "user_id = ? AND id = ?";
       const keys = step.table === "memberships" ? [this.userId] : [this.userId, step.id];
-      if (step.op === "set") {
+      if (step.op === "remove_line") {
+        const current = await this.db
+          .prepare("SELECT notes FROM memberships WHERE user_id = ?")
+          .bind(this.userId)
+          .first<{ notes: string }>();
+        if (!current) continue;
+        statements.push(
+          this.db
+            .prepare("UPDATE memberships SET notes = ?, updated_at = ? WHERE user_id = ?")
+            .bind(withoutLine(current.notes, step.line), at, this.userId),
+        );
+      } else if (step.op === "set") {
         const columns = Object.keys(step.values).filter((c) => /^[a-z_]+$/.test(c));
         if (!columns.length) continue;
         statements.push(

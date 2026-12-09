@@ -413,6 +413,8 @@ export class Cards {
           return this.answer(id);
         }
         const accepted = await acceptAcquisition(env, this.userId, acquisition);
+        if (accepted === "taken")
+          return { error: "the suggestion is already being accepted", status: 409 };
         if (accepted === "gone") return { error: "the entry is gone", status: 410 };
         if ("error" in accepted) return { error: accepted.error, status: 503 };
         return this.answer(id, { itemId: accepted.itemId });

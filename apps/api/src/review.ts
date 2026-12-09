@@ -16,6 +16,11 @@ import { now } from "./util";
 const DAY = 24 * 3600_000;
 /** A Reading item the owner has not touched this long ages into the Stacks. */
 export const AGE_AFTER_MS = 30 * DAY;
+/**
+ * Items aged in one review. Each move takes a few D1 queries, and one Worker invocation may make
+ * at most 1,000; after a long gap the rest move on the next scheduled check (issue #88).
+ */
+export const AGE_PER_REVIEW = 100;
 /** How many items Up next shows. */
 export const UP_NEXT_SIZE = 5;
 /** At most this many of them are Stacks items the Librarian resurfaced. */
@@ -47,9 +52,9 @@ export async function dailyReview(
   const { results } = await db
     .prepare(
       `SELECT id, title, url, touched_at FROM items WHERE user_id = ? AND shelf = 'reading'
-       AND deleted_at IS NULL AND touched_at <= ? ORDER BY touched_at`,
+       AND deleted_at IS NULL AND touched_at <= ? ORDER BY touched_at LIMIT ?`,
     )
-    .bind(userId, at - AGE_AFTER_MS)
+    .bind(userId, at - AGE_AFTER_MS, AGE_PER_REVIEW)
     .all<{ id: string; title: string | null; url: string; touched_at: number }>();
 
   const moved: ReviewResult["moved"] = [];
@@ -67,7 +72,8 @@ export async function dailyReview(
   const cardId = moved.length ? await reportChanges(db, userId, at) : null;
   await db
     .prepare("UPDATE users SET librarian_review_at = ? WHERE id = ?")
-    .bind(at + DAY, userId)
+    // A full batch may leave more behind: come back on the next scheduled check, not tomorrow.
+    .bind(results.length === AGE_PER_REVIEW ? at : at + DAY, userId)
     .run();
   return { moved, cardId };
 }

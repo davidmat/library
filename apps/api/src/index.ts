@@ -1036,6 +1036,7 @@ api.post("/acquisitions/:id/accept", async (c) => {
   if (acquisition.state !== "pending")
     return c.json({ error: `already ${acquisition.state}` }, 409);
   const accepted = await acceptAcquisition(c.env, c.var.userId, acquisition);
+  if (accepted === "taken") return c.json({ error: "already being accepted" }, 409);
   if (accepted === "gone") return c.json({ error: "the entry is gone" }, 410);
   if ("error" in accepted) return c.json({ error: accepted.error, id: accepted.itemId }, 503);
   return c.json(

@@ -8,6 +8,9 @@ import { Cards } from "./cards";
 import { changeRow } from "./changes";
 import { newId, now } from "./util";
 
+/** How long an accept may hold a claim on its Acquisition before another may take it. */
+const CLAIM_MS = 60_000;
+
 interface AcquisitionRow {
   id: string;
   url: string;
@@ -68,6 +71,31 @@ export class Acquisitions {
       .bind(this.userId, id)
       .first<AcquisitionRow>();
     return row ? toAcquisition(row) : null;
+  }
+
+  /**
+   * Takes a pending Acquisition for one accept, so two quick taps cannot save it twice (issue
+   * #88): `decided_at` marks it taken until `decide` records the outcome or `release` gives it
+   * back. A claim older than a minute is a crashed request and may be taken again.
+   */
+  async claim(id: string, at = now()): Promise<boolean> {
+    const result = await this.db
+      .prepare(
+        `UPDATE acquisitions SET decided_at = ? WHERE user_id = ? AND id = ? AND state = 'pending'
+         AND (decided_at IS NULL OR decided_at < ?)`,
+      )
+      .bind(at, this.userId, id, at - CLAIM_MS)
+      .run();
+    return result.meta.changes === 1;
+  }
+
+  async release(id: string): Promise<void> {
+    await this.db
+      .prepare(
+        "UPDATE acquisitions SET decided_at = NULL WHERE user_id = ? AND id = ? AND state = 'pending'",
+      )
+      .bind(this.userId, id)
+      .run();
   }
 
   /** Records the owner's decision, with its behaviour event; its card leaves the board. */

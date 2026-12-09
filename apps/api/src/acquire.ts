@@ -44,6 +44,28 @@ export async function acceptAcquisition(
   acquisition: Acquisition,
   extra?: Extra,
 ): Promise<
+  | "gone"
+  | "taken"
+  | { error: string; itemId: string }
+  | { acquisition: Acquisition; itemId: string }
+> {
+  const acquisitions = new Acquisitions(env.DB, userId);
+  if (!(await acquisitions.claim(acquisition.id))) return "taken";
+  try {
+    return await accept(env, userId, acquisition, acquisitions, extra);
+  } finally {
+    // Gives the claim back unless the accept was recorded (release only touches a pending one).
+    await acquisitions.release(acquisition.id);
+  }
+}
+
+async function accept(
+  env: Env,
+  userId: string,
+  acquisition: Acquisition,
+  acquisitions: Acquisitions,
+  extra?: Extra,
+): Promise<
   "gone" | { error: string; itemId: string } | { acquisition: Acquisition; itemId: string }
 > {
   const origin = { from: "acquisitions", acquisitionId: acquisition.id };
@@ -64,6 +86,6 @@ export async function acceptAcquisition(
     if (failed) return { error: failed, itemId: item.id };
     itemId = item.id;
   }
-  const decided = await new Acquisitions(env.DB, userId).decide(acquisition.id, "accepted", itemId);
+  const decided = await acquisitions.decide(acquisition.id, "accepted", itemId);
   return { acquisition: decided ?? acquisition, itemId };
 }
