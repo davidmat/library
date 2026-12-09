@@ -367,8 +367,12 @@ export function Library({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; undo: () => Promise<void> } | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  // Only the latest request may update the list: an older one (another filter, a poll tick) that
+  // answers late is dropped.
+  const latest = useRef(0);
 
   const refresh = useCallback(async () => {
+    const request = ++latest.current;
     try {
       // Refresh everything on screen in one request, so polling keeps pages already loaded.
       const [page, shelfCounts, ranked] = await Promise.all([
@@ -376,13 +380,14 @@ export function Library({
         api.shelves(),
         view === "reading" ? api.upNext() : Promise.resolve({ entries: [] }),
       ]);
+      if (request !== latest.current) return;
       setItems(page.items);
       setNext(page.next);
       setCounts(shelfCounts);
       setUpNext(ranked.entries);
       setLoadError(null);
     } catch (e) {
-      setLoadError((e as Error).message);
+      if (request === latest.current) setLoadError((e as Error).message);
     }
   }, [api, shown, view, filter]);
 
@@ -502,7 +507,14 @@ export function Library({
           ))}
         </nav>
         {view === "all" ? (
-          <AllFilters filter={filter} collections={collections} onChange={setFilter} />
+          <AllFilters
+            filter={filter}
+            collections={collections}
+            onChange={(next) => {
+              setShown(PAGE_SIZE);
+              setFilter(next);
+            }}
+          />
         ) : null}
         {error && <p role="alert">{error}</p>}
         {loadError && items !== null ? <p role="alert">{loadError}</p> : null}

@@ -215,6 +215,31 @@ describe("Library views", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  it("drops a late answer for an earlier filter (PR 104 review)", async () => {
+    let answerAny: (v: { items: Item[]; next: null }) => void = () => {};
+    const listItems = vi.fn((query: { shelf?: string }) =>
+      query.shelf === "done"
+        ? Promise.resolve({
+            items: [item({ id: "d", shelf: "done", title: "Finished" })],
+            next: null,
+          })
+        : new Promise<{ items: Item[]; next: null }>((resolve) => {
+            answerAny = resolve;
+          }),
+    );
+    render(<Library api={fakeApi({ listItems: listItems as never })} me={me} view="all" />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await screen.findByText("Finished");
+    await act(async () => {
+      answerAny({ items: [item({ id: "s", title: "Stale" })], next: null });
+    });
+    expect(screen.queryByText("Stale")).toBeNull();
+    expect(screen.getByText("Finished")).toBeTruthy();
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("filters All by Collection", async () => {
     const listItems = vi.fn(async () => ({ items: [], next: null }));
     const listCollections = vi.fn(async () => ({
