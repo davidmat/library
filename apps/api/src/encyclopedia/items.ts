@@ -44,7 +44,7 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
   // "drop", "retire" and "shelve" ask only with the item named ("retire the repo"), or with a bare
   // "it", "this" or "that" (see PRONOUN_ARCHIVE): "drop the second paragraph" is about the page.
   archive:
-    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (the|this|that) (repo|repository|item|article|video|pdf|paper|book)(?![\w'’])/i,
+    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (the|this|that) (repo|repository|item|article|video|pdf|paper|book)(?=\s*([.,;:!?)]|$))/i,
   done: /\b(done|finished|mark(ed)? (it |this )?as read)\b/i,
   delete: /\b(delete|remove|trash|bin|get rid of)\b/i,
   collection: /\bcollections?\b/i,
@@ -52,12 +52,14 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
 
 /**
  * "drop it", "retire this", "shelve that" with nothing after the pronoun. It names the item only when
- * the comment or message names one ("the request repo is deprecated, drop it"), and only on a
- * comment about the whole page or in Chat: on a quoted passage, "it" is the passage.
+ * a sentence of the comment or message has the item as its subject ("the request repo is
+ * deprecated, drop it"; not "the repo link is dead, drop it"), and only on a comment about the
+ * whole page or in Chat: on a quoted passage, "it" is the passage.
  */
 const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
-/** The kind of thing a bare "it" must point at: the comment or message names an item. */
-const ITEM_NOUN = /\b(repo|repository|item|article|video|pdf|paper|book)\b/i;
+/** A sentence whose subject is the item: "This repo is deprecated", "The old article was wrong". */
+const ITEM_SUBJECT =
+  /(^|[.!?;]\s+)(the|this|that)\s+([\w-]+\s+)?(repo|repository|item|article|video|pdf|paper|book)\s+(is|are|was|were|has|seems|looks|feels)\b/i;
 
 /** Where the owner's words came from: a comment on a page, or a message in Chat. */
 export type Instruction =
@@ -99,13 +101,20 @@ export class InstructedActions {
   private check(kind: keyof typeof ASKS, instruction: string, also?: string): string | null {
     if (this.source.author !== "owner")
       return `an outside assistant's ${this.where} is a question only: offer the move to the owner instead`;
-    const words = instruction.trim();
-    if (words.length < 3 || !this.source.body.toLowerCase().includes(words.toLowerCase()))
+    const quoted = instruction.trim();
+    const at = this.source.body.toLowerCase().indexOf(quoted.toLowerCase());
+    if (quoted.length < 3 || at < 0)
       return `quote the owner's words that ask for this exactly as they wrote them in the ${this.where}`;
+    // An archive ask is read to the end of its clause, so a quote cut short ("drop the paper" from
+    // "drop the paper trail section") cannot name the item by itself.
+    const words =
+      kind === "archive"
+        ? quoted + (this.source.body.slice(at + quoted.length).match(/^[^.,;:!?)]*/)?.[0] ?? "")
+        : quoted;
     const pronoun =
       kind === "archive" &&
       PRONOUN_ARCHIVE.test(words) &&
-      ITEM_NOUN.test(this.source.body) &&
+      ITEM_SUBJECT.test(this.source.body.trim()) &&
       !(this.source.via === "comment" && this.source.onPassage);
     if (
       !ASKS[kind].test(words) &&
