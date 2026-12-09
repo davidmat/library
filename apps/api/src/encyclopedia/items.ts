@@ -420,7 +420,7 @@ export class InstructedActions {
           values: { state: "current", superseded_by: null },
         });
       const kept = old
-        ? `Updated what it knows about the owner: “${body.slice(0, 200)}” (was “${old.body.slice(0, 120)}”)`
+        ? `Updated what it knows about the owner: “${body.slice(0, 200)}” (replacing [memory:${old.id}])`
         : `Kept ${kind === "task" ? "a task" : kind === "event" ? "an event" : "a fact"} about the owner: “${body.slice(0, 200)}”`;
       // The date is the Librarian's reading of the owner's words, so the log shows it to check.
       const summary = onDate ? `${kept}, ${kind === "task" ? "due" : "on"} ${onDate}` : kept;

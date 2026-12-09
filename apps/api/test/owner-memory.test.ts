@@ -240,6 +240,11 @@ describe("what the Librarian knows about the owner", () => {
     expect((await patch(antwerp?.id ?? "", { state: "done" })).status).toBe(409);
 
     const log = await json("/activity", cookie, ActivityList);
+    // The log names the replaced memory by id, not by its words, so forgetting it leaves none.
+    expect(JSON.stringify(log.activities)).not.toContain("Ghent");
+    expect(log.activities.map((a) => a.summary)).toContainEqual(
+      expect.stringContaining(`(replacing [memory:${city.id}])`),
+    );
     for (const action of ["remember", "complete_task"]) {
       const activity = log.activities.find((a) => a.action === action);
       expect((await undo(cookie, activity?.id ?? "")).ok).toBe(true);
