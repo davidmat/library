@@ -7,7 +7,8 @@
   "scripts": {
     "typecheck": "tsc -p .",
     "test": "vitest run",
-    "conformance": "node mcp-conformance.ts"
+    "conformance": "node mcp-conformance.ts",
+    "icons": "node icons.ts"
   },
   "dependencies": {
     "jsonc-parser": "^3.3.1",

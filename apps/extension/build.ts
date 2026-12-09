@@ -5,7 +5,7 @@
  *   node build.ts                          production API, into dist/
  *   API_URL=… WEB_URL=… node build.ts      another environment
  */
-import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -48,6 +48,7 @@ export async function buildExtension(options: BuildOptions): Promise<string> {
     format: "iife",
   });
   await copyFile(join(here, "src/content.css"), join(outdir, "content.css"));
+  await cp(join(here, "icons"), join(outdir, "icons"), { recursive: true });
 
   const pkg = JSON.parse(await readFile(join(here, "package.json"), "utf8")) as { version: string };
   const manifest = JSON.parse(await readFile(join(here, "manifest.json"), "utf8")) as Record<
