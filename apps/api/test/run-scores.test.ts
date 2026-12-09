@@ -5,12 +5,13 @@
  * the cost per article and the support against `scorecard.json`, so a change that makes the runs
  * dearer or weaker fails here until the baseline is updated on purpose.
  */
-import { env } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
 import { LibrarianRunList } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import attentionHtml from "../../../corpus/arxiv-attention-abstract/source.html?raw";
 import idempotencyHtml from "../../../corpus/brandur-idempotency-keys/source.html?raw";
 import queuesHtml from "../../../corpus/brandur-postgres-queues/source.html?raw";
+import { migrateRuns } from "../src/agent/pi";
 import { agentRuntime } from "../src/agent/runtime";
 import { churn, contentWords, SUPPORT_THRESHOLD, support } from "../src/encyclopedia/scores";
 import { faux, type RecordedTurn, replay } from "./agent";
@@ -156,6 +157,32 @@ describe("a scored run", () => {
     // Nothing is left to score, and scoring again adds nothing.
     expect(await stub.scoreFinished()).toBe(0);
     expect((await runs(cookie)).runs).toHaveLength(1);
+  });
+
+  it("does not score runs from before runs were metered", async () => {
+    const { id, cookie } = await createUser();
+    const stub = librarian(id);
+    await runInDurableObject(stub, (_instance, state) => {
+      const sql = state.storage.sql;
+      // A run table as milestone 13 left it, with one finished run.
+      sql.exec("DROP TABLE librarian_runs");
+      sql.exec(
+        `CREATE TABLE librarian_runs (
+           id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, session TEXT NOT NULL,
+           kind TEXT NOT NULL, priority TEXT NOT NULL, highlight_id TEXT, created_at INTEGER NOT NULL,
+           pitch_id TEXT, comment_id TEXT, chat_message_id TEXT)`,
+      );
+      sql.exec(
+        "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, created_at) VALUES ('old', 'op:old', 'missing', 'compile', 'normal', 1)",
+      );
+      migrateRuns(sql);
+      const row = sql
+        .exec<{ scored_at: number | null }>("SELECT scored_at FROM librarian_runs WHERE id = 'old'")
+        .one();
+      expect(row.scored_at).toBe(1);
+    });
+    expect(await stub.scoreFinished()).toBe(0);
+    expect((await runs(cookie)).runs).toEqual([]);
   });
 
   it("lists only the caller's runs", async () => {

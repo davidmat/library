@@ -140,6 +140,43 @@ interface RunRow {
   chat_message_id: string | null;
 }
 
+/** Creates the run table, and adds the columns later milestones need to an older one. */
+export function migrateRuns(sql: SqlStorage): void {
+  sql.exec(
+    `CREATE TABLE IF NOT EXISTS librarian_runs (
+       id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, session TEXT NOT NULL,
+       kind TEXT NOT NULL, priority TEXT NOT NULL, highlight_id TEXT, created_at INTEGER NOT NULL)`,
+  );
+  // Milestone 9: runs about a pitch (the grounding check, a draft) remember which one.
+  const columns = sql
+    .exec<{ name: string }>("SELECT name FROM pragma_table_info('librarian_runs')")
+    .toArray()
+    .map((c) => c.name);
+  if (!columns.includes("pitch_id"))
+    sql.exec("ALTER TABLE librarian_runs ADD COLUMN pitch_id TEXT");
+  // Milestone 12: a run answering a comment remembers which one.
+  if (!columns.includes("comment_id"))
+    sql.exec("ALTER TABLE librarian_runs ADD COLUMN comment_id TEXT");
+  // Milestone 13: a Chat run remembers the answer it writes.
+  if (!columns.includes("chat_message_id"))
+    sql.exec("ALTER TABLE librarian_runs ADD COLUMN chat_message_id TEXT");
+  // Milestone 17: what each run cost, added up call by call, and when it was scored.
+  for (const [name, type] of [
+    ["model", "TEXT"],
+    ["items", "INTEGER NOT NULL DEFAULT 0"],
+    ["model_calls", "INTEGER NOT NULL DEFAULT 0"],
+    ["input_units", "INTEGER NOT NULL DEFAULT 0"],
+    ["output_units", "INTEGER NOT NULL DEFAULT 0"],
+    ["cost_micro_eur", "INTEGER NOT NULL DEFAULT 0"],
+    ["scored_at", "INTEGER"],
+  ] as const)
+    if (!columns.includes(name)) sql.exec(`ALTER TABLE librarian_runs ADD COLUMN ${name} ${type}`);
+  // Runs from before milestone 17 were never metered: mark them scored, or they would be scored
+  // as free runs that finished now.
+  if (!columns.includes("scored_at"))
+    sql.exec("UPDATE librarian_runs SET scored_at = created_at WHERE scored_at IS NULL");
+}
+
 export class Librarian extends DurableObject<Env> {
   private readonly registry = createRegistry();
   private extensions: Record<
@@ -166,36 +203,7 @@ export class Librarian extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS librarian_runs (
-         id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, session TEXT NOT NULL,
-         kind TEXT NOT NULL, priority TEXT NOT NULL, highlight_id TEXT, created_at INTEGER NOT NULL)`,
-    );
-    // Milestone 9: runs about a pitch (the grounding check, a draft) remember which one.
-    const columns = ctx.storage.sql
-      .exec<{ name: string }>("SELECT name FROM pragma_table_info('librarian_runs')")
-      .toArray()
-      .map((c) => c.name);
-    if (!columns.includes("pitch_id"))
-      ctx.storage.sql.exec("ALTER TABLE librarian_runs ADD COLUMN pitch_id TEXT");
-    // Milestone 12: a run answering a comment remembers which one.
-    if (!columns.includes("comment_id"))
-      ctx.storage.sql.exec("ALTER TABLE librarian_runs ADD COLUMN comment_id TEXT");
-    // Milestone 13: a Chat run remembers the answer it writes.
-    if (!columns.includes("chat_message_id"))
-      ctx.storage.sql.exec("ALTER TABLE librarian_runs ADD COLUMN chat_message_id TEXT");
-    // Milestone 17: what each run cost, added up call by call, and when it was scored.
-    for (const [name, type] of [
-      ["model", "TEXT"],
-      ["items", "INTEGER NOT NULL DEFAULT 0"],
-      ["model_calls", "INTEGER NOT NULL DEFAULT 0"],
-      ["input_units", "INTEGER NOT NULL DEFAULT 0"],
-      ["output_units", "INTEGER NOT NULL DEFAULT 0"],
-      ["cost_micro_eur", "INTEGER NOT NULL DEFAULT 0"],
-      ["scored_at", "INTEGER"],
-    ] as const)
-      if (!columns.includes(name))
-        ctx.storage.sql.exec(`ALTER TABLE librarian_runs ADD COLUMN ${name} ${type}`);
+    migrateRuns(ctx.storage.sql);
   }
 
   /** The bindings to use: the object's own, or a test's replacements. */
