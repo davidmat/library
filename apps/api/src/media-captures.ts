@@ -367,14 +367,15 @@ export async function createCapture(
 const WATCH_PROMPT =
   "Describe in two to four plain English sentences what is on screen in this part of the video: the scene, any slide, code, diagram or text and what it says. Do not describe the speech.";
 
-/**
- * The connect stage's first step for a capture: its description. A YouTube moment has no picture,
- * so the video model watches the seconds around it and says what is on screen (decision 421). Returns the capture as it is afterwards, whose text the stage then embeds.
- */
 /** The image types vision models take as images. */
 const VISION_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
 const SVG_MARKUP_CHARS = 12_000;
 
+/**
+ * The connect stage's first step for a capture: its description. A YouTube moment has no picture,
+ * so the video model watches the seconds around it and says what is on screen (decision 421).
+ * Returns the capture as it is afterwards, whose text the stage then embeds.
+ */
 export async function describeCapture(
   env: Pick<Env, "DB" | "SNAPSHOTS">,
   library: Library,
