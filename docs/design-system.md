@@ -1,10 +1,10 @@
 # Design system: Library Riso
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 The owner chose the Riso direction on 08/12/2026 from twelve explored directions (decision 194). This file is the summary that code follows. The full reference, with component previews, is the "Library Riso" design system artifact: https://claude.ai/artifact/SpG3TBodJ34fF2eXDkbB36. The exploration canvas is https://claude.ai/artifact/7TWS41y5WEX7obFqS86srv.
 
-Milestones 11 to 14 build new screens from what is here, without a design canvas of their own. Milestone 15, Design, then redesigns the whole app end to end and may change this file (decision 233).
+Milestone 15, Design, redesigns the whole app end to end (decision 233). Its review of every screen and the design that replaces it are in `docs/design-review.md`; the designs are drawn on the "Library design" canvas, https://claude.ai/artifact/XvnCF81E4hUbxXo1hG9Tso, from the screen harness (`pnpm --filter @library/web screens`, decision 293).
 
 Tokens are in `docs/design/riso-tokens.json`, the source of truth for both the web app and the Apple apps. Change a value there first, then in code.
 
@@ -14,7 +14,9 @@ Tokens are in `docs/design/riso-tokens.json`, the source of truth for both the w
 - Pink is a fill, never text (2.1:1 on paper). Text on pink uses `on-pink`.
 - Depth comes from hard offset shadows (`offset`, `offset-selected`) and 2px `ink-line` borders. No blur, gradients or translucency.
 - Loud chrome, quiet reading: the reader body is Spectral at 60 to 70 characters a line in `ink-reading`.
-- One misregistration per screen: the pink overprint ghost sits behind the single most important heading.
+- One misregistration per screen: the pink overprint ghost sits behind the page title only.
+- Quiet lists, one focal element (decision 294): a list is rows on 1px `hairline` dividers, not a card per row. A standalone card keeps its 2px border without a shadow; the offset shadow marks the one element a screen is about, such as the first Up next entry.
+- A row shows its one primary move on hover or focus, and the rest behind a More menu; on a phone the More button is always shown.
 
 ## Appearance
 
@@ -32,11 +34,24 @@ Both web fonts are under the SIL Open Font License and are bundled in the Apple 
 
 | Surface | Navigation |
 |---|---|
-| Web, desktop | `plate` sidebar with halftone dots, Library list with the Up next block of offset cards beside it, reader |
-| Web, mobile | Header with menu and search, chip row for sections, reader with a bottom bar (Highlight, Mark done) |
+| Web, desktop | `plate` sidebar with halftone dots, in the spec's groups (Read, Know, Librarian, Write) with counts, Add and Search at the top and the account menu at the bottom (decision 296); Library list with the Up next rail beside it; reader |
+| Web, mobile | Top bar with search and Add; tab bar of Library, Periodicals, Encyclopedia, Librarian and More; reader with a bottom bar (Highlight, Details, Done) |
+| Web, signed out | No shell: a welcome card on the plate with the wordmark and one form (decision 297) |
 | iOS | Large title, system search field, tab bar on `paper-raised` (Library, Periodicals, Encyclopedia, Librarian, Desk) with the current tab on a pink pill; reader toolbar (Aa, highlight, ask the Librarian, Done); Done and Archive are swipes on Library rows |
 | macOS | Source list on `plate`, unified toolbar, list and reader |
 
+## States
+
+Every page shows exactly one of these while it is not ready (decision 295), from `apps/web/src/Layout.tsx`:
+
+- Loading: halftone skeleton rows in `skeleton`, announced as "Loading…".
+- Failure: the error in `danger` inside a 2px `danger` frame, with Try again when the load can be retried.
+- Empty: a dashed frame with one line on what the page is for and its first action.
+
+## Keyboard
+
+`/` opens Search and `n` opens Add from any page, never while typing (decision 298). A skip link leads to the content. Menus and dialogs close on Escape and give focus back to what opened them; menu items move with the arrow keys. The focus ring is 3px `focus` at a 2px offset everywhere.
+
 ## Components
 
-Button, Chip, QueueCard, SidebarNav, TabBar, DisplayTitle, Highlight and Note are specified in the artifact, each with guidelines and a live preview in both themes.
+Button, Chip, QueueCard, SidebarNav, TabBar, DisplayTitle, Highlight and Note are specified in the artifact, each with guidelines and a live preview in both themes. Milestone 15 adds, in the web app: PageHeader, Loading, Failure, Empty and Menu (`Layout.tsx`).

@@ -21,6 +21,8 @@ export function Register({ api, hash, onDone }: { api: Api; hash: string; onDone
     setError(null);
     try {
       await api.register(token, name.trim());
+      // The shell loads the account again on this event, as after a sign-in.
+      window.dispatchEvent(new Event("library:signed-in"));
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -31,17 +33,17 @@ export function Register({ api, hash, onDone }: { api: Api; hash: string; onDone
 
   return (
     <form onSubmit={submit}>
-      <p>You have been invited. Create a passkey to make your account.</p>
+      <p className="welcome-line">You have been invited. Create a passkey to make your account.</p>
       <label>
-        Your name{" "}
+        Your name
         <input
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
         />
-      </label>{" "}
-      <button type="submit" disabled={busy}>
+      </label>
+      <button type="submit" className="large" disabled={busy}>
         Create passkey
       </button>
       {error && <p role="alert">{error}</p>}

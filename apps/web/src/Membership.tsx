@@ -15,6 +15,8 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { AppearanceSetting } from "./Appearance";
 import type { Api } from "./api";
+import { BuildInfo } from "./BuildInfo";
+import { config } from "./config";
 import { PageHeader } from "./Layout";
 
 const lines = (text: string) =>
@@ -329,6 +331,10 @@ export function MembershipPage({ api }: { api: Api }) {
         {error ? <p role="alert">{error}</p> : null}
       </form>
       <InterestProfileSection api={api} />
+      <section aria-labelledby="about-build" className="settings-section">
+        <h2 id="about-build">About this build</h2>
+        <BuildInfo api={api} webCommit={config.commit} />
+      </section>
     </div>
   );
 }

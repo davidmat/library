@@ -2,6 +2,7 @@ import type { Me } from "@library/schema";
 import { useEffect, useState } from "react";
 import type { Api } from "./api";
 import { config } from "./config";
+import { Loading } from "./Layout";
 import { Library, type LibraryView } from "./Library";
 
 /**
@@ -49,26 +50,49 @@ export function Home({
     if (me && next) navigate(next);
   }, [me, next, navigate]);
 
-  if (me === undefined) return <p>Loading…</p>;
+  if (me === undefined) return <Loading rows={6} />;
   if (me && next) return <p>Signed in. Taking you back to connect your assistant…</p>;
   if (me)
     return <Library api={api} me={me} onSignOut={() => setMe(null)} {...(view ? { view } : {})} />;
+  return <SignIn api={api} next={next} onSignedIn={setMe} initialError={error} />;
+}
+
+/** The welcome screen's form: one passkey button (decision 297). */
+export function SignIn({
+  api,
+  next = continueTo(window.location.search),
+  onSignedIn = () => {},
+  initialError = null,
+}: {
+  api: Api;
+  next?: string | null;
+  onSignedIn?: (me: Me) => void;
+  initialError?: string | null;
+}) {
+  const [error, setError] = useState<string | null>(initialError);
+  const [busy, setBusy] = useState(false);
   return (
-    <section>
-      <p>
+    <section className="sign-in" aria-label="Sign in">
+      <p className="welcome-line">
         {next
           ? "Sign in to connect an assistant to your library."
-          : "Sign in with the passkey you created from your invite."}
+          : "Everything you want to come back to. Sign in with the passkey you created from your invite."}
       </p>
       <button
         type="button"
+        className="primary large"
+        disabled={busy}
         onClick={async () => {
           setError(null);
+          setBusy(true);
           try {
-            setMe(await api.signIn());
+            const me = await api.signIn();
+            onSignedIn(me);
             window.dispatchEvent(new Event("library:signed-in"));
           } catch (e) {
             setError((e as Error).message);
+          } finally {
+            setBusy(false);
           }
         }}
       >

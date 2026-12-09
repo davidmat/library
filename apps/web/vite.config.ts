@@ -1,12 +1,34 @@
+import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 // The deploy pipeline sets VITE_COMMIT to the Git SHA; index.html and the app both read it.
 process.env.VITE_COMMIT ??= "local";
 
-export default defineConfig({
-  plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), cloudflare()],
+/**
+ * `vite --mode screens` draws the app on the fixtures in `screens/` instead of the API, for the
+ * screenshots of every screen and state (`pnpm --filter @library/web screens`).
+ */
+function screens(): Plugin {
+  const stand = fileURLToPath(new URL("./screens/config.ts", import.meta.url));
+  return {
+    name: "library-screens",
+    enforce: "pre",
+    resolveId(source, importer) {
+      if (importer?.includes("/src/") && /(^|\/)config(\.ts)?$/.test(source)) return stand;
+      return null;
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    ...(mode === "screens" ? [screens()] : []),
+    tanstackRouter({ target: "react", autoCodeSplitting: true }),
+    react(),
+    ...(mode === "screens" ? [] : [cloudflare()]),
+  ],
   server: { port: 5173 },
-});
+}));

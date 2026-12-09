@@ -1,24 +1,48 @@
 /**
- * The app shell: the sidebar on desktop, a top bar with a tab bar on phones.
- * Hierarchy: the daily places first (Library, Encyclopedia, Chat, Bulletin, Writing desk), then the owner's
- * Collections, then what the Librarian keeps (Browse), and settings in the account menu. Add opens
- * the Add dialog from anywhere (decision 209).
+ * The app shell (milestone 15, decision 296). On desktop the plate sidebar follows the spec's
+ * groups: Read (Library, Periodicals), Know (Encyclopedia, Collections), Librarian (Chat,
+ * Bulletin) and Write (Writing desk), with counts where they mean something. On phones a top bar
+ * and a tab bar of Library, Periodicals, Encyclopedia, Librarian and More, as on iOS. Signed out,
+ * there is no shell at all, only the welcome screen. Add (`n`) and Search (`/`) work from anywhere.
  */
 import type { Collection, Me } from "@library/schema";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { AddDialog } from "./AddDialog";
 import type { Api } from "./api";
+import { BuildInfo } from "./BuildInfo";
+import { SignIn } from "./Home";
 import { Icon, type IconName } from "./Icon";
+import { Failure } from "./Layout";
 
-const PRIMARY: [string, string, IconName][] = [
-  ["/", "Library", "library"],
-  ["/encyclopedia", "Encyclopedia", "book"],
-  ["/chat", "Chat", "chat"],
-  ["/bulletin", "Bulletin", "bulletin"],
-  ["/desk", "Writing desk", "pen"],
+type Place = { href: string; label: string; icon: IconName; count?: keyof Counts };
+type Counts = { reading: number; unread: number; cards: number };
+
+const GROUPS: [string, Place[]][] = [
+  [
+    "Read",
+    [
+      { href: "/", label: "Library", icon: "library", count: "reading" },
+      { href: "/periodicals", label: "Periodicals", icon: "feed", count: "unread" },
+    ],
+  ],
+  ["Know", [{ href: "/encyclopedia", label: "Encyclopedia", icon: "book" }]],
+  [
+    "Librarian",
+    [
+      { href: "/chat", label: "Chat", icon: "chat" },
+      { href: "/bulletin", label: "Bulletin", icon: "bulletin", count: "cards" },
+    ],
+  ],
+  ["Write", [{ href: "/desk", label: "Writing desk", icon: "pen" }]],
 ];
 
-const BROWSE: [string, string][] = [["/periodicals", "Periodicals"]];
+/** The phone's tab bar: the iOS app's five (design system), Chat and the Bulletin as one. */
+const TABS: { href: string; label: string; icon: IconName; also?: string }[] = [
+  { href: "/", label: "Library", icon: "library" },
+  { href: "/periodicals", label: "Periodicals", icon: "feed" },
+  { href: "/encyclopedia", label: "Encyclopedia", icon: "book" },
+  { href: "/chat", label: "Librarian", icon: "chat", also: "/bulletin" },
+];
 
 export function isCurrent(path: string, href: string) {
   if (href === "/") return path === "/" || path.startsWith("/items/");
@@ -27,13 +51,43 @@ export function isCurrent(path: string, href: string) {
 
 const current = (path: string, href: string) => (isCurrent(path, href) ? "page" : undefined);
 
-function AccountMenu({ api, me, path }: { api: Api; me: Me | null; path: string }) {
+/** True when a key press is meant for a field, not a shortcut. */
+function typing(event: KeyboardEvent) {
+  const target = event.target;
+  return (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    (target instanceof Element &&
+      !!target.closest("input, textarea, select, [contenteditable='true'], [role='dialog']"))
+  );
+}
+
+function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
   const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes when the page changes.
   useEffect(() => setOpen(false), [path]);
-  if (!me) return null;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      button.current?.focus();
+    };
+    const onClick = (event: MouseEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClick);
+    };
+  }, [open]);
   return (
-    <div className="account">
+    <div className="account" ref={root}>
       {open ? (
         <div className="account-menu">
           <a className="nav" href="/membership" aria-current={current(path, "/membership")}>
@@ -63,6 +117,7 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me | null; path: string 
         </div>
       ) : null}
       <button
+        ref={button}
         type="button"
         className="account-button"
         aria-expanded={open}
@@ -78,18 +133,81 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me | null; path: string 
   );
 }
 
-export function Shell({ api, path, children }: { api: Api; path: string; children: ReactNode }) {
-  const [me, setMe] = useState<Me | null>(null);
+/** How often the counts refresh while the app is open. */
+export const COUNTS_MS = 60_000;
+
+/**
+ * Reading count, unread entries and new cards; each is left out when it cannot be read. They are
+ * read when the account loads, every minute, when the window regains focus and after a save, not
+ * on every page change; they are cleared when the account goes.
+ */
+function useCounts(api: Api, me: Me | null | undefined): Partial<Counts> {
+  const [counts, setCounts] = useState<Partial<Counts>>({});
+  useEffect(() => {
+    setCounts({});
+    if (!me) return;
+    let live = true;
+    const set = (patch: Partial<Counts>) => live && setCounts((c) => ({ ...c, ...patch }));
+    const load = () => {
+      api.shelves().then(
+        (s) => set({ reading: s.reading }),
+        () => {},
+      );
+      api.sources().then(
+        (s) => set({ unread: s.sources.reduce((n, source) => n + source.unreadCount, 0) }),
+        () => {},
+      );
+      api.bulletin().then(
+        (b) => set({ cards: b.cards.filter((c) => c.state === "new").length }),
+        () => {},
+      );
+    };
+    load();
+    const timer = setInterval(load, COUNTS_MS);
+    window.addEventListener("focus", load);
+    window.addEventListener("library:saved", load);
+    return () => {
+      live = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", load);
+      window.removeEventListener("library:saved", load);
+    };
+  }, [api, me]);
+  return counts;
+}
+
+export function Shell({
+  api,
+  path,
+  children,
+  commit = "local",
+  navigate = (to) => window.location.assign(to),
+}: {
+  api: Api;
+  path: string;
+  children: ReactNode;
+  /** The web app's commit, shown with the API's under the welcome screen (the deploy check reads it). */
+  commit?: string;
+  /** Goes to a page inside the app without reloading it (the router's navigate). */
+  navigate?: (to: string) => void;
+}) {
+  const [me, setMe] = useState<Me | null | undefined>(undefined);
+  // A failed account check that is not "signed out" (a network or server error): Try again.
+  const [meError, setMeError] = useState<string | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [saving, setSaving] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const counts = useCounts(api, me);
 
   useEffect(() => {
     const load = () =>
-      api
-        .me()
-        .then((m) => setMe(m ?? null))
-        .catch(() => setMe(null));
+      api.me().then(
+        (m) => {
+          setMeError(null);
+          setMe(m ?? null);
+        },
+        (e: Error) => setMeError(e.message),
+      );
     void load();
     window.addEventListener("library:signed-in", load);
     return () => window.removeEventListener("library:signed-in", load);
@@ -108,8 +226,84 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes when the page changes.
   useEffect(() => setDrawer(false), [path]);
 
+  const openSearch = useCallback(() => {
+    if (window.location.pathname === "/search") {
+      document.querySelector<HTMLInputElement>("input[type='search']")?.focus();
+    } else navigate("/search");
+  }, [navigate]);
+
+  // Shortcuts: `/` searches and `n` adds, from anywhere but a field (decision 298).
+  useEffect(() => {
+    if (!me) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (typing(event) || saving) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        openSearch();
+      } else if (event.key === "n") {
+        event.preventDefault();
+        setSaving(true);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [me, saving, openSearch]);
+
+  // The account check failed for another reason than being signed out: say so, with Try again.
+  if (meError && me === undefined) {
+    return (
+      <main className="welcome">
+        <div className="welcome-card">
+          <p className="welcome-mark" aria-hidden="true">
+            Library
+          </p>
+          <Failure
+            message={`The library could not be reached: ${meError}`}
+            onRetry={() => {
+              setMeError(null);
+              window.dispatchEvent(new Event("library:signed-in"));
+            }}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  // Until the account is known, draw nothing, so no shell flashes for a visitor.
+  if (me === undefined) return <div className="app-pending" aria-busy="true" />;
+
+  // Signed out: no shell, only the welcome screen with the page's sign-in or register form.
+  if (me === null) {
+    return (
+      <main className="welcome">
+        <div className="welcome-card">
+          <p className="welcome-mark" aria-hidden="true">
+            Library
+          </p>
+          {path === "/" || path.startsWith("/register") ? children : <SignIn api={api} />}
+        </div>
+        <footer className="welcome-build">
+          <BuildInfo api={api} webCommit={commit} />
+        </footer>
+      </main>
+    );
+  }
+
+  const count = (place: Place) => {
+    const n = place.count ? counts[place.count] : undefined;
+    return n ? (
+      <span className="count">
+        {n}
+        <span className="visually-hidden"> {place.count === "cards" ? "new" : place.count}</span>
+      </span>
+    ) : null;
+  };
+
   return (
     <div className="app" data-drawer={drawer ? "open" : undefined}>
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
       <header className="topbar">
         <a className="wordmark" href="/">
           Library
@@ -147,6 +341,7 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
             className="save-button"
             aria-haspopup="dialog"
             aria-expanded={saving}
+            aria-keyshortcuts="n"
             onClick={() => setSaving(true)}
           >
             <Icon name="plus" size={16} /> Add
@@ -155,53 +350,52 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
             className="icon-button"
             href="/search"
             aria-label="Search"
+            aria-keyshortcuts="/"
             aria-current={current(path, "/search")}
           >
             <Icon name="search" />
           </a>
         </div>
 
-        <div className="nav-section">
-          {PRIMARY.map(([href, label, icon]) => (
-            <a key={href} className="nav" href={href} aria-current={current(path, href)}>
-              <Icon name={icon} /> {label}
-            </a>
-          ))}
-        </div>
+        {GROUPS.map(([group, places]) => (
+          <div key={group} className="nav-section">
+            <div className="nav-group">{group}</div>
+            {places.map((place) => (
+              <a
+                key={place.href}
+                className="nav"
+                href={place.href}
+                aria-current={current(path, place.href)}
+              >
+                <Icon name={place.icon} /> <span className="nav-label">{place.label}</span>{" "}
+                {count(place)}
+              </a>
+            ))}
+            {group === "Know" ? (
+              <>
+                <a
+                  className="nav"
+                  href="/collections"
+                  aria-current={path === "/collections" ? "page" : undefined}
+                >
+                  <Icon name="collection" /> <span className="nav-label">Collections</span>
+                </a>
+                {collections.slice(0, 6).map((c) => (
+                  <a
+                    key={c.id}
+                    className="nav sub"
+                    href={`/collections/${encodeURIComponent(c.id)}`}
+                    aria-current={current(path, `/collections/${encodeURIComponent(c.id)}`)}
+                  >
+                    {c.name}
+                  </a>
+                ))}
+              </>
+            ) : null}
+          </div>
+        ))}
 
-        <div className="nav-section">
-          <a className="nav-group" href="/collections">
-            Collections
-          </a>
-          {collections.slice(0, 6).map((c) => (
-            <a
-              key={c.id}
-              className="nav sub"
-              href={`/collections/${encodeURIComponent(c.id)}`}
-              aria-current={current(path, `/collections/${encodeURIComponent(c.id)}`)}
-            >
-              {c.name}
-            </a>
-          ))}
-          <a
-            className="nav sub quiet"
-            href="/collections"
-            aria-current={path === "/collections" ? "page" : undefined}
-          >
-            {collections.length ? "All Collections" : "Make a Collection"}
-          </a>
-        </div>
-
-        <div className="nav-section">
-          <div className="nav-group">Browse</div>
-          {BROWSE.map(([href, label]) => (
-            <a key={href} className="nav sub" href={href} aria-current={current(path, href)}>
-              {label}
-            </a>
-          ))}
-        </div>
-
-        <AccountMenu api={api} me={me} path={path} />
+        {me ? <AccountMenu api={api} me={me} path={path} /> : null}
       </nav>
 
       <button
@@ -212,16 +406,26 @@ export function Shell({ api, path, children }: { api: Api; path: string; childre
         onClick={() => setDrawer(false)}
       />
 
-      <main className="content">{children}</main>
+      <main className="content" id="content" tabIndex={-1}>
+        {children}
+      </main>
       {saving && me ? <AddDialog api={api} onClose={() => setSaving(false)} /> : null}
 
       <nav className="tabbar" aria-label="Main">
-        {PRIMARY.map(([href, label, icon]) => (
-          <a key={href} href={href} aria-current={current(path, href)}>
+        {TABS.map((tab) => (
+          <a
+            key={tab.href}
+            href={tab.href}
+            aria-current={
+              isCurrent(path, tab.href) || (tab.also && isCurrent(path, tab.also))
+                ? "page"
+                : undefined
+            }
+          >
             <span className="tab-icon">
-              <Icon name={icon} size={20} />
+              <Icon name={tab.icon} size={20} />
             </span>
-            {label === "Writing desk" ? "Write" : label}
+            {tab.label}
           </a>
         ))}
         <button type="button" aria-expanded={drawer} onClick={() => setDrawer(true)}>

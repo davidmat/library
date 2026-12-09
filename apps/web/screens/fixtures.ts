@@ -1,0 +1,1135 @@
+/**
+ * The library the screens are drawn with: one owner's reading on software, AI and design.
+ * Every value is typed by the contract's schemas, so a change to the API shows up here.
+ */
+import type {
+  Activity,
+  AiSettings,
+  Block,
+  Card,
+  ChatMessage,
+  Collection,
+  ConnectorInfo,
+  Draft,
+  EncyclopediaIndex,
+  Entry,
+  Highlight,
+  Interest,
+  Invite,
+  Item,
+  ItemEnrichment,
+  Link,
+  Membership,
+  Note,
+  Page,
+  PageSummary,
+  Pitch,
+  SearchResult,
+  Source,
+  UsageSummary,
+} from "@library/schema";
+
+/** The clock the screens are drawn at (the harness fixes the browser's clock to it). */
+export const NOW = Date.parse("2026-12-09T09:00:00Z");
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+function item(over: Partial<Item> & Pick<Item, "id" | "title">): Item {
+  return {
+    type: "article",
+    url: `https://example.com/${over.id}`,
+    author: null,
+    site: "example.com",
+    language: "en",
+    status: "ready",
+    error: null,
+    shelf: "reading",
+    shelfChangedAt: NOW - 2 * DAY,
+    shelfChangedBy: "system",
+    touchedAt: NOW - 2 * DAY,
+    resurfaced: false,
+    progress: "unread",
+    readingOffset: null,
+    readingFraction: 0,
+    mediaPosition: null,
+    page: null,
+    triageScore: 0.6,
+    notForPublication: false,
+    doNotProcess: false,
+    enrichment: "done",
+    createdAt: NOW - 2 * DAY,
+    updatedAt: NOW - 2 * DAY,
+    ...over,
+  };
+}
+
+export const ITEMS: Item[] = [
+  item({
+    id: "a1",
+    title: "The bitter lesson, revisited",
+    author: "Rich Sutton",
+    site: "incompleteideas.net",
+    url: "https://incompleteideas.net/bitter-lesson-revisited",
+    progress: "in_progress",
+    readingFraction: 0.42,
+    createdAt: NOW - 3 * HOUR,
+    touchedAt: NOW - HOUR,
+  }),
+  item({
+    id: "v1",
+    type: "video",
+    title: "Building durable agents on Workers",
+    author: "Cloudflare",
+    site: "youtube.com",
+    url: "https://www.youtube.com/watch?v=durable",
+    progress: "in_progress",
+    readingFraction: 0.18,
+    mediaPosition: 412,
+    createdAt: NOW - 9 * HOUR,
+  }),
+  item({
+    id: "a2",
+    title: "Local-first software: you own your data, in spite of the cloud",
+    author: "Martin Kleppmann",
+    site: "inkandswitch.com",
+    createdAt: NOW - DAY,
+  }),
+  item({
+    id: "t1",
+    type: "tweet",
+    title: "Thread: why every agent needs an undo button",
+    author: "@simonw",
+    site: "x.com",
+    createdAt: NOW - 1.4 * DAY,
+  }),
+  item({
+    id: "a3",
+    title: "Designing calm technology",
+    author: "Amber Case",
+    site: "calmtech.com",
+    progress: "finished",
+    readingFraction: 1,
+    createdAt: NOW - 2 * DAY,
+  }),
+  item({
+    id: "p1",
+    type: "pdf",
+    title: "Attention is all you need",
+    author: "Vaswani et al.",
+    site: "arxiv.org",
+    progress: "in_progress",
+    readingFraction: 0.6,
+    page: 6,
+    createdAt: NOW - 3 * DAY,
+  }),
+  item({
+    id: "e1",
+    type: "epub",
+    title: "A Pattern Language",
+    author: "Christopher Alexander",
+    site: null,
+    createdAt: NOW - 5 * DAY,
+  }),
+  item({
+    id: "q1",
+    title: "Saving a page from a slow site",
+    site: "slow.example",
+    status: "extracting",
+    enrichment: "pending",
+    createdAt: NOW - 2 * 60_000,
+  }),
+  item({
+    id: "f1",
+    title: null,
+    url: "https://paywalled.example/2026/the-end-of-search",
+    site: "paywalled.example",
+    status: "failed",
+    error: "The page answered 403 and the extension sent no copy.",
+    enrichment: "skipped",
+    createdAt: NOW - 6 * DAY,
+  }),
+  item({
+    id: "r1",
+    type: "repo",
+    title: "cloudflare/agents",
+    site: "github.com",
+    url: "https://github.com/cloudflare/agents",
+    shelf: "reference",
+    createdAt: NOW - 4 * DAY,
+  }),
+  item({
+    id: "r2",
+    type: "tool",
+    title: "Defuddle",
+    site: "defuddle.md",
+    url: "https://defuddle.md",
+    shelf: "reference",
+    createdAt: NOW - 8 * DAY,
+  }),
+  item({
+    id: "r3",
+    type: "repo",
+    title: "old-org/vector-cache",
+    site: "github.com",
+    url: "https://github.com/old-org/vector-cache",
+    shelf: "reference",
+    createdAt: NOW - 40 * DAY,
+  }),
+  item({
+    id: "s1",
+    title: "Ten predictions for the browser in 2027",
+    site: "browser.blog",
+    shelf: "stacks",
+    shelfChangedBy: "librarian",
+    createdAt: NOW - 45 * DAY,
+  }),
+  item({
+    id: "s2",
+    title: "How we cut our build times by half",
+    author: "Jane Doe",
+    site: "eng.example.com",
+    shelf: "stacks",
+    shelfChangedBy: "owner",
+    progress: "in_progress",
+    readingFraction: 0.3,
+    createdAt: NOW - 20 * DAY,
+  }),
+  item({
+    id: "d1",
+    title: "The design of everyday things, chapter 1",
+    author: "Don Norman",
+    site: "jnd.org",
+    shelf: "done",
+    progress: "finished",
+    readingFraction: 1,
+    shelfChangedBy: "owner",
+    createdAt: NOW - 12 * DAY,
+  }),
+];
+
+export const DELETED: Item[] = [
+  item({
+    id: "x1",
+    title: "Crypto is the future of libraries",
+    site: "hype.example",
+    shelf: "stacks",
+    updatedAt: NOW - 3 * DAY,
+  }),
+];
+
+export const itemById = (id: string) => [...ITEMS, ...DELETED].find((i) => i.id === id);
+
+const p = (text: string): Block => ({ type: "paragraph", content: [{ text }] });
+
+export const ARTICLE: Block[] = [
+  p(
+    "Seventy years of AI research teach one big lesson: general methods that use computation are ultimately the most effective, and by a large margin.",
+  ),
+  p(
+    "Researchers seek to leverage their human knowledge of the domain, but the only thing that matters in the long run is the leveraging of computation.",
+  ),
+  { type: "heading", level: 2, content: [{ text: "Search and learning" }] },
+  p(
+    "The two methods that seem to scale arbitrarily in this way are search and learning. In computer chess, the methods that defeated the world champion were based on massive, deep search.",
+  ),
+  {
+    type: "quote",
+    blocks: [
+      p(
+        "We have to learn the bitter lesson that building in how we think we think does not work in the long run.",
+      ),
+    ],
+  },
+  p(
+    "The second general point to be learned from the bitter lesson is that the actual contents of minds are tremendously, irredeemably complex; we should stop trying to find simple ways to think about the contents of minds.",
+  ),
+  {
+    type: "code",
+    language: "python",
+    text: "def search(state, depth):\n    if depth == 0:\n        return evaluate(state)\n    return max(search(s, depth - 1) for s in moves(state))",
+  },
+  { type: "heading", level: 2, content: [{ text: "What changed since 2019" }] },
+  p(
+    "Five years on, the lesson reads differently. Agents that plan with tools are search again, and the scaffolding we build around models is the domain knowledge the essay warned about.",
+  ),
+  p(
+    "The question is no longer whether computation wins, but which parts of the scaffolding are temporary and which are the interface between a person and the machine.",
+  ),
+];
+
+const QUOTE_1 =
+  "general methods that use computation are ultimately the most effective, and by a large margin";
+const QUOTE_2 =
+  "the scaffolding we build around models is the domain knowledge the essay warned about";
+const offset = (quote: string) => {
+  const text = ARTICLE.map((b) =>
+    b.type === "paragraph" ? b.content.map((c) => ("text" in c ? c.text : "")).join("") : "",
+  ).join("\n");
+  return text.indexOf(quote);
+};
+
+export const HIGHLIGHTS: Highlight[] = [
+  {
+    id: "h1",
+    itemId: "a1",
+    kind: "text",
+    quote: QUOTE_1,
+    prefix: "Seventy years of AI research teach one big lesson: ",
+    suffix: ".",
+    position: { start: offset(QUOTE_1), end: offset(QUOTE_1) + QUOTE_1.length },
+    time: null,
+    rects: null,
+    capture: null,
+    createdAt: NOW - 2 * HOUR,
+    updatedAt: NOW - 2 * HOUR,
+  },
+  {
+    id: "h2",
+    itemId: "a1",
+    kind: "text",
+    quote: QUOTE_2,
+    prefix: "Agents that plan with tools are search again, and ",
+    suffix: ".",
+    position: { start: offset(QUOTE_2), end: offset(QUOTE_2) + QUOTE_2.length },
+    time: null,
+    rects: null,
+    capture: null,
+    createdAt: NOW - HOUR,
+    updatedAt: NOW - HOUR,
+  },
+];
+
+export const NOTES: Note[] = [
+  {
+    id: "n1",
+    itemId: "a1",
+    targetType: "highlight",
+    targetId: "h2",
+    body: "This is the argument for keeping the Librarian's tools small and replaceable.",
+    createdAt: NOW - HOUR,
+    updatedAt: NOW - HOUR,
+  },
+];
+
+export const ENRICHMENT: ItemEnrichment = {
+  itemId: "a1",
+  summary:
+    "Sutton's essay argues that methods which scale with computation beat hand-built knowledge. The revisit asks which parts of today's agent scaffolding are temporary.",
+  keyPoints: [
+    "Search and learning are the two methods that keep scaling with computation.",
+    "Building in how we think we think does not work in the long run.",
+    "Agent scaffolding is a new form of the domain knowledge the essay warned about.",
+  ],
+  whyItMatters:
+    "You highlighted three pieces on agent design this week; this one questions how much of that design will last.",
+  tags: [
+    { id: "tg1", name: "scaling" },
+    { id: "tg2", name: "agents" },
+  ],
+  topics: [
+    { id: "tp1", name: "AI agents", description: "Systems that plan and act with tools." },
+    { id: "tp2", name: "Machine learning", description: "Learning from data." },
+  ],
+};
+
+export const LINKS: Link[] = [
+  {
+    id: "l1",
+    source: { type: "highlight", id: "h2", itemId: "a1", title: null, quote: QUOTE_2 },
+    target: {
+      type: "item",
+      id: "t1",
+      itemId: "t1",
+      title: "Thread: why every agent needs an undo button",
+      quote: "Every action an agent takes should be logged with enough to undo it.",
+    },
+    relation: { key: "extends", name: "extends" },
+    explanation:
+      "The thread argues the scaffolding that should last is the one that keeps people in control.",
+    evidence: { source: QUOTE_2, target: "Every action an agent takes should be logged." },
+    confidence: 0.82,
+    decidedBy: "decision",
+    dismissed: false,
+    createdAt: NOW - HOUR,
+  },
+];
+
+export const COLLECTIONS: Collection[] = [
+  {
+    id: "c1",
+    name: "Agent design",
+    notForPublication: false,
+    createdAt: NOW - 10 * DAY,
+    updatedAt: NOW - HOUR,
+  },
+  {
+    id: "c2",
+    name: "Talk: calm software",
+    notForPublication: false,
+    createdAt: NOW - 20 * DAY,
+    updatedAt: NOW - 2 * DAY,
+  },
+  {
+    id: "c3",
+    name: "Home renovation",
+    notForPublication: true,
+    createdAt: NOW - 30 * DAY,
+    updatedAt: NOW - 9 * DAY,
+  },
+];
+
+const summary = (
+  over: Partial<PageSummary> & Pick<PageSummary, "id" | "title" | "kind">,
+): PageSummary => ({
+  summary: "",
+  status: "active",
+  itemId: null,
+  topicId: null,
+  revision: 3,
+  unreadOnly: false,
+  updatedAt: NOW - 5 * HOUR,
+  ...over,
+});
+
+export const PAGES: PageSummary[] = [
+  summary({
+    id: "pg1",
+    kind: "concept",
+    title: "Agent scaffolding",
+    summary:
+      "The tools, prompts and checks built around a model so it can act; how much of it lasts is an open question in your reading.",
+  }),
+  summary({
+    id: "pg2",
+    kind: "topic",
+    title: "AI agents",
+    topicId: "tp1",
+    summary: "Systems that plan and act with tools: 14 items, 6 pages.",
+  }),
+  summary({
+    id: "pg3",
+    kind: "technology",
+    title: "Durable Objects",
+    summary: "Cloudflare's stateful compute, used for long-running agents.",
+    unreadOnly: true,
+  }),
+  summary({
+    id: "pg4",
+    kind: "person",
+    title: "Christopher Alexander",
+    summary: "Architect whose pattern language shaped software design.",
+  }),
+  summary({
+    id: "pg5",
+    kind: "topic",
+    title: "Calm technology",
+    topicId: "tp3",
+    summary: "Technology that informs without demanding attention.",
+  }),
+  summary({
+    id: "pg6",
+    kind: "source",
+    title: "The bitter lesson, revisited",
+    itemId: "a1",
+    summary: "Sutton's essay, revisited for agents.",
+  }),
+  summary({
+    id: "pg7",
+    kind: "answer",
+    title: "Which of my sources disagree on local-first?",
+    summary: "Two sources disagree on sync.",
+  }),
+];
+
+export const ENCYCLOPEDIA: EncyclopediaIndex = {
+  kinds: [
+    { key: "topic", name: "Topic", pages: 8 },
+    { key: "concept", name: "Concept", pages: 23 },
+    { key: "technology", name: "Technology", pages: 11 },
+    { key: "person", name: "Person", pages: 4 },
+    { key: "organisation", name: "Organisation", pages: 3 },
+    { key: "answer", name: "Answer", pages: 2 },
+    { key: "source", name: "Source", pages: 112 },
+  ],
+  topics: [
+    {
+      page: PAGES[1] as PageSummary,
+      items: 14,
+      pages: [PAGES[0] as PageSummary, PAGES[2] as PageSummary],
+    },
+    { page: PAGES[4] as PageSummary, items: 6, pages: [PAGES[3] as PageSummary] },
+  ],
+  recent: [
+    { page: PAGES[0] as PageSummary, cause: "compile", createdAt: NOW - 5 * HOUR },
+    { page: PAGES[2] as PageSummary, cause: "source", createdAt: NOW - 9 * HOUR },
+    { page: PAGES[4] as PageSummary, cause: "comment", createdAt: NOW - DAY },
+  ],
+  total: 163,
+};
+
+export const PAGE: Page = {
+  ...(PAGES[0] as PageSummary),
+  body: "## What it is\n\nAgent scaffolding is the tools, prompts and checks built around a model so that it can act. [item:a1]\n\nSutton's essay argues that general methods that use computation win by a large margin. [highlight:h1]\n\n## Will it last\n\nThe revisit argues the scaffolding is the domain knowledge the essay warned about. [highlight:h2] You read this as the argument for keeping tools small and replaceable. [note:n1]\n\nOne thread holds that the part that lasts is the undo log that keeps people in control. [item:t1]",
+  citations: [
+    {
+      type: "item",
+      id: "a1",
+      itemId: "a1",
+      title: "The bitter lesson, revisited",
+      quote: null,
+      shelf: "reading",
+      capture: null,
+    },
+    {
+      type: "highlight",
+      id: "h1",
+      itemId: "a1",
+      title: "The bitter lesson, revisited",
+      quote: QUOTE_1,
+      shelf: "reading",
+      capture: null,
+    },
+    {
+      type: "highlight",
+      id: "h2",
+      itemId: "a1",
+      title: "The bitter lesson, revisited",
+      quote: QUOTE_2,
+      shelf: "reading",
+      capture: null,
+    },
+    {
+      type: "note",
+      id: "n1",
+      itemId: "a1",
+      title: "The bitter lesson, revisited",
+      quote: "This is the argument for keeping the Librarian's tools small and replaceable.",
+      shelf: "reading",
+      capture: null,
+    },
+    {
+      type: "item",
+      id: "t1",
+      itemId: "t1",
+      title: "Thread: why every agent needs an undo button",
+      quote: null,
+      shelf: "reading",
+      capture: null,
+    },
+  ],
+  links: [
+    {
+      id: "pl1",
+      relation: { key: "part_of", name: "part of" },
+      direction: "out",
+      page: { id: "pg2", kind: "topic", title: "AI agents" },
+      explanation: "A concept within the Topic.",
+    },
+    {
+      id: "pl2",
+      relation: { key: "implements", name: "implements" },
+      direction: "in",
+      page: { id: "pg3", kind: "technology", title: "Durable Objects" },
+      explanation: "Durable Objects host long-running scaffolding.",
+    },
+  ],
+  notes: [],
+  comments: [
+    {
+      id: "cm1",
+      pageId: "pg1",
+      kind: "question",
+      mark: null,
+      quote: "the domain knowledge the essay warned about",
+      anchored: true,
+      start: null,
+      end: null,
+      author: "owner",
+      origin: null,
+      state: "answered",
+      messages: [
+        {
+          id: "cmm1",
+          author: "owner",
+          body: "Does anything I've read argue the opposite?",
+          revision: null,
+          createdAt: NOW - DAY,
+        },
+        {
+          id: "cmm2",
+          author: "librarian",
+          body: "Not directly. The undo thread comes closest: it argues one part of the scaffolding lasts. I added a sentence for it.",
+          revision: 3,
+          createdAt: NOW - DAY + HOUR,
+        },
+      ],
+      createdAt: NOW - DAY,
+      updatedAt: NOW - DAY + HOUR,
+    },
+  ],
+  revisions: [
+    { revision: 3, cause: "comment", activityId: "ac3", createdAt: NOW - DAY + HOUR },
+    { revision: 2, cause: "compile", activityId: "ac2", createdAt: NOW - 2 * DAY },
+    { revision: 1, cause: "compile", activityId: "ac1", createdAt: NOW - 4 * DAY },
+  ],
+  item: null,
+  topicItems: [],
+  mergedInto: null,
+  generatedAt: NOW - DAY + HOUR,
+  createdAt: NOW - 4 * DAY,
+};
+
+const card = (over: Partial<Card> & Pick<Card, "id" | "kind" | "body">): Card => ({
+  origin: "automatic",
+  state: "new",
+  refs: [],
+  actions: [],
+  lines: [],
+  acquisition: null,
+  chatMessageId: null,
+  actedWith: null,
+  actedAt: null,
+  createdAt: NOW - 3 * HOUR,
+  updatedAt: NOW - 3 * HOUR,
+  ...over,
+});
+
+export const CARDS: Card[] = [
+  card({
+    id: "k1",
+    kind: "contradiction",
+    body: "Two of your sources disagree on whether agent scaffolding lasts. Sutton's revisit calls it temporary; the undo thread says the log is the part that stays.",
+    refs: [
+      { type: "item", id: "a1", label: "The bitter lesson, revisited" },
+      { type: "item", id: "t1", label: "Thread: why every agent needs an undo button" },
+    ],
+  }),
+  card({
+    id: "k2",
+    kind: "acquisition",
+    body: "Cited in a passage you highlighted: the original 2019 essay.",
+    actions: [
+      { key: "accept", label: "Save to Library" },
+      { key: "decline", label: "Not for me" },
+    ],
+    acquisition: {
+      id: "aq1",
+      url: "http://www.incompleteideas.net/IncIdeas/BitterLesson.html",
+      title: "The Bitter Lesson (2019)",
+      reason: "Cited in a passage you highlighted.",
+      origin: "reference",
+      entryId: null,
+      highlightId: "h1",
+      state: "pending",
+      itemId: null,
+      decidedAt: null,
+      createdAt: NOW - 5 * HOUR,
+    },
+    createdAt: NOW - 5 * HOUR,
+  }),
+  card({
+    id: "k3",
+    kind: "changes",
+    state: "seen",
+    body: "Housekeeping today: 4 changes.",
+    lines: [
+      {
+        activityId: "ac10",
+        summary:
+          "Moved “Ten predictions for the browser in 2027” to the Stacks (untouched for 31 days)",
+        undone: false,
+      },
+      {
+        activityId: "ac11",
+        summary: "Revised “Agent scaffolding” with 2 new sources",
+        undone: false,
+      },
+      { activityId: "ac12", summary: "Merged Topic “LLM agents” into “AI agents”", undone: false },
+      { activityId: "ac13", summary: "Tagged 3 items “local-first”", undone: true },
+    ],
+    actions: [{ key: "keep", label: "Keep all" }],
+    createdAt: NOW - 7 * HOUR,
+  }),
+  card({
+    id: "k4",
+    kind: "collection_suggestion",
+    body: "Three items you saved this week fit “Agent design”.",
+    refs: [{ type: "collection", id: "c1", label: "Agent design" }],
+    actions: [{ key: "add", label: "Add to the Collection" }],
+    createdAt: NOW - DAY,
+  }),
+];
+
+const msg = (
+  over: Partial<ChatMessage> & Pick<ChatMessage, "id" | "author" | "body">,
+): ChatMessage => ({
+  authorName: null,
+  outside: null,
+  citations: [],
+  steps: [],
+  status: "done",
+  replyTo: null,
+  subject: null,
+  cards: [],
+  pageId: null,
+  createdAt: NOW - 2 * HOUR,
+  ...over,
+});
+
+export const CHAT: ChatMessage[] = [
+  msg({
+    id: "m1",
+    author: "owner",
+    body: "What have I read about undo for agents?",
+    createdAt: NOW - 2 * HOUR,
+  }),
+  msg({
+    id: "m2",
+    author: "librarian",
+    replyTo: "m1",
+    body: "Two sources. The undo thread argues every agent action should be logged with enough to undo it [item:t1], and your note on Sutton's revisit reads it as a case for small, replaceable tools [highlight:h2].",
+    citations: [
+      {
+        type: "item",
+        id: "t1",
+        itemId: "t1",
+        title: "Thread: why every agent needs an undo button",
+        quote: null,
+      },
+      {
+        type: "highlight",
+        id: "h2",
+        itemId: "a1",
+        title: "The bitter lesson, revisited",
+        quote: QUOTE_2,
+      },
+    ],
+    outside:
+      "Event sourcing is the usual name for keeping every change as a record you can replay.",
+    steps: ["Searched the library for “undo agents”", "Read Agent scaffolding"],
+    createdAt: NOW - 2 * HOUR + 30_000,
+  }),
+  msg({
+    id: "m3",
+    author: "owner",
+    body: "Archive the browser predictions piece, I won't read it.",
+    createdAt: NOW - HOUR,
+  }),
+  msg({
+    id: "m4",
+    author: "librarian",
+    replyTo: "m3",
+    body: "Done: “Ten predictions for the browser in 2027” is in the Stacks. You can undo it from Activity.",
+    steps: ["Archived “Ten predictions for the browser in 2027”"],
+    createdAt: NOW - HOUR + 20_000,
+  }),
+];
+
+export const SOURCES: Source[] = [
+  {
+    id: "src1",
+    kind: "feed",
+    address: "https://simonwillison.net/atom/everything/",
+    title: "Simon Willison’s Weblog",
+    siteUrl: "https://simonwillison.net",
+    settings: {},
+    status: "ok",
+    error: null,
+    lastCheckedAt: NOW - 20 * 60_000,
+    nextCheckAt: NOW + 40 * 60_000,
+    unreadCount: 7,
+    createdAt: NOW - 30 * DAY,
+    updatedAt: NOW - 20 * 60_000,
+  },
+  {
+    id: "src2",
+    kind: "feed",
+    address: "https://www.inkandswitch.com/index.xml",
+    title: "Ink & Switch",
+    siteUrl: "https://www.inkandswitch.com",
+    settings: {},
+    status: "failing",
+    error: "The feed answered 404 three times in a row.",
+    lastCheckedAt: NOW - 2 * HOUR,
+    nextCheckAt: NOW + HOUR,
+    unreadCount: 0,
+    createdAt: NOW - 60 * DAY,
+    updatedAt: NOW - 2 * HOUR,
+  },
+];
+
+const entry = (over: Partial<Entry> & Pick<Entry, "id" | "title">): Entry => ({
+  sourceId: "src1",
+  url: `https://simonwillison.net/2026/Dec/${over.id}/`,
+  author: "Simon Willison",
+  publishedAt: NOW - 5 * HOUR,
+  summary: null,
+  state: "unread",
+  itemId: null,
+  expiresAt: NOW + 29 * DAY,
+  createdAt: NOW - 5 * HOUR,
+  updatedAt: NOW - 5 * HOUR,
+  ...over,
+});
+
+export const ENTRIES: Entry[] = [
+  entry({
+    id: "en1",
+    title: "Prompt injection is still unsolved",
+    summary: "A year-end look at where defences stand and why tool use makes it worse.",
+  }),
+  entry({
+    id: "en2",
+    title: "Notes on the new MCP authorization spec",
+    summary: "What changed in the spec and what clients need to do.",
+    state: "promoted",
+    publishedAt: NOW - DAY,
+  }),
+  entry({
+    id: "en3",
+    title: "A tiny SQLite trick for full-text search",
+    state: "saved",
+    itemId: "a2",
+    publishedAt: NOW - 2 * DAY,
+  }),
+];
+
+const activity = (
+  over: Partial<Activity> & Pick<Activity, "id" | "action" | "summary" | "reason">,
+): Activity => ({
+  role: "librarian",
+  origin: null,
+  targetType: "item",
+  targetId: "s1",
+  undoneAt: null,
+  createdAt: NOW - 3 * HOUR,
+  ...over,
+});
+
+export const ACTIVITY: Activity[] = [
+  activity({
+    id: "ac20",
+    action: "archive_item",
+    summary: "Archived “Ten predictions for the browser in 2027”",
+    reason: "You asked in Chat: “Archive the browser predictions piece”",
+    origin: { via: "chat", messageId: "m3" },
+    createdAt: NOW - HOUR,
+  }),
+  activity({
+    id: "ac21",
+    action: "revise_page",
+    targetType: "page",
+    targetId: "pg1",
+    summary: "Revised “Agent scaffolding”",
+    reason: "Answering your question on the page",
+  }),
+  activity({
+    id: "ac22",
+    action: "save",
+    summary: "Saved “Notes on the new MCP authorization spec”",
+    reason: "Asked by Claude",
+    role: "assistant",
+    origin: { via: "mcp", clientId: "claude", clientName: "Claude" },
+    createdAt: NOW - 6 * HOUR,
+  }),
+  activity({
+    id: "ac23",
+    action: "tag",
+    summary: "Tagged 3 items “local-first”",
+    reason: "They share the Topic",
+    undoneAt: NOW - 4 * HOUR,
+    createdAt: NOW - 8 * HOUR,
+  }),
+];
+
+export const MEMBERSHIP: Membership = {
+  settings: {
+    interests: ["AI agents", "local-first software", "calm technology"],
+    exclusions: ["crypto"],
+    boldness: "balanced",
+    bulletinFrequency: "daily",
+    pushNotifications: false,
+    connectors: {},
+    publicist: { formats: ["x", "linkedin", "article"], pitchesPerWeek: 3, notes: "" },
+  },
+  budgetEur: 50,
+  notes: "Prefer primary sources. Don't suggest anything about crypto.",
+  connectorSections: [],
+  updatedAt: NOW - 3 * DAY,
+};
+
+export const INTERESTS: Interest[] = [
+  {
+    id: "i1",
+    kind: "topic",
+    key: "AI agents",
+    learned: 0.82,
+    evidence: 14,
+    adjustment: 0,
+    correction: null,
+    weight: 0.82,
+    updatedAt: NOW - HOUR,
+  },
+  {
+    id: "i2",
+    kind: "site",
+    key: "simonwillison.net",
+    learned: 0.64,
+    evidence: 9,
+    adjustment: 0,
+    correction: null,
+    weight: 0.64,
+    updatedAt: NOW - DAY,
+  },
+  {
+    id: "i3",
+    kind: "author",
+    key: "Martin Kleppmann",
+    learned: 0.4,
+    evidence: 3,
+    adjustment: 0,
+    correction: 0.7,
+    weight: 0.7,
+    updatedAt: NOW - DAY,
+  },
+];
+
+export const USAGE: UsageSummary = {
+  monthStart: Date.parse("2026-12-01T00:00:00Z"),
+  budgetEur: 50,
+  spentEur: 11.4,
+  level: "normal",
+  workloads: [
+    { workload: "summarise", calls: 212, spentEur: 3.1 },
+    { workload: "agent", calls: 48, spentEur: 6.9 },
+    { workload: "embed", calls: 640, spentEur: 0.2 },
+  ],
+};
+
+export const PITCHES: Pitch[] = [
+  {
+    id: "pi1",
+    angle: "The part of agent scaffolding that lasts is the undo log",
+    whyNow: "You highlighted both sides of this in the last week.",
+    format: "linkedin",
+    topic: "AI agents",
+    claims: [
+      {
+        text: "Sutton's revisit calls scaffolding temporary.",
+        sources: [
+          {
+            type: "highlight",
+            id: "h2",
+            itemId: "a1",
+            title: "The bitter lesson, revisited",
+            url: "https://incompleteideas.net",
+            quote: QUOTE_2,
+            note: null,
+          },
+        ],
+      },
+    ],
+    support: [
+      {
+        type: "highlight",
+        id: "h2",
+        itemId: "a1",
+        title: "The bitter lesson, revisited",
+        url: "https://incompleteideas.net",
+        quote: QUOTE_2,
+        note: null,
+      },
+    ],
+    state: "ready",
+    verdicts: [{ claim: 1, supported: true, reason: "The highlight says so." }],
+    checkedAt: NOW - 3 * HOUR,
+    withheldReason: null,
+    draftId: null,
+    createdAt: NOW - 4 * HOUR,
+  },
+];
+
+export const DRAFTS: Draft[] = [
+  {
+    id: "dr1",
+    pitchId: null,
+    format: "article",
+    topic: "Calm technology",
+    title: "Software that leaves you alone",
+    body: "# Software that leaves you alone\n\nCalm technology asks for attention only when it must. [item:a3]\n\nMost reading apps do the opposite.",
+    citations: [
+      {
+        type: "item",
+        id: "a3",
+        itemId: "a3",
+        title: "Designing calm technology",
+        url: "https://calmtech.com",
+        quote: null,
+        note: null,
+        owner: false,
+        publishable: true,
+      },
+    ],
+    publishedAt: null,
+    publishedUrl: null,
+    createdAt: NOW - 3 * DAY,
+    updatedAt: NOW - DAY,
+  },
+];
+
+export const SEARCH: SearchResult[] = [
+  {
+    kind: "page",
+    id: "pg1",
+    itemId: null,
+    title: "Agent scaffolding",
+    snippet: "The tools, prompts and checks built around a model so that it can act.",
+    pageKind: "concept",
+    matchedBy: ["keyword", "meaning"],
+    score: 0.92,
+  },
+  {
+    kind: "highlight",
+    id: "h2",
+    itemId: "a1",
+    title: "The bitter lesson, revisited",
+    snippet: QUOTE_2,
+    matchedBy: ["meaning"],
+    score: 0.81,
+  },
+  {
+    kind: "item",
+    id: "t1",
+    itemId: "t1",
+    title: "Thread: why every agent needs an undo button",
+    snippet: "Every action an agent takes should be logged with enough to undo it.",
+    matchedBy: ["keyword"],
+    score: 0.77,
+  },
+  {
+    kind: "note",
+    id: "n1",
+    itemId: "a1",
+    title: "The bitter lesson, revisited",
+    snippet: "This is the argument for keeping the Librarian's tools small and replaceable.",
+    matchedBy: ["keyword"],
+    score: 0.7,
+  },
+];
+
+export const CONNECTORS: ConnectorInfo[] = [
+  {
+    kind: "feed",
+    label: "Feed",
+    description: "An RSS, Atom or JSON Feed address, or a site that links to one.",
+    fields: [
+      {
+        name: "url",
+        label: "Feed or site address",
+        type: "url",
+        required: true,
+        placeholder: "https://example.com/feed.xml",
+      },
+    ],
+  },
+];
+
+export const INVITES: Invite[] = [
+  {
+    id: "iv1",
+    note: "For Sam",
+    createdAt: NOW - DAY,
+    expiresAt: NOW + 6 * DAY,
+    usedAt: null,
+    usedBy: null,
+    revoked: false,
+  },
+  {
+    id: "iv2",
+    note: "First invite",
+    createdAt: NOW - 30 * DAY,
+    expiresAt: NOW - 29 * DAY,
+    usedAt: NOW - 30 * DAY,
+    usedBy: "David",
+    revoked: false,
+  },
+];
+
+const price = { input: 1, output: 5 };
+export const AI_SETTINGS: AiSettings = {
+  workloads: [
+    {
+      workload: "summarise",
+      kind: "chat",
+      current: { kind: "chat", model: "anthropic/claude-haiku-5.5", price },
+      default: { kind: "chat", model: "@cf/mistralai/mistral-small-3.1-24b-instruct", price },
+      changed: { at: NOW - 2 * DAY, by: "David" },
+    },
+    {
+      workload: "agent",
+      kind: "chat",
+      current: { kind: "chat", model: "anthropic/claude-sonnet-5.5", price },
+      default: { kind: "chat", model: "anthropic/claude-sonnet-5.5", price },
+      changed: null,
+    },
+    {
+      workload: "embed",
+      kind: "embedding",
+      current: {
+        kind: "embedding",
+        model: "@cf/baai/bge-m3",
+        protocol: "workers-ai",
+        dimensions: 1024,
+        minSimilarity: 0.5,
+        price,
+      },
+      default: {
+        kind: "embedding",
+        model: "@cf/baai/bge-m3",
+        protocol: "workers-ai",
+        dimensions: 1024,
+        minSimilarity: 0.5,
+        price,
+      },
+      changed: null,
+    },
+  ],
+  catalogue: [
+    {
+      model: "anthropic/claude-haiku-5.5",
+      label: "Claude Haiku 5.5",
+      provider: "Anthropic",
+      kind: "chat",
+      price,
+    },
+    {
+      model: "anthropic/claude-sonnet-5.5",
+      label: "Claude Sonnet 5.5",
+      provider: "Anthropic",
+      kind: "chat",
+      price,
+    },
+    {
+      model: "@cf/mistralai/mistral-small-3.1-24b-instruct",
+      label: "Mistral Small 3.1 24B",
+      provider: "Workers AI",
+      kind: "chat",
+      price,
+    },
+    {
+      model: "@cf/baai/bge-m3",
+      label: "BGE M3",
+      provider: "Workers AI",
+      kind: "embedding",
+      price,
+      protocol: "workers-ai",
+      dimensions: 1024,
+      minSimilarity: 0.5,
+    },
+  ],
+  embedDimensions: 1024,
+  reembed: null,
+};
+
+export type CollectionT = Collection;
+export type DraftT = Draft;

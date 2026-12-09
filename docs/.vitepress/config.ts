@@ -7,6 +7,7 @@ const pages = [
   { text: "Architecture", link: "/architecture" },
   { text: "Data model", link: "/data-model" },
   { text: "Design system", link: "/design-system" },
+  { text: "Design review", link: "/design-review" },
   { text: "Decisions", link: "/decisions" },
   { text: "Roadmap", link: "/roadmap" },
   { text: "Test corpus", link: "/test-corpus" },
