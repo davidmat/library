@@ -33,7 +33,14 @@ The bench calls models with the `Models` class from `packages/ai`, the same code
 
 ## Who can open it
 
-The admin only (decision 182). The bench has no accounts of its own. Sign-in is handed off from the app, the way the MCP Worker's is (decision 183): the bench sends the browser to the API's `/bench-sign-in`, which checks the Library session and the admin flag and returns a one-time ticket to the bench; the bench redeems it with `BenchService.signIn`, and keeps its own session (an HttpOnly cookie on the bench host, its SHA-256 in the bench's D1, 12 hours). Every request checks with `BenchService.isAdmin` at most once a minute, so removing the admin flag closes the bench within a minute. State-changing requests must come from the bench's own origin (decision 309).
+The admin only (decision 182). The bench has no accounts of its own. Sign-in is handed off from the app, like the MCP Worker's (decision 183), with the protections OAuth would give it (decision 309):
+
+1. The bench makes a random `state`, keeps it in a short-lived HttpOnly cookie on the bench host, and sends the browser to the API's `/bench-sign-in?state=<state>`.
+2. The API checks the Library session (signed out: the app's sign-in, then back) and `users.admin`, makes a one-time ticket bound to that `state` (only their SHA-256 are stored, 2 minutes), and redirects to the bench's `/auth` with the ticket and the state. The bench's address is the API's `BENCH_ORIGIN` variable, one per environment, never taken from the request, so the ticket cannot be sent anywhere else.
+3. The bench's `/auth` checks that the state matches its cookie, so a ticket made for someone else's browser is refused, and redeems the ticket with `BenchService.signIn(ticket, state)`, which marks it used.
+4. The bench keeps its own session: an HttpOnly, Secure, SameSite=Lax cookie on the bench host, its SHA-256 in the bench's D1, 12 hours.
+
+Every request checks with `BenchService.isAdmin` at most once a minute, so removing the admin flag closes the bench within a minute. State-changing requests must come from the bench's own origin.
 
 `BenchService` is a named `WorkerEntrypoint` of the API Worker, reachable only through the Service Binding. Its methods: `signIn`, `isAdmin`, `configuration` (the workload configuration in use and the model catalogue) and `makeDefault`.
 
@@ -43,7 +50,9 @@ A run is a set of workloads, a set of models per workload, a budget and the data
 
 The Workflow takes the cases one at a time per workload and model, four in parallel, each in its own `step.do`: call the model, score the reply, write the result row. A step is retried by the Workflow if the Worker dies, and its result is kept, so a reload or a deploy loses nothing. A failed model call is a result too (score 0, the error kept), not a retry: the comparison counts failures. `embed` embeds the documents once in a step of its own, then ranks each query as a case.
 
-Before each case the step checks the run's spend against its budget, and the month's spend against the bench's monthly budget, from D1. A run that reaches either stops after the cases in hand and is marked "Stopped at its budget"; every result so far is kept. Stop from the page marks the run stopping, and the next step ends it.
+Before each case the step reserves the case's highest possible cost (its input's tokens and the reply's token limit at the model's price, and the judge's call when it has one) against both the run's budget and the month's, in one conditional D1 update; a case that does not fit is not started. After the case the reservation is replaced by what it really cost. So parallel cases and runs started together cannot spend past either budget, except where a provider reports more tokens than the limit allowed, or a model has no known price (its cost counts as unknown and is shown as such). A run that cannot reserve its next case stops and is marked "Stopped at its budget"; every result so far is kept. Stop from the page marks the run stopping, and no further case is started.
+
+Each case's step catches a failed model call and records it as a failed result, so it does not throw. The step is retried (up to twice) only when the Worker itself fails before the result is written, and it first looks for a result already written for that case, so a retry never calls the model twice for a written result.
 
 ## Datasets
 
@@ -57,7 +66,7 @@ A dataset is a workload's list of cases. `apps/bench/scripts/datasets.ts` builds
 | `decide` | 30 bounded choices | `packages/ai/eval/decide.json` |
 | `embed` | 46 queries over 41 passages | `packages/ai/eval/embed.json` |
 | `watch` | 20 public talks on YouTube | A list of addresses with phrases each talk says |
-| `transcribe` | 20 corpus paragraphs read aloud, and the 2 public-domain recordings of the old set | Paragraphs of `expected.md`, read by the `BENCH` voices once and kept in `MEDIA` |
+| `transcribe` | 20 corpus paragraphs read aloud, and the 2 public-domain recordings of the old set | Paragraphs of `expected.md`, read by the `BENCH` voices once and kept in `MEDIA`; the recordings have no reference text and are scored on phrases they say, like `watch` |
 | `describe` | 20 figures with captions from corpus pages | The image, fetched once and kept in `MEDIA`; its caption and alt text |
 | `websearch` | 20 questions a corpus page answers | The page's title and subject; the page's address is the expected result |
 | `agent` | 20 questions over a shelf of 8 corpus pages | Hand-written questions with the pages to cite and phrases the answer needs |
@@ -75,7 +84,7 @@ Every case scores from 0 to 1. Where the answer can be checked, it is checked; w
 | `relate` | Classification right (0.4), evidence quotes found in the passages (0.3), one sentence (0.1); concept cases: share of passages cited |
 | `repair` | Share of anchor lines found: every heading, the first paragraph and the first line of every code block |
 | `watch` | Share of the talk's phrases in the transcript |
-| `transcribe` | 1 minus the word error rate against the text read aloud (at least 0) |
+| `transcribe` | Paragraphs read aloud: 1 minus the word error rate against the text (at least 0). The two recordings: share of their phrases in the transcript |
 | `websearch` | 1 when the expected page is among the results, 0.5 when a page of its site is, else 0 |
 | `summarise` | Half checks (valid reply, right language, 3 to 7 key points, addressed to the owner), half judge (faithful, covers the main points, says why it matters) |
 | `describe` | Half the caption's key words found, half judge (accurate, specific, nothing invented) |
