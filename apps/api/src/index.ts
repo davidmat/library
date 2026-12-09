@@ -146,7 +146,7 @@ for (const path of RETIRED_PATHS)
 
 /** How long one Chat stream stays open, and how often it looks for more of the answer. */
 const STREAM_FOR_MS = 5 * 60_000;
-const STREAM_POLL_MS = 400;
+const STREAM_POLL_MS = 750;
 
 const api = new Hono<AppEnv>();
 api.use("*", requireUser);
@@ -973,18 +973,22 @@ api.get("/chat/:id/stream", async (c) => {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      let last = "";
+      let seen: string | null = null;
       const deadline = Date.now() + STREAM_FOR_MS;
       for (;;) {
-        const message = await chat.message(id);
-        if (!message) break;
-        const json = JSON.stringify(message);
-        if (json !== last) {
-          controller.enqueue(encoder.encode(`event: message\ndata: ${json}\n\n`));
-          last = json;
+        // One query a poll; the whole message (several queries) only when it changed.
+        const version = await chat.version(id);
+        if (version === null) break;
+        if (version !== seen) {
+          seen = version;
+          const message = await chat.message(id);
+          if (!message) break;
+          controller.enqueue(
+            encoder.encode(`event: message\ndata: ${JSON.stringify(message)}\n\n`),
+          );
+          if (message.status === "done" || message.status === "failed") break;
         }
-        if (message.status === "done" || message.status === "failed" || Date.now() > deadline)
-          break;
+        if (Date.now() > deadline) break;
         await new Promise((resolve) => setTimeout(resolve, STREAM_POLL_MS));
       }
       controller.enqueue(encoder.encode("event: end\ndata: {}\n\n"));

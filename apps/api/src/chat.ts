@@ -84,6 +84,24 @@ export class Chat {
     return row ? ((await this.toMessages([row]))[0] ?? null) : null;
   }
 
+  /**
+   * A cheap fingerprint of a message as it stands: one query, which changes whenever its text,
+   * steps, status or cards change. The stream polls this and reads the whole message only when it
+   * moves, so a long answer stays well under D1's per-request query limit.
+   */
+  async version(id: string): Promise<string | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT status, updated_at, length(body) AS body, length(steps) AS steps, page_id,
+           (SELECT COUNT(*) || ':' || COALESCE(MAX(c.updated_at), 0) FROM cards c
+            WHERE c.user_id = m.user_id AND c.chat_message_id = m.id AND c.deleted_at IS NULL) AS cards
+         FROM chat_messages m WHERE m.user_id = ? AND m.id = ?`,
+      )
+      .bind(this.userId, id)
+      .first<Record<string, string | number | null>>();
+    return row ? Object.values(row).join("|") : null;
+  }
+
   row(id: string): Promise<MessageRow | null> {
     return this.db
       .prepare(`SELECT ${COLUMNS} FROM chat_messages WHERE user_id = ? AND id = ?`)
