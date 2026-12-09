@@ -115,13 +115,18 @@ async function setSpent(userId: string, share: number) {
 describe("automatic work", () => {
   it("posts only to the board, and only past the notability threshold", async () => {
     const { id: userId, cookie } = await createUser();
-    const pageless = { kind: "insight", body: "Four saves this week argue about retries." };
-    const minor = await tool(userId, "post_card", { ...pageless, notability: 0.3 });
+    const essay = await addItem(userId, "Retries considered harmful");
+    const insight = {
+      kind: "insight",
+      body: "Four saves this week argue about retries, starting with the essay calling them harmful.",
+      refs: [{ type: "item", id: essay }],
+    };
+    const minor = await tool(userId, "post_card", { ...insight, notability: 0.3 });
     expect(minor).toMatchObject({ error: true, text: expect.stringMatching(/threshold/) });
     expect(NOTABILITY_THRESHOLD).toBe(0.6);
     expect(await board(cookie)).toEqual([]);
 
-    const notable = await tool(userId, "post_card", { ...pageless, notability: 0.8 });
+    const notable = await tool(userId, "post_card", { ...insight, notability: 0.8 });
     expect(notable.error).toBe(false);
     const [card] = await board(cookie);
     expect(card).toMatchObject({
@@ -138,15 +143,23 @@ describe("automatic work", () => {
   it("stops insight and discovery cards at 80% of the budget; questions go on", async () => {
     const { id: userId, cookie } = await createUser();
     await setSpent(userId, 0.85);
+    const outage = await addItem(userId, "The Kinesis outage, hour by hour");
+    const postmortem = await addItem(userId, "Postmortem: Kinesis in us-east-1");
     const insight = await tool(userId, "post_card", {
       kind: "connection",
-      body: "Two of your saves describe the same incident.",
+      body: "Two of your saves describe the same Kinesis outage.",
+      refs: [
+        { type: "item", id: outage },
+        { type: "item", id: postmortem },
+      ],
       notability: 0.9,
     });
     expect(insight).toMatchObject({ error: true, text: expect.stringMatching(/80%/) });
+    const tools = await addItem(userId, "Tools for the Reference shelf", "reference");
     const question = await tool(userId, "post_card", {
       kind: "question",
       body: "Should the Reference shelf keep tools only?",
+      refs: [{ type: "item", id: tools }],
       notability: 0.9,
     });
     expect(question.error).toBe(false);
@@ -309,7 +322,7 @@ describe("recommendation cards", () => {
     const recommend = (itemId: string, refs: { type: string; id: string }[]) =>
       tool(userId, "post_card", {
         kind: "recommendation",
-        body: "Your new highlight makes this one worth a second look.",
+        body: "Your new highlight on jitter makes this old essay on retries worth a second look.",
         itemId,
         refs,
         notability: 0.8,

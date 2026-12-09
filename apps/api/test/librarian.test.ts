@@ -217,6 +217,7 @@ describe("the agent runtime", () => {
 
   it("resumes unfinished work after an interruption", async () => {
     const { id: userId } = await createUser();
+    await addItem(userId, "Queue papers, collected");
     const ids = await addEntries(userId, [
       { title: "Durable execution in practice", url: "https://b.example/durable" },
     ]);
@@ -239,6 +240,7 @@ describe("the agent runtime", () => {
                 name: "propose_acquisition",
                 arguments: {
                   entryId: "@entry(Durable execution)",
+                  because: [{ type: "item", id: "@item(Queue papers)" }],
                   reason: "Matches the queue papers.",
                 },
               },
@@ -315,7 +317,8 @@ describe("the activity log and undo", () => {
             name: "propose_acquisition",
             arguments: {
               entryId: "@entry(A new feed entry)",
-              reason: "Follows up the field guide.",
+              because: [{ type: "item", id: "@item(field guide)" }],
+              reason: "Follows up the field guide on queues.",
             },
           },
           { name: "list_reading", arguments: {} },
@@ -550,6 +553,7 @@ describe("the daily review", () => {
 describe("Acquisitions", () => {
   it("come from Periodicals with a reason; accepting saves, declining is remembered", async () => {
     const { id: userId, cookie } = await createUser();
+    await addItem(userId, "Duplicate deliveries, and what to do about them");
     const ids = await addEntries(userId, [
       {
         title: "Idempotent consumers",
@@ -570,12 +574,17 @@ describe("Acquisitions", () => {
             name: "propose_acquisition",
             arguments: {
               entryId: "@entry(Idempotent consumers)",
+              because: [{ type: "item", id: "@item(Duplicate deliveries)" }],
               reason: "Answers your note on duplicate deliveries.",
             },
           },
           {
             name: "propose_acquisition",
-            arguments: { entryId: "@entry(Exactly-once)", reason: "The counterpoint to it." },
+            arguments: {
+              entryId: "@entry(Exactly-once)",
+              because: [{ type: "item", id: "@item(Duplicate deliveries)" }],
+              reason: "The counterpoint on duplicate deliveries.",
+            },
           },
         ],
       },
@@ -588,7 +597,12 @@ describe("Acquisitions", () => {
     const list = await json("/acquisitions", cookie, AcquisitionList);
     expect(list.acquisitions.map((a) => [a.title, a.reason, a.origin, a.state]).sort()).toEqual(
       [
-        ["Exactly-once is a lie", "The counterpoint to it.", "periodicals", "pending"],
+        [
+          "Exactly-once is a lie",
+          "The counterpoint on duplicate deliveries.",
+          "periodicals",
+          "pending",
+        ],
         [
           "Idempotent consumers",
           "Answers your note on duplicate deliveries.",
@@ -716,12 +730,41 @@ describe("web search", () => {
       { tools: [{ name: "search_web", arguments: { query: "message queue backpressure" } }] },
       {
         tools: [
+          // A primer, a suggestion tied to nothing, and one that names nothing it cites are all
+          // refused (issue #160); the specific one goes through.
+          {
+            name: "propose_acquisition",
+            arguments: {
+              url: "https://queues.example/what-is-a-message-queue",
+              title: "What is a message queue?",
+              because: [{ type: "item", id: "@item(Retry budgets)" }],
+              reason: "Background on retry budgets and message queues.",
+            },
+          },
           {
             name: "propose_acquisition",
             arguments: {
               url: "https://queues.example/backpressure-in-practice",
               title: "Backpressure in practice: keeping queues healthy",
               reason: "A practical piece for your Message queues Topic: when to shed load.",
+            },
+          },
+          {
+            name: "propose_acquisition",
+            arguments: {
+              url: "https://queues.example/backpressure-in-practice",
+              title: "Backpressure in practice: keeping queues healthy",
+              because: [{ type: "item", id: "@item(Retry budgets)" }],
+              reason: "A practical piece for your Message queues Topic: when to shed load.",
+            },
+          },
+          {
+            name: "propose_acquisition",
+            arguments: {
+              url: "https://queues.example/backpressure-in-practice",
+              title: "Backpressure in practice: keeping queues healthy",
+              because: [{ type: "item", id: "@item(Retry budgets)" }],
+              reason: "Goes past your Retry budgets piece: when to shed load instead of retrying.",
             },
           },
         ],
@@ -735,6 +778,13 @@ describe("web search", () => {
     // The run names the Topics to search on, never one the owner avoids.
     expect(requests[0]).toMatch(/Topic: Message queues/);
     expect(requests[0]).not.toMatch(/Topic: Celebrity gossip/);
+    // It also sees what the owner actually saved, so it can search from specifics.
+    expect(requests[0]).toMatch(/\[item:[^\]]+\] “Retry budgets”/);
+    expect(requests[0]).toMatch(/never from a Topic name alone/);
+    // The three generic suggestions were refused, each saying why.
+    expect(requests[2]).toMatch(/primer or overview/);
+    expect(requests[2]).toMatch(/the item, highlight or page in the library it builds on/);
+    expect(requests[2]).toMatch(/never says which of the things it cites/);
     // The search went to the gateway's Web Search API with the configured provider.
     const [search] = gateway.callsFor("websearch");
     expect(search).toMatchObject({
@@ -751,7 +801,14 @@ describe("web search", () => {
       url: "https://queues.example/backpressure-in-practice",
       origin: "web_search",
       state: "pending",
+      reason: "Goes past your Retry budgets piece: when to shed load instead of retrying.",
     });
+    // Its card shows what it builds on.
+    const [card] = (await json("/bulletin", cookie, CardList)).cards;
+    expect(card?.refs.map((r) => [r.type, r.label])).toEqual([
+      ["acquisition", "Backpressure in practice: keeping queues healthy"],
+      ["item", "Retry budgets"],
+    ]);
     // Each search is metered like a model call, at the configured price per search.
     const usage = await env.DB.prepare(
       "SELECT priority, input_units, cost_micro_eur FROM usage WHERE user_id = ? AND workload = 'websearch'",
