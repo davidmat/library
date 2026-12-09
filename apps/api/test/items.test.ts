@@ -1,5 +1,5 @@
 import { env } from "cloudflare:test";
-import { ItemContent, ItemList, SaveResponse } from "@library/schema";
+import { ItemContent, ItemHighlights, ItemList, SaveResponse } from "@library/schema";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StageSkipped } from "../src/media";
 import { runStage, StageBusy, snapshotKey } from "../src/pipeline";
@@ -151,9 +151,26 @@ describe("saving", () => {
     const url = "https://example.com/paywalled";
     const { id } = SaveResponse.parse(await (await save(cookie, { url })).json());
     await drainQueue({ fetchPage: async () => ARTICLE.replace("On saving things", "Teaser") });
+    // A highlight made on the server's capture.
+    const made = await call(`/items/${id}/highlights`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ quote: "Paragraph 4 of an article" }),
+    });
+    expect(made.status).toBe(201);
     const replaced = SaveResponse.parse(await (await save(cookie, { url, html: ARTICLE })).json());
     expect(replaced.id).toBe(id);
     await drainQueue();
+    // The highlight is kept, anchored in the browser's page (which has a different title).
+    const { highlights } = ItemHighlights.parse(
+      await (await call(`/items/${id}/highlights`, { cookie })).json(),
+    );
+    expect(highlights).toHaveLength(1);
+    expect(highlights[0]).toMatchObject({ quote: "Paragraph 4 of an article" });
+    expect(highlights[0]?.position).not.toBeNull();
+    expect(await (await call(`/items/${id}`, { cookie })).json()).toMatchObject({
+      title: "On saving things",
+    });
     const snapshots = await env.DB.prepare(
       "SELECT capture_method FROM snapshots WHERE item_id = ? ORDER BY created_at",
     )
@@ -164,6 +181,22 @@ describe("saving", () => {
     const third = SaveResponse.parse(await (await save(cookie, { url, html: ARTICLE })).json());
     expect(third.id).not.toBe(id);
     await drainQueue();
+  });
+
+  it("makes a new item when the server's capture of the page is still being processed", async () => {
+    const { cookie } = await createUser();
+    const url = "https://example.com/in-flight";
+    const first = SaveResponse.parse(await (await save(cookie, { url })).json());
+    // The server's snapshot is stored and extraction is still to come.
+    const snapshot = queued.shift();
+    if (snapshot) queued.push(snapshot);
+    await drainQueue({ fetchPage: async () => ARTICLE }).catch(() => {});
+    await env.DB.prepare("UPDATE items SET status = 'extracting' WHERE id = ?")
+      .bind(first.id)
+      .run();
+    const second = SaveResponse.parse(await (await save(cookie, { url, html: ARTICLE })).json());
+    expect(second.id).not.toBe(first.id);
+    await drainQueue({ fetchPage: async () => ARTICLE });
   });
 
   it("fails a page the browser saved while it showed a bot wall", async () => {

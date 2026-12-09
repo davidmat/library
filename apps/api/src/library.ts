@@ -336,7 +336,8 @@ export class Library {
   /**
    * An item for the same page that a page sent by the owner's browser should replace rather than
    * duplicate (decision 352): its only capture is the server's (a fetch that may have hit a paywall
-   * or a bot wall), or it has none because the server could not get the page.
+   * or a bot wall), or it has none because the server could not get the page. Only a finished
+   * (ready or failed) item is taken, so no earlier stage is still running on it.
    */
   async findRecapturable(url: string): Promise<Item | null> {
     let site: string;
@@ -359,8 +360,9 @@ export class Library {
     const match = rows.results.find(
       (row) =>
         pageKey(row.url) === key &&
-        (row.capture_method === "server" ||
-          (row.capture_method === null && row.status === "failed")),
+        // An item still in the pipeline is left alone: its stages may still be running.
+        (row.status === "ready" || row.status === "failed") &&
+        (row.capture_method === "server" || row.capture_method === null),
     );
     return match ? this.getItem(match.id) : null;
   }
