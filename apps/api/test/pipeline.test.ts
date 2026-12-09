@@ -171,7 +171,7 @@ describe("stalled stages", () => {
     clearQueue();
     expect(await recoverStalledJobs(testEnv)).toMatchObject({ requeued: 1, failed: 0 });
     expect(queued).toContainEqual({ stage: "enrich", userId: user.id, itemId });
-    expect(await job(itemId)).toMatchObject({ status: "queued", attempts: 1 });
+    expect(await job(itemId)).toMatchObject({ status: "queued", attempts: 2 });
     // It was looked at just now, so the next sweep leaves it alone.
     clearQueue();
     expect(await recoverStalledJobs(testEnv)).toMatchObject({ requeued: 0, failed: 0 });
@@ -181,7 +181,20 @@ describe("stalled stages", () => {
     await stall(itemId, "queued", 2);
     expect(await recoverStalledJobs(testEnv)).toMatchObject({ requeued: 1 });
     expect(queued).toContainEqual({ stage: "enrich", userId: user.id, itemId });
+    // A requeue counts as an attempt, so a message that never arrives is given up on too.
+    expect(await job(itemId)).toMatchObject({ status: "queued", attempts: 3 });
     clearQueue();
+
+    // A queue that refuses one job does not stop the sweep, and the job is tried again later.
+    await stall(itemId, "queued", 3);
+    const refusing = {
+      ...testEnv,
+      INGEST: { send: vi.fn().mockRejectedValue(new Error("queue down")) } as unknown as Queue,
+    };
+    expect(await recoverStalledJobs(refusing)).toMatchObject({ requeued: 0, failed: 0 });
+    await env.DB.prepare("UPDATE jobs SET status = 'done' WHERE item_id = ? AND stage = 'enrich'")
+      .bind(itemId)
+      .run();
   });
 
   it("fails a stage for good once it has stalled as often as a message is retried", async () => {

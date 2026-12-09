@@ -392,8 +392,9 @@ const STALLED_LIMIT = 50;
 /**
  * Picks up pipeline stages that stalled: a consumer that died while it held one, or a message the
  * queue gave up on. Without this an item waits for its transcript or its summary for ever, as
- * nothing else looks at the job again. A stalled stage is queued again; after MAX_ATTEMPTS runs
- * it is failed for good, like a stage whose message ran out of retries. Runs from the cron
+ * nothing else looks at the job again. A stalled stage is queued again; once its runs and the
+ * sweep's requeues together reach MAX_ATTEMPTS it is failed for good, like a stage whose message
+ * ran out of retries. Runs from the cron
  * trigger; a second message for a stage that is in fact running finds it busy and waits.
  */
 export async function recoverStalledJobs(
@@ -423,15 +424,23 @@ export async function recoverStalledJobs(
       failed++;
       continue;
     }
-    await library.releaseStalled(itemId, stage, job.target_id, at);
+    // The message does not say whether the owner asked for a visual pass. A stalled job exists
+    // because something queued it, so it keeps the owner's budget class.
     const message: PipelineMessage =
       stage === "connect"
         ? { stage, userId, itemId, highlightId: job.target_id }
         : stage === "visual"
-          ? { stage, userId, itemId, requested: false }
+          ? { stage, userId, itemId, requested: true }
           : { stage, userId, itemId };
-    await env.INGEST.send(message);
-    requeued++;
+    try {
+      // Counted like a run, so a stage whose message never arrives is given up on as well.
+      await library.releaseStalled(itemId, stage, job.target_id, at);
+      await env.INGEST.send(message);
+      requeued++;
+    } catch (error) {
+      // One job that cannot be queued must not keep the others waiting; the next sweep retries.
+      console.error("stalled job", stage, itemId, (error as Error).message);
+    }
   }
   return { requeued, failed };
 }

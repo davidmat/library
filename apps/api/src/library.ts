@@ -708,11 +708,11 @@ export class Library {
     await this.jobUpdate(itemId, stage, "queued", error, now(), target).run();
   }
 
-  /** Queues a stalled stage again, keeping its count of attempts (the sweep in pipeline.ts). */
+  /** Queues a stalled stage again and counts it as an attempt (the sweep in pipeline.ts). */
   async releaseStalled(itemId: string, stage: Stage, target: string, at: number): Promise<void> {
     await this.db
       .prepare(
-        "UPDATE jobs SET status = 'queued', updated_at = ? WHERE user_id = ? AND item_id = ? AND stage = ? AND target_id = ? AND status IN ('queued', 'running')",
+        "UPDATE jobs SET status = 'queued', attempts = attempts + 1, updated_at = ? WHERE user_id = ? AND item_id = ? AND stage = ? AND target_id = ? AND status IN ('queued', 'running')",
       )
       .bind(at, this.userId, itemId, stage, target)
       .run();

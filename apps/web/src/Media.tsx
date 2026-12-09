@@ -26,6 +26,8 @@ export interface MediaHandle {
 
 /** How often YouTube's player is told the page listens, until it answers. */
 export const YOUTUBE_LISTEN_MS = 250;
+/** For half a minute. */
+const YOUTUBE_LISTEN_TRIES = 120;
 
 /** How often the media panel refreshes while a transcript or visual pass is under way. */
 export const MEDIA_POLL_MS = 3000;
@@ -207,7 +209,12 @@ export const MediaPanel = forwardRef<
     let duration = 0;
     const listen = () =>
       frameRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening" }), "*");
-    const calling = setInterval(listen, YOUTUBE_LISTEN_MS);
+    // A player that never answers (blocked, offline, embedding turned off) is not called for ever.
+    let calls = 0;
+    const calling = setInterval(() => {
+      if (++calls >= YOUTUBE_LISTEN_TRIES) clearInterval(calling);
+      listen();
+    }, YOUTUBE_LISTEN_MS);
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frameRef.current?.contentWindow || typeof event.data !== "string")
         return;
