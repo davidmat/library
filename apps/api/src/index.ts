@@ -103,7 +103,13 @@ import { ASSET_PATH, assetKey, CaptureError, createCapture } from "./media-captu
 import { Members } from "./membership";
 import { OwnerMemories } from "./memories";
 import { Periodicals, runSchedule } from "./periodicals";
-import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
+import {
+  handleBatch,
+  type PipelineMessage,
+  queueVisualPass,
+  recoverStalledJobs,
+  sendTranscribe,
+} from "./pipeline";
 import { WritingDesk } from "./publicist";
 import { resurfaceRelated, upNext } from "./review";
 import { librarianRuns } from "./run-scores";
@@ -1282,6 +1288,10 @@ export default {
   queue: (batch, env) => handleBatch(batch as MessageBatch<PipelineMessage>, env),
   // Periodicals: due source checks and entry expiry (the cron trigger in wrangler.jsonc).
   scheduled: async (_controller, env) => {
+    // Pipeline stages that stalled (a transcript or a summary that never arrived) run again.
+    await recoverStalledJobs(env).catch((error) =>
+      console.error("stalled jobs", (error as Error).message),
+    );
     await runSchedule(env);
     // The Librarian's daily reviews and Periodicals reading (decision 36).
     await librarianSchedule(env);

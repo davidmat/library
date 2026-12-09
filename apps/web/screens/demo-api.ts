@@ -48,9 +48,17 @@ export const demoApi: Api = {
     data(
       {
         itemId: id,
-        player: { kind: "youtube", videoId: "dQw4w9WgXcQ" },
+        player: { kind: "youtube", videoId: "durable-vid1" },
         transcript: { status: "done", source: "captions", error: null },
-        visual: { status: "none", scenes: [], error: null },
+        visual: {
+          status: "done",
+          scenes: [
+            { start: 0, end: 20, text: 'Title card: "Building durable agents on Workers"' },
+            { start: 20, end: 60, text: "Slide: a diagram of an agent, its log and its tools" },
+            { start: 60, end: 80, text: "Code on screen: a tool call wrapped in a step" },
+          ],
+          error: null,
+        },
       },
       {
         itemId: id,
@@ -97,7 +105,7 @@ export const demoApi: Api = {
   getContent: (id) =>
     ok({
       itemId: id,
-      blocks: F.ARTICLE,
+      blocks: id === "v1" ? F.VIDEO : F.ARTICLE,
       extractor: { name: "defuddle", version: "1" },
       quality: 0.9,
     }),

@@ -1,6 +1,15 @@
 import { formatTime } from "@library/reader";
 import type { Item, ItemMedia, MediaPlayer } from "@library/schema";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { youtubeVideoId } from "@library/schema/urls";
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { Api } from "./api";
 
 /** Plays an item's media from a time: the item page calls it for passages and highlights. */
@@ -14,6 +23,11 @@ export interface MediaHandle {
    */
   frame(): Promise<{ mediaType: "image/png"; data: string } | null>;
 }
+
+/** How often YouTube's player is told the page listens, until it answers. */
+export const YOUTUBE_LISTEN_MS = 250;
+/** For half a minute. */
+const YOUTUBE_LISTEN_TRIES = 120;
 
 /** How often the media panel refreshes while a transcript or visual pass is under way. */
 export const MEDIA_POLL_MS = 3000;
@@ -104,6 +118,9 @@ export const MediaPanel = forwardRef<
   const mediaRef = useRef<HTMLMediaElement | null>(null);
   /** The last position YouTube's player reported. */
   const youtubePosition = useRef(startAt ?? 0);
+  /** Whether YouTube's player has answered, and a seek asked for before it had. */
+  const youtubeReady = useRef(false);
+  const pendingSeek = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -134,61 +151,108 @@ export const MediaPanel = forwardRef<
     return () => clearInterval(timer);
   }, [pending, load]);
 
-  const player = media?.player ?? null;
-
-  // Report the playback position: from the media element, or from YouTube's player, which posts
-  // its state once it is told someone is listening.
-  useEffect(() => {
-    if (!onPosition || !player) return;
-    if (player.kind !== "youtube") {
-      const element = mediaRef.current;
-      if (!element) return;
-      const report = () => onPosition(element.currentTime, element.duration);
-      element.addEventListener("timeupdate", report);
-      element.addEventListener("pause", report);
-      return () => {
-        element.removeEventListener("timeupdate", report);
-        element.removeEventListener("pause", report);
-      };
+  // A YouTube video's player is known from the item's address, so it is drawn at once instead of
+  // after the media request: nothing below it moves, and a time can be played straight away.
+  const fromAddress = useMemo<MediaPlayer | null>(() => {
+    if (item.type !== "video") return null;
+    try {
+      const videoId = youtubeVideoId(new URL(item.url));
+      return videoId ? { kind: "youtube", videoId } : null;
+    } catch {
+      return null;
     }
+  }, [item.type, item.url]);
+  const loadedPlayer = media?.player ?? null;
+  const player = useMemo(
+    () => (loadedPlayer?.kind === "youtube" || !loadedPlayer ? fromAddress : null) ?? loadedPlayer,
+    [fromAddress, loadedPlayer],
+  );
+  const youtubeId = player?.kind === "youtube" ? player.videoId : null;
+
+  const command = useCallback((func: string, args: unknown[]) => {
+    frameRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: "command", func, args }),
+      "*",
+    );
+  }, []);
+  const playFrom = useCallback(
+    (seconds: number) => {
+      command("seekTo", [seconds, true]);
+      command("playVideo", []);
+    },
+    [command],
+  );
+
+  // Report the playback position of a file from its media element.
+  useEffect(() => {
+    if (!onPosition || !player || player.kind === "youtube") return;
+    const element = mediaRef.current;
+    if (!element) return;
+    const report = () => onPosition(element.currentTime, element.duration);
+    element.addEventListener("timeupdate", report);
+    element.addEventListener("pause", report);
+    return () => {
+      element.removeEventListener("timeupdate", report);
+      element.removeEventListener("pause", report);
+    };
+  }, [onPosition, player]);
+
+  // YouTube's player posts its state once it is told someone is listening. It takes a moment to
+  // start, so it is told again until it answers; a seek asked for before then is kept and played
+  // when it does (a pill clicked while the player loads must not be lost).
+  const reportPosition = useRef(onPosition);
+  reportPosition.current = onPosition;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new video is a new player
+  useEffect(() => {
+    if (!youtubeId) return;
+    youtubeReady.current = false;
     let duration = 0;
+    const listen = () =>
+      frameRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening" }), "*");
+    // A player that never answers (blocked, offline, embedding turned off) is not called for ever.
+    let calls = 0;
+    const calling = setInterval(() => {
+      if (++calls >= YOUTUBE_LISTEN_TRIES) clearInterval(calling);
+      listen();
+    }, YOUTUBE_LISTEN_MS);
     const onMessage = (event: MessageEvent) => {
       if (event.source !== frameRef.current?.contentWindow || typeof event.data !== "string")
         return;
+      let message: { event?: string; info?: { currentTime?: number; duration?: number } | null };
       try {
-        const message = JSON.parse(event.data) as {
-          event?: string;
-          info?: { currentTime?: number; duration?: number };
-        };
-        if (message.event !== "infoDelivery" || !message.info) return;
-        if (typeof message.info.duration === "number") duration = message.info.duration;
-        if (typeof message.info.currentTime === "number") {
-          youtubePosition.current = message.info.currentTime;
-          onPosition(message.info.currentTime, duration);
-        }
+        message = JSON.parse(event.data);
       } catch {
-        // Not a message from the player.
+        return; // Not a message from the player.
+      }
+      if (!youtubeReady.current) {
+        youtubeReady.current = true;
+        clearInterval(calling);
+        if (pendingSeek.current !== null) {
+          playFrom(pendingSeek.current);
+          pendingSeek.current = null;
+        }
+      }
+      if (message.event !== "infoDelivery" || !message.info) return;
+      if (typeof message.info.duration === "number") duration = message.info.duration;
+      if (typeof message.info.currentTime === "number") {
+        youtubePosition.current = message.info.currentTime;
+        reportPosition.current?.(message.info.currentTime, duration);
       }
     };
-    const listen = () =>
-      frameRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "listening" }), "*");
-    const frame = frameRef.current;
-    frame?.addEventListener("load", listen);
     window.addEventListener("message", onMessage);
+    listen();
     return () => {
-      frame?.removeEventListener("load", listen);
+      clearInterval(calling);
       window.removeEventListener("message", onMessage);
     };
-  }, [onPosition, player]);
+  }, [youtubeId, playFrom]);
 
   const seek = useCallback(
     (seconds: number) => {
       if (player?.kind === "youtube") {
-        const target = frameRef.current?.contentWindow;
-        const send = (func: string, args: unknown[]) =>
-          target?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
-        send("seekTo", [seconds, true]);
-        send("playVideo", []);
+        youtubePosition.current = seconds;
+        if (youtubeReady.current) playFrom(seconds);
+        else pendingSeek.current = seconds;
         frameRef.current?.scrollIntoView?.({ block: "nearest" });
       } else if (mediaRef.current) {
         mediaRef.current.currentTime = seconds;
@@ -196,7 +260,7 @@ export const MediaPanel = forwardRef<
         mediaRef.current.scrollIntoView?.({ block: "nearest" });
       }
     },
-    [player],
+    [player, playFrom],
   );
   // A file opened at a time starts there once its metadata is in.
   useEffect(() => {
@@ -243,8 +307,9 @@ export const MediaPanel = forwardRef<
     }
   }
 
-  if (!media) return error ? <p role="alert">{error}</p> : null;
-  const { transcript, visual } = media;
+  if (!media && !player) return error ? <p role="alert">{error}</p> : null;
+  const transcript = media?.transcript ?? null;
+  const visual = media?.visual ?? null;
   return (
     <section aria-label="Media" style={{ margin: "1rem 0" }}>
       {player?.kind === "youtube" && (
@@ -258,26 +323,28 @@ export const MediaPanel = forwardRef<
           </button>
         </p>
       ) : null}
-      <p data-testid="transcript-status">
-        {transcript.status === "done"
-          ? `Transcript ${transcript.source === "captions" ? "from the platform's captions" : "made by a model"}. Click a passage to play from there.`
-          : transcript.status === "pending"
-            ? "Making the transcript…"
-            : transcript.status === "failed"
-              ? `No transcript: ${transcript.error ?? "it could not be made"}.`
-              : "No transcript yet."}{" "}
-        {(transcript.status === "failed" || transcript.status === "none") && (
-          <button type="button" onClick={() => void ask(() => api.requestTranscript(item.id))}>
-            Get transcript
-          </button>
-        )}
-      </p>
-      {player?.kind === "youtube" && (
+      {transcript ? (
+        <p data-testid="transcript-status">
+          {transcript.status === "done"
+            ? `Transcript ${transcript.source === "captions" ? "from the platform's captions" : "made by a model"}. Click a passage to play from there.`
+            : transcript.status === "pending"
+              ? "Making the transcript…"
+              : transcript.status === "failed"
+                ? `No transcript: ${transcript.error ?? "it could not be made"}.`
+                : "No transcript yet."}{" "}
+          {(transcript.status === "failed" || transcript.status === "none") && (
+            <button type="button" onClick={() => void ask(() => api.requestTranscript(item.id))}>
+              Get transcript
+            </button>
+          )}
+        </p>
+      ) : null}
+      {player?.kind === "youtube" && visual && (
         <div>
           <h2>What the video shows</h2>
           {visual.status === "done" ? (
             visual.scenes.length ? (
-              <ul aria-label="Visual notes" style={{ paddingLeft: "1.2rem" }}>
+              <ul aria-label="Visual notes" className="visual-notes">
                 {visual.scenes.map((scene) => (
                   <li key={`${scene.start}-${scene.text.slice(0, 20)}`}>
                     <button

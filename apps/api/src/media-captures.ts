@@ -370,7 +370,7 @@ const FRAME_WAIT_MS = 4000;
  * Null when the page cannot be rendered; the moment then keeps no frame.
  */
 export async function youtubeFrame(
-  env: Pick<Env, "BROWSER">,
+  env: Pick<Env, "BROWSER" | "WEB_ORIGIN">,
   item: Pick<Item, "url">,
   at: number,
 ): Promise<StoredImage | null> {
@@ -383,6 +383,9 @@ export async function youtubeFrame(
       url,
       viewport: { width: 1280, height: 720 },
       gotoOptions: { waitUntil: "networkidle2" },
+      // YouTube's embedded player refuses a request that does not say which site embeds it
+      // ("Video player configuration error", error 153): the frame would be that error screen.
+      setExtraHTTPHeaders: { Referer: `${env.WEB_ORIGIN}/` },
       waitForTimeout: FRAME_WAIT_MS,
       screenshotOptions: { type: "jpeg", quality: 80 },
     });
@@ -407,7 +410,7 @@ const VISION_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as c
 const SVG_MARKUP_CHARS = 12_000;
 
 export async function describeCapture(
-  env: Pick<Env, "DB" | "SNAPSHOTS" | "BROWSER">,
+  env: Pick<Env, "DB" | "SNAPSHOTS" | "BROWSER" | "WEB_ORIGIN">,
   library: Library,
   models: Models,
   highlight: Highlight,

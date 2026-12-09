@@ -1,10 +1,24 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 import { gatewayRunner, modelsFor, workloadConfig } from "../src/ai";
+import { Library, STAGE_LEASE_MS } from "../src/library";
 import { StageSkipped } from "../src/media";
-import { fetchPage, meteredRepair, repairText, visibleTextLength } from "../src/pipeline";
+import { youtubeFrame } from "../src/media-captures";
+import {
+  BUSY_RETRY_SECONDS,
+  fetchPage,
+  handleBatch,
+  MAX_ATTEMPTS,
+  meteredRepair,
+  type PipelineMessage,
+  recoverStalledJobs,
+  repairText,
+  STALLED_AFTER_MS,
+  visibleTextLength,
+} from "../src/pipeline";
 import recorded from "./fixtures/repair-response.json";
-import { createUser } from "./helpers";
+import { createUser, noFetch, queued, testEnv } from "./helpers";
+import { article, clearQueue, saveAndProcess } from "./intelligence";
 
 const longPage = `<html><body><article>${"<p>Readable server-rendered text. </p>".repeat(40)}</article></body></html>`;
 const wall = `<html><head><title>example-news.com</title></head><body><script src="https://ct.captcha-delivery.com/c.js"></script><iframe src="https://geo.captcha-delivery.com/captcha/?initialCid=TEST" title="DataDome CAPTCHA"></iframe></body></html>`;
@@ -168,5 +182,141 @@ describe("model repair through AI Gateway", () => {
   it("strips a code fence and rejects empty replies", () => {
     expect(repairText("# Title")).toBe("# Title");
     expect(() => repairText("  ")).toThrow();
+  });
+});
+
+describe("stalled stages", () => {
+  const stalled = Date.now() - STALLED_AFTER_MS - 1000;
+  const job = (itemId: string) =>
+    env.DB.prepare(
+      "SELECT status, attempts, error FROM jobs WHERE item_id = ? AND stage = 'enrich'",
+    )
+      .bind(itemId)
+      .first<{ status: string; attempts: number; error: string | null }>();
+  const stall = (itemId: string, status: string, attempts: number) =>
+    env.DB.prepare(
+      "UPDATE jobs SET status = ?, attempts = ?, updated_at = ? WHERE item_id = ? AND stage = 'enrich'",
+    )
+      .bind(status, attempts, stalled, itemId)
+      .run();
+
+  it("runs a stage again when its consumer died or its message was lost", async () => {
+    const user = await createUser();
+    const itemId = await saveAndProcess(
+      user.cookie,
+      "https://example.com/stalled",
+      article("Stalled", [
+        "A page whose summary never arrived, long enough to be read. ".repeat(8),
+      ]),
+    );
+    // A consumer died holding the stage: it is running, and nothing will deliver it again.
+    await stall(itemId, "running", 1);
+    clearQueue();
+    expect(await recoverStalledJobs(testEnv)).toMatchObject({ requeued: 1, failed: 0 });
+    expect(queued).toContainEqual({ stage: "enrich", userId: user.id, itemId });
+    expect(await job(itemId)).toMatchObject({ status: "queued", attempts: 2 });
+    // It was looked at just now, so the next sweep leaves it alone.
+    clearQueue();
+    expect(await recoverStalledJobs(testEnv)).toMatchObject({ requeued: 0, failed: 0 });
+    expect(queued).toEqual([]);
+
+    // A queued stage whose message never came is sent again too.
+    await stall(itemId, "queued", 2);
+    expect(await recoverStalledJobs(testEnv)).toMatchObject({ requeued: 1 });
+    expect(queued).toContainEqual({ stage: "enrich", userId: user.id, itemId });
+    // A requeue counts as an attempt, so a message that never arrives is given up on too.
+    expect(await job(itemId)).toMatchObject({ status: "queued", attempts: 3 });
+    clearQueue();
+
+    // A queue that refuses one job does not stop the sweep, and the job is tried again later.
+    await stall(itemId, "queued", 3);
+    const refusing = {
+      ...testEnv,
+      INGEST: { send: vi.fn().mockRejectedValue(new Error("queue down")) } as unknown as Queue,
+    };
+    expect(await recoverStalledJobs(refusing)).toMatchObject({ requeued: 0, failed: 0 });
+    await env.DB.prepare("UPDATE jobs SET status = 'done' WHERE item_id = ? AND stage = 'enrich'")
+      .bind(itemId)
+      .run();
+  });
+
+  it("fails a stage for good once it has stalled as often as a message is retried", async () => {
+    const user = await createUser();
+    const itemId = await saveAndProcess(
+      user.cookie,
+      "https://example.com/never",
+      article("Never", [
+        "A page whose summary can never be made, long enough to be read. ".repeat(8),
+      ]),
+    );
+    await stall(itemId, "running", MAX_ATTEMPTS);
+    clearQueue();
+    expect(await recoverStalledJobs(testEnv)).toMatchObject({ requeued: 0, failed: 1 });
+    expect(queued).toEqual([]);
+    expect(await job(itemId)).toMatchObject({ status: "failed" });
+    const item = await new Library(env.DB, user.id).getItem(itemId);
+    expect(item?.enrichment).toBe("failed");
+  });
+
+  it("waits out the holder's lease when a stage is busy, instead of using up the retries", async () => {
+    const user = await createUser();
+    const itemId = await saveAndProcess(
+      user.cookie,
+      "https://example.com/busy",
+      article("Busy", ["A page whose summary is being made by another delivery. ".repeat(8)]),
+    );
+    await env.DB.prepare(
+      "UPDATE jobs SET status = 'running', updated_at = ? WHERE item_id = ? AND stage = 'enrich'",
+    )
+      .bind(Date.now(), itemId)
+      .run();
+    const retry = vi.fn();
+    await handleBatch(
+      {
+        queue: "test",
+        messages: [
+          {
+            id: "m1",
+            timestamp: new Date(),
+            body: { stage: "enrich", userId: user.id, itemId },
+            attempts: 2,
+            ack: vi.fn(),
+            retry,
+          },
+        ],
+        ackAll() {},
+        retryAll() {},
+      } as unknown as MessageBatch<PipelineMessage>,
+      testEnv,
+      noFetch,
+    );
+    expect(retry).toHaveBeenCalledWith({ delaySeconds: BUSY_RETRY_SECONDS });
+    // Longer than the lease, so the next delivery can take the stage if its holder died.
+    expect(BUSY_RETRY_SECONDS * 1000).toBeGreaterThan(STAGE_LEASE_MS);
+    await env.DB.prepare("UPDATE jobs SET status = 'done' WHERE item_id = ? AND stage = 'enrich'")
+      .bind(itemId)
+      .run();
+  });
+});
+
+describe("a YouTube moment's frame", () => {
+  it("tells YouTube which site embeds the player, or the frame is its error screen", async () => {
+    const quickAction = vi.fn(
+      async () =>
+        new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } }),
+    );
+    const frame = await youtubeFrame(
+      { BROWSER: { quickAction } as never, WEB_ORIGIN: "https://library.davidmat.com" },
+      { url: "https://www.youtube.com/watch?v=q1Talk" },
+      116.8,
+    );
+    expect(frame?.mediaType).toBe("image/jpeg");
+    expect(quickAction).toHaveBeenCalledWith(
+      "screenshot",
+      expect.objectContaining({
+        url: expect.stringContaining("/embed/q1Talk?start=116"),
+        setExtraHTTPHeaders: { Referer: "https://library.davidmat.com/" },
+      }),
+    );
   });
 });
