@@ -135,6 +135,24 @@ describe("background jobs on the admin page", () => {
     expect(order).toEqual(["pipeline index", "ack index", "job", "ack job"]);
   });
 
+  it("says so at once when the queue refuses a run", async () => {
+    const owner = await createAdmin();
+    const send = testEnv.INGEST.send;
+    testEnv.INGEST.send = async () => {
+      throw new Error("queue unavailable");
+    };
+    try {
+      const response = await runNow("stalled", owner.cookie);
+      expect(response.status).toBe(503);
+      expect(((await response.json()) as { error: string }).error).toMatch(/queue unavailable/);
+    } finally {
+      testEnv.INGEST.send = send;
+    }
+    const state = (await jobs(owner.cookie)).find((j) => j.job === "stalled");
+    expect(state?.active).toBeNull();
+    expect(state?.last?.status).toBe("failed");
+  });
+
   it("records a failed run with its reason", async () => {
     const owner = await createAdmin();
     const run = JobRun.parse(await (await runNow("periodicals", owner.cookie)).json());
