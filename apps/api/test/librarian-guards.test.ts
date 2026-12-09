@@ -8,6 +8,7 @@ import { env } from "cloudflare:test";
 import { ChatHistory, Membership } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { instructionOf } from "../src/agent/cards";
+import { encyclopediaTools } from "../src/agent/encyclopedia";
 import { librarianTools } from "../src/agent/tools";
 import { AssistantService } from "../src/assistant-service";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
@@ -211,7 +212,16 @@ describe("an item marked do not process", () => {
   it("sends none of its content to the Librarian's model", async () => {
     const { id: userId, cookie } = await createUser();
     const itemId = await saveAndProcess(cookie, "https://blog.example/private", QUEUES);
-    await highlightPassage(cookie, itemId, "Dead letter queues");
+    const { highlight } = await highlightPassage(cookie, itemId, "Dead letter queues");
+    // A page written before the owner marked the item.
+    const created = await new EncyclopediaActions(env.DB, userId).createPage({
+      kind: "concept",
+      title: "Side queues",
+      summary: "What the library says about side queues.",
+      body: `Bad messages go to a side queue [highlight:${highlight.id}].`,
+      reason: "test",
+    });
+    if ("error" in created) throw new Error(created.error);
     await call(`/items/${itemId}`, {
       cookie,
       method: "PATCH",
@@ -222,7 +232,7 @@ describe("an item marked do not process", () => {
       userId: () => userId,
       run: () => ({ id: "r", kind: "chat" as const, highlightId: null }),
     };
-    const tools = librarianTools(host);
+    const tools = [...librarianTools(host), ...encyclopediaTools(host)];
     const run = (name: string, args: unknown) =>
       tools
         .find((t) => t.name === name)
@@ -234,5 +244,8 @@ describe("an item marked do not process", () => {
     expect(read).not.toMatch(/poison message|Dead letter/);
     const found = (await run("search_library", { query: "poison message" })).output[0]?.text ?? "";
     expect(found).not.toMatch(/poison message|Dead letter/i);
+    const page = (await run("read_page", { pageId: created.pageId })).output[0]?.text ?? "";
+    expect(page).toContain(`[highlight:${highlight.id}]`);
+    expect(page).not.toMatch(/"quote":"Dead letter queues"/);
   });
 });

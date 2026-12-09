@@ -583,7 +583,7 @@ export async function duplicateGroups(
 }
 
 /** Which of these items the owner marked "do not process". */
-async function doNotProcess(
+export async function doNotProcess(
   db: D1Database,
   userId: string,
   itemIds: string[],

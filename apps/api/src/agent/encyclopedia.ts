@@ -21,7 +21,7 @@ import { MAX_PAGE_CHARS } from "../encyclopedia/text";
 import type { ActionResult } from "../librarian";
 import { deleteVectors, pageEmbeddingText, upsertVector } from "../vectors";
 import { instructionOf } from "./cards";
-import type { ToolHost } from "./tools";
+import { doNotProcess, type ToolHost } from "./tools";
 
 type Output = { output: { type: "text"; text: string }[]; isError?: boolean };
 const text = (value: unknown, isError = false): Output => ({
@@ -95,6 +95,13 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
       }
       const page = await new Encyclopedia(db(), host.userId()).get(pageId);
       if (!page) return text("No such page.", true);
+      // A highlight in an item marked "do not process" (perhaps after the page was written) is
+      // cited by reference only: its quote never reaches a model (decision 285).
+      const withheld = await doNotProcess(
+        db(),
+        host.userId(),
+        page.citations.map((c) => c.itemId).filter((id): id is string => !!id),
+      );
       // The owner's notes and the comments' authors stay out: notes never reach a model.
       return text({
         id: page.id,
@@ -109,7 +116,8 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
           item: c.itemId,
           title: c.title,
           shelf: c.shelf,
-          quote: c.type === "highlight" ? c.quote : undefined,
+          quote:
+            c.type === "highlight" && !(c.itemId && withheld.has(c.itemId)) ? c.quote : undefined,
         })),
         links: page.links.map((l) => ({
           relation: l.relation.key,
