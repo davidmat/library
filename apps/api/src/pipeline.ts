@@ -417,6 +417,7 @@ export async function fetchPage(
     // Fall through to Browser Rendering.
   }
   if (visibleTextLength(html) >= MIN_FETCHED_TEXT) return html;
+  let renderError: string;
   try {
     const rendered = await env.BROWSER.quickAction("content", {
       url,
@@ -426,14 +427,22 @@ export async function fetchPage(
     if (rendered.ok && body.success && body.result) {
       const renderedWall = botWall(body.result);
       if (!renderedWall) return body.result;
-      wall = renderedWall;
-    } else if (!html && !wall) throw new Error(`Browser Rendering returned ${rendered.status}`);
+      // Both the plain fetch and a real browser met the wall: trying again will not help.
+      if (!html) throw new StageSkipped(blockedMessage(url, renderedWall, "server"));
+      return html;
+    }
+    renderError = `Browser Rendering returned ${rendered.status}`;
   } catch (error) {
-    if (!html && !wall) throw new Error(`could not fetch ${url}: ${(error as Error).message}`);
+    if (error instanceof StageSkipped) throw error;
+    renderError = (error as Error).message;
   }
   // Rendering failed, but the plain response had something: keep that.
   if (html) return html;
-  throw new StageSkipped(blockedMessage(url, wall ?? "unknown", "server"));
+  // A plain-fetch wall with rendering not tried successfully: an ordinary error, so the queue
+  // tries again, and the last attempt's message still says what blocked the page.
+  if (wall)
+    throw new Error(`${blockedMessage(url, wall, "server")} (Browser Rendering: ${renderError})`);
+  throw new Error(`could not fetch ${url}: ${renderError}`);
 }
 
 export function visibleTextLength(html: string): number {

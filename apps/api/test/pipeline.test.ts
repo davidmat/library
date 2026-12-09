@@ -80,15 +80,16 @@ describe("server fetch behind a bot wall", () => {
     );
   });
 
-  it("never keeps a captcha served with status 200", async () => {
+  it("never keeps a captcha served with status 200, and retries when rendering fails", async () => {
     const browser = { quickAction: vi.fn(async () => Promise.reject(new Error("rate limited"))) };
-    await expect(
-      fetchPage(
-        { BROWSER: browser as never },
-        "https://www.example-news.com/a.html",
-        async () => new Response(wall),
-      ),
-    ).rejects.toThrow(/bot check/);
+    const fetching = fetchPage(
+      { BROWSER: browser as never },
+      "https://www.example-news.com/a.html",
+      async () => new Response(wall),
+    );
+    // An ordinary error: the queue tries again, since rendering was never tried successfully.
+    await expect(fetching).rejects.not.toBeInstanceOf(StageSkipped);
+    await expect(fetching).rejects.toThrow(/bot check \(DataDome\).*rate limited/);
   });
 });
 
