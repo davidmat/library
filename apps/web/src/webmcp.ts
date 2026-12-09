@@ -10,7 +10,7 @@
  * as its origin. No tool archives, marks Done, unsubscribes, dismisses or deletes (decision 172).
  */
 import { contentText } from "@library/reader/text";
-import type { Api } from "./api";
+import { type Api, ApiError } from "./api";
 
 /** The subset of the WebMCP tool definition this module uses (Chrome 149 and later). */
 export interface ModelContextTool {
@@ -139,7 +139,11 @@ export function webMcpTools(api: Api, path: () => string): ModelContextTool[] {
         const id = openItem();
         const [item, content, marks] = await Promise.all([
           api.getItem(id),
-          api.getContent(id).catch(() => null),
+          // Only "no content yet" (an item still being read in) is an answer; other errors throw.
+          api.getContent(id).catch((error: unknown) => {
+            if (error instanceof ApiError && error.status === 404) return null;
+            throw error;
+          }),
           api.listHighlights(id),
         ]);
         const full = content ? contentText(content.blocks) : "";
@@ -147,6 +151,7 @@ export function webMcpTools(api: Api, path: () => string): ModelContextTool[] {
           id: item.id,
           title: item.title,
           url: item.url,
+          contentAvailable: content !== null,
           text: full.slice(0, MAX_TEXT),
           truncated: full.length > MAX_TEXT,
           highlights: marks.highlights.map((h) => ({ id: h.id, quote: h.quote })),

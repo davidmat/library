@@ -2,7 +2,7 @@
 
 Last updated: 09/12/2026
 
-This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP, the last part that changed with it, is planned for milestone 17 of the roadmap (`docs/roadmap.md`); until it is merged, the app on `main` works as the earlier decisions describe.
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP, the last part that changed with it, is built too (milestone 17, decision 323).
 
 ## Principles
 

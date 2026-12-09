@@ -4,7 +4,7 @@
  * archives, marks Done, unsubscribes, dismisses or deletes.
  */
 import { describe, expect, it, vi } from "vitest";
-import type { Api } from "./api";
+import { type Api, ApiError } from "./api";
 import { emptyApi, makeItem } from "./testing";
 import {
   enableOriginTrial,
@@ -44,7 +44,10 @@ const ALLOWED = new Set([
 ]);
 
 /** An API whose every method records its name and answers with enough for each tool. */
-function recordingApi(): { api: Api; called: string[] } {
+function recordingApi(overrides: Partial<Record<keyof Api, unknown>> = {}): {
+  api: Api;
+  called: string[];
+} {
   const called: string[] = [];
   const answers: Partial<Record<keyof Api, unknown>> = {
     search: { results: [], meaning: true },
@@ -68,13 +71,15 @@ function recordingApi(): { api: Api; called: string[] } {
     webmcpComment: { commentId: "c1" },
     webmcpAsk: { answer: "Yes [item:i1].", citations: [], outside: null },
     bulletin: { cards: [], next: null },
+    ...overrides,
   };
   const base = emptyApi();
   const api = new Proxy(base, {
     get(_target, name: string) {
       return (..._args: unknown[]) => {
         called.push(name);
-        return Promise.resolve(answers[name as keyof Api] ?? null);
+        const answer = answers[name as keyof Api];
+        return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer ?? null);
       };
     },
   });
@@ -176,6 +181,16 @@ describe("WebMCP", () => {
     const item = (await tools.read_open_item?.execute({})) as { text: string; title: string };
     expect(item).toMatchObject({ title: "Open item", text: "Backpressure slows the producer." });
     expect(called).not.toContain("webmcpComment");
+  });
+
+  it("tells an item without content from a failed read", async () => {
+    const tool = (api: Api) =>
+      webMcpTools(api, () => "/items/i1").find((t) => t.name === "read_open_item");
+    const pending = recordingApi({ getContent: new ApiError(404, "No content yet") }).api;
+    expect(await tool(pending)?.execute({})).toMatchObject({ contentAvailable: false, text: "" });
+    const signedOut = recordingApi({ getContent: new ApiError(401, "Sign in") }).api;
+    await expect(tool(signedOut)?.execute({})).rejects.toThrow(/Sign in/);
+    expect(await tool(recordingApi().api)?.execute({})).toMatchObject({ contentAvailable: true });
   });
 
   it("knows the open item or page from the address", () => {
