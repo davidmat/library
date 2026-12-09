@@ -47,5 +47,11 @@ describe("GitHub READMEs (issue #105)", () => {
     expect(images).toEqual([
       '"src":"https://raw.githubusercontent.com/request/request/main/diagram.png"',
     ]);
+    // The links that wrapped the badges go with them: no empty link or paragraph is left.
+    expect(JSON.stringify(result.blocks)).not.toMatch(/npmjs\.org|ci\.example/);
+    const texts = result.blocks
+      .filter((b) => b.type === "paragraph")
+      .map((b) => JSON.stringify(b).replace(/"[a-z]+":/g, ""));
+    expect(texts.every((t) => /[A-Za-z]{3}/.test(t))).toBe(true);
   });
 });

@@ -648,7 +648,6 @@ export function inlineContent(el: Element, baseUrl?: string, flattenBlocks = fal
   return builder.finish();
 }
 
-/** Hosts that serve only status badges. */
 /** Code hosts and CI services, whose `badge.svg`-style paths are status badges. */
 const CODE_HOSTS = new Set([
   "github.com",
@@ -666,6 +665,7 @@ const CODE_HOSTS = new Set([
   "readthedocs.org",
 ]);
 
+/** Hosts that serve only status badges. */
 const BADGE_HOSTS = new Set([
   "img.shields.io",
   "shields.io",
