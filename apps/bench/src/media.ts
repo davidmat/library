@@ -34,14 +34,23 @@ export async function audioBytes(result: unknown): Promise<Uint8Array> {
   return Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
 }
 
-async function fetchBytes(
+/** Who fetches the bench's media, as a site sees it. */
+export const BENCH_AGENT =
+  "LibraryBench/1.0 (model test bench; fetches each file once and keeps it)";
+
+export async function fetchBytes(
   url: string,
   limit: number,
   kind: string,
 ): Promise<Response & { bytes: Uint8Array }> {
   let response: Response;
   try {
-    response = await fetch(url, { redirect: "follow", headers: { Accept: `${kind}/*` } });
+    response = await fetch(url, {
+      redirect: "follow",
+      // A Worker's fetch sends no User-Agent, and Wikimedia refuses a request without one: most
+      // describe figures are on its servers (issue #141).
+      headers: { Accept: `${kind}/*`, "User-Agent": BENCH_AGENT },
+    });
   } catch (error) {
     throw new Unavailable(`could not fetch ${url}: ${String(error).slice(0, 120)}`);
   }
