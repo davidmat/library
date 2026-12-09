@@ -4,7 +4,13 @@
  */
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import { distinctiveWords, isPrimer, libraryEvidence, specificity } from "../src/specific";
+import {
+  distinctiveWords,
+  isPrimer,
+  libraryEvidence,
+  quotesPrivateText,
+  specificity,
+} from "../src/specific";
 import { newId } from "../src/util";
 import { createUser } from "./helpers";
 
@@ -145,9 +151,33 @@ describe("evidence", () => {
     );
     expect(evidence).toContain(`[highlight:${highlight}] in [item:${item}]`);
     expect(evidence).toContain("“Taste is the bottleneck now.”");
-    // Material on an avoided subject is never shown, nor its highlights.
+    // Material on an avoided subject is never shown, nor its highlights; whole words only.
+    expect(await libraryEvidence(env.DB, userId, ["lop", "ai"])).toContain(item);
     const hidden = await libraryEvidence(env.DB, userId, ["slop"]);
     expect(hidden).not.toContain(item);
     expect(hidden).not.toContain(highlight);
+    expect(hidden).toMatch(/avoids or excludes/);
+  });
+
+  it("keeps the owner's passages out of web searches", async () => {
+    const { id: userId } = await createUser();
+    const item = await addItem(userId, "A long essay");
+    const at = Date.now();
+    await env.DB.prepare(
+      `INSERT INTO highlights (id, user_id, item_id, quote, prefix, suffix, created_at, updated_at)
+       VALUES (?, ?, ?, 'Most of what we call engineering judgement is pattern matching on past outages.', '', '', ?, ?)`,
+    )
+      .bind(newId(), userId, item, at, at)
+      .run();
+    expect(
+      await quotesPrivateText(
+        env.DB,
+        userId,
+        "what we call engineering judgement is pattern matching",
+      ),
+    ).toBe(true);
+    expect(
+      await quotesPrivateText(env.DB, userId, "engineering judgement outages postmortems"),
+    ).toBe(false);
   });
 });

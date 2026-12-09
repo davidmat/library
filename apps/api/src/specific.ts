@@ -51,9 +51,21 @@ export async function libraryEvidence(
   /** Topics the owner avoids and Membership exclusions: material that names one is left out. */
   avoid: readonly string[] = [],
 ): Promise<string> {
-  const avoided = avoid.map((a) => a.trim().toLowerCase()).filter(Boolean);
-  const clean = (...texts: (string | null)[]) =>
-    !avoided.some((a) => texts.join("\n").toLowerCase().includes(a));
+  // Whole words only, so an exclusion such as "ai" or "war" does not hide "again" or "software".
+  const avoided = avoid
+    .map((a) => a.trim())
+    .filter(Boolean)
+    .map(
+      (a) =>
+        new RegExp(
+          `(?<![\\p{L}\\p{N}])${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`,
+          "iu",
+        ),
+    );
+  const clean = (...texts: (string | null)[]) => {
+    const text = texts.join("\n");
+    return !avoided.some((a) => a.test(text));
+  };
   const [items, highlights, pages] = await Promise.all([
     db
       .prepare(
@@ -133,7 +145,10 @@ export async function libraryEvidence(
         )
         .join("\n")}`,
     );
-  return sections.length ? sections.join("\n\n") : "(the library holds nothing yet)";
+  if (sections.length) return sections.join("\n\n");
+  return items.results.length
+    ? "(everything recent is on a subject the owner avoids or excludes)"
+    : "(the library holds nothing yet)";
 }
 
 /** Loads the anchors a draft names; ones that are not the owner's (or are gone) are left out. */
@@ -308,4 +323,38 @@ export async function topicNames(db: D1Database, userId: string): Promise<string
     .bind(userId)
     .all<{ name: string }>();
   return results.map((r) => r.name);
+}
+
+/** How many words in a row a web search may share with the owner's highlights or notes. */
+const PRIVATE_RUN = 6;
+
+/**
+ * Whether a web search carries the owner's own words: six or more words in a row from one of
+ * their recent highlights or notes. A search goes to an outside provider; it names an idea or a
+ * title, never a passage the owner kept (decision 460).
+ */
+export async function quotesPrivateText(
+  db: D1Database,
+  userId: string,
+  query: string,
+): Promise<boolean> {
+  const words = (value: string) => value.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  const asked = words(query);
+  if (asked.length < PRIVATE_RUN) return false;
+  const runs = new Set<string>();
+  for (let i = 0; i + PRIVATE_RUN <= asked.length; i++)
+    runs.add(asked.slice(i, i + PRIVATE_RUN).join(" "));
+  const { results } = await db
+    .prepare(
+      `SELECT quote AS text FROM highlights WHERE user_id = ? AND deleted_at IS NULL
+       UNION ALL SELECT body FROM notes WHERE user_id = ? AND deleted_at IS NULL
+       LIMIT 2000`,
+    )
+    .bind(userId, userId)
+    .all<{ text: string }>();
+  for (const { text } of results) {
+    const kept = ` ${words(text).join(" ")} `;
+    for (const run of runs) if (kept.includes(` ${run} `)) return true;
+  }
+  return false;
 }

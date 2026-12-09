@@ -17,7 +17,7 @@ import { Library } from "../library";
 import { Members } from "../membership";
 import { upNext } from "../review";
 import { search } from "../search";
-import { specificity, topicNames } from "../specific";
+import { quotesPrivateText, specificity, topicNames } from "../specific";
 import { instructionOf } from "./cards";
 import type { AgentTaskKind } from "./runtime";
 
@@ -187,6 +187,13 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
             ? CHAT_SEARCHES_PER_RUN
             : SEARCHES_PER_RUN;
       if (made >= cap) return text(`Not done: at most ${cap} searches per run.`, true);
+      // A search goes to an outside provider: it names an idea or a title, never a passage the
+      // owner kept (decision 460). In Chat the owner's own question may quote anything.
+      if (run.kind !== "chat" && (await quotesPrivateText(host.env().DB, host.userId(), query)))
+        return text(
+          "Not done: the search repeats the owner's highlight or note word for word; search for the idea, name or title instead.",
+          true,
+        );
       searches.set(run.id, made + 1);
       const env = host.env();
       let results: WebResult[];
