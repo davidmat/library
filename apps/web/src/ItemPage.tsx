@@ -1,6 +1,7 @@
 import { contentText, formatTime, ReaderView, type Selector } from "@library/reader";
 import "@library/reader/reader.css";
 import type { CreateCapture, Highlight, Item, ItemContent, Note } from "@library/schema";
+import { youtubeVideoId } from "@library/schema/urls";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
 import { libraryChanged } from "./events";
@@ -191,6 +192,15 @@ export function ItemPage({
       viewRef.current = null;
     };
   }, [content, isPdf]);
+
+  // A saved YouTube page's poster is hidden: the player above the content already shows the video.
+  const itemType = item?.type ?? null;
+  const itemUrl = item?.url ?? null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: viewReady is when the view exists
+  useEffect(() => {
+    const root = articleRef.current;
+    if (root && itemType && itemUrl) hideVideoPoster(root, { type: itemType, url: itemUrl });
+  }, [itemType, itemUrl, content, viewReady]);
 
   // Images the owner captured are marked in the content.
   // biome-ignore lint/correctness/useExhaustiveDependencies: viewReady is when the view exists
@@ -888,6 +898,29 @@ function hostOf(url: string): string {
  * Most pages open with their own title, which the reader already shows above the text: the
  * repeat is hidden, not removed, so highlight offsets into the text stay the same.
  */
+/**
+ * A saved YouTube page's content opens with the video's poster ("Watch on YouTube") and a line
+ * naming its channel. The item page shows the player and the author above the content, so both
+ * would be there twice: they are hidden, like a repeated title.
+ */
+export function hideVideoPoster(root: HTMLElement, item: Pick<Item, "type" | "url"> | null) {
+  if (item?.type !== "video") return;
+  let videoId: string | null = null;
+  try {
+    videoId = youtubeVideoId(new URL(item.url));
+  } catch {
+    return;
+  }
+  if (!videoId) return;
+  const poster = root.querySelector<HTMLElement>(":scope > figure.reader-image");
+  const image = poster?.querySelector("img");
+  if (!poster || !image?.getAttribute("src")?.includes(`/vi/${videoId}/`)) return;
+  poster.setAttribute("hidden", "");
+  const byline = poster.nextElementSibling;
+  if (byline?.tagName === "P" && /^Video by /.test(byline.textContent ?? ""))
+    byline.setAttribute("hidden", "");
+}
+
 export function hideRepeatedTitle(root: HTMLElement, title: string | null) {
   const first = root.querySelector(":scope h1, :scope h2");
   const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();

@@ -83,7 +83,7 @@ export const ITEMS: Item[] = [
     title: "Building durable agents on Workers",
     author: "Cloudflare",
     site: "youtube.com",
-    url: "https://www.youtube.com/watch?v=durable",
+    url: "https://www.youtube.com/watch?v=durable-vid1",
     progress: "in_progress",
     readingFraction: 0.18,
     mediaPosition: 412,
@@ -222,6 +222,29 @@ export const DELETED: Item[] = [
 export const itemById = (id: string) => [...ITEMS, ...DELETED].find((i) => i.id === id);
 
 const p = (text: string): Block => ({ type: "paragraph", content: [{ text }] });
+
+const said = (start: number, text: string): Block => ({
+  type: "paragraph",
+  content: [{ text }],
+  time: { start, end: start + 20 },
+});
+
+/** A saved YouTube page as the extractor leaves it, with its transcript. */
+export const VIDEO: Block[] = [
+  {
+    type: "image",
+    src: "https://i.ytimg.com/vi/durable-vid1/hqdefault.jpg",
+    alt: "Building durable agents on Workers",
+    caption: [{ text: "Watch on YouTube", href: "https://www.youtube.com/watch?v=durable-vid1" }],
+  },
+  p("Video by Cloudflare"),
+  p("How an agent keeps its state across restarts, and what that asks of its tools."),
+  { type: "heading", level: 2, content: [{ text: "Transcript" }] },
+  said(0, "Thanks for coming. Today is about agents that survive a restart."),
+  said(20, "An agent that forgets what it was doing is not much of an agent."),
+  said(40, "So every step is written down before it runs, and every tool call can be replayed."),
+  said(60, "That is the whole trick: a log, and tools that are safe to call twice."),
+];
 
 export const ARTICLE: Block[] = [
   p(
