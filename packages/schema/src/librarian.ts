@@ -241,6 +241,24 @@ export const Membership = z.object({
 });
 export type Membership = z.infer<typeof Membership>;
 
+/**
+ * The membership card on the Membership page (decision 390): who the member is and what their
+ * library holds. The member number is the account's place in the order accounts were created.
+ */
+export const MembershipCard = z.object({
+  name: z.string(),
+  /** When the account was created, in milliseconds. */
+  memberSince: z.number(),
+  memberNumber: z.number().int().positive(),
+  /** Items in the library, not counting the Deleted ones. */
+  items: z.number().int().nonnegative(),
+  /** Highlights on those items, captures included. */
+  highlights: z.number().int().nonnegative(),
+  /** Encyclopedia pages that have been written and are not retired. */
+  pages: z.number().int().nonnegative(),
+});
+export type MembershipCard = z.infer<typeof MembershipCard>;
+
 /** Body of `PATCH /membership`. */
 export const MembershipUpdate = z
   .object({

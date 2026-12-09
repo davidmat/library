@@ -1,11 +1,15 @@
-# gitleaks configuration for the Secret scan workflow (decision 238): the default rules, with two
-# allowances, both for values that are public by design.
+# gitleaks configuration for the Secret scan workflow (decision 238): the default rules, with three
+# allowances, all for values that are public by design.
 [extend]
 useDefault = true
 
 [[allowlists]]
 description = "Saved third-party web pages in the extraction corpus: the sites' own public browser keys and tracking IDs"
 paths = ['''^corpus/[^/]+/(source\.html|expected\.md)$''']
+
+[[allowlists]]
+description = "Saved third-party feeds in the feed corpus: tracking IDs in links, and entry ids in the expected results (decision 445)"
+paths = ['''^feed-corpus/[^/]+/(source\.(xml|json)|expected\.json)$''']
 
 [[allowlists]]
 description = "The Chrome extension's public key, which fixes its ID"

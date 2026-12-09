@@ -29,7 +29,10 @@ describe("bindings", () => {
       "0020_bench.sql",
       "0021_acquisition_claims.sql",
       "0030_owner_memories.sql",
-      "0031_published_on.sql",
+      "0032_job_runs.sql",
+      "0033_encyclopedia_retake.sql",
+      "0034_feed_reader.sql",
+      "0035_published_on.sql",
     ]);
   });
 

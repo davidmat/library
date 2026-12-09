@@ -9,6 +9,7 @@ import { siteExtractors } from "./sites";
 
 export { codeLanguage, codeText, htmlToBlocks } from "./blocks";
 export { flattenShadowRoots, parseDocument, parseFragment } from "./dom";
+export { feedBlocks } from "./feed";
 export { blocksToMarkdown, markdownToBlocks } from "./markdown";
 export { assessQuality, blockWords } from "./quality";
 export { siteExtractors } from "./sites";

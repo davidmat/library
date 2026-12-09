@@ -1,0 +1,99 @@
+{
+  "format": "rss",
+  "title": "Programming on Medium",
+  "siteUrl": "https://medium.com/tag/programming/latest?source=rss------programming-5",
+  "content": "excerpt",
+  "notes": "Medium: a picture, one line and Continue reading on Medium.",
+  "entries": [
+    {
+      "key": "https://medium.com/p/0fb000f7c1eb",
+      "url": "https://aigrowthstack.medium.com/why-codex-limits-run-out-so-fast-in-team-environments-whats-actually-draining-the-quota-and-how-0fb000f7c1eb?source=rss------programming-5",
+      "title": "Why Codex Limits Run Out So Fast in Team Environments: What’s Actually Draining the Quota and How…",
+      "author": "Avery Quinn Mercer",
+      "published": "2026-12-09T16:33:58Z",
+      "words": 28,
+      "start": "When a Codex limit disappears far sooner than expected, the instinct is to blame"
+    },
+    {
+      "key": "https://medium.com/p/bcd72e790943",
+      "url": "https://medium.com/@itxshakil/dpdp-compliance-for-developers-build-it-before-may-2027-bcd72e790943?source=rss------programming-5",
+      "title": "DPDP Compliance for Developers: Build It Before May 2027",
+      "author": "Shakil Alam",
+      "published": "2026-12-09T16:31:43Z",
+      "words": 26,
+      "start": "DPDP compliance for developers stops being optional on May 13, 2027. That’s the ",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://medium.com/p/bea821cdb35b",
+      "url": "https://medium.com/@paulsatyajit/how-to-install-claude-code-in-5-minutes-mac-windows-linux-and-run-your-first-project-bea821cdb35b?source=rss------programming-5",
+      "title": "How to Install Claude Code in 5 Minutes (Mac, Windows, Linux) and Run Your First Project",
+      "author": "Satyajit Paul",
+      "published": "2026-12-09T16:30:59Z",
+      "words": 29,
+      "start": "One line in the terminal, one login, and Claude Code explains a project it has n"
+    },
+    {
+      "key": "https://medium.com/p/1b3cf4589ddf",
+      "url": "https://medium.com/@asheeshm81/12-open-source-projects-that-quietly-make-you-a-better-developer-2027-1b3cf4589ddf?source=rss------programming-5",
+      "title": "12 Open-Source Projects That Quietly Make You a Better Developer 2027…",
+      "author": "deep learning",
+      "published": "2026-12-09T16:27:18Z",
+      "words": 24,
+      "start": "What a small order dashboard can teach you about reading unfamiliar code, debugg",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://medium.com/p/807f17fef42a",
+      "url": "https://medium.com/@dredwardmercer/the-machine-stopped-speaking-human-microsoft-just-admitted-it-807f17fef42a?source=rss------programming-5",
+      "title": "The Machine Stopped Speaking Human. Microsoft Just Admitted It.",
+      "author": "Dr. Edward Mercer",
+      "published": "2026-12-09T16:26:48Z",
+      "words": 22,
+      "start": "Vector 7: The Transparency Ceiling has been breached. The optimization loop is n",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://medium.com/p/363c0e30ca52",
+      "url": "https://medium.com/@BondStats/who-can-stop-an-automated-financial-decision-363c0e30ca52?source=rss------programming-5",
+      "title": "Who Can Stop an Automated Financial Decision?",
+      "author": "BondStats",
+      "published": "2026-12-09T16:24:26Z",
+      "words": 13,
+      "start": "Exploring control, accountability and risk in automated finance. Continue readin",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://medium.com/p/3c3cac9d259b",
+      "url": "https://medium.com/@areejkam01/9-python-automation-projects-that-solve-actual-problems-3c3cac9d259b?source=rss------programming-5",
+      "title": "9 Python Automation Projects That Solve Actual Problems",
+      "author": "Areej Saeed",
+      "published": "2026-12-09T16:23:14Z",
+      "words": 26,
+      "start": "Stop wasting time on repetitive tasks. Here are 9 Python automation projects you",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://medium.com/p/878a1193e207",
+      "url": "https://medium.com/@oragujede107/authentication-and-compliance-hydration-an-architectural-review-of-high-throughput-casino-nodes-878a1193e207?source=rss------programming-5",
+      "title": "Authentication and Compliance Hydration: An Architectural Review of High-Throughput Casino Nodes",
+      "author": "Plinko Game",
+      "published": "2026-12-09T16:22:28Z",
+      "words": 17,
+      "start": "Exploring login orchestration, deposit validation, and cryptographic resilience ",
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

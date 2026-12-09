@@ -1,0 +1,411 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xml:lang="en-US">
+  <id>tag:github.com,2008:https://github.com/cloudflare/workers-sdk/releases</id>
+  <link type="text/html" rel="alternate" href="https://github.com/cloudflare/workers-sdk/releases"/>
+  <link type="application/atom+xml" rel="self" href="https://github.com/cloudflare/workers-sdk/releases.atom"/>
+  <title>Release notes from workers-sdk</title>
+  <updated>2026-12-08T23:41:45Z</updated>
+  <entry>
+    <id>tag:github.com,2008:Repository/426659329/wrangler@4.172.1</id>
+    <updated>2026-12-08T23:42:14Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.172.1"/>
+    <title>wrangler@4.172.1</title>
+    <content type="html">&lt;h3&gt;Patch Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17452&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17452/hovercard&quot;&gt;#17452&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/005ac6c40803225bc94aca8536af6d3006d49c2a&quot;&gt;&lt;code&gt;005ac6c&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/dario-piotrowicz&quot;&gt;@dario-piotrowicz&lt;/a&gt;! - Reject cross-origin browser requests to remote preview&lt;/p&gt;
+&lt;p&gt;Validate browser request provenance and the local hostname before adding preview or Cloudflare Access credentials to remote requests. This prevents websites from using a running remote preview session to invoke the Worker&#39;s endpoints with the developer&#39;s credentials.&lt;/p&gt;
+&lt;p&gt;Remote preview now rejects requests from other origins, including frontend dev servers on another localhost port. Wildcard listeners (&lt;code&gt;--ip 0.0.0.0&lt;/code&gt;, &lt;code&gt;--ip ::&lt;/code&gt;, or &lt;code&gt;--ip &#39;*&#39;&lt;/code&gt;) accept IP addresses. &lt;code&gt;localhost&lt;/code&gt;, &lt;code&gt;127.0.0.1&lt;/code&gt;, and &lt;code&gt;[::1]&lt;/code&gt; are always allowed Host values; other DNS hostnames must match the configured &lt;code&gt;--ip&lt;/code&gt; hostname. For browser access over a LAN, use HTTPS (&lt;code&gt;--local-protocol https&lt;/code&gt;): plain HTTP requests to non-loopback hosts must include a matching &lt;code&gt;Origin&lt;/code&gt; or &lt;code&gt;Sec-Fetch-Site: same-origin&lt;/code&gt; or &lt;code&gt;none&lt;/code&gt;. Programmatic &lt;code&gt;Worker.fetch()&lt;/code&gt; calls continue to support arbitrary origins.&lt;/p&gt;
+&lt;p&gt;Requests without an &lt;code&gt;Origin&lt;/code&gt; or accepted Fetch Metadata are also rejected on loopback and HTTPS when they carry browser indicators: a browser User-Agent, Referer, other Fetch Metadata, or HTML or image Accept headers. CLI clients such as curl and Node&#39;s &lt;code&gt;fetch()&lt;/code&gt; remain supported: &lt;code&gt;Sec-Fetch-Mode: cors&lt;/code&gt; alone is not treated as a browser indicator. Clients that send browser indicators must include a matching &lt;code&gt;Origin&lt;/code&gt; or accepted Fetch Metadata.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Updated dependencies [&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/005ac6c40803225bc94aca8536af6d3006d49c2a&quot;&gt;&lt;code&gt;005ac6c&lt;/code&gt;&lt;/a&gt;]:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;miniflare@5.20261207.1&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>workers-devprod</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/116369605?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/426659329/wrangler@4.172.0</id>
+    <updated>2026-12-08T18:27:12Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.172.0"/>
+    <title>wrangler@4.172.0</title>
+    <content type="html">&lt;h3&gt;Minor Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17304&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17304/hovercard&quot;&gt;#17304&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/96ed5b3f959987b86b9b4913e1e50184617b0710&quot;&gt;&lt;code&gt;96ed5b3&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/gpanders&quot;&gt;@gpanders&lt;/a&gt;! - Open a shell in a Container with &lt;code&gt;wrangler containers ssh&lt;/code&gt; without SSH keys or OpenSSH&lt;/p&gt;
+&lt;p&gt;For Containers that use the &lt;code&gt;durable_object&lt;/code&gt; scheduling policy, &lt;code&gt;wrangler containers ssh &amp;lt;ID&amp;gt;&lt;/code&gt; now connects over the Containers shell connection. It no longer needs &lt;code&gt;authorized_keys&lt;/code&gt; in the Container configuration or a local OpenSSH install. Pass a command after &lt;code&gt;--&lt;/code&gt; to run it. Wrangler allocates a terminal when stdin and stdout are terminals. Pass &lt;code&gt;--no-tty&lt;/code&gt; to turn it off:&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;wrangler containers ssh &amp;lt;ID&amp;gt; -- ls /&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Wrangler runs the command directly, not through a remote shell. To use shell syntax, run &lt;code&gt;sh -c&lt;/code&gt;:&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;wrangler containers ssh &amp;lt;ID&amp;gt; -- sh -c &#39;ls / | head&#39;&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;Pass &lt;code&gt;--legacy-openssh&lt;/code&gt; to use the previous connection with OpenSSH and the Container&#39;s authorized keys. &lt;code&gt;--legacy-openssh&lt;/code&gt; is deprecated and will be removed in a future release. The hidden OpenSSH options also select this connection. Wrangler now exits with the remote command&#39;s exit code on this connection too.&lt;/p&gt;
+&lt;p&gt;Wrangler still connects with OpenSSH to Containers that cannot use the shell connection yet: Containers that use the &lt;code&gt;default&lt;/code&gt; scheduling policy, Containers in a jurisdiction, and Containers that started before the shell connection was available.&lt;/p&gt;
+&lt;p&gt;OpenSSH &lt;code&gt;ProxyCommand&lt;/code&gt; setups keep working for port forwarding, SFTP and IDE tools such as VS Code Remote-SSH. With &lt;code&gt;--stdio&lt;/code&gt;, or when stdin and stdout are both redirected and no command is given, Wrangler proxies SSH traffic to the Container as before. A command after &lt;code&gt;--&lt;/code&gt; now runs in the Container, even when both streams are redirected. A &lt;code&gt;ProxyCommand&lt;/code&gt; that passes arguments after &lt;code&gt;--&lt;/code&gt; must add &lt;code&gt;--stdio&lt;/code&gt;.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17394&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17394/hovercard&quot;&gt;#17394&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d45921eaec0e2c2723422f5d796d6f981483ecc5&quot;&gt;&lt;code&gt;d45921e&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/WalshyDev&quot;&gt;@WalshyDev&lt;/a&gt;! - Add the &lt;code&gt;otlp&lt;/code&gt; binding&lt;/p&gt;
+&lt;p&gt;An OTLP binding sends OpenTelemetry traces from a Worker to Observability without an API token or endpoint. Configure it in your Wrangler config:&lt;/p&gt;
+&lt;div class=&quot;highlight highlight-source-json-comments notranslate position-relative overflow-auto&quot; data-snippet-clipboard-copy-content=&quot;&amp;quot;otlp&amp;quot;: { &amp;quot;binding&amp;quot;: &amp;quot;OTLP&amp;quot; }&quot;&gt;&lt;pre&gt;&lt;span class=&quot;pl-s&quot;&gt;&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;otlp&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;: { &lt;span class=&quot;pl-ent&quot;&gt;&quot;binding&quot;&lt;/span&gt;: &lt;span class=&quot;pl-s&quot;&gt;&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;OTLP&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt; }&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;or in &lt;code&gt;cloudflare.config.ts&lt;/code&gt;:&lt;/p&gt;
+&lt;div class=&quot;highlight highlight-source-ts notranslate position-relative overflow-auto&quot; data-snippet-clipboard-copy-content=&quot;import { bindings, defineConfig } from &amp;quot;cf/config&amp;quot;;
+
+export default defineConfig({
+  worker: {
+    // ...
+    env: { OTLP: bindings.otlp() },
+  },
+});&quot;&gt;&lt;pre&gt;&lt;span class=&quot;pl-k&quot;&gt;import&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt; &lt;span class=&quot;pl-s1&quot;&gt;bindings&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;pl-s1&quot;&gt;defineConfig&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt; &lt;span class=&quot;pl-k&quot;&gt;from&lt;/span&gt; &lt;span class=&quot;pl-s&quot;&gt;&quot;cf/config&quot;&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;;&lt;/span&gt;
+
+&lt;span class=&quot;pl-k&quot;&gt;export&lt;/span&gt; &lt;span class=&quot;pl-k&quot;&gt;default&lt;/span&gt; &lt;span class=&quot;pl-en&quot;&gt;defineConfig&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt;
+  &lt;span class=&quot;pl-c1&quot;&gt;worker&lt;/span&gt;: &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt;
+    &lt;span class=&quot;pl-c&quot;&gt;// ...&lt;/span&gt;
+    &lt;span class=&quot;pl-c1&quot;&gt;env&lt;/span&gt;: &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt; &lt;span class=&quot;pl-c1&quot;&gt;OTLP&lt;/span&gt;: &lt;span class=&quot;pl-s1&quot;&gt;bindings&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;pl-en&quot;&gt;otlp&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt;
+  &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt;
+&lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;;&lt;/span&gt;&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;env.OTLP.ingest(payload, options?)&lt;/code&gt; takes an OTLP traces export request as protobuf bytes, OTLP/JSON text or an OTLP/JSON object, and returns the same empty-body status as OTLP/HTTP &lt;code&gt;POST /v1/traces&lt;/code&gt;. There is no local simulator, so set &lt;code&gt;&quot;remote&quot;: true&lt;/code&gt; (&lt;code&gt;dev: { remote: true }&lt;/code&gt; in &lt;code&gt;cloudflare.config.ts&lt;/code&gt;) to send traces to Observability during local development.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17257&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17257/hovercard&quot;&gt;#17257&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/da14a8d0343f780d4ba9444e4a8ab0a12e57ff8e&quot;&gt;&lt;code&gt;da14a8d&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/AyobamiH&quot;&gt;@AyobamiH&lt;/a&gt;! - Export &lt;code&gt;PlatformProxyCfProperties&lt;/code&gt;, the default Cloudflare request metadata type for &lt;code&gt;getPlatformProxy()&lt;/code&gt;. Inferred proxy results now emit portable TypeScript declarations, including in projects that do not install &lt;code&gt;@cloudflare/workers-types&lt;/code&gt; themselves.&lt;/p&gt;
+&lt;p&gt;Wrangler now installs the exact version of &lt;code&gt;@cloudflare/workers-types&lt;/code&gt; its declarations were built against, instead of declaring it as an optional peer dependency. Projects can still choose their own version for Worker code.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Patch Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17463&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17463/hovercard&quot;&gt;#17463&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/af3353ff08733dac87d3e3d97f8452774f7fddd8&quot;&gt;&lt;code&gt;af3353f&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/jamesopstad&quot;&gt;@jamesopstad&lt;/a&gt;! - Install Vite plugin v1 when configuring a project for Wrangler&lt;/p&gt;
+&lt;p&gt;Vite plugin v2 doesn&#39;t load Wrangler configuration files, so automatic configuration now installs &lt;code&gt;@cloudflare/vite-plugin@^1.72.1&lt;/code&gt; instead of the latest release when it sets up a project for Wrangler. This keeps those projects working once v2 becomes the latest release. Projects set up for &lt;code&gt;cf&lt;/code&gt; still install v2.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17450&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17450/hovercard&quot;&gt;#17450&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update &lt;code&gt;DEFAULT_COMPAT_DATE&lt;/code&gt; to 2026-12-07&lt;/p&gt;
+&lt;p&gt;Use the bundled workerd release&#39;s compatibility date by default when scaffolding new projects or when no compatibility date is configured.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17450&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17450/hovercard&quot;&gt;#17450&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update dependencies of &quot;miniflare&quot;, &quot;wrangler&quot;&lt;/p&gt;
+&lt;p&gt;The following dependency versions have been updated:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Dependency&lt;/th&gt;
+&lt;th&gt;From&lt;/th&gt;
+&lt;th&gt;To&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;@cloudflare/workers-types&lt;/td&gt;
+&lt;td&gt;5.20261203.1&lt;/td&gt;
+&lt;td&gt;5.20261207.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;workerd&lt;/td&gt;
+&lt;td&gt;1.20261203.1&lt;/td&gt;
+&lt;td&gt;1.20261207.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17462&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17462/hovercard&quot;&gt;#17462&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/030585daae8761a5ce567e1be77d6aec06411317&quot;&gt;&lt;code&gt;030585d&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/dario-piotrowicz&quot;&gt;@dario-piotrowicz&lt;/a&gt;! - Fix production builds in newly configured Qwik Workers projects&lt;/p&gt;
+&lt;p&gt;Use &lt;code&gt;@cloudflare/workers-types&lt;/code&gt; v4 in the C3 Workers template and Qwik autoconfiguration, matching the adapter&#39;s dependency range. This prevents Workers types v5 from breaking the TypeScript 5.4 compiler provided by Qwik&#39;s starter, including projects created with C3&#39;s experimental setup flow.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17418&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17418/hovercard&quot;&gt;#17418&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d80ceb572fc9528beb59e5f1bc30b071bedd2998&quot;&gt;&lt;code&gt;d80ceb5&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/lokeshramchand-ctrl&quot;&gt;@lokeshramchand-ctrl&lt;/a&gt;! - Stop the startup sweep from deleting temp directories that a running session still uses&lt;/p&gt;
+&lt;p&gt;Wrangler removes &lt;code&gt;.wrangler/tmp&lt;/code&gt; entries older than 24 hours when a new command starts. A long-running &lt;code&gt;wrangler dev&lt;/code&gt; session can keep its bundle directory unchanged for longer than that, so another wrangler command could delete the files that session is serving. Each temp directory now has an owner file recording the process ID, and the sweep skips directories whose owner is still running.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17279&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17279/hovercard&quot;&gt;#17279&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/6785e9e8f2f65c966e296e88ed7f268f73f71ed2&quot;&gt;&lt;code&gt;6785e9e&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/irvinebroque&quot;&gt;@irvinebroque&lt;/a&gt;! - Label Worker secrets as &lt;code&gt;Secret&lt;/code&gt; in the bindings table&lt;/p&gt;
+&lt;p&gt;Secrets were labeled &lt;code&gt;Environment Variable&lt;/code&gt; in Wrangler&#39;s output. They are now labeled &lt;code&gt;Secret&lt;/code&gt;. This applies to secrets uploaded with &lt;code&gt;--secrets-file&lt;/code&gt;, values loaded from &lt;code&gt;.dev.vars&lt;/code&gt; or &lt;code&gt;.env&lt;/code&gt; during &lt;code&gt;wrangler dev&lt;/code&gt;, and the output of &lt;code&gt;wrangler preview secret list&lt;/code&gt; and &lt;code&gt;wrangler preview base-config secret list&lt;/code&gt;. Values stay hidden, and variables passed with &lt;code&gt;--var&lt;/code&gt; or &lt;code&gt;--vars&lt;/code&gt; are still labeled &lt;code&gt;Environment Variable&lt;/code&gt;.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17388&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17388/hovercard&quot;&gt;#17388&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/5719ac1f935cccc5e6c52276a6d1ad9d2ae9c3da&quot;&gt;&lt;code&gt;5719ac1&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/martinezjandrew&quot;&gt;@martinezjandrew&lt;/a&gt;! - Fix &lt;code&gt;wrangler containers images list&lt;/code&gt; being slow or failing on accounts with many images&lt;/p&gt;
+&lt;p&gt;Each page of the listing made the registry start over from the beginning, so listing got slower with every page, and on accounts with very many image tags it could stop with &quot;Registry catalog pagination repeated a cursor&quot;. Wrangler now follows the registry&#39;s next-page link as given, so each page continues where the previous one stopped.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Updated dependencies [&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/61ffeeaecf19fc66284b01d3966aa16b1986fd40&quot;&gt;&lt;code&gt;61ffeea&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d80ceb572fc9528beb59e5f1bc30b071bedd2998&quot;&gt;&lt;code&gt;d80ceb5&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/6785e9e8f2f65c966e296e88ed7f268f73f71ed2&quot;&gt;&lt;code&gt;6785e9e&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/a75bf21d06ad552d06d1cf2c64ca6cf6812da0ce&quot;&gt;&lt;code&gt;a75bf21&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/da14a8d0343f780d4ba9444e4a8ab0a12e57ff8e&quot;&gt;&lt;code&gt;da14a8d&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/af3353ff08733dac87d3e3d97f8452774f7fddd8&quot;&gt;&lt;code&gt;af3353f&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d45921eaec0e2c2723422f5d796d6f981483ecc5&quot;&gt;&lt;code&gt;d45921e&lt;/code&gt;&lt;/a&gt;]:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;@cloudflare/workers-utils@0.63.0&lt;/li&gt;
+&lt;li&gt;miniflare@5.20261207.0&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>workers-devprod</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/116369605?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/426659329/miniflare@5.20261207.1</id>
+    <updated>2026-12-08T23:41:54Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/cloudflare/workers-sdk/releases/tag/miniflare%405.20261207.1"/>
+    <title>miniflare@5.20261207.1</title>
+    <content type="html">&lt;h3&gt;Minor Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17452&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17452/hovercard&quot;&gt;#17452&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/005ac6c40803225bc94aca8536af6d3006d49c2a&quot;&gt;&lt;code&gt;005ac6c&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/dario-piotrowicz&quot;&gt;@dario-piotrowicz&lt;/a&gt;! - Support authenticating programmatic requests after redirects return to the local runtime&lt;/p&gt;
+&lt;p&gt;Allow integrations to authenticate runtime requests at dispatch time without forwarding those credentials to external redirect targets. This lets Wrangler authenticate remote preview callbacks while preserving the caller&#39;s metadata and normal application authorization behavior.&lt;/p&gt;
+&lt;p&gt;WebSocket redirects strip application Authorization and Cookie headers when crossing between the local runtime and an external origin, including same-host HTTP-to-HTTPS redirects that leave the simulated Worker.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>workers-devprod</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/116369605?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/426659329/miniflare@5.20261207.0</id>
+    <updated>2026-12-08T18:26:39Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/cloudflare/workers-sdk/releases/tag/miniflare%405.20261207.0"/>
+    <title>miniflare@5.20261207.0</title>
+    <content type="html">&lt;h3&gt;Minor Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17425&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17425/hovercard&quot;&gt;#17425&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/a75bf21d06ad552d06d1cf2c64ca6cf6812da0ce&quot;&gt;&lt;code&gt;a75bf21&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/petebacondarwin&quot;&gt;@petebacondarwin&lt;/a&gt;! - Remove the &lt;code&gt;launchBrowser&lt;/code&gt; export in Miniflare 5.&lt;/p&gt;
+&lt;p&gt;Miniflare still bundles the browser launcher, but &lt;code&gt;@puppeteer/browsers&lt;/code&gt; is no longer a dependency in the published package manifest. Local Browser Run sessions and quick actions are unchanged.&lt;/p&gt;
+&lt;p&gt;Use a Browser Run binding if you do not need to choose the Chrome version. Local Browser Run uses the Chrome version pinned by Miniflare and does not offer an equivalent to the removed &lt;code&gt;browserVersion&lt;/code&gt; option.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17257&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17257/hovercard&quot;&gt;#17257&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/da14a8d0343f780d4ba9444e4a8ab0a12e57ff8e&quot;&gt;&lt;code&gt;da14a8d&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/AyobamiH&quot;&gt;@AyobamiH&lt;/a&gt;! - Ensure Miniflare&#39;s published TypeScript declarations resolve without private workspace packages or undeclared development dependencies.&lt;/p&gt;
+&lt;p&gt;This allows strict declaration checking when importing Miniflare directly or through Wrangler, while retaining the existing runtime bundling.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17463&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17463/hovercard&quot;&gt;#17463&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/af3353ff08733dac87d3e3d97f8452774f7fddd8&quot;&gt;&lt;code&gt;af3353f&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/jamesopstad&quot;&gt;@jamesopstad&lt;/a&gt;! - Release Miniflare v5&lt;/p&gt;
+&lt;p&gt;Miniflare v5 is now stable. Releases are published under the &lt;code&gt;latest&lt;/code&gt; npm dist-tag instead of &lt;code&gt;beta&lt;/code&gt;, and the version stays aligned with workerd.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17394&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17394/hovercard&quot;&gt;#17394&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d45921eaec0e2c2723422f5d796d6f981483ecc5&quot;&gt;&lt;code&gt;d45921e&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/WalshyDev&quot;&gt;@WalshyDev&lt;/a&gt;! - Add the &lt;code&gt;otlp&lt;/code&gt; binding&lt;/p&gt;
+&lt;p&gt;An OTLP binding sends OpenTelemetry traces from a Worker to Observability without an API token or endpoint. Configure it in your Wrangler config:&lt;/p&gt;
+&lt;div class=&quot;highlight highlight-source-json-comments notranslate position-relative overflow-auto&quot; data-snippet-clipboard-copy-content=&quot;&amp;quot;otlp&amp;quot;: { &amp;quot;binding&amp;quot;: &amp;quot;OTLP&amp;quot; }&quot;&gt;&lt;pre&gt;&lt;span class=&quot;pl-s&quot;&gt;&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;otlp&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;: { &lt;span class=&quot;pl-ent&quot;&gt;&quot;binding&quot;&lt;/span&gt;: &lt;span class=&quot;pl-s&quot;&gt;&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;OTLP&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt; }&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;or in &lt;code&gt;cloudflare.config.ts&lt;/code&gt;:&lt;/p&gt;
+&lt;div class=&quot;highlight highlight-source-ts notranslate position-relative overflow-auto&quot; data-snippet-clipboard-copy-content=&quot;import { bindings, defineConfig } from &amp;quot;cf/config&amp;quot;;
+
+export default defineConfig({
+  worker: {
+    // ...
+    env: { OTLP: bindings.otlp() },
+  },
+});&quot;&gt;&lt;pre&gt;&lt;span class=&quot;pl-k&quot;&gt;import&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt; &lt;span class=&quot;pl-s1&quot;&gt;bindings&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;pl-s1&quot;&gt;defineConfig&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt; &lt;span class=&quot;pl-k&quot;&gt;from&lt;/span&gt; &lt;span class=&quot;pl-s&quot;&gt;&quot;cf/config&quot;&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;;&lt;/span&gt;
+
+&lt;span class=&quot;pl-k&quot;&gt;export&lt;/span&gt; &lt;span class=&quot;pl-k&quot;&gt;default&lt;/span&gt; &lt;span class=&quot;pl-en&quot;&gt;defineConfig&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt;
+  &lt;span class=&quot;pl-c1&quot;&gt;worker&lt;/span&gt;: &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt;
+    &lt;span class=&quot;pl-c&quot;&gt;// ...&lt;/span&gt;
+    &lt;span class=&quot;pl-c1&quot;&gt;env&lt;/span&gt;: &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt; &lt;span class=&quot;pl-c1&quot;&gt;OTLP&lt;/span&gt;: &lt;span class=&quot;pl-s1&quot;&gt;bindings&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;pl-en&quot;&gt;otlp&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt;
+  &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt;
+&lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;;&lt;/span&gt;&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;env.OTLP.ingest(payload, options?)&lt;/code&gt; takes an OTLP traces export request as protobuf bytes, OTLP/JSON text or an OTLP/JSON object, and returns the same empty-body status as OTLP/HTTP &lt;code&gt;POST /v1/traces&lt;/code&gt;. There is no local simulator, so set &lt;code&gt;&quot;remote&quot;: true&lt;/code&gt; (&lt;code&gt;dev: { remote: true }&lt;/code&gt; in &lt;code&gt;cloudflare.config.ts&lt;/code&gt;) to send traces to Observability during local development.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Patch Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17450&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17450/hovercard&quot;&gt;#17450&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update &lt;code&gt;DEFAULT_COMPAT_DATE&lt;/code&gt; to 2026-12-07&lt;/p&gt;
+&lt;p&gt;Use the bundled workerd release&#39;s compatibility date by default when scaffolding new projects or when no compatibility date is configured.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17450&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17450/hovercard&quot;&gt;#17450&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update dependencies of &quot;miniflare&quot;, &quot;wrangler&quot;&lt;/p&gt;
+&lt;p&gt;The following dependency versions have been updated:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Dependency&lt;/th&gt;
+&lt;th&gt;From&lt;/th&gt;
+&lt;th&gt;To&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;@cloudflare/workers-types&lt;/td&gt;
+&lt;td&gt;5.20261203.1&lt;/td&gt;
+&lt;td&gt;5.20261207.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;workerd&lt;/td&gt;
+&lt;td&gt;1.20261203.1&lt;/td&gt;
+&lt;td&gt;1.20261207.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>workers-devprod</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/116369605?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/426659329/create-cloudflare@2.75.6</id>
+    <updated>2026-12-08T18:26:45Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/cloudflare/workers-sdk/releases/tag/create-cloudflare%402.75.6"/>
+    <title>create-cloudflare@2.75.6</title>
+    <content type="html">&lt;h3&gt;Patch Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17402&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17402/hovercard&quot;&gt;#17402&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/94195307ae6d66c49feaacfcad807e867d3cce50&quot;&gt;&lt;code&gt;9419530&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update dependencies of &quot;create-cloudflare&quot;&lt;/p&gt;
+&lt;p&gt;The following dependency versions have been updated:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Dependency&lt;/th&gt;
+&lt;th&gt;From&lt;/th&gt;
+&lt;th&gt;To&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;create-vike&lt;/td&gt;
+&lt;td&gt;0.0.697&lt;/td&gt;
+&lt;td&gt;0.0.699&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17404&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17404/hovercard&quot;&gt;#17404&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/4ab2aaf92cd72fc89c0118f88918197f83ca9204&quot;&gt;&lt;code&gt;4ab2aaf&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update dependencies of &quot;create-cloudflare&quot;&lt;/p&gt;
+&lt;p&gt;The following dependency versions have been updated:&lt;/p&gt;
+&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Dependency&lt;/th&gt;
+&lt;th&gt;From&lt;/th&gt;
+&lt;th&gt;To&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;create-analog&lt;/td&gt;
+&lt;td&gt;3.0.0&lt;/td&gt;
+&lt;td&gt;3.0.1&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17463&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17463/hovercard&quot;&gt;#17463&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/af3353ff08733dac87d3e3d97f8452774f7fddd8&quot;&gt;&lt;code&gt;af3353f&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/jamesopstad&quot;&gt;@jamesopstad&lt;/a&gt;! - Install Vite plugin v1 in templates that use a Wrangler configuration file&lt;/p&gt;
+&lt;p&gt;Vite plugin v2 doesn&#39;t load Wrangler configuration files, so these templates now install &lt;code&gt;@cloudflare/vite-plugin@^1.72.1&lt;/code&gt; instead of the latest release. This keeps new projects working once v2 becomes the latest release.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17450&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17450/hovercard&quot;&gt;#17450&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update &lt;code&gt;DEFAULT_COMPAT_DATE&lt;/code&gt; to 2026-12-07&lt;/p&gt;
+&lt;p&gt;Use the bundled workerd release&#39;s compatibility date by default when scaffolding new projects or when no compatibility date is configured.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17462&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17462/hovercard&quot;&gt;#17462&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/030585daae8761a5ce567e1be77d6aec06411317&quot;&gt;&lt;code&gt;030585d&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/dario-piotrowicz&quot;&gt;@dario-piotrowicz&lt;/a&gt;! - Fix scaffolding Hono Workers projects with the latest starter&lt;/p&gt;
+&lt;p&gt;New Hono Workers projects use &lt;code&gt;cf dev&lt;/code&gt;, &lt;code&gt;cf build&lt;/code&gt;, and &lt;code&gt;cf deploy&lt;/code&gt;. The &lt;code&gt;cf-typegen&lt;/code&gt; script runs &lt;code&gt;cf workers types&lt;/code&gt;, and the &lt;code&gt;preview&lt;/code&gt; script builds the project before starting Vite&#39;s production preview. Report unsupported Node.js versions before creating the project. Keep the hidden Pages template on the last create-hono release that supports it.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17442&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17442/hovercard&quot;&gt;#17442&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/002b9f2e4410422806ab106c66a3f349945355ab&quot;&gt;&lt;code&gt;002b9f2&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/dario-piotrowicz&quot;&gt;@dario-piotrowicz&lt;/a&gt;! - Fix production builds in newly created Qwik Pages projects&lt;/p&gt;
+&lt;p&gt;Constrain &lt;code&gt;@cloudflare/workers-types&lt;/code&gt; to v4, matching Qwik&#39;s Workers adapter and Wrangler 3&#39;s peer dependency. This prevents newer type definitions from breaking the TypeScript 5.4 compiler provided by Qwik&#39;s starter.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17462&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17462/hovercard&quot;&gt;#17462&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/030585daae8761a5ce567e1be77d6aec06411317&quot;&gt;&lt;code&gt;030585d&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/dario-piotrowicz&quot;&gt;@dario-piotrowicz&lt;/a&gt;! - Fix production builds in newly configured Qwik Workers projects&lt;/p&gt;
+&lt;p&gt;Use &lt;code&gt;@cloudflare/workers-types&lt;/code&gt; v4 in the C3 Workers template and Qwik autoconfiguration, matching the adapter&#39;s dependency range. This prevents Workers types v5 from breaking the TypeScript 5.4 compiler provided by Qwik&#39;s starter, including projects created with C3&#39;s experimental setup flow.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>workers-devprod</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/116369605?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/426659329/@cloudflare/workers-utils@0.63.0</id>
+    <updated>2026-12-08T18:27:09Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/cloudflare/workers-sdk/releases/tag/%40cloudflare%2Fworkers-utils%400.63.0"/>
+    <title>@cloudflare/workers-utils@0.63.0</title>
+    <content type="html">&lt;h3&gt;Minor Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17394&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17394/hovercard&quot;&gt;#17394&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d45921eaec0e2c2723422f5d796d6f981483ecc5&quot;&gt;&lt;code&gt;d45921e&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/WalshyDev&quot;&gt;@WalshyDev&lt;/a&gt;! - Add the &lt;code&gt;otlp&lt;/code&gt; binding&lt;/p&gt;
+&lt;p&gt;An OTLP binding sends OpenTelemetry traces from a Worker to Observability without an API token or endpoint. Configure it in your Wrangler config:&lt;/p&gt;
+&lt;div class=&quot;highlight highlight-source-json-comments notranslate position-relative overflow-auto&quot; data-snippet-clipboard-copy-content=&quot;&amp;quot;otlp&amp;quot;: { &amp;quot;binding&amp;quot;: &amp;quot;OTLP&amp;quot; }&quot;&gt;&lt;pre&gt;&lt;span class=&quot;pl-s&quot;&gt;&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;otlp&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt;: { &lt;span class=&quot;pl-ent&quot;&gt;&quot;binding&quot;&lt;/span&gt;: &lt;span class=&quot;pl-s&quot;&gt;&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;OTLP&lt;span class=&quot;pl-pds&quot;&gt;&quot;&lt;/span&gt;&lt;/span&gt; }&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;or in &lt;code&gt;cloudflare.config.ts&lt;/code&gt;:&lt;/p&gt;
+&lt;div class=&quot;highlight highlight-source-ts notranslate position-relative overflow-auto&quot; data-snippet-clipboard-copy-content=&quot;import { bindings, defineConfig } from &amp;quot;cf/config&amp;quot;;
+
+export default defineConfig({
+  worker: {
+    // ...
+    env: { OTLP: bindings.otlp() },
+  },
+});&quot;&gt;&lt;pre&gt;&lt;span class=&quot;pl-k&quot;&gt;import&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt; &lt;span class=&quot;pl-s1&quot;&gt;bindings&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt; &lt;span class=&quot;pl-s1&quot;&gt;defineConfig&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt; &lt;span class=&quot;pl-k&quot;&gt;from&lt;/span&gt; &lt;span class=&quot;pl-s&quot;&gt;&quot;cf/config&quot;&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;;&lt;/span&gt;
+
+&lt;span class=&quot;pl-k&quot;&gt;export&lt;/span&gt; &lt;span class=&quot;pl-k&quot;&gt;default&lt;/span&gt; &lt;span class=&quot;pl-en&quot;&gt;defineConfig&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt;
+  &lt;span class=&quot;pl-c1&quot;&gt;worker&lt;/span&gt;: &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt;
+    &lt;span class=&quot;pl-c&quot;&gt;// ...&lt;/span&gt;
+    &lt;span class=&quot;pl-c1&quot;&gt;env&lt;/span&gt;: &lt;span class=&quot;pl-kos&quot;&gt;{&lt;/span&gt; &lt;span class=&quot;pl-c1&quot;&gt;OTLP&lt;/span&gt;: &lt;span class=&quot;pl-s1&quot;&gt;bindings&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;.&lt;/span&gt;&lt;span class=&quot;pl-en&quot;&gt;otlp&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;)&lt;/span&gt; &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt;
+  &lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;,&lt;/span&gt;
+&lt;span class=&quot;pl-kos&quot;&gt;}&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;pl-kos&quot;&gt;;&lt;/span&gt;&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;env.OTLP.ingest(payload, options?)&lt;/code&gt; takes an OTLP traces export request as protobuf bytes, OTLP/JSON text or an OTLP/JSON object, and returns the same empty-body status as OTLP/HTTP &lt;code&gt;POST /v1/traces&lt;/code&gt;. There is no local simulator, so set &lt;code&gt;&quot;remote&quot;: true&lt;/code&gt; (&lt;code&gt;dev: { remote: true }&lt;/code&gt; in &lt;code&gt;cloudflare.config.ts&lt;/code&gt;) to send traces to Observability during local development.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h3&gt;Patch Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17450&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17450/hovercard&quot;&gt;#17450&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update &lt;code&gt;DEFAULT_COMPAT_DATE&lt;/code&gt; to 2026-12-07&lt;/p&gt;
+&lt;p&gt;Use the bundled workerd release&#39;s compatibility date by default when scaffolding new projects or when no compatibility date is configured.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17350&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17350/hovercard&quot;&gt;#17350&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/61ffeeaecf19fc66284b01d3966aa16b1986fd40&quot;&gt;&lt;code&gt;61ffeea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/petebacondarwin&quot;&gt;@petebacondarwin&lt;/a&gt;! - Fix TypeScript declaration resolution for package exports&lt;/p&gt;
+&lt;p&gt;Conditional exports are order-sensitive. Putting &lt;code&gt;types&lt;/code&gt; first lets TypeScript select the declaration entry before another condition matches. The &lt;code&gt;@cloudflare/workers-utils&lt;/code&gt; root export keeps separate declarations for browser and Node consumers without changing either runtime entry point.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17418&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17418/hovercard&quot;&gt;#17418&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d80ceb572fc9528beb59e5f1bc30b071bedd2998&quot;&gt;&lt;code&gt;d80ceb5&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/lokeshramchand-ctrl&quot;&gt;@lokeshramchand-ctrl&lt;/a&gt;! - Stop the startup sweep from deleting temp directories that a running session still uses&lt;/p&gt;
+&lt;p&gt;Wrangler removes &lt;code&gt;.wrangler/tmp&lt;/code&gt; entries older than 24 hours when a new command starts. A long-running &lt;code&gt;wrangler dev&lt;/code&gt; session can keep its bundle directory unchanged for longer than that, so another wrangler command could delete the files that session is serving. Each temp directory now has an owner file recording the process ID, and the sweep skips directories whose owner is still running.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17279&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17279/hovercard&quot;&gt;#17279&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/6785e9e8f2f65c966e296e88ed7f268f73f71ed2&quot;&gt;&lt;code&gt;6785e9e&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/irvinebroque&quot;&gt;@irvinebroque&lt;/a&gt;! - Label Worker secrets as &lt;code&gt;Secret&lt;/code&gt; in the bindings table&lt;/p&gt;
+&lt;p&gt;Secrets were labeled &lt;code&gt;Environment Variable&lt;/code&gt; in Wrangler&#39;s output. They are now labeled &lt;code&gt;Secret&lt;/code&gt;. This applies to secrets uploaded with &lt;code&gt;--secrets-file&lt;/code&gt;, values loaded from &lt;code&gt;.dev.vars&lt;/code&gt; or &lt;code&gt;.env&lt;/code&gt; during &lt;code&gt;wrangler dev&lt;/code&gt;, and the output of &lt;code&gt;wrangler preview secret list&lt;/code&gt; and &lt;code&gt;wrangler preview base-config secret list&lt;/code&gt;. Values stay hidden, and variables passed with &lt;code&gt;--var&lt;/code&gt; or &lt;code&gt;--vars&lt;/code&gt; are still labeled &lt;code&gt;Environment Variable&lt;/code&gt;.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>workers-devprod</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/116369605?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/426659329/@cloudflare/workers-auth@0.19.5</id>
+    <updated>2026-12-08T18:26:54Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/cloudflare/workers-sdk/releases/tag/%40cloudflare%2Fworkers-auth%400.19.5"/>
+    <title>@cloudflare/workers-auth@0.19.5</title>
+    <content type="html">&lt;h3&gt;Patch Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17450&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17450/hovercard&quot;&gt;#17450&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/apps/dependabot&quot;&gt;@dependabot&lt;/a&gt;! - Update &lt;code&gt;DEFAULT_COMPAT_DATE&lt;/code&gt; to 2026-12-07&lt;/p&gt;
+&lt;p&gt;Use the bundled workerd release&#39;s compatibility date by default when scaffolding new projects or when no compatibility date is configured.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/pull/17350&quot; data-hovercard-type=&quot;pull_request&quot; data-hovercard-url=&quot;/cloudflare/workers-sdk/pull/17350/hovercard&quot;&gt;#17350&lt;/a&gt; &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/61ffeeaecf19fc66284b01d3966aa16b1986fd40&quot;&gt;&lt;code&gt;61ffeea&lt;/code&gt;&lt;/a&gt; Thanks &lt;a href=&quot;https://github.com/petebacondarwin&quot;&gt;@petebacondarwin&lt;/a&gt;! - Fix TypeScript declaration resolution for package exports&lt;/p&gt;
+&lt;p&gt;Conditional exports are order-sensitive. Putting &lt;code&gt;types&lt;/code&gt; first lets TypeScript select the declaration entry before another condition matches. The &lt;code&gt;@cloudflare/workers-utils&lt;/code&gt; root export keeps separate declarations for browser and Node consumers without changing either runtime entry point.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Updated dependencies [&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/bf8dceaef3712387599766a8d40fbfbde71b4755&quot;&gt;&lt;code&gt;bf8dcea&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/61ffeeaecf19fc66284b01d3966aa16b1986fd40&quot;&gt;&lt;code&gt;61ffeea&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d80ceb572fc9528beb59e5f1bc30b071bedd2998&quot;&gt;&lt;code&gt;d80ceb5&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/6785e9e8f2f65c966e296e88ed7f268f73f71ed2&quot;&gt;&lt;code&gt;6785e9e&lt;/code&gt;&lt;/a&gt;, &lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/d45921eaec0e2c2723422f5d796d6f981483ecc5&quot;&gt;&lt;code&gt;d45921e&lt;/code&gt;&lt;/a&gt;]:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;@cloudflare/workers-utils@0.63.0&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>workers-devprod</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/116369605?s=60&amp;v=4"/>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/426659329/@cloudflare/vitest-plugin@1.11.1</id>
+    <updated>2026-12-08T23:41:56Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/cloudflare/workers-sdk/releases/tag/%40cloudflare%2Fvitest-plugin%401.11.1"/>
+    <title>@cloudflare/vitest-plugin@1.11.1</title>
+    <content type="html">&lt;h3&gt;Patch Changes&lt;/h3&gt;
+&lt;ul&gt;
+&lt;li&gt;Updated dependencies [&lt;a href=&quot;https://github.com/cloudflare/workers-sdk/commit/005ac6c40803225bc94aca8536af6d3006d49c2a&quot;&gt;&lt;code&gt;005ac6c&lt;/code&gt;&lt;/a&gt;]:
+&lt;ul&gt;
+&lt;li&gt;miniflare@5.20261207.1&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/li&gt;
+&lt;/ul&gt;</content>
+    <author>
+      <name>workers-devprod</name>
+    </author>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/116369605?s=60&amp;v=4"/>
+  </entry>
+</feed>

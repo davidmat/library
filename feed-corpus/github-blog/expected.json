@@ -1,0 +1,126 @@
+{
+  "format": "rss",
+  "title": "The GitHub Blog",
+  "siteUrl": "https://blog.github.com/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://github.blog/secure-your-repository-in-two-minutes-gh-secure",
+      "url": "https://blog.github.com/security/secure-your-repository-in-two-minutes-gh-secure/",
+      "title": "Secure your repository in two minutes with gh secure",
+      "author": "Xavier René-Corail",
+      "published": "2026-12-08T20:06:26Z",
+      "words": 1003,
+      "start": "Maintainers care about security, but we hear again and again they often aren’t s",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://github.blog/copilot-fusion-1-among-coding-agents-at-one-third-the-cost",
+      "url": "https://blog.github.com/ai-and-ml/copilot-fusion-1-among-coding-agents-at-one-third-the-cost/",
+      "title": "Copilot Fusion: #1 among coding agents, at one-third the cost",
+      "author": "GitHub Staff",
+      "published": "2026-12-07T16:54:29Z",
+      "words": 1721,
+      "start": "An hour-long coding task can take hundreds of model calls. Most of them are rout",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote",
+        "table"
+      ]
+    },
+    {
+      "key": "https://github.blog/how-do-you-build-securely-when-ai-is-writing-more-of-the-code",
+      "url": "https://blog.github.com/security/application-security/how-do-you-build-securely-when-ai-is-writing-more-of-the-code/",
+      "title": "How do you build securely when AI is writing more of the code?",
+      "author": "Pierre Tempel",
+      "published": "2026-12-02T18:30:34Z",
+      "words": 1336,
+      "start": "Your agent has finished making a change. The tests pass, and the code looks plau",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://github.blog/more-agents-fewer-blind-spots-inside-github-copilot-code-review",
+      "url": "https://blog.github.com/ai-and-ml/github-copilot/more-agents-fewer-blind-spots-inside-github-copilot-code-review/",
+      "title": "More agents, fewer blind spots: Inside GitHub Copilot code review",
+      "author": "Alejandro Carderera de Diego, Timothée Defoin",
+      "published": "2026-11-30T17:30:00Z",
+      "words": 1984,
+      "start": "Agents are writing more of our code every day, and every pull request still need",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://github.blog/private-vulnerability-reporting-is-reshaping-open-source-security-on-github",
+      "url": "https://blog.github.com/security/vulnerability-research/private-vulnerability-reporting-is-reshaping-open-source-security-on-github/",
+      "title": "Private vulnerability reporting is reshaping open source security on GitHub",
+      "author": "Jonathan Evans",
+      "published": "2026-11-30T16:00:00Z",
+      "words": 2263,
+      "start": "This year, security researchers submitted over 85,000 private vulnerability repo",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://github.blog/art-of-play-in-the-age-of-ai",
+      "url": "https://blog.github.com/news-insights/company-news/art-of-play-in-the-age-of-ai/",
+      "title": "Art of play in the age of AI",
+      "author": "Polly Davidson, Cassidy Williams",
+      "published": "2026-11-25T16:00:00Z",
+      "words": 942,
+      "start": "As kids, we spent hours tinkering and building and just messing with things. As ",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://github.blog/how-to-choose-the-next-safe-step-in-application-modernization",
+      "url": "https://blog.github.com/ai-and-ml/github-copilot/how-to-choose-the-next-safe-step-in-application-modernization/",
+      "title": "How to choose the next safe step in application modernization",
+      "author": "Sam Quakenbush",
+      "published": "2026-11-25T15:00:00Z",
+      "words": 1990,
+      "start": "A request to modernize an application often starts with a technology question: W",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://github.blog/these-are-the-gifts-developers-will-actually-want",
+      "url": "https://blog.github.com/news-insights/company-news/these-are-the-gifts-developers-will-actually-want/",
+      "title": "These are the gifts developers will actually want",
+      "author": "Lavinia Sfetcu",
+      "published": "2026-11-24T16:00:00Z",
+      "words": 630,
+      "start": "Some people tell you exactly what they want for the holidays, but some people ju",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    }
+  ]
+}

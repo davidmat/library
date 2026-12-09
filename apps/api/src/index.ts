@@ -23,6 +23,7 @@ import {
   type DraftList,
   DraftUpdate,
   type EncyclopediaIndex,
+  EntryContentQuery,
   EntryQuery,
   type EntrySaved,
   type Health,
@@ -37,6 +38,8 @@ import {
   type LinkList,
   LinkUpdate,
   MAX_UPLOAD_BYTES,
+  MarkAllRead,
+  MarkRead,
   Me,
   MembershipUpdate,
   NewOwnerMemory,
@@ -52,7 +55,10 @@ import {
   SearchQuery,
   type ShelfCounts,
   ShelfMove,
+  type SourceImport,
   type SourceList,
+  SourceListQuery,
+  SourceUpdate,
   Subscribe,
   type TopicList,
   UpdateNote,
@@ -68,15 +74,14 @@ import { highlightQuote, startProcessing } from "./actions";
 import { Activities } from "./activity";
 import { admin } from "./admin";
 import { AgentBudgetRefused, agentRuntime, DraftNotWritten } from "./agent/runtime";
-import { encyclopediaSchedule, librarianSchedule, publicistSchedule } from "./agent/schedule";
 import { modelsFor } from "./ai";
 import { assistantSignIn } from "./assistant-service";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { benchSignIn } from "./bench-service";
 import { Acquisitions } from "./bulletin";
-import { Cards, fadeCards, reportChanges, usersWithUnreported } from "./cards";
+import { Cards } from "./cards";
 import { changesSince } from "./changes";
-import { Chat, pruneChat } from "./chat";
+import { Chat } from "./chat";
 import { Collections } from "./collections";
 import { Deletion } from "./deletion";
 import {
@@ -94,7 +99,9 @@ import { deleteItem, restoreItem } from "./encyclopedia/items";
 import { withdrawMark } from "./encyclopedia/lifecycle";
 import { Encyclopedia } from "./encyclopedia/pages";
 import { itemEnrichment } from "./enrichment";
+import { entryContent } from "./entry-content";
 import { Highlights } from "./highlights";
+import { handleQueue, type JobMessage, runScheduledJobs } from "./jobs";
 import { Knowledge } from "./knowledge";
 import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
@@ -102,7 +109,7 @@ import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
 import { ASSET_PATH, assetKey, CaptureError, createCapture } from "./media-captures";
 import { Members } from "./membership";
 import { OwnerMemories } from "./memories";
-import { Periodicals, runSchedule } from "./periodicals";
+import { Periodicals } from "./periodicals";
 import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
 import { WritingDesk } from "./publicist";
 import { resurfaceRelated, upNext } from "./review";
@@ -833,8 +840,59 @@ api.post("/sources", async (c) => {
   return c.json(result.source, result.created ? 201 : 200);
 });
 
+/** At most this much of a list file is read. */
+const MAX_LIST_FILE_BYTES = 2_000_000;
+
+/**
+ * Imports a connector's list of subscriptions (OPML for feeds, decision 438): each one not yet
+ * followed is subscribed to with its name and folder, and its first check is queued.
+ */
+api.post("/sources/import", async (c) => {
+  const query = SourceListQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
+  if (Number(c.req.header("content-length") ?? 0) > MAX_LIST_FILE_BYTES)
+    return c.json({ error: "the file is too large" }, 413);
+  // Read with a cap: a body sent without a length is stopped at the limit (PR 157 review).
+  const text = await cappedText(c.req.raw, MAX_LIST_FILE_BYTES);
+  if (text === null) return c.json({ error: "the file is too large" }, 413);
+  const result = await new Periodicals(c.env.DB, c.var.userId).importList(query.data.kind, text);
+  if ("error" in result) return c.json({ error: result.error }, 422);
+  // First checks go out a hundred at a time (a queue batch's limit).
+  for (let i = 0; i < result.created.length; i += 100) {
+    await c.env.INGEST.sendBatch(
+      result.created.slice(i, i + 100).map((sourceId) => ({
+        body: { stage: "check", userId: c.var.userId, sourceId } satisfies PipelineMessage,
+      })),
+    ).catch(() => {});
+  }
+  return c.json({ sources: result.sources } satisfies SourceImport);
+});
+
+/** The subscriptions of one kind as the connector's list file, to download. */
+api.get("/sources/export", async (c) => {
+  const query = SourceListQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
+  const file = await new Periodicals(c.env.DB, c.var.userId).exportList(query.data.kind);
+  if (!file) return c.json({ error: "this kind of source has no list to export" }, 404);
+  return c.body(file.body, 200, {
+    "Content-Type": file.mediaType,
+    "Content-Disposition": `attachment; filename="${file.filename}"`,
+  });
+});
+
 api.get("/sources/:id", async (c) => {
   const source = await new Periodicals(c.env.DB, c.var.userId).getSource(c.req.param("id"));
+  return source ? c.json(source) : c.json({ error: "not found" }, 404);
+});
+
+/** The owner's settings of a subscription: name, folder and which version opens first. */
+api.patch("/sources/:id", async (c) => {
+  const body = SourceUpdate.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const source = await new Periodicals(c.env.DB, c.var.userId).updateSource(
+    c.req.param("id"),
+    body.data,
+  );
   return source ? c.json(source) : c.json({ error: "not found" }, 404);
 });
 
@@ -864,8 +922,43 @@ api.get("/entries", async (c) => {
   }
 });
 
+/**
+ * Marks as read every unread entry of a source, a folder or all, that arrived by `before`: the
+ * entries the owner had in the list.
+ */
+api.post("/entries/read", async (c) => {
+  const body = MarkAllRead.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const marked = await new Periodicals(c.env.DB, c.var.userId).markAllRead(body.data);
+  return c.json({ marked });
+});
+
 api.get("/entries/:id", async (c) => {
   const entry = await new Periodicals(c.env.DB, c.var.userId).getEntry(c.req.param("id"));
+  return entry ? c.json(entry) : c.json({ error: "not found" }, 404);
+});
+
+/**
+ * An entry's content as blocks (decision 431): the version the source's setting opens first, or
+ * the one asked for. The page version is extracted on first asking, without a model.
+ */
+api.get("/entries/:id/content", async (c) => {
+  const query = EntryContentQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
+  const content = await entryContent(c.env.DB, c.var.userId, c.req.param("id"), query.data);
+  if (content === "missing") return c.json({ error: "not found" }, 404);
+  if (content === "expired") return c.json({ error: "this entry has expired" }, 410);
+  return c.json(content);
+});
+
+/** Marks an entry read or unread for the owner. */
+api.post("/entries/:id/read", async (c) => {
+  const body = MarkRead.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const entry = await new Periodicals(c.env.DB, c.var.userId).markRead(
+    c.req.param("id"),
+    body.data.read,
+  );
   return entry ? c.json(entry) : c.json({ error: "not found" }, 404);
 });
 
@@ -1081,6 +1174,11 @@ api.post("/acquisitions/:id/decline", async (c) => {
 
 api.get("/membership", async (c) => c.json(await new Members(c.env.DB, c.var.userId).get()));
 
+api.get("/membership/card", async (c) => {
+  const card = await new Members(c.env.DB, c.var.userId).card();
+  return card ? c.json(card) : c.json({ error: "not found" }, 404);
+});
+
 api.patch("/membership", async (c) => {
   const body = MembershipUpdate.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
@@ -1251,6 +1349,26 @@ api.route("/admin", admin);
 api.route("/webmcp", webmcp);
 app.route("/", api);
 
+/** A request's body as text, or null when it is longer than `limit` bytes. */
+async function cappedText(request: Request, limit: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 /** Queues a check of a source. A queue that is down only delays it to the next scheduled run. */
 async function queueCheck(env: Env, userId: string, sourceId: string): Promise<void> {
   await env.INGEST.send({ stage: "check", userId, sourceId } satisfies PipelineMessage).catch(
@@ -1267,21 +1385,16 @@ async function indexNoteLater(env: Env, userId: string, noteId: string): Promise
 
 export default {
   fetch: app.fetch,
-  queue: (batch, env) => handleBatch(batch as MessageBatch<PipelineMessage>, env),
-  // Periodicals: due source checks and entry expiry (the cron trigger in wrangler.jsonc).
+  // Admins' runs of background jobs share the pipeline's queue, after its messages (decision 370).
+  queue: (batch, env) =>
+    handleQueue((batch as MessageBatch<PipelineMessage | JobMessage>).messages, env, (messages) =>
+      handleBatch({ messages } as unknown as MessageBatch<PipelineMessage>, env),
+    ),
+  // The cron trigger in wrangler.jsonc, every 15 minutes: stalled pipeline stages, Periodicals
+  // checks and expiry, the Librarian's, Publicist's and Encyclopedia's schedules, and the
+  // Bulletin's housekeeping. Each step is recorded for the admin page (decision 370).
   scheduled: async (_controller, env) => {
-    await runSchedule(env);
-    // The Librarian's daily reviews and Periodicals reading (decision 36).
-    await librarianSchedule(env);
-    // The Publicist's daily look for pitches, and grounding checks that did not finish.
-    await publicistSchedule(env);
-    // The Encyclopedia: source pages, compile runs once activity settles, daily upkeep.
-    await encyclopediaSchedule(env);
-    // The Bulletin and Chat (decisions 228, 229): untouched cards fade after 7 days, the day's
-    // housekeeping goes on its one changes card, and messages older than 7 days are removed.
-    await fadeCards(env.DB);
-    for (const userId of await usersWithUnreported(env.DB)) await reportChanges(env.DB, userId);
-    await pruneChat(env.DB);
+    await runScheduledJobs(env);
   },
 } satisfies ExportedHandler<Env>;
 

@@ -13,14 +13,17 @@ import type {
   Draft,
   EncyclopediaIndex,
   Entry,
+  EntryContent,
   Highlight,
   Interest,
   Invite,
   Item,
   ItemEnrichment,
+  JobState,
   LibrarianRunList,
   Link,
   Membership,
+  MembershipCard,
   Note,
   OwnerMemory,
   Page,
@@ -84,7 +87,7 @@ export const ITEMS: Item[] = [
     title: "Building durable agents on Workers",
     author: "Cloudflare",
     site: "youtube.com",
-    url: "https://www.youtube.com/watch?v=durable",
+    url: "https://www.youtube.com/watch?v=durable-vid1",
     progress: "in_progress",
     readingFraction: 0.18,
     mediaPosition: 412,
@@ -224,6 +227,29 @@ export const itemById = (id: string) => [...ITEMS, ...DELETED].find((i) => i.id 
 
 const p = (text: string): Block => ({ type: "paragraph", content: [{ text }] });
 
+const said = (start: number, text: string): Block => ({
+  type: "paragraph",
+  content: [{ text }],
+  time: { start, end: start + 20 },
+});
+
+/** A saved YouTube page as the extractor leaves it, with its transcript. */
+export const VIDEO: Block[] = [
+  {
+    type: "image",
+    src: "https://i.ytimg.com/vi/durable-vid1/hqdefault.jpg",
+    alt: "Building durable agents on Workers",
+    caption: [{ text: "Watch on YouTube", href: "https://www.youtube.com/watch?v=durable-vid1" }],
+  },
+  p("Video by Cloudflare"),
+  p("How an agent keeps its state across restarts, and what that asks of its tools."),
+  { type: "heading", level: 2, content: [{ text: "Transcript" }] },
+  said(0, "Thanks for coming. Today is about agents that survive a restart."),
+  said(20, "An agent that forgets what it was doing is not much of an agent."),
+  said(40, "So every step is written down before it runs, and every tool call can be replayed."),
+  said(60, "That is the whole trick: a log, and tools that are safe to call twice."),
+];
+
 export const ARTICLE: Block[] = [
   p(
     "Seventy years of AI research teach one big lesson: general methods that use computation are ultimately the most effective, and by a large margin.",
@@ -232,9 +258,16 @@ export const ARTICLE: Block[] = [
     "Researchers seek to leverage their human knowledge of the domain, but the only thing that matters in the long run is the leveraging of computation.",
   ),
   { type: "heading", level: 2, content: [{ text: "Search and learning" }] },
-  p(
-    "The two methods that seem to scale arbitrarily in this way are search and learning. In computer chess, the methods that defeated the world champion were based on massive, deep search.",
-  ),
+  {
+    type: "paragraph",
+    content: [
+      { text: "The two methods that seem to scale arbitrarily in this way are " },
+      { text: "search and learning", href: "https://example.org/search-and-learning" },
+      {
+        text: ". In computer chess, the methods that defeated the world champion were based on massive, deep search.",
+      },
+    ],
+  },
   {
     type: "quote",
     blocks: [
@@ -740,6 +773,10 @@ export const SOURCES: Source[] = [
     kind: "feed",
     address: "https://simonwillison.net/atom/everything/",
     title: "Simon Willison’s Weblog",
+    feedTitle: "Simon Willison’s Weblog",
+    folder: "Engineering",
+    content: "auto",
+    iconUrl: "/favicon.svg",
     siteUrl: "https://simonwillison.net",
     settings: {},
     status: "ok",
@@ -755,6 +792,10 @@ export const SOURCES: Source[] = [
     kind: "feed",
     address: "https://www.inkandswitch.com/index.xml",
     title: "Ink & Switch",
+    feedTitle: "Ink & Switch",
+    folder: null,
+    content: "auto",
+    iconUrl: null,
     siteUrl: "https://www.inkandswitch.com",
     settings: {},
     status: "failing",
@@ -765,10 +806,52 @@ export const SOURCES: Source[] = [
     createdAt: NOW - 60 * DAY,
     updatedAt: NOW - 2 * HOUR,
   },
+  {
+    id: "src3",
+    kind: "feed",
+    address: "https://www.quantamagazine.org/feed/",
+    title: "Quanta Magazine",
+    feedTitle: "Quanta Magazine",
+    folder: "Science",
+    content: "auto",
+    iconUrl: null,
+    siteUrl: "https://www.quantamagazine.org",
+    settings: {},
+    status: "ok",
+    error: null,
+    lastCheckedAt: NOW - 30 * 60_000,
+    nextCheckAt: NOW + 30 * 60_000,
+    unreadCount: 2,
+    createdAt: NOW - 20 * DAY,
+    updatedAt: NOW - 30 * 60_000,
+  },
+  {
+    id: "src4",
+    kind: "feed",
+    address: "https://changelog.example.org/podcast/feed",
+    title: "The Changelog",
+    feedTitle: "The Changelog: Software Development, Open Source",
+    folder: "Engineering",
+    content: "feed",
+    iconUrl: null,
+    siteUrl: "https://changelog.example.org",
+    settings: {},
+    status: "ok",
+    error: null,
+    lastCheckedAt: NOW - 50 * 60_000,
+    nextCheckAt: NOW + 10 * 60_000,
+    unreadCount: 1,
+    createdAt: NOW - 10 * DAY,
+    updatedAt: NOW - 50 * 60_000,
+  },
 ];
 
 const entry = (over: Partial<Entry> & Pick<Entry, "id" | "title">): Entry => ({
   sourceId: "src1",
+  sourceTitle: "Simon Willison’s Weblog",
+  readAt: null,
+  contentKind: "full",
+  image: null,
   url: `https://simonwillison.net/2026/Dec/${over.id}/`,
   author: "Simon Willison",
   publishedAt: NOW - 5 * HOUR,
@@ -799,9 +882,114 @@ export const ENTRIES: Entry[] = [
     title: "A tiny SQLite trick for full-text search",
     state: "saved",
     itemId: "a2",
+    readAt: NOW - DAY,
     publishedAt: NOW - 2 * DAY,
   }),
+  entry({
+    id: "en4",
+    sourceId: "src3",
+    sourceTitle: "Quanta Magazine",
+    title: "Mathematicians find a new kind of tiling",
+    author: "Erica Klarreich",
+    summary: "A single shape that covers the plane without ever repeating, found by a hobbyist.",
+    contentKind: "excerpt",
+    url: "https://www.quantamagazine.org/new-tiling/",
+    publishedAt: NOW - 3 * HOUR,
+    createdAt: NOW - 3 * HOUR,
+  }),
+  entry({
+    id: "en5",
+    sourceId: "src3",
+    sourceTitle: "Quanta Magazine",
+    title: "How the brain keeps time",
+    author: "Yasemin Saplakoglu",
+    summary: "Neurons that fire in sequence act as a clock for memories.",
+    contentKind: "excerpt",
+    url: "https://www.quantamagazine.org/brain-time/",
+    publishedAt: NOW - 8 * HOUR,
+    createdAt: NOW - 8 * HOUR,
+  }),
+  entry({
+    id: "en6",
+    sourceId: "src4",
+    sourceTitle: "The Changelog",
+    title: "Episode 612: Local-first, for real this time",
+    author: null,
+    summary: "We talk sync engines, CRDTs and what changed this year.",
+    url: "https://changelog.example.org/podcast/612",
+    publishedAt: NOW - 10 * HOUR,
+    createdAt: NOW - 10 * HOUR,
+  }),
+  entry({
+    id: "en7",
+    title: "Weeknotes: a quieter month",
+    summary: "Mostly maintenance, a new release of the CLI, and some reading.",
+    readAt: NOW - 2 * HOUR,
+    publishedAt: NOW - 3 * DAY,
+    createdAt: NOW - 3 * DAY,
+  }),
 ];
+
+/** What the open entry shows: the feed's version, or its page (decision 431). */
+export function entryContent(id: string, origin: "auto" | "feed" | "page"): EntryContent {
+  const found = ENTRIES.find((e) => e.id === id);
+  const opening = [p(found?.summary ?? "")];
+  const base: EntryContent = {
+    entryId: id,
+    origin: "feed",
+    blocks: ARTICLE,
+    words: 420,
+    feed: true,
+    page: "possible",
+    pageError: null,
+    enclosures: [],
+  };
+  // en4's page cannot be read: the opening stays, with the reason.
+  if (id === "en4") {
+    return origin === "feed"
+      ? { ...base, blocks: opening, words: 14 }
+      : {
+          ...base,
+          blocks: opening,
+          words: 14,
+          page: "failed",
+          pageError: "The page answered 403: it does not let the Library read it.",
+        };
+  }
+  if (id === "en5") {
+    return origin === "feed"
+      ? { ...base, blocks: opening, words: 11 }
+      : { ...base, origin: "page", page: "ready" };
+  }
+  if (id === "en6") {
+    return {
+      ...base,
+      blocks: [
+        p("This week we talk sync engines, CRDTs and what changed for local-first software."),
+        { type: "heading", level: 2, content: [{ text: "Chapters" }] },
+        {
+          type: "list",
+          ordered: false,
+          items: [[p("00:00 Welcome")], [p("04:12 Sync engines")], [p("31:40 CRDTs in practice")]],
+        },
+      ],
+      words: 40,
+      enclosures: [
+        {
+          url: "https://cdn.example.org/changelog-612.mp3",
+          type: "audio/mpeg",
+          length: 52_000_000,
+        },
+        {
+          url: "https://changelog.example.org/612/transcript.pdf",
+          type: "application/pdf",
+          length: null,
+        },
+      ],
+    };
+  }
+  return base;
+}
 
 const activity = (
   over: Partial<Activity> & Pick<Activity, "id" | "action" | "summary" | "reason">,
@@ -865,6 +1053,15 @@ export const MEMBERSHIP: Membership = {
   notes: "Prefer primary sources. Don't suggest anything about crypto.",
   connectorSections: [],
   updatedAt: NOW - 3 * DAY,
+};
+
+export const MEMBERSHIP_CARD: MembershipCard = {
+  name: "David",
+  memberSince: Date.UTC(2026, 11, 7, 9, 30),
+  memberNumber: 1,
+  items: 412,
+  highlights: 1287,
+  pages: 96,
 };
 
 export const INTERESTS: Interest[] = [
@@ -965,7 +1162,7 @@ export const LIBRARIAN_RUNS: LibrarianRunList = {
       id: "run1",
       kind: "compile",
       status: "done",
-      model: "claude-sonnet-5-5",
+      model: "anthropic/claude-sonnet-5.5",
       startedAt: RUN_AT - 90_000,
       finishedAt: RUN_AT,
       modelCalls: 6,
@@ -985,7 +1182,7 @@ export const LIBRARIAN_RUNS: LibrarianRunList = {
       id: "run2",
       kind: "chat",
       status: "done",
-      model: "claude-sonnet-5-5",
+      model: "anthropic/claude-sonnet-5.5",
       startedAt: RUN_AT - 3_600_000,
       finishedAt: RUN_AT - 3_590_000,
       modelCalls: 2,
@@ -1149,6 +1346,7 @@ export const CONNECTORS: ConnectorInfo[] = [
         placeholder: "https://example.com/feed.xml",
       },
     ],
+    listFormat: { name: "OPML", accept: ".opml,.xml,text/x-opml" },
   },
 ];
 
@@ -1218,21 +1416,24 @@ export const AI_SETTINGS: AiSettings = {
       label: "Claude Haiku 5.5",
       provider: "Anthropic",
       kind: "chat",
-      price,
+      price: { input: 0.1, output: 0.5 },
+      scores: { summarise: 0.89, agent: 0.9 },
     },
     {
       model: "anthropic/claude-sonnet-5.5",
       label: "Claude Sonnet 5.5",
       provider: "Anthropic",
       kind: "chat",
-      price,
+      price: { input: 2, output: 10 },
+      scores: { summarise: 0.96, agent: 0.95 },
     },
     {
       model: "@cf/mistralai/mistral-small-3.1-24b-instruct",
       label: "Mistral Small 3.1 24B",
       provider: "Workers AI",
       kind: "chat",
-      price,
+      price: { input: 0.351, output: 0.555 },
+      scores: { summarise: 0.87 },
     },
     {
       model: "@cf/baai/bge-m3",
@@ -1251,3 +1452,55 @@ export const AI_SETTINGS: AiSettings = {
 
 export type CollectionT = Collection;
 export type DraftT = Draft;
+
+/** Background jobs on the admin page (decision 370): one run asked for, one that failed. */
+const cronRun = (job: JobState["job"], minutes: number, result: Record<string, number>) => ({
+  id: `run-${job}`,
+  job,
+  trigger: "cron" as const,
+  by: null,
+  status: "ok" as const,
+  result,
+  error: null,
+  queuedAt: NOW - minutes * 60_000,
+  startedAt: NOW - minutes * 60_000,
+  finishedAt: NOW - minutes * 60_000 + 2_000,
+});
+
+export const JOBS: JobState[] = [
+  { job: "stalled", last: cronRun("stalled", 4, { requeued: 1, failed: 0 }), active: null },
+  {
+    job: "periodicals",
+    last: {
+      ...cronRun("periodicals", 34, { queued: 12, expired: 3 }),
+      trigger: "admin",
+      by: "David",
+    },
+    active: null,
+  },
+  {
+    job: "librarian",
+    last: {
+      ...cronRun("librarian", 4, {}),
+      status: "failed",
+      result: null,
+      error: "the Librarian did not answer",
+    },
+    active: null,
+  },
+  { job: "publicist", last: cronRun("publicist", 4, { pitchRuns: 0, rechecks: 0 }), active: null },
+  {
+    job: "encyclopedia",
+    last: cronRun("encyclopedia", 4, { sources: 2, compiles: 1, upkeeps: 0 }),
+    active: {
+      ...cronRun("encyclopedia", 0, {}),
+      id: "run-now",
+      trigger: "admin",
+      by: "David",
+      status: "running",
+      result: null,
+      finishedAt: null,
+    },
+  },
+  { job: "bulletin", last: null, active: null },
+];

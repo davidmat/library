@@ -1,0 +1,13 @@
+{
+  "url": "https://bsky.app/profile/simonwillison.net/rss",
+  "finalUrl": "https://bsky.app/profile/did:plc:kft6lu4trxowqmter2b6vg6z/rss",
+  "capturedAt": "2026-12-09T16:38:04Z",
+  "category": "social",
+  "headers": {
+    "content-type": "application/xml; charset=UTF-8"
+  },
+  "bytesSent": 15430,
+  "entriesSent": 29,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

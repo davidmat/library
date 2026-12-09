@@ -1,0 +1,15 @@
+{
+  "url": "https://fly.io/blog/feed.xml",
+  "capturedAt": "2026-12-09T16:37:41Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "text/xml",
+    "etag": "\"6b16dbc9-b4aa7\"",
+    "last-modified": "Mon, 07 Dec 2026 16:16:09 GMT",
+    "cache-control": "max-age=0, private, must-revalidate"
+  },
+  "bytesSent": 740007,
+  "entriesSent": 40,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

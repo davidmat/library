@@ -1,8 +1,11 @@
 import type { ConnectorInfo, Entry, Source } from "@library/schema";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
+import { handleAppLinks } from "./links";
 import { CHECK_POLL_LIMIT_MS, CHECK_POLL_MS, PeriodicalsPage } from "./Periodicals";
+import { readPlace } from "./periodicals-place";
 import { emptyApi } from "./testing";
 
 afterEach(cleanup);
@@ -30,6 +33,10 @@ const source = (over: Partial<Source>): Source => ({
   kind: "feed",
   address: "https://fieldnotes.example.org/feed/",
   title: "Field Notes",
+  feedTitle: "Field Notes",
+  folder: null,
+  content: "auto",
+  iconUrl: null,
   siteUrl: null,
   settings: {},
   status: "ok",
@@ -45,6 +52,10 @@ const source = (over: Partial<Source>): Source => ({
 const entry = (over: Partial<Entry>): Entry => ({
   id: "e1",
   sourceId: "s1",
+  sourceTitle: "Field Notes",
+  readAt: null,
+  contentKind: "full",
+  image: null,
   url: "https://fieldnotes.example.org/a",
   title: "Why queues beat cron jobs",
   author: "Ana Lima",
@@ -60,6 +71,23 @@ const entry = (over: Partial<Entry>): Entry => ({
 
 function api(over: Partial<Api>): Api {
   return { ...emptyApi(), ...over };
+}
+
+/** The page at an address, following its own links as the router would. */
+function Periodicals({ api, at = "/periodicals?view=all" }: { api: Api; at?: string }) {
+  const [href, setHref] = useState(at);
+  useEffect(
+    () =>
+      handleAppLinks({
+        navigate: async ({ href }) => setHref(href),
+        preloadRoute: async () => {},
+      }),
+    [],
+  );
+  const url = new URL(href, "http://localhost");
+  return (
+    <PeriodicalsPage api={api} place={readPlace(url.pathname, url.search)} navigate={setHref} />
+  );
 }
 
 /** Subscribe is a dialog opened from the page header (milestone 15). */
@@ -78,7 +106,7 @@ describe("Periodicals", () => {
       .mockResolvedValueOnce({ sources: [] })
       .mockResolvedValue({ sources: [source({ status: "pending", title: null })] });
     render(
-      <PeriodicalsPage
+      <Periodicals
         api={api({
           connectors: async () => ({ connectors: [FEED_CONNECTOR] }),
           sources,
@@ -110,7 +138,7 @@ describe("Periodicals", () => {
         .mockResolvedValue({ sources: [source({ status: "ok" })] });
       const entries = vi.fn(async () => ({ entries: [], next: null }));
       render(
-        <PeriodicalsPage
+        <Periodicals
           api={api({
             connectors: async () => ({ connectors: [FEED_CONNECTOR] }),
             sources,
@@ -139,7 +167,7 @@ describe("Periodicals", () => {
       }));
       const entries = vi.fn(async () => ({ entries: [], next: null }));
       render(
-        <PeriodicalsPage
+        <Periodicals
           api={api({
             connectors: async () => ({ connectors: [FEED_CONNECTOR] }),
             sources,
@@ -162,7 +190,7 @@ describe("Periodicals", () => {
   it("renders any connector's form without knowing it", async () => {
     const subscribe = vi.fn(async (kind: string) => source({ kind }));
     render(
-      <PeriodicalsPage
+      <Periodicals
         api={api({
           connectors: async () => ({ connectors: [FEED_CONNECTOR, OTHER_CONNECTOR] }),
           subscribe,
@@ -197,7 +225,7 @@ describe("Periodicals", () => {
           : { entries: [entry({}), entry({ id: "e2", title: "Second" })], next: "5.e2" },
     );
     render(
-      <PeriodicalsPage
+      <Periodicals
         api={api({
           sources: async () => ({
             sources: [
@@ -211,43 +239,58 @@ describe("Periodicals", () => {
     );
     const list = await screen.findByRole("list", { name: "Entries" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
-    const first = within(list).getByRole("link", { name: "Why queues beat cron jobs" });
-    expect(first.getAttribute("href")).toBe("https://fieldnotes.example.org/a");
-    expect(within(list).getAllByText(/Field Notes · Ana Lima/)).toHaveLength(2);
+    // A row opens the entry in the reader, keeping the list in the address.
+    const first = within(list).getByRole("link", { name: /Why queues beat cron jobs/ });
+    expect(first.getAttribute("href")).toBe("/periodicals/entries/e1?view=all");
+    expect(within(list).getAllByText("Field Notes")).toHaveLength(2);
 
     const subscriptions = screen.getByRole("list", { name: "Subscriptions" });
+    // Only a source that is not working says so under its name.
     expect(
       within(subscriptions)
         .getAllByTestId("source-status")
         .map((s) => s.textContent),
-    ).toEqual(["2 unread", "Not working: the feed answered 500"]);
-    // On phones the status line is hidden: the failure is still in the button's name and title.
-    const failing = within(subscriptions).getAllByRole("button", { pressed: false })[1];
-    expect(failing?.textContent).toMatch(/^Not working: /);
-    expect(failing?.getAttribute("title")).toBe("Not working: the feed answered 500");
+    ).toEqual(["Not working: the feed answered 500"]);
+    // On phones the status line is hidden: the failure is still in the link's name and title.
+    const failing = within(subscriptions).getByRole("link", { name: /^Not working: / });
+    expect(failing.getAttribute("title")).toBe("Not working: the feed answered 500");
 
     fireEvent.click(screen.getByRole("button", { name: "More entries" }));
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(3));
-    expect(entries).toHaveBeenLastCalledWith({ before: "5.e2" });
+    expect(entries).toHaveBeenLastCalledWith({ view: "all", before: "5.e2" });
 
     // A source in the left pane shows only its entries.
-    fireEvent.click(
-      within(subscriptions).getAllByRole("button", { pressed: false })[1] as HTMLElement,
-    );
+    fireEvent.click(failing);
     await waitFor(() => expect(screen.getByText("From the other one")).toBeTruthy());
-    expect(entries).toHaveBeenLastCalledWith({ source: "s2" });
+    expect(entries).toHaveBeenLastCalledWith({ view: "all", source: "s2" });
   });
 
   it("saves an entry into the library and links to the item", async () => {
     const saveEntry = vi.fn(async (id: string) => ({
-      entry: entry({ id, state: "saved", itemId: "item7" }),
+      entry: entry({ id, state: "saved", itemId: "item7", readAt: 5 }),
       itemId: "item7",
     }));
     render(
-      <PeriodicalsPage
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
         api={api({
           sources: async () => ({ sources: [source({})] }),
-          entries: async () => ({ entries: [entry({})], next: null }),
+          entries: async () => ({ entries: [entry({ readAt: 4 })], next: null }),
+          entryContent: async () => ({
+            entryId: "e1",
+            origin: "feed",
+            blocks: [
+              {
+                type: "paragraph",
+                content: [{ text: "A queue lets each piece fail on its own." }],
+              },
+            ],
+            words: 9,
+            feed: true,
+            page: "possible",
+            pageError: null,
+            enclosures: [],
+          }),
           saveEntry,
         })}
       />,
@@ -266,7 +309,7 @@ describe("Periodicals", () => {
       .fn()
       .mockResolvedValueOnce({ sources: [source({})] })
       .mockResolvedValue({ sources: [] });
-    render(<PeriodicalsPage api={api({ sources, unsubscribe, checkSource })} />);
+    render(<Periodicals api={api({ sources, unsubscribe, checkSource })} />);
     // A source's actions are in its menu.
     fireEvent.click(await screen.findByRole("button", { name: /^More for / }));
     fireEvent.click(screen.getByRole("button", { name: "Check now" }));
@@ -279,7 +322,7 @@ describe("Periodicals", () => {
 
   it("says why an action failed", async () => {
     render(
-      <PeriodicalsPage
+      <Periodicals
         api={api({
           connectors: async () => ({ connectors: [FEED_CONNECTOR] }),
           subscribe: async () => {
@@ -307,7 +350,7 @@ describe("Periodicals", () => {
       .fn()
       .mockRejectedValueOnce(new Error("Entries are down."))
       .mockResolvedValue({ entries: [entry({})], next: null });
-    render(<PeriodicalsPage api={api({ entries })} />);
+    render(<Periodicals api={api({ entries })} />);
     const alerts = await screen.findAllByRole("alert");
     expect(alerts.map((a) => a.textContent)).toEqual(["Entries are down."]);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -322,13 +365,11 @@ describe("Periodicals", () => {
       .mockResolvedValueOnce({ entries: [entry({})], next: null })
       .mockRejectedValueOnce(new Error("Entries are down."));
     render(
-      <PeriodicalsPage api={api({ sources: async () => ({ sources: [source({})] }), entries })} />,
+      <Periodicals api={api({ sources: async () => ({ sources: [source({})] }), entries })} />,
     );
     await screen.findByRole("list", { name: "Entries" });
     const subscriptions = screen.getByRole("list", { name: "Subscriptions" });
-    fireEvent.click(
-      within(subscriptions).getAllByRole("button", { pressed: false })[0] as HTMLElement,
-    );
+    fireEvent.click(within(subscriptions).getByRole("link", { name: /^Field Notes/ }));
     expect((await screen.findByRole("alert")).textContent).toBe("Entries are down.");
     expect(screen.queryByRole("list", { name: "Entries" })).toBeNull();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();

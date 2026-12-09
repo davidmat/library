@@ -16,6 +16,7 @@ import type {
 } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { BackgroundJobs } from "./BackgroundJobs";
 import { Failure, Loading, PageHeader } from "./Layout";
 
 /** What each workload is called on the page and what it does, in the product's words. */
@@ -63,6 +64,37 @@ export const FEATURES: Record<AiWorkload, { name: string; does: string }> = {
 };
 
 const OTHER = "__other";
+
+/**
+ * A workload's models, best first: by the workload's measured score, then the unscored ones by
+ * price (decision 400).
+ */
+export function rankedModels(
+  catalogue: AiCatalogueModel[],
+  kind: AiModelKind,
+  workload: AiWorkload,
+): AiCatalogueModel[] {
+  const score = (m: AiCatalogueModel) => m.scores?.[workload] ?? -1;
+  const cost = (m: AiCatalogueModel) => m.price.input + m.price.output;
+  return catalogue
+    .filter((m) => m.kind === kind)
+    .sort((a, b) => score(b) - score(a) || cost(a) - cost(b));
+}
+
+const dollars = (n: number) => `$${n < 1 ? Number(n.toPrecision(2)) : Number(n.toFixed(2))}`;
+
+/** What the picker shows for a model: its name, provider, score on this workload and price. */
+export function modelOption(m: AiCatalogueModel, workload: AiWorkload): string {
+  const score = m.scores?.[workload];
+  const parts = [`${m.label} (${m.provider})`];
+  parts.push(score === undefined ? "not scored" : `scored ${score.toFixed(2)}`);
+  if (m.kind === "search") parts.push(`${dollars(m.price.input / 1000)} per 1,000 searches`);
+  else if (m.kind === "speech") parts.push(`${dollars((m.price.input * 3600) / 1e6)} per hour`);
+  else if (m.price.output > 0)
+    parts.push(`${dollars(m.price.input)} in, ${dollars(m.price.output)} out per M tokens`);
+  else parts.push(`${dollars(m.price.input)} per M tokens`);
+  return parts.join(" · ");
+}
 
 const PRICE_UNIT: Record<AiModelKind, string> = {
   chat: "US dollars per million tokens",
@@ -122,18 +154,20 @@ function ModelPicker({
   label,
   value,
   models,
+  workload,
   onPick,
   allowNone,
 }: {
   label: string;
   value: string | undefined;
+  /** Best first, as `rankedModels` orders them. */
   models: AiCatalogueModel[];
+  workload: AiWorkload;
   onPick: (model: string | null) => void;
   allowNone?: boolean;
 }) {
   const known = value === undefined || models.some((m) => m.model === value);
   const [other, setOther] = useState(!known);
-  const providers = [...new Set(models.map((m) => m.provider))];
   const selected = other ? OTHER : (value ?? "");
   return (
     <>
@@ -149,16 +183,10 @@ function ModelPicker({
           }}
         >
           {allowNone ? <option value="">None</option> : null}
-          {providers.map((provider) => (
-            <optgroup key={provider} label={provider}>
-              {models
-                .filter((m) => m.provider === provider)
-                .map((m) => (
-                  <option key={m.model} value={m.model}>
-                    {m.label}
-                  </option>
-                ))}
-            </optgroup>
+          {models.map((m) => (
+            <option key={m.model} value={m.model}>
+              {modelOption(m, workload)}
+            </option>
           ))}
           <option value={OTHER}>Another model…</option>
         </select>
@@ -204,7 +232,7 @@ function FeatureSection({
     setSaved(state.current);
     setDraft(state.current);
   }
-  const models = settings.catalogue.filter((m) => m.kind === state.kind);
+  const models = rankedModels(settings.catalogue, state.kind, state.workload);
   const entry = settings.catalogue.find((m) => m.model === draft.model);
   const changed = !same(draft, state.current);
   const reindex = embeddingSwitch(state.current, draft);
@@ -254,7 +282,13 @@ function FeatureSection({
       <details className="workload-form" open={changed || undefined}>
         <summary>Change{changed ? " (unsaved)" : ""}</summary>
         <Row>
-          <ModelPicker label="Model" value={draft.model} models={models} onPick={pick} />
+          <ModelPicker
+            label="Model"
+            value={draft.model}
+            models={models}
+            workload={state.workload}
+            onPick={pick}
+          />
           {entry?.note ? <small style={{ display: "block" }}>{entry.note}</small> : null}
         </Row>
         {draft.kind === "chat" && state.workload !== "agent" ? (
@@ -263,6 +297,7 @@ function FeatureSection({
               label="Fallback"
               value={draft.fallback}
               models={models.filter((m) => m.model !== draft.model)}
+              workload={state.workload}
               allowNone
               onPick={(fallback) => {
                 const { fallback: _old, ...rest } = draft;
@@ -578,6 +613,7 @@ export function AdminPage({ api }: { api: Api }) {
         ))}
       </div>
       <Invites api={api} />
+      <BackgroundJobs api={api} />
     </div>
   );
 }

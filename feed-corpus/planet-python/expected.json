@@ -1,0 +1,113 @@
+{
+  "format": "rss",
+  "title": "Planet Python",
+  "siteUrl": "http://planetpython.org/",
+  "content": "mixed",
+  "notes": "An aggregator: entries come from many sites, authors are in the title, and some have no content.",
+  "entries": [
+    {
+      "key": "https://blog.holoviz.org/posts/holoviz_skills_followup/",
+      "url": "https://blog.holoviz.org/posts/holoviz_skills_followup/",
+      "title": "HoloViz: HoloViz Skills: building on what we learned",
+      "author": null,
+      "published": "2026-12-09T13:39:40Z",
+      "words": 0,
+      "content": "none"
+    },
+    {
+      "key": "https://pycoders.com/issues/764",
+      "url": "https://pycoders.com/issues/764",
+      "title": "PyCoder’s Weekly: Issue #764: abi3t, Generating Tests With AI, and More (2026-12-08)",
+      "author": null,
+      "published": "2026-12-08T19:30:00Z",
+      "words": 702,
+      "start": "#764 – DECEMBER 8, 2026 View in Browser » Python abi3t: What Is It? Learn what t",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://lernerpython.com/2026/12/08/python-time-zones-creating-an-aware-datetime-with-timezone-utc/",
+      "url": "https://lernerpython.com/2026/12/08/python-time-zones-creating-an-aware-datetime-with-timezone-utc/",
+      "title": "LernerPython blog, from Reuven Lerner: Python time zones: Creating an aware datetime with timezone.utc",
+      "author": null,
+      "published": "2026-12-08T07:00:00Z",
+      "words": 55,
+      "start": "Want a Python datetime that knows its time zone? Pass datetime.timezone.utc to t",
+      "content": "full",
+      "blocks": [
+        "code",
+        "image"
+      ]
+    },
+    {
+      "key": "https://blog.python.org/2026/12/python-3153-31411/",
+      "url": "https://blog.python.org/2026/12/python-3153-31411/",
+      "title": "Python Insider: Python 3.15.3 and 3.14.11 are out",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 4,
+      "start": "Get yer bug fixes",
+      "content": "none"
+    },
+    {
+      "key": "https://belderbos.dev/blog/terminal-mastery/",
+      "url": "https://belderbos.dev/blog/terminal-mastery/",
+      "title": "Bob Belderbos: Practice Bash, Vim, and Git before things break",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 658,
+      "start": "A hard reset just ate a commit you hadn't pushed yet. Can you get it back? I bui",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://notes.the-near-future.com/p/this-article-was-not-ai-generated",
+      "url": "https://notes.the-near-future.com/p/this-article-was-not-ai-generated",
+      "title": "The Python Coding Stack: This Article Was Not AI-Generated",
+      "author": null,
+      "published": "2026-12-07T14:39:12Z",
+      "words": 1470,
+      "start": "I started this article with three bullet points. One of them suggested showing e",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://blog.rtwilson.com/ive-been-selected-as-one-of-the-geo100-winners-for-2026/",
+      "url": "https://blog.rtwilson.com/ive-been-selected-as-one-of-the-geo100-winners-for-2026/",
+      "title": "Robin Wilson: I’ve been selected as one of the GEO100 winners for 2026!",
+      "author": null,
+      "published": "2026-12-07T13:23:37Z",
+      "words": 995,
+      "start": "Exciting news! I’ve been selected as one of the GEO100 winners for 2026. You may",
+      "content": "full",
+      "blocks": [
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://lernerpython.com/2026/12/07/python-datetime-datetime-getting-the-current-date-and-time/",
+      "url": "https://lernerpython.com/2026/12/07/python-datetime-datetime-getting-the-current-date-and-time/",
+      "title": "LernerPython blog, from Reuven Lerner: Python datetime.datetime: Getting the current date and time",
+      "author": null,
+      "published": "2026-12-07T07:00:00Z",
+      "words": 53,
+      "start": "Want to get the current date and time in Python? Use datetime.datetime: import d",
+      "content": "full",
+      "blocks": [
+        "code",
+        "image"
+      ]
+    }
+  ]
+}

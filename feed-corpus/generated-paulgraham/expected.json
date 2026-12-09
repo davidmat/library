@@ -1,0 +1,81 @@
+{
+  "format": "rss",
+  "title": "Paul Graham Essays",
+  "siteUrl": "https://paulgraham.com/articles.html",
+  "content": "excerpt",
+  "notes": "Made by Olshansk/rss-feeds from a page without a feed; served as text/plain from GitHub.",
+  "entries": [
+    {
+      "key": "https://paulgraham.com/powerful.html",
+      "url": "https://paulgraham.com/powerful.html",
+      "title": "Making Startups Powerful",
+      "author": null,
+      "published": "2026-09-01T00:00:00Z",
+      "words": 88,
+      "start": "One of the most useful heuristics I have when doing office hours with startups i"
+    },
+    {
+      "key": "https://paulgraham.com/prepare.html",
+      "url": "https://paulgraham.com/prepare.html",
+      "title": "How Universities Should Prepare Founders",
+      "author": null,
+      "published": "2026-08-01T00:00:00Z",
+      "words": 88,
+      "start": "How should universities prepare students to start startups? Y Combinator is in t"
+    },
+    {
+      "key": "https://paulgraham.com/earn.html",
+      "url": "https://paulgraham.com/earn.html",
+      "title": "How to Earn a Billion Dollars",
+      "author": null,
+      "published": "2026-06-01T00:00:00Z",
+      "words": 90,
+      "start": "(This is based on a talk I gave at the Oxford Union.)Since this is apparently th"
+    },
+    {
+      "key": "https://paulgraham.com/winc.html",
+      "url": "https://paulgraham.com/winc.html",
+      "title": "How to Convert Between Wealth and Income Tax",
+      "author": null,
+      "published": "2026-05-01T00:00:00Z",
+      "words": 92,
+      "start": "How do you convert between wealth and income tax? If a government imposes a weal"
+    },
+    {
+      "key": "https://paulgraham.com/brandage.html",
+      "url": "https://paulgraham.com/brandage.html",
+      "title": "The Brand Age",
+      "author": null,
+      "published": "2026-03-01T00:00:00Z",
+      "words": 89,
+      "start": "In the early 1970s, disaster struck the Swiss watch industry. Now people call it"
+    },
+    {
+      "key": "https://paulgraham.com/field.html",
+      "url": "https://paulgraham.com/field.html",
+      "title": "The Shape of the Essay Field",
+      "author": null,
+      "published": "2025-06-01T00:00:00Z",
+      "words": 90,
+      "start": "An essay has to tell people something they don't already know. But there are thr"
+    },
+    {
+      "key": "https://paulgraham.com/goodwriting.html",
+      "url": "https://paulgraham.com/goodwriting.html",
+      "title": "Good Writing",
+      "author": null,
+      "published": "2025-05-01T00:00:00Z",
+      "words": 96,
+      "start": "There are two senses in which writing can be good: it can sound good, and the id"
+    },
+    {
+      "key": "https://paulgraham.com/do.html",
+      "url": "https://paulgraham.com/do.html",
+      "title": "What to Do",
+      "author": null,
+      "published": "2025-03-01T00:00:00Z",
+      "words": 95,
+      "start": "What should one do? That may seem a strange question, but it's not meaningless o"
+    }
+  ]
+}

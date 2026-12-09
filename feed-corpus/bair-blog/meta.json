@@ -1,0 +1,14 @@
+{
+  "url": "https://bair.berkeley.edu/blog/feed.xml",
+  "capturedAt": "2026-12-09T16:37:46Z",
+  "category": "ai",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "\"91934-661ddf1d22546-gzip\"",
+    "last-modified": "Sat, 05 Dec 2026 07:28:53 GMT"
+  },
+  "bytesSent": 596276,
+  "entriesSent": 10,
+  "entriesKept": 3,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

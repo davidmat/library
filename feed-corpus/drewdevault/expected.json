@@ -1,0 +1,97 @@
+{
+  "format": "rss",
+  "title": "Drew DeVault's blog",
+  "siteUrl": "https://drewdevault.com",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://drewdevault.com/blog/A-weird-little-terminal/",
+      "url": "https://drewdevault.com/blog/A-weird-little-terminal/",
+      "title": "A weird little terminal emulator",
+      "author": null,
+      "published": "2026-12-04T00:00:00Z",
+      "words": 556,
+      "start": "Rex is a new (non-free) terminal emulator from Superlogical, the brainchild of M",
+      "blocks": [
+        "image",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://drewdevault.com/blog/Introducing-sneakernet/",
+      "url": "https://drewdevault.com/blog/Introducing-sneakernet/",
+      "title": "sneakernet: a slow, decentralized messaging network",
+      "author": null,
+      "published": "2026-11-23T00:00:00Z",
+      "words": 822,
+      "start": "Over the past couple of weeks I have been working on a project idea I call sneak"
+    },
+    {
+      "key": "https://drewdevault.com/blog/Why-is-HN-like-that/",
+      "url": "https://drewdevault.com/blog/Why-is-HN-like-that/",
+      "title": "Why is Hacker News like that?",
+      "author": null,
+      "published": "2026-09-23T00:00:00Z",
+      "words": 3329,
+      "start": "Hacker News (aka HN) is a link aggregator where “hackers”1 gather to discuss tec",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://drewdevault.com/blog/AI-in-Linux/",
+      "url": "https://drewdevault.com/blog/AI-in-Linux/",
+      "title": "AI in Linux",
+      "author": null,
+      "published": "2026-07-23T00:00:00Z",
+      "words": 1170,
+      "start": "The role of AI tools (LLMs, mainly) in Linux is under discussion, or it was, unt",
+      "blocks": [
+        "image",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://drewdevault.com/blog/Circus-freaks-of-FOSS/",
+      "url": "https://drewdevault.com/blog/Circus-freaks-of-FOSS/",
+      "title": "The circus freaks of open source",
+      "author": null,
+      "published": "2026-06-05T00:00:00Z",
+      "words": 1473,
+      "start": "The masterwork of Terry A. Davis is his eclectic operating system, TempleOS, whi"
+    },
+    {
+      "key": "https://drewdevault.com/blog/Vim-Classic-8.3.0/",
+      "url": "https://drewdevault.com/blog/Vim-Classic-8.3.0/",
+      "title": "Vim Classic 8.3.0 released",
+      "author": null,
+      "published": "2026-06-02T00:00:00Z",
+      "words": 40,
+      "start": "Following up on my earlier announcement that I was forking Vim, I’m happy to ann"
+    },
+    {
+      "key": "https://drewdevault.com/blog/New-design/",
+      "url": "https://drewdevault.com/blog/New-design/",
+      "title": "New blog design",
+      "author": null,
+      "published": "2026-05-20T00:00:00Z",
+      "words": 57,
+      "start": "I redesigned my blog! I decided to put some more personality into it this time, "
+    },
+    {
+      "key": "https://drewdevault.com/blog/LLM-policy-for-Rust/",
+      "url": "https://drewdevault.com/blog/LLM-policy-for-Rust/",
+      "title": "Add an LLM policy for rust-lang/rust",
+      "author": null,
+      "published": "2026-05-15T00:00:00Z",
+      "words": 59,
+      "start": "No comment on this PR may mention the following topics: Long-term social or econ",
+      "blocks": [
+        "list",
+        "quote"
+      ]
+    }
+  ]
+}

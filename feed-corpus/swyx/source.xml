@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+	<channel>
+		<title>swyx&apos;s site RSS Feed</title>
+		<link>https://swyx.io</link>
+		<atom:link href="https://swyx.io/rss.xml" rel="self" type="application/rss+xml" />
+		<description>swyx&apos;s site</description>
+		<item>
+			<title>AIE Sydney: Amazing Aussie Tech History</title>
+			<link>https://swyx.io/aie-sydney-amazing-aussie-tech-history</link>
+			<guid isPermaLink="true">https://swyx.io/aie-sydney-amazing-aussie-tech-history</guid>
+			<pubDate>Sun, 06 Dec 2026 19:48:28 GMT</pubDate>
+			<description>type: notes</description>
+		</item>
+		<item>
+			<title>What America has meant to me</title>
+			<link>https://swyx.io/america250</link>
+			<guid isPermaLink="true">https://swyx.io/america250</guid>
+			<pubDate>Sun, 05 Jul 2026 05:07:51 GMT</pubDate>
+			<description>Every time I have given up on America, it has been a mistake. And yet, America has never, ever given up on me.</description>
+		</item>
+		<item>
+			<title>AIE Singapore: The Agentic Nation</title>
+			<link>https://swyx.io/aie-singapore-the-agentic-nation</link>
+			<guid isPermaLink="true">https://swyx.io/aie-singapore-the-agentic-nation</guid>
+			<pubDate>Sun, 17 May 2026 00:39:17 GMT</pubDate>
+			<description>i gave a little talk as closing keynote for the first AI Engineer Singapore. burned some bridges but said what i felt.</description>
+		</item>
+		<item>
+			<title>What you can do in a decade</title>
+			<link>https://swyx.io/decade</link>
+			<guid isPermaLink="true">https://swyx.io/decade</guid>
+			<pubDate>Wed, 22 Apr 2026 00:00:00 GMT</pubDate>
+			<description>I turned 40 today. For my 35th I did principles, but for my 40th, I wanted to offer perhaps more useful reflections.</description>
+		</item>
+		<item>
+			<title>How to Thought Lead (2026)</title>
+			<link>https://swyx.io/lead</link>
+			<guid isPermaLink="true">https://swyx.io/lead</guid>
+			<pubDate>Sat, 14 Mar 2026 18:48:21 GMT</pubDate>
+			<description>I first started compiling &quot;How To Thought Lead&quot; in my notes 5 years ago, at first as an ironic parody and then slowly becoming sincere, and never published it, 1) because I don&apos;t…</description>
+		</item>
+		<item>
+			<title>Constance Crozier: Forecasting s-curves is hard</title>
+			<link>https://swyx.io/scurves</link>
+			<guid isPermaLink="true">https://swyx.io/scurves</guid>
+			<pubDate>Fri, 27 Feb 2026 01:54:50 GMT</pubDate>
+			<description>There was a famous Covid era chart that I always struggle to find, showing how hard it is to estimate an S curve while living through it. in the early days it seems that…</description>
+		</item>
+		<item>
+			<title>Take a hard game, and make it shorter</title>
+			<link>https://swyx.io/shorter</link>
+			<guid isPermaLink="true">https://swyx.io/shorter</guid>
+			<pubDate>Mon, 16 Feb 2026 20:10:54 GMT</pubDate>
+			<description>You are of course aware that attention spans are shrinking. YouTube -&gt; Shorts, Instagram Reels, Tiktoks, etc have taken over the world.</description>
+		</item>
+		<item>
+			<title>How To Podcast</title>
+			<link>https://swyx.io/podcast</link>
+			<guid isPermaLink="true">https://swyx.io/podcast</guid>
+			<pubDate>Sun, 07 Dec 2025 05:31:41 GMT</pubDate>
+			<description>Through my 4 (!) podcasts I obviously have built up a lot of opinions on podcasting over the years. Here&apos;s some of them. The two outlier podcasts of our time are Dwarkesh and…</description>
+		</item>
+	</channel>
+</rss>

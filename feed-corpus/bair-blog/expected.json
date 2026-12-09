@@ -1,0 +1,51 @@
+{
+  "format": "rss",
+  "title": "The Berkeley Artificial Intelligence Research Blog",
+  "siteUrl": "https://bair.berkeley.edu/blog/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://bair.berkeley.edu/blog/2026/12/05/fantasticml/",
+      "url": "https://bair.berkeley.edu/blog/2026/12/05/fantasticml/",
+      "title": "Fantastic ML Discoveries and Where to Find Them",
+      "author": null,
+      "published": "2026-12-05T09:00:00Z",
+      "words": 2851,
+      "start": "Large language models now make superhuman progress in fields where progress can ",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://bair.berkeley.edu/blog/2026/12/04/bair-at-neurips-2026/",
+      "url": "https://bair.berkeley.edu/blog/2026/12/04/bair-at-neurips-2026/",
+      "title": "BAIR at NeurIPS 2026",
+      "author": null,
+      "published": "2026-12-04T09:00:00Z",
+      "words": 9308,
+      "start": "The Conference on Neural Information Processing Systems (NeurIPS) takes place De",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://bair.berkeley.edu/blog/2026/12/03/fcs2/",
+      "url": "https://bair.berkeley.edu/blog/2026/12/03/fcs2/",
+      "title": "Delete the Paper, Beat the Authors: Introducing FrontierCS 2",
+      "author": null,
+      "published": "2026-12-03T09:00:00Z",
+      "words": 2270,
+      "start": "FrontierCS 2 is a benchmark of 48 open-ended research and development tasks in 1",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    }
+  ]
+}

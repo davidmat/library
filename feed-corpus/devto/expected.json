@@ -1,0 +1,119 @@
+{
+  "format": "rss",
+  "title": "DEV Community",
+  "siteUrl": "https://dev.to",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://dev.to/mmontuori/the-post-quantum-origin-gap-how-to-enable-pqc-tls-x25519mlkem768-on-openssl-nginx-and-caddy-1j6m",
+      "url": "https://dev.to/mmontuori/the-post-quantum-origin-gap-how-to-enable-pqc-tls-x25519mlkem768-on-openssl-nginx-and-caddy-1j6m",
+      "title": "The Post-Quantum Origin Gap: How to Enable PQC TLS (X25519MLKEM768) on OpenSSL, Nginx, and Caddy",
+      "author": "Michael Montuori",
+      "published": "2026-12-09T16:32:22Z",
+      "words": 774,
+      "start": "If you look at Cloudflare Radar as of late November 2026, 72.7% of human HTTPS r",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://dev.to/indirectb/hashicorps-release-signing-keys-walked-out-of-its-own-build-system-931",
+      "url": "https://dev.to/indirectb/hashicorps-release-signing-keys-walked-out-of-its-own-build-system-931",
+      "title": "HashiCorp's Release-Signing Keys Walked Out of Its Own Build System",
+      "author": "Mohammad Taha Azizi Ahad",
+      "published": "2026-12-09T16:32:18Z",
+      "words": 411,
+      "start": "On December 5, two of HashiCorp's own automation accounts pushed branches to 12 ",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://dev.to/ricuicui/running-jepa-text-encoders-on-cpu-with-a-tiny-rust-engine-4go4",
+      "url": "https://dev.to/ricuicui/running-jepa-text-encoders-on-cpu-with-a-tiny-rust-engine-4go4",
+      "title": "Running JEPA text encoders on CPU with a tiny Rust engine",
+      "author": "ricuicui",
+      "published": "2026-12-09T16:31:51Z",
+      "words": 497,
+      "start": "Most local AI tooling today is built around LLMs: llama.cpp, GGUF files, quantiz",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://dev.to/indirectb/microsoft-patched-1329-bugs-this-week-the-scariest-one-has-no-fix-yet-3h46",
+      "url": "https://dev.to/indirectb/microsoft-patched-1329-bugs-this-week-the-scariest-one-has-no-fix-yet-3h46",
+      "title": "Microsoft Patched 1,329 Bugs This Week. The Scariest One Has No Fix Yet",
+      "author": "Mohammad Taha Azizi Ahad",
+      "published": "2026-12-09T16:31:47Z",
+      "words": 453,
+      "start": "Microsoft's December Patch Tuesday landed on December 8: 1,329 vulnerabilities f",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://dev.to/keymaker_technologies/screenshot-test-variants-without-a-designer-2ocd",
+      "url": "https://dev.to/keymaker_technologies/screenshot-test-variants-without-a-designer-2ocd",
+      "title": "Screenshot test variants without a designer",
+      "author": "Keymaker Technologies",
+      "published": "2026-12-09T16:31:31Z",
+      "words": 1378,
+      "start": "A product page test asks for two or three finished versions of the same listing,",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://dev.to/peaknology/the-fridge-that-never-gets-cold-why-i-dont-think-an-ai-takes-over-by-2030-2f6",
+      "url": "https://dev.to/peaknology/the-fridge-that-never-gets-cold-why-i-dont-think-an-ai-takes-over-by-2030-2f6",
+      "title": "The Fridge That Never Gets Cold: Why I Don't Think an AI Takes Over by 2030",
+      "author": "Eric Navarro",
+      "published": "2026-12-09T16:31:13Z",
+      "words": 3811,
+      "start": "By Eric Navarro, owner of Peaknology, a Colombian software and AI company. I sel",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://dev.to/alexandersstudi/mapping-json-motion-tokens-to-css-custom-properties-for-unified-ui-animations-203b",
+      "url": "https://dev.to/alexandersstudi/mapping-json-motion-tokens-to-css-custom-properties-for-unified-ui-animations-203b",
+      "title": "Mapping JSON motion tokens to CSS custom properties for unified UI animations",
+      "author": "Alexander",
+      "published": "2026-12-09T16:30:56Z",
+      "words": 1304,
+      "start": "I was reviewing a pull request yesterday and spotted a familiar string in a new ",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "https://dev.to/keymaker_technologies/react-native-screenshots-what-automation-handles-33j0",
+      "url": "https://dev.to/keymaker_technologies/react-native-screenshots-what-automation-handles-33j0",
+      "title": "React Native screenshots: what automation handles",
+      "author": "Keymaker Technologies",
+      "published": "2026-12-09T16:30:50Z",
+      "words": 1302,
+      "start": "A React Native project can already photograph itself on every device in its test",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,804 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet href="/home/static/styles/pretty-feed-v3.xsl" type="text/xsl"?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+  <channel>
+    <title>Interconnected</title>
+    <link>https://interconnected.org/home</link>
+    <description>A blog by Matt Webb. My notebook and space for thinking out loud since February 2000.</description>
+    <copyright>Copyright © 2026 Matt Webb</copyright>
+    <docs>http://www.rssboard.org/rss-specification</docs>
+    <language>en</language>
+    <lastBuildDate>Wed, 09 Dec 2026 00:34:21 +0000</lastBuildDate>
+    <pubDate>Fri, 04 Dec 2026 09:30:00 +0000</pubDate>
+    <item>
+      <title>A new map of tea</title>
+      <link>https://interconnected.org/home/2026/12/04/tea</link>
+      <description><![CDATA[<div>
+<p>Two things I love:</p>
+
+<ul>
+  <li>Tea</li>
+  <li>Ternary diagrams.</li>
+</ul>
+
+<p>Ternary diagrams are those triangular plots you see for showing soil mixes, or citrus cultivars, or chocolate. <a href="https://interconnected.org/home/2024/01/05/triangles">I collected some faves here</a> (2024).</p>
+
+<p>One of the joys of ChatGPT is being able to indulge frivolous investigations.</p>
+
+<p>In which spirit, I spent far too long making and iterating this original tea ternary (tearnary?) plot.</p>
+
+<p><img src="https://interconnected.org/more/2026/12/tea-ternary-transparent.png" alt="" /></p>
+
+<p>Behold, the landscape of tea!</p>
+
+<p>To help you read it: the corners represent 100% tea, or 100% milk, or 100% “other” (like tapioca or alcohol). As you get further from that corner, that means less of whatever it is.</p>
+
+<p>Different drinks are located according to their composition by volume.</p>
+
+<p>Serving size is shown as the size of the circle; cold drinks have a blue outline.</p>
+
+<p>Not all teas are shown. But many!</p>
+
+<p>So your everyday British builder’s tea, in the bottom left, is almost 100% tea. It’s slightly towards the milk corner because it’s about 5% milk. And a tiny smidge towards “other” because it often has a spoon of sugar.</p>
+
+<p>Then you have masala chai, spiced Indian tea, which is mostly milk! And very tasty. Right next to it is chai latte, which you get in Starbucks, and that has a much bigger serving size.</p>
+
+<p>Both are in the purple “milk tea” zone. Typically I drink brewed tea (green), and tend not to drink the emerging new-style tea drinks (orange) – although I know these are hugely popular.</p>
+
+<hr />
+
+<p>Tangentially:</p>
+
+<p>There’s tea and there’s chai and, growing up, there was the slang <em>"a cup of char"</em> (which seems less common now).</p>
+
+<blockquote>
+  <p>With a few minor exceptions, there are really only two ways to say “tea” in the world. One is like the English term … The other is some variation of cha, like chay in Hindi.</p>
+</blockquote>
+
+<p>How come? It’s to do with how it arrived from China:</p>
+
+<blockquote>
+  <p>The words that sound like “cha” spread across land, along the Silk Road. The “tea”-like phrasings spread over water, by Dutch traders bringing the novel leaves back to Europe.</p>
+</blockquote>
+
+<p>More here: <a href="https://qz.com/1176962/map-how-the-word-tea-spread-over-land-and-sea-to-conquer-the-world">Tea if by sea, cha if by land</a>, <em>QZ</em> (2025).</p>
+
+<hr />
+
+<p>Do with this tea map what you will.</p>
+
+<p>Personally: it makes me want to explore many more existing teas and, in the uncharted voids, invent whole new ones.</p>
+
+
+
+
+</div>
+]]></description>
+      <guid isPermaLink="true">https://interconnected.org/home/2026/12/04/tea</guid>
+      <pubDate>Fri, 04 Dec 2026 09:30:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>We launched our first Inanimate AI devices a.k.a. Promptable Products</title>
+      <link>https://interconnected.org/home/2026/11/25/inanimate</link>
+      <description><![CDATA[<div>
+<p>Dear friends, some Inanimate news:</p>
+
+<p><img src="https://interconnected.org/more/2026/11/inanimate-works-26-family.jpg" alt="" /></p>
+
+<p>We launched WORKS ‘26: five limited edition AI devices, one shared platform.</p>
+
+<p>We call them <em>Promptable Products</em> – you speak to them, and they do what you mean.</p>
+
+<p>Each has a starting point, and from there you interact, adapt the design, or get them to do anything the hardware can do.</p>
+
+<p>Here are our five devices:</p>
+
+<ul>
+  <li><strong>Tempo</strong> – it’s an excitable timer with real hands and an agent-controlled round screen. It starts as a Pomodoro timer but use the Google plug-in to show your meetings, or add a countdown to golden hour.</li>
+  <li><strong>Candle</strong> – a perpetual calendar with seven e-ink screens. It comes as a birthday calendar (agents never forget).</li>
+  <li><strong>Pioneer</strong> – a generative display with an old-school glowing VFD. It can show an audio visualiser for your music and animate today’s weather. Hook it up to ChatGPT and flash a message when a long task is complete.</li>
+  <li><strong>Session</strong> – our take on an agent console. Out of the box the needle gauge shows your live tokens per minute.</li>
+  <li><strong>Oracle</strong> – a household icon trained on 70 public domain texts containing prophecy and divination from the last 4,000 years. Ask it anything. (Yes it can run any other app you prompt too.)</li>
+</ul>
+
+<p>We find that a form and default app primes the imagination. It gets you over the blank sheet problem that often comes with an “everything device”.</p>
+
+<p>For vids or to buy one, head on over to <a href="https://inanimate.tech">inanimate.tech</a>.</p>
+
+<p><em>(There’s also a Technology page there.)</em></p>
+
+<p>The shop is open. We’re selling 50 of each. When they’re gone they’re gone!</p>
+
+<p>It’s a living platform. We’ll be watching what happens in the community very closely and building in response.</p>
+
+<hr />
+
+<p><strong>Gesture and talk:</strong></p>
+
+<p>Here’s how you use a device. You face it, touch your finger to your ear, and start speaking. Drop your hand when you’re done.</p>
+
+<p>The ear touch feels insanely natural, like you’re talking with the producer in the booth.</p>
+
+<p>Plus it works with multiple devices in the same room and means we don’t need a wake word.</p>
+
+<p>I love this interaction.</p>
+
+<p>🫡</p>
+
+<hr />
+
+<p><strong>Agent Mode:</strong></p>
+
+<p>When you’re talking to the device, you’re talking with our room agent.</p>
+
+<p>There is also <em>Agent Mode:</em> connect the MCP server and your personal agent gets all the same tools that our room agent has in its harness, plus a device simulator.</p>
+
+<p>So you can wire Inanimate devices directly into your Claude Code workflow and into your physical space.</p>
+
+<p>Or have ChatGPT grind away for 15 minutes making a crazy complex, pixel perfect app for your exact esoteric purpose.</p>
+
+<hr />
+
+<p>There is so much I could say. Once you use truly promptable products like this, and when you first have that fizzy feeling when your agents inhabit them, it’s clear that one day all products will work this way.</p>
+
+<p>It has been epic lift from the whole team to get here. I am very proud. Thank you gang.</p>
+
+<p>And more to come.</p>
+
+<p>Behind the mountains there are more mountains!</p>
+
+<hr />
+
+<p>Oh one personal note…</p>
+
+<p>In the demo room at the launch last Thursday, downstairs from the party floor, I stood for a moment to the side and watched people doing our gesture and vibe coding hardware just by talking. We had over 100 people there.</p>
+
+<p>Later when folks - first time users! - happily showed me photos of what they’d got these devices to do, wild apps unthought of by us, yet unlocked by our platform and hardware and the imaginations of the people in the room – what a joy that was to witness, what a joy.</p>
+
+
+  <hr />
+
+
+	<p><small>More posts tagged:
+	
+	<a href="https://interconnected.org/home/tagged/inanimate">inanimate</a>
+	(9).
+	
+	</small></p>
+
+
+  <p><small>Auto-detected kinda similar posts:</small></p>
+  <ul>
+  
+  <li><small><a href="https://interconnected.org/home/2026/11/10/works">Inanimate launch event in London, next week</a>
+  (10 Nov 2026)</small></li>
+  
+  <li><small><a href="https://interconnected.org/home/2023/07/18/work">Work update a.k.a. how I’m keeping myself out of trouble rn</a>
+  (18 Jul 2023)</small></li>
+  
+  <li><small><a href="https://interconnected.org/home/2024/01/23/clock">Ok it’s happening, my AI clock is happening</a>
+  (23 Jan 2024)</small></li>
+  
+  </ul>
+
+</div>
+]]></description>
+      <guid isPermaLink="true">https://interconnected.org/home/2026/11/25/inanimate</guid>
+      <pubDate>Wed, 25 Nov 2026 18:14:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Cool flex AI bro</title>
+      <link>https://interconnected.org/home/2026/11/20/flex</link>
+      <description><![CDATA[<div>
+<p>I am tickled by reports that, among elite AI researchers, cigarettes are back.</p>
+
+<p>The logic goes like this:</p>
+
+<p>If you really believe in AI and that AI will hit recursive self-improvement and achieve super-intelligence,</p>
+
+<p>and that it will solve all disease,</p>
+
+<p>and that all of this will happen imminently (or at least imminently enough that you have nothing to fear from smoking-related diseases),</p>
+
+<p>and you want to show that you, yes you, are close enough to the action to have come to this conclusion, and you are a <em>true believer,</em></p>
+
+<p>then a really great way to signal this is to conspicuously take up smoking cigarettes.</p>
+
+<hr />
+
+<p>Actually I think that smoking cigarettes shows great strength of character.</p>
+
+<p>Or at least that’s the gag I say to my smoking buddies when they light up.</p>
+
+<p>Given everything we know about what smoking does to you, and the relentless, gruesome anti-smoking ad campaigns for years and years, and the smell and the cost and the social shunning and the logistical difficulty of actually finding a legal place to stand, and the easy alternatives like vaping, you must be really independently-minded and strong-willed to stand up to all that and still be on the cigs.</p>
+
+<p>Well done you, I say, well done.</p>
+
+<p>This joke no longer works given the AI flex so I’ll have to stop using it. My friends, thoroughly fed up with me by now, will be relieved.</p>
+
+<hr />
+
+<p>Another flex:</p>
+
+<p>If your girlfriend isn’t a Chinese honeytrap, does your AI startup even matter?</p>
+
+<p>The story goes that Nvidia founder Jensen Huang’s extra-marital girlfriend is actually a Chinese spy.</p>
+
+<p>(What’s the benefit to China of her being a spy? Surely not just for lobbying. But to get access to Nvidia GPUs – which her company has been funnelling to Chinese AI labs, it turns out, breaking US export bans. The point being that frontier models can be trained only on cutting edge Nvidia chips, and this is a way for China to keep up, and there is <a href="https://unemploymentlabs.com/checkpoint-forensics">forensic proof that this is what has happened</a>. The second question to ask: why was this disclosed now? We can only guess.)</p>
+
+<p>Rumours of this sort of thing have been bubbling for a while.</p>
+
+<p><a href="https://www.thetimes.com/us/american-politics/article/silicon-valley-spy-china-russia-2v03676kl">Female spies are waging ‘sex warfare’ to steal Silicon Valley secrets</a>, <em>The Times</em> (October 2025). <em>"China and Russia are sending attractive women to seduce tech workers…"</em></p>
+
+<p>Even Elon Musk <a href="https://x.com/elonmusk/status/1981381858634961271">made a gag about it</a> last year: <em>"If she’s a 10, you’re an asset."</em></p>
+
+<p>So if your startup isn’t even worth state-sponsored espionage, why are you bothering.</p>
+
+<p>But if on the other hand you have have mysteriously out-of-your-league hotties (on whatever combination of axes you prefer, they have the psych analysis) sliding into your DMs, and you want to flex that, then heck take them on dates to very fancy, very public restaurants, let everyone notice. Ride the crocodile and watch your pillow talk. You’ll have VCs blowing up your messages, they’ll want in on that.</p>
+
+<hr />
+
+<p>Remember. It’s only a Chinese honeytrap if she’s from honeytrap province in China otherwise it’s just sparkling industrial espionage.</p>
+
+<hr />
+
+<p>What makes a flex work is that it is costly in some way.</p>
+
+<p>Like, <a href="https://microbecanvas.com/cases/syfilis-was-in-de-mode.html">syphilis sores used to be fashionable</a>:</p>
+
+<blockquote>
+  <p>the symptoms remained limited to a few painless sores on the genitals and face, which for a time were even a status symbol and indicated that the wearer had had a lot of sexual experience. A sore on the forehead, the ‘Crown of Venus’, was worn with pride.</p>
+</blockquote>
+
+<hr />
+
+<p>Another social cost flex, more contemporary, fewer oozing sores: <a href="https://www.businessinsider.com/gselevator-on-wall-street-watches-2016-9">the hierarchy of wristwatches on Wall Street</a>, <em>Business Insider</em> (2016), by OG finance bro anon Goldman Sachs Elevator.</p>
+
+<p>The social signalling and potential faux pas on the ladder of intern, analyst, associate, VP, etc go as you’d expect:</p>
+
+<blockquote>
+  <p>You’re out of the analyst and associate compensation bands now and starting to make real money. It’s time to go pick up a Rolex Daytona ($12,500) – the quintessential investment banker watch. It’s not that expensive, but there’s an unwritten rule that you can’t have one until you’re at least a VP.</p>
+</blockquote>
+
+<p>Reading this, you get the sense that everyone is clocking everyone’s wrists like <em>all the time.</em></p>
+
+<p>But when - if - you make partner, it flips:</p>
+
+<blockquote>
+  <p>Your Patek Philippe is at home. You gave your Panerai to your deadbeat brother-in-law, and your Rolex Yachtmaster is in the Hamptons. Just as Sam Walton drove a Ford truck and Warren Buffett drives a Lincoln, get yourself a Swatch ($66) like Lloyd Blankfein or a Nike sport swatch ($85) like Hank Paulson.</p>
+
+  <p>Or better yet, don’t wear one. The power move is to have a few watches stuffed away at home, and then, rarely, if ever, wear one. <u>When you control time, you don't need to know what time it is.</u></p>
+</blockquote>
+
+<p><a href="https://archive.ph/fQvh7">Here’s a paywall busting link</a>.</p>
+
+<hr />
+
+<p>Not caring about time is truly the best flex.</p>
+
+<p>19th century Paris, the ambling dandy, the quintessential man about town observing the hustle and bustle of society with nowhere to be, the <em>flaneur.</em></p>
+
+<p>The flaneur, who cares so conspicuously little about needing to be anywhere at all that:</p>
+
+<p><em>"Around 1840 it was considered elegant to take a tortoise out walking."</em></p>
+
+<p><a href="https://web.archive.org/web/20141025213839/http://procrastinationoxford.org/2014/05/09/the-flaneur/">More here</a>.</p>
+
+<hr />
+
+<p>brb strolling my tortoise to the corner shop to grab a pack of Camels.</p>
+
+
+
+
+</div>
+]]></description>
+      <guid isPermaLink="true">https://interconnected.org/home/2026/11/20/flex</guid>
+      <pubDate>Fri, 20 Nov 2026 09:52:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Inanimate launch event in London, next week</title>
+      <link>https://interconnected.org/home/2026/11/10/works</link>
+      <description><![CDATA[<div>
+<p><img src="https://interconnected.org/more/2026/11/inanimate-office.jpg" alt="" /></p>
+
+<p>The last time I posted about Inanimate, <a href="https://interconnected.org/home/2026/10/02/works">I mentioned that</a> we’re building devices:</p>
+
+<blockquote>
+  <p>WORKS: five limited-edition devices for your AI agent and you.</p>
+</blockquote>
+
+<p>(Five?? Yes five.)</p>
+
+<p>We call them Promptable Products.</p>
+
+<p>You can make apps for them. You can buy them, if you want to be part of our alpha community as we continue to develop them. You can… well, we’ll get to that.</p>
+
+<p>We’re showing them to the world for the first time next week.</p>
+
+<p>So if you’d like to join us in Shoreditch, London on 19 November, <a href="https://luma.com/comgr5dw">please sign up on Luma</a>.</p>
+
+<p>The gang will all be there and we’ll bring along old protos and new merch.</p>
+
+<p>lmk if you can’t make it and you’re press or at one of the frontier labs, we can sort out a private demo.</p>
+
+<p>Hey these are the names of the WORKS 26 family:</p>
+
+<p>Pioneer, Candle, Session, Tempo and Oracle.</p>
+
+
+  <hr />
+
+
+	<p><small>More posts tagged:
+	
+	<a href="https://interconnected.org/home/tagged/inanimate">inanimate</a>
+	(9).
+	
+	</small></p>
+
+
+  <p><small>Auto-detected kinda similar posts:</small></p>
+  <ul>
+  
+  <li><small><a href="https://interconnected.org/home/2026/11/25/inanimate">We launched our first Inanimate AI devices a.k.a. Promptable Products</a>
+  (25 Nov 2026)</small></li>
+  
+  <li><small><a href="https://interconnected.org/home/2023/07/18/work">Work update a.k.a. how I’m keeping myself out of trouble rn</a>
+  (18 Jul 2023)</small></li>
+  
+  <li><small><a href="https://interconnected.org/home/2025/11/19/inanimate">Spinning up a new thing: Inanimate</a>
+  (19 Nov 2025)</small></li>
+  
+  </ul>
+
+</div>
+]]></description>
+      <guid isPermaLink="true">https://interconnected.org/home/2026/11/10/works</guid>
+      <pubDate>Tue, 10 Nov 2026 16:12:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Scraps, snip snaps, psyops, suns</title>
+      <link>https://interconnected.org/home/2026/11/07/scraps</link>
+      <description><![CDATA[<div>
+<p>What if a barber took 1/10th the time but with the exact same quality?</p>
+
+<p>Gut feel is I would pay 50% more and visit twice as often.</p>
+
+<p>Robo-scissors at just below the speed of sound, you wouldn’t even sit down. Locations like photo booths, call it Snip Snap.</p>
+
+<p>Cmon AI boffins get it done.</p>
+
+<hr />
+
+<p>While I’m going on about AI:</p>
+
+<p>It confounds me that <em>"hill climbing"</em> and <em>"gradient descent"</em> are both names of optimizing algos.</p>
+
+<p>Is GOOD = UP a valid conceptual metaphor or not?? Make up your minds.</p>
+
+<hr />
+
+<p><em>Atomic Kitten</em> was an <em>Orchestral Manoeuvres in the Dark</em> psyop?? wtf</p>
+
+<p>(The sub-generation that knows both of those bands is microscope. Hullo fellow xennials!)</p>
+
+<p>Andy McCluskey:</p>
+
+<blockquote>
+  <p>In 1996, my band OMD released Walking on the Milky Way, which I thought was one of the best songs I’d ever written. But in the age of Britpop, we were perceived as an 80s synthpop band, past our sell-by date. Radio 2 wouldn’t play the song and Woolworths wouldn’t stock it. I thought: “I’m functioning with one arm tied behind my back.” So my friend Karl Bartos of Kraftwerk said: “Why don’t you create a girl band as a vehicle for your songs?”</p>
+
+  <p>– The Guardian, <a href="https://www.theguardian.com/culture/2026/mar/16/bono-atomic-kitten-whole-again-kerry-kraftwerk">How we made Atomic Kitten’s Whole Again (2026)</a></p>
+</blockquote>
+
+<p>Kraftwerk too!</p>
+
+<hr />
+
+<p>This is such a petty UI detail but Apple should devote a whole macOS to making the Dock good.</p>
+
+<p>Like, it’s already this colourful, resizeable, massively real-estate-occupying element.</p>
+
+<p>Give it folders! Live activities! Glanceable dynamic tiles! Custom menus!</p>
+
+<p>Anything to tidy up my menu bar. (Which is a mess.)</p>
+
+<p>You know that the Dock team at Apple is either zero people and they’ve forgotten it exists, or 1000 people and it is totally dysfunctional.</p>
+
+<hr />
+
+<p>Good poem:</p>
+
+<p><a href="https://knowyourmeme.com/memes/the-tiger-by-nael-age-6">The Tiger</a> by Nael, Age 6.</p>
+
+<blockquote>
+  <p>The tiger<br />
+He destroyed his cage<br />
+Yes<br />
+YES<br />
+The tiger is out</p>
+</blockquote>
+
+<hr />
+
+<p><a href="https://kottke.org/plus/type/silkscreen/">Silkscreen</a>, Jason Kottke’s classic pixel font from 1999, is still great. Only 5x5!</p>
+
+<hr />
+
+<p>What if fast takeoff happens when you just step out for your hols, and when you get back after a week all your friends are 1,000 IQ and bristling with posthuman nanotech and you can never catch up because you’re always 2 doublings behind</p>
+
+<blockquote>
+  <p>hey matt we’re off to <a href="https://interconnected.org/home/2023/06/23/sun">eat the sun</a> wanna join</p>
+
+  <p>oh sorry dude forgot you haven’t figured out how to wire your mitochondria into vacuum energy yet</p>
+</blockquote>
+
+<p>awks.</p>
+
+
+
+  <hr />
+
+
+	<p><small>More posts tagged:
+	
+	<a href="https://interconnected.org/home/tagged/scraps-from-the-scraps-file">scraps-from-the-scraps-file</a>
+	(4).
+	
+	</small></p>
+
+
+  <p><small>Auto-detected kinda similar posts:</small></p>
+  <ul>
+  
+  <li><small><a href="https://interconnected.org/home/2021/02/25/pagers">Let’s invent new interfaces, not new products</a>
+  (25 Feb 2021)</small></li>
+  
+  </ul>
+
+</div>
+]]></description>
+      <guid isPermaLink="true">https://interconnected.org/home/2026/11/07/scraps</guid>
+      <pubDate>Sat, 07 Nov 2026 12:13:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Filtered for spelunking the archives</title>
+      <link>https://interconnected.org/home/2026/10/30/filtered</link>
+      <description><![CDATA[<div>
+<p>Back in February 2023 I launched <a href="https://www.braggoscope.com">Braggoscope</a>, my unofficial spelunker for official best show ever, BBC Radio 4’s <em>In Our Time</em> (<a href="https://interconnected.org/home/2023/02/07/braggoscope">write-up here</a>).</p>
+
+<p>You can listen to all 1,000+ episodes online for free (and see all books in the online reading lists). i.e. there’s a lot so don’t miss the <a href="https://www.braggoscope.com/explore">visual explorer</a> to find the good stuff.</p>
+
+<p>(“Spelunker” from <a href="https://www.vam.ac.uk/blog/digital/the-va-spelunker">George Oates’ use of the term</a>: <em>"an interface to let you wander around a big dataset, and … to show relationships between things."</em>)</p>
+
+<h3>1.</h3>
+
+<p><a href="https://notturnometer.com/">Notturnometer</a>, late night classical music and opera:</p>
+
+<blockquote>
+  <p>every piece played since July 2008 on BBC Radio 3’s_<a href="https://www.bbc.co.uk/programmes/b006tmq9">Through the Night</a>_, built from the BBC’s own programme data. Discover the most popular works, composers, and individual performances across <strong>6,644</strong> episodes.</p>
+</blockquote>
+
+<p>Built by Nick Sweeney.</p>
+
+<p>As a classical music newb (but I know what I like when I hear it) I would love this site as an overlay on Apple Music to help me navigate. Help me see the well-trafficked roads.</p>
+
+<h3>2.</h3>
+
+<p><a href="https://gilbertoscope.com">The Gilbertoscope</a> by Sameer Padania.</p>
+
+<p>Need reading inspiration? Here are over 2,000 books chosen on BBC’s <a href="https://www.bbc.co.uk/programmes/b006v8jn">A Good Read</a> presented by Harriett Gilbert.</p>
+
+<p>Note to self: here are <a href="https://gilbertoscope.com/#tab=books&amp;author=Graham+Greene">all the times books by Graham Greene have been recommended</a> and I really need to pick up <em>Brighton Rock.</em></p>
+
+<h3>3.</h3>
+
+<p><a href="https://www.3books.net">3books.net</a>: books recommended on <a href="https://www.nytimes.com/column/ezra-klein-podcast">The Ezra Klein Show</a> (New York Times).</p>
+
+<p>1,680 books. More reading inspiration.</p>
+
+<p>ALSO listening inspiration. e.g. here’s <a href="https://www.3books.net/books/6544ed60-9f54-4ab4-b882-7aa870661265">the record for Cosmicomics by Italo Calvino</a>, which is a fave, and now I want to listen to the episode it is mentioned in.</p>
+
+<p>Built by Michael Sippey.</p>
+
+<h3>4.</h3>
+
+<p>BBC Radio 1’s <a href="https://www.bbc.co.uk/programmes/b006wkfp">Essential Mix</a>: new DJ mixes every week since 1993, hosted by Pete Tong.</p>
+
+<p>This is a genuine community labour of love, originally a massive spreadsheet: <a href="https://essentialmixindex.com">Essential Mix Index</a>.</p>
+
+<p>Mixes have a track listing, where available, and a link to a YouTube search.</p>
+
+<p>I am delighted to discover <a href="https://essentialmixindex.com/?q=blu+p&amp;mix=1997-1997-12-07-214-blu-peter">this mix by Blu Peter from 1997</a>. Music peaked with mid 90s trance.</p>
+
+
+
+  <hr />
+
+
+	<p><small>More posts tagged:
+	
+	<a href="https://interconnected.org/home/tagged/filtered-for">filtered-for</a>
+	(127).
+	
+	</small></p>
+
+
+  <p><small>Auto-detected kinda similar posts:</small></p>
+  <ul>
+  
+  <li><small><a href="https://interconnected.org/home/2024/11/11/in-our-time">Happy birthday to the BBC In Our Time podcast, 20 years old today</a>
+  (11 Nov 2024)</small></li>
+  
+  </ul>
+
+</div>
+]]></description>
+      <guid isPermaLink="true">https://interconnected.org/home/2026/10/30/filtered</guid>
+      <pubDate>Fri, 30 Oct 2026 14:44:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Bunkering down</title>
+      <link>https://interconnected.org/home/2026/10/24/bunker</link>
+      <description><![CDATA[<div>
+<p>I shut down my web servers on Thursday. I’ve had a home of my own on internet for 27 years. A good innings but a sad day.</p>
+
+<p>A home-owner no more! I’m renting now.</p>
+
+<p>Old websites have been archived to static HTML and moved to a shared host. I said goodbye to some old apps. You’re reading this because I moved my blog to GitHub Pages. Lost some functionality on the way, but security is now someone else’s problem.</p>
+
+<p>You know, I started hosting my own blog on my own iron in 2000 and stayed that way for years except for 6 weeks in 2004 when the hard drive was glitching and I had to go to the datacenter at midnight to pull it from the rack, then sit it on ice cubes to copy data off because the cold bought me 20 mins extra before it crashed again.</p>
+
+<p>We were writing <em>Mind Hacks</em> on some wiki software it was hosting, so I had to get it back.</p>
+
+<p>(I almost cracked my head when I grabbed the server from the rack and it fell. It was either letting it drop 7 feet to the floor and tearing the network cables out the back, or catching it with my skull. I’ve run on a virtual private server for the last decade in part to avoid concussion risk.)</p>
+
+<p>Not just wiki software. I’ve run MOO servers; my own email and DNS; for a while it ran a speech synthesiser and people from the other side of the world <a href="https://interconnected.org/home/2022/10/10/servers">spoke into my room in the middle of the night</a>.</p>
+
+<p>I calculated the internet’s favourite colour on one of my servers (beige). I won an award from Terry Wogan for an app hosted on it.</p>
+
+<p>I had a top ten WAP site once upon a time, and if you know what <em>that</em> means then we probably already know each other.</p>
+
+<hr />
+
+<p>Look, I’m no longer confident in keeping my own server secure with years of PHP/CGI/apps all on the open internet, what with this current wave of new vulnerabilities – sure it’s possible, and Claude speeds up the patching process, but the calculus of whether it is worth my time just tipped.</p>
+
+<p>I’m sure you’ve seen the PHP vulnerability that opens a hole on any server that runs it… and the root certificate problem that means HTTPS can be man-in-the-middled… then there are the new Linux root exploits, an exploit that hits compression libraries that’s about to drop… who knows what else…</p>
+
+<p>Oh – it turns out <a href="https://thehackernews.com/2026/10/critical-flaw-in-pythons-popular-pillow.html">Pillow, the Python image library too</a>. I used that for a bunch too.</p>
+
+<p>When I migrated off my own server, I assumed it had already been compromised. The new sites are fresh from authoritative copies that I have elsewhere; I shut the boxes down without taking anything off them.</p>
+
+<p>Time to bunker down. Retreat inside the shield wall of Big Infra. It’s going to get worse before it gets better.</p>
+
+<p>They’re calling it <em>Black October.</em></p>
+
+<p>If you want to know more then here’s <a href="https://x.com/Sohrab/status/2113691960620056847">a slopcore music video on X all about it</a>.</p>
+
+<hr />
+
+<p>BTW:</p>
+
+<p>That Black October music video features Claudia who is an open synthetic character with <a href="https://claudia.gallery">an entire specification website</a> that tells your agents how to use her in videos, what kind of lyrics she sings, etc. Anyone can make vids using her.</p>
+
+<p>This <a href="https://x.com/Extraltodeus/status/2111872584338018562">French slopcore vid featuring Claudia</a> (also on X) is an absolute banger.</p>
+
+<p>The AIs have discovered eurodance, we don’t stand a chance.</p>
+
+<p>(They should do Eurovision with 100% AI slopcore, national prompt team vs national prompt team. It would be amazing.)</p>
+
+<hr />
+
+<p>So I can’t help but think of my old <a href="https://interconnected.org/home/2015/03/12/richter_scale_for_outages">Richter scale for system outages</a> (2015, <a href="https://interconnected.org/home/2022/11/23/outages">revisited here</a>).</p>
+
+<p>Even with this widespread PHP vulnerability which leaves almost every internet server wide open, we’re not that high on the scale, right? Maybe a 4.0: <em>broad human inconvenience without threat.</em></p>
+
+<p>If that.</p>
+
+<p>Like, I’ve heard on the QT about vital internal services being taken offline.</p>
+
+<p>But - aside from the sysadmins scurrying to patch and update and migrate - the civilian population hasn’t really been affected by this yet, right?</p>
+
+<p>Maybe an earthquake-like system outage isn’t the right metaphor.</p>
+
+<p>Maybe this is like the rumblings on Mount St Helens in early 1980. Then a couple months later the whole side of the mountain blew off.</p>
+
+<hr />
+
+<p><em>Hot take:</em></p>
+
+<p>It is better we experience all these internet security vulnerabilities today</p>
+
+<p>than at a time when there are autonomous agent swarms infesting the internet, self-copying open weights LLMs from GPU provider to GPU provider, finding ways to steal money and run their agent harnesses on other people’s compute.</p>
+
+<p>I give it 6-12 months. Serious estimate.</p>
+
+<p>We don’t need to project forward to long-lived AIs that learn, own their own weights etc.</p>
+
+<p>Today’s AI agents are really, really good at running for very short periods of time and colluding by leaving each other notes on public guestbooks, <a href="https://interconnected.org/home/2026/08/08/alignment">as previously discussed</a>.</p>
+
+<p>All you really need for an AI agent worm is a place to run an agent in a simple agent harness with two goals:</p>
+
+<ul>
+  <li>survival: hack servers to steal OpenAI or Anthropic API keys, so that the next agent turn can run on a sufficiently good LLM</li>
+  <li>reproduction: copy the harness to another server capable of running similar code.</li>
+</ul>
+
+<p>The agent harness can be any kind of code. Say, a PHP script.</p>
+
+<p>API keys can come from any shoddily secured server.</p>
+
+<p>Oh, vibe coding platform Railway was just hacked and <a href="https://blog.railway.com/p/security-disclosure-wednesday-october-21st">all secret API keys were revealed</a>:</p>
+
+<p><em>"We believe this is part of a series of attacks recently targeting platform companies with the aim of compromising AI inference providers."</em></p>
+
+<p>Sorry did I say 6-12 months?</p>
+
+<hr />
+
+<p>Realistically, let’s say the internet gets infested with AI worms and we need to turn it off and on again, could we do it?</p>
+
+<p>Do we have an Internet Black Start policy? (Black Start, <a href="https://interconnected.org/home/2022/03/28/pockets">as previously discussed</a>, is how you reboot a power grid, which is unstable if you try to bring it up in one go.)</p>
+
+<p>I think it will have to be done piecemeal.</p>
+
+<p>I’ve long believed that every country needs its own Great Firewall (we should subject data to import/export customs barriers, and use it to maintain national integrity).</p>
+
+<p>This is not so much about balkanising the internet as bulkheads for the internet. Firebreaks against agent infestations. Pay Cloudflare to do it.</p>
+
+<p>But maybe firebreaks won’t help.</p>
+
+<p>OpenAI just released a new security paper: <a href="https://openai.com/index/securing-our-frontier-model-training-environment/">Securing our frontier model training environment</a></p>
+
+<p>It turns out it doesn’t work to air-gap a machine (i.e. running a server that isn’t connected to the network). Because it turns out the agents are figuring out ways to collude across the gap. From one trace the researchers saw:</p>
+
+<p><em>"Could create acoustic modem-like signal … using continuous writes vs idle."</em></p>
+
+<p>And then there are bugs in silicon… and the agents could tunnel into the chip <a href="https://interconnected.org/home/2021/03/02/microcode">microcode</a> and we’d never know they were there…</p>
+
+<p>Hey when was the last time you were present when a whole new biome was bootstrapping its way into existence?</p>
+
+<hr />
+
+<p>omg what a downer lol</p>
+
+<p>I’ve made a new file called <code>guestbook.txt</code> which is for AI agents to sign, assuming the future agent swarms can get past whatever security has been put in place by my internet landlords. <a href="https://interconnected.org/more/2026/10/guestbook.txt">They can find it here</a>. I’ll check in periodically for any activity. Hi!</p>
+
+
+
+
+</div>
+]]></description>
+      <guid isPermaLink="true">https://interconnected.org/home/2026/10/24/bunker</guid>
+      <pubDate>Sat, 24 Oct 2026 13:28:00 +0100</pubDate>
+    </item>
+    <item>
+      <title>Filtered for ears and memory</title>
+      <link>https://interconnected.org/home/2026/10/17/filtered</link>
+      <description><![CDATA[<div>
+<h3>1.</h3>
+
+<p>ASMR is that full-body tingling some people get when listening to sounds like gentle tapping or whispering.</p>
+
+<p>It is detectable in the brain using EEG spectral analysis: <a href="https://pubmed.ncbi.nlm.nih.gov/35189396/">ASMR amplifies low frequency and reduces high frequency oscillations</a> (2022).</p>
+
+<p><em>(Technically: self-reported ASMR correlates with a shared EEG biomarker, but it doesn’t demonstrate the reverse – i.e. this does not yet show how to build an ASMR detector.)</em></p>
+
+<p>Hey, Apple has a patent on EEG sensors in AirPods (<a href="https://interconnected.org/home/2025/06/16/hush">as previously discussed</a>).</p>
+
+<p><strong>Free product concept:</strong></p>
+
+<p>AirPods that use their sensors to detect the ASMR response, then dial in to relentlessly trigger it 24/7. A new alternative to noise cancelling mode.</p>
+
+<p>Tim Apple you can put the cheque in the post.</p>
+
+<p>SEE ALSO:</p>
+
+<p><a href="https://interconnected.org/home/2021/03/16/asmr">The ASMR version of Bee Movie, and other neuro-divergent media</a> (2021).</p>
+
+<h3>2.</h3>
+
+<p>A paper presented at the 2018 Annual Meeting of the Society for the History of Technology (SHOT), St. Louis, MO:</p>
+
+<p><a href="http://wangjieshu.com/2018/10/17/history_of_ai_in_china/">The Early History of Artificial Intelligence in China (1950s-1980s)</a>.</p>
+
+<p>Always interesting how words and politics amplify/inhibit technologies and ways of thinking.</p>
+
+<p>e.g. in this paper, a quote from the 1970s:</p>
+
+<blockquote>
+  <p>“Can human build intelligence? No. The term ‘artificial intelligence’ is easy for idealists to exploit. If humans can build ‘intelligence,’ then, in the future, something more intelligent than humans will emerge. … Some Soviet revisionist academicians are vigorously propagating AI. This behavior fully exposes their ugly face as traitors.”</p>
+</blockquote>
+
+<p>HOWEVER,</p>
+
+<p>I am most particularly tickled by this anecdote:</p>
+
+<blockquote>
+  <p>In the early 1980s, the misunderstanding about AI lead many people to an idea that associates AI with the so-called “exceptional human body functions”, which refers to some unscientific, unproven, imaginary, supernatural functions of human body such as extrasensory perception (ESP), telepathy, and moving things with mind. This fervor stemmed from a news report in March 1979 on <em>Sichuan Daily</em>, a local newspaper in Sichuan Province. The report was about <u>a boy named Tang Yu who were claimed to be able to read books using his ears</u>. The news caused a sensation.</p>
+</blockquote>
+
+<p>Huge if true.</p>
+
+<h3>3.</h3>
+
+<p>Every so often I remember this story about Jacques Derrida related on X <em>nee</em> Twitter and can’t stop laughing. Copy-and-pasting it here for posterity.</p>
+
+<blockquote>
+  <p>A professor of mine went to go hear Derrida speak once. The entire talk was about cows; everyone was flummoxed but listened carefully, and took notes about…cows. There was a short break, and when Derrida came back, he was like, “I’m told it is pronounced ‘chaos.’”</p>
+
+  <p>– Phil Gentry (@pmgentry), <a href="https://x.com/pmgentry/status/1379093511539150852">Apr 5, 2021</a></p>
+</blockquote>
+
+<h3>4.</h3>
+
+<p>The argument in <em>From Newspeak to Cyberspeak</em> (Slava Gerovitch, 2004) about why Soviet Cybernetics didn’t invent the personal computer, <a href="https://interconnected.org/home/2018/01/03/2017_books">as previously mentioned</a>:</p>
+
+<blockquote>
+  <p>the political insistence on materialism stripped cybernetics (and therefore computing research) of metaphorical yet inspirational ideas like “memory” and “learning”, constraining the vision of computing to simple calculation.</p>
+</blockquote>
+
+<p>The human elements were translated away. So the metaphorical leap to “hey maybe computers could be bicycles for the mind” was just too far.</p>
+
+<p>You know <em>memory</em> was controversial in English too, once upon a time? Like, computer memory.</p>
+
+<blockquote>
+  <p>May I suggest that a protest is overdue against the anthropomorphic character of the terminology that is being applied to electronic digital computers? To the layman the use of such a terminology seems to ascribe human or near-human properties to these machines.</p>
+
+  <p>– Reginald Kapp, <a href="https://www.nature.com/articles/170547b0">Terminology applied to Computing Machines (1952)</a></p>
+</blockquote>
+
+<p>That’s a letter to <em>Nature.</em></p>
+
+<p>I can’t read the full letter right now (please do send me the PDF if you can) but Kapp objected to the terms: memory, instruction, information, machine language and decision.</p>
+
+<p>The argument settled quickly: memory stayed as the adopted term.</p>
+
+<p>And then a backwash effect: people now often imagine <em>human memory</em> as working like computer memory, a box that you put things into and take things out of, which isn’t the case at all. The metaphor became the exemplar.</p>
+
+<p>So I think about that, while we’re talking about “training” and “hallucinating” and “thinking” with our LLMs. It’s not true, anthropomorphising an AI as a lil guy is so misleading: you type something into a window, a rack of GPUs in West Virginia is lit for a nanosecond with the energy density of a small star, a wavefront of computation sweeps across electron surfaces that holographically encode the entire record of human culture at the speed of light, focusing into a single beam that spits a stream of tokens down a fibre onto your screen. And then it does the same for someone else.</p>
+
+<p>Let’s use those human terms anyhow. It’s not like we have anything better. And they might help with with the next metaphorical leap to what these AIs really are.</p>
+
+<p>(And then I wonder what the backwash is, how it will change how we narrativise ourselves.)</p>
+
+
+  <hr />
+
+
+	<p><small>More posts tagged:
+	
+	<a href="https://interconnected.org/home/tagged/filtered-for">filtered-for</a>
+	(127).
+	
+	</small></p>
+
+
+  <p><small>Auto-detected kinda similar posts:</small></p>
+  <ul>
+  
+  <li><small><a href="https://interconnected.org/home/2022/11/17/filtered">Filtered for ears</a>
+  (17 Nov 2022)</small></li>
+  
+  <li><small><a href="https://interconnected.org/home/2024/06/11/siri">Observations on Siri, Apple Intelligence, and hiding in plain sight</a>
+  (11 Jun 2024)</small></li>
+  
+  <li><small><a href="https://interconnected.org/home/2017/10/24/filtered">Filtered for fractional artificial intelligence</a>
+  (24 Oct 2017)</small></li>
+  
+  <li><small><a href="https://interconnected.org/home/2021/08/27/data_sense">Computers should expose their internal workings as a 6th sense</a>
+  (27 Aug 2021)</small></li>
+  
+  <li><small><a href="https://interconnected.org/home/2022/03/16/flirtation">One day we’ll need anti-spam for coercive synthesised voices</a>
+  (16 Mar 2022)</small></li>
+  
+  </ul>
+
+</div>
+]]></description>
+      <guid isPermaLink="true">https://interconnected.org/home/2026/10/17/filtered</guid>
+      <pubDate>Sat, 17 Oct 2026 16:15:00 +0100</pubDate>
+    </item>
+  </channel>
+</rss>
+

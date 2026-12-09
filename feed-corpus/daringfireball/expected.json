@@ -1,0 +1,104 @@
+{
+  "format": "atom",
+  "title": "Daring Fireball",
+  "siteUrl": "https://daringfireball.net/",
+  "content": "full",
+  "notes": "A link blog: an entry's alternate link is the page linked to, and the related link is the post on the site.",
+  "entries": [
+    {
+      "key": "tag:daringfireball.net,2026://1.43810",
+      "url": "https://daringfireball.net/2026/12/britches_resizing",
+      "title": "★ Britches Resizing",
+      "author": "John Gruber",
+      "published": "2026-12-09T02:31:09Z",
+      "words": 811,
+      "start": "Mark Gurman, in his Power On column at Bloomberg this weekend, calls on Apple to",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "tag:daringfireball.net,2026:/linked//6.43809",
+      "url": "https://sixcolors.com/link/2026/12/macos-27-3-warnings-two-steps-forward-and-an-awkward-shuffle-back/",
+      "title": "More on the New MacOS 27.3 Warnings: ‘Two Steps Forward and an Awkward Shuffle Back?’",
+      "author": "John Gruber",
+      "published": "2026-12-08T22:48:49Z",
+      "words": 257,
+      "start": "Jason Snell at Six Colors: It feels like every time Apple does something related",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "tag:daringfireball.net,2026://1.43808",
+      "url": "https://daringfireball.net/2026/12/macos_27-3_live_activity_protection_override",
+      "title": "★ MacOS 27.3’s Live Activity Indicator for ‘System & App Protection Override’",
+      "author": "John Gruber",
+      "published": "2026-12-08T19:02:12Z",
+      "words": 1359,
+      "start": "Two weeks ago I wrote, mostly approvingly, about the new “System & App Protectio",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:daringfireball.net,2026:/linked//6.43807",
+      "url": "https://www.nytimes.com/2026/12/07/climate/lisa-jackson-laurene-powell-jobs-waverley-street.html?unlocked_article_code=1.WVE.cjYM.5_kUAAeDc8pO",
+      "title": "Lisa Jackson Is Taking the Helm of Laurene Powell Jobs’s Foundation to Combat Climate Change",
+      "author": "John Gruber",
+      "published": "2026-12-08T00:29:27Z",
+      "words": 222,
+      "start": "David Gelles, reporting for The New York Times (gift link): Laurene Powell Jobs,",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "tag:daringfireball.net,2026:/feeds/sponsors//11.43806",
+      "url": "https://www.copilot.money/download?utm_source=daringfireball&utm_medium=editorial&utm_campaign=daringfireball_120726&promo=DARING",
+      "title": "[Sponsor] Copilot Money",
+      "author": "Daring Fireball Department of Commerce",
+      "published": "2026-12-07T22:04:07Z",
+      "words": 101,
+      "start": "Copilot Money brings your spending, budgets, investments, and net worth together"
+    },
+    {
+      "key": "tag:daringfireball.net,2026:/linked//6.43805",
+      "url": "https://leancrew.com/all-this/2026/12/down-the-drain/",
+      "title": "‘Down the Drain’",
+      "author": "John Gruber",
+      "published": "2026-12-07T19:50:06Z",
+      "words": 111,
+      "start": "Dr. Drang: I’ve complained a couple of times about poorly made graphs on Paul Kr",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "tag:daringfireball.net,2026:/linked//6.43804",
+      "url": "https://www.nytco.com/press/letterboxd/",
+      "title": "The New York Times Acquires Letterboxd for $330 Million",
+      "author": "John Gruber",
+      "published": "2026-12-07T19:21:19Z",
+      "words": 371,
+      "start": "Press release from The New York Times Company: Meredith Kopit Levien, president ",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "tag:daringfireball.net,2026:/linked//6.43803",
+      "url": "https://www.nytimes.com/2026/12/07/business/tesla-spacex-merger-talks-musk.html?unlocked_article_code=1.WFE.xZ8W.z58h1e38kT60",
+      "title": "Tesla and SpaceX End Merger Talks, for Now",
+      "author": "John Gruber",
+      "published": "2026-12-07T19:00:27Z",
+      "words": 131,
+      "start": "The New York Times (gift link): In a regulatory filing, Tesla said that special ",
+      "blocks": [
+        "quote"
+      ]
+    }
+  ]
+}

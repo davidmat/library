@@ -1,6 +1,6 @@
 # Data model
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP, the last part that changed with it, is built too (milestone 17, decision 323): a change made through a WebMCP tool is an Activity by the assistant role whose data records `from: "webmcp"` in place of an MCP client id.
 
@@ -41,16 +41,19 @@ Renditions are the extension point for future forms. Adding a kind requires no s
 
 Pages form a graph: a page relates to other pages through Links (`part_of`, `made_by`, `example_of` and the rest of the catalogue) and can have several parents.
 
-As built in milestone 12 (decision 257): the tables are `page_kinds`, `pages`, `page_revisions`, `page_citations` (per page and revision), `page_links` (page-to-page links on the relation catalogue), `page_comments` with `page_comment_messages`, and `encyclopedia_pending` (new material waiting for a compile). Citations are written `[item:<id>]`, `[highlight:<id>]` or `[note:<id>]` after each sentence. Notes and links that point at a page store the target type `concept_page`, which the API calls `page`. Pages, page kinds, page links and page comments are in the change log; revisions and citations are read with their page.
+As built in milestone 12 (decision 257): the tables are `page_kinds`, `pages`, `page_revisions`, `page_citations` (per page and revision), `page_links` (page-to-page links on the relation catalogue), `page_comments` with `page_comment_messages`, and `encyclopedia_pending` (new material waiting for a compile; `given_back` counts how often a failed or cut-off compile run gave a mark back, at most 3, decision 420). Citations are written `[item:<id>]`, `[highlight:<id>]` or `[note:<id>]` after each sentence. Notes and links that point at a page store the target type `concept_page`, which the API calls `page`. Pages, page kinds, page links and page comments are in the change log; revisions and citations are read with their page.
 
 ## Periodicals
 
 | Entity | Purpose | Key fields and relations |
 |---|---|---|
-| Source | A subscription | connector kind, address, settings, cursor, last checked |
-| Entry | One incoming piece | belongs to Source; title, URL, published date, content; expiry date; state (unread, read by Librarian, promoted, saved, expired) |
+| Source | A subscription | connector kind, address, settings, cursor, last checked; the owner's name, folder and content setting (`auto`, `feed`, `page`); icon |
+| Entry | One incoming piece | belongs to Source; title, URL, published date, content; expiry date; state (unread, read by Librarian, promoted, saved, expired); the owner's read time; full, excerpt or none; lead image; enclosures |
+| Entry content | An Entry's content as blocks | one per Entry and origin: `feed` (what the feed sent) or `page` (its page, extracted); word count; the extractor for a page; why a page could not be read |
 
 An Entry becomes an Item only when the owner saves it or accepts it from Acquisitions.
+
+As built for the feed reader (migration 0034, decisions 446 to 452): `entries` gained `read_at` (the owner's reading; entries stored before it were taken as read), `content_kind`, `image`, `enclosures` (JSON) and `content_hash` (a changed hash updates the entry in place). `entry_contents` holds blocks, never feed HTML; its rows are deleted when the Entry expires, or for a saved or promoted Entry when its 30 days in Periodicals are over. `sources` gained `name` (the owner's; `title` stays the feed's own), `folder`, `content` and `icon_url`. Entries and Sources carry the new fields in the change log (`readAt`, `contentKind`, `image`; `title`, `feedTitle`, `folder`, `content`, `iconUrl`); entry contents are read on demand and not synced. When a check updates an entry in place, its `page` row is deleted, so the page is read again at the next opening. An OPML import writes its new sources with their name and folder in batches.
 
 ## Agent roles
 
@@ -81,6 +84,7 @@ As built in milestone 13 (migration 0017, decisions 268 to 278): cards are the t
 | AI setting change | Every change of a workload's model, from the admin page or the model test bench (decision 338) | workload, setting before and after (after empty: back to the default), changed by, source (admin, or the bench run with its score, case count and dataset version), time |
 | Bench sign-in | One-time ticket that signs the admin in to the model test bench (decision 332) | ticket hash, user, state hash, expires, used |
 | Re-embed | Progress of re-embedding one account after the embedding model changed | user, model, kind and cursor reached, done, total, started, finished |
+| Job run | One run of a step of the cron trigger, on schedule or asked for on the admin page (decision 370); kept 14 days | step, trigger (schedule or admin), the admin who asked, status (queued, running, ok, failed), counts of what it did, error, queued, started, finished |
 
 The model test bench keeps its runs in its own D1 database (runs, results, reservations, spend, sessions); `docs/test-bench.md` describes them.
 

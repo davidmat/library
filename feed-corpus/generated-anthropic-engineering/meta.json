@@ -1,0 +1,14 @@
+{
+  "url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml",
+  "capturedAt": "2026-12-09T16:38:13Z",
+  "category": "generated",
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "etag": "W/\"66b7d5483527e2dcab35e32044b0fc7dd7e2789af78f347bb45328aaaa639cb9\"",
+    "cache-control": "max-age=300"
+  },
+  "bytesSent": 17352,
+  "entriesSent": 30,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

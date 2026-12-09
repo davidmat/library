@@ -3,7 +3,8 @@
  * compile run takes in new material, upkeep checks pages and fills gaps from the web as
  * Acquisitions, and comments are answered, with item moves only on the owner's explicit words.
  */
-import { env } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
+import { fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
 import {
   AcquisitionList,
   Activity,
@@ -16,9 +17,11 @@ import {
   SearchResponse,
 } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
+import { AGENT_MAX_TOKENS } from "../src/agent/output-limit";
 import { agentRuntime } from "../src/agent/runtime";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
 import { Comments } from "../src/encyclopedia/comments";
+import { MAX_GIVE_BACKS } from "../src/encyclopedia/pending";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
@@ -202,6 +205,92 @@ describe("the compile run", () => {
       .bind(id)
       .first<{ n: number }>();
     expect(waiting?.n).toBe(1);
+  });
+
+  // Issue #142: Workers AI cut every reply at 256 tokens when no limit was sent, and the run still
+  // marked its material as taken in.
+  const open = async (userId: string) =>
+    (
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL",
+      )
+        .bind(userId)
+        .first<{ n: number }>()
+    )?.n;
+
+  it("sends an output limit with every model call, and keeps the material of a run that ends", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/limit", ARCHIVING);
+    const limits: unknown[] = [];
+    faux.setResponses([
+      (_context, options) => {
+        limits.push(options?.maxTokens);
+        return fauxAssistantMessage("Nothing to write yet.");
+      },
+    ]);
+    expect(await runtime.run(id, { kind: "compile" }, "compile:limit")).toMatchObject({
+      status: "submitted",
+    });
+    await settleAll(id);
+    expect(limits).toEqual([AGENT_MAX_TOKENS]);
+    expect(await open(id)).toBe(0);
+  });
+
+  it("gives back the material of a run whose reply was cut off at the limit", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/cut-off", ARCHIVING);
+    faux.setResponses([
+      fauxAssistantMessage("I will write the page on link r", { stopReason: "length" }),
+    ]);
+    await runtime.run(id, { kind: "compile" }, "compile:cut-off");
+    await settleAll(id);
+    expect(await open(id)).toBe(1);
+  });
+
+  it("gives back marks a compile took before it was cut short, with no run to cover them", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/evicted", ARCHIVING);
+    const mark = await env.DB.prepare("SELECT id FROM encyclopedia_pending WHERE user_id = ?")
+      .bind(id)
+      .first<{ id: string }>();
+    // As if the object was evicted between taking the mark and creating the run.
+    await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 77 WHERE id = ?")
+      .bind(mark?.id)
+      .run();
+    await runInDurableObject(librarian(id), (_instance, state) => {
+      state.storage.kv.put("compile:taking", { ids: [mark?.id], at: 77 });
+    });
+    const prompts = recorded([{ text: "Nothing to write yet." }]);
+    await runtime.run(id, { kind: "compile" }, "compile:after-eviction");
+    await settleAll(id);
+    expect(prompts[0]).toContain("Link rot and archiving");
+  });
+
+  it("gives back material taken by a second compile with an operation id already run", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/same-slot-1", ARCHIVING);
+    faux.setResponses([fauxAssistantMessage("Nothing to write yet.")]);
+    await runtime.run(id, { kind: "compile" }, "compile:same-slot");
+    await settleAll(id);
+    expect(await open(id)).toBe(0);
+    await saveAndProcess(cookie, "https://example.com/same-slot-2", QUEUES);
+    expect(await runtime.run(id, { kind: "compile" }, "compile:same-slot")).toMatchObject({
+      reason: "already submitted",
+    });
+    expect(await open(id)).toBe(1);
+  });
+
+  it(`gives material back at most ${MAX_GIVE_BACKS} times, so a run that always fails stops`, async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/always-cut-off", ARCHIVING);
+    for (let attempt = 1; attempt <= MAX_GIVE_BACKS + 1; attempt++) {
+      faux.setResponses([
+        fauxAssistantMessage("I will write the page on", { stopReason: "length" }),
+      ]);
+      await runtime.run(id, { kind: "compile" }, `compile:always-cut-off-${attempt}`);
+      await settleAll(id);
+      expect(await open(id), `after attempt ${attempt}`).toBe(attempt <= MAX_GIVE_BACKS ? 1 : 0);
+    }
   });
 });
 

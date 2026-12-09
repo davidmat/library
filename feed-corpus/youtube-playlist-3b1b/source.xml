@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?playlist_id=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab"/>
+ <id>yt:playlist:PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab</id>
+ <yt:playlistId>PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab</yt:playlistId>
+ <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+ <title>Essence of linear algebra</title>
+ <author>
+  <name>3Blue1Brown</name>
+  <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+ </author>
+ <published>2016-08-04T19:58:59+00:00</published>
+ <entry>
+  <id>yt:video:fNk_zzaMoSs</id>
+  <yt:videoId>fNk_zzaMoSs</yt:videoId>
+  <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+  <title>Vectors | Chapter 1, Essence of linear algebra</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=fNk_zzaMoSs"/>
+  <author>
+   <name>3Blue1Brown</name>
+   <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+  </author>
+  <published>2016-08-06T00:05:49+00:00</published>
+  <updated>2026-10-05T14:51:59+00:00</updated>
+  <media:group>
+   <media:title>Vectors | Chapter 1, Essence of linear algebra</media:title>
+   <media:content url="https://www.youtube.com/v/fNk_zzaMoSs?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/fNk_zzaMoSs/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Beginning the linear algebra series with the basics.
+Help fund future projects: https://www.patreon.com/3blue1brown
+
+Music: https://vincerubinetti.bandcamp.com/track/grants-etude
+
+Thanks to Elo Marie Viennot and Ambros Gleixner from HTW Berlin (www.htw-berlin.de) for contributing German translations and dubbing.
+
+Thanks also to these viewers for their contributions to the subtitles
+Arabic: @Cewkins, Hazem
+Bengali: Md Rasheduzzaman
+Czech: @Chnapak
+Greek: Nikolaos Tsagkas
+Hebrew: Omer Tuchfeld
+Italian: mattiacolucci
+Spanish: Juan Carlos Largo
+Thai: own doggoV●ᴥ●V
+
+------------------
+
+3blue1brown is a channel about animating math, in all senses of the word animate.  And you know the drill with YouTube, if you want to stay posted about new videos, subscribe, and click the bell to receive notifications (if you're into that).
+
+If you are new to this channel and want to see more, a good place to start is this playlist: https://goo.gl/WmnCQZ
+
+Various social media stuffs:
+Website: https://www.3blue1brown.com
+Twitter: https://twitter.com/3Blue1Brown
+Patreon: https://patreon.com/3blue1brown
+Facebook: https://www.facebook.com/3blue1brown
+Reddit: https://www.reddit.com/r/3Blue1Brown</media:description>
+   <media:community>
+    <media:starRating count="244768" average="5.00" min="1" max="5"/>
+    <media:statistics views="13379756"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:k7RM-ot2NWY</id>
+  <yt:videoId>k7RM-ot2NWY</yt:videoId>
+  <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+  <title>Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=k7RM-ot2NWY"/>
+  <author>
+   <name>3Blue1Brown</name>
+   <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+  </author>
+  <published>2016-08-06T23:49:28+00:00</published>
+  <updated>2026-11-10T14:30:38+00:00</updated>
+  <media:group>
+   <media:title>Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra</media:title>
+   <media:content url="https://www.youtube.com/v/k7RM-ot2NWY?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/k7RM-ot2NWY/hqdefault.jpg" width="480" height="360"/>
+   <media:description>The fundamental concepts of span, linear combinations, linear dependence, and bases.
+Help fund future projects: https://www.patreon.com/3blue1brown
+
+Thanks to Elo Marie Viennot and Ambros Gleixner from HTW Berlin (www.htw-berlin.de) for contributing German translations and dubbing.
+
+Thanks to these viewers for their contributions to translations
+Arabic: @Cewkins, Hazem
+Hebrew: Omer Tuchfeld
+Spanish: Juan Carlos Largo
+Vietnamese: @ngvutuan2811
+
+------------------
+
+3blue1brown is a channel about animating math, in all senses of the word animate.  And you know the drill with YouTube, if you want to stay posted about new videos, subscribe, and click the bell to receive notifications (if you're into that).
+
+If you are new to this channel and want to see more, a good place to start is this playlist: https://goo.gl/WmnCQZ
+
+Various social media stuffs:
+Website: https://www.3blue1brown.com
+Twitter: https://twitter.com/3Blue1Brown
+Patreon: https://patreon.com/3blue1brown
+Facebook: https://www.facebook.com/3blue1brown
+Reddit: https://www.reddit.com/r/3Blue1Brown</media:description>
+   <media:community>
+    <media:starRating count="148485" average="5.00" min="1" max="5"/>
+    <media:statistics views="7741561"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:kYB8IZa5AuE</id>
+  <yt:videoId>kYB8IZa5AuE</yt:videoId>
+  <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+  <title>Linear transformations and matrices | Chapter 3, Essence of linear algebra</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=kYB8IZa5AuE"/>
+  <author>
+   <name>3Blue1Brown</name>
+   <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+  </author>
+  <published>2016-08-07T21:39:19+00:00</published>
+  <updated>2026-11-05T10:47:57+00:00</updated>
+  <media:group>
+   <media:title>Linear transformations and matrices | Chapter 3, Essence of linear algebra</media:title>
+   <media:content url="https://www.youtube.com/v/kYB8IZa5AuE?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/kYB8IZa5AuE/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Quite possibly the most important idea for understanding linear algebra.
+Help fund future projects: https://www.patreon.com/3blue1brown
+An equally valuable form of support is to simply share some of the videos.
+Home page: https://www.3blue1brown.com
+
+Full series: http://3b1b.co/eola
+
+Future series like this are funded by the community, through Patreon, where supporters get early access as the series is being produced.
+http://3b1b.co/support
+
+Thanks to these viewers for their contributions to translations
+Hebrew: Omer Tuchfeld
+Spanish: Juan Carlos Largo
+Vietnamese: @ngvutuan2811
+
+------------------
+
+3blue1brown is a channel about animating math, in all senses of the word animate.  And you know the drill with YouTube, if you want to stay posted about new videos, subscribe, and click the bell to receive notifications (if you're into that).
+
+If you are new to this channel and want to see more, a good place to start is this playlist: https://goo.gl/WmnCQZ
+
+Various social media stuffs:
+Website: https://www.3blue1brown.com
+Twitter: https://twitter.com/3Blue1Brown
+Patreon: https://patreon.com/3blue1brown
+Facebook: https://www.facebook.com/3blue1brown
+Reddit: https://www.reddit.com/r/3Blue1Brown</media:description>
+   <media:community>
+    <media:starRating count="154287" average="5.00" min="1" max="5"/>
+    <media:statistics views="7454345"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:XkY2DOUCWMU</id>
+  <yt:videoId>XkY2DOUCWMU</yt:videoId>
+  <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+  <title>Matrix multiplication as composition | Chapter 4, Essence of linear algebra</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=XkY2DOUCWMU"/>
+  <author>
+   <name>3Blue1Brown</name>
+   <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+  </author>
+  <published>2016-08-08T22:20:43+00:00</published>
+  <updated>2026-12-01T07:29:01+00:00</updated>
+  <media:group>
+   <media:title>Matrix multiplication as composition | Chapter 4, Essence of linear algebra</media:title>
+   <media:content url="https://www.youtube.com/v/XkY2DOUCWMU?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i1.ytimg.com/vi/XkY2DOUCWMU/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Multiplying two matrices represents applying one transformation after another.
+Help fund future projects: https://www.patreon.com/3blue1brown
+An equally valuable form of support is to simply share some of the videos.
+Home page: https://www.3blue1brown.com/
+
+Full series: http://3b1b.co/eola
+
+Future series like this are funded by the community, through Patreon, where supporters get early access as the series is being produced.
+http://3b1b.co/support
+
+Thanks to these viewers for their contributions to translations
+Hebrew: Omer Tuchfeld
+Spanish: Juan Carlos Largo
+Vietnamese: @ngvutuan2811
+
+------------------
+
+3blue1brown is a channel about animating math, in all senses of the word animate.  And you know the drill with YouTube, if you want to stay posted about new videos, subscribe, and click the bell to receive notifications (if you're into that).
+
+If you are new to this channel and want to see more, a good place to start is this playlist: https://goo.gl/WmnCQZ
+
+Various social media stuffs:
+Website: https://www.3blue1brown.com
+Twitter: https://twitter.com/3Blue1Brown
+Patreon: https://patreon.com/3blue1brown
+Facebook: https://www.facebook.com/3blue1brown
+Reddit: https://www.reddit.com/r/3Blue1Brown</media:description>
+   <media:community>
+    <media:starRating count="92945" average="5.00" min="1" max="5"/>
+    <media:statistics views="4565816"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:rHLEWRxRGiM</id>
+  <yt:videoId>rHLEWRxRGiM</yt:videoId>
+  <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+  <title>Three-dimensional linear transformations | Chapter 5, Essence of linear algebra</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=rHLEWRxRGiM"/>
+  <author>
+   <name>3Blue1Brown</name>
+   <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+  </author>
+  <published>2016-08-09T22:01:39+00:00</published>
+  <updated>2026-11-05T11:20:18+00:00</updated>
+  <media:group>
+   <media:title>Three-dimensional linear transformations | Chapter 5, Essence of linear algebra</media:title>
+   <media:content url="https://www.youtube.com/v/rHLEWRxRGiM?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/rHLEWRxRGiM/hqdefault.jpg" width="480" height="360"/>
+   <media:description>What do 3d linear transformations look like?
+Help fund future projects: https://www.patreon.com/3blue1brown
+An equally valuable form of support is to simply share some of the videos.
+Home page: https://www.3blue1brown.com/
+
+Full series: http://3b1b.co/eola
+
+Future series like this are funded by the community, through Patreon, where supporters get early access as the series is being produced.
+http://3b1b.co/support
+
+Thanks to these viewers for their contributions to translations
+Hebrew: Omer Tuchfeld
+
+------------------
+
+3blue1brown is a channel about animating math, in all senses of the word animate.  And you know the drill with YouTube, if you want to stay posted about new videos, subscribe, and click the bell to receive notifications (if you're into that).
+
+If you are new to this channel and want to see more, a good place to start is this playlist: https://goo.gl/WmnCQZ
+
+Various social media stuffs:
+Website: https://www.3blue1brown.com
+Twitter: https://twitter.com/3Blue1Brown
+Patreon: https://patreon.com/3blue1brown
+Facebook: https://www.facebook.com/3blue1brown
+Reddit: https://www.reddit.com/r/3Blue1Brown</media:description>
+   <media:community>
+    <media:starRating count="49426" average="5.00" min="1" max="5"/>
+    <media:statistics views="2791448"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:Ip3X9LOh2dk</id>
+  <yt:videoId>Ip3X9LOh2dk</yt:videoId>
+  <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+  <title>The determinant | Chapter 6, Essence of linear algebra</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Ip3X9LOh2dk"/>
+  <author>
+   <name>3Blue1Brown</name>
+   <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+  </author>
+  <published>2016-08-10T22:31:18+00:00</published>
+  <updated>2026-12-04T08:54:29+00:00</updated>
+  <media:group>
+   <media:title>The determinant | Chapter 6, Essence of linear algebra</media:title>
+   <media:content url="https://www.youtube.com/v/Ip3X9LOh2dk?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/Ip3X9LOh2dk/hqdefault.jpg" width="480" height="360"/>
+   <media:description>The determinant measures how much volumes change during a transformation.
+Help fund future projects: https://www.patreon.com/3blue1brown
+An equally valuable form of support is to simply share some of the videos.
+Home page: https://www.3blue1brown.com/
+
+
+Full series: http://3b1b.co/eola
+
+Future series like this are funded by the community, through Patreon, where supporters get early access as the series is being produced.
+http://3b1b.co/support
+
+Thanks to these viewers for their contributions to translations
+Hebrew: Omer Tuchfeld
+Vietnamese: @ngvutuan2811
+
+------------------
+
+3blue1brown is a channel about animating math, in all senses of the word animate.  And you know the drill with YouTube, if you want to stay posted about new videos, subscribe, and click the bell to receive notifications (if you're into that).
+
+If you are new to this channel and want to see more, a good place to start is this playlist: https://goo.gl/WmnCQZ
+
+Various social media stuffs:
+Website: https://www.3blue1brown.com
+Twitter: https://twitter.com/3Blue1Brown
+Patreon: https://patreon.com/3blue1brown
+Facebook: https://www.facebook.com/3blue1brown
+Reddit: https://www.reddit.com/r/3Blue1Brown</media:description>
+   <media:community>
+    <media:starRating count="110007" average="5.00" min="1" max="5"/>
+    <media:statistics views="5084913"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:uQhTuRlWMxw</id>
+  <yt:videoId>uQhTuRlWMxw</yt:videoId>
+  <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+  <title>Inverse matrices, column space and null space | Chapter 7, Essence of linear algebra</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=uQhTuRlWMxw"/>
+  <author>
+   <name>3Blue1Brown</name>
+   <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+  </author>
+  <published>2016-08-15T22:00:22+00:00</published>
+  <updated>2026-12-06T08:47:08+00:00</updated>
+  <media:group>
+   <media:title>Inverse matrices, column space and null space | Chapter 7, Essence of linear algebra</media:title>
+   <media:content url="https://www.youtube.com/v/uQhTuRlWMxw?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/uQhTuRlWMxw/hqdefault.jpg" width="480" height="360"/>
+   <media:description>How to think about linear systems of equations geometrically.
+Help fund future projects: https://www.patreon.com/3blue1brown
+An equally valuable form of support is to simply share some of the videos.
+Home page: https://www.3blue1brown.com/
+
+Full series: http://3b1b.co/eola
+
+Future series like this are funded by the community, through Patreon, where supporters get early access as the series is being produced.
+http://3b1b.co/support
+
+Thanks to these viewers for their contributions to translations
+Hebrew: Omer Tuchfeld
+
+------------------
+
+3blue1brown is a channel about animating math, in all senses of the word animate.  And you know the drill with YouTube, if you want to stay posted about new videos, subscribe, and click the bell to receive notifications (if you're into that).
+
+If you are new to this channel and want to see more, a good place to start is this playlist: https://goo.gl/WmnCQZ
+
+Various social media stuffs:
+Website: https://www.3blue1brown.com
+Twitter: https://twitter.com/3Blue1Brown
+Patreon: https://patreon.com/3blue1brown
+Facebook: https://www.facebook.com/3blue1brown
+Reddit: https://www.reddit.com/r/3Blue1Brown</media:description>
+   <media:community>
+    <media:starRating count="81433" average="5.00" min="1" max="5"/>
+    <media:statistics views="4007516"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:v8VSDg_WQlA</id>
+  <yt:videoId>v8VSDg_WQlA</yt:videoId>
+  <yt:channelId>UCYO_jab_esuFRV4b17AJtAw</yt:channelId>
+  <title>Nonsquare matrices as transformations between dimensions | Chapter 8, Essence of linear algebra</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=v8VSDg_WQlA"/>
+  <author>
+   <name>3Blue1Brown</name>
+   <uri>https://www.youtube.com/channel/UCYO_jab_esuFRV4b17AJtAw</uri>
+  </author>
+  <published>2016-08-16T21:59:23+00:00</published>
+  <updated>2026-11-05T09:11:13+00:00</updated>
+  <media:group>
+   <media:title>Nonsquare matrices as transformations between dimensions | Chapter 8, Essence of linear algebra</media:title>
+   <media:content url="https://www.youtube.com/v/v8VSDg_WQlA?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/v8VSDg_WQlA/hqdefault.jpg" width="480" height="360"/>
+   <media:description>A brief footnote on the geometric interpretation of non-square matrices.
+Help fund future projects: https://www.patreon.com/3blue1brown
+An equally valuable form of support is to simply share some of the videos.
+Home page: https://www.3blue1brown.com/
+
+
+Full series: http://3b1b.co/eola
+
+Future series like this are funded by the community, through Patreon, where supporters get early access as the series is being produced.
+http://3b1b.co/support
+
+Thanks to these viewers for their contributions to translations
+Hebrew: Omer Tuchfeld
+Vietnamese: @ngvutuan2811
+
+------------------
+
+3blue1brown is a channel about animating math, in all senses of the word animate.  And you know the drill with YouTube, if you want to stay posted about new videos, subscribe, and click the bell to receive notifications (if you're into that).
+
+If you are new to this channel and want to see more, a good place to start is this playlist: https://goo.gl/WmnCQZ
+
+Various social media stuffs:
+Website: https://www.3blue1brown.com
+Twitter: https://twitter.com/3Blue1Brown
+Patreon: https://patreon.com/3blue1brown
+Facebook: https://www.facebook.com/3blue1brown
+Reddit: https://www.reddit.com/r/3Blue1Brown</media:description>
+   <media:community>
+    <media:starRating count="38526" average="5.00" min="1" max="5"/>
+    <media:statistics views="2109080"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

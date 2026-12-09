@@ -1,0 +1,15 @@
+{
+  "url": "https://distill.pub/rss.xml",
+  "capturedAt": "2026-12-09T16:37:47Z",
+  "category": "ai",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "\"396bc4c0de8bfb3d3eb6ae834e66825eb4a87e49d46710dc02fa8823a773d08e-br\"",
+    "last-modified": "Wed, 03 Aug 2022 01:57:28 GMT",
+    "cache-control": "max-age=3600"
+  },
+  "bytesSent": 22113,
+  "entriesSent": 52,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

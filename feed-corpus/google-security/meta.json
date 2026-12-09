@@ -1,0 +1,15 @@
+{
+  "url": "https://security.googleblog.com/feeds/posts/default",
+  "finalUrl": "http://feeds.feedburner.com/GoogleOnlineSecurityBlog",
+  "capturedAt": "2026-12-09T16:37:41Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "text/xml; charset=utf-8",
+    "last-modified": "Sat, 5 Dec 2026 22:29:45 GMT",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate"
+  },
+  "bytesSent": 514319,
+  "entriesSent": 25,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

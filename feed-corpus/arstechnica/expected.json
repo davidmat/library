@@ -1,0 +1,89 @@
+{
+  "format": "rss",
+  "title": "Ars Technica",
+  "siteUrl": "https://arstechnica.com",
+  "content": "excerpt",
+  "notes": "content:encoded is present and is still only the opening paragraphs.",
+  "entries": [
+    {
+      "key": "https://arstechnica.com/science/2026/12/chiding-epa-scientists-say-its-clear-climate-change-impacts-health/",
+      "url": "https://arstechnica.com/science/2026/12/chiding-epa-scientists-say-its-clear-climate-change-impacts-health/",
+      "title": "Chiding EPA, scientists say it’s clear climate change impacts health",
+      "author": "Scott K. Johnson",
+      "published": "2026-12-09T15:13:00Z",
+      "words": 193,
+      "start": "Earlier this year, the US Environmental Protection Agency finally rescinded its ",
+      "enclosures": 1
+    },
+    {
+      "key": "https://arstechnica.com/tech-policy/2026/12/soldier-who-made-400k-betting-on-the-maduro-raid-is-going-on-trial/",
+      "url": "https://arstechnica.com/tech-policy/2026/12/soldier-who-made-400k-betting-on-the-maduro-raid-is-going-on-trial/",
+      "title": "A soldier made $400,000 betting on Maduro raid. Now he’s going on trial.",
+      "author": "Kate Knibbs",
+      "published": "2026-12-09T14:58:49Z",
+      "words": 206,
+      "start": "A landmark trial about insider trading on prediction markets has begun in lower ",
+      "enclosures": 1
+    },
+    {
+      "key": "https://arstechnica.com/gadgets/2026/12/vinyl-in-2026-the-state-of-an-unlikely-music-industry-survivor/",
+      "url": "https://arstechnica.com/gadgets/2026/12/vinyl-in-2026-the-state-of-an-unlikely-music-industry-survivor/",
+      "title": "Vinyl in 2026: The state of an unlikely music-industry survivor",
+      "author": "Chris Foresman",
+      "published": "2026-12-09T12:00:04Z",
+      "words": 139,
+      "start": "Access to a vast array of music has never been easier, with numerous streaming s",
+      "enclosures": 1
+    },
+    {
+      "key": "https://arstechnica.com/health/2026/12/man-lands-in-icu-after-eating-bear-meat-salad-riddled-with-sinister-worms/",
+      "url": "https://arstechnica.com/health/2026/12/man-lands-in-icu-after-eating-bear-meat-salad-riddled-with-sinister-worms/",
+      "title": "Man lands in ICU after eating bear meat salad riddled with sinister worms",
+      "author": "Beth Mole",
+      "published": "2026-12-08T23:27:28Z",
+      "words": 222,
+      "start": "In a battle between a bear and a shark, which predator would win? It's an absurd",
+      "enclosures": 1
+    },
+    {
+      "key": "https://arstechnica.com/gadgets/2026/12/classic-outlook-lives-on-as-microsoft-scraps-automatic-2027-migration/",
+      "url": "https://arstechnica.com/gadgets/2026/12/classic-outlook-lives-on-as-microsoft-scraps-automatic-2027-migration/",
+      "title": "Outlook classic users will dodge a 2027 forced migration bullet",
+      "author": "Nick Indge",
+      "published": "2026-12-08T23:09:00Z",
+      "words": 222,
+      "start": "Fans of the classic Outlook for Windows can be relieved for a little while longe",
+      "enclosures": 1
+    },
+    {
+      "key": "https://arstechnica.com/science/2026/12/us-government-loosens-block-on-wind-power-approvals/",
+      "url": "https://arstechnica.com/science/2026/12/us-government-loosens-block-on-wind-power-approvals/",
+      "title": "US government loosens block on wind power approvals",
+      "author": "John Timmer",
+      "published": "2026-12-08T20:14:43Z",
+      "words": 198,
+      "start": "While the Trump administration's attacks on offshore wind have gotten a lot of p",
+      "enclosures": 1
+    },
+    {
+      "key": "https://arstechnica.com/tech-policy/2026/12/trump-admin-cant-block-utah-gambling-laws-us-judge-rules-in-kalshi-case/",
+      "url": "https://arstechnica.com/tech-policy/2026/12/trump-admin-cant-block-utah-gambling-laws-us-judge-rules-in-kalshi-case/",
+      "title": "Trump admin can't block Utah gambling laws, US judge rules in Kalshi case",
+      "author": "Jon Brodkin",
+      "published": "2026-12-08T20:04:38Z",
+      "words": 141,
+      "start": "The Trump administration cannot stop Utah from enforcing its gambling laws again",
+      "enclosures": 1
+    },
+    {
+      "key": "https://arstechnica.com/ai/2026/12/amazon-rolls-out-delivery-robots-again-for-deliveries-to-texas-customers/",
+      "url": "https://arstechnica.com/ai/2026/12/amazon-rolls-out-delivery-robots-again-for-deliveries-to-texas-customers/",
+      "title": "Amazon rolls out delivery robots again for deliveries to Texas customers",
+      "author": "Jeremy Hsu",
+      "published": "2026-12-08T19:53:50Z",
+      "words": 105,
+      "start": "Amazon has returned to testing delivery robots for dropping off packages at cust",
+      "enclosures": 1
+    }
+  ]
+}

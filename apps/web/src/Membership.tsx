@@ -24,6 +24,8 @@ import type { Api } from "./api";
 import { BuildInfo } from "./BuildInfo";
 import { config } from "./config";
 import { Failure, Loading, PageHeader } from "./Layout";
+import { MembershipCardSection } from "./MembershipCard";
+import { ReadingSetting } from "./Reading";
 
 const lines = (text: string) =>
   text
@@ -405,8 +407,43 @@ const SHORTCUTS: [string, string][] = [
   ["Escape", "Close a menu or dialog"],
 ];
 
+/** Periodicals' own keys, Feedbin's (handled in `Periodicals.tsx`, decision 439). */
+const PERIODICALS_SHORTCUTS: [string, string][] = [
+  ["j / ↓", "Open the next entry"],
+  ["k / ↑", "Open the previous entry"],
+  ["m", "Mark the open entry read or unread"],
+  ["s", "Save the open entry to the Library"],
+  ["v", "Open the original page"],
+  ["c", "Switch between the feed's version and the full page"],
+  ["Shift+A", "Mark all as read"],
+  ["r", "Check for new entries"],
+  ["Escape", "Back to the list (on a phone)"],
+];
+
+function ShortcutList({ shortcuts }: { shortcuts: [string, string][] }) {
+  return (
+    <dl className="shortcut-list">
+      {shortcuts.map(([keys, what]) => (
+        <div key={keys}>
+          <dt>
+            {keys.split(" / ").map((k, i) => (
+              <span key={k}>
+                {i > 0 ? " / " : null}
+                <kbd>{k}</kbd>
+              </span>
+            ))}
+          </dt>
+          <dd>{what}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 const SECTIONS: [string, string][] = [
+  ["card-section", "Your card"],
   ["appearance-section", "Appearance"],
+  ["reading-section", "Reading"],
   ["librarian-section", "The Librarian"],
   ["publicist-section", "The Publicist"],
   ["budget-section", "Budget"],
@@ -528,12 +565,16 @@ export function MembershipPage({ api }: { api: Api }) {
           </ul>
         </nav>
         <div className="settings-main">
+          <MembershipCardSection api={api} />
           <p className="muted settings-intro">
             Your preferences and notes to the Librarian and the Publicist. They read your notes on
             every run; what the Librarian knows about you, only when it answers you.
           </p>
           <div id="appearance-section">
             <AppearanceSetting />
+          </div>
+          <div id="reading-section">
+            <ReadingSetting />
           </div>
           <form onSubmit={save} className="settings">
             <fieldset aria-label="Librarian" id="librarian-section">
@@ -713,21 +754,9 @@ export function MembershipPage({ api }: { api: Api }) {
             <p className="muted">
               <small>They work anywhere except while typing in a field.</small>
             </p>
-            <dl className="shortcut-list">
-              {SHORTCUTS.map(([keys, what]) => (
-                <div key={keys}>
-                  <dt>
-                    {keys.split(" / ").map((k, i) => (
-                      <span key={k}>
-                        {i > 0 ? " / " : null}
-                        <kbd>{k}</kbd>
-                      </span>
-                    ))}
-                  </dt>
-                  <dd>{what}</dd>
-                </div>
-              ))}
-            </dl>
+            <ShortcutList shortcuts={SHORTCUTS} />
+            <h3>In Periodicals</h3>
+            <ShortcutList shortcuts={PERIODICALS_SHORTCUTS} />
           </section>
           <section
             aria-labelledby="about-build"

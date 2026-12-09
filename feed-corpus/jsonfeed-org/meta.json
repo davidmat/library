@@ -1,0 +1,14 @@
+{
+  "url": "https://www.jsonfeed.org/feed.json",
+  "capturedAt": "2026-12-09T16:38:04Z",
+  "category": "jsonfeed",
+  "headers": {
+    "content-type": "application/json",
+    "etag": "\"dcojcilhcz8o2lz\"",
+    "last-modified": "Tue, 09 Sep 2025 20:01:12 GMT"
+  },
+  "bytesSent": 3383,
+  "entriesSent": 2,
+  "entriesKept": 2,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

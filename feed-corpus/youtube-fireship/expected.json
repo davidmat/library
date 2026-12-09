@@ -1,0 +1,89 @@
+{
+  "format": "atom",
+  "title": "Fireship",
+  "siteUrl": "https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA",
+  "content": "full",
+  "notes": "The description and thumbnail are in media:group; the video id is in yt:videoId.",
+  "entries": [
+    {
+      "key": "yt:video:ICptdNWO4S0",
+      "url": "https://www.youtube.com/watch?v=ICptdNWO4S0",
+      "title": "PHP's biggest defender just rebuilt his life's work in Rust...",
+      "author": "Fireship",
+      "published": "2026-12-07T20:21:17Z",
+      "words": 39,
+      "start": "Start a free 14-day CodeRabbit Triage trial, no credit card required: https://co",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:jB7dhzsucMs",
+      "url": "https://www.youtube.com/watch?v=jB7dhzsucMs",
+      "title": "I tried Amazon's new open-weight model... can it beat China?",
+      "author": "Fireship",
+      "published": "2026-12-04T16:48:06Z",
+      "words": 57,
+      "start": "Exa gives your agents the largest index of public and private data. Get $50 in f",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:_uakNjlJ718",
+      "url": "https://www.youtube.com/watch?v=_uakNjlJ718",
+      "title": "Did AI just crack the 49 year old math that secures the internet?",
+      "author": "Fireship",
+      "published": "2026-12-02T19:53:19Z",
+      "words": 36,
+      "start": "See how much your codebases and other assets could be worth here: https://datave",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:Me_NU5PI8Vk",
+      "url": "https://www.youtube.com/watch?v=Me_NU5PI8Vk",
+      "title": "The biggest launch in gaming history has one major flaw...",
+      "author": "Fireship",
+      "published": "2026-11-30T20:34:51Z",
+      "words": 49,
+      "start": "Run GitHub Actions 2x faster and build with Codesmith for free: https://www.blac",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:sPGzM3ktJVE",
+      "url": "https://www.youtube.com/watch?v=sPGzM3ktJVE",
+      "title": "The wild world of tech in 2027...",
+      "author": "Fireship",
+      "published": "2026-11-27T16:08:25Z",
+      "words": 62,
+      "start": "Get 67% off VPS hosting with Hostinger's Black Friday sale. Use code FIRESHIP fo",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:Jatwf_XOncE",
+      "url": "https://www.youtube.com/watch?v=Jatwf_XOncE",
+      "title": "17 million lines of AI slop just cracked a 167-year-old math problem...",
+      "author": "Fireship",
+      "published": "2026-11-25T17:19:51Z",
+      "words": 52,
+      "start": "Start a free 14-day CodeRabbit Explain trial, no credit card required: https://c",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:jP9yjEDlc4k",
+      "url": "https://www.youtube.com/watch?v=jP9yjEDlc4k",
+      "title": "Opus just lost to the last company you'd expect...",
+      "author": "Fireship",
+      "published": "2026-11-23T19:14:30Z",
+      "words": 41,
+      "start": "Railway is the smoothest way to deploy software: https://railway.com/?referralCo",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:rMaMe32qQkA",
+      "url": "https://www.youtube.com/watch?v=rMaMe32qQkA",
+      "title": "If you’ve deployed anything since 2015, I have bad news...",
+      "author": "Fireship",
+      "published": "2026-11-20T19:49:02Z",
+      "words": 59,
+      "start": "Paper gives your coding agent a design canvas built on real HTML and CSS. Try it",
+      "enclosures": 1
+    }
+  ]
+}

@@ -237,6 +237,69 @@ describe("video item page", () => {
     return sent;
   }
 
+  /** YouTube's player answers the page: from then on it takes commands. */
+  function playerAnswers() {
+    const frame = screen.getByTitle("Video player") as HTMLIFrameElement;
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source: frame.contentWindow,
+          data: JSON.stringify({ event: "onReady" }),
+        }),
+      );
+    });
+  }
+
+  it("draws the player at once, hides the saved page's poster, and keeps a time clicked before the player answers", async () => {
+    let answer: (media: ItemMedia) => void = () => {};
+    const media = vi.fn(() => new Promise<ItemMedia>((resolve) => (answer = resolve)));
+    render(
+      <ItemPage
+        api={videoApi({
+          media,
+          listHighlights: vi.fn(async () => ({ highlights: [], notes: [] })),
+          getContent: vi.fn(async () => ({
+            itemId: "item1",
+            blocks: [
+              {
+                type: "image" as const,
+                src: "https://i.ytimg.com/vi/q1Talk/hqdefault.jpg",
+                alt: "A talk about queues",
+                caption: [
+                  { text: "Watch on YouTube", href: "https://www.youtube.com/watch?v=q1Talk" },
+                ],
+              },
+              { type: "paragraph" as const, content: [{ text: "Video by Queue Conf" }] },
+              ...TRANSCRIPT,
+            ],
+            extractor: { name: "site-youtube+transcript", version: "1" },
+            quality: 1,
+          })),
+        })}
+        itemId="item1"
+      />,
+    );
+    // The media request has not answered, and the player is there: the address names the video.
+    const frame = (await screen.findByTitle("Video player")) as HTMLIFrameElement;
+    expect(frame.src).toContain("/embed/q1Talk?");
+    await waitFor(() => expect(document.querySelectorAll("p.reader-timed")).toHaveLength(2));
+    // The poster and the channel line would show the video and its author a second time.
+    expect(document.querySelector("figure.reader-image")?.hasAttribute("hidden")).toBe(true);
+    expect(screen.getByText("Video by Queue Conf").closest("p")?.hasAttribute("hidden")).toBe(true);
+
+    // A passage clicked while the player loads is not lost: it plays once the player answers.
+    const sent = playerCommands();
+    fireEvent.click(screen.getByText("Welcome to a talk about queues."));
+    expect(sent.filter((m) => m.func === "seekTo")).toEqual([]);
+    playerAnswers();
+    expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [0, true] });
+    expect(sent).toContainEqual({ event: "command", func: "playVideo", args: [] });
+
+    // The same player stays when the media request answers.
+    await act(async () => answer(MEDIA));
+    expect(screen.getByTitle("Video player")).toBe(frame);
+  });
+
   it("plays the video from a transcript passage, a highlight, and the highlight list", async () => {
     render(<ItemPage api={videoApi()} itemId="item1" />);
     await screen.findByTitle("Video player");
@@ -244,19 +307,20 @@ describe("video item page", () => {
     expect(frame.src).toContain("youtube-nocookie.com/embed/q1Talk?enablejsapi=1");
     await waitFor(() => expect(document.querySelectorAll("p.reader-timed")).toHaveLength(2));
     const sent = playerCommands();
+    playerAnswers();
 
     // A passage plays from its start.
     fireEvent.click(screen.getByText("Welcome to a talk about queues."));
     expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [0, true] });
 
     // A highlight on the transcript plays from its time, from the text and from the list.
-    const mark = await waitFor(() => {
-      const found = document.querySelector<HTMLElement>('mark[data-highlight="h1"]');
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
+    // (The marks are drawn again when the highlights settle, so the mark is looked up afresh.)
+    await waitFor(() => {
+      const mark = document.querySelector<HTMLElement>('mark[data-highlight="h1"]');
+      expect(mark).not.toBeNull();
+      fireEvent.click(mark as HTMLElement);
+      expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [18.4, true] });
     });
-    fireEvent.click(mark);
-    expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [18.4, true] });
     sent.length = 0;
     const list = screen.getByRole("list", { name: "Highlights" });
     fireEvent.click(within(list).getByRole("button", { name: "Play from 0:18" }));
@@ -288,6 +352,7 @@ describe("video item page", () => {
     expect(requestVisualPass).toHaveBeenCalledWith("item1");
     expect(await screen.findByText("A slide titled Backpressure.")).toBeTruthy();
     const sent = playerCommands();
+    playerAnswers();
     fireEvent.click(screen.getByRole("button", { name: "Play from 0:30" }));
     expect(sent).toContainEqual({ event: "command", func: "seekTo", args: [30, true] });
   });

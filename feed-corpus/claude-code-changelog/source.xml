@@ -1,0 +1,436 @@
+<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title><![CDATA[Claude Code changelog]]></title>
+        <description><![CDATA[Release notes for Claude Code, including new features, improvements, and bug fixes by version.]]></description>
+        <link>https://code.claude.com/docs</link>
+        <generator>Mintlify</generator>
+        <lastBuildDate>Wed, 09 Dec 2026 16:07:06 GMT</lastBuildDate>
+        <atom:link href="https://code.claude.com/docs/en/changelog/rss.xml" rel="self" type="application/rss+xml"/>
+        <copyright><![CDATA[Claude Code Docs]]></copyright>
+        <docs>https://code.claude.com/docs</docs>
+        <item>
+            <title><![CDATA[2.1.340]]></title>
+            <link>https://code.claude.com/docs/en/changelog#2-1-340</link>
+            <guid isPermaLink="false">e49f93a14bfc6cab</guid>
+            <pubDate>Tue, 08 Dec 2026 22:10:59 GMT</pubDate>
+            <content:encoded><![CDATA[<p><strong>Added</strong></p>
+<ul>
+<li>Added <code>lockedEffortLevel</code> to managed settings, so admins can lock the effort level for their organization</li>
+<li>Added Google sign-in in <code>/login</code> for organizations that use Vertex AI and are managed in Anthropic's Enterprise Admin Console; it's used instead of your own gcloud credentials</li>
+<li>Added warnings when a plugin that your organization set up can't be installed, and when <code>claude -p</code> can't save its transcript</li>
+<li>Gateway: Added <code>managed.require_loaded_settings</code>, which refuses requests from people whose Claude Code hasn't loaded your organization's settings</li>
+<li>Gateway: Added sign-ins, and each request's IP address and user agent, to the audit events</li>
+<li>Gateway: Added startup warnings for four settings that Claude Desktop stops accepting on December 17, 2026, such as <code>chatTabEnabled</code></li>
+<li>[Claude Code on the web] Added live output for more commands in some cloud sessions, so you can follow them while they run</li>
+<li>[Claude Tag] Added a record in the Compliance API, on Enterprise plans and with Slack IDs, when Claude is first added to or used in a Slack channel</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>Changed accept edits mode to ask before every <code>mv</code>; headless, background and scheduled runs in that mode now need an allow rule such as <code>Bash(mv *)</code></li>
+<li>Changed auto mode to block browser and simulator actions from MCP servers, such as Playwright clicks, when its safety check flags them, even if a rule allows them</li>
+<li>Changed computer use on macOS 15 or later to work in the background, so you can keep using your Mac; to go back, change "How Claude uses the apps you allow" in <code>/config</code></li>
+<li>Changed Claude Code to usually stop when a Team or Enterprise login expires, instead of continuing on a saved Console sign-in</li>
+<li>Changed Remote Control to stop when the computer signs in to a different account, and in the desktop app to start without earlier messages that belong to another account</li>
+<li>Changed plugins from third-party marketplaces: most edits to a plugin's marketplace listing now reach you only with a new version or a reinstall</li>
+<li>Changed plugin downloads to fail when git can't apply an address rewrite (<code>insteadOf</code>) from your git template</li>
+<li>Changed skills, commands, and agents from a project or plugin to not load if the frontmatter at the top of their file is over 64 KB; <code>/status</code> names the file</li>
+<li>Changed Esc to also cancel a workflow that you asked to resume while Claude was working</li>
+<li>Changed the "You should know" plugin to ask why you dismissed a note only about one time in five</li>
+<li>Windows: Changed how Bash commands treat backslashes, to match Git Bash; check skills and instructions for commands with two backslashes in a row</li>
+<li>Self-hosted runner: Changed (breaking) sessions to use the cloud provider and sign-in command in <code>managed-settings.json</code>, on your cloud bill; before you update, delete any there that you don't want</li>
+<li>Self-hosted runner: Changed the orchestrator to delete the files it wrote to <code>--debug-dir</code> when it exits</li>
+<li>[Claude Code on the web] Changed archiving an idle cloud session to usually skip the confirmation when background tasks are running; archiving can stop them</li>
+</ul>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[2.1.339]]></title>
+            <link>https://code.claude.com/docs/en/changelog#2-1-339</link>
+            <guid isPermaLink="false">5bde231fa4443efb</guid>
+            <pubDate>Mon, 07 Dec 2026 21:28:23 GMT</pubDate>
+            <content:encoded><![CDATA[<p><strong>Added</strong></p>
+<ul>
+<li>Added Haiku 5.5 to <code>/model</code> on Bedrock, Vertex and Foundry</li>
+<li>Added a prompt in the terminal before a conversation continues on a different account or organization than it started on, with options to exit, change login or continue in a copy</li>
+<li>Added a "don't ask again" choice to the "This session belongs to another account" dialog, and <code>CLAUDE_CODE_DISABLE_ACCOUNT_DIALOG=1</code> to turn the dialog off (anthropics/claude-code#113656)</li>
+<li>Added Remote Control, <code>/background</code> and <code>/fork</code> to Code Mode</li>
+<li>Added View live output to running commands in Remote Control sessions</li>
+<li>Added a warning that auto mode's built-in safety check is ending, in sessions that connect to Anthropic directly or through a gateway and don't get the server-side check that replaces it</li>
+<li>Added a warning about what will change for hooks that edit tool input after auto mode's built-in safety check ends, for sessions that connect to Anthropic directly or through a gateway</li>
+<li>Mods: Added messages, tools and a <code>from</code> option to <code>$.model.complete</code> and <code>$.model.stream</code>; <code>from</code> continues a conversation from its cached prefix</li>
+<li>Self-hosted runner: Added a startup warning when the host config can't be copied; fix the cause before you next update</li>
+<li>[VSCode] Added suggested tasks in the new look: Claude can suggest a follow-up, and one click starts it in a new session</li>
+<li>[VSCode] Added Find to the chat in the new look, with Ctrl+F (Cmd+F on macOS)</li>
+<li>[VSCode] Added a way for Claude to rename its session in the new look, when you ask or when the topic has clearly changed</li>
+<li>[VSCode] Added forms to the new look for answering MCP servers that ask for your input</li>
+<li>[VSCode] Added commands to the new look that switch to the next or previous session, and go to your next or previous prompt</li>
+<li>[Claude Code on the web] Added Copy session ID to the session menu for cloud and Remote Control sessions</li>
+<li>[Remote Control] Added a folder picker for new sessions at claude.ai/code, to start in a subfolder of the one <code>claude remote-control</code> runs in (requires Claude Code v2.1.334 or later)</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>Reverted the 2.1.337 fix for repeated refused requests in cloud sessions at a usage limit, because it could make Claude start again after you pressed Stop</li>
+<li>Changed the binaries for every platform to be compiled ahead of time; they ignore <code>BUN_INSPECT</code> and most <code>BUN_OPTIONS</code> flags, and on Linux and macOS need a stack limit of at least 540 KB</li>
+<li>Linux: Changed what Claude Code needs to start: it may fail to start with <code>vm.overcommit_memory=2</code>, at some <code>ulimit -d</code> values under 7 GB, or as x64 under Rosetta with its cache on</li>
+<li>Changed permission prompts and questions to wait while you have an unsent message: send, clear or stash it (Ctrl+S) to answer</li>
+<li>Changed Remote Control to ask in the terminal before it turns on by default; admins can still turn it on with <code>remoteControlAtStartup</code> in MDM or <code>managed-settings.json</code></li>
+<li>Changed how <code>disableRemoteControl</code> is read: to get Remote Control back where it's now off, remove <code>disableRemoteControl: true</code> from your settings files</li>
+<li>Changed auto mode to ask you in more cases, instead of refusing, when its safety check can't run: about actions, and about new hosts that sandboxed commands try to reach</li>
+<li>Changed edits to a plugin loaded from a local marketplace folder to ask first in default and accept edits modes</li>
+<li>Changed <code>/plugin install &#x3C;name>@&#x3C;marketplace></code> to install at user scope right away when you type it, instead of opening the details screen</li>
+<li>Changed open sessions to load newly installed plugins on their own, instead of asking or waiting for <code>/reload-plugins</code></li>
+<li>Changed resuming a Code Mode session where Code Mode is off: it usually moves to the ordinary tools for good instead of being refused</li>
+<li>Changed how HTTP hooks are sent behind a company proxy with the Bash sandbox on; list each hook's host in <code>sandbox.network.allowedDomains</code></li>
+<li>Changed the question about your organization's managed settings at startup to open on "No, exit Claude Code"</li>
+<li>macOS: Changed computer use to require macOS 14 or later, and to refuse apps on the Claude desktop app's denied apps list</li>
+<li>Windows: Changed Claude Code's temp paths to long names where <code>%TEMP%</code> has a short (8.3) name; hooks and permission rules that name the short path should name the long one too</li>
+<li>Mods: Changed a mod's own code to run without a JIT, so heavy computation takes longer</li>
+<li>Self-hosted runner: Changed (breaking) <code>--trust-workspace false</code>: before you update, put the allow rules, folders (full paths), sandbox hosts and model that sessions need in the host's <code>settings.json</code></li>
+<li>Self-hosted runner: Changed (breaking) how config mounted read-only from a Kubernetes ConfigMap or Secret is read: review its settings, rules, hooks and <code>env</code> before you update</li>
+<li>Self-hosted runner: Changed Kubernetes-mounted config: hook scripts need <code>defaultMode: 0755</code>, and a step that links or copies the config into sessions should add only the files that are absent</li>
+<li>Self-hosted runner: Changed how HTTP hooks are sent with <code>--proxy-authorization-*</code> and the Bash sandbox on; list each hook's host in <code>sandbox.network.allowedDomains</code></li>
+<li>Self-hosted runner: Changed which variables a wrapper script must pass on: a fixed list now needs <code>SESSION_INGRESS_URL</code>, <code>CLAUDE_RUNNER_API_BASE_URL</code> and <code>CLAUDE_CODE_RUNNER_FORWARDER_ORIGIN</code></li>
+<li>Removed auto mode's one-time question before its first read outside the working directories; <code>permissions.blockReadsOutsideWorkingDirectories</code> still blocks such reads</li>
+<li>Removed option previews and the "Chat about this" row from Claude's questions in the terminal</li>
+<li>[VSCode] Changed new installs to start in the panel's new look; to go back, turn off <code>claudeCode.newLook</code> in the settings</li>
+<li>[VSCode] Changed rewinding a session in the new look to continue in the same tab, with the later messages in an archived copy</li>
+<li>[VSCode] Changed the Up key in the new look to keep your draft instead of replacing it with an earlier prompt</li>
+<li>[VSCode] Changed the shortcut that focuses Claude to work from the terminal too. On Windows, programs in the terminal no longer receive Alt+Y</li>
+<li>[VSCode] Changed <code>/effort</code> without a level to open the model picker, which has the Effort slider</li>
+</ul>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[2.1.337]]></title>
+            <link>https://code.claude.com/docs/en/changelog#2-1-337</link>
+            <guid isPermaLink="false">f199dd5b090ccd55</guid>
+            <pubDate>Fri, 04 Dec 2026 19:30:04 GMT</pubDate>
+            <content:encoded><![CDATA[<p><strong>Added</strong></p>
+<ul>
+<li>Added <code>overflowY="scroll"</code> for a mod's pane, unbound chords in <code>ui.key</code>, a spinner for a running <code>Progress</code>, and clickable file paths in a mod's Markdown</li>
+<li>Added <code>/plugin install &#x3C;git address></code> in the terminal: type or paste a <code>git@</code>, <code>https://</code> or <code>owner/repo</code> address to install a plugin and use it right away</li>
+<li>Added picture cards for mods: in the terminal, a <code>Button</code> can hold <code>Box</code> and <code>Image</code> elements as one control</li>
+<li>Added <code>built_in</code> to the MCP server details that hooks receive: Claude Desktop sets it on its own servers, some of which run commands or control the computer</li>
+<li>Added "Run in background" for a running skill in Desktop, cloud and Remote Control sessions, except on third-party providers; <code>background: false</code> in its frontmatter keeps it in the conversation</li>
+<li>[VSCode] Added a View button to the notification for a session that waits behind another one in the same panel</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>Self-hosted runner: Changed a session re-opened with nothing to run to be released at <code>--release-idle-session-min</code> if that is sooner; a <code>ready_idle_sessions</code> metric counts such sessions</li>
+<li>Changed most warnings, errors and notices in the conversation to start with a ∷ mark, so they are easier to tell apart from Claude's replies</li>
+<li>Changed <code>claude plugin configure</code>, <code>claude plugin install --config</code> and <code>/plugin install</code> to refuse options for a plugin that your organization blocks</li>
+<li>Changed ← and <code>/background</code> to refuse a session that uses <code>CLAUDE_CODE_OAUTH_TOKEN</code> from your shell when your saved login belongs to another organization</li>
+<li>Changed number shortcuts above the prompt, such as a survey's, to ignore a digit that was pasted or recalled from history; it stays in the prompt as text</li>
+<li>Changed sign-in to an Enterprise Admin Console organization to keep the computer's managed allow rules and default mode, and its status line and MCP server list unless the console has its own</li>
+<li>Changed <code>claude -p</code> and SDK runs to end with <code>is_error: true</code> and exit 1 when auto mode could not check an action; set <code>CLAUDE_CODE_DISABLE_UNCHECKED_ACTIONS_ERROR=1</code> to opt out</li>
+<li>Changed <code>allowedMcpServers</code> to no longer block Claude Code's own Artifacts server; <code>deniedMcpServers</code> and your organization's Artifacts setting still do</li>
+<li>Changed a click that brings the terminal window to the front to also act on the tab, agent row or suggestion under the pointer, in fullscreen mode</li>
+<li>Changed <code>←</code> to open agent view on the first press right after you empty the prompt or move through prompt history, instead of asking for a second press</li>
+<li>Changed self-hosted runners to tell Anthropic's service when their host asks for another model provider, defaults to plan or accept edits mode, or bans auto mode in managed settings</li>
+<li>Changed dialogs to take fewer lines: text fields have no border, and the output style and theme menus are more compact</li>
+<li>[VSCode] Changed proposed diffs: saving one accepts the edit with no click in it first, and its Accept and Reject icons show at once beside a Claude tab</li>
+<li>[VSCode] Changed permission requests to show soon after you stop using an open menu, not up to 20 seconds later, unless a screen reader is in use</li>
+<li>[VSCode] Changed <code>vscode://anthropic.claude-code/open</code> links to accept prompts over 5,000 characters again</li>
+<li>[VSCode] Changed plugin installs to ask only for required options that have no default, with no restart banner after saving them</li>
+<li>[VSCode] Removed the warning about reading outside the project from permission cards for reads and searches in the new look</li>
+</ul>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[2.1.336]]></title>
+            <link>https://code.claude.com/docs/en/changelog#2-1-336</link>
+            <guid isPermaLink="false">40e356f7df1b4cb5</guid>
+            <pubDate>Thu, 03 Dec 2026 20:22:06 GMT</pubDate>
+            <content:encoded><![CDATA[<p><strong>Added</strong></p>
+<ul>
+<li>Added hooks and a status line to the settings that Claude Code applies from an organization managed in Anthropic's Enterprise Admin Console, including hooks already saved in the console</li>
+<li>Added support for a base URL on Amazon Bedrock, Mantle, Google Cloud's Agent Platform and Microsoft Foundry connections in organizations managed in Anthropic's Enterprise Admin Console</li>
+<li>Added identity provider sign-in for an Amazon Bedrock proxy in Enterprise Admin Console organizations: run <code>/login</code>, once an admin has registered the <code>/gateway-sign-in/callback</code> address</li>
+<li>Added rows to <code>/status</code> for organizations managed in Anthropic's Enterprise Admin Console: the AWS profile they chose, and how their sign-in relates to your own <code>ANTHROPIC_BASE_URL</code></li>
+<li>Added answering an in-process agent teammate's permission prompt from Remote Control</li>
+<li>Added search to the command lists in <code>/help</code>, and changed search fields to one line instead of a box</li>
+<li>Added clickable file names and labelled links in Claude Code Desktop's terminal (macOS and Linux)</li>
+<li>Added for mods: <code>$.process.open</code> to hold a long-lived child process, and <code>view.isScrolledBack</code> to tell when the fullscreen transcript is scrolled away from the bottom</li>
+<li>Added a <code>claude plugin validate</code> warning for a plugin with files in its <code>bin/</code> folder, which claude.ai refuses; <code>--strict</code> now fails on such a plugin</li>
+<li>Added a line that says when automatic compaction gives up</li>
+<li>Added the time you last opened each artifact to the Artifact tool's list, so Claude can find what you opened recently</li>
+<li>Added <code>CLAUDE_CODE_RETRY_WATCHDOG_MAX_SUBAGENT_MODEL_LIMIT_WAIT_MS</code> so unattended retry mode can end a subagent's wait at some usage limits instead of sleeping until they reset</li>
+<li>Added <code>BASH_DEFAULT_BACKGROUND_TIMEOUT_MS</code> to lengthen the default time limit of background shell commands in Agent SDK and cloud sessions, leaving foreground timeouts alone</li>
+<li>Added the <code>allowedAdminConsoleOrgUUIDs</code> managed setting: it applies an Enterprise Admin Console organization's settings after sign-in and, unlike <code>forceLoginOrgUUID</code>, still allows API keys and tokens</li>
+<li>[VSCode] Added a "Try again" button to the sign-in screen's error box, which checks again whether Claude Code starts and who is signed in</li>
+<li>[VSCode] Added a "Request" control to MCP tool rows in the new look that shows what Claude asked the server</li>
+<li>[VSCode] Added an "Open in editor" button to the image preview in the new look, to see a screenshot at full size in an editor tab</li>
+<li>[VSCode] Added a "Sign in again" link to the error shown after your organization's sign-in has ended</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>Updated the bundled dataviz skill to mark charts drawn from made-up values as simulated on the chart itself, and to keep a bar's end label to one number</li>
+<li>Updated computer use on macOS to newer safety rules, so more clicks are refused and some apps are view only</li>
+<li>Changed Amazon Bedrock connections in AWS GovCloud with no base URL to use the FIPS endpoints, in organizations managed in Anthropic's Enterprise Admin Console</li>
+<li>Changed managed hooks, managed MCP servers and credential helpers to no longer get an <code>ANTHROPIC_BASE_URL</code> that an Enterprise Admin Console organization sets</li>
+<li>Changed Claude-drafted feedback to be offered less often for mistakes that cost you nothing</li>
+<li>Changed answering No at the startup <code>--add-dir</code> trust prompt to start the session without that directory in most cases instead of exiting; Esc still exits</li>
+<li>Changed auto mode to review more Bash and PowerShell commands</li>
+<li>Changed <code>/model</code> to leave out retired models, except the one in use</li>
+<li>Windows: Changed 2.1.335's long-command, path-hint and working-folder Bash fixes to also apply on Team, Enterprise and API keys; <code>disableWindowsBashCommandSplit</code> turns off the command split</li>
+<li>[VSCode] Changed open chats to restart after a sign-in to an Enterprise Admin Console organization without waiting for background tasks; a notice names the tasks that stopped</li>
+<li>[VSCode] Changed the panel to wait for Claude Code's sign-in check: with an API key the sign-in screen no longer shows first; signed out, the chat view shows until the check answers</li>
+<li>[VSCode] Changed archived local sessions to return to the session list when you send a message in them</li>
+<li>[VSCode] Changed the "allow all edits" answer on permission prompts to say that it also allows deletes</li>
+<li>[VSCode] Changed chat tabs: a diff's Accept and Reject icons and commands work after a click into the diff, and Ctrl/Cmd+W in the chat closes the chat</li>
+<li>[VSCode] Changed voice dictation to be unavailable while <code>CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC</code> is set</li>
+<li>[VSCode] Changed cloud sessions: with <code>CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC</code> set they can be refused once a chat has started; open them on claude.ai/code</li>
+<li>[VSCode] Changed the trash icon on each change in a proposed diff to a chevron that folds the bar, which the gutter icon unfolds again</li>
+<li>[VSCode] Changed a click on a thinking block in the new look to open only that block; Ctrl+O opens or closes all</li>
+<li>[VSCode] Changed the Claude button and status bar item to go back to your last session tab instead of opening another empty tab; the button on a Claude tab starts a new session</li>
+<li>[VSCode] Changed the plan title in the new look to bring back the plan tab, with comments while the plan waits for approval</li>
+</ul>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[2.1.335]]></title>
+            <link>https://code.claude.com/docs/en/changelog#2-1-335</link>
+            <guid isPermaLink="false">64f49c7d9b5b85cc</guid>
+            <pubDate>Thu, 03 Dec 2026 00:23:43 GMT</pubDate>
+            <content:encoded><![CDATA[<p><strong>Added</strong></p>
+<ul>
+<li>Added <code>claude mcp add --web</code> to add a remote MCP server as a claude.ai connector from your terminal, on paid plans</li>
+<li>Added Tab completion for <code>/model</code>, <code>/effort</code>, <code>/mcp</code>, <code>/advisor</code>, <code>/tui</code> and <code>/color</code> arguments; in these and the <code>/plugin</code> and <code>/config</code> menus, Enter runs what you typed unless you arrow to a row</li>
+<li>Added click to view: in fullscreen outside VS Code, in a git repository and a window 110 columns or wider, click a file path in a reply or tool row to see the file beside the chat, at the line named</li>
+<li>Added support for cloud sessions loading the plugins and mods in a repository's <code>.claude/skills</code>; a hook that reaches out of its plugin's folder with <code>../</code> fails there and can block shell commands</li>
+<li>Added a way to finish signing in to your organization's gateway through its identity provider from <code>/login</code>, over SSH or on Linux with no display</li>
+<li>Linux: Added <code>/desktop</code> and <code>claude --desktop</code> on Linux desktops</li>
+<li>Added <code>/claude-api harness-audit</code> to find agent harness code written for older models (loop limits, sub-agents, context management, injected reminders, session-start code) and propose fixes as a diff</li>
+<li>Added support for mods calling <code>on()</code> inside their <code>session.start</code> hook, so hooks can be registered based on a fetch or MCP call</li>
+<li>Added <code>source</code> and <code>via</code> to the <code>session.stop</code> mod event, saying who sent the Stop and how it arrived</li>
+<li>Added <code>requiredByOrganization</code> to <code>claude plugin list --json</code> for plugins your organization requires</li>
+<li>Added an <code>Interrupt</code> hook event that fires when a turn is interrupted and says whether a person, another session or the system stopped it</li>
+<li>Added <code>/access</code> to view the verification programs your claude.ai account is in, such as the Cyber Verification Program</li>
+<li>Windows: Added the <code>disableWindowsBashCommandSplit</code> managed setting: on Pro and Max, <code>true</code> keeps Bash commands in one argument for tools matching command lines; long ones may fail (v2.1.319 or later)</li>
+<li>[VSCode] Added a Switch model button in the new look under a reply that failed because the model is unavailable</li>
+<li>[VSCode] Added the <code>claudeCode.openSessionsInActiveGroup</code> setting to open sessions from the session list in the active editor group instead of a new one</li>
+<li>[VSCode] Added a Reload window button to the "Something went wrong" page</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>Updated computer use on macOS to newer safety rules, so more actions are refused and more apps have less access</li>
+<li>Updated the <code>/claude-api managed-agents-onboard</code> Bug hunter template to run at most 20 agents at once, matching the Claude Console</li>
+<li>Updated the <code>/claude-api</code> skill with the SDKs' error codes and stream errors, simplified its retry guidance, and fixed its rate limit header names and C# exception classes</li>
+<li>Changed Claude Code in an organization managed in Anthropic's Enterprise Admin Console to stop local MCP servers when "Allow local MCP servers" is off, unless an admin's allowlist names them</li>
+<li>Changed the managed settings approval dialog to stop showing when an organization only enables a plugin</li>
+<li>Changed computer use approvals to end after 2 hours without computer use (30 minutes for the clipboard and system shortcuts), and always 24 hours after you approve</li>
+<li>Changed turning on computer use in <code>/mcp</code> on macOS to ask first in a dialog with its warnings; people who already have it on aren't asked</li>
+<li>Changed Claude Code to treat ssh.bitbucket.org as Bitbucket Cloud: sessions name bitbucket.org as their source, <code>--teleport</code> matches them, and OpenTelemetry repository attributes report bitbucket.org</li>
+<li>Self-hosted runner: Changed <code>--git-ssh-rewrite ssh.bitbucket.org</code> to also cover bitbucket.org sources, so its key needs access to those repositories; update runners before users' CLIs update</li>
+<li>Changed subagent progress summaries in terminal sessions on Amazon Bedrock (Mantle) and Claude Platform on AWS to use far fewer tokens by writing them from short notes</li>
+<li>Changed Read's PDF page images: hooks and scripts should read them while the call and the <code>PostToolUse</code> hooks it waits for run, not later</li>
+<li>Changed the Telemetry row of <code>/status</code> to say what the session is set to send to your organization's collector, since it can't tell whether the data arrived</li>
+<li>Changed how <code>ssh.bitbucket.org</code> and <code>altssh.bitbucket.org</code> sources are sent: update self-hosted runners whose <code>--git-ssh-rewrite</code> lists only those hosts before users' CLIs do, or they clone over https</li>
+<li>Changed <code>/mcp enable</code> and <code>/mcp disable</code> with no server name in the terminal to open the MCP screen; type <code>all</code> to change every server</li>
+<li>Changed Bedrock and Mantle requests for a main model that is the small fast model under another spelling to use your main AWS region, not <code>ANTHROPIC_SMALL_FAST_MODEL_AWS_REGION</code></li>
+<li>Changed plugins fetched during a headless first start (<code>-p</code>, Agent SDK): they may not load until a later start or an SDK reload</li>
+<li>[VSCode] Changed the "Remote Control is active" message to stop showing each time a session connects at startup, and the "Browser connected" banner in every session with Claude in Chrome on by default</li>
+<li>[VSCode] Changed sessions you put in plan mode to reopen in plan mode after a reload, a restart or from session history</li>
+<li>[VSCode] Changed edits to <code>.env</code> and similar files in the new look to show only the text Claude wrote, as in the old look</li>
+<li>[VSCode] Changed permission prompts that wait for an unfinished Japanese or Chinese word to take keys again once the wait of up to 20 seconds is over</li>
+<li>[VSCode] Changed the <code>claudeCode.newLook</code> setting to a checkbox</li>
+<li>[VSCode] Changed the mode menu: "Edit automatically" is now "Accept edits", as in Desktop and the terminal; the new look lists only modes, with Effort and Ultracode in the model and <code>/</code> menus</li>
+<li>[VSCode] Changed the prompt cache clock in the new look to show only once the cache has likely expired or after a compaction, without a countdown</li>
+<li>[VSCode] Changed sign-out: with no Claude view open, a failed sign-out now shows an error and you may stay signed in; behind a process wrapper, the notice says where the sign-out ran</li>
+<li>[VSCode] Changed the Windows shortcuts to Alt+Y (focus Claude) and Shift+Alt+Y (new tab), since Windows takes Ctrl+Esc and Ctrl+Shift+Esc</li>
+<li>[VSCode] Changed the working indicator and the in-progress to-do mark from a star to three dots</li>
+</ul>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[2.1.334]]></title>
+            <link>https://code.claude.com/docs/en/changelog#2-1-334</link>
+            <guid isPermaLink="false">f97e189b3f93ede2</guid>
+            <pubDate>Tue, 01 Dec 2026 22:18:52 GMT</pubDate>
+            <content:encoded><![CDATA[<p><strong>Added</strong></p>
+<ul>
+<li>Added a search box to <code>/model</code> when the list has more than 25 models, matching names and model IDs; press ↓ for <code>s</code> and number keys (anthropics/claude-code#99239) (anthropics/claude-code#107237)</li>
+<li>Windows: Added <code>/desktop</code> and <code>claude --desktop</code> on Arm computers</li>
+<li>Added an Auto-compact window row to <code>/config</code> to see and change the size that <code>/autocompact</code> sets</li>
+<li>Self-hosted runner: Added <code>--health-host 127.0.0.1</code> to the orchestrator, for its health and metrics pages</li>
+<li>Added <code>placement: "full"</code> and <code>Client</code> <code>autoFocus</code> so a mod's pane can fill the terminal in fullscreen mode until you press Esc, with its <code>Client</code> taking keys from the start</li>
+<li>Added <code>cacheWrite5m</code>, <code>cacheWrite1h</code> and, for Haiku 5.5, <code>longPrompt</code> to <code>modelPricing</code>, and <code>cache_write_5m</code>, <code>cache_write_1h</code>, <code>long_prompt</code> to gateway <code>pricing.overrides</code>; old keys still work</li>
+<li>Added folder-level REVIEW.md support to <code>/code-review</code>: local reviews also follow REVIEW.md files in folders above a committed change</li>
+<li>Gateway: Added <code>claude gateway --config &#x3C;file> --check config</code> to check a config file without starting, and a start now reports a bad managed policy before it connects to Postgres</li>
+<li>[VSCode] Added an "Open diff" link to edit and write permission cards in chats opened from the session list, except in the new look</li>
+<li>[VSCode] Added Remove, Edit and Send now for queued messages in the new look</li>
+<li>[VSCode] Added a Try again button under replies that failed on a server error, overload or lost connection, in the new look</li>
+<li>[VSCode] Added Quote and Side question for text selected in a reply, as buttons, in the right-click menu and in the Command Palette, in the new look</li>
+<li>[VSCode] Added a button in the new look that jumps back to the bottom of the conversation after scrolling up</li>
+<li>[VSCode] Added a count of changed lines in the chat header and a "Review Session Changes" command that open the files Claude edited in a session in one diff tab</li>
+<li>[VSCode] Added Mermaid diagrams in Claude's replies in the new look, with Show source to read their text and a button that opens them in an editor tab</li>
+<li>[VSCode] Added a box at the start of each scheduled task round in the new look, with its time and prompt</li>
+<li>[VSCode] Added "Turn off new look…" to the command menu of the new look</li>
+<li>[VSCode] Added Ctrl+Shift+Enter (Cmd+Shift+Enter on macOS) for the "allow more" answer of a permission prompt where it asked for a click, and made its ignored-key notices reach VoiceOver sooner</li>
+<li>[VSCode] Added a row in the new look that shows when Claude is still writing a file, an edit or a command</li>
+<li>[VSCode] Added a dot on the Session history button and a "Needs input" label in the history, in the new look, for a session you switched away from that is waiting for you</li>
+<li>[Claude Code on the web] Added a Git providers setting, off by default, that lets Team and Enterprise Owners limit which GitHub organizations and personal accounts can be linked to their organization</li>
+<li>[Claude Code on the web] Added One-time and Custom to the frequency menu in the New scheduled task dialog, so a cloud Claude Code task can run once or on a cron schedule</li>
+<li>[Claude Code on the web] Added a confirmation before Rewind in a cloud session, where there's no Undo, with a "Don't show again" option</li>
+<li>[Claude Code on the web] Added the environment and machine names and IDs to <code>/status</code> in your sessions on self-hosted environments, with a copy button for each ID</li>
+<li>[Claude Code on the web] Added a confirmation before regenerating or deleting a scheduled task's API token</li>
+<li>[Claude Code on the web] Added a warning in a self-hosted environment's admin details when some runners are too old for a model; it names the model and the minimum Claude Code version</li>
+<li>[Claude Tag] Added a read-only list of GitHub repositories to a Slack channel's Configure page for people who can't edit the list there</li>
+<li>[Claude Tag] Added a Connected apps section at the top of Claude Tag admin settings that shows your Slack connection, with a button to manage it</li>
+<li>[Claude Tag] Added "Copy settings to…" to the menu on Slack workspace and channel pages in Claude Tag admin settings, to share access bundles attached there with other workspaces and channels</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>Changed auto-compact's per-model auto setting to near 400K on most current 1M models, <code>-p</code> and SDK runs too (rolling out; on now with third-party providers or telemetry off); see <code>/autocompact</code></li>
+<li>Changed Grep to apply fewer ignore files in some sessions, so it can show files that they used to hide</li>
+<li>Changed managed <code>PostToolUse</code> hooks so that when a tool can't use a rewrite, Claude gets an error that says so; return the tool's own output shape to keep the rewrite</li>
+<li>Changed <code>--system-prompt</code> with a <code>__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__</code> line on Bedrock, Agent Platform, Foundry, gateways or with experimental betas off: the text above it gets its own cache breakpoint</li>
+<li>Changed the survey's question on sharing the session transcript: Yes is now y then Tab</li>
+<li>Changed <code>/design-sync</code> to say why when a session can't publish your design system to Claude, and to publish with telemetry off too</li>
+<li>[VSCode] Changed the limit on grouped sessions from 1,000 to 10,000 per project, and added a notice when adding to a group would exceed it</li>
+<li>[VSCode] Changed diffs to open beside the conversation when Claude is alone in a local window of its own that is 800 px or wider, so that they no longer hide the request</li>
+<li>[VSCode] Changed usage reset times to follow VS Code's display language when the time format setting is left at its default</li>
+<li>[VSCode] Changed the MCP servers dialog to offer Reconnect before Authenticate for a server that failed to connect</li>
+<li>[VSCode] Changed the panel to say "session" instead of "conversation" or "chat" in menus, dialogs and notices, and the "New Conversation" command to "New Session"</li>
+<li>[VSCode] Changed the open file's path to go with your next message right after VS Code starts or reloads, not only after a click in it; <code>claudeCode.attachOpenFile</code> turns it off</li>
+<li>[Claude Code on the web] Changed unlinking a GitHub account to no longer turn off members' own scheduled tasks on its repositories; those run under Claude's agent identity are still turned off</li>
+<li>[Claude Code on the web] Changed renaming a cloud run of a scheduled task to rename only that run; before, it could rename the scheduled task too</li>
+<li>[Claude Code on the web] Changed cloud scheduled tasks you set up manually on claude.ai/code without a repository: most new ones are now Claude Code tasks that open there, not Chat tasks</li>
+<li>[Claude Code on the web] Changed new cloud sessions on a repository to start without waiting for a descriptive branch name; if none is ready, the branch gets a random-word name</li>
+<li>[Remote Control] Changed archiving a working, connected session from its menu to ask first; the question says the session may keep running on your computer</li>
+<li>[Claude Tag] Changed Personal connectors in Claude Tag admin settings from a row with an Edit dialog to a tab of their own under Claude's access</li>
+<li>[Claude Tag] Removed the earlier Claude in Slack app's remaining answers in workspaces not connected to Claude Tag, Pro and Max accounts included; most people now get a notice instead</li>
+</ul>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[2.1.333]]></title>
+            <link>https://code.claude.com/docs/en/changelog#2-1-333</link>
+            <guid isPermaLink="false">36ebd6d7ae472ed6</guid>
+            <pubDate>Mon, 30 Nov 2026 22:36:33 GMT</pubDate>
+            <content:encoded><![CDATA[<p><strong>Added</strong></p>
+<ul>
+<li>Added REVIEW.md support to <code>/code-review</code>: local reviews now follow the root REVIEW.md on your repository's default branch</li>
+<li>Added the ability for Claude to stop one running agent of a workflow while the others continue</li>
+<li>Gateway: Added <code>error.details.error_code: spend_limit_reached</code> to the 429 for a user's reached spend limit</li>
+<li>Added <code>CLAUDE_CODE_DISABLE_POWERSHELL_PARSER_OVERLAP=1</code> to stop a slow PowerShell parser before its retry starts, so the two don't run together</li>
+<li>Added a notice when a held message from another session expires unanswered</li>
+<li>Self-hosted runner: Added a one-time notice to a subagent resumed by a new Claude Code process, on any runner, that earlier unpushed file changes may be gone</li>
+<li>Added a <code>Runs</code> list to <code>claude plugin validate</code> for the commands and servers that a plugin's or marketplace's own files name</li>
+<li>Added a Built-in tab to <code>/plugin</code> that lists built-in plugins by group with plain names, and shows the ones your organization's settings lock on or off</li>
+<li>Added the ability for any mod to send its own records to your OpenTelemetry collector, as <code>claude_code.plugin_event</code></li>
+<li>Added the names a mod registers to <code>claude plugin validate --json</code>, with a mark on calls that may register other names</li>
+<li>Added <code>consent</code> to <code>$.prompt.submit</code> and <code>next.origin.isByPerson</code> for mods: a prompt sent in answer to your press, typed command or answer counts as a turn you started</li>
+<li>Added <code>wait: false</code> to <code>$.prompt.submit</code> for mods: the prompt enters the running turn at its next step instead of waiting for the turn to end</li>
+<li>Added <code>CommandRow</code> so mods can draw a command's slash menu label</li>
+<li>Added <code>session.end</code> for mods when Claude Code restarts itself (as on /tui) and, with the new reason <code>unload</code>, when the mod's plugin is turned off or uninstalled</li>
+<li>Added <code>lasts: "transcript"</code> to <code>$.state.set</code>, so a mod's value comes back on resume and fork, follows a rewind and survives compaction</li>
+<li>Added drawing for the rows a mod names: the terminal raises <code>ui.render</code> at the row's name and shows one dim line of its text where no mod draws it</li>
+<li>Added <code>name</code> and <code>data</code> to the rows a mod appends with <code>$.session.append</code>, read back with <code>$.session.messages({ name })</code>; a named row may have no content</li>
+<li>Added <code>$.ui.render</code> so a mod can draw a component that other mods wrap, restyle or replace</li>
+<li>Added <code>terminal</code> and <code>sandbox</code> options to <code>$.process</code> for mods</li>
+<li>Added <code>$.http.stream</code> for mods to read a response body as it arrives, <code>{ base64 }</code> request bodies on <code>$.http.fetch</code>, and <code>timeoutMs</code> (up to ten minutes) and <code>redirect: "manual"</code> on <code>$.http.fetch</code></li>
+<li>Added <code>dispose()</code> to what a mod's <code>$.command.register</code>, <code>$.tool.register</code> and <code>$.agent.register</code> calls return</li>
+<li>Added reading another saved session of the project with <code>$.session.messages({ id })</code>, for mods in terminal sessions</li>
+<li>Added <code>$.session.messages({ id })</code> for mods to read the running session's rows since its last compaction, each with a handle</li>
+<li>Added an <code>Ask</code> render site so a mod can explain a tool's permission prompt by drawing above it, and <code>tool_use_id</code> in the <code>AskUserQuestion</code> render props</li>
+<li>Added <code>$.session.load</code> for mods to resume, clear, branch or rewind the conversation between turns</li>
+<li>Added a <code>session.load</code> event for <code>/resume</code>, <code>/clear</code>, <code>/branch</code> and <code>/rewind</code> that a mod can veto; hooks on <code>*</code> or <code>session.*</code> now hear it</li>
+<li>Added a <code>session.state</code> event for mods (busy, waiting, idle), with <code>state</code> on <code>$.session.info()</code>; existing <code>*</code> and <code>session.*</code> hooks start hearing it</li>
+<li>Added punctuation characters such as "/" or "?" as a mod Button's hotkey</li>
+<li>Added the <code>ui.key</code> mod event: in the terminal, a hook that names it can pass on or take a key pressed at the prompt, in a pane or above the prompt, or swap it for an editing or moving action</li>
+<li>Added compare-and-set for files in mods: <code>$.fs.stat</code> returns a <code>version</code>, and <code>$.fs.write</code> and <code>$.fs.remove</code> accept <code>ifVersion</code></li>
+<li>Added <code>$.fs.remove</code>, <code>$.fs.rename</code>, <code>$.fs.copy</code> and byte writes on <code>$.fs.write</code> for mods</li>
+<li>Added compare-and-set to a mod's <code>$.store</code>: read a key with its version, then <code>set</code> or <code>delete</code> with <code>ifVersion</code> to act only while the key stands at that version</li>
+<li>Added traits for tools a mod registers with <code>$.tool.register</code>: read-only, concurrency-safe, destructive, runs code, a search hint, a when-to-use line and a display title</li>
+<li>Added <code>content</code> and <code>isEnd</code> to a mod's <code>tool.run</code> answer, to give Claude text and image blocks for a tool call and to end the turn after it</li>
+<li>Added a <code>Placeholder</code> render site so a mod can set the empty prompt's dim example line, and an "Example prompts" switch in <code>/plugin</code> to turn the "Try …" examples off</li>
+<li>Added <code>promptCache</code> to a mod's <code>$.session.usage()</code> and <code>session.measure</code>: whether the prompt cache is warm, when it expires and why it last missed</li>
+<li>Added <code>$.model.stream</code> for mods: a model completion read piece by piece as it is written</li>
+<li>Added <code>schema</code> and <code>thinking</code> to a mod's <code>$.model.complete</code> call, for JSON replies and extended thinking; results now name the model that answered</li>
+<li>Added <code>$.session.waitUntil</code> for mods, so <code>claude -p</code> and SDK runs wait up to 30 seconds at exit for work a mod registers</li>
+<li>Added <code>pluginId</code>, and <code>isOfficial</code> where it applies, to <code>next.origin</code> on a mod's own <code>$</code> calls; mod tests that compare that origin exactly need the new fields</li>
+<li>Added read-only <code>$.state</code> values for mods under <code>plugin: "engine"</code>: the permission mode and rules, MCP servers and terminal focus</li>
+<li>Added a read-only <code>$.state</code> value for mods under <code>plugin: "engine"</code>: the loaded plugins</li>
+<li>Added <code>place</code>, <code>key</code> and <code>priority</code> options to <code>$.ui.toast</code>, so a mod can keep, replace and remove one line on the notification bar</li>
+<li>Added <code>wait</code> to <code>$.ui.open</code> for mods: the call resolves when the pane closes, with the <code>value</code> passed to <code>$.ui.close</code></li>
+<li>Added streaming methods to the nouns mods provide: write one as <code>async function*</code>; a second parameter with no default is handed <code>{ signal }</code></li>
+<li>Added <code>agentId</code> and <code>tool_use_id</code> to <code>next.origin</code> on a mod noun's events, so a hook can tell which subagent or tool call asked</li>
+<li>Added a <code>Used by</code> row to <code>/plugin</code>, listing the mods that call a noun a mod provides</li>
+<li>[VSCode] Added the <code>claudeCode.newLook</code> setting to try a new look for the panel; it applies after a reload</li>
+<li>[VSCode] Added a note in the conversation when a fallback model answers</li>
+<li>[VSCode] Added a note to the diff tab and the permission prompt when Claude writes over a file that the editor can't show</li>
+<li>[VSCode] Added a notice when an MCP server asks for input that the panel cannot show, which was declined silently</li>
+<li>[VSCode] Added Deny, Deliver and Always deliver buttons for held messages from other sessions</li>
+<li>[VSCode] Added a Sign in link to the error shown when the Claude apps gateway no longer accepts your session</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>Changed SDK sessions to end background commands, monitors and wakeups once the host is gone and no subagent runs; <code>CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0</code> opts out; stream-json adds <code>keep_alive</code> lines</li>
+<li>Changed <code>--allowedTools</code> and <code>--tools</code> to stop the launch on some lists given as several values; put the list in one value, such as <code>--allowedTools "Read,Edit,Write"</code></li>
+<li>Changed compaction so that uploaded files, downloads and saved tool results are no longer re-attached afterwards; Claude can read them again when it needs them</li>
+<li>Changed Code Mode to be available in sessions that have OpenTelemetry tracing on; each tool call that its code makes now gets its own spans</li>
+<li>Changed <code>/team-onboarding</code> on Team and Enterprise plans to offer team sharing only in a session on your claude.ai login</li>
+<li>Changed the You should know plugin: a topic from an earlier session can come up again in different words, though exact repeats are still dropped</li>
+<li>Self-hosted runner: Changed a <code>SessionEnd</code> hook that passes its time limit on some Linux hosts to also end background programs it started; finish in time, or use the post-session hook</li>
+<li>macOS: Changed Claude's <code>find</code> and <code>grep</code>, and Grep and Glob in the desktop app's Code tab, to skip <code>~/Library/Containers</code> and <code>~/Library/Group Containers</code> when searching from above them</li>
+<li>Changed <code>claude mcp add-from-claude-desktop</code> on WSL to skip and name servers with values that look like Windows paths or use unset variables, and to say which config file it imports from</li>
+<li>Changed the terminal progress bar, now following the tab's busy status, <code>/radio</code>, spinner tips and the tab title's busy mark into built-in plugins you can turn off in <code>/plugin</code></li>
+<li>Changed <code>/stickers</code>, <code>/radio</code>, shipped spinner tips and words, example prompts and the tab title's mark to need their built-in plugins running; <code>spinnerTipsOverride</code> tips and <code>spinnerVerbs</code> still show</li>
+<li>Changed the message for a command whose built-in plugin is off or not running to name the plugin as <code>/plugin</code> lists it</li>
+<li>Changed what <code>/compact</code> prints to reach <code>session.append</code> by door <code>compaction</code>; this breaks mods that match <code>/compact</code>'s output on door <code>command</code></li>
+<li>Changed <code>prompt.attachment</code> hooks so a resume reuses a hook's rewrite or leave-out of an attachment without asking again, unless a new mod hooks it or <code>$.ui.invalidate('prompt.attachment')</code> is called</li>
+<li>Changed the spinner and turn-end words into a built-in mod you can turn off in <code>/plugin</code></li>
+<li>Changed the built-in verbs mod to also run in <code>-p</code>, the SDK, Desktop and IDE extensions; turning it off now applies to conversations exported from VS Code</li>
+<li>Changed command answers to name only the plugin that wrote them</li>
+<li>[VSCode] Changed the Cloud session list to keep hiding a newly teleported session for as long as its local copy exists</li>
+<li>[VSCode] Changed <code>vscode://anthropic.claude-code/open</code> links to refuse prompts over 5,000 characters</li>
+<li>[VSCode] Changed the output log to show Claude Code's debug lines after start-up only at log level Debug</li>
+</ul>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[2.1.332]]></title>
+            <link>https://code.claude.com/docs/en/changelog#2-1-332</link>
+            <guid isPermaLink="false">f7307c50177896cc</guid>
+            <pubDate>Wed, 25 Nov 2026 01:37:45 GMT</pubDate>
+            <content:encoded><![CDATA[<p><strong>Added</strong></p>
+<ul>
+<li>Added skills from MCP servers (beta). They show as <code>server:skill</code> in the <code>/</code> menu; other skills keep their names</li>
+<li>Added a <code>PreSkillShellCommand</code> hook event that can refuse a skill or command's inline shell commands as it loads; on 2.1.331 and older, a settings file naming it opens a dialog at start</li>
+<li>Added "Always deliver" to the prompt for held messages from other sessions</li>
+<li>Added a footer line that stays while a flagged message has your session on a different model, until you pick one with <code>/model</code></li>
+<li>Added an OpenTelemetry <code>assistant_response</code> event for text Claude sends through SendUserMessage or Cowork's message tool, when response logging is on</li>
+<li>Added a warning in VS Code and Desktop's Code tab when part of a session couldn't be saved, saying how to save it with <code>/compact</code></li>
+<li>Added a notice in VS Code and Desktop's Code tab when a resumed session's earlier messages weren't loaded, as the terminal already shows</li>
+<li>Added your Cyber Verification Program access tier to the startup header, beside the model name when your tier applies to that model and you're signed in with a claude.ai account</li>
+<li>[VSCode] Added a notification in more cases when closing a proposed diff leaves the edit unapplied, and stopped the diff notifications on a split copy of an answered diff</li>
+<li>[VSCode] Added a warning when restoring a conversation with <code>/rewind</code> in the side bar stops a self-paced <code>/loop</code></li>
+<li>[VSCode] Added the installed version to the rows of Manage plugins</li>
+</ul>
+<p><strong>Changed</strong></p>
+<ul>
+<li>Updated computer use on macOS to newer safety rules, so some actions are refused and typing can be slower</li>
+<li>Changed terminal and VS Code sessions moved to Sonnet 5 or 5.5 on Bedrock Mantle, Agent Platform and Foundry to start in auto mode if no mode is set; set <code>disableAutoMode</code> to <code>"disable"</code> to stop it</li>
+<li>Changed the <code>sonnet</code> model alias on Google Cloud's Agent Platform and Microsoft Foundry to Sonnet 5.5, and Foundry's <code>opus</code> alias to Opus 5.5; <code>sonnet</code> on Amazon Bedrock stays at Sonnet 4.5</li>
+<li>Changed the default model on Microsoft Foundry to Sonnet 5.5: deploy <code>claude-sonnet-5-5</code>, or set <code>ANTHROPIC_DEFAULT_SONNET_MODEL</code> to a model you have deployed</li>
+<li>Changed <code>sonnet</code> and background requests on Google Cloud's Agent Platform to read <code>VERTEX_REGION_CLAUDE_5_5_SONNET</code>; with only the <code>4_5</code> variable set they go to <code>CLOUD_ML_REGION</code> or <code>us-east5</code></li>
+<li>Changed <code>--model default</code> and a Default pick to move to an older model when that model isn't available, instead of stopping with an error; in auto mode, only to a model auto mode accepts</li>
+<li>Changed Microsoft Foundry: Claude Sonnet 4, Opus 4 and Opus 4.1 now count as retired, so step-downs stop above them and a pin to one warns that it was retired</li>
+<li>Changed the Claude apps gateway's built-in model list: Sonnet 5.5 replaces Sonnet 4.5 as its second model, and Claude Desktop starts on it where a policy allows no Opus 4.6</li>
+<li>Changed SDK and <code>claude -p</code> mid-turn messages to count as the user's where feature flags aren't fetched, as on clouds or with telemetry off, from Opus 4.8 on; mark relayed text <code>isSynthetic: true</code></li>
+<li>Changed <code>computer-use</code> to a reserved skill name on Macs with computer use on: your own skill or command of that name stops loading, and a start-up notice says to rename it</li>
+<li>Changed the default OpenTelemetry <code>service.name</code> of desktop Code tab sessions to <code>claude-code-desktop</code>; update filters keyed on <code>claude-code</code>, or set <code>OTEL_SERVICE_NAME</code> to keep the old name</li>
+<li>Changed OpenTelemetry <code>tool_input</code> to show only the length of text sent through SendUserMessage or Cowork's message tool, unless response logging is on (<code>OTEL_LOG_ASSISTANT_RESPONSES=1</code>)</li>
+<li>Self-hosted runner: Changed <code>CLAUDE_CODE_OAUTH_TOKEN</code>: its prefix can now end in <code>oat02-</code> as well as <code>oat01-</code>. Update proxy rules and log scrubbers that match <code>oat01-</code>, and mask the whole value</li>
+<li>Changed <code>claude self-hosted-runner setup</code> with no arguments on macOS and Linux to ask for the environment key in the terminal before Claude starts, and to hide it as you paste</li>
+<li>Changed Claude Desktop's Code tab on Anthropic's API to ignore default, side-request, alias and subagent model ids not starting with <code>claude</code> in your own settings beside a gateway address</li>
+<li>Changed Claude Desktop's Code tab on Anthropic's API to ignore a <code>CLAUDE_CODE_AUTO_COMPACT_WINDOW</code> under 200K in your own settings beside a gateway address; use <code>/autocompact</code> instead</li>
+<li>Changed plan mode in the desktop app's Code tab and VS Code to ask for approval instead of refusing when no auto mode safety check can judge a command, for plans entered from Manual or Accept edits</li>
+<li>Changed PgUp and Home to go to No on destructive questions, such as <code>/clear</code> from an agent's view</li>
+<li>Changed <code>/feedback</code> drafts in the terminal to open on Not now, above separate rows to send the report alone or with the transcript</li>
+<li>Changed tap-mode voice dictation to keep the microphone on until 60 seconds without new words or 10 minutes, up from 15 seconds and 2 minutes, then keep the text unsent; the next tap adds to it</li>
+<li>Changed tap-mode voice dictation to stop when you send the prompt, and to stop and say why when you edit it, a panel covers it, or the connection or a separate recorder program is lost</li>
+<li>Changed <code>/schedule</code>, permission prompts and <code>/loop</code>'s cloud offer to say "cloud scheduled task" instead of "routine" or "cloud schedule"; <code>/routines</code> still works</li>
+<li>Changed model switches from the Claude mobile app or claude.ai to keep the effort level you saved for the previous model when none is saved for the new one</li>
+<li>Changed the <code>hint</code> a mod's <code>PromptHint</code> hook receives to leave out the hint for selected text when the fullscreen footer has a label on its right</li>
+<li>Changed <code>awsCredentialExport</code> to time out after 10 minutes instead of waiting forever</li>
+<li>[VSCode] Changed voice dictation to stop by itself after 60 seconds without recognized speech or 10 minutes, up from 15 seconds and 2 minutes, so the microphone can stay on longer</li>
+<li>[VSCode] Changed voice dictation to stop, and say why, when the microphone stops sending audio or the panel stays hidden</li>
+</ul>]]></content:encoded>
+        </item>
+    </channel>
+</rss>

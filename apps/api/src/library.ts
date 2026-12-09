@@ -62,7 +62,7 @@ export interface ItemRow {
 export type Stage = "snapshot" | "extract" | "transcribe" | "enrich" | "connect" | "visual";
 
 /** A running stage older than this is presumed dead (Queue consumers stop after 15 minutes). */
-const STAGE_LEASE_MS = 16 * 60 * 1000;
+export const STAGE_LEASE_MS = 16 * 60 * 1000;
 
 export const ITEM_COLUMNS =
   "id, type, url, title, author, published_on, site, language, status, error, shelf, shelf_changed_at, shelf_changed_by, touched_at, resurfaced_at, progress, reading_offset, reading_fraction, media_position, page, triage_score, not_for_publication, do_not_process, enrichment, created_at, updated_at";
@@ -715,6 +715,16 @@ export class Library {
     await this.jobUpdate(itemId, stage, "queued", error, now(), target).run();
   }
 
+  /** Queues a stalled stage again and counts it as an attempt (the sweep in pipeline.ts). */
+  async releaseStalled(itemId: string, stage: Stage, target: string, at: number): Promise<void> {
+    await this.db
+      .prepare(
+        "UPDATE jobs SET status = 'queued', attempts = attempts + 1, updated_at = ? WHERE user_id = ? AND item_id = ? AND stage = ? AND target_id = ? AND status IN ('queued', 'running')",
+      )
+      .bind(at, this.userId, itemId, stage, target)
+      .run();
+  }
+
   /** Marks a claimed stage done. */
   jobDone(itemId: string, stage: Stage, at: number, target = ""): D1PreparedStatement {
     return this.jobUpdate(itemId, stage, "done", null, at, target);
@@ -776,7 +786,8 @@ export class Library {
     return this.db
       .prepare(
         `INSERT INTO jobs (id, user_id, item_id, stage, target_id, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (item_id, stage, target_id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at`,
+         ON CONFLICT (item_id, stage, target_id) DO UPDATE SET status = excluded.status, updated_at = excluded.updated_at,
+           attempts = 0, error = NULL`,
       )
       .bind(newId(), this.userId, itemId, stage, target, status, at, at);
   }

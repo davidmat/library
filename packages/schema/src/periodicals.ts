@@ -4,6 +4,7 @@
  * the same for every connector kind.
  */
 import { z } from "zod";
+import { Block } from "./content";
 
 /** One field of a connector's subscription form, rendered by clients without knowing the connector. */
 export const SourceField = z.object({
@@ -24,6 +25,11 @@ export const ConnectorInfo = z.object({
   fields: z.array(SourceField),
   /** Settings that belong to the account, not one subscription; shown in Membership. */
   accountFields: z.array(SourceField).optional(),
+  /**
+   * The list format the connector imports and exports (OPML for feeds), when it has one: its
+   * name for the buttons and the file types a file picker accepts.
+   */
+  listFormat: z.object({ name: z.string(), accept: z.string() }).optional(),
 });
 export type ConnectorInfo = z.infer<typeof ConnectorInfo>;
 
@@ -45,11 +51,23 @@ export type Subscribe = z.infer<typeof Subscribe>;
 export const SourceStatus = z.enum(["pending", "ok", "failing"]);
 export type SourceStatus = z.infer<typeof SourceStatus>;
 
+/** Which version of an Entry opens first (decision 432): the rule decides, or always one. */
+export const SourceContent = z.enum(["auto", "feed", "page"]);
+export type SourceContent = z.infer<typeof SourceContent>;
+
 export const Source = z.object({
   id: z.string(),
   kind: z.string(),
   address: z.string(),
+  /** The owner's name for the Source, else the Source's own title. */
   title: z.string().nullable(),
+  /** The Source's own title, as its last check gave it. */
+  feedTitle: z.string().nullable(),
+  /** The owner's folder for the Source, if any. */
+  folder: z.string().nullable(),
+  content: SourceContent,
+  /** The Source's icon: the one it names, else the site's favicon. */
+  iconUrl: z.string().nullable(),
   /** The site the Source belongs to, when it names one. */
   siteUrl: z.string().nullable(),
   settings: z.record(z.string(), z.string()),
@@ -58,7 +76,7 @@ export const Source = z.object({
   error: z.string().nullable(),
   lastCheckedAt: z.number().nullable(),
   nextCheckAt: z.number(),
-  /** Entries not yet saved, promoted or expired. */
+  /** Entries the owner has not read, of those still in Periodicals. */
   unreadCount: z.number().int().nonnegative(),
   createdAt: z.number(),
   updatedAt: z.number(),
@@ -76,9 +94,15 @@ export type SourceList = z.infer<typeof SourceList>;
 export const EntryState = z.enum(["unread", "read", "promoted", "saved", "expired"]);
 export type EntryState = z.infer<typeof EntryState>;
 
+/** Whether an Entry's feed carries the whole piece, an opening, or nothing to read (decision 440). */
+export const ContentKind = z.enum(["full", "excerpt", "none"]);
+export type ContentKind = z.infer<typeof ContentKind>;
+
 export const Entry = z.object({
   id: z.string(),
   sourceId: z.string(),
+  /** The Source's title as the owner sees it. */
+  sourceTitle: z.string().nullable(),
   url: z.string(),
   title: z.string().nullable(),
   author: z.string().nullable(),
@@ -88,6 +112,11 @@ export const Entry = z.object({
   state: EntryState,
   /** The item made when the Entry was saved. */
   itemId: z.string().nullable(),
+  /** When the owner read it; null while unread (decision 434). */
+  readAt: z.number().nullable(),
+  contentKind: ContentKind,
+  /** The lead image's address. */
+  image: z.string().nullable(),
   expiresAt: z.number(),
   createdAt: z.number(),
   updatedAt: z.number(),
@@ -95,12 +124,30 @@ export const Entry = z.object({
 export type Entry = z.infer<typeof Entry>;
 
 /** Body of `GET /entries`: newest first; `next` is the cursor of the following page. */
-export const EntryList = z.object({ entries: z.array(Entry), next: z.string().nullable() });
+export const EntryList = z.object({
+  entries: z.array(Entry),
+  next: z.string().nullable(),
+  /**
+   * The server's time of this answer (the API always sends it). Mark all as read sends the first
+   * page's `asOf` as `before`, so the cutoff and entries' `createdAt` come from the same clock.
+   */
+  asOf: z.number().int().optional(),
+});
 export type EntryList = z.infer<typeof EntryList>;
+
+/**
+ * The owner's views of Periodicals: `unread` (not read yet), `all` (everything still there) and
+ * `saved` (saved as items).
+ */
+export const EntryView = z.enum(["unread", "all", "saved"]);
+export type EntryView = z.infer<typeof EntryView>;
 
 /** Query of `GET /entries`. Without `state`, every Entry that has not expired. */
 export const EntryQuery = z.object({
   source: z.string().optional(),
+  /** Only the Sources in this folder. */
+  folder: z.string().min(1).max(100).optional(),
+  view: EntryView.default("all"),
   state: EntryState.optional(),
   before: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -110,3 +157,89 @@ export type EntryQuery = z.infer<typeof EntryQuery>;
 /** Body of `POST /entries/:id/save`: the Entry and the item it became. */
 export const EntrySaved = z.object({ entry: Entry, itemId: z.string() });
 export type EntrySaved = z.infer<typeof EntrySaved>;
+
+/** A file an Entry attaches: podcast audio, a video, an image. */
+export const Enclosure = z.object({
+  url: z.string(),
+  type: z.string().nullable(),
+  length: z.number().nullable(),
+});
+export type Enclosure = z.infer<typeof Enclosure>;
+
+/** Which version of an Entry to read: what the feed sent, or its page extracted. */
+export const ContentOrigin = z.enum(["feed", "page"]);
+export type ContentOrigin = z.infer<typeof ContentOrigin>;
+
+/** Query of `GET /entries/:id/content`: `auto` lets the Source's content setting decide. */
+export const EntryContentQuery = z.object({
+  origin: z.enum(["auto", "feed", "page"]).default("auto"),
+});
+export type EntryContentQuery = z.infer<typeof EntryContentQuery>;
+
+/**
+ * Body of `GET /entries/:id/content` (decision 431): the Entry's content as canonical blocks,
+ * never the feed's HTML. When the page was asked for and could not be read, the feed's version
+ * is served with the reason.
+ */
+export const EntryContent = z.object({
+  entryId: z.string(),
+  origin: ContentOrigin,
+  blocks: z.array(Block),
+  words: z.number().int().nonnegative(),
+  /** Whether the other version can be shown: it exists, or the page can be fetched. */
+  feed: z.boolean(),
+  page: z.enum(["ready", "possible", "failed"]),
+  /** Why the page could not be read, when it was asked for and failed. */
+  pageError: z.string().nullable(),
+  enclosures: z.array(Enclosure),
+});
+export type EntryContent = z.infer<typeof EntryContent>;
+
+/** Body of `POST /entries/:id/read`. */
+export const MarkRead = z.object({ read: z.boolean() });
+export type MarkRead = z.infer<typeof MarkRead>;
+
+/**
+ * Body of `POST /entries/read`: marks as read every unread Entry of a Source, a folder or all of
+ * them that arrived at or before `before` (the newest arrival the client had loaded).
+ */
+export const MarkAllRead = z.object({
+  source: z.string().optional(),
+  folder: z.string().min(1).max(100).optional(),
+  before: z.number().int().nonnegative(),
+});
+export type MarkAllRead = z.infer<typeof MarkAllRead>;
+
+/** Answer of `POST /entries/read`. */
+export const MarkedRead = z.object({ marked: z.number().int().nonnegative() });
+export type MarkedRead = z.infer<typeof MarkedRead>;
+
+/** Body of `PATCH /sources/:id`: a null or empty title or folder clears it. */
+export const SourceUpdate = z
+  .object({
+    title: z.string().max(200).nullable(),
+    folder: z.string().max(100).nullable(),
+    content: SourceContent,
+  })
+  .partial();
+export type SourceUpdate = z.infer<typeof SourceUpdate>;
+
+/** Query of `POST /sources/import` and `GET /sources/export`: the connector whose list it is. */
+export const SourceListQuery = z.object({ kind: z.string().min(1).max(40) });
+export type SourceListQuery = z.infer<typeof SourceListQuery>;
+
+/** One line of an import's report. */
+export const ImportedSource = z.object({
+  /** The address the list named. */
+  address: z.string(),
+  title: z.string().nullable(),
+  outcome: z.enum(["added", "subscribed", "refused"]),
+  /** Why it was refused. */
+  reason: z.string().nullable(),
+  sourceId: z.string().nullable(),
+});
+export type ImportedSource = z.infer<typeof ImportedSource>;
+
+/** Answer of `POST /sources/import`. */
+export const SourceImport = z.object({ sources: z.array(ImportedSource) });
+export type SourceImport = z.infer<typeof SourceImport>;

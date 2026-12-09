@@ -362,15 +362,25 @@ export async function createCapture(
   return created;
 }
 
-/** How long Browser Rendering waits for the embedded player to show the frame. */
-const FRAME_WAIT_MS = 4000;
+/**
+ * YouTube's player marks itself as playing, and not buffering, once the video runs at the moment
+ * asked for. YouTube gives a browser like this one only the start of a video (about the first
+ * half minute, measured on 09/12/2026): further in the player buffers for ever, its picture black
+ * with only the subtitles drawn. So this frame is the fallback for the start of a video; the web
+ * app sends the frame of any moment from the owner's own tab (decision 363).
+ */
+const FRAME_PLAYING = ".html5-video-player.playing-mode:not(.buffering-mode)";
+/** How long the player gets to start playing; past that the moment keeps no frame. */
+const FRAME_PLAYING_MS = 10_000;
+/** A short wait after that, for the first pictures to be drawn. */
+const FRAME_WAIT_MS = 1500;
 
 /**
  * A frame of a YouTube video at a moment, from YouTube's embedded player in Browser Rendering.
  * Null when the page cannot be rendered; the moment then keeps no frame.
  */
 export async function youtubeFrame(
-  env: Pick<Env, "BROWSER">,
+  env: Pick<Env, "BROWSER" | "WEB_ORIGIN">,
   item: Pick<Item, "url">,
   at: number,
 ): Promise<StoredImage | null> {
@@ -383,6 +393,10 @@ export async function youtubeFrame(
       url,
       viewport: { width: 1280, height: 720 },
       gotoOptions: { waitUntil: "networkidle2" },
+      // YouTube's embedded player refuses a request that does not say which site embeds it
+      // ("Video player configuration error", error 153): the frame would be that error screen.
+      setExtraHTTPHeaders: { Referer: `${env.WEB_ORIGIN}/` },
+      waitForSelector: { selector: FRAME_PLAYING, timeout: FRAME_PLAYING_MS },
       waitForTimeout: FRAME_WAIT_MS,
       screenshotOptions: { type: "jpeg", quality: 80 },
     });
@@ -407,7 +421,7 @@ const VISION_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as c
 const SVG_MARKUP_CHARS = 12_000;
 
 export async function describeCapture(
-  env: Pick<Env, "DB" | "SNAPSHOTS" | "BROWSER">,
+  env: Pick<Env, "DB" | "SNAPSHOTS" | "BROWSER" | "WEB_ORIGIN">,
   library: Library,
   models: Models,
   highlight: Highlight,

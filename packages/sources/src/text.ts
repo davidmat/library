@@ -48,6 +48,17 @@ export function htmlToText(html: string): string {
   );
 }
 
+/** Plain text as HTML: blank lines separate paragraphs, single line breaks stay. */
+export function textToHtml(text: string): string {
+  const escaped = (value: string) =>
+    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return tidy(text)
+    .split(/\n{2,}/)
+    .filter((p) => p.trim())
+    .map((p) => `<p>${escaped(p).replace(/\n/g, "<br>")}</p>`)
+    .join("\n");
+}
+
 /** At most `max` characters, cut at a word where there is one. */
 export function truncate(text: string, max: number): string {
   if (text.length <= max) return text;

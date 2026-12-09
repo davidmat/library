@@ -1,0 +1,120 @@
+{
+  "format": "rss",
+  "title": "Mozilla Hacks – the Web developer blog",
+  "siteUrl": "https://hacks.mozilla.org/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://hacks.mozilla.org/?p=48385",
+      "url": "https://hacks.mozilla.org/2026/08/intent-to-ship-jpeg-xl/",
+      "title": "Intent to Ship: JPEG XL",
+      "author": "Jake Archibald",
+      "published": "2026-08-24T15:32:15Z",
+      "words": 573,
+      "start": "It isn’t often that new image formats land in browsers. In the early 2000s we ha",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://hacks.mozilla.org/?p=48374",
+      "url": "https://hacks.mozilla.org/2026/06/pact-anonymous-credentials-for-the-web/",
+      "title": "PACT: Anonymous Credentials for the Web",
+      "author": "Dennis Jackson",
+      "published": "2026-06-23T15:29:52Z",
+      "words": 3815,
+      "start": "This is the technical companion to our update on Distilled, “Keeping the web ope",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://hacks.mozilla.org/?p=48329",
+      "url": "https://hacks.mozilla.org/2026/05/web-serial-support-in-firefox/",
+      "title": "Announcing Web Serial Support in Firefox",
+      "author": "Haik Aftandilian",
+      "published": "2026-05-21T18:00:05Z",
+      "words": 1015,
+      "start": "Support for Web Serial in Firefox 151 for Desktop Firefox can now connect direct",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://hacks.mozilla.org/?p=48309",
+      "url": "https://hacks.mozilla.org/2026/05/behind-the-scenes-hardening-firefox/",
+      "title": "Behind the Scenes Hardening Firefox with Claude Mythos Preview",
+      "author": "Brian Grinstead",
+      "published": "2026-05-07T16:01:21Z",
+      "words": 2403,
+      "start": "Two weeks ago we announced that we had identified and fixed an unprecedented num",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://hacks.mozilla.org/?p=48312",
+      "url": "https://hacks.mozilla.org/2026/05/trustworthy-javascript-for-the-open-web/",
+      "title": "Trustworthy JavaScript for the Open Web",
+      "author": "Firefox Security Team",
+      "published": "2026-05-05T15:49:11Z",
+      "words": 465,
+      "start": "The open web is a critical platform for applications that handle highly sensitiv",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://hacks.mozilla.org/?p=48302",
+      "url": "https://hacks.mozilla.org/2026/03/firefox-developer-edition-and-beta-try-out-mozillas-rpm-package/",
+      "title": "Firefox Developer Edition and Beta: Try out Mozilla’s .rpm package!",
+      "author": "Bastien Orivel",
+      "published": "2026-03-25T16:17:11Z",
+      "words": 404,
+      "start": "In January, we introduced our Nightly package for RPM-based Linux distributions.",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://hacks.mozilla.org/?p=48278",
+      "url": "https://hacks.mozilla.org/2026/02/making-webassembly-a-first-class-language-on-the-web/",
+      "title": "Why is WebAssembly a second-class language on the web?",
+      "author": "Ryan Hunt",
+      "published": "2026-02-26T16:02:36Z",
+      "words": 3020,
+      "start": "This post is an expanded version of a presentation I gave at the 2025 WebAssembl",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://hacks.mozilla.org/?p=48258",
+      "url": "https://hacks.mozilla.org/2026/02/goodbye-innerhtml-hello-sethtml-stronger-xss-protection-in-firefox-148/",
+      "title": "Goodbye innerHTML, Hello setHTML: Stronger XSS Protection in Firefox 148",
+      "author": "Tom Schuster",
+      "published": "2026-02-24T13:00:02Z",
+      "words": 550,
+      "start": "Cross-site scripting (XSS) remains one of the most prevalent vulnerabilities on ",
+      "blocks": [
+        "code",
+        "image"
+      ]
+    }
+  ]
+}

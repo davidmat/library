@@ -18,7 +18,7 @@ import { writeSourcePage } from "./encyclopedia/sources";
 import { enrichItem } from "./enrichment";
 import { Highlights } from "./highlights";
 import { Ledger } from "./ledger";
-import { Library } from "./library";
+import { Library, STAGE_LEASE_MS, type Stage } from "./library";
 import {
   StageSkipped,
   storeMedia,
@@ -107,6 +107,9 @@ const FILE_TYPES = new Set(["pdf", "epub", "audio", "video"]);
 function messageUser(message: PipelineMessage): string {
   return message.userId;
 }
+
+/** How long a delivery that found its stage busy waits: until the holder's lease has run out. */
+export const BUSY_RETRY_SECONDS = STAGE_LEASE_MS / 1000 + 60;
 
 /** Another delivery is running this stage; the message is retried later without counting a failure. */
 export class StageBusy extends Error {}
@@ -262,7 +265,7 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   else if (enrich) await sendEnrich(env, library.userId, item.id);
 }
 
-async function sendEnrich(env: Env, userId: string, itemId: string): Promise<void> {
+async function sendEnrich(env: Pick<Env, "INGEST">, userId: string, itemId: string): Promise<void> {
   await env.INGEST.send({ stage: "enrich", userId, itemId } satisfies PipelineMessage);
 }
 
@@ -349,7 +352,10 @@ export async function handleBatch(
       message.ack();
     } catch (error) {
       if (error instanceof StageBusy) {
-        message.retry({ delaySeconds: 60 });
+        // Another delivery holds the stage. Look again once its lease has run out: retrying
+        // sooner would use up the queue's retries while a consumer that died still holds it,
+        // and the stage would then never run again.
+        message.retry({ delaySeconds: BUSY_RETRY_SECONDS });
         continue;
       }
       const final = message.attempts >= MAX_ATTEMPTS || error instanceof StageSkipped;
@@ -378,6 +384,66 @@ export async function handleBatch(
       }
     }
   }
+}
+
+/** A stage's job has stalled when it has been queued or running this long without a change. */
+export const STALLED_AFTER_MS = STAGE_LEASE_MS + 4 * 60 * 1000;
+const STALLED_LIMIT = 50;
+
+/**
+ * Picks up pipeline stages that stalled: a consumer that died while it held one, or a message the
+ * queue gave up on. Without this an item waits for its transcript or its summary for ever, as
+ * nothing else looks at the job again. A stalled stage is queued again; once its runs and the
+ * sweep's requeues together reach MAX_ATTEMPTS it is failed for good, like a stage whose message
+ * ran out of retries. Runs from the cron
+ * trigger; a second message for a stage that is in fact running finds it busy and waits.
+ */
+export async function recoverStalledJobs(
+  env: Pick<Env, "DB" | "INGEST">,
+  at = Date.now(),
+): Promise<{ requeued: number; failed: number }> {
+  const { results } = await env.DB.prepare(
+    `SELECT user_id, item_id, stage, target_id, attempts FROM jobs
+     WHERE status IN ('queued', 'running') AND updated_at < ? ORDER BY updated_at LIMIT ?`,
+  )
+    .bind(at - STALLED_AFTER_MS, STALLED_LIMIT)
+    .all<{ user_id: string; item_id: string; stage: Stage; target_id: string; attempts: number }>();
+  let requeued = 0;
+  let failed = 0;
+  for (const job of results) {
+    const library = new Library(env.DB, job.user_id);
+    const { user_id: userId, item_id: itemId, stage } = job;
+    if (job.attempts >= MAX_ATTEMPTS) {
+      await library.recordFailure(
+        itemId,
+        stage,
+        `it did not finish in ${job.attempts} attempts`,
+        job.target_id,
+      );
+      // Without a transcript the item is still enriched from what its page said.
+      if (stage === "transcribe") await sendEnrich(env, userId, itemId);
+      failed++;
+      continue;
+    }
+    // The message does not say whether the owner asked for a visual pass. A stalled job exists
+    // because something queued it, so it keeps the owner's budget class.
+    const message: PipelineMessage =
+      stage === "connect"
+        ? { stage, userId, itemId, highlightId: job.target_id }
+        : stage === "visual"
+          ? { stage, userId, itemId, requested: true }
+          : { stage, userId, itemId };
+    try {
+      // Counted like a run, so a stage whose message never arrives is given up on as well.
+      await library.releaseStalled(itemId, stage, job.target_id, at);
+      await env.INGEST.send(message);
+      requeued++;
+    } catch (error) {
+      // One job that cannot be queued must not keep the others waiting; the next sweep retries.
+      console.error("stalled job", stage, itemId, (error as Error).message);
+    }
+  }
+  return { requeued, failed };
 }
 
 /** Plain fetch first; Browser Rendering when the plain response is an error or nearly empty. */

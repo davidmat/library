@@ -312,6 +312,29 @@
           "price": {
             "$ref": "#/components/schemas/AiPrice"
           },
+          "scores": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "enum": [
+                "summarise",
+                "decide",
+                "relate",
+                "embed",
+                "agent",
+                "repair",
+                "transcribe",
+                "watch",
+                "websearch",
+                "describe"
+              ]
+            },
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
           "note": {
             "type": "string"
           },
@@ -1907,6 +1930,22 @@
             "items": {
               "$ref": "#/components/schemas/SourceField"
             }
+          },
+          "listFormat": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "accept": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "accept"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -1931,6 +1970,21 @@
           "connectors"
         ],
         "additionalProperties": false
+      },
+      "ContentKind": {
+        "type": "string",
+        "enum": [
+          "full",
+          "excerpt",
+          "none"
+        ]
+      },
+      "ContentOrigin": {
+        "type": "string",
+        "enum": [
+          "feed",
+          "page"
+        ]
       },
       "CreateCapture": {
         "oneOf": [
@@ -2376,6 +2430,32 @@
         },
         "additionalProperties": false
       },
+      "Enclosure": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "length": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "url",
+          "type",
+          "length"
+        ],
+        "additionalProperties": false
+      },
       "EncyclopediaIndex": {
         "type": "object",
         "properties": {
@@ -2488,6 +2568,12 @@
           "sourceId": {
             "type": "string"
           },
+          "sourceTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "url": {
             "type": "string"
           },
@@ -2524,6 +2610,21 @@
               "null"
             ]
           },
+          "readAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "contentKind": {
+            "$ref": "#/components/schemas/ContentKind"
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "expiresAt": {
             "type": "number"
           },
@@ -2537,6 +2638,7 @@
         "required": [
           "id",
           "sourceId",
+          "sourceTitle",
           "url",
           "title",
           "author",
@@ -2544,9 +2646,86 @@
           "summary",
           "state",
           "itemId",
+          "readAt",
+          "contentKind",
+          "image",
           "expiresAt",
           "createdAt",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "EntryContent": {
+        "type": "object",
+        "properties": {
+          "entryId": {
+            "type": "string"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/ContentOrigin"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            }
+          },
+          "words": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "feed": {
+            "type": "boolean"
+          },
+          "page": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "possible",
+              "failed"
+            ]
+          },
+          "pageError": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enclosures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Enclosure"
+            }
+          }
+        },
+        "required": [
+          "entryId",
+          "origin",
+          "blocks",
+          "words",
+          "feed",
+          "page",
+          "pageError",
+          "enclosures"
+        ],
+        "additionalProperties": false
+      },
+      "EntryContentQuery": {
+        "type": "object",
+        "properties": {
+          "origin": {
+            "default": "auto",
+            "type": "string",
+            "enum": [
+              "auto",
+              "feed",
+              "page"
+            ]
+          }
+        },
+        "required": [
+          "origin"
         ],
         "additionalProperties": false
       },
@@ -2564,6 +2743,11 @@
               "string",
               "null"
             ]
+          },
+          "asOf": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -2577,6 +2761,15 @@
         "properties": {
           "source": {
             "type": "string"
+          },
+          "folder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "view": {
+            "default": "all",
+            "$ref": "#/components/schemas/EntryView"
           },
           "state": {
             "$ref": "#/components/schemas/EntryState"
@@ -2592,6 +2785,7 @@
           }
         },
         "required": [
+          "view",
           "limit"
         ],
         "additionalProperties": false
@@ -2620,6 +2814,14 @@
           "promoted",
           "saved",
           "expired"
+        ]
+      },
+      "EntryView": {
+        "type": "string",
+        "enum": [
+          "unread",
+          "all",
+          "saved"
         ]
       },
       "ExtractorInfo": {
@@ -2785,6 +2987,48 @@
           "pdf_region",
           "video_moment"
         ]
+      },
+      "ImportedSource": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "added",
+              "subscribed",
+              "refused"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "address",
+          "title",
+          "outcome",
+          "reason",
+          "sourceId"
+        ],
+        "additionalProperties": false
       },
       "Inline": {
         "anyOf": [
@@ -3453,6 +3697,149 @@
         },
         "additionalProperties": false
       },
+      "JobList": {
+        "type": "object",
+        "properties": {
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobState"
+            }
+          }
+        },
+        "required": [
+          "jobs"
+        ],
+        "additionalProperties": false
+      },
+      "JobName": {
+        "type": "string",
+        "enum": [
+          "stalled",
+          "periodicals",
+          "librarian",
+          "publicist",
+          "encyclopedia",
+          "bulletin"
+        ]
+      },
+      "JobRun": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobName"
+          },
+          "trigger": {
+            "type": "string",
+            "enum": [
+              "cron",
+              "admin"
+            ]
+          },
+          "by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "ok",
+              "failed"
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "queuedAt": {
+            "type": "number"
+          },
+          "startedAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "finishedAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "job",
+          "trigger",
+          "by",
+          "status",
+          "result",
+          "error",
+          "queuedAt",
+          "startedAt",
+          "finishedAt"
+        ],
+        "additionalProperties": false
+      },
+      "JobState": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/JobName"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "active": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "job",
+          "last",
+          "active"
+        ],
+        "additionalProperties": false
+      },
       "LibrarianAnswer": {
         "type": "object",
         "properties": {
@@ -3782,6 +4169,54 @@
           "sup"
         ]
       },
+      "MarkAllRead": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "before": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "before"
+        ],
+        "additionalProperties": false
+      },
+      "MarkedRead": {
+        "type": "object",
+        "properties": {
+          "marked": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "marked"
+        ],
+        "additionalProperties": false
+      },
+      "MarkRead": {
+        "type": "object",
+        "properties": {
+          "read": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "read"
+        ],
+        "additionalProperties": false
+      },
       "McpOrigin": {
         "type": "object",
         "properties": {
@@ -3926,6 +4361,46 @@
           "notes",
           "connectorSections",
           "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "MembershipCard": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "memberSince": {
+            "type": "number"
+          },
+          "memberNumber": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "highlights": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "name",
+          "memberSince",
+          "memberNumber",
+          "items",
+          "highlights",
+          "pages"
         ],
         "additionalProperties": false
       },
@@ -5713,6 +6188,27 @@
               "null"
             ]
           },
+          "feedTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "folder": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content": {
+            "$ref": "#/components/schemas/SourceContent"
+          },
+          "iconUrl": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "siteUrl": {
             "type": [
               "string",
@@ -5763,6 +6259,10 @@
           "kind",
           "address",
           "title",
+          "feedTitle",
+          "folder",
+          "content",
+          "iconUrl",
           "siteUrl",
           "settings",
           "status",
@@ -5774,6 +6274,14 @@
           "updatedAt"
         ],
         "additionalProperties": false
+      },
+      "SourceContent": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "feed",
+          "page"
+        ]
       },
       "SourceField": {
         "type": "object",
@@ -5810,6 +6318,21 @@
         ],
         "additionalProperties": false
       },
+      "SourceImport": {
+        "type": "object",
+        "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportedSource"
+            }
+          }
+        },
+        "required": [
+          "sources"
+        ],
+        "additionalProperties": false
+      },
       "SourceList": {
         "type": "object",
         "properties": {
@@ -5822,6 +6345,20 @@
         },
         "required": [
           "sources"
+        ],
+        "additionalProperties": false
+      },
+      "SourceListQuery": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "kind"
         ],
         "additionalProperties": false
       },
@@ -5856,6 +6393,37 @@
           "ok",
           "failing"
         ]
+      },
+      "SourceUpdate": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content": {
+            "$ref": "#/components/schemas/SourceContent"
+          }
+        },
+        "additionalProperties": false
       },
       "Subscribe": {
         "type": "object",
@@ -9760,6 +10328,126 @@
         }
       }
     },
+    "/sources/import": {
+      "post": {
+        "operationId": "importSources",
+        "summary": "Subscribes to every source in a list file (OPML for feeds), with names and folders",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "text/x-opml": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/xml": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "text/xml": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceImport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sources/export": {
+      "get": {
+        "operationId": "exportSources",
+        "summary": "The subscriptions of one kind as a list file (OPML for feeds)",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/sources/{id}": {
       "get": {
         "operationId": "getSource",
@@ -9779,6 +10467,89 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Source"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSource",
+        "summary": "Renames a subscription, puts it in a folder or sets which version opens first",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "folder": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "content": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "feed",
+                      "page"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK.",
@@ -9892,6 +10663,30 @@
             }
           },
           {
+            "name": "folder",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "type": "string",
+              "enum": [
+                "unread",
+                "all",
+                "saved"
+              ]
+            }
+          },
+          {
             "name": "state",
             "in": "query",
             "required": false,
@@ -9950,6 +10745,67 @@
         }
       }
     },
+    "/entries/read": {
+      "post": {
+        "operationId": "markAllRead",
+        "summary": "Marks the unread entries of a source, a folder or all as read",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string"
+                  },
+                  "folder": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "before": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "before"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkedRead"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/entries/{id}": {
       "get": {
         "operationId": "getEntry",
@@ -9969,6 +10825,124 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Entry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/entries/{id}/content": {
+      "get": {
+        "operationId": "entryContent",
+        "summary": "An entry's content as blocks: what the feed sent, or its page extracted",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "default": "auto",
+              "type": "string",
+              "enum": [
+                "auto",
+                "feed",
+                "page"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryContent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/entries/{id}/read": {
+      "post": {
+        "operationId": "markEntryRead",
+        "summary": "Marks an entry read or unread",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "read": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "read"
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK.",
@@ -10832,6 +11806,39 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Membership"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/card": {
+      "get": {
+        "operationId": "membershipCard",
+        "summary": "The membership card: name, member since, member number and the library's counts",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipCard"
                 }
               }
             }
@@ -12638,6 +13645,88 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Invite"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs": {
+      "get": {
+        "operationId": "jobs",
+        "summary": "Each background job with its last run",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/jobs/{job}/run": {
+      "post": {
+        "operationId": "runJob",
+        "summary": "Queues a run of a background job now; 409 while one is unfinished",
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRun"
                 }
               }
             }

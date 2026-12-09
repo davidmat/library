@@ -23,6 +23,14 @@ Tokens are in `docs/design/riso-tokens.json`, the source of truth for both the w
 
 Follows the system setting by default. Light and Dark can be forced in Membership; on the web the choice is kept per browser (decision 195). Every token has a light and a dark value. The web app's styles are in `apps/web/src/riso.css`; change a token in `docs/design/riso-tokens.json` first, then mirror it there.
 
+## Mark
+
+Three book spines, the last one leaning, in `on-plate` white on a rounded `plate` tile, with the `pink` ink misregistered behind them; from 128 pixels up the tile carries the halftone (decision 350). It has no letters, so it does not depend on the app's name. `scripts/icons.ts` draws it and writes every icon file: the web app's favicon, Apple touch icon and manifest icons in `apps/web/public/`, and the extension's in `apps/extension/icons/`. Change the drawing there and run `pnpm --filter @library/scripts icons`.
+
+## Membership card
+
+The one printed object in the app (decision 390), in `apps/web/src/MembershipCard.tsx` and `membership-card.css`. It is the single place where the principles above are bent on purpose: a holographic foil (rainbow gradients seen through the halftone dots, a glare and a foil seal) and soft-light grain sit on the `plate`, and the pink ink misregisters by an amount that follows the tilt. The card tilts in 3D towards the pointer, or the phone's tilt, drifts slowly when left alone, and flips to a back with a signature strip, terms, a foil sticker and a Codabar barcode. With reduced motion it is drawn flat and still, and turns over without animation. It is laid out at twice its size and scaled down, because Chrome rasterises a 3D-turned layer at one pixel per CSS pixel.
+
 ## Type
 
 - Bricolage Grotesque (`display`): titles, item titles, buttons, chips, navigation.

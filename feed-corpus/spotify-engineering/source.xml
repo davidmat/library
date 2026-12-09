@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Spotify Engineering</title>
+	<atom:link href="https://engineering.atspotify.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://engineering.atspotify.com/</link>
+	<description>Spotify’s official technology blog</description>
+	<lastBuildDate>Wed, 09 Dec 2026 16:37:46 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=6.7.2</generator>
+
+<image>
+	<url>https://storage.googleapis.com/production-eng/1/2021/03/cropped-Engineering-Icon-RGB-512x512-light-120x120.png</url>
+	<title>Spotify Engineering</title>
+	<link>https://engineering.atspotify.com/</link>
+	<width>32</width>
+	<height>32</height>
+</image>
+    <item>
+      <title><![CDATA[September 29 Outage Incident Report: What we learnt]]></title>
+      <link>https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt/</link>
+      
+      <dc:creator><![CDATA[Spotify Engineering]]></dc:creator>
+      <pubDate>Fri, 27 Nov 2026 14:00:11 +0000</pubDate>
+         <category><![CDATA[incident]]></category>
+      <guid isPermaLink="false">https://engineering.atspotify.com/?p=7FtMaNu9UhMgadOZ3CY8Nr</guid>
+
+            <description><![CDATA[<p>On September 29, Spotify experienced an outage that disrupted users’ access to the platform. This outage was...</p>
+<p>The post <a href="https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt/">September 29 Outage Incident Report: What we learnt</a> appeared first on <a href="https://engineering.atspotify.com">Spotify Engineering</a>.</p>
+]]></description>
+		
+
+    
+    </item>
+  
+    <item>
+      <title><![CDATA[When Can You Ship on Offline Evals Alone?]]></title>
+      <link>https://engineering.atspotify.com/2026/11/when-can-you-ship-on-offline-evals-alone/</link>
+      
+      <dc:creator><![CDATA[Spotify Engineering]]></dc:creator>
+      <pubDate>Thu, 19 Nov 2026 13:34:19 +0000</pubDate>
+         <category><![CDATA[Data Science]]></category>
+   <category><![CDATA[Data]]></category>
+      <guid isPermaLink="false">https://engineering.atspotify.com/?p=VsQexL3R0aKDShvONdB5w</guid>
+
+            <description><![CDATA[<p>TL;DR Teams building AI features want to skip slow A/B tests and decide from offline evals alone. This post...</p>
+<p>The post <a href="https://engineering.atspotify.com/2026/11/when-can-you-ship-on-offline-evals-alone/">When Can You Ship on Offline Evals Alone?</a> appeared first on <a href="https://engineering.atspotify.com">Spotify Engineering</a>.</p>
+]]></description>
+		
+
+    
+    </item>
+  
+    <item>
+      <title><![CDATA[AI Product Management at Spotify: A View From Three Angles]]></title>
+      <link>https://engineering.atspotify.com/2026/11/ai-product-management-at-spotify-a-view-from-three-angles/</link>
+      
+      <dc:creator><![CDATA[Spotify Engineering]]></dc:creator>
+      <pubDate>Mon, 09 Nov 2026 17:53:35 +0000</pubDate>
+         <category><![CDATA[Product]]></category>
+      <guid isPermaLink="false">https://engineering.atspotify.com/?p=31BrflfI7gi4xKTIY3gvyK</guid>
+
+            <description><![CDATA[<p>Almost every article or podcast about product management and AI refers to "the AI PM" as one job. But what...</p>
+<p>The post <a href="https://engineering.atspotify.com/2026/11/ai-product-management-at-spotify-a-view-from-three-angles/">AI Product Management at Spotify: A View From Three Angles</a> appeared first on <a href="https://engineering.atspotify.com">Spotify Engineering</a>.</p>
+]]></description>
+		
+
+    
+    </item>
+  
+    <item>
+      <title><![CDATA[Advancing Generative Recommendation Inference: our collaboration with NVIDIA on TensorRT LLM]]></title>
+      <link>https://engineering.atspotify.com/2026/10/advancing-generative-recommendation-inference-our-collaboration-with-nvidia-on-tensorrt-llm/</link>
+      
+      <dc:creator><![CDATA[Spotify Engineering]]></dc:creator>
+      <pubDate>Fri, 16 Oct 2026 14:29:18 +0000</pubDate>
+         <category><![CDATA[Machine Learning]]></category>
+      <guid isPermaLink="false">https://engineering.atspotify.com/?p=237nFrtnxxwGVhert3vmha</guid>
+
+            <description><![CDATA[<p>At Spotify, every surface and interaction is personalized to you as a user: the content on the Home page, the...</p>
+<p>The post <a href="https://engineering.atspotify.com/2026/10/advancing-generative-recommendation-inference-our-collaboration-with-nvidia-on-tensorrt-llm/">Advancing Generative Recommendation Inference: our collaboration with NVIDIA on TensorRT LLM</a> appeared first on <a href="https://engineering.atspotify.com">Spotify Engineering</a>.</p>
+]]></description>
+		
+
+    
+    </item>
+  
+    <item>
+      <title><![CDATA[Introducing: Spotify Technology. Proven at Spotify, now yours. ]]></title>
+      <link>https://engineering.atspotify.com/2026/10/introducing-spotify-technology-proven-at-spotify-now-yours/</link>
+      
+      <dc:creator><![CDATA[Spotify Engineering]]></dc:creator>
+      <pubDate>Thu, 08 Oct 2026 12:30:10 +0000</pubDate>
+         <category><![CDATA[Developer Experience]]></category>
+   <category><![CDATA[Developer Tools]]></category>
+   <category><![CDATA[Product]]></category>
+      <guid isPermaLink="false">https://engineering.atspotify.com/?p=3ak5D3CnpWDbDfHK66OFCF</guid>
+
+            <description><![CDATA[<p>Introducing Spotify Technology.</p>
+<p>The post <a href="https://engineering.atspotify.com/2026/10/introducing-spotify-technology-proven-at-spotify-now-yours/">Introducing: Spotify Technology. Proven at Spotify, now yours. </a> appeared first on <a href="https://engineering.atspotify.com">Spotify Engineering</a>.</p>
+]]></description>
+		
+
+    
+    </item>
+  
+	
+  </channel>
+</rss>

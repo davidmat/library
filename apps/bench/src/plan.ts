@@ -66,13 +66,13 @@ export function typedSetting(
 }
 
 /** Reads `name input output` lines: one typed-in model per line, prices in dollars per million. */
-export function parseTyped(text: string): {
+export function parseTyped(text: string | undefined): {
   models: { model: string; price: { input: number; output: number } }[];
   errors: string[];
 } {
   const models: { model: string; price: { input: number; output: number } }[] = [];
   const errors: string[] = [];
-  for (const raw of text.split("\n")) {
+  for (const raw of (text ?? "").split("\n")) {
     const line = raw.trim();
     if (!line) continue;
     const [model, input, output, ...rest] = line.split(/\s+/);
@@ -94,6 +94,15 @@ export function parseTyped(text: string): {
   return { models, errors };
 }
 
+/** A setting as text with its keys sorted, so the same setting built in another order matches. */
+function sameness(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v,
+  );
+}
+
 /** The candidates for one workload: the current model first, then the picks, without repeats. */
 export function candidatesFor(
   workload: BenchWorkload,
@@ -101,10 +110,10 @@ export function candidatesFor(
   picks: WorkloadSetting[],
 ): Candidate[] {
   const out: Candidate[] = [{ key: current.model, setting: current, baseline: true }];
-  const seen = new Set([JSON.stringify(current)]);
+  const seen = new Set([sameness(current)]);
   for (const pick of picks) {
     if (pick.kind !== WORKLOAD_KIND[workload]) continue;
-    const id = JSON.stringify(pick);
+    const id = sameness(pick);
     if (seen.has(id)) continue;
     seen.add(id);
     let key = pick.model;

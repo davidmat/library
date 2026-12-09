@@ -97,6 +97,22 @@ describe("admin page for AI settings", () => {
     });
   });
 
+  it("offers every default model in the catalogue, at the price the default meters", async () => {
+    const { cookie } = await createAdmin();
+    const view = await settings(cookie);
+    for (const state of view.workloads) {
+      const entry = view.catalogue.find(
+        (m) => m.model === state.default.model && m.kind === state.kind,
+      );
+      expect(entry, state.workload).toBeDefined();
+      expect(state.default.price, state.workload).toEqual(entry?.price);
+      const fallback = state.default.kind === "chat" ? state.default.fallback : undefined;
+      if (fallback) expect(view.catalogue.some((m) => m.model === fallback)).toBe(true);
+    }
+    // Model names use the gateway's dotted versions; the dashed ones answer 404 (decision 400).
+    for (const m of view.catalogue) expect(m.model, m.model).not.toMatch(/claude-\w+-\d+-\d/);
+  });
+
   it("tries one real web search with the provider in use, for admins only", async () => {
     const { id, cookie } = await createAdmin();
     const member = await createUser();

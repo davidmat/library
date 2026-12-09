@@ -40,9 +40,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Idempotent; here it only looks up the D1 database ID and writes it into the workspace config.
+      # Writes the ID of the database the live API uses into the workspace config; creates nothing
+      # (during a database move the configured name may not be live yet, decision 410).
       - name: Find the environment's database
-        run: node scripts/provision.ts ${{ inputs.environment }} apps/api/wrangler.jsonc
+        run: node scripts/provision.ts ${{ inputs.environment }} apps/api/wrangler.jsonc --live
       - name: Store the first invite
         working-directory: apps/api
         run: node ../../scripts/create-invite.ts insert ${{ inputs.environment }} wrangler.jsonc "$TOKEN_HASH"

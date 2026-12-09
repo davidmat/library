@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UCsBjURrPoezykLs9EqgamOA"/>
+ <id>yt:channel:sBjURrPoezykLs9EqgamOA</id>
+ <yt:channelId>sBjURrPoezykLs9EqgamOA</yt:channelId>
+ <title>Fireship</title>
+ <link rel="alternate" href="https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA"/>
+ <author>
+  <name>Fireship</name>
+  <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+ </author>
+ <published>2017-04-07T18:17:23+00:00</published>
+ <entry>
+  <id>yt:video:ICptdNWO4S0</id>
+  <yt:videoId>ICptdNWO4S0</yt:videoId>
+  <yt:channelId>UCsBjURrPoezykLs9EqgamOA</yt:channelId>
+  <title>PHP's biggest defender just rebuilt his life's work in Rust...</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=ICptdNWO4S0"/>
+  <author>
+   <name>Fireship</name>
+   <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+  </author>
+  <published>2026-12-07T20:21:17+00:00</published>
+  <updated>2026-12-08T10:43:49+00:00</updated>
+  <media:group>
+   <media:title>PHP's biggest defender just rebuilt his life's work in Rust...</media:title>
+   <media:content url="https://www.youtube.com/v/ICptdNWO4S0?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/ICptdNWO4S0/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Start a free 14-day CodeRabbit Triage trial, no credit card required: https://coderabbit.link/fireship-013
+
+Taylor Otwell spent 15 years defending PHP, then rebuilt Laravel in Rust in 2 months. Let's dive in.
+
+Want more Fireship?
+
+🗞️ Newsletter: https://bytes.dev
+🧠 Courses: https://fireship.dev</media:description>
+   <media:community>
+    <media:starRating count="14949" average="5.00" min="1" max="5"/>
+    <media:statistics views="990119"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:jB7dhzsucMs</id>
+  <yt:videoId>jB7dhzsucMs</yt:videoId>
+  <yt:channelId>UCsBjURrPoezykLs9EqgamOA</yt:channelId>
+  <title>I tried Amazon's new open-weight model... can it beat China?</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=jB7dhzsucMs"/>
+  <author>
+   <name>Fireship</name>
+   <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+  </author>
+  <published>2026-12-04T16:48:06+00:00</published>
+  <updated>2026-12-05T09:04:09+00:00</updated>
+  <media:group>
+   <media:title>I tried Amazon's new open-weight model... can it beat China?</media:title>
+   <media:content url="https://www.youtube.com/v/jB7dhzsucMs?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/jB7dhzsucMs/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Exa gives your agents the largest index of public and private data. Get $50 in free API credits: https://exa.ai/fireship
+
+Amazon just dropped Ergo, a 1.1 trillion parameter open-weight coding model built to give enterprises an American alternative to Chinese models like Kimi. Let's see if it's actually good.
+
+Want more Fireship?
+
+🗞️ Newsletter: https://bytes.dev
+🧠 Courses: https://fireship.dev</media:description>
+   <media:community>
+    <media:starRating count="17007" average="5.00" min="1" max="5"/>
+    <media:statistics views="1343783"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:_uakNjlJ718</id>
+  <yt:videoId>_uakNjlJ718</yt:videoId>
+  <yt:channelId>UCsBjURrPoezykLs9EqgamOA</yt:channelId>
+  <title>Did AI just crack the 49 year old math that secures the internet?</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=_uakNjlJ718"/>
+  <author>
+   <name>Fireship</name>
+   <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+  </author>
+  <published>2026-12-02T19:53:19+00:00</published>
+  <updated>2026-12-03T07:53:44+00:00</updated>
+  <media:group>
+   <media:title>Did AI just crack the 49 year old math that secures the internet?</media:title>
+   <media:content url="https://www.youtube.com/v/_uakNjlJ718?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/_uakNjlJ718/hqdefault.jpg" width="480" height="360"/>
+   <media:description>See how much your codebases and other assets could be worth here: https://datavendor.ai/?utm_source=youtube&amp;utm_medium=paid_video&amp;utm_campaign=fireship_sponsorship&amp;utm_content=video_description
+
+The internet spent last weekend convinced Anthropic had secretly cracked RSA. Let's dive in.
+
+Want more Fireship?
+
+🗞️ Newsletter: https://bytes.dev
+🧠 Courses: https://fireship.dev</media:description>
+   <media:community>
+    <media:starRating count="23560" average="5.00" min="1" max="5"/>
+    <media:statistics views="1957611"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:Me_NU5PI8Vk</id>
+  <yt:videoId>Me_NU5PI8Vk</yt:videoId>
+  <yt:channelId>UCsBjURrPoezykLs9EqgamOA</yt:channelId>
+  <title>The biggest launch in gaming history has one major flaw...</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Me_NU5PI8Vk"/>
+  <author>
+   <name>Fireship</name>
+   <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+  </author>
+  <published>2026-11-30T20:34:51+00:00</published>
+  <updated>2026-12-07T21:52:39+00:00</updated>
+  <media:group>
+   <media:title>The biggest launch in gaming history has one major flaw...</media:title>
+   <media:content url="https://www.youtube.com/v/Me_NU5PI8Vk?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i2.ytimg.com/vi/Me_NU5PI8Vk/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Run GitHub Actions 2x faster and build with Codesmith for free: https://www.blacksmith.sh/
+
+GTA VI launched as a console exclusive, so a 15-year-old prompted Claude to get a leaked build running on PC. But does it actually work? Let's dive in.
+
+Want more Fireship?
+
+🗞️ Newsletter: https://bytes.dev
+🧠 Courses: https://fireship.dev</media:description>
+   <media:community>
+    <media:starRating count="24758" average="5.00" min="1" max="5"/>
+    <media:statistics views="1745667"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:sPGzM3ktJVE</id>
+  <yt:videoId>sPGzM3ktJVE</yt:videoId>
+  <yt:channelId>UCsBjURrPoezykLs9EqgamOA</yt:channelId>
+  <title>The wild world of tech in 2027...</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=sPGzM3ktJVE"/>
+  <author>
+   <name>Fireship</name>
+   <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+  </author>
+  <published>2026-11-27T16:08:25+00:00</published>
+  <updated>2026-12-04T17:25:28+00:00</updated>
+  <media:group>
+   <media:title>The wild world of tech in 2027...</media:title>
+   <media:content url="https://www.youtube.com/v/sPGzM3ktJVE?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i4.ytimg.com/vi/sPGzM3ktJVE/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Get 67% off VPS hosting with Hostinger's Black Friday sale. Use code FIRESHIP for an extra discount - https://hostinger.com/fireship
+
+The junior dev job is dead, open source is drowning in slop, and npm install is a gamble. Here are 10 trends every dev needs to watch in 2027 to avoid the permanent underclass.
+
+Want more Fireship?
+
+🗞️ Newsletter: https://bytes.dev
+🧠 Courses: https://fireship.dev</media:description>
+   <media:community>
+    <media:starRating count="35995" average="5.00" min="1" max="5"/>
+    <media:statistics views="2777285"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:Jatwf_XOncE</id>
+  <yt:videoId>Jatwf_XOncE</yt:videoId>
+  <yt:channelId>UCsBjURrPoezykLs9EqgamOA</yt:channelId>
+  <title>17 million lines of AI slop just cracked a 167-year-old math problem...</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=Jatwf_XOncE"/>
+  <author>
+   <name>Fireship</name>
+   <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+  </author>
+  <published>2026-11-25T17:19:51+00:00</published>
+  <updated>2026-12-02T18:08:41+00:00</updated>
+  <media:group>
+   <media:title>17 million lines of AI slop just cracked a 167-year-old math problem...</media:title>
+   <media:content url="https://www.youtube.com/v/Jatwf_XOncE?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/Jatwf_XOncE/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Start a free 14-day CodeRabbit Explain trial, no credit card required: https://coderabbit.link/fireship-012
+
+A 41 day conversation with Claude just spat out 17 million lines of Lean that claim to prove the Riemann Hypothesis, the most famous unsolved problem in math. Let's dive in.
+
+Want more Fireship?
+
+🗞️ Newsletter: https://bytes.dev
+🧠 Courses: https://fireship.dev</media:description>
+   <media:community>
+    <media:starRating count="23528" average="5.00" min="1" max="5"/>
+    <media:statistics views="2724248"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:jP9yjEDlc4k</id>
+  <yt:videoId>jP9yjEDlc4k</yt:videoId>
+  <yt:channelId>UCsBjURrPoezykLs9EqgamOA</yt:channelId>
+  <title>Opus just lost to the last company you'd expect...</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=jP9yjEDlc4k"/>
+  <author>
+   <name>Fireship</name>
+   <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+  </author>
+  <published>2026-11-23T19:14:30+00:00</published>
+  <updated>2026-11-30T19:38:31+00:00</updated>
+  <media:group>
+   <media:title>Opus just lost to the last company you'd expect...</media:title>
+   <media:content url="https://www.youtube.com/v/jP9yjEDlc4k?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/jP9yjEDlc4k/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Railway is the smoothest way to deploy software: https://railway.com/?referralCode=fireship
+
+Google just dropped Gemini 4 Neon, a mid tier model that somehow outscores its own three week old flagship. Let's break it down.
+
+Want more Fireship?
+
+🗞️ Newsletter: https://bytes.dev
+🧠 Courses: https://fireship.dev</media:description>
+   <media:community>
+    <media:starRating count="24668" average="5.00" min="1" max="5"/>
+    <media:statistics views="1880336"/>
+   </media:community>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:rMaMe32qQkA</id>
+  <yt:videoId>rMaMe32qQkA</yt:videoId>
+  <yt:channelId>UCsBjURrPoezykLs9EqgamOA</yt:channelId>
+  <title>If you’ve deployed anything since 2015, I have bad news...</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=rMaMe32qQkA"/>
+  <author>
+   <name>Fireship</name>
+   <uri>https://www.youtube.com/channel/UCsBjURrPoezykLs9EqgamOA</uri>
+  </author>
+  <published>2026-11-20T19:49:02+00:00</published>
+  <updated>2026-11-21T08:10:53+00:00</updated>
+  <media:group>
+   <media:title>If you’ve deployed anything since 2015, I have bad news...</media:title>
+   <media:content url="https://www.youtube.com/v/rMaMe32qQkA?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/rMaMe32qQkA/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Paper gives your coding agent a design canvas built on real HTML and CSS. Try it: https://paper.design/?utm_source=youtube&amp;utm_medium=sponsor&amp;utm_campaign=fireship&amp;utm_content=fireship-1
+
+Hackers hijacked 178 major websites through Optimizely, a single Base64 string took over Java servers, and a 10-year-old Nginx bug put 225 million websites at risk, all in three days. Let's dive in.
+
+Want more Fireship?
+
+🗞️ Newsletter: https://bytes.dev
+🧠 Courses: https://fireship.dev</media:description>
+   <media:community>
+    <media:starRating count="17303" average="5.00" min="1" max="5"/>
+    <media:statistics views="1253036"/>
+   </media:community>
+  </media:group>
+ </entry>
+</feed>

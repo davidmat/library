@@ -1,6 +1,6 @@
 # Product specification
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 ## Purpose
 
@@ -74,7 +74,7 @@ The web app's sidebar has four groups. Library and Periodicals are the two entry
 | Librarian | Chat | One continuing conversation |
 | Librarian | Bulletin | The board of cards |
 | Write | Writing desk | Pitches and drafts |
-| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings |
+| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings, invites and background jobs |
 
 There is no Queue, Acquisitions, Stacks, Topics or Concepts screen: Up next, Bulletin cards, a Library view and Encyclopedia pages replace them.
 
@@ -128,6 +128,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 ## Reading
 
 - **Reading view:** clean typography, with code blocks preserved exactly, syntax highlighted, horizontally scrollable and copyable.
+- **Highlighting and links (web):** selecting text with a mouse or trackpad highlights it at once, and a small panel next to the highlight offers a note or takes it back. A selection that overlaps an existing highlight is not highlighted by itself, so no second highlight is made by accident; the Highlight button appears. The same goes for a selection on a PDF page. On a touch screen, or with the setting off (Membership, Reading), a Highlight button appears next to the selection instead. Clicking a link in the text offers Add to Library or Open in new tab, next to the link.
 - **PDF:** original pages displayed with highlights drawn on top. Extracted text is used for search and enrichment.
 - **EPUB:** reflowed through the reading view, with its images.
 - **Video and audio:** player with the transcript alongside; highlights are made on the transcript and carry timestamps.
@@ -137,7 +138,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 ## Highlights and notes
 
 - One highlight style with an optional note. No colours and no manual tags.
-- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (a frame at a timestamp, with the transcript around it). A capture gets a generated description so it can be searched.
+- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (a frame at a timestamp, with the transcript around it). A capture gets a generated description so it can be searched. On the web, the frame of a YouTube moment is taken from the owner's own browser tab: the browser asks to let Library see the tab, the video goes back to the moment, and the picture is cut to the player (Chrome and Edge; elsewhere, or when the owner says no, a moment after the start of the video keeps its time, transcript and description without a picture).
 - The snapshot is the canonical text. Each highlight stores the quoted text and its surrounding context.
 - In Chrome, the extension lets the owner highlight on the live page and shows existing highlights there by re-finding the quoted text.
 - Highlights inside code blocks keep line breaks and indentation.
@@ -194,8 +195,15 @@ An always-on agent role, one per user.
 
 - Subscriptions to RSS, Atom and JSON Feed sources.
 - Entries live in Periodicals and are not items. The Librarian reads all of them and promotes its picks to Acquisition cards. The owner can browse and save directly.
-- Unread entries expire after 30 days.
+- Entries expire 30 days after they arrive, read or not, unless saved or promoted.
 - Sources are built on a connector framework so that other source types can be added later without changing Periodicals or the Librarian.
+- Periodicals is a feed reader, with Feedbin as the model (epic [#152](https://github.com/davidmat/library/issues/152), `docs/periodicals-reader.md`). On a wide screen it has three panes: sources and folders, the entry list, and the open entry; on a phone the list and the entry are separate screens.
+- An entry is read in the app with the item reader's typography. Its content is kept as blocks, never as the feed's HTML. When a feed sends only an opening, the entry opens as its page, read by the Library's own extractor without a model; when the page cannot be read, the feed's version stays with the reason and "Open original". Each entry has a Feed and Full page toggle, and each source a content setting: Automatic, Feed or Full page.
+- The owner's reading is its own state, apart from the Librarian's. Opening an entry marks it read; Mark as unread and Mark all as read (after a confirmation) do what they say. The views are Unread (the default), All and Saved, and every count is the owner's unread entries. There are no stars: Save is how an entry is kept, and it becomes an item.
+- Sources can be renamed, filed in one folder each, and imported from or exported to OPML. A video entry plays in the reader; podcast audio and video get a player.
+- Feedbin's keys work in Periodicals and are listed in Membership: `j` and `k` or the arrows, `m`, `s`, `v`, `c`, `Shift+A`, `r` and `Escape`.
+- Entries cannot be highlighted. Selecting text offers "Save to highlight", which saves the entry and opens the item.
+- Later, from the backlog: finding a site's feed from its address ([#153](https://github.com/davidmat/library/issues/153)) and a service that makes feeds for sites without one ([#154](https://github.com/davidmat/library/issues/154)).
 
 ## The Publicist
 
@@ -212,6 +220,7 @@ A second agent role on the same runtime, with its own instructions and Membershi
 
 ## Membership
 
+- The membership card at the top: the owner's name, the month they joined, their member number and what the library holds (items, highlights and Encyclopedia pages), with a barcode on the back. It catches the light as the pointer or the phone moves, and turns over (decision 390).
 - Structured settings: interests, exclusions, how bold the Librarian may be, push notifications, budget, followed sources, Publicist preferences.
 - A free-text "Notes to the Librarian" box.
 - What the Librarian knows about the owner: facts, events with their dates and tasks with their due dates, kept when the owner mentions them in Chat or a comment (quoting their words) or written here. The owner can mark a task done, and forget any of them. Standing instructions stay in the Notes to the Librarian.

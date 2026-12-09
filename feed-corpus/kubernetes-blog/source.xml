@@ -1,0 +1,1418 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Kubernetes Blog</title><link>https://kubernetes.io/</link><description>The Kubernetes blog is used by the project to communicate new features, community reports, and any news that might be relevant to the Kubernetes community.</description><generator>Hugo -- gohugo.io</generator><language>en</language><image><url>https://raw.githubusercontent.com/kubernetes/kubernetes/master/logo/logo.png</url><title>The Kubernetes project logo</title><link>https://kubernetes.io/</link></image><atom:link href="https://kubernetes.io/feed.xml" rel="self" type="application/rss+xml"/><item><title>Kueue Now Works with Karpenter: Capacity-Aware Admission with CapacityBuffers</title><link>https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/</link><pubDate>Tue, 08 Dec 2026 10:00:00 -0800</pubDate><guid>https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/</guid><description>
+&lt;p>Many teams run batch and AI/ML workloads on clusters that grow and shrink with demand.
+&lt;a href="https://kueue.sigs.k8s.io/">Kueue&lt;/a> decides when those workloads can start,
+and an autoscaler such as &lt;a href="https://karpenter.sh/">Karpenter&lt;/a> adds the nodes they need.
+Until now, Kueue could admit a job before Karpenter had the nodes for it, because Kueue had no way to ask Karpenter for capacity and wait until it was ready.&lt;/p>
+&lt;p>Kueue v0.21 adds a &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/admission_check/capacity_buffer/">CapacityBuffer admission check&lt;/a>, an alpha feature that closes this gap.
+Kueue now asks the autoscaler for capacity through the
+&lt;a href="https://github.com/kubernetes/autoscaler/tree/master/cluster-autoscaler/apis/capacitybuffer">CapacityBuffer&lt;/a> API,
+which Karpenter supports, and admits a workload only after Karpenter reports that it has room for it.&lt;/p>
+&lt;h2 id="quota-is-not-capacity">Quota is not capacity&lt;a class="td-heading-self-link" href="#quota-is-not-capacity" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Kueue admits a workload when its ClusterQueue has enough quota for it.
+Quota is a budget: it says how much CPU, GPUs, or other resources a team may use, not how many nodes exist right now.
+On a cluster that scales with demand, the nodes for that quota may not exist yet.
+For example, a team can have quota for 16 GPUs while the cluster has no GPU nodes at all, because they are only added when needed.&lt;/p>
+&lt;p>When Kueue admits such a workload, the job starts and creates its Pods, but there is nowhere to run them yet.
+The Pods stay &lt;code>Pending&lt;/code> until the new nodes are ready, and while they wait, the workload holds quota that other workloads in the queue could have used.
+For a distributed training job, whose workers only make progress together, it is worse: the workers that start first sit idle on expensive accelerators until the nodes for the other workers are ready.&lt;/p>
+&lt;p>Kueue already solves this for &lt;a href="https://github.com/kubernetes/autoscaler/tree/master/cluster-autoscaler">Cluster Autoscaler&lt;/a>
+with the &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/admission_check/provisioning_request/">ProvisioningRequest admission check&lt;/a>:
+Kueue asks Cluster Autoscaler for the capacity and admits the workload once it is provisioned.
+Karpenter does not implement ProvisioningRequest, so clusters that use Karpenter had no way to make Kueue wait for capacity.
+The CapacityBuffer admission check brings the same idea to Karpenter.&lt;/p>
+&lt;h2 id="how-it-works">How it works&lt;a class="td-heading-self-link" href="#how-it-works" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>A CapacityBuffer asks an autoscaler to keep room in the cluster for a number of Pods with a given shape.
+The CapacityBuffer admission check uses it to make Kueue wait for capacity:&lt;/p>
+&lt;ol>
+&lt;li>Kueue reserves quota for the workload, as usual.&lt;/li>
+&lt;li>Kueue creates a CapacityBuffer for the workload's Pods.&lt;/li>
+&lt;li>Karpenter sees the &lt;a href="https://karpenter.sh/docs/concepts/capacitybuffers/">CapacityBuffer&lt;/a> and tries to make room for the Pods, adding nodes if needed.&lt;/li>
+&lt;li>Once Karpenter reports that the buffer has room, Kueue admits the workload, and the job starts on that capacity.
+If the capacity does not arrive before the configured timeout, Kueue releases the quota so other workloads can use it,
+puts the workload back in the queue, and tries again later.&lt;/li>
+&lt;/ol>
+&lt;p>The &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/admission_check/capacity_buffer/">CapacityBuffer admission check documentation&lt;/a> describes the details,
+such as which parts of a workload get a CapacityBuffer and the states the check goes through.&lt;/p>
+&lt;h2 id="getting-started">Getting started&lt;a class="td-heading-self-link" href="#getting-started" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>You need Kueue v0.21 or later, with the alpha APIs installed and the &lt;code>CapacityBufferACC&lt;/code> feature gate
+&lt;a href="https://kueue.sigs.k8s.io/docs/concepts/admission_check/capacity_buffer/#enable-the-capacitybuffer-admission-check">enabled&lt;/a>,
+and Karpenter v1.14 or later, with its alpha &lt;code>CapacityBuffer&lt;/code>
+&lt;a href="https://karpenter.sh/docs/reference/settings/#feature-gates">feature gate&lt;/a> enabled.&lt;/p>
+&lt;p>The setup is small. A CapacityBufferConfig says which resources need capacity first and how long to wait for it:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-yaml" data-lang="yaml">&lt;span class="line">&lt;span class="cl">&lt;span class="nt">apiVersion&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">kueue.x-k8s.io/v1alpha1&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">kind&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">CapacityBufferConfig&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">metadata&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">name&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">capacity-buffer-config&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">spec&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">managedResources&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>- &lt;span class="l">nvidia.com/gpu&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">timeoutSeconds&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="m">600&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>&lt;code>timeoutSeconds&lt;/code> is optional. If it is unset, Kueue waits for the capacity without a limit.
+Set it long enough to cover how long new nodes take to start in your cluster.&lt;/p>
+&lt;p>An AdmissionCheck with the &lt;code>kueue.x-k8s.io/capacity-buffer&lt;/code> controller refers to it, and a ClusterQueue lists that AdmissionCheck.
+From then on, Kueue waits for Karpenter's capacity before it admits workloads that request GPUs from that ClusterQueue.
+The &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/admission_check/capacity_buffer/">documentation&lt;/a> has the complete setup and an example Job.&lt;/p>
+&lt;h2 id="what-s-next">What's next&lt;a class="td-heading-self-link" href="#what-s-next" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The CapacityBuffer admission check is alpha, and the &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/admission_check/capacity_buffer/#limitations">documentation&lt;/a> lists its current limitations.
+Upstream work on CapacityBuffers would improve the integration:&lt;/p>
+&lt;ul>
+&lt;li>Today, Kueue deletes a workload's CapacityBuffer once the workload's Pods are created.
+&lt;a href="https://github.com/kubernetes/autoscaler/issues/9774">Capped CapacityBuffers&lt;/a> would let the autoscaler count the workload's own Pods against the buffer,
+so Kueue could keep the buffer for as long as the workload runs.&lt;/li>
+&lt;li>Each autoscaler currently reports CapacityBuffer status in its own way, and Karpenter's can say that a buffer has room while its new nodes are still starting.
+A common status condition across autoscalers would report capacity only on nodes that are ready to run Pods,
+so Kueue could read the same signal from any autoscaler that implements CapacityBuffers.&lt;/li>
+&lt;li>Karpenter does not yet report whether missing capacity is only temporarily unavailable or cannot be provisioned at all,
+so Kueue cannot decide whether a workload should keep waiting or be rejected, and waits until the timeout.
+A &lt;a href="https://github.com/kubernetes-sigs/karpenter/issues/3223">signal for capacity that cannot be provisioned&lt;/a> would let Kueue reject such workloads instead of waiting.&lt;/li>
+&lt;/ul>
+&lt;h2 id="get-involved">Get involved&lt;a class="td-heading-self-link" href="#get-involved" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The design is described in &lt;a href="https://github.com/kubernetes-sigs/kueue/tree/main/keps/5133-capacity-buffer-support">KEP-5133&lt;/a>.
+If you try the feature, feedback is very welcome, whether it works well for you or you run into problems.
+You can share it in the &lt;a href="https://github.com/kubernetes-sigs/kueue/issues">Kueue&lt;/a>
+or &lt;a href="https://github.com/kubernetes-sigs/karpenter/issues">Karpenter&lt;/a> repositories,
+or in the &lt;a href="https://kubernetes.slack.com/messages/wg-batch">#wg-batch&lt;/a>
+or &lt;a href="https://kubernetes.slack.com/archives/C02SFFZSA2K">#karpenter&lt;/a> channels on Kubernetes Slack.&lt;/p></description></item><item><title>Beyond CPU Utilization: Using PSI to Diagnose Kubernetes Resource Contention</title><link>https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention/</link><pubDate>Tue, 01 Dec 2026 10:00:00 -0800</pubDate><guid>https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention/</guid><description>
+&lt;p>I work on latency-sensitive AI inference services, where understanding why
+requests slow down matters. CPU utilization is one of the first things I check
+when investigating performance issues. But it doesn't tell me whether workloads
+are waiting for CPU time.&lt;/p>
+&lt;p>That distinction made me interested in Linux Pressure Stall Information (PSI).
+A node can be fully utilized with two tasks running on two CPUs, or with six
+tasks competing for those same CPUs. CPU utilization looks similar in both
+cases, but the amount of waiting can be very different.&lt;/p>
+&lt;p>PSI measures that waiting. Kubernetes exposes PSI through the kubelet, and the
+metrics are
+&lt;a href="https://kubernetes.io/blog/2026/05/12/kubernetes-v1-36-psi-metrics-ga/">stable from Kubernetes v1.36&lt;/a>.&lt;/p>
+&lt;p>I wanted to see the difference for myself, so I ran the same workload in two
+configurations on a Kubernetes node restricted to two CPUs. In both runs,
+&lt;code>kubectl top&lt;/code> showed the node using 2001m of CPU, meaning both CPUs were fully
+busy. But CPU pressure was 0.33% in the first run and 99.63% in the second.&lt;/p>
+&lt;h2 id="what-cpu-pressure-means">What CPU pressure means&lt;a class="td-heading-self-link" href="#what-cpu-pressure-means" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>CPU PSI measures how much of the time at least one task was ready to run but
+waiting for CPU. This is reported as &lt;code>some&lt;/code>. An &lt;code>avg10&lt;/code> of 25% means that, over
+roughly the last 10 seconds, at least one task was waiting about a quarter of
+the time.&lt;/p>
+&lt;p>The kernel reports &lt;code>some&lt;/code> as averages over the last 10, 60, and 300 seconds
+(&lt;code>avg10&lt;/code>, &lt;code>avg60&lt;/code>, &lt;code>avg300&lt;/code>). I use &lt;code>avg10&lt;/code>, because it reacts quickly when the
+workload changes. PSI also reports &lt;code>full&lt;/code>, the share of time when all tasks
+were waiting at once; I don't use it here.&lt;/p>
+&lt;p>The kubelet Summary API shows CPU usage and PSI together, for the node and for
+each pod and container:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">kubectl get --raw &lt;span class="s2">&amp;#34;/api/v1/nodes/&amp;lt;node-name&amp;gt;/proxy/stats/summary&amp;#34;&lt;/span> &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> &lt;span class="p">|&lt;/span> jq &lt;span class="s1">&amp;#39;{cores: (.node.cpu.usageNanoCores / 1e9), psi: .node.cpu.psi}&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>Per-pod values are under &lt;code>.pods[].cpu.psi&lt;/code>. If you use Prometheus, the
+kubelet's &lt;code>/metrics/cadvisor&lt;/code> endpoint has the same signal per container, as
+&lt;code>container_pressure_cpu_waiting_seconds_total&lt;/code>.&lt;/p>
+&lt;h2 id="same-utilization-different-pressure">Same utilization, different pressure&lt;a class="td-heading-self-link" href="#same-utilization-different-pressure" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>For the test, I used a &lt;a href="https://kind.sigs.k8s.io/">kind&lt;/a> cluster on a machine
+with four CPUs. I gave the worker node two of them and put the control plane on
+the other two, so the control plane didn't compete with the test workload. The
+workload is a small pod that runs busy loops. Each loop keeps one CPU fully
+busy whenever it gets one. The &lt;a href="#appendix-reproducing-the-runs">appendix&lt;/a> has
+the full setup.&lt;/p>
+&lt;p>In each run, I waited 60 seconds for things to settle, then read the node's CPU
+pressure 12 times, 10 seconds apart. The numbers below are the average of those
+12 readings.&lt;/p>
+&lt;p>&lt;strong>Run A: one pod, two loops.&lt;/strong> Two loops on two CPUs, so each loop has a CPU to
+itself.&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-console" data-lang="console">&lt;span class="line">&lt;span class="cl">&lt;span class="gp">$&lt;/span> kubectl top nodes
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">NAME CPU(cores) CPU(%) MEMORY(bytes) MEMORY(%)
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">psi-demo-control-plane 53m 1% 593Mi 7%
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">psi-demo-worker 2001m 50% 166Mi 2%
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>The worker is using 2001m, so both of its CPUs are fully busy. CPU pressure was
+&lt;strong>0.33%&lt;/strong>. The loops almost never had to wait.&lt;/p>
+&lt;p>&lt;strong>Run B: three pods, six loops.&lt;/strong> Six loops now compete for the same two CPUs.
+Only two can run at once, so the others have to wait.&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-console" data-lang="console">&lt;span class="line">&lt;span class="cl">&lt;span class="gp">$&lt;/span> kubectl top nodes
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">NAME CPU(cores) CPU(%) MEMORY(bytes) MEMORY(%)
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">psi-demo-control-plane 43m 1% 602Mi 7%
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">psi-demo-worker 2001m 50% 183Mi 2%
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>CPU usage is unchanged at 2001m. But CPU pressure was &lt;strong>99.63%&lt;/strong>: almost all
+the time, some loop was waiting for a CPU.&lt;/p>
+&lt;p>Both runs show &lt;code>CPU(%)&lt;/code> as 50% because Kubernetes counts all four of the
+machine's CPUs as the node's capacity; it doesn't know about the two-CPU
+restriction.&lt;/p>
+&lt;figure>
+&lt;img src="https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention/psi-utilization-vs-pressure.svg"
+alt="Two bar charts. Left, CPU used in cores: run A 2.00, run B 2.00, run C 0.51, against a node capacity of 2 CPUs. Right, CPU pressure some avg10: run A under 1%, run B 99.6%, run C 75.2%."/> &lt;figcaption>
+&lt;p>Runs A and B use the same 2 cores on the worker node, but CPU pressure goes from under 1% to 99.6%. Run C uses a quarter of the node and still shows 75.2% pressure.&lt;/p>
+&lt;/figcaption>
+&lt;/figure>
+&lt;p>Looking at CPU usage for the individual pods showed another part of the
+problem:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-console" data-lang="console">&lt;span class="line">&lt;span class="cl">&lt;span class="gp">$&lt;/span> kubectl top pods
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">NAME CPU(cores) MEMORY(bytes)
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">spinners-849c6d64c8-g2s9x 616m 0Mi
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">spinners-849c6d64c8-ggtqh 667m 0Mi
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">spinners-849c6d64c8-q9bvj 708m 0Mi
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>In run A, the one pod used 1991m. In run B, each pod uses only 616m to 708m,
+even though each still runs two busy loops. The lower numbers don't mean the
+pods need less CPU. They're sharing two CPUs. Nothing in &lt;code>kubectl top&lt;/code> shows the
+waiting, but pod-level PSI does: the three pods' CPU pressure was 69%, 99.73%,
+and 99.79% in the last reading.&lt;/p>
+&lt;h2 id="low-utilization-high-pressure">Low utilization, high pressure&lt;a class="td-heading-self-link" href="#low-utilization-high-pressure" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>I also tested what happens when a workload has a CPU limit and the node has
+spare capacity. For &lt;strong>run C&lt;/strong>, I went back to one pod with two loops and set its
+CPU limit to 500m.&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-console" data-lang="console">&lt;span class="line">&lt;span class="cl">&lt;span class="gp">$&lt;/span> kubectl top nodes
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">NAME CPU(cores) CPU(%) MEMORY(bytes) MEMORY(%)
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">psi-demo-control-plane 55m 1% 608Mi 7%
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="go">psi-demo-worker 517m 12% 168Mi 2%
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>The worker used about 0.51 of its two CPUs, leaving three quarters idle;
+&lt;code>kubectl top&lt;/code> shows 12% because Kubernetes counts four CPUs of capacity. Even
+so, the node's &lt;code>some.avg10&lt;/code> averaged &lt;strong>75.23%&lt;/strong>. The 500m limit capped the pod's
+CPU usage even though the worker had spare capacity. The two loops used up
+their CPU quota and were throttled. The container's throttling counter shows
+it was throttled in 1905 CFS periods since it started:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-text" data-lang="text">&lt;span class="line">&lt;span class="cl">container_cpu_cfs_throttled_periods_total{container=&amp;#34;spin&amp;#34;,...} 1905
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>The &lt;a href="https://kubernetes.io/docs/reference/instrumentation/understand-psi-metrics/">PSI documentation&lt;/a>
+uses a CPU-limited pod as its example. Here, the throttling counter points to
+the pod's limit rather than competition with other workloads, so adding node
+capacity wouldn't reduce this pressure while the pod's CPU limit stays at 500m.&lt;/p>
+&lt;h2 id="using-psi-during-an-investigation">Using PSI during an investigation&lt;a class="td-heading-self-link" href="#using-psi-during-an-investigation" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The three runs show why I'd look at CPU pressure alongside utilization when
+investigating a performance problem:&lt;/p>
+&lt;ul>
+&lt;li>High utilization, low pressure (run A): the CPUs are busy, but the work fits.
+Utilization alone isn't a problem.&lt;/li>
+&lt;li>High utilization, high pressure (run B): there's more runnable work than CPU.
+Look at what else is scheduled on the node, at CPU requests, and at placement.&lt;/li>
+&lt;li>Pressure on a pod with spare CPU on the node (run C): the pod is probably
+held back by its own CPU limit. Check the throttling counters.&lt;/li>
+&lt;/ul>
+&lt;p>I wouldn't pick a universal PSI threshold. A level that's normal for a batch
+job could be a problem for a latency-sensitive API, so I'd compare pressure
+against the workload's own baseline and check whether it rose with latency or
+queue depth.&lt;/p>
+&lt;p>For the inference services I work on, latency can increase for different
+reasons: more processing within the service, waiting for CPU, or a slow call to
+another service.&lt;/p>
+&lt;p>These experiments helped me understand what PSI adds. If I saw latency
+increasing without a clear explanation from CPU utilization, I'd check
+pod-level CPU pressure to see whether contention or throttling might be
+contributing. I'd compare that with application metrics and traces before
+drawing a conclusion.&lt;/p>
+&lt;h2 id="appendix-reproducing-the-runs">Appendix: reproducing the runs&lt;a class="td-heading-self-link" href="#appendix-reproducing-the-runs" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>I ran this on kind v0.33.0 with Kubernetes v1.36.1, the release in which PSI
+metrics became stable.&lt;/p>
+&lt;p>&lt;strong>Requirements:&lt;/strong> a Linux host with cgroup v2, a kernel with PSI enabled,
+Docker, kind, kubectl, and jq, with at least 4 CPUs. Check cgroup v2 and PSI on
+the host:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">stat -fc %T /sys/fs/cgroup &lt;span class="c1"># expect: cgroup2fs&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">cat /proc/pressure/cpu &lt;span class="c1"># expect: some and full lines&lt;/span>
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>On macOS, I used &lt;a href="https://github.com/abiosoft/colima">Colima&lt;/a>, an open source
+tool that runs Docker Engine in a Linux VM (installable with Homebrew):
+&lt;code>colima start --profile psi-demo --runtime docker --cpu 4 --memory 8&lt;/code>, then run
+the two checks inside the VM with &lt;code>colima ssh --profile psi-demo -- &amp;lt;command&amp;gt;&lt;/code>.&lt;/p>
+&lt;p>&lt;strong>Create a two-node cluster&lt;/strong> with this &lt;code>kind-config.yaml&lt;/code>:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-yaml" data-lang="yaml">&lt;span class="line">&lt;span class="cl">&lt;span class="nt">kind&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">Cluster&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">apiVersion&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">kind.x-k8s.io/v1alpha4&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">nodes&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>- &lt;span class="nt">role&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">control-plane&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>- &lt;span class="nt">role&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">worker&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">kind create cluster --name psi-demo --image kindest/node:v1.36.1 &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> --config kind-config.yaml --wait 180s
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>&lt;strong>Pin the nodes to separate CPUs.&lt;/strong> Each kind node is a Docker container, so
+Docker can restrict which CPUs it runs on:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">docker update --cpuset-cpus&lt;span class="o">=&lt;/span>&lt;span class="s2">&amp;#34;0,1&amp;#34;&lt;/span> psi-demo-control-plane
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">docker update --cpuset-cpus&lt;span class="o">=&lt;/span>&lt;span class="s2">&amp;#34;2,3&amp;#34;&lt;/span> psi-demo-worker
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">docker &lt;span class="nb">exec&lt;/span> psi-demo-worker nproc &lt;span class="c1"># expect: 2&lt;/span>
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>Because the kind worker is a container, its node-level PSI comes from that
+container's cgroup rather than from the host's &lt;code>/proc/pressure/cpu&lt;/code>. That's why
+node-level CPU &lt;code>full&lt;/code> can be nonzero here; the system-wide CPU &lt;code>full&lt;/code> line in
+&lt;code>/proc/pressure/cpu&lt;/code> is always zero.&lt;/p>
+&lt;p>&lt;strong>Install metrics-server&lt;/strong> for &lt;code>kubectl top&lt;/code>. The &lt;code>--kubelet-insecure-tls&lt;/code>
+flag is needed because kind's kubelet serving certificates are self-signed;
+don't use it outside a local test cluster.&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.8.0/components.yaml
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># See the previous warning about the --kubelet-insecure-tls flag!&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl -n kube-system patch deployment metrics-server --type&lt;span class="o">=&lt;/span>json &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> -p &lt;span class="s1">&amp;#39;[{&amp;#34;op&amp;#34;:&amp;#34;add&amp;#34;,&amp;#34;path&amp;#34;:&amp;#34;/spec/template/spec/containers/0/args/-&amp;#34;,&amp;#34;value&amp;#34;:&amp;#34;--kubelet-insecure-tls&amp;#34;}]&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl -n kube-system rollout status deployment/metrics-server
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>&lt;strong>The workload&lt;/strong>, &lt;code>spinners.yaml&lt;/code>. Each pod starts &lt;code>WORKERS&lt;/code> busy loops on the
+worker node:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-yaml" data-lang="yaml">&lt;span class="line">&lt;span class="cl">&lt;span class="nt">apiVersion&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">apps/v1&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">kind&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">Deployment&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">metadata&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">name&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">spinners&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">spec&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">replicas&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="m">1&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">selector&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">matchLabels&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">app&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">spinners&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">template&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">metadata&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">labels&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">app&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">spinners&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">spec&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">nodeSelector&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">kubernetes.io/hostname&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">psi-demo-worker&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">containers&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>- &lt;span class="nt">name&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">spin&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">image&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">busybox:1.36&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">env&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>- &lt;span class="nt">name&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">WORKERS&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">value&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="s2">&amp;#34;2&amp;#34;&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">command&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="p">[&lt;/span>&lt;span class="s2">&amp;#34;sh&amp;#34;&lt;/span>&lt;span class="p">,&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="s2">&amp;#34;-c&amp;#34;&lt;/span>&lt;span class="p">,&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="s2">&amp;#34;for i in $(seq $WORKERS); do (while :; do :; done) &amp;amp; done; wait&amp;#34;&lt;/span>&lt;span class="p">]&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>&lt;strong>Run the three cases.&lt;/strong> After each change, wait for the rollout to finish,
+then about 60 seconds more, before reading &lt;code>kubectl top&lt;/code> and the Summary API
+command from earlier, using &lt;code>psi-demo-worker&lt;/code> as the node name.&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># Run A: 2 loops on 2 CPUs&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl apply -f spinners.yaml
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl rollout status deployment/spinners
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># Run B: 6 loops on 2 CPUs&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl scale deployment spinners --replicas&lt;span class="o">=&lt;/span>&lt;span class="m">3&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl rollout status deployment/spinners
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># Run C: 2 loops with a 500m limit. Scale to zero and wait 5 minutes first,&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># so avg10 and avg60 are back near zero after run B.&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl scale deployment spinners --replicas&lt;span class="o">=&lt;/span>&lt;span class="m">0&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">sleep &lt;span class="m">300&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl &lt;span class="nb">set&lt;/span> resources deployment spinners --limits&lt;span class="o">=&lt;/span>&lt;span class="nv">cpu&lt;/span>&lt;span class="o">=&lt;/span>500m
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl scale deployment spinners --replicas&lt;span class="o">=&lt;/span>&lt;span class="m">1&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl rollout status deployment/spinners
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>To get the averaged pressure for a run:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">&lt;span class="k">for&lt;/span> i in &lt;span class="k">$(&lt;/span>seq 12&lt;span class="k">)&lt;/span>&lt;span class="p">;&lt;/span> &lt;span class="k">do&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl"> kubectl get --raw /api/v1/nodes/psi-demo-worker/proxy/stats/summary &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> &lt;span class="p">|&lt;/span> jq &lt;span class="s1">&amp;#39;.node.cpu.psi.some.avg10&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl"> sleep &lt;span class="m">10&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="k">done&lt;/span> &lt;span class="p">|&lt;/span> jq -s &lt;span class="s1">&amp;#39;add / length&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>This prints the mean of 12 &lt;code>some.avg10&lt;/code> readings taken about 10 seconds apart,
+the method used for the results above.&lt;/p>
+&lt;p>For run C, read the throttling counters with:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">kubectl get --raw /api/v1/nodes/psi-demo-worker/proxy/metrics/cadvisor &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> &lt;span class="p">|&lt;/span> grep -E &lt;span class="s1">&amp;#39;container_cpu_cfs_throttled_(periods|seconds)_total&amp;#39;&lt;/span> &lt;span class="p">|&lt;/span> grep &lt;span class="s1">&amp;#39;container=&amp;#34;spin&amp;#34;&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>&lt;strong>Clean up:&lt;/strong>&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-shell" data-lang="shell">&lt;span class="line">&lt;span class="cl">kind delete cluster --name psi-demo
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">colima stop --profile psi-demo &lt;span class="c1"># macOS only&lt;/span>
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div></description></item><item><title>Kubernetes v1.38 Sneak Peek</title><link>https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek/</link><pubDate>Mon, 23 Nov 2026 08:00:00 -0800</pubDate><guid>https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek/</guid><description>
+&lt;p>As we get closer to the release date for Kubernetes v1.38, the project develops and matures,
+features may be deprecated, removed, or replaced with better ones for the project's overall health.
+This blog post outlines some of the planned changes for the Kubernetes v1.38 release that the
+release team feels you should be aware of for the continued maintenance of your Kubernetes
+environment and keeping up to date with the latest changes. The information listed below is based
+on the current status of the v1.38 release and may change before the actual release date.&lt;/p>
+&lt;h2 id="deprecations-and-removals-for-kubernetes-v1-38">Deprecations and removals for Kubernetes v1.38&lt;a class="td-heading-self-link" href="#deprecations-and-removals-for-kubernetes-v1-38" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;h3 id="kubectl-websocket-opt-out-environment-variables-removed">kubectl: WebSocket opt-out environment variables removed&lt;a class="td-heading-self-link" href="#kubectl-websocket-opt-out-environment-variables-removed" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>&lt;code>kubectl&lt;/code> has used WebSockets instead of SPDY by default for &lt;code>kubectl exec&lt;/code>, &lt;code>attach&lt;/code> and &lt;code>cp&lt;/code> since
+v1.30, and for &lt;code>kubectl port-forward&lt;/code> since v1.31. The &lt;code>KUBECTL_REMOTE_COMMAND_WEBSOCKETS&lt;/code> and
+&lt;code>KUBECTL_PORT_FORWARD_WEBSOCKETS&lt;/code> environment variables let you turn that behavior off. These
+variables are going to be removed in v1.38. &lt;code>kubectl&lt;/code> will then always try WebSockets first and fall
+back to SPDY when it needs to (the same as the current default behavior). If your scripts or CI
+environments set either of these environment variables, you can remove them since they will no
+longer have any effect.&lt;/p>
+&lt;p>To learn more, refer to
+&lt;a href="https://kubernetes.dev/resources/keps/4006">KEP-4006: Transition from SPDY to WebSockets&lt;/a>.&lt;/p>
+&lt;h3 id="kubectl-name-dropped-from-kuberc-credential-plugin-allowlist-entries">kubectl: &lt;code>name&lt;/code> dropped from kuberc credential plugin allowlist entries&lt;a class="td-heading-self-link" href="#kubectl-name-dropped-from-kuberc-credential-plugin-allowlist-entries" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>The &lt;code>kuberc&lt;/code> file keeps kubectl user preferences separate from cluster credentials in the
+kubeconfig, including an allowlist of the credential plugins &lt;code>kubectl&lt;/code> is allowed to run. In the
+beta &lt;code>kubectl.config.k8s.io/v1beta1&lt;/code> API, an allowlist entry can use &lt;code>name&lt;/code> as an alias for
+&lt;code>command&lt;/code>. The &lt;code>name&lt;/code> field (not &lt;code>command&lt;/code>) has been deprecated since v1.36.&lt;/p>
+&lt;p>With &lt;code>kuberc&lt;/code> expected to graduate to stable in v1.38, the new &lt;code>kubectl.config.k8s.io/v1&lt;/code> API will
+not include &lt;code>name&lt;/code>. If any of your allowlist entries use &lt;code>name&lt;/code>, change them to &lt;code>command&lt;/code> now.&lt;/p>
+&lt;p>To learn more, refer to
+&lt;a href="https://kubernetes.dev/resources/keps/3104">KEP-3104: Separate kubectl user preferences from cluster configs&lt;/a>.&lt;/p>
+&lt;h2 id="ongoing-major-changes">Ongoing major changes&lt;a class="td-heading-self-link" href="#ongoing-major-changes" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;h3 id="cgroup-v1-support">Future removal of cgroup v1 support&lt;a class="td-heading-self-link" href="#cgroup-v1-support" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>Support for cgroup v1 is being phased out. Since v1.35, the kubelet fails to start on nodes that use
+cgroup v1 unless you set &lt;code>failCgroupV1: false&lt;/code> in the kubelet configuration. This option remains
+available in v1.38, but it should be treated as a short-term fix as support for cgroup v1 is planned
+to be removed in a future release. If you haven't already, please plan your migration to
+&lt;a href="https://kubernetes.io/docs/concepts/architecture/cgroups/">cgroup v2&lt;/a>.&lt;/p>
+&lt;p>To learn more, refer to
+&lt;a href="https://kubernetes.dev/resources/keps/5573">KEP-5573: Remove cgroup v1 support&lt;/a>.&lt;/p>
+&lt;h3 id="webhook-virtual-resources">Admission webhooks no longer receive authentication and authorization review requests&lt;a class="td-heading-self-link" href="#webhook-virtual-resources" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>Since v1.37, the &lt;code>ExcludeAdmissionWebhookVirtualResources&lt;/code> feature gate has been enabled by default.
+With it on, validating and mutating admission webhooks no longer receive requests for (virtual)
+writes to TokenReview, SelfSubjectReview, SubjectAccessReview, SelfSubjectAccessReview,
+LocalSubjectAccessReview or SelfSubjectRulesReview. Creating or updating a webhook configuration
+whose rules name one of these resources returns a deprecation warning, and the API server logs any
+existing configurations that are affected when it starts.&lt;/p>
+&lt;p>If you rely on a webhook to see these requests, you can turn the feature gate off for now, but note
+that the gate is planned to be locked on when the feature graduates to stable.&lt;/p>
+&lt;p>To learn more, refer to
+&lt;a href="https://kubernetes.dev/resources/keps/5793">KEP-5793: Manifest Based Admission Control Config&lt;/a>.&lt;/p>
+&lt;h2 id="breaking-changes-in-kubernetes-v1-38">Breaking changes in Kubernetes v1.38&lt;a class="td-heading-self-link" href="#breaking-changes-in-kubernetes-v1-38" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;h3 id="cgroup-driver-from-cri">Container runtimes must report the cgroup driver&lt;a class="td-heading-self-link" href="#cgroup-driver-from-cri" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>The kubelet in v1.37 and older supported releases provides a legacy mechanism to configure the
+cgroup driver. The modern way to do that is via the CRI &lt;code>RuntimeConfig&lt;/code> RPC, which reports the
+cgroup driver that the container runtime recommends using. In v1.38, the kubelet defaults to not
+allowing the legacy configuration mechanism: it will be both deprecated and unavailable unless
+explicitly re-activated. As a result, v1.38 nodes will essentially require that your container
+runtime is running &lt;strong>before&lt;/strong> the kubelet starts (to look up the expected cgroup driver); if the
+kubelet can't get the cgroup driver from the runtime even after retrying, it will exit with an error
+before even registering the node.&lt;/p>
+&lt;p>As part of this upcoming release, the &lt;code>cgroupDriver&lt;/code> field in the kubelet configuration file will be
+deprecated. Not only is specifying that field going to be deprecated, the kubelet will actually
+reject it unless you reactivate the legacy mechanism by enabling the (temporary)
+&lt;code>LegacyCgroupDriverFallback&lt;/code> feature gate. The kubeadm tool will also no longer set &lt;code>cgroupDriver&lt;/code>
+to &lt;code>systemd&lt;/code> by default, and its preflight checks will report an error if the runtime doesn't
+support the RPC. If any of your nodes run an older, incompatible container runtime, you should
+follow the instructions in the official v1.38 release notes about how to upgrade.&lt;/p>
+&lt;p>To learn more, refer to
+&lt;a href="https://kubernetes.dev/resources/keps/4033">KEP-4033: Discover cgroup driver from CRI&lt;/a> and
+&lt;a href="https://github.com/kubernetes/kubernetes/pull/136731">kubernetes/kubernetes#136731&lt;/a>.&lt;/p>
+&lt;h3 id="pod-level-resources-swap">Pod-level resources: swap behavior changes on &lt;code>LimitedSwap&lt;/code> nodes&lt;a class="td-heading-self-link" href="#pod-level-resources-swap" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>If you use pod-level resources on Linux nodes that use cgroup v2 and are configured with
+&lt;code>LimitedSwap&lt;/code>, the kubelet in v1.38 will start applying swap limits based on the Pod's pod-level
+memory settings. This means that Pods whose pod-level memory request equals their memory limit will
+get no swap at all (both for the Pod and for every container in it), even if a container sets a
+memory request lower than its limit. Check any workloads that rely on swap before you upgrade, and
+be sure to read the official release notes for v1.38 for detailed advice.&lt;/p>
+&lt;p>To learn more, refer to
+&lt;a href="https://kubernetes.dev/resources/keps/2837">KEP-2837: Pod Level Resource Specifications&lt;/a>.&lt;/p>
+&lt;h2 id="featured-enhancements-of-kubernetes-v1-38">Featured enhancements of Kubernetes v1.38&lt;a class="td-heading-self-link" href="#featured-enhancements-of-kubernetes-v1-38" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The following list of enhancements is likely to be included in the upcoming v1.38 release. This is
+not a commitment and the release content is subject to change.&lt;/p>
+&lt;h3 id="kuberc">kubectl user preferences (kuberc) graduating to stable&lt;a class="td-heading-self-link" href="#kuberc" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>kuberc, the separate kubectl configuration file for user preferences such as aliases, default
+options and a credential plugin policy, is expected to graduate to stable in v1.38.&lt;/p>
+&lt;p>To learn more, read &lt;a href="https://kubernetes.io/docs/reference/kubectl/kuberc/">Kubectl user preferences (kuberc)&lt;/a> or refer to
+&lt;a href="https://kubernetes.dev/resources/keps/3104">KEP-3104: Separate kubectl user preferences from cluster configs&lt;/a>.&lt;/p>
+&lt;h3 id="pod-level-resources">Pod-level resources graduating to stable&lt;a class="td-heading-self-link" href="#pod-level-resources" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>Pod-level resources, which let you set CPU, memory and hugepages requests and limits for a Pod as a
+whole, are expected to graduate to stable in v1.38. If you run Linux nodes with &lt;code>LimitedSwap&lt;/code>, see
+the &lt;a href="#pod-level-resources-swap">swap behavior change&lt;/a> above before you upgrade.&lt;/p>
+&lt;p>To learn more, read
+&lt;a href="https://kubernetes.io/docs/tasks/configure-pod-container/assign-pod-level-resources/">Assign Pod-level CPU and memory resources&lt;/a>
+or refer to
+&lt;a href="https://kubernetes.dev/resources/keps/2837">KEP-2837: Pod Level Resource Specifications&lt;/a>.&lt;/p>
+&lt;h3 id="dra-partitionable-devices">DRA support for partitionable devices graduating to stable&lt;a class="td-heading-self-link" href="#dra-partitionable-devices" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>Partitionable devices let a
+&lt;a href="https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/">Dynamic Resource Allocation&lt;/a> (DRA)
+driver advertise a device such as a GPU both as a whole and as smaller partitions, and the scheduler
+allocates only combinations that fit within the physical device. The feature is expected to
+graduate to stable in v1.38, and the &lt;code>DRAPartitionableDevices&lt;/code> feature gate will then be locked on.&lt;/p>
+&lt;p>To learn more, read
+&lt;a href="https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/dra-features/#partitionable-devices">Partitionable devices&lt;/a>
+or refer to
+&lt;a href="https://kubernetes.dev/resources/keps/4815">KEP-4815: DRA: Add support for partitionable devices&lt;/a>.&lt;/p>
+&lt;h3 id="eviction-request-api">EvictionRequest API (alpha)&lt;a class="td-heading-self-link" href="#eviction-request-api" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>Evicting a Pod isn’t always as simple as terminating it. Some applications may be in the middle of
+important work, such as data migration or cleanup, and terminating them without giving them time to
+prepare can cause disruptions.&lt;/p>
+&lt;p>The EvictionRequest API introduces a more coordinated way to evict Pods. It gives applications and
+controllers time to prepare before a Pod is evicted. For example, when a node needs to be drained or
+a Pod needs to be moved to another node, a controller can create an EvictionRequest to signal that
+this Pod needs to be evicted.&lt;/p>
+&lt;p>The eviction request controller coordinates with the responders configured for the Pod. These
+responders can perform application-specific tasks such as completing ongoing work, cleaning up
+resources, or migrating data before the Pod is terminated.&lt;/p>
+&lt;p>If no custom responder is available or responders don't complete the process, Kubernetes can fall
+back to the existing API-initiated eviction mechanism, which continues to respect
+PodDisruptionBudgets (PDBs). The EvictionRequest API does not replace PDBs. It gives applications a
+chance to participate in the eviction process.&lt;/p>
+&lt;p>As this is an alpha feature, you will need to enable the &lt;code>EvictionRequestAPI&lt;/code> feature gate &lt;strong>and&lt;/strong>
+the relevant alpha API group. Check the v1.38 release notes and documentation, once they're
+available, to confirm exactly what's required.&lt;/p>
+&lt;p>To learn more, refer to &lt;a href="https://kubernetes.dev/resources/keps/4563">KEP-4563: EvictionRequest API&lt;/a>.&lt;/p>
+&lt;h2 id="want-to-know-more">Want to know more?&lt;a class="td-heading-self-link" href="#want-to-know-more" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>New features and deprecations are also announced in the Kubernetes release notes. We will formally
+announce what's new in &lt;a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md">Kubernetes v1.38&lt;/a>
+as part of the CHANGELOG for that release.&lt;/p>
+&lt;p>The Kubernetes v1.38 release is planned for &lt;strong>Wednesday, December 16th, 2026&lt;/strong>. Stay tuned for updates!&lt;/p>
+&lt;p>You can see the announcements of changes in the release notes for:&lt;/p>
+&lt;ul>
+&lt;li>&lt;a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md">Kubernetes v1.37&lt;/a>&lt;/li>
+&lt;li>&lt;a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.36.md">Kubernetes v1.36&lt;/a>&lt;/li>
+&lt;li>&lt;a href="https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.35.md">Kubernetes v1.35&lt;/a>&lt;/li>
+&lt;/ul>
+&lt;h2 id="get-involved">Get involved&lt;a class="td-heading-self-link" href="#get-involved" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The simplest way to get involved with Kubernetes is by joining one of the many
+&lt;a href="https://kubernetes.dev/community/community-groups/sigs/">Special Interest Groups&lt;/a> (SIGs) that align
+with your interests.&lt;/p>
+&lt;p>If you don't know where to start, join our monthly
+&lt;a href="https://www.kubernetes.dev/docs/orientation/">New Contributor Orientations&lt;/a> where we teach the
+community how the project is structured, and we'll guide you on how to make your first contribution
+to the project.&lt;/p>
+&lt;ul>
+&lt;li>Read more on how to become a &lt;a href="https://www.kubernetes.dev/docs/guide/">Kubernetes Contributor&lt;/a>&lt;/li>
+&lt;li>Read more about what’s happening with Kubernetes on our &lt;a href="https://kubernetes.io/blog/">blog&lt;/a>&lt;/li>
+&lt;li>Join us on &lt;a href="https://slack.k8s.io/">Slack&lt;/a>&lt;/li>
+&lt;li>Follow us on &lt;a href="https://x.com/kubernetesio">X&lt;/a>&lt;/li>
+&lt;li>Follow us on &lt;a href="https://www.linkedin.com/company/kubernetes/">LinkedIn&lt;/a>&lt;/li>
+&lt;li>Follow us on &lt;a href="https://bsky.app/profile/kubernetes.io">Bluesky&lt;/a> for the latest updates&lt;/li>
+&lt;li>Join the community discussion on &lt;a href="https://discuss.kubernetes.io/">Discuss&lt;/a>&lt;/li>
+&lt;li>Post questions (or answer questions) on
+&lt;a href="https://stackoverflow.com/questions/tagged/kubernetes">Stack Overflow&lt;/a>&lt;/li>
+&lt;li>Share your &lt;a href="https://www.cncf.io/case-studies/">Kubernetes End User Story&lt;/a>&lt;/li>
+&lt;li>Learn more about the &lt;a href="https://github.com/kubernetes/sig-release/tree/master/release-team">Kubernetes Release Team&lt;/a>&lt;/li>
+&lt;/ul></description></item><item><title>Scheduling the removal of the kube-proxy IPVS backend</title><link>https://kubernetes.io/blog/2026/11/16/ipvs-removal/</link><pubDate>Mon, 16 Nov 2026 10:35:00 -0800</pubDate><guid>https://kubernetes.io/blog/2026/11/16/ipvs-removal/</guid><description>
+&lt;p>The &lt;code>ipvs&lt;/code> backend for kube-proxy was an experiment in providing a
+service proxy implementation with better performance than the
+&lt;code>iptables&lt;/code> backend. While it succeeded in that goal, the kernel IPVS
+API has turned out to be a bad match for the Kubernetes Services API,
+and the &lt;code>ipvs&lt;/code> backend was never able to implement all of the edge
+cases of Kubernetes Service functionality correctly.&lt;/p>
+&lt;p>In Kubernetes 1.29, the project introduced the &lt;code>nftables&lt;/code> backend for
+kube-proxy, which became GA in 1.33. Part of the plan behind adding
+the &lt;code>nftables&lt;/code> backend was the idea that it would eventually replace
+both the &lt;code>iptables&lt;/code> and &lt;code>ipvs&lt;/code> backends. Because the &lt;code>ipvs&lt;/code> backend in
+particular is complex, not 100% feature complete, and architecturally
+quite different from the other two backends (and thus more work to
+maintain), Kubernetes SIG Network decided to officially &lt;a href="https://kubernetes.io/blog/2025/12/17/kubernetes-v1-35-release/#deprecation-of-ipvs-mode-in-kube-proxy">deprecate it
+as of Kubernetes 1.35&lt;/a>. Although it currently remains available in
+kube-proxy (with a warning about its deprecation), we (Kubernetes SIG
+Network) now plan to remove it in Kubernetes 1.40. All &lt;code>ipvs&lt;/code> users
+should therefore be planning to migrate to either the &lt;code>nftables&lt;/code> or
+&lt;code>iptables&lt;/code> backends.&lt;/p>
+&lt;h2 id="why-was-the-ipvs-backend-written">Why was the &lt;code>ipvs&lt;/code> backend written?&lt;a class="td-heading-self-link" href="#why-was-the-ipvs-backend-written" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The &lt;code>ipvs&lt;/code> backend was originally designed to fix two different kinds
+of performance problems in the &lt;code>iptables&lt;/code> backend:&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>First, &lt;code>iptables&lt;/code> had problems with &lt;em>data plane&lt;/em> latency (the speed
+at which clients could establish new connections to services),
+because kube-proxy would write a separate iptables rule to match
+each service IP, so every new connection would need to be matched
+against a long series of rules that was &lt;strong>O(n)&lt;/strong> in the number of
+services in the cluster.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Second, it had an even larger problem with &lt;em>control plane&lt;/em> latency
+(the speed at which kube-proxy could process changes to services and
+endpoints and update the data plane rules), because kube-proxy would
+rewrite the entire iptables ruleset every time any service or
+endpoint changed. While the list of rules itself was only &lt;strong>O(n)&lt;/strong>
+in the total number of endpoints, the amount of time, RAM, and CPU
+that it took to process the updated ruleset grew faster than that.
+In very large clusters, kube-proxy would use 100% of one CPU all the
+time just to process iptables updates. (In fact, the control plane
+scaling problem was bad enough that for most users it was not even
+possible to grow the cluster to the size where the data plane
+scaling problem became noticeable.)&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>The &lt;code>ipvs&lt;/code> backend solved both of these scaling problems. The data
+plane problem was solved mostly automatically, because the kernel IPVS
+subsystem uses hash tables rather than linear lookup. The
+control-plane problem was solved by &lt;strong>not&lt;/strong> rewriting the entire
+ruleset on every update. (The kernel IPVS API doesn’t have a way of
+doing batch updates anyway, so this was essentially forced.)&lt;/p>
+&lt;h2 id="why-is-the-ipvs-backend-now-being-deprecated">Why is the &lt;code>ipvs&lt;/code> backend now being deprecated?&lt;a class="td-heading-self-link" href="#why-is-the-ipvs-backend-now-being-deprecated" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Almost from the start, the &lt;code>ipvs&lt;/code> backend also had problems.&lt;/p>
+&lt;p>The first version didn’t have 100% compatibility with the &lt;code>iptables&lt;/code>
+backend, but it was assumed that this would be fixed over time.
+Unfortunately, the original authors moved on to other things outside
+the Kubernetes ecosystem (as inevitably sometimes happens in open
+source), and it took a while to find new people interested in
+maintaining the code.&lt;/p>
+&lt;p>Meanwhile, as people began using the &lt;code>ipvs&lt;/code> backend in larger and
+larger clusters, its own scaling problems started to emerge. In
+particular, the lack of batch update operations in the IPVS API meant
+that while the &lt;code>ipvs&lt;/code> backend was faster than &lt;code>iptables&lt;/code> when making a
+few small changes, it was potentially slower when making a large
+number of changes at once. And because the IPVS API is fairly limited
+in what it can do, kube-proxy's &lt;code>ipvs&lt;/code> backend needed to fall back to
+using iptables to implement various features of Kubernetes Services
+beyond basic &amp;quot;load balancing&amp;quot;, making it run into some of the same
+scaling problems the &lt;code>iptables&lt;/code> backend has. While the &lt;code>ipvs&lt;/code> backend
+tried to mitigate this by using &lt;code>ipset&lt;/code> for some of its rules, this
+again ran into the problem of not having a batch update API.
+Additionally, the fact that the &lt;code>ipvs&lt;/code> backend uses iptables means
+that it has the same long-term support problem as the &lt;code>iptables&lt;/code>
+backend: Red Hat's plan to remove the iptables API entirely from Red
+Hat Enterprise Linux means the &lt;code>ipvs&lt;/code> kube-proxy backend will also no
+longer be available to Kubernetes users on RHEL.&lt;/p>
+&lt;h3 id="what-about-ipvs-schedulers">What about IPVS schedulers?&lt;a class="td-heading-self-link" href="#what-about-ipvs-schedulers" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>Beyond performance, the other reason some users were excited about the
+&lt;code>ipvs&lt;/code> backend was the ability to pick from among various IPVS
+&amp;quot;schedulers&amp;quot; for distributing traffic to endpoints, rather than
+relying on the simple random selection used by &lt;code>iptables&lt;/code> (and
+&lt;code>nftables&lt;/code>).&lt;/p>
+&lt;p>Unfortunately, the way IPVS is used by kube-proxy prevents it from
+being able to use most of the IPVS schedulers in a &lt;em>useful&lt;/em> way. The
+problem is that kube-proxy is a distributed service that runs on all
+nodes in the cluster, but the kube-proxy processes on different nodes
+do not share their IPVS scheduler state, so each node picks endpoints
+without knowing what is happening with clients on any other node. Even
+the schedulers that are designed to work in a distributed way
+generally don't work better than random selection in the context of
+kube-proxy. For example, the &lt;code>mh&lt;/code> scheduler uses Maglev Hashing to
+select endpoints, which theoretically allows for extremely efficient
+distributed load balancing. But that efficiency is only in the context
+of &lt;a href="https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/44824.pdf">a specific sort of two-layer load-balancer design&lt;/a>, and kube-proxy
+does not have the right architecture to be able to act as &lt;em>either&lt;/em> of
+the two layers in that design.&lt;/p>
+&lt;h2 id="switching-away-from-ipvs">Switching away from &lt;code>ipvs&lt;/code>&lt;a class="td-heading-self-link" href="#switching-away-from-ipvs" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;h3 id="switching-to-nftables">Switching to &lt;code>nftables&lt;/code>&lt;a class="td-heading-self-link" href="#switching-to-nftables" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>If you are running Kubernetes 1.36 or later, and your nodes are
+running a Linux distribution with kernel 5.13 or later, and you use
+the &lt;code>ipvs&lt;/code> proxy mode, then Kubernetes recommends switching to the
+&lt;code>nftables&lt;/code> mode of kube-proxy. (Although the &lt;code>nftables&lt;/code> backend is GA
+—and fully usable—as of Kubernetes 1.33, there have been some
+performance- and scaling-related fixes since then that that weren't
+backported to releases earlier than 1.36.)&lt;/p>
+&lt;p>The &lt;code>nftables&lt;/code> backend is fully supported, feature-complete, and even
+has &lt;em>very slightly&lt;/em> better performance than &lt;code>ipvs&lt;/code>:&lt;/p>
+&lt;figure>
+&lt;img src="https://kubernetes.io/blog/2026/11/16/ipvs-removal/ipvs-vs-nftables.svg"
+alt="kube-proxy ipvs-vs-nftables first packet latency, at various percentiles, in clusters of various sizes"/>
+&lt;/figure>
+&lt;p>(Taller bars represent longer latency. The &amp;quot;p50&amp;quot; group is the average
+connection establishment latency. Note that even the largest numbers
+in this graph are quite tiny; the point is not to claim that
+&lt;code>nftables&lt;/code> is (noticeably) faster than &lt;code>ipvs&lt;/code>, just to show that,
+unlike &lt;code>iptables&lt;/code>, it's not &lt;em>slower&lt;/em>.)&lt;/p>
+&lt;p>Switching is as easy as changing the kube-proxy configuration and
+restarting kube-proxy. For example, in clusters deployed via kubeadm,
+change &lt;code>mode: ipvs&lt;/code> to &lt;code>mode: nftables&lt;/code> in the &lt;code>kube-proxy&lt;/code> ConfigMap
+and then restart the kube-proxy pods, as described in the
+documentation on &lt;a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-reconfigure/#applying-kube-proxy-configuration-changes">reconfiguring a kubeadm cluster&lt;/a>. (If you are
+overriding other &lt;code>ipvs&lt;/code>-specific kube-proxy configuration, you will
+also need to change those options to &lt;a href="https://kubernetes.io/docs/reference/config-api/kube-proxy-config.v1alpha1/#kubeproxy-config-k8s-io-v1alpha1-KubeProxyNFTablesConfiguration">the corresponding &lt;code>nftables&lt;/code>
+ones&lt;/a>.)&lt;/p>
+&lt;h3 id="switching-to-iptables">Switching to &lt;code>iptables&lt;/code>: &amp;quot;It's Not As Slow As You Think!&amp;quot;&lt;a class="td-heading-self-link" href="#switching-to-iptables" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>If you can't switch to &lt;code>nftables&lt;/code>, either because you are on an older
+version of Kubernetes, or because your cluster runs on an older Linux
+distribution that isn't new enough to support the &lt;code>nftables&lt;/code> backend,
+you may be able to just switch to the &lt;code>iptables&lt;/code> backend, which has
+improved greatly since the original creation of the &lt;code>ipvs&lt;/code> backend in
+2017:&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>The generated ruleset has been optimized to remove redundant and
+irrelevant rules (&lt;a href="https://github.com/kubernetes/kubernetes/pull/57461">#57461&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/60306">#60306&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/96959">#96959&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/108251/changes/37ada4b04f4a21daf0e3628c63226531b51ee6bf">#108251&lt;/a>), reducing
+data plane latency.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>The code that generates the ruleset has been optimized to do fewer
+allocations, and to avoid unnecessarily recomputing the same
+information multiple times (&lt;a href="https://github.com/kubernetes/kubernetes/pull/65755">#65755&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/65902">#65902&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/67948">#67948&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/85617">#85617&lt;/a>,
+&lt;a href="https://github.com/kubernetes/kubernetes/pull/90103">#90103&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/97238/changes/4c8b190372aaf6eb6ccce07d1763d2d4e26eb98d">#97238&lt;/a>), reducing CPU and memory usage when resyncing.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Rather than doing “check the current state of the rules, then update
+them to the new state”, &lt;code>iptables&lt;/code> kube-proxy now does “assume the
+current state is correct, update to the new state based on that
+assumption, and only explicitly check the current state if that
+update fails”. This greatly improves the resyncing speed, because it
+turns out that even &lt;em>reading&lt;/em> the iptables ruleset is extremely slow
+in large clusters (&lt;a href="https://github.com/kubernetes/kubernetes/pull/81517">#81517&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/110334">#110334&lt;/a>, &lt;a href="https://github.com/kubernetes/kubernetes/pull/114181">#114181&lt;/a>).&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>To the extent possible within the constraints of the iptables APIs,
+kube-proxy’s iptables backend now only updates iptables rules for
+services/endpoints that have changed since the last sync, rather
+than rewriting the entire ruleset every time (&lt;a href="https://github.com/kubernetes/kubernetes/pull/110268">#110268&lt;/a> /
+&lt;a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/3453-minimize-iptables-restore/README.md">KEP-3453&lt;/a>).&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>The net result of this is that the &lt;code>iptables&lt;/code> backend of 2026, while
+still not as good as the &lt;code>ipvs&lt;/code> backend, is at least &lt;strong>much&lt;/strong> better
+than the &lt;code>iptables&lt;/code> backend of 2017 was, and many people who found
+&lt;code>iptables&lt;/code> unusable in the past would not have problems with it now.&lt;/p>
+&lt;p>As with switching to &lt;code>nftables&lt;/code>, switching to &lt;code>iptables&lt;/code> is mostly
+just a matter of updating your kube-proxy configuration, although for
+technical reasons, in this case we recommend that you reboot each node
+after changing the kube-proxy configuration, rather than merely
+restarting kube-proxy.&lt;/p>
+&lt;h2 id="learn-more">Learn more&lt;a class="td-heading-self-link" href="#learn-more" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;ul>
+&lt;li>
+&lt;p>&lt;a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-network/5495-deprecate-ipvs-mode-in-kube-proxy/README.md">KEP-5495&lt;/a> gives the full timeline and plan for kube-proxy IPVS
+deprecation.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>The blog post &amp;quot;&lt;a href="https://kubernetes.io/blog/2025/02/28/nftables-kube-proxy/">NFTables mode for kube-proxy&lt;/a>&amp;quot; has more information
+about &lt;code>nftables&lt;/code> mode and its performance relative to &lt;code>ipvs&lt;/code> and
+&lt;code>iptables&lt;/code>.&lt;/p>
+&lt;/li>
+&lt;/ul></description></item><item><title>From Working Group to SIG Architecture: spotlight on AI Conformance</title><link>https://kubernetes.io/blog/2026/10/29/sig-arch-ai-conformance-2026/</link><pubDate>Thu, 29 Oct 2026 05:00:00 +0000</pubDate><guid>https://kubernetes.io/blog/2026/10/29/sig-arch-ai-conformance-2026/</guid><description>
+&lt;p>In this SIG Architecture spotlight we talked with &lt;a href="https://github.com/janetkuo">Janet Kuo&lt;/a> (Google)
+and &lt;a href="https://github.com/terrytangyuan">Yuan Tang&lt;/a> (TensorScale AI) about the journey of AI Conformance in
+Kubernetes, from the initial &lt;a href="https://github.com/kubernetes/community/blob/main/governance.md#working-groups">Working
+Group&lt;/a> to the
+integration &lt;a href="https://www.kubernetes.dev/community/community-groups/sigs/architecture/">SIG Architecture&lt;/a>
+as a subproject.&lt;/p>
+&lt;h2 id="introductions">Introductions&lt;a class="td-heading-self-link" href="#introductions" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>&lt;strong>Frederico Muñoz and Kirti Goyal (FK): Hi Janet, Yuan, and thank you for the opportunity to learn a
+bit more about AI Conformance. Can you tell us a bit about yourselves and how you got involved in
+Kubernetes?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet Kuo&lt;/strong>: I'm a Senior Staff Software Engineer at Google and have been a Kubernetes maintainer
+since 2015, joining the community just as we were racing toward the 1.0 launch. I started my journey
+writing the core workload controllers that standardized how applications are orchestrated on
+Kubernetes. Today, I lead SIG Apps as a Co-chair &amp;amp; TL, and also lead the
+&lt;a href="https://www.cncf.io/announcements/2025/11/11/cncf-launches-certified-kubernetes-ai-conformance-program-to-standardize-ai-workloads-on-kubernetes/">AI Conformance program&lt;/a>.
+My current focus is to ensure Kubernetes remains the best platform for the next generation of
+workloads, such as AI.&lt;/p>
+&lt;p>&lt;strong>Yuan Tang&lt;/strong>: I'm a co-founder of TensorScale AI where we build AI infrastructure for world models. Prior to that, I was a Senior Principal Software Engineer at Red Hat, where I led the development of Red Hat AI platform and upstream open source strategy. I became involved in Kubernetes early
+on by fostering collaborations between the Kubernetes community and projects I was leading,
+including Kubeflow, Argo, and KServe. I later helped found and lead &lt;a href="https://github.com/kubernetes-sigs/wg-serving">WG Serving&lt;/a> and the AI Conformance program, advancing
+innovation and strengthening community collaboration around running AI workloads on Kubernetes.&lt;/p>
+&lt;h2 id="program-working-group-subproject-the-many-shapes-of-ai-conformance">Program, Working Group, Subproject: the many shapes of AI Conformance&lt;a class="td-heading-self-link" href="#program-working-group-subproject-the-many-shapes-of-ai-conformance" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>&lt;strong>FK: AI Conformance started as a CNCF Program, was it then you got involved?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet Kuo:&lt;/strong> I was actually involved from day one since I pitched the original idea. It became
+obvious then that everyone was starting to run AI on Kubernetes, but vendors were building their
+infrastructure stacks in different ways. I got worried about ecosystem fragmentation. So I wrote up
+the initial Kubernetes AI Conformance Proposal, took it to the CNCF leadership to get their buy-in,
+and started the AI Conformance Program. Once we had the green light, I reached out to my fellow
+co-chairs Yuan Tang, Rita Zhang, and Mario Fahlandt to get the community rallied around it.&lt;/p>
+&lt;p>&lt;strong>Yuan Tang:&lt;/strong> Yes. I was a co-chair of WG Serving at that time and some of the initiatives such as
+the &lt;a href="https://gateway-api-inference-extension.sigs.k8s.io/">Gateway AI Inference Extension&lt;/a> quickly
+gained traction. There was a strong interest among the community to include inference-related
+requirements in the Kubernetes AI Conformance program.&lt;/p>
+&lt;p>&lt;strong>FK: How would you describe the motivation behind the creation of the AI Conformance Working Group?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: The motivation behind creating the Kubernetes AI Conformance &lt;a href="https://github.com/kubernetes/community/blob/main/governance.md#working-groups">Working Group&lt;/a> (AI WG) was
+to address the rapid convergence of AI workloads onto Kubernetes while preventing ecosystem
+fragmentation.&lt;/p>
+&lt;p>As AI adoption accelerated, organizations began running increasingly complex workloads, including
+distributed training, large-scale inference, GPU-intensive pipelines, and emerging agentic AI
+systems across many different Kubernetes platforms. However, vendors were implementing AI
+infrastructure capabilities differently, especially around GPUs, networking, scheduling, and
+inference orchestration. That created portability challenges, operational inconsistency, and growing
+vendor lock-in concerns.&lt;/p>
+&lt;p>The AI WG was formed to bring the community together around:&lt;/p>
+&lt;ul>
+&lt;li>vendor-neutral AI infrastructure standards,&lt;/li>
+&lt;li>interoperable Kubernetes-based AI platforms,&lt;/li>
+&lt;li>consistent operational behavior for AI workloads,&lt;/li>
+&lt;li>and common requirements for scalable AI deployment.&lt;/li>
+&lt;/ul>
+&lt;p>&lt;strong>FK: WGs are temporary by nature, based on outcomes: would you say the main goals of the WG were achieved?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: Yes, the WG achieved its primary initial goals.&lt;/p>
+&lt;p>The WG has succeeded in moving the ecosystem from: fragmented, vendor-specific AI infrastructure
+approaches to a shared, community-defined baseline for AI workloads on Kubernetes.&lt;/p>
+&lt;p>Some concrete indicators of success include:&lt;/p>
+&lt;ul>
+&lt;li>Launching the Certified Kubernetes AI Conformance Program&lt;/li>
+&lt;li>Defining formal Kubernetes AI Requirements (KARs)&lt;/li>
+&lt;li>Getting broad participation from major ecosystem players&lt;/li>
+&lt;li>Growing certified platforms from 18 to 31 within a few months&lt;/li>
+&lt;li>Aligning around newer Kubernetes primitives needed for AI workloads&lt;/li>
+&lt;li>Establishing a roadmap for automated conformance verification&lt;/li>
+&lt;/ul>
+&lt;p>Most importantly, the WG created consensus that AI workloads are now a first-class Kubernetes use case.&lt;/p>
+&lt;p>&lt;img src="https://kubernetes.io/blog/2026/10/29/sig-arch-ai-conformance-2026/ai_conf_kubecon.jpg" alt="KubeCon stage with 4 persons in it, one of them talking.">&lt;/p>
+&lt;p>&lt;strong>FK: AI Conformance was specifically highlighted at the latest KubeCon: is this a reflection of the
+growing importance of AI throughout the project?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: Yes, the prominence of AI Conformance at the latest &lt;a href="https://www.cncf.io/kubecon-cloudnativecon-events/">KubeCon + CloudNativeCon&lt;/a> is a strong reflection of how
+central AI has become to the Kubernetes ecosystem overall.&lt;/p>
+&lt;p>A few years ago, AI workloads on Kubernetes were still viewed as somewhat specialized, mostly tied
+to ML platforms or GPU-heavy research environments. What’s changed is that AI is now becoming a
+mainstream infrastructure concern for nearly every large-scale platform operator.&lt;/p>
+&lt;p>That shift naturally elevates AI from an application running on Kubernetes to a core workload
+category Kubernetes must optimize for.&lt;/p>
+&lt;p>The AI Conformance initiative reflects that evolution. It signals that the community now sees AI
+infrastructure requirements, things like accelerator scheduling, high-performance networking,
+workload-aware orchestration, and low-latency inference, as important enough to standardize at the
+ecosystem level.&lt;/p>
+&lt;p>Its visibility at KubeCon also shows a broader strategic realization: if Kubernetes is going to
+remain the universal control plane for modern infrastructure, it needs to provide a consistent
+foundation for AI workloads across clouds, on-prem, and edge environments.&lt;/p>
+&lt;p>So the emphasis on AI Conformance is not just about chasing AI hype; it's about Kubernetes adapting
+to a major shift in workload patterns and ensuring the ecosystem evolves cohesively rather than
+fragmenting into vendor-specific AI stacks.&lt;/p>
+&lt;p>&lt;img src="https://kubernetes.io/blog/2026/10/29/sig-arch-ai-conformance-2026/ai_conf_sponsors.jpg" alt="(slide) Initial adopters and major contributors: Akamai (logo), Alibaba Cloud (logo), AWS (logo), Broadcom (logo), CoreWeave (logo), DaoCloud (logo), Google Cloud (logo), Kubermatic (logo), Microsoft Azure (logo), NVIDIA (logo), Oracle (logo), SUSE (logo), Red Hat (logo), SAP (logo)">&lt;/p>
+&lt;h2 id="from-working-group-to-sig-architecture-subproject">From Working Group to SIG Architecture subproject&lt;a class="td-heading-self-link" href="#from-working-group-to-sig-architecture-subproject" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>&lt;strong>FK: How would you describe the change from WG to SIG? Is it a reflection of AI as something that
+requires ongoing architectural governance?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: In Kubernetes, Working Groups are meant to be temporary. Our WG had a specific
+goal to get the initial Kubernetes AI Conformance requirements published and get the certification
+process off the ground. Once we hit those milestones, we &lt;a href="https://github.com/kubernetes/community/tree/main/archive/wg-ai-conformance">archived the WG&lt;/a> and moved AI
+Conformance to be a &lt;a href="https://github.com/kubernetes/community/tree/main/sig-architecture#subprojects">permanent subproject&lt;/a> under
+SIG Architecture.&lt;/p>
+&lt;p>Moving to SIG Architecture definitely proves that AI needs ongoing governance. AI isn’t just a
+passing trend or a one-off workload. It has become a core part of what Kubernetes runs every day.
+Because SIG Architecture already owns overall Kubernetes Conformance and API design principles,
+housing the AI Conformance subproject there makes perfect sense. It makes sure our AI Conformance
+requirements stay aligned with the rest of the Kubernetes ecosystem for the long haul.&lt;/p>
+&lt;p>&lt;strong>FK: And with that change, how would you describe the main goals and areas of intervention of the subproject?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: Now that we’re a subproject, our main goal is to keep the AI Conformance
+standards current, vendor-neutral, and standard-setting. We want to make sure Kubernetes captures
+the latest advancements in AI infrastructure while keeping the ecosystem fair for everyone. When we
+find gaps where no clear community pattern exists, we help foster and form new standards to solve
+them.&lt;/p>
+&lt;h2 id="ai-conformance-and-kubernetes">AI Conformance and Kubernetes&lt;a class="td-heading-self-link" href="#ai-conformance-and-kubernetes" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>&lt;strong>FK: AI Infrastructure is evolving very quickly, while Kubernetes APIs are designed to remain
+stable for years. Is this something you consider a challenge?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: It’s definitely a tricky balance. AI moves very fast, while Kubernetes is
+designed to be stable and boring. But we actually structured the program around this exact tension.&lt;/p>
+&lt;p>First, we use a tiered graduation model. When new AI infrastructure concepts emerge, we introduce
+them as recommended SHOULD requirements. That gives the ecosystem room to experiment and agree on
+best practices without locking Kubernetes into rigid APIs too early. Once those APIs stabilize and
+with ecosystem adoption, we graduate them to mandatory MUST requirements.&lt;/p>
+&lt;p>Second, we intentionally keep our focus on the infrastructure layer. We test for core capabilities
+like accelerator support through &lt;a href="https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/">Dynamic Resource Allocation&lt;/a> (DRA), rather than getting bogged down
+in specific AI frameworks or model servers. That keeps the base platform stable while letting the AI
+tooling evolve as fast as it needs to.&lt;/p>
+&lt;p>&lt;strong>FK: DRA has evolved, also due to the work of WG Device Management, as an important part of
+Kubernetes (and especially so for AI workloads), with SIG Architecture having an important role in
+how it’s integrated in Kubernetes: do you find any parallel in this? Specifically, do you think
+there will be a heavier focus in the integration with the evolving Kubernetes architecture as part
+of SIG Architecture?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: There is a huge parallel there. Whenever we face a massive, complicated
+challenge that touches multiple parts of the codebase and involves multiple SIGs, a Working Group is
+the best place to start. It lets experts from different SIGs get together to figure out the problem,
+and build consensus.&lt;/p>
+&lt;p>Being part of SIG Architecture means there will be a much heavier focus on how AI capabilities weave
+into the evolving Kubernetes architecture. Instead of treating AI as an add-on layer, we’re looking
+at how core Kubernetes primitives, like scheduling and resource allocation, need to adapt at a
+foundational level to support the next decade of AI workloads.&lt;/p>
+&lt;h2 id="final-remarks">Final remarks&lt;a class="td-heading-self-link" href="#final-remarks" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>&lt;strong>FK: For interested contributors, what’s the best way to get involved with the AI Conformance subproject?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: We're always looking for new contributors. The easiest way to get started is by checking out our
+main repo at &lt;a href="https://github.com/kubernetes-sigs/ai-conformance">kubernetes-sigs/ai-conformance&lt;/a> and
+join our &lt;a href="https://www.kubernetes.dev/community/community-groups/sigs/architecture/#meetings">meetings&lt;/a>. If
+you're interested in defining new AI Conformance requirements, you can jump into PR reviews or
+propose your own using our &lt;a href="https://github.com/kubernetes-sigs/ai-conformance/tree/main/kars/NNNN-kar-template">KAR template&lt;/a>. If
+you want to write code, we always need help expanding our automated Go test suites in the &lt;a href="https://github.com/kubernetes-sigs/ai-conformance/tree/main/test">&lt;code>test/&lt;/code> directory&lt;/a>.&lt;/p>
+&lt;p>For vendors looking to certify their platforms, all the details are at
+&lt;a href="https://github.com/cncf/k8s-ai-conformance">cncf/k8s-ai-conformance&lt;/a>.&lt;/p>
+&lt;p>&lt;strong>FK: Any final comments you would like to share?&lt;/strong>&lt;/p>
+&lt;p>&lt;strong>Janet and Yuan&lt;/strong>: We’ve been blown away by how
+fast the community has rallied around this. When we first announced the AI Conformance program
+during the keynote at &lt;a href="https://www.cncf.io/reports/kubecon-cloudnativecon-north-america-2025/">KubeCon NA 2025&lt;/a>, we weren’t sure what
+the response would be. But by the time we gave our update keynote at &lt;a href="https://events.linuxfoundation.org/kubecon-cloudnativecon-europe/">KubeCon EU 2026&lt;/a>, we had grown from 18
+certified platforms to 31 in just a few months.&lt;/p>
+&lt;p>That kind of growth shows just how much the industry wanted a unified, vendor-neutral standard. It
+gives organizations the confidence that they can run their AI workloads on any certification
+Kubernetes platform without getting locked into a proprietary stack.&lt;/p>
+&lt;p>If you’re a platform vendor, we’d love to see you get certified. If you’re a developer interested in
+the intersection of AI and cloud-native infrastructure, come join us in SIG Architecture!&lt;/p>
+&lt;p>&lt;strong>FK: Excellent, thank you both for guiding us in this journey on AI and AI Conformance in Kubernetes.&lt;/strong>&lt;/p></description></item><item><title>Announcing the Workload Conformance Working Group</title><link>https://kubernetes.io/blog/2026/10/27/announcing-workload-conformance-wg/</link><pubDate>Tue, 27 Oct 2026 04:30:00 +0000</pubDate><guid>https://kubernetes.io/blog/2026/10/27/announcing-workload-conformance-wg/</guid><description>
+&lt;p>We are excited to announce that the Kubernetes community now has a &lt;a href="https://www.kubernetes.dev/community/community-groups/wg/workload-conformance/">Workload Conformance Working Group&lt;/a>.
+The working group is writing a shared standard for how &lt;a href="https://kubernetes.io/docs/concepts/workloads/">workloads&lt;/a> behave at runtime on Kubernetes.
+To get it right, we need input from the people who build those workloads and from the people who run the clusters they're deployed on.&lt;/p>
+&lt;h2 id="why-workloads-need-a-shared-standard">Why workloads need a shared standard&lt;a class="td-heading-self-link" href="#why-workloads-need-a-shared-standard" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>&lt;a href="https://www.cncf.io/training/certification/software-conformance/">Certified Kubernetes&lt;/a> tests the cluster, and &lt;a href="https://github.com/cncf/k8s-ai-conformance">Kubernetes AI Conformance&lt;/a> tests whether a cluster can run AI and ML workloads.
+Nothing comparable exists for the workloads themselves, so cluster operators still check each application by hand before routine maintenance or a Kubernetes upgrade.&lt;/p>
+&lt;p>The problems they find are familiar. A routine &lt;a href="https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/">node drain&lt;/a> is often how you discover that an application can't tolerate disruption.
+An upgrade can break an application that still depends on a &lt;a href="https://kubernetes.io/docs/reference/using-api/deprecation-guide/">removed API version&lt;/a>.
+Others show up in day-to-day operation: workloads that ask for privileges they don't need, or reserve resources they never use.&lt;/p>
+&lt;p>Kubernetes already documents much of this, including &lt;a href="https://kubernetes.io/docs/concepts/security/">security&lt;/a> and &lt;a href="https://kubernetes.io/docs/concepts/workloads/pods/disruptions/">handling disruptions&lt;/a>.
+Even so, every cluster operator ends up repeating the same assessment, and application maintainers get the same questions from each environment they support.
+A common specification with repeatable tests would give both groups the same baseline to start from.&lt;/p>
+&lt;h2 id="what-the-working-group-will-deliver">What the working group will deliver&lt;a class="td-heading-self-link" href="#what-the-working-group-will-deliver" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The &lt;a href="https://github.com/kubernetes/community/blob/main/wg-workload-conformance/charter.md">charter&lt;/a> sets out three deliverables:&lt;/p>
+&lt;ul>
+&lt;li>A specification of workload behavior for each Kubernetes minor version.&lt;/li>
+&lt;li>A method for testing each requirement against a running workload.&lt;/li>
+&lt;li>Upstream conformance tooling that implements those tests.&lt;/li>
+&lt;/ul>
+&lt;p>The first step is deciding which workloads and behaviors the specification covers.
+The scope includes security, resilience during disruptions, resource use, networking, storage, API usage, and observability, but the group hasn't yet agreed on specific requirements or on how to test them.
+However, one rule is already set: every requirement needs an objective test that a test binary can run, so nothing subjective goes into the specification.&lt;/p>
+&lt;p>The specification covers how a workload runs, and importantly not what it does. Consequently, application logic is out of scope of workload conformance.
+The binary won't retest anything &lt;a href="https://www.cncf.io/training/certification/software-conformance/">Certified Kubernetes&lt;/a> already covers, and it won't require a particular workload packaging format, or vendor tool like policy engine, security scanner, etc.&lt;/p>
+&lt;h2 id="how-the-work-is-organized">How the work is organized&lt;a class="td-heading-self-link" href="#how-the-work-is-organized" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Two Special Interest Groups (SIGs) are sponsors for the working group.&lt;/p>
+&lt;ul>
+&lt;li>&lt;a href="https://www.kubernetes.dev/community/community-groups/sigs/architecture/">SIG Architecture&lt;/a> will own the specification and tooling through a subproject, which will be created once the first artifacts are proposed by the Working Group.&lt;/li>
+&lt;li>&lt;a href="https://www.kubernetes.dev/community/community-groups/sigs/apps/">SIG Apps&lt;/a> will bring the application perspective.&lt;/li>
+&lt;/ul>
+&lt;p>Whenever a requirement touches another Kubernetes SIG's area, such as node behavior or networking, the working group will initiate conversations with those SIGs as well.&lt;/p>
+&lt;p>The working group is a forum where SIGs can get involved and shape the direction of Workload Conformance while the specification is being written.
+We're aiming for a stable first specification and working tests within two to three Kubernetes release cycles.&lt;/p>
+&lt;h2 id="get-involved">Get involved&lt;a class="td-heading-self-link" href="#get-involved" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The specification will and needs to be built from real examples, so we want to hear your experiences.
+If you run clusters, tell us how you assess workloads today and what broke during your last upgrade or maintenance window.
+If you maintain an application, tell us what it needs from the cluster and where the existing guidance left you guessing.&lt;/p>
+&lt;ul>
+&lt;li>Beyond examples, the work needs reviewers for proposed requirements and contributors to write the tests and tooling.&lt;/li>
+&lt;li>When early versions of the tests are ready, we also want early testers to run the binary against your own workloads and tell us where the results differ between runs or environments.&lt;/li>
+&lt;li>If a requirement touches your SIG's area, help us check its scope and the test behind it.&lt;/li>
+&lt;li>And because the subproject will outlive the working group, we're also looking for people who want to maintain it for the long term.&lt;/li>
+&lt;/ul>
+&lt;p>You can find us in &lt;a href="https://kubernetes.slack.com/messages/wg-workload-conformance">&lt;code>#wg-workload-conformance&lt;/code>&lt;/a> on Kubernetes Slack (visit &lt;a href="https://slack.k8s.io/">slack.k8s.io&lt;/a> for an invitation) and on the &lt;a href="https://groups.google.com/a/kubernetes.io/g/wg-workload-conformance">mailing list&lt;/a>.
+The working group meets every other Wednesday at 15:00 UTC.
+The Zoom link and the agenda are in the &lt;a href="https://docs.google.com/document/d/16GPnmukPqbTkauWb3CtXzA3aEDUXoVKY34gA41YQmPk/edit">meeting notes&lt;/a>.
+If you want to raise a topic, add it to the agenda.
+Joining the mailing list usually adds the meeting invite to your calendar.&lt;/p>
+&lt;p>Thanks to everyone who reviewed and supported the &lt;a href="https://github.com/kubernetes/community/pull/9139">working group proposal&lt;/a>.&lt;/p></description></item><item><title>Why Is My Kubernetes Job Still Pending? Tracing Kueue Admission with Headlamp</title><link>https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/</link><pubDate>Wed, 14 Oct 2026 10:35:00 -0800</pubDate><guid>https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/</guid><description>
+&lt;p>You submit a &lt;a href="https://kubernetes.io/docs/concepts/workloads/controllers/job/">Kubernetes Job&lt;/a> and
+wait for its Pods to appear. A minute passes. Then another. The Job is still suspended, there are no
+application logs, and there may not even be a Pod to inspect.&lt;/p>
+&lt;p>In a cluster managed by &lt;a href="https://kueue.sigs.k8s.io/">Kueue&lt;/a>, this can be completely normal. Kueue
+may still be deciding whether the Job can use the requested resources. The useful question is not
+only “Why is the Pod pending?” It is first “Has Kueue admitted the Workload?”&lt;/p>
+&lt;p>The &lt;a href="https://github.com/headlamp-k8s/plugins/tree/main/kueue">Kueue plugin for Headlamp&lt;/a> brings that
+investigation into the Headlamp UI. Instead of reconstructing the admission path from several
+commands and large YAML objects, you can begin with the Workload, read its condition message, and
+follow links through the LocalQueue, ClusterQueue, ResourceFlavor, and Cohort.&lt;/p>
+&lt;p>This article follows that Headlamp-first path. The command line appears only in a short optional
+section for reproducing the example.&lt;/p>
+&lt;h2 id="before-you-begin">Before you begin&lt;a class="td-heading-self-link" href="#before-you-begin" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>You need a Kubernetes cluster with &lt;a href="https://kueue.sigs.k8s.io/docs/installation/">Kueue installed&lt;/a>,
+a &lt;a href="https://headlamp.dev/docs/latest/installation/">Headlamp installation&lt;/a>, and the
+&lt;a href="https://github.com/headlamp-k8s/plugins/tree/main/kueue/0.1.0-alpha">&lt;code>0.1.0-alpha&lt;/code> Kueue plugin&lt;/a>.
+Your Kubernetes identity must be allowed to read the Kueue resources used in this article.&lt;/p>
+&lt;p>The alpha release provides read-only views for Kueue &lt;code>v1beta2&lt;/code> Cohorts, ClusterQueues, LocalQueues,
+ResourceFlavors, and Workloads. It does not add its own create, edit, stop, resume, or delete
+workflows. Headlamp still provides its standard YAML and resource actions where your permissions
+allow them.&lt;/p>
+&lt;h2 id="first-separate-admission-from-pod-scheduling">First, separate admission from Pod scheduling&lt;a class="td-heading-self-link" href="#first-separate-admission-from-pod-scheduling" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Kueue and the Kubernetes scheduler answer different questions.&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>Kueue admission: Should this Workload start now, considering queue policy, quota, ResourceFlavors,
+admission checks, and other waiting Workloads?&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Pod scheduling: After the Workload is admitted and the Job resumes, which nodes can run its Pods?&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>That boundary changes the investigation. If the Workload is not admitted, stay in the Kueue section
+of Headlamp. If it is admitted but its Pods are still &lt;code>Pending&lt;/code>, move to Headlamp's normal Job and
+Pod views and inspect scheduler events.&lt;/p>
+&lt;figure>
+&lt;img src="https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/kueue-admission-architecture.png"
+alt="A Kubernetes Job becomes a Kueue Workload. Kueue evaluates its LocalQueue, ClusterQueue, ResourceFlavor, and optional Cohort before resuming the Job. Headlamp reads these resources through the Kubernetes API."/> &lt;figcaption>
+&lt;p>Kueue admission architecture&lt;/p>
+&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="the-headlamp-first-troubleshooting-path">The Headlamp-first troubleshooting path&lt;a class="td-heading-self-link" href="#the-headlamp-first-troubleshooting-path" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The quickest investigation starts with the Workload, not with a shell.&lt;/p>
+&lt;figure>
+&lt;img src="https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/headlamp-kueue-troubleshooting-flow.png"
+alt="A Headlamp troubleshooting flow that starts with Kueue Workloads, checks admission conditions, follows LocalQueue and ClusterQueue links when admission is blocked, and switches to Job and Pod views after admission."/> &lt;figcaption>
+&lt;p>Tracing a pending Job through Headlamp&lt;/p>
+&lt;/figcaption>
+&lt;/figure>
+&lt;h2 id="step-1-open-the-workloads-view">Step 1: Open the Workloads view&lt;a class="td-heading-self-link" href="#step-1-open-the-workloads-view" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>In Headlamp, open &lt;strong>Kueue → Workloads&lt;/strong>. Select the namespace that contains the Job, then find the
+Workload created for it.&lt;/p>
+&lt;p>Kueue creates a &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/workload/">Workload&lt;/a> to represent the
+resource request and admission state of a Job. In the alpha plugin, owner references are shown as
+&lt;code>Kind/name&lt;/code> text but are not yet clickable. The Workload name normally contains the Job name, so the
+namespace filter and table search are the simplest ways to locate it.&lt;/p>
+&lt;p>Before opening the detail page, the list already gives you a useful first scan:&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>LocalQueue&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>priority and priority class&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>active state&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>admitted state&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>completion state&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>a readable current status such as &lt;code>Admitted&lt;/code>, &lt;code>Finished&lt;/code>, or &lt;code>Inadmissible&lt;/code>&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>age&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>If there is no matching Workload, check three things before going further: the selected namespace,
+whether the Job was submitted to a LocalQueue, and whether your Kubernetes account can list
+Workloads. The plugin performs permission checks and displays an access message when the current
+identity cannot read a resource.&lt;/p>
+&lt;h2 id="step-2-read-status-conditions-and-events">Step 2: Read status, conditions, and events&lt;a class="td-heading-self-link" href="#step-2-read-status-conditions-and-events" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Open the Workload. Start with its current status and
+&lt;a href="https://kueue.sigs.k8s.io/docs/tasks/troubleshooting/troubleshooting_jobs/#is-my-job-admitted">conditions&lt;/a>,
+not with the full YAML.&lt;/p>
+&lt;p>For admission troubleshooting, the most important condition types are &lt;code>QuotaReserved&lt;/code> and
+&lt;code>Admitted&lt;/code>.&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>&lt;code>Admitted=True&lt;/code> means Kueue has admitted the Workload. The Job can resume, so any remaining
+&lt;code>Pending&lt;/code> Pods belong to the scheduling branch of the investigation.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>&lt;code>QuotaReserved=False&lt;/code> with a reason such as &lt;code>Pending&lt;/code> means Kueue has not reserved quota. The
+condition message explains what prevented the reservation.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>An &lt;code>Inadmissible&lt;/code> status means the Workload currently cannot fit the available queue
+configuration. A missing covered resource, unsuitable ResourceFlavor, stopped queue, or admission
+check can all lead you here.&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>For example, a condition message may report that Kueue could not assign a ResourceFlavor because the
+ClusterQueue has insufficient CPU quota. That message is the first real answer to “Why is my Job
+still pending?” The rest of the Headlamp journey explains the configuration behind it.&lt;/p>
+&lt;p>Also check the &lt;strong>Events&lt;/strong> section. Conditions describe the current state; events help show what
+recently changed or what Kueue attempted.&lt;/p>
+&lt;h2 id="step-3-compare-the-workload-s-request-with-its-assignment">Step 3: Compare the Workload's request with its assignment&lt;a class="td-heading-self-link" href="#step-3-compare-the-workload-s-request-with-its-assignment" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Stay on the Workload detail page and inspect the PodSets and resource requests. The plugin shows the
+requested Pod count, CPU, memory, and other resources that Kueue evaluates together.&lt;/p>
+&lt;p>This matters because a Job with &lt;code>parallelism: 3&lt;/code> and a one-CPU request per Pod asks Kueue for three
+CPUs in total. Looking at only one Pod's template would underestimate the Workload.&lt;/p>
+&lt;p>If quota has already been reserved, the same page also shows the assigned ClusterQueue,
+ResourceFlavors, and admitted resource usage. If those admission assignments are absent, the
+Workload has not reached that point yet.&lt;/p>
+&lt;p>In our example, the Workload requests:&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>three Pods&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>three CPUs in total&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>600 MiB of memory in total&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>The next question is where that request entered Kueue.&lt;/p>
+&lt;h2 id="step-4-follow-the-linked-localqueue">Step 4: Follow the linked LocalQueue&lt;a class="td-heading-self-link" href="#step-4-follow-the-linked-localqueue" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Use the &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/local_queue/">LocalQueue&lt;/a> link on the Workload
+detail page. A LocalQueue is the namespace-level entry point used by the Job. It connects namespaced
+Workloads to a cluster-scoped ClusterQueue.&lt;/p>
+&lt;p>The LocalQueue page shows:&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>its namespace and connected ClusterQueue&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>stop policy and current status&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>pending, reserving, and admitted Workload counts&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Kueue conditions and Kubernetes events&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>related Workloads in the same namespace&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>This page answers two practical questions: Did the Job enter the queue you expected, and is it the
+only Workload waiting there?&lt;/p>
+&lt;p>If the LocalQueue is inactive or stopped, that may already explain the wait. If it is active, follow
+the linked ClusterQueue to inspect the capacity behind it.&lt;/p>
+&lt;h2 id="step-5-inspect-clusterqueue-capacity-and-usage">Step 5: Inspect ClusterQueue capacity and usage&lt;a class="td-heading-self-link" href="#step-5-inspect-clusterqueue-capacity-and-usage" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>A &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/cluster_queue/">ClusterQueue&lt;/a> represents the
+cluster-level quota and admission policy available to one or more LocalQueues.&lt;/p>
+&lt;p>On its Headlamp detail page, compare the Workload request with:&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>covered resources&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>nominal quota for each ResourceFlavor&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>current reservations and usage&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>borrowing and lending limits&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>pending, reserving, and admitted Workload counts&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>queueing strategy and stop policy&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>preemption, fair-sharing, flavor-fungibility, and admission-check settings&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Kueue conditions and Kubernetes events&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>For the example in this article, the ClusterQueue provides a nominal quota of two CPUs and two Pod
+slots. The Workload asks for three of each. The condition message and the ClusterQueue page now tell
+the same story: the Workload does not fit, so Kueue leaves the Job suspended.&lt;/p>
+&lt;p>This is an admission-capacity problem. It is not evidence that kube-scheduler failed to find a node.&lt;/p>
+&lt;h2 id="step-6-check-resourceflavor-and-cohort-when-needed">Step 6: Check ResourceFlavor and Cohort when needed&lt;a class="td-heading-self-link" href="#step-6-check-resourceflavor-and-cohort-when-needed" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Quota is not always a single pool. A
+&lt;a href="https://kueue.sigs.k8s.io/docs/concepts/resource_flavor/">ResourceFlavor&lt;/a> can represent a class of
+compute through node labels, taints, tolerations, or topology settings. Use the ResourceFlavor link
+from the ClusterQueue when the condition mentions flavor assignment or when the Workload requires a
+particular hardware class, such as GPU nodes.&lt;/p>
+&lt;p>If the ClusterQueue belongs to a &lt;a href="https://kueue.sigs.k8s.io/docs/concepts/cohort/">Cohort&lt;/a>, follow
+that link too. Cohorts let ClusterQueues share unused quota. The Headlamp page shows parent and
+child Cohorts, member ClusterQueues, referenced ResourceFlavors, resource groups, borrowing and
+lending limits, and fair-sharing information.&lt;/p>
+&lt;p>These pages help answer a more subtle question: Is the Workload blocked because the queue has no
+quota of its own, because it cannot borrow enough, or because no suitable flavor can be assigned?&lt;/p>
+&lt;h2 id="what-we-learned-without-leaving-headlamp">What we learned without leaving Headlamp&lt;a class="td-heading-self-link" href="#what-we-learned-without-leaving-headlamp" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>For the sample pending Job, the UI gives us a complete explanation:&lt;/p>
+&lt;ol>
+&lt;li>
+&lt;p>The Workload is not admitted.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Its &lt;code>QuotaReserved&lt;/code> condition is false and the message points to insufficient quota.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>The Workload requests three CPUs and three Pod slots.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Its LocalQueue is active and points to the expected ClusterQueue.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>The ClusterQueue provides only two CPUs and two Pod slots.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Kueue therefore keeps the Job suspended until quota becomes available or the queue configuration
+changes.&lt;/p>
+&lt;/li>
+&lt;/ol>
+&lt;p>The important part is not that Headlamp invents a new status. It reads the same Kubernetes API
+objects as other clients, then places the related resources and human-readable values in one
+connected investigation.&lt;/p>
+&lt;h2 id="if-the-workload-is-admitted-switch-views">If the Workload is admitted, switch views&lt;a class="td-heading-self-link" href="#if-the-workload-is-admitted-switch-views" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Suppose the Workload detail page shows &lt;code>Admitted=True&lt;/code>, but the application is still not running.
+Kueue has completed its part of the decision. Continue in Headlamp's standard Kubernetes views:&lt;/p>
+&lt;ol>
+&lt;li>
+&lt;p>Open &lt;strong>Workloads → Jobs&lt;/strong> and inspect the Job state and events.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Open &lt;strong>Workloads → Pods&lt;/strong> and filter by the Job name or namespace.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Select a &lt;code>Pending&lt;/code> Pod and read its &lt;strong>Events&lt;/strong> section.&lt;/p>
+&lt;/li>
+&lt;/ol>
+&lt;p>At this stage, look for scheduler concerns such as insufficient node capacity,
+&lt;a href="https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/">node affinity&lt;/a>,
+&lt;a href="https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/">taints and tolerations&lt;/a>,
+topology constraints, persistent-volume binding, or image-pull failures.&lt;/p>
+&lt;p>This handoff is the most useful troubleshooting rule in the article:&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>Not admitted: investigate Kueue resources in Headlamp.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>&lt;code>Admitted&lt;/code>, but Pods are &lt;code>Pending&lt;/code>: investigate Job, Pod, node, and scheduler information in
+Headlamp.&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;h2 id="a-repeatable-headlamp-checklist">A repeatable Headlamp checklist&lt;a class="td-heading-self-link" href="#a-repeatable-headlamp-checklist" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>When the next Job does not start, use this short path:&lt;/p>
+&lt;ol>
+&lt;li>
+&lt;p>Open &lt;strong>Kueue → Workloads&lt;/strong> and select the correct namespace.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Find the Workload associated with the Job.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Check the readable status, &lt;code>Admitted&lt;/code>, and &lt;code>QuotaReserved&lt;/code> conditions.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Read the condition message and recent events.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Compare PodSet resource requests with any admission assignments.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Follow the LocalQueue link and confirm its status and ClusterQueue.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Follow the ClusterQueue link and compare quota, reservations, usage, and policy.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Inspect ResourceFlavor or Cohort details when the message points to flavor selection or shared
+quota.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>If admitted, move to Headlamp's Job and Pod views.&lt;/p>
+&lt;/li>
+&lt;/ol>
+&lt;h2 id="what-headlamp-replaces-during-this-investigation">What Headlamp replaces during this investigation&lt;a class="td-heading-self-link" href="#what-headlamp-replaces-during-this-investigation" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The plugin does not replace &lt;code>kubectl&lt;/code> or
+&lt;a href="https://kueue.sigs.k8s.io/docs/reference/kubectl-kueue/">&lt;code>kueuectl&lt;/code>&lt;/a> for scripts, exact object
+output, or changes. It replaces the repetitive UI-less navigation needed during an interactive
+investigation.&lt;/p>
+&lt;table>
+&lt;thead>
+&lt;tr>
+&lt;th>Question&lt;/th>
+&lt;th>Headlamp path&lt;/th>
+&lt;th>Command-line equivalent&lt;/th>
+&lt;/tr>
+&lt;/thead>
+&lt;tbody>
+&lt;tr>
+&lt;td>Is the Workload admitted?&lt;/td>
+&lt;td>&lt;strong>Kueue → Workloads → status and conditions&lt;/strong>&lt;/td>
+&lt;td>&lt;code>kubectl describe workload &amp;lt;workload-name&amp;gt; -n &amp;lt;namespace&amp;gt;&lt;/code>&lt;/td>
+&lt;/tr>
+&lt;tr>
+&lt;td>Which LocalQueue did it enter?&lt;/td>
+&lt;td>&lt;strong>Workload → linked LocalQueue&lt;/strong>&lt;/td>
+&lt;td>&lt;code>kubectl get localqueue &amp;lt;localqueue-name&amp;gt; -n &amp;lt;namespace&amp;gt; -o yaml&lt;/code>&lt;/td>
+&lt;/tr>
+&lt;tr>
+&lt;td>Which ClusterQueue provides quota?&lt;/td>
+&lt;td>&lt;strong>LocalQueue → linked ClusterQueue&lt;/strong>&lt;/td>
+&lt;td>&lt;code>kubectl get clusterqueue &amp;lt;clusterqueue-name&amp;gt; -o yaml&lt;/code>&lt;/td>
+&lt;/tr>
+&lt;tr>
+&lt;td>Which flavor or shared quota matters?&lt;/td>
+&lt;td>&lt;strong>ClusterQueue → ResourceFlavor or Cohort&lt;/strong>&lt;/td>
+&lt;td>&lt;code>kubectl get resourceflavor &amp;lt;flavor-name&amp;gt; -o yaml&lt;/code> or &lt;code>kubectl get cohort &amp;lt;cohort-name&amp;gt; -o yaml&lt;/code>&lt;/td>
+&lt;/tr>
+&lt;tr>
+&lt;td>What happened after admission?&lt;/td>
+&lt;td>&lt;strong>Workloads → Jobs and Pods → events&lt;/strong>&lt;/td>
+&lt;td>&lt;code>kubectl describe job &amp;lt;job-name&amp;gt; -n &amp;lt;namespace&amp;gt;&lt;/code> or &lt;code>kubectl describe pod &amp;lt;pod-name&amp;gt; -n &amp;lt;namespace&amp;gt;&lt;/code>&lt;/td>
+&lt;/tr>
+&lt;/tbody>
+&lt;/table>
+&lt;p>For scripts and GitOps workflows, the command line remains the right tool. For a person asking “why
+is this waiting?”, the linked Headlamp path is usually faster to read.&lt;/p>
+&lt;h2 id="optional-reproduce-the-pending-scenario">Optional: reproduce the pending scenario&lt;a class="td-heading-self-link" href="#optional-reproduce-the-pending-scenario" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The plugin repository includes
+&lt;a href="https://github.com/headlamp-k8s/plugins/tree/main/kueue/test-files/deploy">sample Cohort, ClusterQueue, LocalQueue, ResourceFlavor, and Job manifests&lt;/a>
+for local testing. Apply those examples to a cluster where Kueue is installed, then open the Kueue
+section in Headlamp.&lt;/p>
+&lt;p>To reproduce the specific quota mismatch used in this article, configure a ClusterQueue with two
+CPUs and two Pod slots, then submit a three-Pod Job that requests one CPU per Pod. The Job enters
+its LocalQueue, Kueue creates a Workload, and the Workload remains pending because the combined
+request is larger than the available quota.&lt;/p>
+&lt;p>Keeping this setup separate from the main walkthrough is intentional: once the resources exist, the
+investigation itself should happen in Headlamp.&lt;/p>
+&lt;h2 id="current-alpha-limitations">Current alpha limitations&lt;a class="td-heading-self-link" href="#current-alpha-limitations" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The &lt;code>0.1.0-alpha&lt;/code> release is an initial read-only view of the Kueue admission path.&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>The plugin does not add its own create, edit, pause, resume, or delete flows.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Workload owner references are displayed as text and are not currently navigable.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>The UI depends on the Kubernetes permissions of the identity used by Headlamp.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Metrics and a visual relationship map are possible follow-up areas rather than features of this
+release.&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>These limits are useful to state clearly: the plugin's current purpose is to make admission state
+and resource relationships easier to inspect.&lt;/p>
+&lt;h2 id="developed-during-lfx-mentorship">Developed during LFX Mentorship&lt;a class="td-heading-self-link" href="#developed-during-lfx-mentorship" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The plugin was developed during &lt;a href="https://mentorship.lfx.linuxfoundation.org/">CNCF LFX Mentorship&lt;/a>
+2026 Term 2 using TypeScript, React, Kubernetes APIs, and Headlamp's plugin system.&lt;/p>
+&lt;p>Utkarsh Raj implemented the plugin with guidance and review from René Dudfield
+(&lt;a href="https://github.com/illume">@illume&lt;/a>) and Kevin Hannon (&lt;a href="https://github.com/kannon92">@kannon92&lt;/a>).
+Feedback from the Headlamp and Kueue communities shaped the resource views, status presentation,
+navigation, documentation, tests, and first alpha release.&lt;/p>
+&lt;h2 id="try-it-and-share-feedback">Try it and share feedback&lt;a class="td-heading-self-link" href="#try-it-and-share-feedback" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Explore the &lt;a href="https://github.com/headlamp-k8s/plugins/tree/main/kueue">plugin source and README&lt;/a>,
+read the
+&lt;a href="https://github.com/headlamp-k8s/plugins/tree/main/kueue/0.1.0-alpha">&lt;code>0.1.0-alpha&lt;/code> release documentation&lt;/a>,
+or share feedback in the &lt;a href="https://github.com/headlamp-k8s/plugins/issues/1251">release issue&lt;/a>.&lt;/p>
+&lt;p>If a pending Workload is still difficult to explain after following the Headlamp path, that is
+exactly the kind of feedback that can improve the plugin.&lt;/p></description></item><item><title>The Shift to cgroup v2 in Kubernetes: What You Need to Know</title><link>https://kubernetes.io/blog/2026/10/06/kubernetes-cgroups-v2-shift/</link><pubDate>Tue, 06 Oct 2026 10:00:00 -0800</pubDate><guid>https://kubernetes.io/blog/2026/10/06/kubernetes-cgroups-v2-shift/</guid><description>
+&lt;p>In Linux, &lt;em>cgroups&lt;/em> (control groups) are a kernel feature used for managing system resources.
+Kubernetes uses cgroups to allocate resources like CPU and memory to containers,
+ensuring that applications run smoothly without interfering with each other.
+With the release of Kubernetes v1.31, support for v1 cgroup management moved into
+&lt;a href="https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/">maintenance mode&lt;/a>.
+Support for v2 cgroup management has been stable since Kubernetes v1.25.&lt;/p>
+&lt;p>Compared with cgroup v1, cgroup v2 provides a single unified hierarchy,
+a more consistent interface, and a stronger foundation for resource isolation
+and modern resource-management features.&lt;/p>
+&lt;h2 id="deprecation-of-cgroup-v1">Deprecation of cgroup v1&lt;a class="td-heading-self-link" href="#deprecation-of-cgroup-v1" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>Kubernetes has &lt;a href="https://kubernetes.io/docs/concepts/architecture/cgroups/#deprecation-of-cgroup-v1">deprecated cgroup v1&lt;/a>.
+Starting with Kubernetes v1.35, &lt;code>failCgroupV1&lt;/code> defaults to &lt;code>true&lt;/code>, so the kubelet does not start
+on a cgroup v1 node by default. Administrators can temporarily set &lt;code>failCgroupV1: false&lt;/code> in the
+&lt;a href="https://kubernetes.io/docs/tasks/administer-cluster/kubelet-config-file/">kubelet configuration file&lt;/a>, but removal will
+follow the &lt;a href="https://kubernetes.io/docs/reference/using-api/deprecation-policy/">Kubernetes deprecation policy&lt;/a>.
+Further removal work is tracked in &lt;a href="https://www.kubernetes.dev/resources/keps/5573">KEP-5573: Remove cgroup v1 support&lt;/a>.&lt;/p>
+&lt;p>If you are still on a release older than v1.35, migrate every Linux node to
+cgroup v2 before upgrading, or plan to set the temporary &lt;code>failCgroupV1: false&lt;/code>
+override. If you are already on v1.35 or later, confirm that every Linux node
+runs cgroup v2 (or that you intentionally keep the override). Under the default
+configuration, a remaining cgroup v1 node fails during kubelet startup.&lt;/p>
+&lt;p>For kubeadm-managed clusters, Kubernetes v1.35 also makes this an earlier, stricter check. The
+&lt;code>SystemVerification&lt;/code> preflight check, provided by &lt;code>k8s.io/system-validators&lt;/code>, returns an error during
+&lt;code>kubeadm init&lt;/code>, &lt;code>kubeadm join&lt;/code>, and &lt;code>kubeadm upgrade&lt;/code> when it detects cgroup v1 with kubelet v1.35 or
+later; with an older kubelet, the check remains a warning. See
+&lt;a href="https://github.com/kubernetes/system-validators/releases/tag/v1.12.1">kubernetes/system-validators#1.12.1 release notes&lt;/a> for details.&lt;/p>
+&lt;p>The top FAQs cover three main areas: why to migrate, the benefits and drawbacks,
+and key points to keep in mind when using cgroup v2.&lt;/p>
+&lt;h2 id="limitations-of-cgroup-v1-and-improvements-with-cgroup-v2">Limitations of cgroup v1 and Improvements with cgroup v2&lt;a class="td-heading-self-link" href="#limitations-of-cgroup-v1-and-improvements-with-cgroup-v2" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;p>The Linux kernel documentation describes both interfaces:&lt;/p>
+&lt;ul>
+&lt;li>&lt;a href="https://www.kernel.org/doc/Documentation/cgroup-v1/">cgroup v1 documentation&lt;/a>&lt;/li>
+&lt;li>&lt;a href="https://docs.kernel.org/admin-guide/cgroup-v2.html">cgroup v2 documentation&lt;/a>&lt;/li>
+&lt;/ul>
+&lt;p>Let's enumerate some known issues.&lt;/p>
+&lt;h3 id="active-file-memory-is-not-considered-available-memory">&lt;code>active_file&lt;/code> memory is not considered available memory&lt;a class="td-heading-self-link" href="#active-file-memory-is-not-considered-available-memory" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>The kubelet treats &lt;code>active_file&lt;/code> memory as not reclaimable. For I/O-intensive workloads, a large
+page cache can therefore make the kubelet report memory pressure and evict Pods. This is a
+&lt;a href="https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/#active-file-memory-is-not-considered-as-available-memory">known kubelet issue&lt;/a>
+(&lt;a href="https://github.com/kubernetes/kubernetes/issues/43916">kubernetes/kubernetes#43916&lt;/a>); migrating to
+cgroup v2 does not by itself change that calculation. The documented workaround is to set equal
+memory requests and limits for containers that perform intensive I/O, after measuring an appropriate
+value.&lt;/p>
+&lt;h3 id="memory-qos-updates-in-kubernetes-v1-36">Memory QoS updates in Kubernetes v1.36&lt;a class="td-heading-self-link" href="#memory-qos-updates-in-kubernetes-v1-36" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>&lt;a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#memory-qos-with-cgroup-v2">Memory QoS&lt;/a> was introduced as an alpha feature in Kubernetes v1.22 and
+updated in v1.27. It remains alpha in v1.36, but now separates memory throttling from memory
+reservation and adds &lt;a href="https://kubernetes.io/blog/2026/04/29/kubernetes-v1-36-memory-qos-tiered-protection/">tiered memory protection&lt;/a>:&lt;/p>
+&lt;p>Memory QoS is available &lt;strong>only&lt;/strong> on Linux nodes that use cgroup v2. It relies on the cgroup v2 memory
+controller: &lt;code>memory.high&lt;/code> provides throttling, while &lt;code>memory.min&lt;/code> and &lt;code>memory.low&lt;/code> provide hard and
+soft protection when tiered reservation is enabled. cgroup v1 cannot provide this protection model.&lt;/p>
+&lt;ul>
+&lt;li>
+&lt;p>Enabling the &lt;code>MemoryQoS&lt;/code> feature gate applies &lt;code>memory.high&lt;/code> throttling to Burstable containers.
+The threshold is derived from the request, limit, and &lt;code>memoryThrottlingFactor&lt;/code> (default &lt;code>0.9&lt;/code>).&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>&lt;code>memoryReservationPolicy: None&lt;/code> is the default. It does not write &lt;code>memory.min&lt;/code> or &lt;code>memory.low&lt;/code>.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>&lt;code>memoryReservationPolicy: TieredReservation&lt;/code> maps Guaranteed Pod memory requests to &lt;code>memory.min&lt;/code>
+(hard protection) and Burstable Pod requests to &lt;code>memory.low&lt;/code> (soft protection). BestEffort Pods
+receive neither protection.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>The kubelet exposes Alpha metrics for the total &lt;code>memory.min&lt;/code> and &lt;code>memory.low&lt;/code> reservations on a node.&lt;/p>
+&lt;/li>
+&lt;li>
+&lt;p>Kernel 5.9 or later is recommended. On older kernels, &lt;code>memory.high&lt;/code> reclaim can trigger a known
+livelock; from v1.36 the kubelet logs a warning when Memory QoS is enabled on an affected kernel.&lt;/p>
+&lt;/li>
+&lt;/ul>
+&lt;p>For example, to opt in to tiered protection:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-yaml" data-lang="yaml">&lt;span class="line">&lt;span class="cl">&lt;span class="nt">apiVersion&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">kubelet.config.k8s.io/v1beta1&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">kind&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">KubeletConfiguration&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">featureGates&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w"> &lt;/span>&lt;span class="nt">MemoryQoS&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="kc">true&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">memoryReservationPolicy&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">TieredReservation&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">memoryThrottlingFactor&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="m">0.9&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>The overall Kubernetes recommendation is not to enable Alpha features in production; however, if you
+judge that memory QoS with tiered reservations is useful for your platform in production, make sure
+to test the configuration &lt;strong>and&lt;/strong> account for hard-reserved memory before you enable
+the &lt;code>TieredReservation&lt;/code> feature gate.
+See the
+&lt;a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/#memory-qos-with-cgroup-v2">Pod QoS&lt;/a> documentation
+for the current mapping of Kubernetes QoS classes to cgroup v2 controls.&lt;/p>
+&lt;h3 id="container-aware-oom-handling">Container-aware OOM handling&lt;a class="td-heading-self-link" href="#container-aware-oom-handling" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>On cgroup v2 nodes, the kubelet defaults &lt;code>singleProcessOOMKill&lt;/code> to &lt;code>false&lt;/code>. It therefore sets
+&lt;code>memory.oom.group&lt;/code> for each container cgroup so that an OOM event kills all processes in that
+container together, rather than leaving a partially functioning multi-process container. Set
+&lt;code>singleProcessOOMKill: true&lt;/code> only if you need the cgroup v1-compatible behavior where the kernel
+may kill one process at a time. See the
+&lt;a href="https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/#kubelet-config-k8s-io-v1beta1-KubeletConfiguration">&lt;code>KubeletConfiguration&lt;/code> reference&lt;/a>
+for this setting.&lt;/p>
+&lt;p>This behavior is scoped to a container cgroup, not the whole Pod. Also, &lt;code>cgroup.kill&lt;/code> is a separate
+administrative interface: writing &lt;code>1&lt;/code> to it sends &lt;code>SIGKILL&lt;/code> to every process in that cgroup and its
+descendants; it does not configure OOM behavior. The cgroup v2 memory controller additionally
+provides &lt;code>memory.events&lt;/code> counters that monitoring systems and userspace OOM managers can observe.&lt;/p>
+&lt;h3 id="rootless-support">Rootless support&lt;a class="td-heading-self-link" href="#rootless-support" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>In cgroup v1, delegating controllers to less privileged containers may be dangerous.&lt;/p>
+&lt;p>Unlike cgroup v1, cgroup v2 officially supports delegation.
+Most implementations of rootless containers rely on systemd for
+delegating v2 controllers to non-root users.&lt;/p>
+&lt;p>This delegation mechanism is separate from Kubernetes Pod user namespaces, which map container
+users to unprivileged host users. &lt;a href="https://kubernetes.io/docs/concepts/workloads/pods/user-namespaces/">Pod user namespace support&lt;/a>
+graduated to stable in Kubernetes v1.36; check its filesystem, kernel, CRI runtime, and OCI runtime
+prerequisites before enabling it.&lt;/p>
+&lt;h3 id="what-else">What else?&lt;a class="td-heading-self-link" href="#what-else" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;ol>
+&lt;li>eBPF stories:
+&lt;ul>
+&lt;li>In cgroup v1, device access controls are exposed through interface files.&lt;/li>
+&lt;li>The cgroup v2 device controller has no interface files, and is implemented on top of cgroup BPF.&lt;/li>
+&lt;li>Cilium attaches BPF cgroup programs for socket-based load balancing. Its
+&lt;a href="https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/#validate-bpf-cgroup-programs-attachment">default cgroup root&lt;/a>
+is &lt;code>/run/cilium/cgroupv2&lt;/code>.&lt;/li>
+&lt;/ul>
+&lt;/li>
+&lt;li>&lt;a href="https://kubernetes.io/docs/reference/instrumentation/understand-psi-metrics/">Pressure Stall Information (PSI)&lt;/a>
+reports CPU, memory, and I/O contention at node, Pod, and container level. On supported
+clusters, the kubelet exposes PSI by default (&lt;code>KubeletPSI&lt;/code> is stable and locked on). PSI
+requires cgroup v2, Linux 4.20 or later, &lt;code>CONFIG_PSI=y&lt;/code>, and a kernel not booted with
+&lt;code>psi=0&lt;/code>. The kubelet surfaces the data through the
+&lt;a href="https://kubernetes.io/docs/reference/instrumentation/node-metrics/#summary-api-source">Summary API&lt;/a> and
+&lt;code>/metrics/cadvisor&lt;/code>.&lt;/li>
+&lt;li>When migrating, update software that reads the cgroup filesystem directly. The
+&lt;a href="https://kubernetes.io/docs/concepts/architecture/cgroups/#migrating-cgroupv2">migration guidance&lt;/a> recommends
+cAdvisor v0.43.0 or later and lists compatible Java, Node.js, and &lt;code>automaxprocs&lt;/code> versions.&lt;/li>
+&lt;/ol>
+&lt;h3 id="cpu-weight-conversion-in-newer-oci-runtimes">CPU weight conversion in newer OCI runtimes&lt;a class="td-heading-self-link" href="#cpu-weight-conversion-in-newer-oci-runtimes" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>cgroup v1 uses &lt;code>cpu.shares&lt;/code>, whereas cgroup v2 uses &lt;code>cpu.weight&lt;/code>. Newer OCI runtimes use an improved
+non-linear conversion that preserves the default priority and gives small CPU requests more usable
+granularity. The change is implemented in the OCI runtime rather than Kubernetes: it is available
+in crun v1.23 and runc v1.3.2. After upgrading a runtime, monitoring or policy tools that predict
+exact &lt;code>cpu.weight&lt;/code> values may need updates. Read
+&lt;a href="https://kubernetes.io/blog/2026/01/30/new-cgroup-v1-to-v2-cpu-conversion-formula/">New Conversion from cgroup v1 CPU Shares to v2 CPU Weight&lt;/a>
+for the formula, examples, and compatibility considerations.&lt;/p>
+&lt;h3 id="in-place-resource-updates">In-place resource updates&lt;a class="td-heading-self-link" href="#in-place-resource-updates" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>&lt;a href="https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-resize-inplace">In-place Pod vertical scaling&lt;/a>
+graduated to stable in Kubernetes v1.35. Kubernetes v1.36 then [enabled]
+(/blog/2026/04/30/kubernetes-v1-36-inplace-pod-level-resources-beta/)
+in-place vertical scaling for Pod-level resources
+by default, as a Beta feature. The kubelet coordinates changes between the Pod-level and container
+cgroups so that increases create headroom before container limits grow, while decreases constrain
+containers before shrinking the Pod-level boundary. Accurate aggregate enforcement for this
+v1.36 feature requires cgroup v2.&lt;/p>
+&lt;h2 id="adopting-cgroup-version-2">Adopting cgroup version 2&lt;a class="td-heading-self-link" href="#adopting-cgroup-version-2" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;h3 id="requirements">Requirements&lt;a class="td-heading-self-link" href="#requirements" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>Here's what you need to use cgroup v2 with Kubernetes.
+First up, you need to be using a version of Kubernetes with support for v2 cgroup management;
+that's been stable since Kubernetes v1.25 and all supported Kubernetes releases include this support.&lt;/p>
+&lt;ul>
+&lt;li>You need at least one Linux node; cgroup is a Linux-only concept&lt;/li>
+&lt;li>Your OS install must run with cgroup v2 enabled&lt;/li>
+&lt;li>The kernel version must be 5.8 or later (5.9 or later is recommended when using memory QoS)&lt;/li>
+&lt;li>The container runtime must support cgroup v2. For example:
+&lt;ul>
+&lt;li>containerd v1.4 or later supports cgroup v2; use containerd v2.0 or later for automatic
+cgroup-driver discovery&lt;/li>
+&lt;li>CRI-O v1.20 or later&lt;/li>
+&lt;/ul>
+&lt;/li>
+&lt;li>The kubelet and the container runtime must both be configured to use the correct cgroup driver. See &lt;a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/configure-cgroup-driver/">Configure the kubelet's cgroup driver to match the container runtime cgroup driver&lt;/a>.&lt;/li>
+&lt;/ul>
+&lt;p>For now, you can opt back in to use cgroup v1; the Kubernetes project recommends using cgroup v2, but in Kubernetes 1.36 (the current release) the cgroup v1 option remains
+supported as a fallback.
+That fallback is scheduled for removal in
+Kubernetes v1.38. If you are running an older cluster, plan to migrate; if you are setting
+up a new cluster with Linux nodes, you should prefer cgroup v2.
+In either case, review both the &lt;a href="https://kubernetes.io/docs/setup/production-environment/container-runtimes/#systemd-cgroup-driver">Kubernetes runtime documentation&lt;/a>
+and (if relevant) the &lt;a href="https://github.com/containerd/containerd/blob/main/RELEASES.md#kubernetes-support">containerd compatibility matrix&lt;/a>.&lt;/p>
+&lt;h4 id="kernel-updates-around-cgroup-v2">kernel updates around cgroup v2&lt;a class="td-heading-self-link" href="#kernel-updates-around-cgroup-v2" aria-label="Heading self-link">&lt;/a>&lt;/h4>&lt;p>When Kubernetes was first announced, in 2014, only v1 cgroup existed.
+Version 2 cgroup management first appeared in Linux kernel 4.5, released in 2016.&lt;/p>
+&lt;ul>
+&lt;li>In Linux 4.5, the cgroup v2 &lt;code>io&lt;/code>, &lt;code>memory&lt;/code>, and &lt;code>pids&lt;/code> controllers were supported.&lt;/li>
+&lt;li>Linux 4.15 added support for the cgroup v2 &lt;code>cpu&lt;/code> controller.&lt;/li>
+&lt;li>&lt;a href="https://docs.kernel.org/accounting/psi.html">Pressure Stall Information&lt;/a> (PSI) support began with Linux 4.20.&lt;/li>
+&lt;li>The Kubernetes project does not recommend using cgroup v2 with a Linux kernel older than 5.2
+due to lack of cgroup-level task freezer support.&lt;/li>
+&lt;li>Kubernetes documents 5.8 as the minimum kernel version for cgroup v2; the root cgroup's
+system-level &lt;code>cpu.stat&lt;/code> file was added in Linux 5.8.&lt;/li>
+&lt;li>The &lt;code>memory.high&lt;/code> livelock fix used by Memory QoS is present in Linux 5.9 and later.&lt;/li>
+&lt;li>&lt;code>memory.peak&lt;/code> was added in Linux 5.19.&lt;/li>
+&lt;/ul>
+&lt;h3 id="cgroup-driver-configuration">cgroup driver configuration&lt;a class="td-heading-self-link" href="#cgroup-driver-configuration" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>&lt;a href="https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/configure-cgroup-driver/">Configure the kubelet's cgroup driver to match the container runtime cgroup driver&lt;/a>.&lt;/p>
+&lt;p>If you use &lt;code>kubeadm&lt;/code> to manage your cluster, Kubernetes recommends that you use the &lt;code>systemd&lt;/code> cgroup driver,
+because &lt;code>kubeadm&lt;/code> manages the kubelet as a systemd service. For other management tooling,
+check the documentation for the tool you're using to manage your cluster.&lt;/p>
+&lt;p>If you can pick either option, I recommend using the systemd driver.&lt;/p>
+&lt;p>Whatever tooling you've chosen, the kubelet automatically tries to detect the runtime's recommended cgroup driver.
+This automatic detection relies on using a runtime
+that implements the &lt;code>RuntimeConfig&lt;/code>
+CRI RPC (for example: containerd v2.0+ or CRI-O v1.28+).&lt;/p>
+&lt;p>If you're using a container runtime that supports cgroup v2 but doesn't support automatic cgroup driver detection,
+you can manually configure an override by editing
+the kubelet configuration file. For example:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-yaml" data-lang="yaml">&lt;span class="line">&lt;span class="cl">&lt;span class="nt">apiVersion&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">kubelet.config.k8s.io/v1beta1&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">kind&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">KubeletConfiguration&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="w">&lt;/span>&lt;span class="nt">cgroupDriver&lt;/span>&lt;span class="p">:&lt;/span>&lt;span class="w"> &lt;/span>&lt;span class="l">systemd&lt;/span>&lt;span class="w">
+&lt;/span>&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>Automatic discovery of the runtime's cgroup driver through the CRI, tracked by
+&lt;a href="https://www.kubernetes.dev/resources/keps/4033">KEP-4033&lt;/a>, graduated to stable in Kubernetes v1.34. It requires a runtime
+that implements the &lt;code>RuntimeConfig&lt;/code> CRI RPC (containerd v2.0+ or CRI-O v1.28+). When available,
+the kubelet uses the value reported by the runtime instead of its configured &lt;code>cgroupDriver&lt;/code> value.&lt;/p>
+&lt;h3 id="tools-and-commands-for-troubleshooting">Tools and commands for troubleshooting&lt;a class="td-heading-self-link" href="#tools-and-commands-for-troubleshooting" aria-label="Heading self-link">&lt;/a>&lt;/h3>&lt;p>Tools and commands that you should know about cgroups:&lt;/p>
+&lt;ul>
+&lt;li>&lt;code>stat -fc %T /sys/fs/cgroup/&lt;/code>: Check whether cgroup v2 is enabled; it returns &lt;code>cgroup2fs&lt;/code>.&lt;/li>
+&lt;li>&lt;code>systemctl list-units 'kube*' --type=slice&lt;/code> or &lt;code>--type=scope&lt;/code>: List Kubernetes-related units
+that systemd currently has in memory.&lt;/li>
+&lt;li>&lt;code>bpftool cgroup list /sys/fs/cgroup/*&lt;/code>: List all programs attached to the cgroup CGROUP.&lt;/li>
+&lt;li>&lt;code>systemd-cgls /sys/fs/cgroup/*&lt;/code>: Recursively show control group contents.&lt;/li>
+&lt;li>&lt;code>systemd-cgtop&lt;/code>: Show top control groups by their resource usage.&lt;/li>
+&lt;li>&lt;code>tree -L 2 -d /sys/fs/cgroup/kubepods.slice&lt;/code>: Show Pods' related cgroups directories.&lt;/li>
+&lt;/ul>
+&lt;h4 id="how-to-check-if-a-pod-cpu-or-memory-limit-is-successfully-applied-to-the-cgroup-file">How to check if a Pod CPU or memory limit is successfully applied to the cgroup file?&lt;a class="td-heading-self-link" href="#how-to-check-if-a-pod-cpu-or-memory-limit-is-successfully-applied-to-the-cgroup-file" aria-label="Heading self-link">&lt;/a>&lt;/h4>&lt;p>Work from the API object down to the node. Identify the node, then compare
+desired resources in the spec with the enacted values in status (in-place
+resize can leave those out of sync):&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-bash" data-lang="bash">&lt;span class="line">&lt;span class="cl">kubectl get pod &amp;lt;pod-name&amp;gt; -n &amp;lt;namespace&amp;gt; &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> -o &lt;span class="nv">jsonpath&lt;/span>&lt;span class="o">=&lt;/span>&lt;span class="s1">&amp;#39;{.spec.nodeName}{&amp;#34;\n&amp;#34;}&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl get pod &amp;lt;pod-name&amp;gt; -n &amp;lt;namespace&amp;gt; &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> -o &lt;span class="nv">jsonpath&lt;/span>&lt;span class="o">=&lt;/span>&lt;span class="s1">&amp;#39;{range .spec.containers[*]}{.name}{&amp;#34; spec\t&amp;#34;}{.resources}{&amp;#34;\n&amp;#34;}{end}&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">kubectl get pod &amp;lt;pod-name&amp;gt; -n &amp;lt;namespace&amp;gt; &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> -o &lt;span class="nv">jsonpath&lt;/span>&lt;span class="o">=&lt;/span>&lt;span class="s1">&amp;#39;{range .status.containerStatuses[*]}{.name}{&amp;#34; status\t&amp;#34;}{.resources}{&amp;#34;\n&amp;#34;}{end}&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>On that node, as root, with the systemd cgroup driver and cgroup v2 (these
+snippets also need &lt;code>jq&lt;/code>). Pin the container with kubelet labels; a container
+name alone is not unique on a node. Use &lt;code>crictl ps -a&lt;/code> if the container is
+not running:&lt;/p>
+&lt;div class="highlight">&lt;pre tabindex="0" class="chroma">&lt;code class="language-bash" data-lang="bash">&lt;span class="line">&lt;span class="cl">&lt;span class="nv">CONTAINER_ID&lt;/span>&lt;span class="o">=&lt;/span>&lt;span class="k">$(&lt;/span>crictl ps &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> --label io.kubernetes.pod.namespace&lt;span class="o">=&lt;/span>&amp;lt;namespace&amp;gt; &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> --label io.kubernetes.pod.name&lt;span class="o">=&lt;/span>&amp;lt;pod-name&amp;gt; &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> --name &amp;lt;container-name&amp;gt; -q &lt;span class="p">|&lt;/span> head -n1&lt;span class="k">)&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># OCI view (not the CRI protobuf field names)&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">crictl inspect &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CONTAINER_ID&lt;/span>&lt;span class="s2">&amp;#34;&lt;/span> &lt;span class="p">|&lt;/span> jq &lt;span class="s1">&amp;#39;.info.runtimeSpec.linux.resources&amp;#39;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># Kernel cgroup path for this container&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="nv">PID&lt;/span>&lt;span class="o">=&lt;/span>&lt;span class="k">$(&lt;/span>crictl inspect &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CONTAINER_ID&lt;/span>&lt;span class="s2">&amp;#34;&lt;/span> &lt;span class="p">|&lt;/span> jq -r &lt;span class="s1">&amp;#39;.info.pid&amp;#39;&lt;/span>&lt;span class="k">)&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="nv">CGROUP&lt;/span>&lt;span class="o">=&lt;/span>&lt;span class="s2">&amp;#34;/sys/fs/cgroup&lt;/span>&lt;span class="k">$(&lt;/span>awk -F: &lt;span class="s1">&amp;#39;$1==&amp;#34;0&amp;#34;{print $3}&amp;#39;&lt;/span> /proc/&lt;span class="nv">$PID&lt;/span>/cgroup&lt;span class="k">)&lt;/span>&lt;span class="s2">&amp;#34;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">cat &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">/cpu.weight&amp;#34;&lt;/span> &lt;span class="c1"># request.cpu → shares → weight; not a limit&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">cat &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">/cpu.max&amp;#34;&lt;/span> &lt;span class="c1"># limit.cpu as &amp;#34;quota period&amp;#34;; unlimited is &amp;#34;max &amp;lt;period&amp;gt;&amp;#34;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">cat &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">/memory.max&amp;#34;&lt;/span> &lt;span class="c1"># limit.memory; unlimited is &amp;#34;max&amp;#34;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># Pod-level cgroup (parent slice), used by Pod-level resources&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">cat &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="k">$(&lt;/span>dirname &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="k">)&lt;/span>&lt;span class="s2">/cpu.max&amp;#34;&lt;/span> &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="k">$(&lt;/span>dirname &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="k">)&lt;/span>&lt;span class="s2">/memory.max&amp;#34;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="c1"># Present when MemoryQoS is enabled&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">cat &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">/memory.high&amp;#34;&lt;/span> &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">/memory.min&amp;#34;&lt;/span> &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">/memory.low&amp;#34;&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="nv">SCOPE&lt;/span>&lt;span class="o">=&lt;/span>&lt;span class="k">$(&lt;/span>basename &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$CGROUP&lt;/span>&lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="k">)&lt;/span>
+&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">systemctl show &lt;span class="s2">&amp;#34;&lt;/span>&lt;span class="nv">$SCOPE&lt;/span>&lt;span class="s2">&amp;#34;&lt;/span> &lt;span class="se">\
+&lt;/span>&lt;/span>&lt;/span>&lt;span class="line">&lt;span class="cl">&lt;span class="se">&lt;/span> -p CPUWeight -p CPUQuotaPerSecUSec -p CPUQuotaPeriodUSec -p MemoryMax
+&lt;/span>&lt;/span>&lt;/code>&lt;/pre>&lt;/div>&lt;p>Do not treat &lt;code>info.runtimeSpec.linux.cgroupsPath&lt;/code> as a filesystem path when
+the runtime uses the systemd driver; that value is a systemd unit path
+(&lt;code>slice:runtime:id&lt;/code>), not a directory under &lt;code>/sys/fs/cgroup&lt;/code>.&lt;/p>
+&lt;p>Expected mapping at each layer:&lt;/p>
+&lt;ul>
+&lt;li>Kubernetes: &lt;code>spec.containers[*].resources&lt;/code> (desired) and
+&lt;code>status.containerStatuses[*].resources&lt;/code> (enacted after in-place resize).
+Pod-level resources are on &lt;code>spec.resources&lt;/code> and the parent pod slice.&lt;/li>
+&lt;li>CRI (kubelet → runtime; these protobuf names stay cgroup v1-style even on
+v2): &lt;code>cpu_shares&lt;/code>, &lt;code>cpu_quota&lt;/code>, &lt;code>cpu_period&lt;/code>, &lt;code>memory_limit_in_bytes&lt;/code>, plus
+&lt;code>unified&lt;/code> for Memory QoS. &lt;code>crictl inspect&lt;/code> does not show these names; it
+shows the OCI spec the runtime derived from them.&lt;/li>
+&lt;li>OCI spec: &lt;code>linux.resources.cpu.{shares,quota,period}&lt;/code>,
+&lt;code>linux.resources.memory.limit&lt;/code>, and &lt;code>linux.resources.unified&lt;/code>. The runtime
+converts shares, quota, and period into cgroup v2 files. After upgrading
+crun or runc, the shares-to-weight formula may change; see
+&lt;a href="#cpu-weight-conversion-in-newer-oci-runtimes">CPU weight conversion&lt;/a>.&lt;/li>
+&lt;li>systemd scope: &lt;code>CPUWeight&lt;/code>, &lt;code>CPUQuotaPerSecUSec&lt;/code>, &lt;code>CPUQuotaPeriodUSec&lt;/code>,
+&lt;code>MemoryMax&lt;/code>. Unlimited or unset values often appear as &lt;code>[not set]&lt;/code> or
+infinity.&lt;/li>
+&lt;li>cgroupfs: &lt;code>cpu.weight&lt;/code> (from CPU request; an unset request still yields the
+default of 2 shares), &lt;code>cpu.max&lt;/code>, and &lt;code>memory.max&lt;/code> on the container scope.
+Memory QoS adds &lt;code>memory.high&lt;/code>, &lt;code>memory.min&lt;/code>, and &lt;code>memory.low&lt;/code>.&lt;/li>
+&lt;/ul>
+&lt;h2 id="further-reading">Further reading&lt;a class="td-heading-self-link" href="#further-reading" aria-label="Heading self-link">&lt;/a>&lt;/h2>&lt;ul>
+&lt;li>&lt;a href="https://kubernetes.io/blog/2024/08/14/kubernetes-1-31-moving-cgroup-v1-support-maintenance-mode/">Kubernetes 1.31: Moving cgroup v1 Support into Maintenance Mode&lt;/a>&lt;/li>
+&lt;li>&lt;a href="https://kubernetes.io/blog/2026/04/29/kubernetes-v1-36-memory-qos-tiered-protection/">Kubernetes v1.36: Tiered Memory Protection with Memory QoS&lt;/a>&lt;/li>
+&lt;li>&lt;a href="https://kubernetes.io/blog/2026/05/12/kubernetes-v1-36-psi-metrics-ga/">Kubernetes v1.36: PSI Metrics for Kubernetes Graduates to GA&lt;/a>&lt;/li>
+&lt;li>&lt;a href="https://kubernetes.io/blog/2022/08/31/cgroupv2-ga-1-25/">Kubernetes 1.25: cgroup v2 graduates to GA&lt;/a>&lt;/li>
+&lt;li>KubeCon NA 2022 &lt;a href="https://www.youtube.com/watch?v=WxZK-UXKvXk">cgroup v2: Before You Jump In&lt;/a> by Tony Gosselin &amp;amp; Mike Tougeron, Adobe Systems&lt;/li>
+&lt;li>KubeCon NA 2022 &lt;a href="https://www.youtube.com/watch?v=sgyFCp1CRhA">Cgroupv2 Is Coming Soon To a Cluster Near You&lt;/a> - David Porter, Google &amp;amp; Mrunal Patel, RedHat&lt;/li>
+&lt;li>KubeCon EU 2020 &lt;a href="https://www.youtube.com/watch?v=u8h0e84HxcE&amp;t=783s">Kubernetes On cgroup v2&lt;/a> by Giuseppe Scrivano, Red Hat.&lt;/li>
+&lt;li>This blog only covers the basic requirements and configuration of Kubernetes components.
+It will not include how to enable cgroup fs in OS distributions.
+For migration, you can refer to &lt;a href="https://kubernetes.io/docs/concepts/architecture/cgroups/#migrating-cgroupv2">migrating cgroup v2&lt;/a>&lt;/li>
+&lt;/ul></description></item></channel></rss>

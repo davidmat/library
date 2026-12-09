@@ -3,6 +3,7 @@ declare namespace Cloudflare {
     TEST_MIGRATIONS: import("cloudflare:test").D1Migration[];
     MIGRATION_DB: D1Database;
     CARDS_MIGRATION_DB: D1Database;
+    RETAKE_MIGRATION_DB: D1Database;
   }
 }
 

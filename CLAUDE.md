@@ -12,6 +12,7 @@ The design was settled in a long decision session. Treat `docs/` as the source o
 - `docs/data-model.md`: read before creating or changing a table, an API resource, or a sync payload.
 - `docs/decisions.md`: read before choosing a dependency or revisiting a design choice. Every settled choice and its reason is there.
 - `docs/test-corpus.md`: read when working on extraction, the reader, or enrichment tests.
+- `docs/periodicals-reader.md` and `docs/feed-corpus.md`: read when working on Periodicals, the feed parser or the feed reader (epic #152).
 - `docs/design-system.md`: read before changing anything visual, in the web app or the Apple apps. Tokens are in `docs/design/riso-tokens.json`.
 
 ## How to work
@@ -35,9 +36,12 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - `pnpm bootstrap` installs, `pnpm dev` runs the API (port 8787, local D1 migrated first) and web app (port 5173), `pnpm test` tests, `pnpm check` lints and type-checks.
 - After changing `apps/api/wrangler.jsonc`, run `pnpm --filter @library/api typegen` and commit the regenerated `worker-configuration.d.ts`.
 - `apps/api/wrangler.jsonc` holds `PROVISIONED_IN_CI` for staging and production D1 IDs on purpose: the deploy job fills them in. Never commit real IDs.
+- A new D1 `database_name` in `apps/api/wrangler.jsonc` makes the next deploy create that database and copy the old one into it (`scripts/move-database.ts`, decision 410); change it only to move the database on purpose.
+- Web app links are plain `<a href>`; `apps/web/src/links.ts` turns same-origin clicks into router navigations (decision 411), so new links need no router component.
 - Scripts in `scripts/` are TypeScript run directly by Node (type stripping), so they may only use erasable syntax and must import with `.ts` extensions.
 - Biome does not touch Markdown; keep docs formatted by hand.
 - `docs/` is also the docs site (`@library/docs`, VitePress, decision 240): `pnpm --filter @library/docs dev` previews it on port 5174, CI builds it and fails on a dead link, and the Docs workflow publishes it to https://davidmat.github.io/library/ on every merge to `main` that touches `docs/` (decision 242). Raw HTML is off, so write plain Markdown. A new file in `docs/` needs a line in `docs/.vitepress/config.ts` and in `docs/index.md`.
+- The app icon is drawn in `scripts/icons.ts`; after changing it, run `pnpm --filter @library/scripts icons` (set `PLAYWRIGHT_CHROMIUM_PATH` if its Chromium is missing) and commit the files it writes to `apps/web/public/` and `apps/extension/icons/`.
 - `pnpm --filter @library/extractor corpus:report` prints per-page corpus scores (see `docs/test-corpus.md`).
 - The API Worker imports the extractor from `@library/extractor/server`; add any new export there too (`src/server.d.ts`).
 - The extension's content script must not import `@library/schema` values (they pull in zod); use `@library/schema/urls` and `@library/schema/inline`, and types.
@@ -46,8 +50,9 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - Threads have no web access: to add corpus pages, list them in `corpus/capture.txt` and add the `capture` label to the pull request; the workflow commits `source.html` and `meta.json`, and `expected.md` is written by hand.
 - `packages/ai` imports with `.ts` extensions and uses only erasable syntax, so scripts can run it under Node's type stripping.
 - PDF and EPUB extraction is exported from `@library/extractor/documents` (types in `src/documents.d.ts`); tests build their PDFs and EPUBs in code (`test/make-pdf.ts`, `test/make-epub.ts`), so no binary fixtures are committed.
+- The feed corpus is `feed-corpus/` (real feeds, `docs/feed-corpus.md`): `FEED_CORPUS=report pnpm --filter @library/sources test feed-corpus` prints every mismatch, `FEED_CORPUS=write` rewrites `baseline.json` and `pending.json`. To add feeds, list them in `feed-corpus/capture.txt` and add the `capture` label to the pull request; `expected.json` is never written from this project's parser.
 - Periodicals connectors live only in `packages/sources` (registry in `src/index.ts`); a boundary test fails if code elsewhere names a connector's kind, so keep the API and web app generic. Saved feed fixtures are in `packages/sources/test/fixtures` (excluded from Biome) and the API tests read them too.
-- The API Worker has a Cron Trigger (every 15 minutes) for Periodicals checks and expiry; locally, `wrangler dev --test-scheduled` exposes `/__scheduled`.
+- The API Worker has a Cron Trigger (every 15 minutes); its steps are `JOB_NAMES` (`packages/schema/src/jobs.ts`) run by `runJob` in `apps/api/src/jobs.ts`, each recorded in `job_runs` and offered as "Run now" on the admin page (decision 370), so a new step goes in both and in `JOBS` in `apps/web/src/BackgroundJobs.tsx`, and must be safe to run twice. Locally, `wrangler dev --test-scheduled` exposes `/__scheduled`.
 - API tests share one Workers runtime (`isolate: false`), so test files must not depend on a fresh database; give each test its own user. The Librarian's model in tests is a faux provider replaying recorded turns (`apps/api/test/agent.ts`); a recording names ids as `@entry(words)`, `@item(words)`, `@highlight(words)`, `@note(words)` or `@page(words)` from the prompt line that shows them, and `@comment` for the comment a comment run answers.
 - The Librarian is a Durable Object (`apps/api/src/agent/pi.ts`); its prompt sections, tools and the `AgentRuntime` interface are in `apps/api/src/agent/`. Changing its class name or storage needs a new entry in `migrations` in `apps/api/wrangler.jsonc`.
 - The MCP server and its OAuth server are their own Worker, `apps/mcp` (port 8788 in `pnpm dev`; decision 183). It has no library data: it calls the API Worker's `AssistantService` entrypoint (`apps/api/src/assistant-service.ts`) through the `LIBRARY` Service Binding, and the contract between them is `AssistantApi` in `packages/schema/src/assistant.ts`. A new tool needs a method on all three.

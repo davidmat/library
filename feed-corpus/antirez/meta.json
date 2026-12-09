@@ -1,0 +1,13 @@
+{
+  "url": "http://antirez.com/rss",
+  "finalUrl": "https://antirez.com/rss",
+  "capturedAt": "2026-12-09T16:37:33Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "text/xml;charset=utf-8"
+  },
+  "bytesSent": 844020,
+  "entriesSent": 100,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

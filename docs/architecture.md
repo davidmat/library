@@ -29,13 +29,15 @@ Everything runs on Cloudflare.
 | Pages that need a real browser | Browser Rendering |
 | All model calls | AI Gateway |
 
+The library's D1 databases (`library-staging-weur`, `library-production-weur`) have their primary in Western Europe, where the owner is (decision 410). Every query is a round trip from the Worker to the primary, so the database's region sets the floor of every API answer. D1 cannot move a database, so a move is a new database that the deploy creates and fills from the old one (`scripts/move-database.ts`); the old database stays, untouched, as a backup. A rollback of the API to a version from before the move would read that old database, frozen at the move, so past that point the fix is a forward one.
+
 Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyperdrive) is the documented escape route if D1 limits are reached. Do not adopt it without a decision record.
 
 ## Environments
 
 - **Local:** the Workers runtime on the developer machine with local D1, R2 and Queues.
-- **Staging:** `library.stage.davidmat.com`, `api.library.stage.davidmat.com` and `mcp.library.stage.davidmat.com` (decisions 81 and 183). Deployed automatically on merge to `main`.
-- **Production:** `library.davidmat.com`, `api.library.davidmat.com` and `mcp.library.davidmat.com`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
+- **Staging:** `library.stage.davidmat.com`, `api.library.stage.davidmat.com`, `mcp.library.stage.davidmat.com` and `bench.library.stage.davidmat.com` (decisions 81, 183 and 331). Deployed automatically on merge to `main`.
+- **Production:** `library.davidmat.com`, `api.library.davidmat.com`, `mcp.library.davidmat.com` and `bench.library.davidmat.com`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
 
 Coding agents never hold Cloudflare credentials. Deployment happens only in GitHub Actions.
 
@@ -47,6 +49,7 @@ A workspace monorepo.
 apps/
   api/          Workers API, queue consumers, Durable Objects
   mcp/          MCP server and its OAuth server, for outside assistants (decision 183)
+  bench/        Model test bench, its own Worker (decision 331)
   web/          Web app
   extension/    Chrome extension
   apple/        SwiftUI app for iOS and macOS (backlog, see `docs/roadmap.md`)
@@ -58,7 +61,9 @@ packages/
   ai/           Workload definitions, prompts, decision cascade, evaluation sets
   sources/      Source connector framework and the feed connector
 corpus/         Saved pages and expected output for extraction tests
-docs/
+scripts/        Deploy, provisioning, icon and conformance scripts (TypeScript run by Node)
+skills/         The Agent Skill for the Library connector (decision 326)
+docs/           These documents, also published as the docs site (decision 240)
 ```
 
 Framework choices inside this layout are made in milestone 1 and recorded in `docs/decisions.md`.
@@ -68,6 +73,8 @@ Framework choices inside this layout are made in milestone 1 and recorded in `do
 The contract is a list of operations in `packages/schema/src/contract.ts`: method, path, query, body and response, each a zod schema from `packages/schema`. `openApiDocument()` (`packages/schema/src/openapi.ts`) turns it into an OpenAPI 3.1 document, and the API serves it at `GET /openapi.json`. `packages/api-client` holds that document, the TypeScript types generated from it (openapi-typescript) and a small runtime client (openapi-fetch); the web app and the extension call the API only through it and still check answers with the zod schemas (decision 253).
 
 Tests keep the three in step: the API's contract test fails when a route is not in the contract or the contract names a route the API does not serve, the client's test fails when its generated files are out of date (`pnpm --filter @library/api-client generate` rewrites them), and boundary tests in the web app and the extension fail on an import of the API's code or a network call outside the client.
+
+The web app is a single-page app. Its links are plain `<a href>` elements, and one click handler on the document (`apps/web/src/links.ts`) turns a plain same-origin click into a router navigation, so changing screens does not reload the app; pointing at a link loads that screen's code and, for an item, fetches it ahead, kept for ten seconds (decision 411).
 
 ## Capture and ingestion flow
 
@@ -83,7 +90,8 @@ Each stage is idempotent and retryable. A failed stage leaves the item usable wi
 
 ### Media captures (milestone 14)
 
-A capture is a highlight with a kind (`image`, `pdf_region`, `video_moment`) and its media (decisions 217, 280 to 289). `POST /items/{id}/captures` stores the image in R2 under `captures/<user>/<item>/<highlight>`, writes the highlight, its search entry and change row, and queues the connect stage. That stage first writes the description with the `describe` workload, then embeds and links the capture like any highlight, so the description is searched too. For a YouTube moment with no image the API takes a frame with Browser Rendering; when that fails, `watch` describes the clip around the moment. An item marked "do not process" gets no description and nothing is sent to a model. The media is served at `GET /highlights/{id}/media`; EPUB images are stored at extraction and served at `GET /items/{id}/assets/{name}`. A capture keeps its media and position when its item is extracted again, and permanent deletion removes the media with the item.
+A capture is a highlight with a kind (`image`, `pdf_region`, `video_moment`) and its media (decisions 217, 280 to 289). `POST /items/{id}/captures` stores the image in R2 under `captures/<user>/<item>/<highlight>`, writes the highlight, its search entry and change row, and queues the connect stage. That stage first writes the description with the `describe` workload, then embeds and links the capture like any highlight, so the description is searched too. In the web app the frame of a YouTube moment comes from the owner's own tab (`getDisplayMedia` cut to the player with Region Capture, decision 363). A moment sent without a frame (another browser, or the owner said no) gets one from Browser Rendering, which only works near the start of a video; when that fails too, `watch` describes the clip around the moment. An item marked "do not process" gets no description and nothing is sent to a model. The media is served at `GET /highlights/{id}/media`; EPUB images are stored at extraction and served at `GET /items/{id}/assets/{name}`. A capture keeps its media and position when its item is extracted again, and permanent deletion removes the media with the item.
+
 ## Extraction
 
 - **Core:** Defuddle, because it normalises code blocks, footnotes and math and runs both in the browser and on the server.
@@ -115,6 +123,8 @@ All model calls go through AI Gateway. Application code names a **workload alias
 | `websearch` | The Librarian's web search on the owner's Topics, through AI Gateway's Web Search API | Search provider (Exa) |
 | `embed` | Embeddings | Multilingual embedding model |
 | `agent` | Librarian and Publicist reasoning, including Chat and writing Encyclopedia pages | Top-tier generative |
+
+The defaults since 09/12/2026 (decisions 400 and 401): `summarise`, `relate` and `agent` on Claude Sonnet 5.5, `repair` and `describe` on Claude Haiku 5.5, `watch` on Gemini 3.7 Flash, `decide` on Clef, `embed` on Qwen3 Embedding, `transcribe` on Whisper and `websearch` on Exa; `summarise`, `relate` and `repair` fall back to Mistral Small 3.1 on Workers AI. The admin page lists each workload's models best first, by the scores in `apps/api/config/models.json`.
 
 **Decision cascade.** For any bounded choice, call `decide` first. Accept the result when its confidence clears the threshold for that workload; otherwise escalate to the generative alias. Thresholds are set per workload from the evaluation sets.
 
@@ -148,6 +158,7 @@ The Encyclopedia is the compiled layer over the immutable sources, after the "LL
 - **Figures.** A page embeds a capture as a figure with a line `[figure:<highlight id>]` on its own. The line counts as a citation of that capture, and the check refuses it when the highlight is not a capture. The web app shows the image with its description and citation; a video moment links to the item with the player at that second (decisions 280 to 289).
 - **Scale.** Nothing reads an index of everything. The work for one new item is bounded and does not grow with the library; a test holds this at 10,000 items (decision 215).
 - **As built (milestone 12).** Ingest, compile and upkeep are as above, with these bounds and rules (decisions 256 to 263): source pages are written in code from the item's summary and key points, in its own language; new material is marked in `encyclopedia_pending` and the API Worker's 15-minute cron starts a compile once nothing new has arrived for 10 minutes (the same cron first marks, 200 at a time, ready items that were never marked, such as those saved before milestone 12; decision 310); a compile takes at most 6 items and is shown at most 12 pages as outlines; upkeep runs daily on what changed plus a rotating slice, with at most 3 gap searches; a comment starts a run at once. Every revision passes a check in code (citations resolve, quotes are word for word, English, at most 12,000 characters) before it is stored, with its citations, its search entry and an activity record that undoes it. The code is in `apps/api/src/encyclopedia/` and the Librarian's tools in `apps/api/src/agent/encyclopedia.ts`.
+- **Compile runs that fail.** Every Librarian and Publicist model call carries an output limit of 8,192 tokens (or the model's own, when lower), so no platform default cuts a reply short. A compile run takes its marks when it starts; when the run does not end done, or its last reply stops at the output limit, it gives them back for the next compile, at most 3 times per mark (decision 420).
 - **Cards.** The Bulletin holds cards, one record each, with a kind and an origin (automatic or asked in Chat). Automatic runs post only to the Bulletin; a card made for a Chat request is shown in both (decision 212).
 - **As built (milestone 13).** Chat and cards live in the API Worker: `apps/api/src/chat.ts` stores the conversation (`chat_messages`) and `apps/api/src/cards.ts` the board (`cards`), with the Librarian's card tools in `apps/api/src/agent/cards.ts`. `POST /chat` starts a `chat` run (standard priority) in the Librarian's Durable Object; the run writes the answer into its stored message as it is generated (it watches the partial answer in the Pi session's `pi.live` document and writes it at most every 250 ms, without citation marks until the answer is finished), and `GET /chat/:id/stream` relays it as server-sent events, polling one query every 500 ms that carries the text, so it arrives word by word; the web app reveals each update a few words at a time (decisions 268, 324). Answers cite items, highlights and pages, and keep outside-library content apart (decision 270). Cards are posted by the Librarian's tools (`post_card`, `suggest_source`, `suggest_collection`, `propose_acquisition`) and by code (the daily changes card, resurfacing); background cards need a notability of 0.6 (decision 273). The 15-minute cron fades cards untouched for 7 days, reports housekeeping on the day's changes card and deletes Chat messages older than 7 days (decisions 269, 272, 274).
 
@@ -155,7 +166,13 @@ The Encyclopedia is the compiled layer over the immutable sources, after the "LL
 
 A connector implements three operations: check for new entries, map them to the common entry format, and report a cursor for the next check. The feed connector (RSS, Atom, JSON Feed) is the only one in version one. Connector settings and credentials appear as a section in Membership.
 
-A Cron Trigger on the API Worker runs every 15 minutes: it queues a check message on the pipeline queue for each source that is due and expires entries older than 30 days. Checks are conditional and back off when a source fails (decisions 147 to 150).
+A connector may also import and export a list of subscriptions (`importList`, `exportList`, with the format's name and file types in `listFormat`); the feed connector reads and writes OPML. The API and the web app stay generic: a boundary test in `packages/sources` fails when code elsewhere uses a connector's kind.
+
+**The feed reader (epic #152, decisions 431 to 455).** The feed connector keeps each entry's content as HTML and classes it full, excerpt or none (`packages/sources/src/feed/kind.ts`). A check turns that HTML into canonical blocks with `feedBlocks` from `@library/extractor/server` and stores them in `entry_contents`; feed HTML is neither stored nor sent. `GET /entries/{id}/content` serves the feed's version or the entry's page: the page is fetched in the request on first opening (public hosts at every redirect, 15 seconds, 5 MB), extracted with the site, Defuddle and Readability stages and no model or Browser Rendering, and stored; a failure is kept with its reason for an hour (`apps/api/src/entry-content.ts`). A changed entry is updated in place and its stored page is read again at the next opening. The web reader (`apps/web/src/Periodicals.tsx`, `PeriodicalsArticle.tsx`) is one page for every Periodicals address and draws an entry with the reader package's `ReaderView`, as the item page does.
+
+A Cron Trigger on the API Worker runs every 15 minutes: it queues a check message on the pipeline queue for each source that is due and expires entries older than 30 days. Checks are conditional and back off when a source fails (decisions 147 to 150). The same trigger queues pipeline stages that stalled again: a stage queued or running for 20 minutes without a change, because its consumer died or its message was lost (decision 361).
+
+The trigger's six steps are, in order: stalled pipeline stages, Periodicals checks and expiry, the Librarian's schedule, the Publicist's, the Encyclopedia's, and the Bulletin and Chat housekeeping (`apps/api/src/jobs.ts`). Each run of a step is a row in `job_runs`, and a step that fails no longer stops the ones after it. The admin page lists each step with its last run and has "Run now": the run is queued on the pipeline queue as a `job` message and done by the consumer, at most one per step at a time; it treats what waits for a due time as due (every source not checked in the last 5 minutes and not backing off, every account's Librarian, Publicist and Encyclopedia runs), while the operation ids keep each agent run to once a day, week or hour as on schedule (decision 370).
 
 ## Search
 
@@ -173,6 +190,7 @@ Hybrid: keyword search in D1 full-text indexes and meaning-based search in Vecto
 
 - Invite-only accounts.
 - Passkeys on the web from milestone 2. Sign in with Apple arrives with the native apps.
+- A session is checked in D1, and an API Worker instance then trusts it for 30 seconds from its own memory, keyed by the token's hash; admin rights are always read from the database (decision 412).
 - The same identity service is the OAuth authorisation server for MCP clients.
 - Every table carries the owning user; every query is scoped to it.
 

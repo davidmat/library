@@ -1,0 +1,15 @@
+{
+  "url": "https://charity.wtf/feed/",
+  "finalUrl": "https://charity.wtf/feed",
+  "capturedAt": "2026-12-09T16:37:39Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/xml; charset=utf-8",
+    "etag": "W/\"99e3b-zDfixe2i4B59oBr3gUyTnAOo5sU\"",
+    "cache-control": "no-cache"
+  },
+  "bytesSent": 630331,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}
