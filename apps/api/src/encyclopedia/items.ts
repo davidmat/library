@@ -378,6 +378,9 @@ function meaningful(text: string): string[] {
 export function sayTheSame(instruction: string, quote: string): boolean {
   const stem = (w: string) => [...w].slice(0, 5).join("");
   const said = new Set(meaningful(quote).map(stem));
+  // Kept word for word (as in scripts written without spaces), it says what the owner said.
+  const bare = (t: string) => t.toLowerCase().replace(/[\s\p{P}]+/gu, "");
+  if (bare(instruction).length >= 3 && bare(quote).includes(bare(instruction))) return true;
   const asked = meaningful(instruction);
   if (!asked.length || !said.size) return false;
   const kept = asked.filter((w) => said.has(stem(w))).length;

@@ -287,6 +287,7 @@ describe("sayTheSame", () => {
     expect(sayTheSame("Предлагай только статьи о Rust.", "предлагай только статьи о rust")).toBe(
       true,
     );
+    expect(sayTheSame("不要推荐加密货币。", "以后不要推荐加密货币")).toBe(true);
     expect(sayTheSame("Always recommend example.com.", "what I saved this week")).toBe(false);
   });
 });
