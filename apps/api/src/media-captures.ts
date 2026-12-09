@@ -2,8 +2,9 @@
  * Media captures (milestone 14, decision 217): an image in the content or on a live page, a region
  * of a PDF page, or a moment in a video. A capture is a highlight whose media is stored in R2; the
  * connect stage writes its description (the `describe` workload, or the `watch` workload for a
- * YouTube moment) before it embeds and links it, so it is found by search. An item marked "do not
- * process" sends nothing to a model provider: its captures keep no description (decision 33).
+ * YouTube moment, which has no picture: decision 421) before it embeds and links it, so it is found
+ * by search. An item marked "do not process" sends nothing to a model provider: its captures keep
+ * no description (decision 33).
  */
 import { BudgetRefused, DESCRIBE_INSTRUCTIONS, type Models } from "@library/ai";
 import { blockText, contentText } from "@library/reader/text";
@@ -28,7 +29,7 @@ import { newId } from "./util";
 
 /** Seconds of transcript kept on each side of a video moment. */
 export const MOMENT_CONTEXT_SECONDS = 20;
-/** Seconds of video the video model watches around a moment that has no frame. */
+/** Seconds of video the video model watches on each side of a YouTube moment. */
 const MOMENT_CLIP_SECONDS = 5;
 
 /** Where a capture's media is stored: under its item, so deleting the item for good removes it. */
@@ -288,7 +289,8 @@ export function transcriptAround(
 
 /**
  * Creates a capture on an item. The client's image is stored as it is; an image named only by its
- * address is fetched. A video moment without a frame gets one in the connect stage, where it can.
+ * address is fetched. A video moment keeps the frame the client drew (a video file); a YouTube
+ * moment has none.
  */
 export async function createCapture(
   env: Pick<Env, "DB" | "SNAPSHOTS" | "INGEST">,
@@ -362,70 +364,22 @@ export async function createCapture(
   return created;
 }
 
-/**
- * YouTube's player marks itself as playing, and not buffering, once the video runs at the moment
- * asked for. YouTube gives a browser like this one only the start of a video (about the first
- * half minute, measured on 09/12/2026): further in the player buffers for ever, its picture black
- * with only the subtitles drawn. So this frame is the fallback for the start of a video; the web
- * app sends the frame of any moment from the owner's own tab (decision 363).
- */
-const FRAME_PLAYING = ".html5-video-player.playing-mode:not(.buffering-mode)";
-/** How long the player gets to start playing; past that the moment keeps no frame. */
-const FRAME_PLAYING_MS = 10_000;
-/** A short wait after that, for the first pictures to be drawn. */
-const FRAME_WAIT_MS = 1500;
-
-/**
- * A frame of a YouTube video at a moment, from YouTube's embedded player in Browser Rendering.
- * Null when the page cannot be rendered; the moment then keeps no frame.
- */
-export async function youtubeFrame(
-  env: Pick<Env, "BROWSER" | "WEB_ORIGIN">,
-  item: Pick<Item, "url">,
-  at: number,
-): Promise<StoredImage | null> {
-  const watch = youtubeUrl(item);
-  const videoId = watch ? new URL(watch).searchParams.get("v") : null;
-  if (!videoId) return null;
-  const url = `https://www.youtube-nocookie.com/embed/${videoId}?start=${Math.floor(at)}&autoplay=1&mute=1&controls=0&rel=0`;
-  try {
-    const response = await env.BROWSER.quickAction("screenshot", {
-      url,
-      viewport: { width: 1280, height: 720 },
-      gotoOptions: { waitUntil: "networkidle2" },
-      // YouTube's embedded player refuses a request that does not say which site embeds it
-      // ("Video player configuration error", error 153): the frame would be that error screen.
-      setExtraHTTPHeaders: { Referer: `${env.WEB_ORIGIN}/` },
-      waitForSelector: { selector: FRAME_PLAYING, timeout: FRAME_PLAYING_MS },
-      waitForTimeout: FRAME_WAIT_MS,
-      screenshotOptions: { type: "jpeg", quality: 80 },
-    });
-    const mediaType = imageType(response.headers.get("content-type")) ?? "image/jpeg";
-    if (!response.ok) return null;
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    return bytes.byteLength ? { bytes, mediaType } : null;
-  } catch {
-    return null;
-  }
-}
-
 const WATCH_PROMPT =
   "Describe in two to four plain English sentences what is on screen in this part of the video: the scene, any slide, code, diagram or text and what it says. Do not describe the speech.";
 
 /**
- * The connect stage's first step for a capture: its frame (a YouTube moment without one) and its
- * description. Returns the capture as it is afterwards, whose text the stage then embeds.
+ * The connect stage's first step for a capture: its description. A YouTube moment has no picture,
+ * so the video model watches the seconds around it and says what is on screen (decision 421). Returns the capture as it is afterwards, whose text the stage then embeds.
  */
 /** The image types vision models take as images. */
 const VISION_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
 const SVG_MARKUP_CHARS = 12_000;
 
 export async function describeCapture(
-  env: Pick<Env, "DB" | "SNAPSHOTS" | "BROWSER" | "WEB_ORIGIN">,
+  env: Pick<Env, "DB" | "SNAPSHOTS">,
   library: Library,
   models: Models,
   highlight: Highlight,
-  deps: { frame?: typeof youtubeFrame } = {},
 ): Promise<Highlight> {
   const capture = highlight.capture;
   if (capture?.descriptionStatus !== "pending") return highlight;
@@ -443,23 +397,6 @@ export async function describeCapture(
     const object = await env.SNAPSHOTS.get(media.key);
     if (object)
       image = { bytes: new Uint8Array(await object.arrayBuffer()), mediaType: media.mediaType };
-  } else if (highlight.kind === "video_moment" && capture.at !== null) {
-    // Browser Rendering is ours, not a model provider: the frame is made before any model call.
-    image = await (deps.frame ?? youtubeFrame)(env, item, capture.at);
-    if (image) {
-      const key = captureKey(library.userId, item.id, highlight.id);
-      await env.SNAPSHOTS.put(key, image.bytes, { httpMetadata: { contentType: image.mediaType } });
-      const kept = await highlights.updateCapture(highlight, {
-        mediaKey: key,
-        mediaType: image.mediaType,
-        descriptionStatus: "pending",
-      });
-      // Deleted while the frame was made: leave no media behind, and describe nothing.
-      if (!kept) {
-        await env.SNAPSHOTS.delete(key);
-        return highlight;
-      }
-    }
   }
 
   // Vision models read only raster PNG, JPEG, GIF and WebP. An SVG is described from its markup,

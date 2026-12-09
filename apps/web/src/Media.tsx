@@ -11,7 +11,6 @@ import {
   useState,
 } from "react";
 import type { Api } from "./api";
-import { tabFrame } from "./tab-frame";
 
 /** Plays an item's media from a time: the item page calls it for passages and highlights. */
 export interface MediaHandle {
@@ -19,22 +18,15 @@ export interface MediaHandle {
   /** Where playback is now, in seconds. */
   position(): number;
   /**
-   * The frame at a moment as a picture. A file the API serves is drawn by the page. A YouTube
-   * player is not the page's to read: there the browser asks the owner to let the page see this
-   * tab, the video goes back to the moment, and the picture is cut to the player. Null when
-   * neither can be done; the server then makes a frame where it can.
+   * The frame on screen as a picture, for a video file the API serves: the page draws it. Null
+   * for a YouTube player, which is not the page's to read: such a moment keeps its time, its
+   * transcript and a description, and no picture (decision 421).
    */
-  frame(at: number): Promise<{ mediaType: "image/png" | "image/jpeg"; data: string } | null>;
+  frame(): Promise<{ mediaType: "image/png"; data: string } | null>;
 }
 
 /** How often YouTube's player is told the page listens, until it answers. */
 export const YOUTUBE_LISTEN_MS = 250;
-/** The player's state number for a paused video. */
-const YOUTUBE_PAUSED = 2;
-/** How long the player gets to play at a moment before its picture is taken anyway. */
-const YOUTUBE_FRAME_MS = 4000;
-/** A short wait once it plays there, for the picture to be drawn. */
-const YOUTUBE_SETTLE_MS = 300;
 /** For half a minute. */
 const YOUTUBE_LISTEN_TRIES = 120;
 
@@ -130,9 +122,6 @@ export const MediaPanel = forwardRef<
   /** Whether YouTube's player has answered, and a seek asked for before it had. */
   const [capturing, setCapturing] = useState(false);
   const youtubeReady = useRef(false);
-  const youtubePaused = useRef(false);
-  /** Counts the times the player told its time, to see that it is running. */
-  const youtubeTicks = useRef(0);
   const pendingSeek = useRef<number | null>(null);
 
   const load = useCallback(async () => {
@@ -250,10 +239,7 @@ export const MediaPanel = forwardRef<
       }
       if (message.event !== "infoDelivery" || !message.info) return;
       if (typeof message.info.duration === "number") duration = message.info.duration;
-      if (typeof message.info.playerState === "number")
-        youtubePaused.current = message.info.playerState === YOUTUBE_PAUSED;
       if (typeof message.info.currentTime === "number") {
-        youtubeTicks.current += 1;
         youtubePosition.current = message.info.currentTime;
         reportPosition.current?.(message.info.currentTime, duration);
       }
@@ -314,40 +300,11 @@ export const MediaPanel = forwardRef<
       return null;
     }
   }, [player]);
-  const frame = useCallback(
-    async (at: number) => {
-      if (player?.kind === "youtube") {
-        const element = frameRef.current;
-        if (!element || !youtubeReady.current) return null;
-        element.scrollIntoView?.({ block: "nearest" });
-        const paused = youtubePaused.current;
-        let moved = false;
-        const image = await tabFrame(element, async () => {
-          moved = true;
-          // The video ran on while the browser asked: back to the moment, and wait until it
-          // plays there (the player has told its time twice), so the picture is that moment.
-          const before = youtubeTicks.current;
-          playFrom(at);
-          const until = Date.now() + YOUTUBE_FRAME_MS;
-          while (
-            Date.now() < until &&
-            !(youtubeTicks.current >= before + 2 && youtubePosition.current >= at)
-          )
-            await new Promise((resolve) => setTimeout(resolve, 50));
-          await new Promise((resolve) => setTimeout(resolve, YOUTUBE_SETTLE_MS));
-        });
-        // A video the owner had paused on the moment stays paused there, picture or not.
-        if (moved && paused) {
-          command("seekTo", [at, true]);
-          command("pauseVideo", []);
-        }
-        return image;
-      }
-      return fileFrame();
-    },
-    [player, playFrom, command, fileFrame],
-  );
-  useImperativeHandle(ref, () => ({ seek, position, frame }), [seek, position, frame]);
+  useImperativeHandle(ref, () => ({ seek, position, frame: fileFrame }), [
+    seek,
+    position,
+    fileFrame,
+  ]);
 
   async function ask(action: () => Promise<void>) {
     setError(null);
@@ -374,7 +331,7 @@ export const MediaPanel = forwardRef<
             type="button"
             aria-disabled={capturing}
             onClick={() => {
-              // One at a time: the browser may be asking to see the tab.
+              // One at a time.
               if (capturing) return;
               setCapturing(true);
               void Promise.resolve(onCaptureMoment()).finally(() => setCapturing(false));
