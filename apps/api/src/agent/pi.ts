@@ -70,6 +70,20 @@ import {
 import type { AgentTask, RunReceipt } from "./runtime";
 import { GAP_SEARCHES_PER_RUN, librarianTools, SEARCHES_PER_RUN } from "./tools";
 
+/** How often an answer being generated is written into its Chat message, at most. */
+export const PARTIAL_WRITE_MS = 250;
+
+/** The text of the response Pi is generating, from its `pi.live` document. */
+export function generatedText(live: unknown): string {
+  const content = (
+    live as { generation?: { message?: { content?: { type: string; text?: string }[] } } }
+  )?.generation?.message?.content;
+  return (content ?? [])
+    .filter((part) => part.type === "text")
+    .map((part) => part.text ?? "")
+    .join("");
+}
+
 /** Most tool rounds in one run. */
 export const MAX_TURNS = 16;
 /** Topics one discovery run searches on. */
@@ -940,6 +954,8 @@ export class Librarian extends DurableObject<Env> {
     const row = this.ctx.storage.sql
       .exec<{ session: string }>("SELECT session FROM librarian_runs WHERE id = ?", receipt.runId)
       .toArray()[0];
+    // The answer is written into the message word by word while it is generated (decision 324).
+    if (row) this.ctx.waitUntil(this.streamAnswer(row.session, operationId, answerId));
     if (row)
       this.ctx.waitUntil(
         this.harness
@@ -953,6 +969,30 @@ export class Librarian extends DurableObject<Env> {
           .catch(() => {}),
       );
     return receipt;
+  }
+
+  /**
+   * Follows a Chat run's answer as Pi generates it (the partial in the session's `pi.live`
+   * document) and writes it into the stored message at most every `PARTIAL_WRITE_MS`, so the
+   * Chat stream shows it word by word and a reload shows what was written so far (decision 324).
+   */
+  private async streamAnswer(session: string, operationId: string, answerId: string) {
+    const chat = new Chat(this.hostEnv().DB, this.userId());
+    const handle = this.harness.session(session);
+    const watch = await handle.watch({ min: 1, max: 1 }).catch(() => null);
+    if (!watch) return;
+    let written = "";
+    let writtenAt = 0;
+    watch.start(async (call) => {
+      if (call.kind !== "value") return;
+      const text = generatedText(call.value.docs["pi.live"]);
+      if (!text || text === written || Date.now() - writtenAt < PARTIAL_WRITE_MS) return;
+      written = text;
+      writtenAt = Date.now();
+      await chat.writePartial(answerId, text);
+    });
+    await handle.wait(operationId).catch(() => {});
+    await watch.stop();
   }
 
   /** Writes a Chat answer from one model turn: what it is doing, or its final words. */

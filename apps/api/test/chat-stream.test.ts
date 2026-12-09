@@ -1,37 +1,112 @@
 /**
- * The Chat stream polls one cheap query and reads the whole message only when it changed
- * (decision 291), so a five-minute stream stays under D1's per-request query limit.
+ * The Chat stream polls one cheap query and reads the whole message only when more than its text
+ * changed (decisions 291 and 324), so a five-minute stream stays under D1's per-request query
+ * limit, and the answer arrives word by word as the Librarian writes it.
  */
 import { env } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/providers/faux";
+import { ChatMessage, ChatSent } from "@library/schema";
+import { afterEach, describe, expect, it } from "vitest";
+import { agentHost } from "../src/agent/host";
+import { generatedText } from "../src/agent/pi";
 import { Cards } from "../src/cards";
-import { Chat } from "../src/chat";
-import { createUser } from "./helpers";
+import { Chat, partialText } from "../src/chat";
+import { call, createUser, resetModels } from "./helpers";
+
+const recorded = agentHost.provider;
+afterEach(() => {
+  if (recorded) agentHost.provider = recorded;
+  resetModels();
+});
 
 describe("a Chat message's version", () => {
-  it("moves with its steps, text, status and cards, and stays put otherwise", async () => {
+  it("moves with its steps, status and cards; its text is carried in the same query", async () => {
     const { id: userId } = await createUser();
     const chat = new Chat(env.DB, userId);
     const { answer } = await chat.send("owner", "What did I save on retries?");
-    const versions = [await chat.version(answer.id)];
-    expect(await chat.version(answer.id)).toBe(versions[0]);
+    const keys = [(await chat.version(answer.id))?.key];
+    expect((await chat.version(answer.id))?.key).toBe(keys[0]);
 
     await chat.addSteps(answer.id, ["Searched the library"]);
-    versions.push(await chat.version(answer.id));
+    keys.push((await chat.version(answer.id))?.key);
+    // Text written as it is generated changes the text, not the key.
+    await chat.writePartial(answer.id, "You saved one");
+    expect(await chat.version(answer.id)).toEqual({ key: keys[1], body: "You saved one" });
     await new Cards(env.DB, userId).post({
       kind: "insight",
       body: "Two of your saves disagree on backoff.",
       chatMessageId: answer.id,
       origin: "chat",
     });
-    versions.push(await chat.version(answer.id));
+    keys.push((await chat.version(answer.id))?.key);
     await chat.finish(answer.id, "You saved one article on retries.");
-    versions.push(await chat.version(answer.id));
+    keys.push((await chat.version(answer.id))?.key);
+    // A partial that arrives after the answer is finished changes nothing.
+    await chat.writePartial(answer.id, "You saved");
+    expect((await chat.version(answer.id))?.body).toBe("You saved one article on retries.");
 
-    expect(new Set(versions).size).toBe(versions.length);
+    expect(new Set(keys).size).toBe(keys.length);
     expect(await chat.version("not-a-message")).toBeNull();
     // Another user's message has no version for this user.
     const other = await createUser("Someone else");
     expect(await new Chat(env.DB, other.id).version(answer.id)).toBeNull();
   });
+});
+
+describe("an answer being written", () => {
+  it("is shown without citation marks, unfinished marks or the part from outside the library", () => {
+    expect(partialText("Add jitter [item:abc] and back")).toBe("Add jitter and back");
+    expect(partialText("Add jitter [highlight:ab")).toBe("Add jitter");
+    expect(partialText("Add jitter [item:a].\nOutside the library: AWS says")).toBe("Add jitter.");
+    expect(partialText("Add jitter.\nOutside the")).toBe("Add jitter.");
+    expect(partialText("Add jitter.\nOut of interest")).toBe("Add jitter.\nOut of interest");
+  });
+
+  it("is read from Pi's live document", () => {
+    expect(generatedText(undefined)).toBe("");
+    expect(
+      generatedText({
+        generation: {
+          message: {
+            content: [
+              { type: "thinking", thinking: "hm" },
+              { type: "text", text: "Add " },
+              { type: "text", text: "jitter" },
+            ],
+          },
+        },
+      }),
+    ).toBe("Add jitter");
+  });
+
+  it("streams word by word to the owner, then the finished answer", async () => {
+    const { cookie } = await createUser();
+    // A model that writes about 40 words a second, as a provider streams them.
+    const slow = fauxProvider({
+      provider: "slow",
+      models: [{ id: "librarian" }],
+      tokensPerSecond: 60,
+      tokenSize: { min: 3, max: 6 },
+    });
+    agentHost.provider = { provider: slow.provider, model: { provider: "slow", id: "librarian" } };
+    const words = Array.from({ length: 60 }, (_, i) => `word${i}`).join(" ");
+    slow.setResponses([() => fauxAssistantMessage(`${words}.`)]);
+
+    const sent = await call("/chat", {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ body: "Say something long." }),
+    });
+    const { answer } = ChatSent.parse(await sent.json());
+    const events = await (await call(`/chat/${answer.id}/stream`, { cookie })).text();
+    const messages = events
+      .split("\n\n")
+      .filter((e) => e.startsWith("event: message"))
+      .map((e) => ChatMessage.parse(JSON.parse(e.split("data: ")[1] ?? "{}")));
+    const partial = messages.filter((m) => m.status === "answering" && m.body);
+    // Some of the answer arrived before it was finished, and it only grew.
+    expect(partial.length).toBeGreaterThan(0);
+    for (const m of partial) expect(words.startsWith(m.body)).toBe(true);
+    expect(messages.at(-1)).toMatchObject({ status: "done", body: `${words}.` });
+  }, 30_000);
 });
