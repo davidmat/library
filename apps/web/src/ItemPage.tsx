@@ -78,6 +78,8 @@ export function ItemPage({
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selector | null>(null);
   const [active, setActive] = useState<string | null>(null);
+  /** The highlight just made with "Highlight and add note": its note field opens at once. */
+  const [noteFirst, setNoteFirst] = useState<string | null>(null);
   /** An image in the reader the owner clicked, offered for capture. */
   const [imageTarget, setImageTarget] = useState<{ src: string; alt: string } | null>(null);
   const [capturingRegion, setCapturingRegion] = useState(false);
@@ -323,7 +325,10 @@ export function ItemPage({
       );
       document.getSelection()?.removeAllRanges();
       setSelection(null);
-      if (withNote) setActive(created.highlight.id);
+      if (withNote) {
+        setNoteFirst(created.highlight.id);
+        setActive(created.highlight.id);
+      }
     } catch (e) {
       fail(e);
     }
@@ -842,6 +847,7 @@ export function ItemPage({
           <NoteEditor
             key={activeHighlight.id}
             note={noteFor(activeHighlight.id)}
+            startEditing={noteFirst === activeHighlight.id}
             label="Add note"
             onSave={(body) =>
               saveNote("highlight", activeHighlight.id, noteFor(activeHighlight.id), body)

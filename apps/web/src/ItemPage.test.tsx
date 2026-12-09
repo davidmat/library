@@ -252,8 +252,10 @@ describe("item page", () => {
     selectText(reader, "oldest", "program");
     fireEvent.click(screen.getByRole("button", { name: "Highlight and add note" }));
     const dialog = await screen.findByRole("dialog", { name: "Highlight" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Add note" }));
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Note" }), {
+    // The note field is open and focused at once, so typing never reaches the page's shortcuts.
+    const field = await within(dialog).findByRole("textbox", { name: "Note" });
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, {
       target: { value: "The very first one" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save note" }));
