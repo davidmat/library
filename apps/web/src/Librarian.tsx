@@ -3,9 +3,11 @@
  * cards (decisions 212 and 229) and the activity log with undo. A card asked for in Chat is the
  * same record on the board and in the answer, so acting on it in one place shows in the other.
  */
+
 import type { Activity, Card, CardRef, ChatMessage, Citation } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
+import { ChatText } from "./ChatText";
 import { Empty, Failure, Loading, PageHeader } from "./Layout";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -392,7 +394,7 @@ function Message({
           <span>Thinking…</span>
         </div>
       ) : null}
-      {message.body ? <p className="prose">{plain(message.body)}</p> : null}
+      {message.body ? <ChatText className="prose chat-text" text={plain(message.body)} /> : null}
       {message.status === "failed" && !message.body ? (
         <p role="alert">The Librarian could not answer. Try again.</p>
       ) : null}
