@@ -1,3 +1,4 @@
+import { botWall } from "@library/extractor/server";
 import {
   type AcquisitionAccepted,
   type AcquisitionList,
@@ -110,7 +111,13 @@ import { ASSET_PATH, assetKey, CaptureError, createCapture } from "./media-captu
 import { Members } from "./membership";
 import { OwnerMemories } from "./memories";
 import { Periodicals } from "./periodicals";
-import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
+import {
+  handleBatch,
+  incomingKey,
+  type PipelineMessage,
+  queueVisualPass,
+  sendTranscribe,
+} from "./pipeline";
 import { WritingDesk } from "./publicist";
 import { resurfaceRelated, upNext } from "./review";
 import { librarianRuns } from "./run-scores";
@@ -181,9 +188,42 @@ api.get("/me", async (c) => {
 api.post("/items", async (c) => {
   const body = SaveRequest.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  // A page sent while a bot check showed is refused before it can replace or become an item.
+  const wall = body.data.html !== undefined ? botWall(body.data.html) : null;
+  if (wall)
+    return c.json(
+      {
+        error: `The page was a bot check (${wall}), not the page. Pass the check in the browser, then save again.`,
+      },
+      422,
+    );
   const library = new Library(c.env.DB, c.var.userId);
+  // The page as the owner's browser shows it replaces the server's capture of the same page
+  // (a paywall, a bot wall) instead of making a second item (decision 466).
+  const html = body.data.html;
+  const found = html !== undefined ? await library.findRecapturable(body.data.url) : null;
+  if (found && html !== undefined && (await library.restartCapture(found.id))) {
+    try {
+      await c.env.SNAPSHOTS.put(incomingKey(library.userId, found.id), html, {
+        httpMetadata: { contentType: "text/html; charset=utf-8" },
+      });
+      await c.env.INGEST.send({
+        stage: "snapshot",
+        userId: library.userId,
+        itemId: found.id,
+      } satisfies PipelineMessage);
+    } catch (error) {
+      // The item keeps what it had: a page that could not be taken leaves it as it was.
+      await library.abandonRestart(found);
+      return c.json(
+        { error: `could not start processing: ${(error as Error).message}`, id: found.id },
+        503,
+      );
+    }
+    return c.json({ id: found.id, type: found.type, status: "queued" } satisfies SaveResponse, 202);
+  }
   const item = await library.createItem(body.data.url);
-  const failed = await startProcessing(c.env, library, item.id, body.data.html);
+  const failed = await startProcessing(c.env, library, item.id, html);
   if (failed) return c.json({ error: failed, id: item.id }, 503);
   return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
 });
