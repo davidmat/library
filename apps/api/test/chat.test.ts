@@ -18,6 +18,8 @@ import {
 import { beforeEach, describe, expect, it } from "vitest";
 import { cardTools } from "../src/agent/cards";
 import { encyclopediaTools } from "../src/agent/encyclopedia";
+import { chatFailure } from "../src/agent/pi";
+import { agentRuntime } from "../src/agent/runtime";
 import { AssistantService } from "../src/assistant-service";
 import { KEEP_MS, pruneChat } from "../src/chat";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
@@ -459,5 +461,64 @@ describe("Chat asked to write the Encyclopedia (issue #144)", () => {
     const answer = await say(userId, cookie, "Can you read everything?");
     expect(answer.status).toBe("failed");
     expect(answer.body).toMatch(/took 16 rounds of steps without finishing an answer/);
+  });
+
+  it("says the model failed when it did, and something generic otherwise", () => {
+    expect(chatFailure({ reason: "model_error" })).toMatch(/model returned an error/);
+    expect(chatFailure({ reason: "turn_limit" })).toMatch(/16 rounds/);
+    const generic = chatFailure({});
+    expect(generic).not.toMatch(/model returned an error|16 rounds/);
+    expect(generic.length).toBeGreaterThan(0);
+  });
+
+  it("offers no compile_now to an outside assistant's question", async () => {
+    const { id: userId, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://blog.example/retries-outside", RETRIES);
+    await settleAll(userId);
+    const requests = recorded([{ text: "It is about retries." }]);
+    const service = new AssistantService(
+      { waitUntil: () => {}, passThroughOnException: () => {}, props: {} } as never,
+      testEnv,
+    );
+    await service.ask({ userId, clientName: "Some client" } as never, {
+      question: "Write the Encyclopedia pages now. What is in the library?",
+    });
+    expect(requests[0]).toBeDefined();
+    expect(requests[0]).not.toMatch(/compile_now/);
+    const compiles = (await librarian(userId).runs()).filter((r) => r.kind === "compile");
+    expect(compiles).toHaveLength(0);
+  });
+
+  it("refuses compile_now in a comment run", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://blog.example/retries-comment", RETRIES);
+    await settleAll(userId);
+    const created = await new EncyclopediaActions(env.DB, userId).createPage({
+      kind: "concept",
+      title: "Retries",
+      summary: "What the library says about retries.",
+      body: `Retries need jitter [item:${itemId}].`,
+      reason: "test",
+    });
+    if ("error" in created) throw new Error(created.error);
+    const comment = await new Comments(env.DB, userId).create(created.pageId, {
+      kind: "question",
+      body: "Can you write the other pages too?",
+    });
+    if (comment === "missing") throw new Error("no page");
+    const before = (await librarian(userId).runs()).filter((r) => r.kind === "compile").length;
+    const requests = recorded([
+      { tools: [{ name: "compile_now", arguments: {} }] },
+      { text: "Done." },
+    ]);
+    await agentRuntime(testEnv).run(
+      userId,
+      { kind: "comment", commentId: comment.id },
+      `comment:${comment.id}`,
+    );
+    await settleAll(userId);
+    expect(requests[1]).toContain("Not done: compile_now is only for a Chat answer to the owner.");
+    const compiles = (await librarian(userId).runs()).filter((r) => r.kind === "compile");
+    expect(compiles.length).toBe(before);
   });
 });
