@@ -227,6 +227,7 @@ export const demoApi: Api = {
   revokeInvite: () => fail(),
   membership: () => data(F.MEMBERSHIP, F.MEMBERSHIP),
   updateMembership: () => ok(F.MEMBERSHIP),
+  membershipCard: () => ok(F.MEMBERSHIP_CARD),
   interests: () => ok({ interests: state === "empty" ? [] : F.INTERESTS }),
   correctInterest: () => fail(),
   pitches: () => data({ pitches: F.PITCHES }, { pitches: [] }),

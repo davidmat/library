@@ -1291,6 +1291,23 @@ export interface paths {
         patch: operations["updateMembership"];
         trace?: never;
     };
+    "/membership/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The membership card: name, member since, member number and the library's counts */
+        get: operations["membershipCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/interests": {
         parameters: {
             query?: never;
@@ -2474,6 +2491,14 @@ export interface components {
                 fields: components["schemas"]["SourceField"][];
             }[];
             updatedAt: number | null;
+        };
+        MembershipCard: {
+            name: string;
+            memberSince: number;
+            memberNumber: number;
+            items: number;
+            highlights: number;
+            pages: number;
         };
         MembershipSettings: {
             /** @default [] */
@@ -5939,6 +5964,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Membership"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    membershipCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipCard"];
                 };
             };
             /** @description The request failed; `error` says why. */

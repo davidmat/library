@@ -58,6 +58,7 @@ import {
   LinkList,
   Me,
   Membership,
+  MembershipCard,
   type MembershipUpdate,
   type NewOwnerMemory,
   Note,
@@ -239,6 +240,7 @@ export interface Api {
   createInvite(body: CreateInvite): Promise<CreatedInvite>;
   revokeInvite(id: string): Promise<Invite>;
   membership(): Promise<Membership>;
+  membershipCard(): Promise<MembershipCard>;
   updateMembership(update: MembershipUpdate): Promise<Membership>;
   /** The learned interest profile. */
   interests(): Promise<InterestProfile>;
@@ -696,6 +698,9 @@ export function createApi(
     },
     async membership() {
       return Membership.parse(await unwrap(client.GET("/membership")));
+    },
+    async membershipCard() {
+      return MembershipCard.parse(await unwrap(client.GET("/membership/card")));
     },
     async updateMembership(update) {
       return Membership.parse(await unwrap(client.PATCH("/membership", { body: json(update) })));

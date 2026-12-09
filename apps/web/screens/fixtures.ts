@@ -21,6 +21,7 @@ import type {
   LibrarianRunList,
   Link,
   Membership,
+  MembershipCard,
   Note,
   OwnerMemory,
   Page,
@@ -889,6 +890,15 @@ export const MEMBERSHIP: Membership = {
   notes: "Prefer primary sources. Don't suggest anything about crypto.",
   connectorSections: [],
   updatedAt: NOW - 3 * DAY,
+};
+
+export const MEMBERSHIP_CARD: MembershipCard = {
+  name: "David",
+  memberSince: Date.UTC(2026, 11, 7, 9, 30),
+  memberNumber: 1,
+  items: 412,
+  highlights: 1287,
+  pages: 96,
 };
 
 export const INTERESTS: Interest[] = [
