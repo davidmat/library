@@ -914,9 +914,10 @@ export class Librarian extends DurableObject<Env> {
   }
 
   /**
-   * Searches the web on the owner's Topics (decision 186): the Topics the profile weighs most, then
-   * the largest, never one the owner avoids, and the interests written in Membership. The model
-   * searches with `search_web` and suggests its picks as Acquisitions.
+   * Searches the web for what takes the owner's reading further (decisions 186 and 460): the run
+   * sees the Topics the profile weighs most, then the largest, never one the owner avoids, the
+   * interests written in Membership, and the owner's recent items, highlights and pages, and builds
+   * its searches from those. It suggests its picks as Acquisitions, each tied to what it builds on.
    */
   private async discover(operationId: string): Promise<RunReceipt> {
     const env = this.hostEnv();

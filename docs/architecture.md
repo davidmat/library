@@ -120,7 +120,7 @@ All model calls go through AI Gateway. Application code names a **workload alias
 | `watch` | Video understanding: YouTube transcripts and the visual pass | Gemini multimodal |
 | `transcribe` | Speech to text for audio and video files | Speech recognition model (Whisper) |
 | `describe` | Descriptions of captures (an image, a PDF region, a video frame) so they can be searched | Small multimodal generative |
-| `websearch` | The Librarian's web search on the owner's Topics, through AI Gateway's Web Search API | Search provider (Exa) |
+| `websearch` | The Librarian's web search, seeded from the owner's own items, highlights and pages (decision 460), through AI Gateway's Web Search API | Search provider (Exa) |
 | `embed` | Embeddings | Multilingual embedding model |
 | `agent` | Librarian and Publicist reasoning, including Chat and writing Encyclopedia pages | Top-tier generative |
 
