@@ -101,7 +101,12 @@ export function Search({ api }: { api: Api }) {
             setError(null);
           }
         })
-        .catch((e: Error) => !cancelled && setError(e.message));
+        .catch((e: Error) => {
+          if (cancelled) return;
+          // Results of an earlier query would read as this one's, so they go with the failure.
+          setResponse(null);
+          setError(e.message);
+        });
     }, SEARCH_DEBOUNCE_MS);
     return () => {
       cancelled = true;

@@ -127,22 +127,40 @@ describe("search", () => {
   });
 
   it("offers Try again when a search fails, and searches again", async () => {
+    const earlier = {
+      kind: "item" as const,
+      id: "i1",
+      itemId: "i1",
+      title: "From the earlier query",
+      snippet: "",
+      matchedBy: ["keyword" as const],
+      score: 1,
+    };
     const search = vi
       .fn()
+      .mockResolvedValueOnce({ meaning: true, results: [earlier] })
       .mockRejectedValueOnce(new Error("Search is down."))
       .mockResolvedValue({ meaning: true, results: [] });
     const api: Api = { ...emptyApi(), search };
     render(<Search api={api} />);
-    fireEvent.change(screen.getByLabelText("Search the library"), { target: { value: "x" } });
+    const box = screen.getByLabelText("Search the library");
+    fireEvent.change(box, { target: { value: "w" } });
+    await act(async () => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+    expect(screen.getByText("From the earlier query")).toBeTruthy();
+    fireEvent.change(box, { target: { value: "x" } });
     await act(async () => {
       vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
     });
     expect(screen.getByRole("alert").textContent).toBe("Search is down.");
+    // The earlier query's results go with the failure.
+    expect(screen.queryByText("From the earlier query")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await act(async () => {
       vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
     });
-    expect(search).toHaveBeenCalledTimes(2);
+    expect(search).toHaveBeenCalledTimes(3);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
