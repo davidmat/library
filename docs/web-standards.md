@@ -1,0 +1,265 @@
+# Modern web standards
+
+Last updated: 10/12/2026
+
+The analysis and the specification for the epic "Modern web standards (PWA and more)" ([#131](https://github.com/davidmat/library/issues/131), decision 380). Nothing on this page is built yet, apart from what "What the web app has today" lists. The build comes after milestone 18, in six pull requests, each with its own issue (see "How to build it").
+
+The owner asked on 09/12/2026 for the web app to adopt modern web standards, "PWA etc.", after an analysis. This page is that analysis: what each standard would give the Library, where it works today, what it costs on Cloudflare Workers, and a recommendation. The scope and the acceptance criteria were decided under the owner's standing instruction to decide on his own (decisions 480 to 493); he can change them before the build starts.
+
+## The short version
+
+| Standard | Recommendation | Part |
+|---|---|---|
+| Web app manifest, installing | Adopt: complete the manifest that exists | 1 |
+| Service worker, app shell | Adopt | 2 |
+| Offline reading of saved items | Adopt | 3 |
+| Changes made offline, Background Sync | Adopt an outbox that works everywhere; Background Sync on top where the browser has it | 4 |
+| Web Share Target | Adopt, with links only | 5 |
+| Web Share (sharing out) | Adopt | 5 |
+| File handling | Adopt for PDF and EPUB | 5 |
+| App shortcuts, launch handler | Adopt | 1 and 5 |
+| Push notifications for the Bulletin | Adopt, within the one-push-a-day rule | 6 |
+| Badging | Adopt: the count of new Bulletin cards | 6 |
+| View Transitions | Adopt a cross-fade between screens | 1 |
+| Speculation Rules | Skip | |
+| Protocol handlers | Skip | |
+| Periodic Background Sync, Background Fetch | Skip | |
+| Window Controls Overlay, `navigator.install()` | Skip for now | |
+
+What the owner gets at the end: the Library installed on the Mac's Dock and the iPhone's Home Screen, opening at once and without a network; the Reading shelf readable on a plane, with highlights and notes that sync on landing; one push a day at most when the Bulletin has something; and, on Android and desktop Chrome, the Library in the share sheet and as an app that opens PDFs.
+
+What the web cannot give on Apple devices: a place in the iOS share sheet. Safari has no Web Share Target. An Apple Shortcut that opens the app's share address is the closest a web app gets (see "Sharing in"), and it is the strongest remaining reason for a native app ([#58](https://github.com/davidmat/library/issues/58)).
+
+## What the web app has today
+
+Checked on `main` on 09/12/2026.
+
+- The web app is a static single-page app, served as Workers static assets by a Worker with no script (`apps/web/wrangler.jsonc`). The API is another origin on the same site (`api.library.davidmat.com`), called with the session cookie.
+- A manifest exists (`apps/web/public/manifest.webmanifest`): name, start address, `display: standalone`, colours and the three icons that `scripts/icons.ts` draws (decision 350). It has no `id`, `scope`, description, shortcuts or screenshots.
+- There is no service worker. With no network the app does not open, and nothing is kept on the device.
+- After a deploy, a tab that was open before it can fail to open a screen it has not loaded yet: the screens are split into files named by their content, and the old files are gone from the server.
+- Links navigate inside the app and load a screen's code when pointed at (decision 411).
+- Saving: the Add dialog, drag and drop, the Chrome extension, the MCP server and WebMCP. Nothing reaches the app from a phone's share sheet.
+- Membership has the setting "At most one push notification a day" (decisions 39 and 157). Nothing sends a push.
+- The sidebar shows counts (Reading, unread entries, new cards) while the app is open. Nothing shows outside it.
+- The API has no way to recognise a repeated request, so a change sent twice is applied twice.
+
+## Where each standard works
+
+Checked on 09/12/2026 against caniuse.com, the WebKit and Chrome release notes, MDN and Cloudflare's documentation. The build threads check again before using a standard, because this moves.
+
+| Standard | Chrome and Edge | Safari (macOS, iOS) | Firefox |
+|---|---|---|---|
+| Installing | Any page, from the menu; the manifest improves it | macOS 14: Add to Dock. iOS 26: every site added to the Home Screen opens as a web app. By hand only | Windows only (143), as a taskbar pin |
+| Service worker, Cache Storage | Yes | Yes | Yes |
+| Web Share Target | Android and ChromeOS only | No (WebKit bug 194593) | No |
+| Web Share | Android, Windows, ChromeOS | Yes | Android only |
+| Background Sync | Yes | No | No, and Mozilla is against it |
+| Web Push | Yes | macOS: yes. iOS 16.4: only in the app on the Home Screen | Yes |
+| Declarative Web Push | The payload reaches the service worker | iOS 18.4, macOS 15.5: shown without a service worker | Not yet |
+| Badging | Desktop; a dot on Android | iOS 16.4 and macOS, in the installed app | No |
+| File handling | Desktop, installed app | No | No |
+| Protocol handlers in the manifest | Yes | No | No |
+| App shortcuts | Yes | macOS Dock apps (17.4); not iOS | No |
+| Launch handler | Yes | No | No |
+| View Transitions, same document | 111 | 18.0 | 144 |
+| Speculation Rules | 109 | No | No |
+
+Three facts about Safari shape the design:
+
+- An app on the iOS Home Screen has its own storage and its own cookies, apart from Safari's. The owner signs in once more inside it, with the same passkey.
+- In a Safari tab, what a script stored is deleted after seven days without a visit. In the installed app it is kept. So offline reading can be counted on only in the installed app, and the app says so.
+- Push, the badge and offline storage that lasts all need the installed app on iOS. Installing is therefore the first part, not an extra.
+
+## Recommendation per standard
+
+### Manifest and installing: adopt
+
+The manifest is completed: a stable `id`, `scope`, a description, `shortcuts` (Add, Search, Chat, Periodicals), `screenshots` for Chrome's install dialog (drawn by the screens harness), and `launch_handler` so that a shortcut, a share or a file opens in the window that is already there. Staging's manifest is named "Library staging", so two installed apps can be told apart. The browser bar's colour follows the theme (a `theme-color` per colour scheme).
+
+Membership gets a section "This device". It offers "Install" where the browser lets a page ask (Chrome and Edge, `beforeinstallprompt`), and says in one line how to do it where it does not (Safari: Share, then Add to Dock or Add to Home Screen). The app never shows an install banner on its own.
+
+In the installed app there is no browser bar: every screen must be reachable and leavable with the app's own controls, and the layout respects the phone's safe areas.
+
+Cost: none on Cloudflare; the files are static assets.
+
+### Service worker and app shell: adopt
+
+A service worker keeps the app's own files (the shell: HTML, scripts, styles, fonts, icons) on the device, so the app opens at once and opens without a network. It is the base for parts 3 to 6.
+
+- The service worker is the web app's own source file (`apps/web/src/sw.ts`), built by Vite, with the list of build files and their hashes written into it at build time.
+- Every build file is kept ahead of use, except files over 500 KB (PDF.js), which are kept at first use. This also ends the failure after a deploy: an open tab has every file of its own version.
+- A navigation is answered with the kept `index.html`. Requests for the API and for other sites pass through untouched in this part.
+- A new version is fetched in the background and waits. The app then shows "A new version is ready" with a Reload button, next to the build information that exists; it takes over by itself the next time the app is opened. It never swaps under an open screen.
+- There is a way back: built with `VITE_SERVICE_WORKER=off`, the service worker's file removes itself and its caches, so one deploy turns the feature off for every device.
+- It is not registered in `vite dev`, in the screens harness or in the existing tests.
+
+Cost: none. The service worker's file is a static asset, which Cloudflare serves with `max-age=0, must-revalidate` by default, as a service worker needs. Kept files mean fewer requests.
+
+The tool is the build's choice, recorded in `docs/decisions.md` by the pull request that adds it. The recommendation is `vite-plugin-pwa` in its `injectManifest` mode with `workbox-precaching` only (it supports Vite 8 since its version 1.3), provided it works beside `@cloudflare/vite-plugin`; otherwise a Vite plugin of about forty lines that writes the list.
+
+### Offline reading: adopt
+
+The reason to have a service worker at all. On a device where it runs:
+
+- Every API read the app makes (a `GET` that answers JSON) goes to the network first and is kept; without a network the kept answer is used. So every list and every item the owner has looked at opens offline as last seen.
+- The Reading shelf is kept ahead of reading: after the app starts, it fetches the item, its content and its highlights for the newest 100 items on the Reading shelf that are not Done. PDF and EPUB files up to 25 MB each are kept too, up to 500 MB in all.
+- Images in an article stay on their own sites. They are kept when the site allows a cross-origin read, and show their caption or alternative text when missing. An image proxy would close this gap and is not in this epic.
+- Not offline: Search, Chat, the Librarian's work, video and audio, the admin page. Periodicals entries are available when they were opened, and are not fetched ahead.
+- A screen with nothing kept shows the shared failure state with "You are offline, and this is not kept on this device". The shell shows "Offline" while the network is away.
+- Kept data belongs to the signed-in user: signing out removes every kept answer, file and queued change from the device.
+- "This device" on Membership shows how much is kept, has "Remove offline copies", and asks the browser for persistent storage (`navigator.storage.persist()`). In a Safari tab it says that Safari deletes the copies after seven days without a visit, and that the installed app keeps them.
+
+Cost: none on Cloudflare beyond the reads the app makes ahead (at most 300 small API calls per start, only for items not yet kept).
+
+### Changes made offline: adopt an outbox; Background Sync on top
+
+Decision 13 has said since the start that saves made offline queue and sync. The web app does not do that today.
+
+- These changes are queued when the network is away: saving a link, creating, changing and deleting a highlight or a note, reading progress, and moving an item between shelves (Done included). Everything else fails as it does today, and says the app is offline.
+- A queued change shows at once in the app, marked as waiting. A change to something still in the queue changes the queued entry.
+- The queue (the outbox) is in IndexedDB. It is sent in order when the app starts, when the network returns and when the app comes back to the front. One sender at a time, held by a Web Lock.
+- Each queued change carries an `Idempotency-Key`. The API keeps the key and its answer for seven days and gives the same answer to a repeat, so a change sent twice is applied once. This is the one API change in parts 2 to 5.
+- A change the API refuses (the item was deleted meanwhile) is dropped and listed in a notice, "2 changes could not be applied", with what they were. Conflicts resolve as the architecture says: the last write per field wins.
+- Background Sync is used where it exists (Chrome and Edge): the service worker sends the outbox after the app is closed. Elsewhere the outbox waits for the next opening. The same code sends in both cases.
+- WebMCP tools do not queue: an agent's action fails with a plain "offline" message, so the agent can say so.
+
+Cost: one D1 table for the keys, one more row per queued change.
+
+### Sharing in: adopt Web Share Target, with links only
+
+The manifest gets a `share_target` that sends the title, text and address to `/share` with `GET`. `/share` finds the links (in the address, else in the text, since Android apps often put the link there), saves them through the same code as the Add dialog, shows its confirmation with the Collection chips, and ends on the Library. With no link it opens the Add dialog with the text filled in. `/share` with nothing is also the "Add" app shortcut.
+
+Files are not taken through the share target: they need `POST` and the service worker in the request's path, for a gain on Android only. File handling covers the desktop.
+
+This works on Android and ChromeOS only. For the iPhone, part 5 adds to this page the steps for an Apple Shortcut, "Save to Library", that takes a link from the share sheet and opens `/share?url=...`. It costs nothing beyond `/share`. Whether it opens the installed app or Safari is checked on the owner's phone during the build; both end in a saved item.
+
+A shared link is saved by the server's own fetch, so it has the limits of decision 466 on sites with bot walls. The Chrome extension stays the way to save what the owner sees.
+
+### Sharing out: adopt
+
+"Share" in an item's More menu and on a draft in the Writing desk calls the Web Share API with the title and the original address (for a draft, its text), and falls back to copying where the browser has none. The product spec already says drafts leave "through copy or the share sheet".
+
+### File handling: adopt for PDF and EPUB
+
+The manifest's `file_handlers` names PDF and EPUB. "Open with Library" on a file hands it to the app, which uploads it like a dropped file. Desktop Chrome and Edge, installed app only. It reuses `saveAll`.
+
+### Push notifications for the Bulletin: adopt
+
+The rule exists (decisions 39 and 212): at most one push a day, off by default. This gives it something behind it.
+
+- Turning on the Membership setting on a device asks for the browser's permission and stores that device's push subscription. "This device" lists the devices that receive pushes, with "Send a test" and "Remove".
+- A push is sent when a user has the setting on, a card newer than the last push, 24 hours since that push, and it is not between 22:00 and 08:00 in the device's time zone. It is a new step of the cron trigger (`push` in `JOB_NAMES`), so it appears under Background jobs with "Run now".
+- The notification is the newest card's title, "and 2 more" when there are more, and opens the Bulletin.
+- The payload is in the Declarative Web Push form, so Safari shows it with no code running, and the service worker shows the same in Chrome and Firefox.
+- The API Worker sends it with Web Crypto: the VAPID signature (RFC 8292) and the payload encryption (RFC 8291), tested against the RFC's own example. A subscription the push service reports gone (404 or 410) is deleted.
+- The VAPID key pair is made once per environment by the deploy's provisioning when it is missing; the private key is a Worker secret. Its contact is the web app's address, not an e-mail address.
+- On the iPhone this works only in the app on the Home Screen, and the setting says so in Safari.
+- No e-mail, ever (the owner, 08/12/2026).
+
+Cost: one D1 table, and one outgoing request per device per push. No queue and no new service.
+
+### Badging: adopt
+
+The installed app's icon carries the number of new Bulletin cards, the same number as the sidebar. The app sets it when it reads the counts and clears it at zero; a push carries it too (`app_badge`). Unread Periodicals entries are not in it: that number is always large and would make the badge permanent.
+
+### View Transitions: adopt a cross-fade
+
+A change of screen cross-fades the main pane in 150 ms through the router's view-transition option. No movement with "reduce motion", none in the screens harness (its pictures must not change), and nothing changes in a browser without the API. A shared-element move from a row to the reader is left for a design round.
+
+### Speculation Rules: skip
+
+They prefetch or prerender the next document. The app is a single page whose navigations load no document, and decision 411 already loads a screen's code and an item's data when a link is pointed at. They would cover only the first load, which the service worker makes instant. Chrome and Edge only.
+
+### Protocol handlers: skip
+
+A `web+library:` address scheme would let other pages open the Library. Nothing needs it: an `https` link to the app does the same, in every browser.
+
+### Also looked at
+
+- Periodic Background Sync (refreshing the kept shelf while the app is closed) and Background Fetch: Chrome and Edge only, on installed apps only, and at the browser's discretion. Skip.
+- Window Controls Overlay (the app's own title bar on desktop): Chrome and Edge only, and a design job. Later, if the installed desktop app is used.
+- `navigator.install()`: still experimental. Skip.
+- Media Session and Screen Wake Lock: these belong to video and audio playback, not to this epic.
+- Platform controls in CSS and HTML (popover, dialog, anchor positioning): a design-system matter, followed there.
+
+## How it fits the other clients
+
+- **WebMCP (milestone 17).** The tools stay in the page (`apps/web/src/webmcp.ts`). The service worker does not touch `/webmcp/*`. Offline, a tool fails with a plain message and queues nothing.
+- **The Chrome extension.** Unchanged. It captures the page the owner sees; the share target passes only a link. Both end in the same save. The extension does not use the web app's service worker or outbox.
+- **The MCP server.** Unchanged.
+- **The iOS and macOS apps (#58).** The installed web app covers opening from the Home Screen or Dock, offline reading, offline highlights, push and the badge. It does not cover the share sheet on iOS, widgets or sending while closed. When #58 is looked at, the first question is whether a share extension alone is enough. The `Idempotency-Key` and the change log serve a native client as they are.
+
+## Acceptance criteria
+
+Each part's issue repeats its own. A criterion is met by an automated test, or by a recorded check where it names one. Browser tests drive the built app in the Playwright Chromium that the drop and WebMCP tests use, with the network switched off where the criterion says offline.
+
+Part 1, installable app:
+
+- The manifest has `id`, `scope`, a description, four shortcuts that each open their screen, screenshots drawn by the screens harness, and `launch_handler`; a test checks every address and file it names.
+- Staging's manifest is named "Library staging".
+- Membership has "This device", with "Install" where the browser offers it and the one-line instruction elsewhere; no screen shows an install prompt by itself.
+- Opened as a standalone window, every screen can be left with the app's own controls (the harness's screens are walked in standalone mode), and the phone layout keeps clear of the safe areas.
+- A change of screen cross-fades, and does not under "reduce motion" or in the harness.
+- Recorded check: the owner installs the app on the Mac and the iPhone.
+
+Part 2, service worker:
+
+- After one visit, the built app reloads with the network off and shows the shell.
+- With a new build served, the open app shows "A new version is ready", and Reload brings the new commit; an open screen is never swapped by itself.
+- An app opened before a new build still opens a screen it had not loaded.
+- A build with `VITE_SERVICE_WORKER=off` unregisters the service worker and deletes its caches on the next visit.
+- The service worker is absent from `vite dev`, the harness and the existing tests, and the accessibility test still passes.
+
+Part 3, offline reading:
+
+- With the network off, the Library opens as last seen, and an item from the Reading shelf that was never opened shows its text and its highlights.
+- A PDF under 25 MB on the Reading shelf opens offline.
+- A screen with nothing kept shows the offline state, and the shell shows "Offline"; both are in the screens harness.
+- Signing out leaves no kept answer, file or queued change on the device.
+- "This device" shows the storage used, and "Remove offline copies" empties it.
+
+Part 4, changes made offline:
+
+- A highlight and a note made offline show at once as waiting, and are in the API after the network returns, once each.
+- A link saved offline becomes an item after the network returns.
+- The same request sent twice with one `Idempotency-Key` changes the library once and gets the same answer twice (API test).
+- A queued change the API refuses is dropped and named in a notice; the changes after it are still sent.
+- Where Background Sync exists, the outbox is sent with no page open (test in Chromium).
+
+Part 5, sharing and files:
+
+- `/share?url=...`, and `/share?text=...` with a link in the text, save the link and show the confirmation; `/share` with no link opens the Add dialog.
+- The manifest's `share_target` and `file_handlers` are valid, and a PDF handed to the launch queue is uploaded (test in Chromium).
+- "Share" on an item and on a draft calls the Web Share API where it exists and copies elsewhere.
+- This page has the steps for the iPhone Shortcut. Recorded check: the owner saves a link from the iPhone's share sheet with it.
+
+Part 6, push and badge:
+
+- Turning the setting on stores the device's subscription; "Send a test" delivers; "Remove" deletes it.
+- The `push` step sends at most one push per user in 24 hours, none in the quiet hours, none with the setting off, and is safe to run twice (API tests with a stand-in push service).
+- The encrypted payload matches RFC 8291's example, and a subscription answered with 410 is deleted.
+- The service worker shows a notification for a push and opens the Bulletin on a click (test in Chromium).
+- The badge equals the count of new cards and is cleared at zero.
+- Recorded check: the owner receives a push in the installed app on the iPhone.
+
+Every part: `docs/product-spec.md`, `docs/architecture.md`, `docs/data-model.md` and this page describe what was built, and new dependencies have their decision.
+
+## How to build it
+
+Six pull requests in this order, each green and useful on its own. Part 2 needs part 1 only for "This device"; parts 3 to 6 need part 2; part 4 needs part 3.
+
+| Part | What | Size |
+|---|---|---|
+| 1 | Installable app: manifest, "This device", standalone layout, cross-fade | Small |
+| 2 | Service worker and app shell | Medium |
+| 3 | Offline reading | Medium |
+| 4 | Changes made offline: outbox, `Idempotency-Key`, Background Sync | Large |
+| 5 | Sharing in and out, file handling | Small |
+| 6 | Push for the Bulletin, badge | Medium |
+
+The last pull request says `Closes #131`.
+
+## Not in this epic
+
+An image proxy for offline pictures; Periodicals entries fetched ahead; offline Search or Chat; video and audio offline; files through the share target; uploads made offline; an install banner; e-mail; a native share extension (#58); the Chrome extension's own offline queue.
