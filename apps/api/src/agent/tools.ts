@@ -17,6 +17,7 @@ import { Library } from "../library";
 import { Members } from "../membership";
 import { upNext } from "../review";
 import { search } from "../search";
+import { anchorsOf, quotesPrivateText, specificity, topicNames } from "../specific";
 import { instructionOf } from "./cards";
 import type { AgentTaskKind } from "./runtime";
 
@@ -186,6 +187,13 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
             ? CHAT_SEARCHES_PER_RUN
             : SEARCHES_PER_RUN;
       if (made >= cap) return text(`Not done: at most ${cap} searches per run.`, true);
+      // A search goes to an outside provider: it names an idea or a title, never a passage the
+      // owner kept (decision 460). In Chat the owner's own question may quote anything.
+      if (run.kind !== "chat" && (await quotesPrivateText(host.env().DB, host.userId(), query)))
+        return text(
+          "Not done: the search repeats the owner's highlight or note word for word; search for the idea, name or title instead.",
+          true,
+        );
       searches.set(run.id, made + 1);
       const env = host.env();
       let results: WebResult[];
@@ -421,17 +429,31 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
     url: opt(str({ description: "The address, when the suggestion is not an entry" })),
     title: opt(str({ maxLength: 300 })),
     reason: str({
-      description: "Why the owner would want it, in one or two sentences shown on Acquisitions.",
+      description:
+        "Why the owner would want it, in one or two sentences shown on its card: name the item, highlight or page it builds on and what it adds to it. Never a description of a broad subject.",
       minLength: 3,
       maxLength: 600,
     }),
+    because: opt(
+      arr(
+        obj({
+          type: oneOf(["item", "highlight", "page"] as const),
+          id: str(),
+        }),
+        {
+          maxItems: 5,
+          description:
+            "The owner's own items, highlights or pages this builds on; required when you suggest on your own (not in Chat)",
+        },
+      ),
+    ),
   });
   const proposeAcquisition: ToolRegistration<typeof ProposeArgs> = {
     name: "propose_acquisition",
     description:
-      "Suggest content for Acquisitions. It enters the library only if the owner accepts. Give an entryId for a Periodicals entry, or a url for a reference.",
+      "Suggest content for Acquisitions. It enters the library only if the owner accepts. Give an entryId for a Periodicals entry, or a url for a reference. On your own, every suggestion builds on something the owner saved, highlighted or has in the Encyclopedia (because), and is never a primer or overview: those are refused.",
     parameters: ProposeArgs,
-    async execute({ entryId, url, title, reason }, api) {
+    async execute({ entryId, url, title, reason, because }, api) {
       const run = host.run(String(api.conversationId));
       const env = host.env();
       const membership = await new Members(env.DB, host.userId()).get();
@@ -474,6 +496,17 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
         : run?.kind === "references"
           ? "reference"
           : "web_search";
+      // What the Librarian suggests on its own must be tied to the owner's material (issue
+      // #160); a highlighted citation already is, and in Chat the owner asked for it.
+      if (run && run.kind !== "chat" && origin !== "reference") {
+        const refused = await specificity(env.DB, host.userId(), {
+          words: reason,
+          refs: because ?? [],
+          suggestion: { title: name, url: address },
+          topicNames: await topicNames(env.DB, host.userId()),
+        });
+        if (refused) return text(`Not done: ${refused}.`, true);
+      }
       return acted(
         await actions(api.conversationId).proposeAcquisition({
           url: address,
@@ -483,6 +516,11 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
           entryId: entryId ?? null,
           highlightId: origin === "reference" ? (run?.highlightId ?? null) : null,
           chatMessageId,
+          // Only the owner's own material that exists goes on the card.
+          because: (await anchorsOf(env.DB, host.userId(), because ?? [])).map(({ type, id }) => ({
+            type,
+            id,
+          })),
         }),
       );
     },

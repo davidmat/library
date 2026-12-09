@@ -26,6 +26,7 @@ import { Comments } from "../encyclopedia/comments";
 import { InstructedActions, type Instruction } from "../encyclopedia/items";
 import { Ledger } from "../ledger";
 import type { ActionResult } from "../librarian";
+import { specificity, topicNames } from "../specific";
 import { now } from "../util";
 import type { ToolHost } from "./tools";
 
@@ -105,7 +106,8 @@ const notabilityField = num({
   description: `How much this deserves the owner's attention, from 0 to 1. On your own, below ${NOTABILITY_THRESHOLD} nothing is posted: most findings are not worth a card.`,
 });
 const bodyField = str({
-  description: "What the card says, in two or three sentences, specific and brief.",
+  description:
+    "What the card says, in two or three sentences: name the items, highlights or pages it is about and what they say, so it could only be about this library.",
   minLength: 3,
   maxLength: 2000,
 });
@@ -130,11 +132,24 @@ export function cardTools(host: ToolHost): ToolRegistration[] {
           "Not done: an outside assistant's question gets an answer, not cards on the owner's board.",
           true,
         );
-    } else if ((notability ?? 0) < NOTABILITY_THRESHOLD)
-      return text(
-        `Not posted: below the notability threshold (${NOTABILITY_THRESHOLD}). Say nothing rather than post something minor.`,
-        true,
-      );
+    } else {
+      if ((notability ?? 0) < NOTABILITY_THRESHOLD)
+        return text(
+          `Not posted: below the notability threshold (${NOTABILITY_THRESHOLD}). Say nothing rather than post something minor.`,
+          true,
+        );
+      // A card the Librarian posts on its own is about particular things in the library, and says
+      // which (issue #160): a card that would fit anyone's library is generic.
+      if (draft.kind !== "source_suggestion") {
+        const refused = await specificity(db(), host.userId(), {
+          words: draft.body,
+          refs: (draft.refs ?? []).filter((r) => r.type !== "collection"),
+          minAnchors: draft.kind === "connection" || draft.kind === "contradiction" ? 2 : 1,
+          topicNames: await topicNames(db(), host.userId()),
+        });
+        if (refused) return text(`Not posted: ${refused}.`, true);
+      }
+    }
     if (
       OPTIONAL_KINDS.has(draft.kind) &&
       !(await new Ledger(db(), host.userId()).admit("agent", "optional"))
@@ -179,7 +194,7 @@ export function cardTools(host: ToolHost): ToolRegistration[] {
   const postCard: ToolRegistration<typeof CardArgs> = {
     name: "post_card",
     description:
-      "Post a card to the owner's Bulletin: an insight, a connection between things in the library, a contradiction between sources, a notable Encyclopedia update, a question, or a recommendation. On your own, post only what is notable; in Chat, post a card only when the owner asks for one. A recommendation names one item already in the Library or the Stacks that recent reading made more relevant, with what made it so in refs; never a list of what to read next (that is Up next).",
+      "Post a card to the owner's Bulletin: an insight, a connection between things in the library, a contradiction between sources, a notable Encyclopedia update, a question, or a recommendation. On your own, post only what is notable, cite in refs what it is about (two things for a connection or contradiction) and say in the body what in them you mean; cards that name nothing in particular are refused; in Chat, post a card only when the owner asks for one. A recommendation names one item already in the Library or the Stacks that recent reading made more relevant, with what made it so in refs; never a list of what to read next (that is Up next).",
     parameters: CardArgs,
     async execute({ kind, body, refs, notability, itemId }, api) {
       const run = runOf(api.conversationId);

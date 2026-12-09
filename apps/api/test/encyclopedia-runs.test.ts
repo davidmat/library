@@ -312,6 +312,7 @@ describe("the upkeep run", () => {
             arguments: {
               url: "https://queues.example/backpressure-in-practice",
               title: "Backpressure in practice: keeping queues healthy",
+              because: [{ type: "page", id: "@page(Backpressure)" }],
               reason: "The Backpressure page rests on one article; this one covers shedding load.",
             },
           },

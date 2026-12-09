@@ -53,6 +53,7 @@ import {
 } from "../publicist";
 import { freshReferences } from "../references";
 import { dailyReview } from "../review";
+import { libraryEvidence } from "../specific";
 import { newId, now } from "../util";
 import { OUTSIDE_MARK } from "./answer";
 import { cardTools, instructionOf } from "./cards";
@@ -822,12 +823,17 @@ export class Librarian extends DurableObject<Env> {
     if (!(await this.admits("insights")))
       return { runId, status: "done", reason: "budget: no insights above 80%" };
     const moved = result.moved.map((m) => `- [item:${m.itemId}] ${m.title}`).join("\n");
+    const evidence = await libraryEvidence(
+      env.DB,
+      this.userId(),
+      await avoidedSubjects(env.DB, this.userId()),
+    );
     await this.submit(
       "insights",
       `insights:${operationId}`,
       `Daily upkeep.${
         moved ? ` These Reading items moved to the Stacks after 30 days untouched:\n${moved}` : ""
-      }\n\nLook at what the owner saved and highlighted recently (search the library). Tidy tags and Topics where they are clearly wrong or duplicated. Check find_duplicates and merge items that are truly the same thing saved twice into the older one. Check link_catalogue: if the recent links keep describing one relationship that no type names, add it with add_relation_type (rarely: only for a clear, recurring pattern). Post at most two cards (post_card) with insights or connections worth the owner's attention, each with an honest notability. Do not recommend what to read next: Up next does that. If nothing is worth saying, say nothing.`,
+      }\n\n${evidence}\n\nLook at what the owner saved and highlighted recently (above, and search the library for more). Tidy tags and Topics where they are clearly wrong or duplicated. Check find_duplicates and merge items that are truly the same thing saved twice into the older one. Check link_catalogue: if the recent links keep describing one relationship that no type names, add it with add_relation_type (rarely: only for a clear, recurring pattern). Post at most two cards (post_card) with insights or connections worth the owner's attention, each with an honest notability. A card is about particular things above: cite them in refs (two for a connection) and say in the body what in them you mean, quoting a highlight where it helps (“the passage you highlighted in X says Y; Z argues the opposite”). Something that would be true of anyone's library on these Topics is not an insight. Do not recommend what to read next: Up next does that. If nothing is worth saying, say nothing.`,
     );
     return { runId, status: "submitted" };
   }
@@ -900,17 +906,19 @@ export class Librarian extends DurableObject<Env> {
           }\n  ${(e.summary ?? "").slice(0, 300)}`,
       )
       .join("\n");
+    const evidence = await libraryEvidence(env.DB, userId, await avoidedSubjects(env.DB, userId));
     return this.submit(
       "periodicals",
       operationId,
-      `New Periodicals entries to read:\n${list}\n\nPromote only those the owner would clearly want, given the interest profile, Membership and their replies: call propose_acquisition with the entry's id and a reason for each. Skip the rest; they stay in Periodicals.`,
+      `New Periodicals entries to read:\n${list}\n\nWhat the owner has been reading:\n${evidence}\n\nPromote only entries that clearly continue something above: a follow-up to an item, an answer or counterpoint to a highlight, more on a page. Call propose_acquisition with the entry's id, because (the items, highlights or pages it continues) and a reason that names them and says what the entry adds. An entry that is merely on one of the owner's Topics is not enough. Skip the rest; they stay in Periodicals.`,
     );
   }
 
   /**
-   * Searches the web on the owner's Topics (decision 186): the Topics the profile weighs most, then
-   * the largest, never one the owner avoids, and the interests written in Membership. The model
-   * searches with `search_web` and suggests its picks as Acquisitions.
+   * Searches the web for what takes the owner's reading further (decisions 186 and 460): the run
+   * sees the Topics the profile weighs most, then the largest, never one the owner avoids, the
+   * interests written in Membership, and the owner's recent items, highlights and pages, and builds
+   * its searches from those. It suggests its picks as Acquisitions, each tied to what it builds on.
    */
   private async discover(operationId: string): Promise<RunReceipt> {
     const env = this.hostEnv();
@@ -949,10 +957,11 @@ export class Librarian extends DurableObject<Env> {
       ...topics.map((t) => `- Topic: ${t}`),
       ...written.map((i) => `- Interest from Membership: ${i}`),
     ].join("\n");
+    const evidence = await libraryEvidence(env.DB, userId, await avoidedSubjects(env.DB, userId));
     return this.submit(
       "discover",
       operationId,
-      `Weekly discovery. Search the web for new material the owner would want on:\n${lines}\n\nUse search_web (at most ${SEARCHES_PER_RUN} searches; search the library first if you need to see what the owner already has on a subject). Prefer substantial, recent pieces from good sources over news and listicles. Skip results marked as already in the library, suggested or declined, and anything Membership excludes. Suggest only what is clearly worth the owner's time with propose_acquisition (the url, the title and a reason that says which Topic it serves). If nothing is good enough, suggest nothing.`,
+      `Weekly discovery. The owner's Topics and interests:\n${lines}\n\nWhat the owner actually saved, highlighted and has in the Encyclopedia:\n${evidence}\n\nFind new material that takes this particular reading further. Build every search from something specific above (a named idea, claim, method, person, project or tool in an item or a highlight, or an open question on a page), never from a Topic name alone: searching "artificial intelligence" finds primers the owner does not need. A search names the idea, claim, person, title or tool; never put the owner's highlighted passages or notes into a search, which goes to an outside provider. Look for the next step: a follow-up by the same author, the primary source behind a claim, a serious counterpoint, a deeper treatment of a passage they highlighted. Use search_web (at most ${SEARCHES_PER_RUN} searches; search the library first if you need more of what the owner has). Prefer substantial, recent pieces from good sources over news and listicles; never suggest an overview, introduction, "what is" page or encyclopedia article, which are refused. Skip results marked as already in the library, suggested or declined, and anything Membership excludes. Suggest only what is clearly worth the owner's time with propose_acquisition: the url, the title, because (the items, highlights or pages it builds on) and a reason that names them and says what this adds, such as “Goes past the passage you highlighted in [title] on X: …”. If nothing is good enough, suggest nothing.`,
     );
   }
 
@@ -1377,4 +1386,17 @@ function traced(name: string, attributes: Record<string, string | number | boole
   } catch {
     // Tracing is not available (an older runtime): the scores are still in D1.
   }
+}
+
+/**
+ * What a run's evidence leaves out (decision 460): Topics the owner avoids (weight -0.5 or less)
+ * and the subjects Membership excludes, so such material is never a seed for a card or a search.
+ */
+async function avoidedSubjects(db: D1Database, userId: string): Promise<string[]> {
+  const members = new Members(db, userId);
+  const [membership, interests] = await Promise.all([members.get(), members.interests()]);
+  return [
+    ...interests.filter((i) => i.kind === "topic" && interestWeight(i) <= -0.5).map((i) => i.key),
+    ...membership.settings.exclusions,
+  ];
 }
