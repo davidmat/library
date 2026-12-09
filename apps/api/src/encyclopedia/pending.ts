@@ -77,6 +77,26 @@ export async function takePending(
 }
 
 /**
+ * Gives back what a compile run took in at `takenAt`, when the run failed or was cut off (issue
+ * #142). A mark taken again or set again since then is left alone.
+ */
+export async function givePendingBack(
+  db: D1Database,
+  userId: string,
+  ids: string[],
+  takenAt: number,
+): Promise<void> {
+  if (!ids.length) return;
+  await db
+    .prepare(
+      `UPDATE encyclopedia_pending SET taken_at = NULL
+       WHERE user_id = ? AND taken_at = ? AND id IN (${ids.map(() => "?").join(", ")})`,
+    )
+    .bind(userId, takenAt, ...ids)
+    .run();
+}
+
+/**
  * Items saved before the Encyclopedia existed were never marked, so the compile run never took
  * them in (acceptance round 1: production had source pages but no concept page). Each cron marks
  * a batch of items that have never had a mark, as if just saved; items saved since are marked by

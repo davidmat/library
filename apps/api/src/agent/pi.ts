@@ -32,7 +32,7 @@ import { Chat } from "../chat";
 import { Comments } from "../encyclopedia/comments";
 import { compilePrompt, planCompile, planUpkeep, upkeepPrompt } from "../encyclopedia/compile";
 import { Encyclopedia } from "../encyclopedia/pages";
-import { takePending } from "../encyclopedia/pending";
+import { givePendingBack, takePending } from "../encyclopedia/pending";
 import { scoreRun } from "../encyclopedia/scores";
 import { Highlights } from "../highlights";
 import { Ledger } from "../ledger";
@@ -189,6 +189,9 @@ export function migrateRuns(sql: SqlStorage): void {
     ["output_units", "INTEGER NOT NULL DEFAULT 0"],
     ["cost_micro_eur", "INTEGER NOT NULL DEFAULT 0"],
     ["scored_at", "INTEGER"],
+    // Issue #142: a reply cut off at the output limit, and the material a compile run took in.
+    ["cut_off", "INTEGER NOT NULL DEFAULT 0"],
+    ["pending", "TEXT"],
   ] as const)
     if (!columns.includes(name)) sql.exec(`ALTER TABLE librarian_runs ADD COLUMN ${name} ${type}`);
   // Runs from before milestone 17 were never metered: mark them scored, or they would be scored
@@ -332,6 +335,13 @@ export class Librarian extends DurableObject<Env> {
             afterResponse: async (message: AssistantMessage, api) => {
               const run = this.runFor(String(api.conversationId));
               await this.meter(message, run);
+              // A reply cut off at the output limit (issue #142): the run is not trusted to have
+              // done its work, so a compile run gives its material back when it ends.
+              if (run && message.stopReason === "length")
+                this.ctx.storage.sql.exec(
+                  "UPDATE librarian_runs SET cut_off = 1 WHERE id = ?",
+                  run.id,
+                );
               // A Chat answer is written as the run goes, so it streams and survives a reload.
               if (run?.kind === "chat" && run.chat_message_id)
                 await this.writeAnswer(run.chat_message_id, message);
@@ -432,13 +442,34 @@ export class Librarian extends DurableObject<Env> {
     // The run's end is seen twice (when it settles and by whoever waits on it): score it once.
     let scoring = this.scoring.get(runId);
     if (!scoring) {
-      scoring = this.scoreRun(runId, status).finally(() => this.scoring.delete(runId));
+      scoring = this.givePendingBack(runId, status)
+        .then(() => this.scoreRun(runId, status))
+        .finally(() => this.scoring.delete(runId));
       this.scoring.set(runId, scoring);
     }
     return scoring;
   }
 
   private readonly scoring = new Map<string, Promise<void>>();
+
+  /**
+   * A compile run that did not end done, or whose reply was cut off at the output limit, gives
+   * back the material it took in, so the next compile run takes it in again (issue #142). Marks
+   * set again since the run took them are left as they are.
+   */
+  private async givePendingBack(runId: string, status: string): Promise<void> {
+    const row = this.ctx.storage.sql
+      .exec<{ kind: string; cut_off: number; pending: string | null; scored_at: number | null }>(
+        "SELECT kind, cut_off, pending, scored_at FROM librarian_runs WHERE id = ?",
+        runId,
+      )
+      .toArray()[0];
+    if (!row || row.scored_at || row.kind !== "compile" || !row.pending) return;
+    if (status === "done" && !row.cut_off) return;
+    const { ids, at } = JSON.parse(row.pending) as { ids: string[]; at: number };
+    await givePendingBack(this.hostEnv().DB, this.userId(), ids, at);
+    console.warn("a compile run gave its material back", { runId, status, cutOff: row.cut_off });
+  }
 
   /**
    * Scores every run that has ended without being scored: the fallback when the wait that scores
@@ -581,6 +612,8 @@ export class Librarian extends DurableObject<Env> {
       chatMessageId?: string;
       /** Items the run takes in, for the cost per article. */
       items?: number;
+      /** A compile run's pending marks and when they were taken (JSON). */
+      pending?: string;
     } = {},
   ): Promise<RunReceipt> {
     const existing = this.ctx.storage.sql
@@ -614,7 +647,7 @@ export class Librarian extends DurableObject<Env> {
     });
     const runId = newId();
     this.ctx.storage.sql.exec(
-      "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, highlight_id, pitch_id, comment_id, chat_message_id, model, items, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, highlight_id, pitch_id, comment_id, chat_message_id, model, items, pending, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       runId,
       operationId,
       session.id,
@@ -626,6 +659,7 @@ export class Librarian extends DurableObject<Env> {
       subject.chatMessageId ?? null,
       model.modelId,
       subject.items ?? 0,
+      subject.pending ?? null,
       now(),
     );
     await session.submit(prompt, {
@@ -687,11 +721,19 @@ export class Librarian extends DurableObject<Env> {
       await takePending(env.DB, userId, plan.pendingIds);
       return { runId: "", status: "done", reason: "nothing new to take in" };
     }
-    const receipt = await this.submit("compile", operationId, compilePrompt(plan), {
-      items: plan.items.length,
-    });
-    await takePending(env.DB, userId, plan.pendingIds);
-    return receipt;
+    // Taken before the run starts, so a run that ends at once can give it back.
+    const takenAt = now();
+    await takePending(env.DB, userId, plan.pendingIds, takenAt);
+    try {
+      return await this.submit("compile", operationId, compilePrompt(plan), {
+        items: plan.items.length,
+        // What the run takes in, so a run that fails or is cut off gives it back (`givePendingBack`).
+        pending: JSON.stringify({ ids: plan.pendingIds, at: takenAt }),
+      });
+    } catch (error) {
+      await givePendingBack(env.DB, userId, plan.pendingIds, takenAt);
+      throw error;
+    }
   }
 
   /** The upkeep run: what changed since the last one plus a rotating slice of the rest. */

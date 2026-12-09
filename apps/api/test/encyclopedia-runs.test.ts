@@ -4,6 +4,7 @@
  * Acquisitions, and comments are answered, with item moves only on the owner's explicit words.
  */
 import { env } from "cloudflare:test";
+import { fauxAssistantMessage } from "@earendil-works/pi-ai/providers/faux";
 import {
   AcquisitionList,
   Activity,
@@ -16,6 +17,7 @@ import {
   SearchResponse,
 } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
+import { AGENT_MAX_TOKENS } from "../src/agent/output-limit";
 import { agentRuntime } from "../src/agent/runtime";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
 import { Comments } from "../src/encyclopedia/comments";
@@ -202,6 +204,46 @@ describe("the compile run", () => {
       .bind(id)
       .first<{ n: number }>();
     expect(waiting?.n).toBe(1);
+  });
+
+  // Issue #142: Workers AI cut every reply at 256 tokens when no limit was sent, and the run still
+  // marked its material as taken in.
+  const open = async (userId: string) =>
+    (
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL",
+      )
+        .bind(userId)
+        .first<{ n: number }>()
+    )?.n;
+
+  it("sends an output limit with every model call, and keeps the material of a run that ends", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/limit", ARCHIVING);
+    const limits: unknown[] = [];
+    faux.setResponses([
+      (_context, options) => {
+        limits.push(options?.maxTokens);
+        return fauxAssistantMessage("Nothing to write yet.");
+      },
+    ]);
+    expect(await runtime.run(id, { kind: "compile" }, "compile:limit")).toMatchObject({
+      status: "submitted",
+    });
+    await settleAll(id);
+    expect(limits).toEqual([AGENT_MAX_TOKENS]);
+    expect(await open(id)).toBe(0);
+  });
+
+  it("gives back the material of a run whose reply was cut off at the limit", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/cut-off", ARCHIVING);
+    faux.setResponses([
+      fauxAssistantMessage("I will write the page on link r", { stopReason: "length" }),
+    ]);
+    await runtime.run(id, { kind: "compile" }, "compile:cut-off");
+    await settleAll(id);
+    expect(await open(id)).toBe(1);
   });
 });
 

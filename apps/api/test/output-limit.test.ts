@@ -1,15 +1,13 @@
 /**
  * Issue #142: every Librarian model call carries an output limit, so a Workers AI model is not cut
- * off at that platform's default of 256 tokens; and migration 0033 gives back the material that
- * cut-off compile runs marked as taken in.
+ * off at that platform's default of 256 tokens (the harness wiring is tested with the compile run in
+ * encyclopedia-runs.test.ts); and migration 0033 gives back the material that cut-off compile runs
+ * marked as taken in. The migration is tested on its own empty database, migrated up to 0032.
  */
-import { env } from "cloudflare:test";
+import { applyD1Migrations, env } from "cloudflare:test";
 import type { Provider } from "@earendil-works/pi-ai/models";
 import { expect, it } from "vitest";
 import { AGENT_MAX_TOKENS, outputLimit, withOutputLimit } from "../src/agent/output-limit";
-import { dueForCompile } from "../src/agent/schedule";
-import { newId } from "../src/util";
-import { createUser } from "./helpers";
 
 it("adds a limit to every request, the model's own when it is lower, and keeps one already set", () => {
   const seen: unknown[] = [];
@@ -34,55 +32,63 @@ it("adds a limit to every request, the model's own when it is lower, and keeps o
 });
 
 it("migration 0033 gives back taken material only where the Librarian has written no page", async () => {
-  const at = Date.now() - 3_600_000;
-  const empty = (await createUser()).id;
-  const written = (await createUser()).id;
-  const mark = async (userId: string) => {
-    const itemId = newId();
-    await env.DB.prepare(
-      `INSERT INTO items (id, user_id, type, url, title, status, shelf, shelf_changed_at, touched_at, created_at, updated_at)
-       VALUES (?, ?, 'article', ?, 'Cut off', 'ready', 'done', ?, ?, ?, ?)`,
-    )
-      .bind(itemId, userId, `https://cut.example/${itemId}`, at, at, at, at)
-      .run();
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO encyclopedia_pending (id, user_id, target_type, target_id, reason, created_at, taken_at)
-         VALUES (?, ?, 'item', ?, 'saved', ?, ?)`,
-      ).bind(newId(), userId, itemId, at, at + 1),
-      env.DB.prepare(
-        `INSERT INTO pages (id, user_id, kind, title, item_id, revision, created_at, updated_at)
-         VALUES (?, ?, 'source', 'Cut off', ?, 1, ?, ?)`,
-      ).bind(newId(), userId, itemId, at, at),
-      env.DB.prepare("UPDATE users SET encyclopedia_activity_at = ? WHERE id = ?").bind(at, userId),
-    ]);
-    return itemId;
-  };
-  await mark(empty);
-  await mark(written);
-  await env.DB.prepare(
-    `INSERT INTO pages (id, user_id, kind, title, revision, created_at, updated_at)
-     VALUES (?, ?, 'concept', 'Written', 2, ?, ?)`,
-  )
-    .bind(newId(), written, at, at)
-    .run();
-  expect(await dueForCompile(env.DB, Date.now(), 10_000)).not.toContain(empty);
-
-  const migration = env.TEST_MIGRATIONS.find((m) => m.name.startsWith("0033_"));
-  expect(migration).toBeDefined();
-  for (const query of migration?.queries ?? []) await env.DB.prepare(query).run();
-
-  const open = async (userId: string) =>
-    (
-      await env.DB.prepare(
-        "SELECT COUNT(*) AS n FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL",
-      )
-        .bind(userId)
-        .first<{ n: number }>()
-    )?.n;
-  expect(await open(empty)).toBe(1);
-  expect(await open(written)).toBe(0);
-  const due = await dueForCompile(env.DB, Date.now(), 10_000);
-  expect(due).toContain(empty);
-  expect(due).not.toContain(written);
+  const db = env.RETAKE_MIGRATION_DB;
+  const migrations = env.TEST_MIGRATIONS;
+  const at = migrations.findIndex((m) => m.name.startsWith("0033_"));
+  expect(at).toBeGreaterThan(0);
+  await applyD1Migrations(db, migrations.slice(0, at));
+  const T = 1_765_000_000_000;
+  const run = (sql: string, ...values: unknown[]) => db.prepare(sql).bind(...values);
+  await db.batch([
+    run(
+      "INSERT INTO invites (id, token_hash, created_at, expires_at) VALUES ('inv', 'h', ?, ?)",
+      T,
+      T,
+    ),
+    ...["empty", "written"].flatMap((user) => [
+      run(
+        "INSERT INTO users (id, name, invite_id, created_at, updated_at) VALUES (?, 'Owner', 'inv', ?, ?)",
+        user,
+        T,
+        T,
+      ),
+      run(
+        "INSERT INTO items (id, user_id, url, title, status, created_at, updated_at) VALUES (?, ?, ?, 'Cut off', 'ready', ?, ?)",
+        `${user}-item`,
+        user,
+        `https://cut.example/${user}`,
+        T,
+        T,
+      ),
+      run(
+        "INSERT INTO pages (id, user_id, kind, title, item_id, revision, created_at, updated_at) VALUES (?, ?, 'source', 'Cut off', ?, 1, ?, ?)",
+        `${user}-source`,
+        user,
+        `${user}-item`,
+        T,
+        T,
+      ),
+      run(
+        "INSERT INTO encyclopedia_pending (id, user_id, target_type, target_id, reason, created_at, taken_at) VALUES (?, ?, 'item', ?, 'saved', ?, ?)",
+        `${user}-mark`,
+        user,
+        `${user}-item`,
+        T,
+        T + 1,
+      ),
+    ]),
+    run(
+      "INSERT INTO pages (id, user_id, kind, title, revision, created_at, updated_at) VALUES ('w', 'written', 'concept', 'Written', 2, ?, ?)",
+      T,
+      T,
+    ),
+  ]);
+  await applyD1Migrations(db, migrations.slice(at, at + 1));
+  const { results } = await db
+    .prepare("SELECT user_id, taken_at FROM encyclopedia_pending ORDER BY user_id")
+    .all();
+  expect(results).toEqual([
+    { user_id: "empty", taken_at: null },
+    { user_id: "written", taken_at: T + 1 },
+  ]);
 });
