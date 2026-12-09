@@ -382,8 +382,16 @@ export async function transcribeItem(
       ...transcriptRendition(env.DB, library.userId, itemId, result, at),
       library.jobDone(itemId, "transcribe", at),
     ]);
-    // Content is unchanged, so enrichment (which waits for the transcript) starts now.
-    return { enrich: item.enrichment === "pending" || item.enrichment === "failed" };
+    // Content is unchanged, so enrichment (which waits for the transcript) starts now, decided
+    // from the row as it is after the stage, as recordContent decides it. Nothing here goes to a
+    // model, so an item marked "do not process" still gets its page transcript (like captions).
+    const after = await library.getItem(itemId);
+    return {
+      enrich:
+        !!after &&
+        !after.doNotProcess &&
+        (after.enrichment === "pending" || after.enrichment === "failed"),
+    };
   }
   const result = await transcriptFor(env.SNAPSHOTS, models, item, snapshot, library.userId, deps);
   if (!result.cues.length) throw new StageSkipped("nothing is said in the media");

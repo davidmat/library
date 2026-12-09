@@ -334,6 +334,24 @@ describe("video and audio", () => {
     expect(contentText(content.blocks)).toContain("This is an edited transcript");
   });
 
+  it("a page transcript of an item marked do not process is kept, and nothing goes to a model", async () => {
+    const { cookie } = await createUser();
+    const url = "https://www.nytimes.com/2026/09/29/opinion/ezra-klein-podcast-bill-gates.html";
+    const id = await save(cookie, url, NYT_EPISODE);
+    await call(`/items/${id}`, {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ doNotProcess: true }),
+    });
+    const before = gateway.calls.length;
+    await drainQueue(files({}));
+    const item = await json(`/items/${id}`, cookie, Item);
+    expect(item).toMatchObject({ doNotProcess: true, enrichment: "skipped" });
+    const media = await json(`/items/${id}/media`, cookie, ItemMedia);
+    expect(media.transcript).toEqual({ status: "done", source: "page", error: null });
+    expect(gateway.calls.length).toBe(before);
+  });
+
   it("without a transcript the item is still enriched, and the failure is shown", async () => {
     const { cookie } = await createUser();
     const page = `<!doctype html><html><head><title>Silent film</title></head><body><article>

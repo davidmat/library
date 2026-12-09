@@ -72,12 +72,15 @@ describe("page clean-up", () => {
       `<div><p>Advertisement</p><a href="#after">SKIP ADVERTISEMENT</a></div>
        <figure id="video"><span>Video</span><nyt-betamax><span>The episode</span></nyt-betamax><figcaption>Summary</figcaption></figure>
        <figure id="audio"><div class="nytd-player-container"><button aria-label="Play Audio"></button><span>Listen · 64 min</span></div></figure>
-       <figure id="quote"><div class="player-stats"><p>${text}</p></div></figure>`,
+       <figure id="quote"><div class="player-stats"><p>${text}</p></div></figure>
+       <figure id="card"><div class="playerCard">Top scorer</div><figcaption>The season</figcaption></figure>`,
     );
     expect(document.body.textContent).not.toMatch(/advertisement/i);
     expect(document.querySelector("#video")).toBeNull();
     expect(document.querySelector("#audio")).toBeNull();
     expect(document.querySelector("#quote")).not.toBeNull();
+    // A class that merely contains "player" is not a media player.
+    expect(document.querySelector("#card")?.textContent).toContain("The season");
   });
 
   it("removes hidden copies of a code block", () => {

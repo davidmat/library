@@ -339,12 +339,11 @@ export function removeNewsFurniture(document: Document): void {
       if (child.tagName !== "FIGCAPTION") own += (child.textContent ?? "").trim().length;
     if (own > MAX_PLAYER_TEXT) continue;
     const player =
-      figure.querySelector(
-        'video, audio, [class*="player" i], button[aria-label^="Play" i], button[title^="Play" i]',
-      ) ??
+      figure.querySelector('video, audio, button[aria-label^="Play" i], button[title^="Play" i]') ??
       Array.from(figure.querySelectorAll("*")).find((el) =>
         /-(player|betamax|video|audio)\b/i.test(el.tagName),
       );
+    // Its caption goes too: on news pages it repeats the standfirst and credits the video.
     if (player) figure.remove();
   }
 }
