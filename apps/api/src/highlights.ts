@@ -335,7 +335,21 @@ export class Highlights {
    * Statements that record a capture's media and description, and put its search entry in step:
    * its text and its description are both searchable.
    */
-  captureUpdate(
+  /**
+   * Writes a capture's media or description, unless the capture was deleted meanwhile (a slow
+   * describe can finish after the owner deleted it). False when nothing was written, so no change
+   * row or search entry brings a deleted capture back.
+   */
+  async updateCapture(
+    highlight: Highlight,
+    change: Parameters<Highlights["captureUpdate"]>[1],
+  ): Promise<boolean> {
+    if (!(await this.get(highlight.id))) return false;
+    await this.db.batch(this.captureUpdate(highlight, change));
+    return true;
+  }
+
+  private captureUpdate(
     highlight: Highlight,
     change: {
       mediaKey?: string;
@@ -355,7 +369,7 @@ export class Highlights {
       this.db
         .prepare(
           `UPDATE highlights SET media_key = COALESCE(?, media_key), media_type = ?, description = ?,
-             description_status = ?, updated_at = ? WHERE user_id = ? AND id = ?`,
+             description_status = ?, updated_at = ? WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
         )
         .bind(
           change.mediaKey ?? null,

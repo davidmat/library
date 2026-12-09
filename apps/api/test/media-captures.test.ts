@@ -420,6 +420,33 @@ describe("capturing a moment in a video", () => {
     expect(new Uint8Array(await media.arrayBuffer())).toEqual(PNG);
   });
 
+  it("writes nothing back for a capture deleted while it was being described", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await videoItem(userId);
+    const { highlight } = HighlightCreated.parse(
+      (await capture(cookie, itemId, { kind: "video_moment", at: 45 })).body,
+    );
+    const asked = describes().length;
+    const deps: StageDeps = {
+      ...noFetch,
+      // The owner deletes the capture while its frame is being made.
+      frame: async () => {
+        await call(`/highlights/${highlight.id}`, { method: "DELETE", cookie });
+        return { bytes: PNG, mediaType: "image/png" };
+      },
+    };
+    await drainQueue(deps);
+    expect(describes().length).toBe(asked);
+    expect(await env.SNAPSHOTS.head(`captures/${userId}/${itemId}/${highlight.id}`)).toBeNull();
+    // The delete is the capture's last change, so sync never brings it back.
+    const changes = ChangePage.parse(
+      await (await call("/changes?cursor=0&limit=500", { cookie })).json(),
+    ).changes.filter((c) => c.id === highlight.id);
+    expect(changes.at(-1)?.op).toBe("delete");
+    const found = await search(cookie, "backpressure");
+    expect(found.results.some((r) => r.id === highlight.id)).toBe(false);
+  });
+
   it("asks the video model about the moment when no frame can be made", async () => {
     const { id: userId, cookie } = await createUser();
     const itemId = await videoItem(userId, "https://www.youtube.com/watch?v=q2Talk");

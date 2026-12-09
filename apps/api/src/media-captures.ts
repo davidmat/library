@@ -422,7 +422,7 @@ export async function describeCapture(
   const item = await library.getItem(highlight.itemId);
   if (!item) return highlight;
   if (item.doNotProcess) {
-    await env.DB.batch(highlights.captureUpdate(highlight, { descriptionStatus: "skipped" }));
+    await highlights.updateCapture(highlight, { descriptionStatus: "skipped" });
     return (await highlights.get(highlight.id)) ?? highlight;
   }
 
@@ -438,13 +438,16 @@ export async function describeCapture(
     if (image) {
       const key = captureKey(library.userId, item.id, highlight.id);
       await env.SNAPSHOTS.put(key, image.bytes, { httpMetadata: { contentType: image.mediaType } });
-      await env.DB.batch(
-        highlights.captureUpdate(highlight, {
-          mediaKey: key,
-          mediaType: image.mediaType,
-          descriptionStatus: "pending",
-        }),
-      );
+      const kept = await highlights.updateCapture(highlight, {
+        mediaKey: key,
+        mediaType: image.mediaType,
+        descriptionStatus: "pending",
+      });
+      // Deleted while the frame was made: leave no media behind, and describe nothing.
+      if (!kept) {
+        await env.SNAPSHOTS.delete(key);
+        return highlight;
+      }
     }
   }
 
@@ -501,7 +504,8 @@ export async function describeCapture(
     if (!(error instanceof BudgetRefused))
       console.error("describe failed", (error as Error).message);
   }
-  const current = (await highlights.get(highlight.id)) ?? highlight;
-  await env.DB.batch(highlights.captureUpdate(current, { description, descriptionStatus: status }));
+  const current = await highlights.get(highlight.id);
+  if (!current) return highlight;
+  await highlights.updateCapture(current, { description, descriptionStatus: status });
   return (await highlights.get(highlight.id)) ?? highlight;
 }
