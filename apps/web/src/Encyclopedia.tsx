@@ -696,7 +696,12 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
   // revised page appear without a reload.
   // A failed look is ignored (the page stays as it is), a hidden tab skips its looks, and after a
   // few minutes the page stops looking: a reload looks again.
-  const waiting = page?.comments.some((c) => c.state === "open") ?? false;
+  // The comments waiting for an answer (new or reopened by a reply); a new one starts the clock again.
+  const waiting =
+    page?.comments
+      .filter((c) => c.state !== "answered")
+      .map((c) => c.id)
+      .join(" ") ?? "";
   useEffect(() => {
     if (!waiting) return;
     const started = Date.now();

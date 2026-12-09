@@ -280,6 +280,23 @@ describe("a page", () => {
     }
   });
 
+  it("looks for the answer to a reopened comment too (PR 107 review)", async () => {
+    vi.useFakeTimers();
+    try {
+      const reopened: Page = { ...PAGE, comments: [{ ...comment, state: "reopened" }] };
+      const page = vi.fn(async () => reopened);
+      render(<EncyclopediaPage api={{ ...emptyApi(), page }} pageId="p1" />);
+      await flush();
+      const calls = page.mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ANSWER_POLL_MS);
+      });
+      expect(page.mock.calls.length).toBeGreaterThan(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("ignores a failed look and stops looking after a while (PR 107 review)", async () => {
     vi.useFakeTimers();
     try {
