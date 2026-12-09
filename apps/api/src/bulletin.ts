@@ -10,6 +10,8 @@ import { newId, now } from "./util";
 
 /** How long an accept may hold a claim on its Acquisition before another may take it. */
 const CLAIM_MS = 60_000;
+/** Not JSON on purpose: `json()` on it raises, which rolls a decision's batch back. */
+const TAKEN = "taken: not decided";
 
 interface AcquisitionRow {
   id: string;
@@ -111,17 +113,18 @@ export class Acquisitions {
     if (!current) return null;
     const at = now();
     // Only a pending Acquisition is decided, and only by the request holding its claim: an accept
-    // presents its claim, a decline waits for a live claim to end (issue #88).
-    const decided = await this.db
-      .prepare(
-        `UPDATE acquisitions SET state = ?, item_id = ?, decided_at = ?, claimed_at = NULL, updated_at = ?
-         WHERE user_id = ? AND id = ? AND state = 'pending'
-         AND ${claim === undefined ? "(claimed_at IS NULL OR claimed_at < ?)" : "claimed_at = ?"}`,
-      )
-      .bind(state, itemId, at, at, this.userId, id, claim ?? at - CLAIM_MS)
-      .run();
-    if (decided.meta.changes !== 1) return "taken";
+    // presents its claim, a decline waits for a live claim to end (issue #88). The decision and
+    // everything that goes with it are one transaction: the guard right after the update fails
+    // the whole batch when the update changed nothing.
     const statements = [
+      this.db
+        .prepare(
+          `UPDATE acquisitions SET state = ?, item_id = ?, decided_at = ?, claimed_at = NULL, updated_at = ?
+           WHERE user_id = ? AND id = ? AND state = 'pending'
+           AND ${claim === undefined ? "(claimed_at IS NULL OR claimed_at < ?)" : "claimed_at = ?"}`,
+        )
+        .bind(state, itemId, at, at, this.userId, id, claim ?? at - CLAIM_MS),
+      this.db.prepare(`SELECT CASE WHEN changes() = 1 THEN 1 ELSE json('${TAKEN}') END`),
       changeRow(this.db, this.userId, "acquisition", id, { state, itemId, decidedAt: at }),
       this.db
         .prepare(
@@ -154,7 +157,12 @@ export class Acquisitions {
           .bind(at, this.userId, current.entryId),
         changeRow(this.db, this.userId, "entry", current.entryId, { state: "read", updatedAt: at }),
       );
-    await this.db.batch(statements);
+    try {
+      await this.db.batch(statements);
+    } catch (error) {
+      if (String(error).includes("malformed JSON")) return "taken";
+      throw error;
+    }
     return this.get(id);
   }
 }

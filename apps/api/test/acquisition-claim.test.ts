@@ -74,7 +74,17 @@ describe("accepting an Acquisition", () => {
     const second = await acquisitions.claim(id, at + 61_000);
     expect(second).toBe(at + 61_000);
     // The first, slow request finishes after losing its claim: it records nothing.
+    const written = () =>
+      env.DB.prepare(
+        `SELECT (SELECT COUNT(*) FROM events WHERE target_id = ?1) AS events,
+                (SELECT COUNT(*) FROM changes WHERE entity = 'acquisition' AND entity_id = ?1) AS changes`,
+      )
+        .bind(id)
+        .first<{ events: number; changes: number }>();
+    const before = await written();
     expect(await acquisitions.decide(id, "accepted", null, first as number)).toBe("taken");
+    // Nothing that goes with a decision was written either: it is one transaction.
+    expect(await written()).toEqual(before);
     await acquisitions.release(id, first as number); // leaves the second claim alone
     expect(await acquisitions.claim(id, at + 62_000)).toBeNull();
     const decided = await acquisitions.decide(id, "accepted", null, second as number);
