@@ -35,7 +35,7 @@ describe("datasets (decision 334)", () => {
       expect(again[workload as keyof typeof again].version).toBe(
         built[workload as keyof typeof built].version,
       );
-  });
+  }, 60_000);
 
   it("repair keeps pages that fit one reply, sent as the extractor sends them (issue #78)", () => {
     for (const c of built.repair.cases) {

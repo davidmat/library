@@ -115,7 +115,8 @@ export async function finishRun(
          WHERE id = ? AND status IN ('queued', 'running', 'stopping')`,
       )
       .bind(status, status, at, note, id),
-    db.prepare("DELETE FROM reservations WHERE run_id = ?").bind(id),
+    // A hold still here was left by an attempt that never settled: count it as spent.
+    ...spendHolds(db, "run_id = ?", id),
   ]);
 }
 
@@ -135,7 +136,12 @@ export async function hasResult(
 /**
  * Holds `amount` for a case in one conditional statement: only while the run is running, and only
  * if the run's spend and holds and the month's spend and holds leave room for it. Returns whether
- * the hold was made (or was already there, for a retried step).
+ * the hold was made.
+ *
+ * A hold that is already there belongs to an earlier attempt of the same step that never settled
+ * (the Worker failed between the model call and `settle`). That attempt may have spent up to its
+ * hold, and nothing recorded it, so the hold is counted as spent before a new one is taken: a retry
+ * over-counts at worst, and never spends unseen.
  */
 export async function reserve(
   db: D1Database,
@@ -148,26 +154,48 @@ export async function reserve(
     at: number;
   },
 ): Promise<boolean> {
-  const existing = await db
-    .prepare("SELECT 1 AS found FROM reservations WHERE id = ?")
-    .bind(hold.id)
-    .first();
-  if (existing) return true;
-  const result = await db
-    .prepare(
-      `INSERT INTO reservations (id, run_id, month, micro_eur, created_at)
-       SELECT ?1, ?2, ?3, ?4, ?5
-       WHERE (SELECT status FROM runs WHERE id = ?2) = 'running'
-         AND (SELECT spent_micro_eur FROM runs WHERE id = ?2)
-             + (SELECT COALESCE(SUM(micro_eur), 0) FROM reservations WHERE run_id = ?2) + ?4
-             <= (SELECT budget_micro_eur FROM runs WHERE id = ?2)
-         AND (SELECT COALESCE(SUM(micro_eur), 0) FROM spend WHERE month = ?3)
-             + (SELECT COALESCE(SUM(micro_eur), 0) FROM reservations WHERE month = ?3) + ?4
-             <= ?6`,
-    )
-    .bind(hold.id, hold.runId, hold.month, hold.amount, hold.at, hold.monthBudget)
-    .run();
-  return result.meta.changes > 0;
+  const results = await db.batch([
+    ...spendHolds(db, "id = ?", hold.id),
+    db
+      .prepare(
+        `INSERT INTO reservations (id, run_id, month, micro_eur, created_at)
+         SELECT ?1, ?2, ?3, ?4, ?5
+         WHERE (SELECT status FROM runs WHERE id = ?2) = 'running'
+           AND (SELECT spent_micro_eur FROM runs WHERE id = ?2)
+               + (SELECT COALESCE(SUM(micro_eur), 0) FROM reservations WHERE run_id = ?2) + ?4
+               <= (SELECT budget_micro_eur FROM runs WHERE id = ?2)
+           AND (SELECT COALESCE(SUM(micro_eur), 0) FROM spend WHERE month = ?3)
+               + (SELECT COALESCE(SUM(micro_eur), 0) FROM reservations WHERE month = ?3) + ?4
+               <= ?6`,
+      )
+      .bind(hold.id, hold.runId, hold.month, hold.amount, hold.at, hold.monthBudget),
+  ]);
+  return (results.at(-1)?.meta.changes ?? 0) > 0;
+}
+
+/**
+ * Statements that count the holds matching `where` as spent (on their run and their month) and
+ * delete them. Used for a hold an unsettled attempt left behind.
+ */
+function spendHolds(db: D1Database, where: string, value: string): D1PreparedStatement[] {
+  return [
+    db
+      .prepare(
+        `UPDATE runs SET spent_micro_eur = spent_micro_eur
+           + (SELECT COALESCE(SUM(r.micro_eur), 0) FROM reservations r
+              WHERE r.run_id = runs.id AND r.${where})
+         WHERE id IN (SELECT run_id FROM reservations WHERE ${where})`,
+      )
+      .bind(value, value),
+    db
+      .prepare(
+        `INSERT INTO spend (month, micro_eur)
+         SELECT month, SUM(micro_eur) FROM reservations WHERE ${where} GROUP BY month
+         ON CONFLICT (month) DO UPDATE SET micro_eur = micro_eur + excluded.micro_eur`,
+      )
+      .bind(value),
+    db.prepare(`DELETE FROM reservations WHERE ${where}`).bind(value),
+  ];
 }
 
 export interface ResultRow {

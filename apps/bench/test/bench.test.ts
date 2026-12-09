@@ -12,7 +12,7 @@ import { benchConfig } from "../src/config";
 import { app } from "../src/index";
 import type { Plan } from "../src/plan";
 import { type RunContext, runBench, runCase, type Steps } from "../src/run";
-import { createRun, getRun, requestStop, summaries } from "../src/store";
+import { createRun, finishRun, getRun, requestStop, summaries } from "../src/store";
 import { BASE, chat } from "./node/fixtures";
 
 const ORIGIN = env.BENCH_ORIGIN;
@@ -345,6 +345,47 @@ describe("a run", () => {
     expect(await runCase(ctx, id, run.plan, "repair", candidate, item, null)).toBe("ok");
     expect(await runCase(ctx, id, run.plan, "repair", candidate, item, null)).toBe("ok");
     expect(calls).toHaveLength(1);
+  });
+
+  it("counts a hold left by an attempt that never settled as spent, then holds again", async () => {
+    const calls: string[] = [];
+    const id = await newRun(5);
+    await env.DB.prepare("UPDATE runs SET status = 'running' WHERE id = ?").bind(id).run();
+    const run = await getRun(env.DB, id);
+    const candidate = run?.plan.workloads.repair?.[1];
+    const item = REPAIR.cases[0];
+    if (!run || !candidate || !item) throw new Error("no case");
+    const month = new Date().toISOString().slice(0, 7);
+    // The first attempt held 5,000 and called the model, then the Worker failed before settling.
+    await env.DB.prepare(
+      "INSERT INTO reservations (id, run_id, month, micro_eur, created_at) VALUES (?, ?, ?, 5000, 0)",
+    )
+      .bind(`${id}/repair/${candidate.key}/${item.id}`, id, month)
+      .run();
+    expect(
+      await runCase(context(fakeModel(calls)), id, run.plan, "repair", candidate, item, null),
+    ).toBe("ok");
+    expect((await getRun(env.DB, id))?.spent_micro_eur).toBe(5000 + 1100);
+    const spend = await env.DB.prepare("SELECT micro_eur FROM spend WHERE month = ?")
+      .bind(month)
+      .first<{ micro_eur: number }>();
+    expect(spend?.micro_eur).toBe(5000 + 1100);
+  });
+
+  it("counts the holds a failed run leaves behind as spent when it ends", async () => {
+    const id = await newRun(5);
+    const month = new Date().toISOString().slice(0, 7);
+    await env.DB.prepare(
+      "INSERT INTO reservations (id, run_id, month, micro_eur, created_at) VALUES (?, ?, ?, 700, 0)",
+    )
+      .bind(`${id}/repair/x/page-0`, id, month)
+      .run();
+    await finishRun(env.DB, id, "failed", Date.now());
+    expect((await getRun(env.DB, id))?.spent_micro_eur).toBe(700);
+    const held = await env.DB.prepare("SELECT COUNT(*) AS n FROM reservations").first<{
+      n: number;
+    }>();
+    expect(held?.n).toBe(0);
   });
 
   it("records a model that fails as a failed result and goes on", async () => {

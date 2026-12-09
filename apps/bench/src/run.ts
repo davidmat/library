@@ -7,7 +7,7 @@
  */
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
-import { BudgetRefused, Models, type Runner, WorkloadConfig } from "@library/ai";
+import { Models, type Runner, WorkloadConfig } from "@library/ai";
 import type { BenchApi } from "@library/schema";
 import { candidateConfig, Meter } from "./candidate";
 import type { BenchWorkload, CaseOf, Dataset, SharedOf } from "./cases";
@@ -276,8 +276,8 @@ export async function runCase<W extends BenchWorkload>(
       ...(documentVectors ? { documentVectors } : {}),
     });
   } catch (error) {
-    // Scorers turn model failures into results; anything else is the bench's own fault.
-    if (error instanceof BudgetRefused) throw error;
+    // Scorers turn model failures into results; anything else is the bench's own fault. (The
+    // bench's Meter admits every call, so no BudgetRefused reaches here: the hold is the budget.)
     executed = {
       outcome: {
         status: "failed",
