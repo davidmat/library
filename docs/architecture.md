@@ -36,8 +36,8 @@ Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyper
 ## Environments
 
 - **Local:** the Workers runtime on the developer machine with local D1, R2 and Queues.
-- **Staging:** `library.stage.davidmat.com`, `api.library.stage.davidmat.com` and `mcp.library.stage.davidmat.com` (decisions 81 and 183). Deployed automatically on merge to `main`.
-- **Production:** `library.davidmat.com`, `api.library.davidmat.com` and `mcp.library.davidmat.com`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
+- **Staging:** `library.stage.davidmat.com`, `api.library.stage.davidmat.com`, `mcp.library.stage.davidmat.com` and `bench.library.stage.davidmat.com` (decisions 81, 183 and 331). Deployed automatically on merge to `main`.
+- **Production:** `library.davidmat.com`, `api.library.davidmat.com`, `mcp.library.davidmat.com` and `bench.library.davidmat.com`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
 
 Coding agents never hold Cloudflare credentials. Deployment happens only in GitHub Actions.
 
@@ -49,6 +49,7 @@ A workspace monorepo.
 apps/
   api/          Workers API, queue consumers, Durable Objects
   mcp/          MCP server and its OAuth server, for outside assistants (decision 183)
+  bench/        Model test bench, its own Worker (decision 331)
   web/          Web app
   extension/    Chrome extension
   apple/        SwiftUI app for iOS and macOS (backlog, see `docs/roadmap.md`)
@@ -60,7 +61,9 @@ packages/
   ai/           Workload definitions, prompts, decision cascade, evaluation sets
   sources/      Source connector framework and the feed connector
 corpus/         Saved pages and expected output for extraction tests
-docs/
+scripts/        Deploy, provisioning, icon and conformance scripts (TypeScript run by Node)
+skills/         The Agent Skill for the Library connector (decision 326)
+docs/           These documents, also published as the docs site (decision 240)
 ```
 
 Framework choices inside this layout are made in milestone 1 and recorded in `docs/decisions.md`.
@@ -70,6 +73,8 @@ Framework choices inside this layout are made in milestone 1 and recorded in `do
 The contract is a list of operations in `packages/schema/src/contract.ts`: method, path, query, body and response, each a zod schema from `packages/schema`. `openApiDocument()` (`packages/schema/src/openapi.ts`) turns it into an OpenAPI 3.1 document, and the API serves it at `GET /openapi.json`. `packages/api-client` holds that document, the TypeScript types generated from it (openapi-typescript) and a small runtime client (openapi-fetch); the web app and the extension call the API only through it and still check answers with the zod schemas (decision 253).
 
 Tests keep the three in step: the API's contract test fails when a route is not in the contract or the contract names a route the API does not serve, the client's test fails when its generated files are out of date (`pnpm --filter @library/api-client generate` rewrites them), and boundary tests in the web app and the extension fail on an import of the API's code or a network call outside the client.
+
+The web app is a single-page app. Its links are plain `<a href>` elements, and one click handler on the document (`apps/web/src/links.ts`) turns a plain same-origin click into a router navigation, so changing screens does not reload the app; pointing at a link loads that screen's code and, for an item, fetches it ahead, kept for ten seconds (decision 411).
 
 ## Capture and ingestion flow
 
@@ -85,7 +90,8 @@ Each stage is idempotent and retryable. A failed stage leaves the item usable wi
 
 ### Media captures (milestone 14)
 
-A capture is a highlight with a kind (`image`, `pdf_region`, `video_moment`) and its media (decisions 217, 280 to 289). `POST /items/{id}/captures` stores the image in R2 under `captures/<user>/<item>/<highlight>`, writes the highlight, its search entry and change row, and queues the connect stage. That stage first writes the description with the `describe` workload, then embeds and links the capture like any highlight, so the description is searched too. For a YouTube moment with no image the API takes a frame with Browser Rendering; when that fails, `watch` describes the clip around the moment. An item marked "do not process" gets no description and nothing is sent to a model. The media is served at `GET /highlights/{id}/media`; EPUB images are stored at extraction and served at `GET /items/{id}/assets/{name}`. A capture keeps its media and position when its item is extracted again, and permanent deletion removes the media with the item.
+A capture is a highlight with a kind (`image`, `pdf_region`, `video_moment`) and its media (decisions 217, 280 to 289). `POST /items/{id}/captures` stores the image in R2 under `captures/<user>/<item>/<highlight>`, writes the highlight, its search entry and change row, and queues the connect stage. That stage first writes the description with the `describe` workload, then embeds and links the capture like any highlight, so the description is searched too. In the web app the frame of a YouTube moment comes from the owner's own tab (`getDisplayMedia` cut to the player with Region Capture, decision 363). A moment sent without a frame (another browser, or the owner said no) gets one from Browser Rendering, which only works near the start of a video; when that fails too, `watch` describes the clip around the moment. An item marked "do not process" gets no description and nothing is sent to a model. The media is served at `GET /highlights/{id}/media`; EPUB images are stored at extraction and served at `GET /items/{id}/assets/{name}`. A capture keeps its media and position when its item is extracted again, and permanent deletion removes the media with the item.
+
 ## Extraction
 
 - **Core:** Defuddle, because it normalises code blocks, footnotes and math and runs both in the browser and on the server.
@@ -117,6 +123,8 @@ All model calls go through AI Gateway. Application code names a **workload alias
 | `websearch` | The Librarian's web search on the owner's Topics, through AI Gateway's Web Search API | Search provider (Exa) |
 | `embed` | Embeddings | Multilingual embedding model |
 | `agent` | Librarian and Publicist reasoning, including Chat and writing Encyclopedia pages | Top-tier generative |
+
+The defaults since 09/12/2026 (decisions 400 and 401): `summarise`, `relate` and `agent` on Claude Sonnet 5.5, `repair` and `describe` on Claude Haiku 5.5, `watch` on Gemini 3.7 Flash, `decide` on Clef, `embed` on Qwen3 Embedding, `transcribe` on Whisper and `websearch` on Exa; `summarise`, `relate` and `repair` fall back to Mistral Small 3.1 on Workers AI. The admin page lists each workload's models best first, by the scores in `apps/api/config/models.json`.
 
 **Decision cascade.** For any bounded choice, call `decide` first. Accept the result when its confidence clears the threshold for that workload; otherwise escalate to the generative alias. Thresholds are set per workload from the evaluation sets.
 
@@ -177,6 +185,7 @@ Hybrid: keyword search in D1 full-text indexes and meaning-based search in Vecto
 
 - Invite-only accounts.
 - Passkeys on the web from milestone 2. Sign in with Apple arrives with the native apps.
+- A session is checked in D1, and an API Worker instance then trusts it for 30 seconds from its own memory, keyed by the token's hash; admin rights are always read from the database (decision 412).
 - The same identity service is the OAuth authorisation server for MCP clients.
 - Every table carries the owning user; every query is scoped to it.
 
