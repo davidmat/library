@@ -58,7 +58,7 @@ Each case's step catches a failed model call and records it as a failed result, 
 
 A dataset is a workload's list of cases. `apps/bench/scripts/datasets.ts` builds every dataset from the repository at deploy and writes them as static assets, one JSON file per workload with its version (a hash of its content). A test fails when a workload in `WORKLOADS` (`packages/ai/src/workloads.ts`) has no dataset or fewer than 20 cases, so a workload added later needs its dataset first (decision 334).
 
-The build reads only the repository, so it runs offline and spends nothing. Material from outside (images, the two recordings, the talks) is fetched by the bench Worker during a run, the first time a case needs it, and a case whose material cannot be had is unavailable, not failed. Each environment fetches an image or recording once and keeps the bytes in its `MEDIA` for good, so every run in that environment scores the same input; staging and production keep separate histories, which are never compared. Talks are the exception: the video model fetches them itself, so a talk taken down makes its case fail for every model alike. The `watch` phrases and the recordings' phrases are taken from published transcripts and are unverified until the first staging run: a phrase that no model hears is reviewed then and corrected in `apps/bench/data/`.
+The build reads only the repository, so it runs offline and spends nothing. Material from outside (images, the two recordings, the talks) is fetched by the bench Worker during a run, the first time a case needs it, and a case whose material cannot be had is unavailable, not failed. Each environment fetches an image or recording once and keeps the bytes in its `MEDIA` for good, so every run in that environment scores the same input; staging and production keep separate histories, which are never compared. Talks are the exception: the video model fetches them itself, so a talk taken down makes its case fail for every model alike. The `watch` phrases and the recordings' phrases are taken from published transcripts and were checked in the first staging run (see Recorded runs): a phrase that no model hears is reviewed and corrected in `apps/bench/data/`.
 
 | Workload | Cases | Drawn from |
 |---|---|---|
@@ -111,6 +111,34 @@ The bench's D1 holds `runs` (workloads, models, budget, dataset versions, state,
 ## Tests
 
 The bench's tests run offline like the rest of the repository: model replies are replayed from recordings, and the judge is a recorded reply too. They cover every scorer and the dataset rule above (`apps/bench/test/node`, plain Vitest), and in the Workers runtime (`apps/bench/test/bench.test.ts`) the sign-in hand-off and sessions, a run driven step by step as the Workflow drives it (rotation, the budget stop, the month's budget, Stop, a retried step, failed calls, a changed dataset, a run started from Actions), the New run form and "make default". The API's side is in `apps/api/test/bench-service.test.ts`.
+
+## Recorded runs
+
+The first runs on staging, on Dec 9 2026, started from the "Bench run" workflow with the judge on. Staging's summarise model is Claude Sonnet 5.5 (set on its admin page), so that is the baseline there. Scores are the mean over the dataset's cases, and a failed case scores 0. Cost is the model's own calls per case; the judge and voices are the bench's cost and are not in this column.
+
+Run `3ece86c5` (summarise and watch, 132 cases, €5.53 of a €10 budget):
+
+| Workload | Model | Score | Failed | Cost a case | Time a case |
+| --- | --- | --- | --- | --- | --- |
+| summarise | anthropic/claude-sonnet-5.5 (in use) | 0.953 | 0 of 24 | €0.0127 | 5.4 s |
+| summarise | @cf/mistralai/mistral-small-3.1-24b-instruct | 0.887 | 1 of 24 | €0.0009 | 6.0 s |
+| watch | google/gemini-3-flash (in use) | 0.750 | 4 of 20 | €0.052 | 112 s |
+| watch | google/gemini-3.7-flash (typed in) | 0.825 | 3 of 20 | €0.080 | 80 s |
+| watch | google/gemini-3.1-flash-lite (typed in) | 0.050 | 19 of 20 | €0.053 | 76 s |
+
+Run `98b4745e` (summarise, 72 cases, €1.31 of €3), adding a third summarise model:
+
+| Workload | Model | Score | Failed | Cost a case | Time a case |
+| --- | --- | --- | --- | --- | --- |
+| summarise | anthropic/claude-sonnet-5.5 (in use) | 0.963 | 0 of 24 | €0.0126 | 5.4 s |
+| summarise | anthropic/claude-haiku-5.5 | 0.886 | 2 of 24 | €0.0006 | 3.8 s |
+| summarise | @cf/mistralai/mistral-small-3.1-24b-instruct | 0.858 | 1 of 24 | €0.0009 | 6.2 s |
+
+What they showed:
+
+- The judge varies a little between runs: Sonnet 5.5 scored 0.953 and 0.967 in the first run (a bug ran it twice there, fixed since) and 0.963 in the second, and Mistral 0.887 and 0.858. Read differences under about 0.03 as noise.
+- On watch, most failures are replies that are not valid JSON on long talks, the same failure production has (issue [#114](https://github.com/davidmat/library/issues/114)). Gemini 3.1 Flash-Lite fails almost every case that way. The 77-minute lecture failed on both other models with "upstream provider unavailable" after about ten minutes.
+- One `watch` case listed phrases no model heard ("Sweden", "bubbles"); the talk says "Swedish" and "bubble", and the dataset now uses those.
 
 ## The "Evaluate models" workflow
 
