@@ -127,6 +127,10 @@ type RunKind =
   | "upkeep"
   | "comment";
 
+/** Runs that answer the owner's own words, which get the owner memory section and tools. */
+const OWNER_RUNS = new Set<RunKind>(["chat", "comment"]);
+const OWNER_TOOLS = new Set(["remember_about_owner", "complete_task"]);
+
 /** The role whose instructions and tools a run uses (decision 45: two roles on one runtime). */
 const ROLE_OF: Record<RunKind, "librarian" | "publicist" | "grounding"> = {
   insights: "librarian",
@@ -194,7 +198,7 @@ export function migrateRuns(sql: SqlStorage): void {
 export class Librarian extends DurableObject<Env> {
   private readonly registry = createRegistry();
   private extensions: Record<
-    "metering" | "librarian" | "publicist" | "grounding",
+    "metering" | "librarian" | "owner" | "publicist" | "grounding",
     Extension
   > | null = null;
   private gateway: Promise<{
@@ -304,6 +308,19 @@ export class Librarian extends DurableObject<Env> {
       run: runOf,
     };
     const role = { key: "librarian_role", render: () => LIBRARIAN_INSTRUCTIONS, tag: false };
+    const toolHost = {
+      ...host,
+      run: (session: string) => {
+        const run = runOf(session);
+        return run ? { ...run, kind: run.kind as never } : null;
+      },
+    };
+    // An outside assistant's Chat question may only read (decision 221; gate.ts).
+    const librarianToolset = questionOnly(toolHost, [
+      ...librarianTools(toolHost),
+      ...encyclopediaTools(toolHost),
+      ...cardTools(toolHost),
+    ]);
     this.extensions = {
       metering: defineExtension({
         name: "metering",
@@ -327,41 +344,15 @@ export class Librarian extends DurableObject<Env> {
           { key: "membership", render: async () => (await sections()).membership },
           { key: "notes_to_the_librarian", render: async () => (await sections()).notes },
           { key: "interest_profile", render: async () => (await sections()).profile },
-          { key: "about_the_owner", render: async () => (await sections()).owner },
         ],
-        // An outside assistant's Chat question may only read (decision 221; gate.ts).
-        tools: questionOnly(
-          {
-            ...host,
-            run: (session) => {
-              const run = runOf(session);
-              return run ? { ...run, kind: run.kind as never } : null;
-            },
-          },
-          [
-            ...librarianTools({
-              ...host,
-              run: (session) => {
-                const run = runOf(session);
-                return run ? { ...run, kind: run.kind as never } : null;
-              },
-            }),
-            ...encyclopediaTools({
-              ...host,
-              run: (session) => {
-                const run = runOf(session);
-                return run ? { ...run, kind: run.kind as never } : null;
-              },
-            }),
-            ...cardTools({
-              ...host,
-              run: (session) => {
-                const run = runOf(session);
-                return run ? { ...run, kind: run.kind as never } : null;
-              },
-            }),
-          ],
-        ),
+        tools: librarianToolset.filter((t) => !OWNER_TOOLS.has(t.name)),
+      }),
+      // What the owner said about themselves (decision 325): only on runs that answer the owner's
+      // own words, so compile and upkeep runs pay nothing for it and it never feeds a page.
+      owner: defineExtension({
+        name: "owner",
+        sections: [{ key: "about_the_owner", render: async () => (await sections()).owner }],
+        tools: librarianToolset.filter((t) => OWNER_TOOLS.has(t.name)),
       }),
       publicist: defineExtension({
         name: "publicist",
@@ -593,7 +584,11 @@ export class Librarian extends DurableObject<Env> {
     const session = await this.harness.sessions.create({
       agent: {
         model,
-        extensions: [extensions.metering, extensions[ROLE_OF[kind]]],
+        extensions: [
+          extensions.metering,
+          extensions[ROLE_OF[kind]],
+          ...(OWNER_RUNS.has(kind) ? [extensions.owner] : []),
+        ],
       },
     });
     const runId = newId();

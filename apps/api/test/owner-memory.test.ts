@@ -15,10 +15,12 @@ import {
   OwnerMemoryList,
 } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
+import { agentRuntime } from "../src/agent/runtime";
 import { AssistantService } from "../src/assistant-service";
 import { OwnerMemories } from "../src/memories";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
+import { article, saveAndProcess } from "./intelligence";
 
 const librarian = (userId: string) => env.LIBRARIAN.get(env.LIBRARIAN.idFromName(userId));
 
@@ -124,6 +126,19 @@ describe("what the Librarian knows about the owner", () => {
     );
     expect(next[0]).toContain("Send the tree chapter to the editor. (due 2026-12-18");
     expect(next[0]).toMatch(/Today is \d{4}-\d{2}-\d{2}\./);
+
+    // A compile run writes pages, which memories never feed: it is not shown them, and the
+    // memory tools are not offered, so it pays nothing for them (decision 325).
+    await saveAndProcess(
+      cookie,
+      "https://example.com/street-trees",
+      article("Street trees", ["Street trees cool a city block in summer."]),
+    );
+    const compile = recorded([{ text: "Nothing to write." }]);
+    await agentRuntime(testEnv).run(userId, { kind: "compile" }, "compile:no-memories");
+    await settleAll(userId);
+    expect(compile[0]).toBeDefined();
+    expect(compile[0]).not.toContain("urban trees");
   });
 
   it("replaces a fact that changed, marks a task done, and undoes both", async () => {
