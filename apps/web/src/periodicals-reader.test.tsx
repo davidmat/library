@@ -370,6 +370,42 @@ describe("Periodicals as a feed reader", () => {
     expect(shown.textContent).not.toContain("Too late");
   });
 
+  it("says an entry it cannot find is gone, with a way back to the list (PR 158 review)", async () => {
+    render(
+      <Periodicals
+        at="/periodicals/entries/missing?view=all"
+        api={api({
+          entry: async () => {
+            throw new ApiError(404, "not found");
+          },
+        })}
+      />,
+    );
+    const article = await screen.findByRole("article", { name: "Entry" });
+    expect((await within(article).findByRole("alert")).textContent).toContain(
+      "This entry is not in Periodicals",
+    );
+    expect(within(article).queryByText("Loading the entry…")).toBeNull();
+    // The note's own link, after the toolbar's back arrow (shown on a phone).
+    const back = within(article).getAllByRole("link", { name: "Back to the list" }).at(-1);
+    if (!back) throw new Error("no link back");
+    fireEvent.click(back);
+    await waitFor(() => expect(address()).toBe("/periodicals?view=all"));
+  });
+
+  it("offers Try again when an entry cannot be fetched (PR 158 review)", async () => {
+    const one = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("The network is down"))
+      .mockResolvedValue(entry({ id: "e9", title: "Back again" }));
+    render(<Periodicals at="/periodicals/entries/e9?view=all" api={api({ entry: one })} />);
+    const article = await screen.findByRole("article", { name: "Entry" });
+    expect((await within(article).findByRole("alert")).textContent).toBe("The network is down");
+    fireEvent.click(within(article).getByRole("button", { name: "Try again" }));
+    await within(article).findByRole("heading", { name: "Back again" });
+    expect(one).toHaveBeenCalledTimes(2);
+  });
+
   it("keeps the feed's version with the reason when the page cannot be read", async () => {
     render(
       <Periodicals
@@ -470,9 +506,10 @@ describe("Periodicals as a feed reader", () => {
       content({ entryId: id, origin: origin === "page" ? "page" : "feed" }),
     );
     render(<Periodicals api={api({ markEntryRead, saveEntry, entryContent })} />);
-    await screen.findByRole("list", { name: "Entries" });
+    // The rows, not only the list: j needs them to know where to go.
+    await within(await screen.findByRole("list", { name: "Entries" })).findByText("Second post");
     key("j");
-    expect(address()).toBe("/periodicals/entries/e1?view=unread");
+    await waitFor(() => expect(address()).toBe("/periodicals/entries/e1?view=unread"));
     await waitFor(() => expect(markEntryRead).toHaveBeenCalledWith("e1", true));
     key("j");
     expect(address()).toBe("/periodicals/entries/e2?view=unread");

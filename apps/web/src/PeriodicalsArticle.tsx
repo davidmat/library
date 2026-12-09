@@ -71,11 +71,16 @@ export function PeriodicalsArticle({
   actions,
   onEntry,
   navigate,
+  entryError = null,
+  onRetryEntry,
 }: {
   api: Api;
   entryId: string;
   /** The entry, once known (from the list or fetched on its own). */
   entry: Entry | null;
+  /** Why the entry could not be fetched on its own: "gone" when the API does not know it. */
+  entryError?: string | null;
+  onRetryEntry?: () => void;
   source: Source | undefined;
   /** Back to the list, on a phone. */
   listHref: string;
@@ -328,6 +333,17 @@ export function PeriodicalsArticle({
         </div>
       ) : loadError ? (
         <Failure message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
+      ) : !entry && entryError === "gone" ? (
+        <div className="failure">
+          <p role="alert">
+            This entry is not in Periodicals: it was removed, or the link is wrong.
+          </p>
+          <a className="button" href={listHref}>
+            Back to the list
+          </a>
+        </div>
+      ) : !entry && entryError ? (
+        <Failure message={entryError} {...(onRetryEntry ? { onRetry: onRetryEntry } : {})} />
       ) : !entry ? (
         <Loading rows={8} label="Loading the entry…" />
       ) : (

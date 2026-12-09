@@ -7,7 +7,7 @@ import type {
   SourceContent,
 } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { Api } from "./api";
+import { type Api, ApiError } from "./api";
 import { Icon } from "./Icon";
 import { Dialog, Empty, Failure, Loading, Menu, PageHeader } from "./Layout";
 import { ago } from "./Library";
@@ -231,7 +231,11 @@ export function PeriodicalsPage({
   const openId = place.entry;
   const openedRef = useRef(opened);
   openedRef.current = opened;
+  const [openError, setOpenError] = useState<string | null>(null);
+  const [openAttempt, setOpenAttempt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: openAttempt is Try again.
   useEffect(() => {
+    setOpenError(null);
     if (!openId) {
       setOpened(null);
       return;
@@ -248,12 +252,15 @@ export function PeriodicalsPage({
     setOpened(null);
     api.entry(openId).then(
       (entry) => live && setOpened(entry),
-      (e) => live && setError((e as Error).message),
+      (e) => {
+        if (!live) return;
+        setOpenError(e instanceof ApiError && e.status === 404 ? "gone" : (e as Error).message);
+      },
     );
     return () => {
       live = false;
     };
-  }, [api, openId, entries]);
+  }, [api, openId, entries, openAttempt]);
 
   // Opening an entry marks it read (decision 434), once per opening: an entry marked unread by
   // hand stays unread until it is opened again. The list is loaded first, so the Unread view
@@ -742,6 +749,8 @@ export function PeriodicalsPage({
       actions={article}
       onEntry={(entry) => changed(entry, opened)}
       navigate={navigate}
+      entryError={openError}
+      onRetryEntry={() => setOpenAttempt((n) => n + 1)}
     />
   ) : (
     <div className="feed-article feed-article-empty">
