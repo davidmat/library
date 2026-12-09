@@ -138,7 +138,7 @@ Each entry names what is wrong in interaction, hierarchy and feel, then the desi
 
 ## The five walkthroughs as flows
 
-The concept document's five walkthroughs, designed from the first click to where the item ends up. Each is drawn on the canvas's Flows page, screen by screen.
+The concept document's five walkthroughs, designed from the first click to where the item ends up. Each is drawn on the canvas's Flows page, screen by screen. `pnpm --filter @library/web flows <dir>` draws them from the screen harness, one picture per step.
 
 1. **An article you read, highlight and finish.** Save (extension, Add dialog or drop) → the row appears at the top of Reading with "Saving…" → open it → read; the progress bar moves → select a passage → Highlight, add a note in the rail → press Done in the toolbar → back in the Library the row is gone, with Undo in the notice → the item is in the Encyclopedia as a source and under All.
 2. **An article that, on second thought, isn't interesting.** Save → in Reading, open the row's More menu → Archive → notice "Moved to the Stacks" with Undo → in the Stacks it keeps its progress; Delete is in its menu there.
