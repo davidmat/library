@@ -62,6 +62,14 @@ function api(over: Partial<Api>): Api {
   return { ...emptyApi(), ...over };
 }
 
+/** Subscribe is a dialog opened from the page header (milestone 15). */
+async function openSubscribe() {
+  // The header's button; an empty page offers a second one.
+  const [header] = await screen.findAllByRole("button", { name: "Subscribe…" });
+  fireEvent.click(header as HTMLElement);
+  return screen.findByRole("form", { name: "Subscribe" });
+}
+
 describe("Periodicals", () => {
   it("subscribes with the form the connector describes", async () => {
     const subscribe = vi.fn(async (kind: string) => source({ kind, status: "pending" }));
@@ -78,7 +86,7 @@ describe("Periodicals", () => {
         })}
       />,
     );
-    const form = await screen.findByRole("form", { name: "Subscribe" });
+    const form = await openSubscribe();
     fireEvent.change(within(form).getByLabelText("Feed or site address"), {
       target: { value: "fieldnotes.example.org" },
     });
@@ -103,7 +111,7 @@ describe("Periodicals", () => {
         })}
       />,
     );
-    const form = await screen.findByRole("form", { name: "Subscribe" });
+    const form = await openSubscribe();
     fireEvent.change(within(form).getByLabelText("Kind"), { target: { value: "counter" } });
     expect(within(form).getByText("Shown on entries")).toBeTruthy();
     fireEvent.change(within(form).getByLabelText("Base address"), {
@@ -155,13 +163,18 @@ describe("Periodicals", () => {
         .getAllByTestId("source-status")
         .map((s) => s.textContent),
     ).toEqual(["2 unread", "Not working: the feed answered 500"]);
+    // On phones the status line is hidden: the failure is still in the button's name and title.
+    const failing = within(subscriptions).getAllByRole("button", { pressed: false })[1];
+    expect(failing?.textContent).toMatch(/^Not working: /);
+    expect(failing?.getAttribute("title")).toBe("Not working: the feed answered 500");
 
     fireEvent.click(screen.getByRole("button", { name: "More entries" }));
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(3));
     expect(entries).toHaveBeenLastCalledWith({ before: "5.e2" });
 
+    // A source in the left pane shows only its entries.
     fireEvent.click(
-      within(subscriptions).getAllByRole("button", { name: "Only this one" })[1] as HTMLElement,
+      within(subscriptions).getAllByRole("button", { pressed: false })[1] as HTMLElement,
     );
     await waitFor(() => expect(screen.getByText("From the other one")).toBeTruthy());
     expect(entries).toHaveBeenLastCalledWith({ source: "s2" });
@@ -196,8 +209,11 @@ describe("Periodicals", () => {
       .mockResolvedValueOnce({ sources: [source({})] })
       .mockResolvedValue({ sources: [] });
     render(<PeriodicalsPage api={api({ sources, unsubscribe, checkSource })} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Check now" }));
+    // A source's actions are in its menu.
+    fireEvent.click(await screen.findByRole("button", { name: /^More for / }));
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     await waitFor(() => expect(checkSource).toHaveBeenCalledWith("s1"));
+    fireEvent.click(screen.getByRole("button", { name: /^More for / }));
     fireEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
     await waitFor(() => expect(unsubscribe).toHaveBeenCalledWith("s1"));
     expect(await screen.findByText("No subscriptions yet.")).toBeTruthy();
@@ -214,7 +230,7 @@ describe("Periodicals", () => {
         })}
       />,
     );
-    const form = await screen.findByRole("form", { name: "Subscribe" });
+    const form = await openSubscribe();
     fireEvent.change(within(form).getByLabelText("Feed or site address"), {
       target: { value: "nonsense" },
     });
@@ -222,5 +238,41 @@ describe("Periodicals", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Feed or site address must be a web address",
     );
+    // Closing the dialog takes the failure with it; it is not shown again on reopening.
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    await openSubscribe();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+  it("shows a failed entries load once, and Try again reloads the entries", async () => {
+    const entries = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Entries are down."))
+      .mockResolvedValue({ entries: [entry({})], next: null });
+    render(<PeriodicalsPage api={api({ entries })} />);
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.map((a) => a.textContent)).toEqual(["Entries are down."]);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("list", { name: "Entries" })).toBeTruthy();
+    expect(entries).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows a failure when the entries of another source cannot load", async () => {
+    const entries = vi
+      .fn()
+      .mockResolvedValueOnce({ entries: [entry({})], next: null })
+      .mockRejectedValueOnce(new Error("Entries are down."));
+    render(
+      <PeriodicalsPage api={api({ sources: async () => ({ sources: [source({})] }), entries })} />,
+    );
+    await screen.findByRole("list", { name: "Entries" });
+    const subscriptions = screen.getByRole("list", { name: "Subscriptions" });
+    fireEvent.click(
+      within(subscriptions).getAllByRole("button", { pressed: false })[0] as HTMLElement,
+    );
+    expect((await screen.findByRole("alert")).textContent).toBe("Entries are down.");
+    expect(screen.queryByRole("list", { name: "Entries" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });

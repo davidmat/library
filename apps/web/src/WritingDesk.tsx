@@ -15,7 +15,8 @@ import {
 } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
-import { Empty, PageHeader } from "./Layout";
+import { Icon } from "./Icon";
+import { Dialog, Empty, Failure, Loading, PageHeader } from "./Layout";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -67,11 +68,10 @@ function PitchCard({ pitch, api, onChange }: { pitch: Pitch; api: Api; onChange:
   return (
     <article aria-label={`Pitch: ${pitch.topic}`} className="card pitch">
       <div className="card-head">
-        <span className="chips" style={{ margin: 0 }}>
-          <span className="chip filled">{FORMAT_LABEL[pitch.format]}</span>
-          <span className="chip">{pitch.topic}</span>
+        <span className="card-kind">
+          {FORMAT_LABEL[pitch.format]} · {pitch.topic}
         </span>
-        <small>
+        <small className="card-time">
           {DATE.format(pitch.createdAt)}
           {pitch.state === "published" ? " · published" : null}
         </small>
@@ -95,7 +95,7 @@ function PitchCard({ pitch, api, onChange }: { pitch: Pitch; api: Api; onChange:
           ))}
         </ol>
       </details>
-      <section aria-label="Supporting highlights and notes">
+      <section aria-label="Supporting highlights and notes" className="pitch-support">
         <strong>From your reading</strong>
         <ul>
           {pitch.support.map((s) => (
@@ -110,8 +110,10 @@ function PitchCard({ pitch, api, onChange }: { pitch: Pitch; api: Api; onChange:
           <button type="button" className="primary" disabled={busy} onClick={() => void draft()}>
             {busy ? "Writing a starter draft…" : "Write a starter draft"}
           </button>
+          <span className="grow" />
           <button
             type="button"
+            className="quiet-action"
             disabled={busy}
             onClick={() =>
               void run(async () => {
@@ -142,7 +144,7 @@ function NewDraft({ api }: { api: Api }) {
     });
   }
   return (
-    <form onSubmit={create} aria-label="New draft" className="card stack-form">
+    <form onSubmit={create} aria-label="New draft" className="stack-form">
       <input
         aria-label="Title"
         placeholder="Title of a new draft"
@@ -150,9 +152,11 @@ function NewDraft({ api }: { api: Api }) {
         onChange={(e) => setTitle(e.target.value)}
       />
       <FormatSelect value={format} onChange={setFormat} />
-      <button type="submit" disabled={!title.trim()}>
-        New draft
-      </button>
+      <div className="page-actions">
+        <button type="submit" className="primary" disabled={!title.trim()}>
+          Start the draft
+        </button>
+      </div>
       {error ? <p role="alert">{error}</p> : null}
     </form>
   );
@@ -185,6 +189,7 @@ export function WritingDeskPage({ api }: { api: Api }) {
   const [pitches, setPitches] = useState<Pitch[] | null>(null);
   const [drafts, setDrafts] = useState<Draft[] | null>(null);
   const [error, run] = useAction();
+  const [starting, setStarting] = useState(false);
   const load = useCallback(
     () =>
       run(async () => {
@@ -199,45 +204,58 @@ export function WritingDeskPage({ api }: { api: Api }) {
   }, [load]);
   const open = pitches?.filter((p) => p.state === "ready") ?? [];
   return (
-    <div>
-      <PageHeader
-        title="Writing desk"
-        lede="The Publicist's pitches from what you have been reading, and your drafts. Nothing is ever posted for you."
-      />
-      {error ? <p role="alert">{error}</p> : null}
-      <div className="split">
-        <section aria-label="Pitches" className="split-main">
-          <h2>Pitches</h2>
-          {pitches && open.length === 0 ? (
-            <Empty>
-              No pitches right now. The Publicist pitches when you have been reading and
-              highlighting.
-            </Empty>
-          ) : null}
-          <div className="cards">
-            {open.map((pitch) => (
-              <PitchCard key={pitch.id} pitch={pitch} api={api} onChange={() => void load()} />
-            ))}
-          </div>
-        </section>
-        <section aria-label="Drafts" className="split-side">
-          <h2>Drafts</h2>
-          {drafts?.length === 0 ? <p className="meta">No drafts yet.</p> : null}
-          <ul className="cards compact">
-            {drafts?.map((d) => (
-              <li key={d.id} className="item-row">
-                <a className="item-title" href={draftHref(d.id)}>
-                  {d.title}
-                </a>
-                <small className="meta">
-                  {FORMAT_LABEL[d.format]} · {d.publishedAt ? "published" : "draft"}
-                </small>
-              </li>
-            ))}
-          </ul>
+    <div className="desk">
+      <PageHeader title="Writing desk">
+        <button type="button" className="primary" onClick={() => setStarting(true)}>
+          New draft…
+        </button>
+      </PageHeader>
+      {starting ? (
+        <Dialog title="New draft" onClose={() => setStarting(false)}>
           <NewDraft api={api} />
-        </section>
-      </div>
+        </Dialog>
+      ) : null}
+      {pitches === null ? (
+        error ? (
+          <Failure message={error} onRetry={() => void load()} />
+        ) : (
+          <Loading rows={4} />
+        )
+      ) : (
+        <div className="split">
+          <section aria-label="Pitches" className="split-main">
+            <h2 className="rail-heading">Pitches</h2>
+            {error ? <p role="alert">{error}</p> : null}
+            {open.length === 0 ? (
+              <Empty>
+                No pitches right now. The Publicist pitches from what you have been reading and
+                highlighting; nothing is ever posted for you.
+              </Empty>
+            ) : null}
+            <div className="cards pitch-list">
+              {open.map((pitch) => (
+                <PitchCard key={pitch.id} pitch={pitch} api={api} onChange={() => void load()} />
+              ))}
+            </div>
+          </section>
+          <section aria-label="Drafts" className="split-side">
+            <h2 className="rail-heading">Drafts</h2>
+            {drafts?.length === 0 ? <p className="muted">No drafts yet.</p> : null}
+            <ul className="cards compact">
+              {drafts?.map((d) => (
+                <li key={d.id} className="item-row">
+                  <a className="item-title" href={draftHref(d.id)}>
+                    {d.title}
+                  </a>
+                  <small className="meta">
+                    {FORMAT_LABEL[d.format]} · {d.publishedAt ? "published" : "draft"}
+                  </small>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
@@ -289,8 +307,14 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
   if (!draft)
     return (
       <div>
-        <h1>Draft</h1>
-        {error ? <p role="alert">{error}</p> : <p>Loading…</p>}
+        {error ? (
+          <Failure
+            message={error}
+            onRetry={() => void run(async () => show(await api.draft(draftId)))}
+          />
+        ) : (
+          <Loading rows={6} label="Loading the draft…" />
+        )}
       </div>
     );
   const changed = title !== draft.title || body !== draft.body || format !== draft.format;
@@ -320,12 +344,18 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
     });
   }
   return (
-    <div>
-      <p className="back">
-        <a href="/desk">← Writing desk</a>
-      </p>
-      <div className="split">
-        <form onSubmit={save} className="split-main draft-form">
+    <div className="reader-page">
+      <nav className="reader-bar" aria-label="Draft">
+        <a className="icon-button" href="/desk" aria-label="Back to the Writing desk">
+          <Icon name="back" size={18} />
+        </a>
+        <span className="grow" />
+        <a className="button small rail-link" href="#draft-rail">
+          Sources
+        </a>
+      </nav>
+      <div className="reader-layout">
+        <form onSubmit={save} className="reader-main draft-form">
           <input
             aria-label="Title"
             className="title-input"
@@ -345,6 +375,9 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
             Citation marks such as [highlight:…] link each claim to its source; they are left out
             when you copy.
           </small>
+          <p className="draft-counter muted" aria-live="polite">
+            {body.length} characters
+          </p>
           {problem ? <p role="status">{problem}</p> : null}
           <div className="row-actions">
             <button type="submit" disabled={!changed}>
@@ -355,9 +388,9 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
             </button>
           </div>
         </form>
-        <aside className="split-side">
-          <section aria-label="Sources" className="card">
-            <h2>Sources</h2>
+        <aside className="reader-rail" id="draft-rail" aria-label="About this draft">
+          <section aria-label="Sources" className="rail-section">
+            <h2 className="rail-heading">Sources</h2>
             {draft.citations.length === 0 ? <p>No citations.</p> : null}
             <ul className="citations">
               {draft.citations.map((c) => (
@@ -365,8 +398,8 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
               ))}
             </ul>
           </section>
-          <section aria-label="Publishing" className="card">
-            <h2>Published</h2>
+          <section aria-label="Publishing" className="rail-section">
+            <h2 className="rail-heading">Published</h2>
             {draft.publishedAt ? (
               <p>
                 Published {DATE.format(draft.publishedAt)}

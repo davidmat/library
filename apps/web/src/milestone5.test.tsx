@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { CollectionPage, CollectionsPage } from "./Collections";
 import { ItemDetails } from "./ItemDetails";
-import { hrefFor, SEARCH_DEBOUNCE_MS, Search } from "./Search";
+import { hrefFor, marked, SEARCH_DEBOUNCE_MS, Search } from "./Search";
 import { emptyApi } from "./testing";
 
 const ITEM: Item = {
@@ -105,6 +105,68 @@ describe("search", () => {
         .getAllByTestId("matched-by")
         .map((m) => m.textContent),
     ).toEqual(["keyword and meaning match", "meaning match"]);
+    expect(within(results).getByText("errors", { selector: "mark" })).toBeTruthy();
+
+    // The kind chips filter as buttons that say which one is on.
+    const everything = screen.getByRole("button", { name: "Everything" });
+    expect(everything.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Encyclopedia pages" }));
+    await act(async () => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+    expect(api.search).toHaveBeenLastCalledWith({ q: "errors", topic: "t1", kind: "page" });
+    expect(everything.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("marks the query's words in text, ignoring short words and regex characters", () => {
+    const { container } = render(<p>{marked("Errors are values (a+b)", "errors a+b")}</p>);
+    expect([...container.querySelectorAll("mark")].map((m) => m.textContent)).toEqual([
+      "Errors",
+      "a+b",
+    ]);
+  });
+
+  it("offers Try again when a search fails, and searches again", async () => {
+    const earlier = {
+      kind: "item" as const,
+      id: "i1",
+      itemId: "i1",
+      title: "From the earlier query",
+      snippet: "",
+      matchedBy: ["keyword" as const],
+      score: 1,
+    };
+    const search = vi
+      .fn()
+      .mockResolvedValueOnce({ meaning: true, results: [earlier] })
+      .mockRejectedValueOnce(new Error("Search is down."))
+      .mockResolvedValue({ meaning: true, results: [] });
+    const api: Api = { ...emptyApi(), search };
+    render(<Search api={api} />);
+    const box = screen.getByLabelText("Search the library");
+    fireEvent.change(box, { target: { value: "w" } });
+    await act(async () => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+    expect(screen.getByText("From the earlier query")).toBeTruthy();
+    fireEvent.change(box, { target: { value: "x" } });
+    await act(async () => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+    expect(screen.getByRole("alert").textContent).toBe("Search is down.");
+    // The earlier query's results go with the failure.
+    expect(screen.queryByText("From the earlier query")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await act(async () => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+    expect(search).toHaveBeenCalledTimes(3);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows a starting point before anything is typed", () => {
+    render(<Search api={emptyApi()} />);
+    expect(screen.getByText(/Search everything you saved/)).toBeTruthy();
   });
 
   it("says when meaning-based search is paused by the budget", async () => {

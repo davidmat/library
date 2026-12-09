@@ -70,7 +70,7 @@ Each entry names what is wrong in interaction, hierarchy and feel, then the desi
 
 - Interaction: entries and subscriptions share a page; the subscribe form is always open; each source has three buttons.
 - Hierarchy: entries are big cards; the source list is a second column of cards with buttons; Feedbin, the owner's reference, uses a source list beside an entry list.
-- Design: two panes on desktop, Feedbin's way: sources on the left (All, then each source with its unread count and a status dot for a failing feed), entries on the right as quiet rows (source, title, one line of summary, age, Save). Subscribe is a button that opens a dialog. A source's actions (Check now, Unsubscribe) are in its menu. On a phone the source list is a chip row.
+- Design: two panes on desktop, Feedbin's way: sources on the left (All, then each source with its unread count and a status dot for a failing feed), entries on the right as quiet rows (source, title, one line of summary, age, Save). Subscribe is a button that opens a dialog. A source's actions (Check now, Unsubscribe) are in its menu. On a phone the source list is a chip row (decision 304).
 
 ### The Encyclopedia home
 
@@ -105,13 +105,13 @@ Each entry names what is wrong in interaction, hierarchy and feel, then the desi
 ### The Writing desk and a draft
 
 - Interaction: the new draft form is always open; pitches show all their claims.
-- Design: pitches are a list (angle, format, why now) with Write a starter draft as the primary action and the claims behind a disclosure; drafts are a list with format and state. New draft is a button. The draft page is a calm editor column with the format's limits shown as a counter and the citations in a side rail.
+- Design: pitches are a list (angle, format, why now) with Write a starter draft as the primary action and the claims behind a disclosure; drafts are a list with format and state. New draft is a button. The draft page is a calm editor column with a live character count and the citations and publishing state in a side rail (decision 304).
 
 ### Search
 
 - Interaction: works; filters are four selects.
 - Hierarchy: each result is a card with a kind badge.
-- Design: results are quiet rows grouped by kind (pages, highlights and notes, items) with the matching words marked; filters are chips. `/` focuses the search box from anywhere.
+- Design: results are quiet rows (a small kind label, the title, the snippet with the query's words marked, and how it matched), kept in ranked order rather than grouped by kind (decision 304); the kind filter is a row of chips, the Type, Topic and Collection filters stay compact selects. Before anything is typed the page says what it searches. `/` opens Search from anywhere.
 
 ### Membership
 
