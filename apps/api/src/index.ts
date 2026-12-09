@@ -1120,6 +1120,9 @@ api.patch("/memories/:id", async (c) => {
     c.req.param("id"),
     body.data,
   );
+  if (memory === "replaced")
+    return c.json({ error: "this memory was replaced; correct the one that replaced it" }, 409);
+  if (memory === "not a task") return c.json({ error: "only a task can be done or open" }, 409);
   return memory ? c.json(memory) : c.json({ error: "not found" }, 404);
 });
 

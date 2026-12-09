@@ -183,6 +183,13 @@ describe("what the Librarian knows about the owner", () => {
     expect(next[0]).not.toContain("Ghent");
     expect(next[0]).not.toContain("Renew the library card");
 
+    // A replaced fact cannot be made current again beside its replacement, nor a fact done.
+    const patch = (id: string, body: unknown) =>
+      call(`/memories/${id}`, { cookie, method: "PATCH", body: JSON.stringify(body) });
+    expect((await patch(city.id, { state: "current" })).status).toBe(409);
+    expect((await patch(city.id, { body: "The owner lives in Bruges." })).status).toBe(409);
+    expect((await patch(antwerp?.id ?? "", { state: "done" })).status).toBe(409);
+
     const log = await json("/activity", cookie, ActivityList);
     for (const action of ["remember", "complete_task"]) {
       const activity = log.activities.find((a) => a.action === action);

@@ -154,10 +154,19 @@ export class OwnerMemories {
     return memoryOf(row);
   }
 
-  /** The owner corrects one, or marks a task done or open again. */
-  async update(id: string, update: OwnerMemoryUpdate): Promise<OwnerMemory | null> {
+  /**
+   * The owner corrects one, or marks a task done or open again. A replaced memory stays as it was
+   * (bringing it back would put it in the prompt beside its replacement), and only a task can be
+   * done or open.
+   */
+  async update(
+    id: string,
+    update: OwnerMemoryUpdate,
+  ): Promise<OwnerMemory | null | "replaced" | "not a task"> {
     const row = await this.row(id);
     if (!row) return null;
+    if (row.state === "superseded") return "replaced";
+    if (update.state !== undefined && row.kind !== "task") return "not a task";
     const values: Parameters<OwnerMemories["set"]>[1] = {};
     if (update.body !== undefined) values.body = update.body.replace(/\s+/g, " ");
     if (update.onDate !== undefined) values.on_date = update.onDate;
