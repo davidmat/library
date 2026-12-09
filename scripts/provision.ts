@@ -155,21 +155,29 @@ async function moveDatabase(
     return existing;
   }
   if (!old) throw new Error(`D1 ${move.from} to copy into ${name} does not exist`);
-  const created = (
-    await api("POST", "/d1/database", { name, primary_location_hint: move.location })
-  ).result as { uuid: string };
-  log(`D1 ${name}: created in ${move.location}, copying ${move.from}`);
-  try {
-    await copy(api, old, created.uuid, log);
-  } catch (error) {
-    // No half-made copy is left behind; were this to fail, the next deploy copies again anyway.
-    await api("DELETE", `/d1/database/${created.uuid}`).catch((e: unknown) =>
-      log(`D1 ${name}: could not delete the failed copy: ${String(e)}`),
-    );
-    throw error;
+  // The old API keeps writing while the copy runs (the cron trigger's job rows, queue consumers),
+  // and a write during the copy fails its final comparison: try again a few times.
+  for (let attempt = 1; ; attempt++) {
+    const created = (
+      await api("POST", "/d1/database", { name, primary_location_hint: move.location })
+    ).result as { uuid: string };
+    log(`D1 ${name}: created in ${move.location}, copying ${move.from} (attempt ${attempt})`);
+    try {
+      await copy(api, old, created.uuid, log);
+      return created.uuid;
+    } catch (error) {
+      // No half-made copy is left behind; were this to fail, the next deploy copies again anyway.
+      await api("DELETE", `/d1/database/${created.uuid}`).catch((e: unknown) =>
+        log(`D1 ${name}: could not delete the failed copy: ${String(e)}`),
+      );
+      const raced = error instanceof Error && error.message.startsWith("Copy is incomplete");
+      if (!raced || attempt >= COPY_ATTEMPTS) throw error;
+      log(`D1 ${name}: ${error.message}; copying again`);
+    }
   }
-  return created.uuid;
 }
+
+const COPY_ATTEMPTS = 3;
 
 /** Ensures every resource exists. Returns the IDs the config needs. Safe to run on every deploy. */
 export async function provision(

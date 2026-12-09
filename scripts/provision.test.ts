@@ -182,6 +182,17 @@ describe("provision, moving the database (decision 390)", () => {
     expect(copies).toEqual(["west-id -> new-id"]);
   });
 
+  it("copies again when the old database changed during the copy", async () => {
+    const { api, calls } = fakeAccount({ oldD1: true, r2: true, queue: true, index: true });
+    let tries = 0;
+    const copy = async () => {
+      if (++tries < 3) throw new Error("Copy is incomplete: job_runs (5 rows, copied 4)");
+    };
+    expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
+    expect(tries).toBe(3);
+    expect(calls.filter((c) => c.startsWith("DELETE"))).toHaveLength(2);
+  });
+
   it("stops when it cannot tell which database the live Worker uses", async () => {
     const { api } = fakeAccount({ d1: true, oldD1: true, live: 403 });
     await expect(provision(api, resources, () => {}, noCopyEver)).rejects.toThrow(/bindings/);
