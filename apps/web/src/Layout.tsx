@@ -144,3 +144,72 @@ export function Menu({
     </div>
   );
 }
+
+/**
+ * A modal dialog: the one focal card over a dimmed page, a bottom sheet on phones (milestone 15).
+ * Focus starts on its first field, stays inside it (Tab wraps), and goes back to the opener when it
+ * closes; Escape closes it.
+ */
+export function Dialog({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const focusable = () => [
+      ...(box.current?.querySelectorAll<HTMLElement>(
+        "input, select, textarea, button:not(:disabled), a[href]",
+      ) ?? []),
+    ];
+    // The first field, or the first control after the Close button.
+    const first =
+      box.current?.querySelector<HTMLElement>("input, select, textarea") ?? focusable()[1];
+    first?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close.current();
+      if (e.key !== "Tab") return;
+      const all = focusable();
+      const head = all[0];
+      const tail = all[all.length - 1];
+      if (e.shiftKey && document.activeElement === head) {
+        tail?.focus();
+        e.preventDefault();
+      } else if (!e.shiftKey && document.activeElement === tail) {
+        head?.focus();
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
+  }, []);
+  return (
+    <div className="dialog-backdrop">
+      <div
+        ref={box}
+        className="card focal add-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        <div className="dialog-head">
+          <h2>{title}</h2>
+          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}

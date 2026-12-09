@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Menu } from "./Layout";
+import { Dialog, Menu } from "./Layout";
 
 afterEach(cleanup);
 
@@ -58,5 +58,27 @@ describe("Menu", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rename" }));
     expect(onRename).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  });
+});
+
+describe("Dialog", () => {
+  it("focuses its first field, closes on Escape and gives focus back to the opener", () => {
+    const opener = document.createElement("button");
+    document.body.append(opener);
+    opener.focus();
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <Dialog title="Subscribe" onClose={onClose}>
+        <input aria-label="Address" />
+        <button type="submit">Go</button>
+      </Dialog>,
+    );
+    expect(screen.getByRole("dialog", { name: "Subscribe" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Address"));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
   });
 });

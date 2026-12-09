@@ -5,9 +5,9 @@ import type {
   SearchResponse,
   TopicList,
 } from "@library/schema";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Api } from "./api";
-import { Empty, PageHeader } from "./Layout";
+import { Empty, Failure, PageHeader } from "./Layout";
 import { TYPE_LABEL } from "./Library";
 
 /** Quiet time after typing before searching. */
@@ -27,6 +27,32 @@ export function hrefFor(result: { kind: SearchKind; id: string; itemId: string |
   return `/items/${encodeURIComponent(result.itemId ?? result.id)}`;
 }
 
+/** Wraps the query's words (three letters or more) in <mark> where they appear in text. */
+export function marked(text: string, q: string): ReactNode {
+  const words = q
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length >= 3)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (words.length === 0) return text;
+  const parts = text.split(new RegExp(`(${words.join("|")})`, "gi"));
+  // Odd parts are the captured matches; each is keyed by where it starts in the text.
+  let at = 0;
+  return parts.map((part, i) => {
+    const start = at;
+    at += part.length;
+    return i % 2 === 1 ? <mark key={start}>{part}</mark> : part;
+  });
+}
+
+const KIND_CHIPS: [SearchKind | "", string][] = [
+  ["", "Everything"],
+  ["item", "Items"],
+  ["highlight", "Highlights"],
+  ["note", "Notes"],
+  ["page", "Encyclopedia pages"],
+];
+
 /** One search box over items, highlights, notes and Encyclopedia pages, with filters. */
 export function Search({ api }: { api: Api }) {
   const [q, setQ] = useState("");
@@ -38,6 +64,7 @@ export function Search({ api }: { api: Api }) {
   const [collections, setCollections] = useState<CollectionList["collections"]>([]);
   const [response, setResponse] = useState<SearchResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     api.topics().then(
@@ -51,8 +78,11 @@ export function Search({ api }: { api: Api }) {
   }, [api]);
 
   useEffect(() => {
+    // Read so a Try again re-runs this search.
+    void attempt;
     if (!q.trim()) {
       setResponse(null);
+      setError(null);
       return;
     }
     let cancelled = false;
@@ -77,91 +107,97 @@ export function Search({ api }: { api: Api }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [api, q, type, topic, collection, kind]);
+  }, [api, q, type, topic, collection, kind, attempt]);
 
   return (
-    <section>
+    <section className="search-page">
       <PageHeader title="Search" />
       <input
         type="search"
         aria-label="Search the library"
-        placeholder="Search items, highlights, notes and concept pages"
+        placeholder="Search items, highlights, notes and Encyclopedia pages"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         className="search-box"
       />
-      <div className="filters">
-        <select
-          aria-label="Kind"
-          value={kind}
-          onChange={(e) => setKind(e.target.value as SearchKind | "")}
-        >
-          <option value="">Everything</option>
-          {Object.entries(KIND_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}s
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Type"
-          value={type}
-          onChange={(e) => setType(e.target.value as ItemType | "")}
-        >
-          <option value="">Any type</option>
-          {Object.entries(TYPE_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
+      <div className="search-filters">
+        <fieldset className="plain chip-row">
+          <legend className="visually-hidden">Kind</legend>
+          {KIND_CHIPS.map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              className="chip"
+              aria-pressed={kind === value}
+              onClick={() => setKind(value)}
+            >
               {label}
-            </option>
+            </button>
           ))}
-        </select>
-        <select aria-label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
-          <option value="">Any Topic</option>
-          {topics.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Collection"
-          value={collection}
-          onChange={(e) => setCollection(e.target.value)}
-        >
-          <option value="">Any Collection</option>
-          {collections.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
+        </fieldset>
+        <div className="filters">
+          <select
+            aria-label="Type"
+            value={type}
+            onChange={(e) => setType(e.target.value as ItemType | "")}
+          >
+            <option value="">Any type</option>
+            {Object.entries(TYPE_LABEL).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <select aria-label="Topic" value={topic} onChange={(e) => setTopic(e.target.value)}>
+            <option value="">Any Topic</option>
+            {topics.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Collection"
+            value={collection}
+            onChange={(e) => setCollection(e.target.value)}
+          >
+            <option value="">Any Collection</option>
+            {collections.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-      {error && <p role="alert">{error}</p>}
+      {error && <Failure message={error} onRetry={() => setAttempt((n) => n + 1)} />}
       {response && !response.meaning && (
-        <p>
+        <p className="muted">
           <small>
             Meaning-based search is paused while the monthly model budget is used up; keyword
             matches only.
           </small>
         </p>
       )}
+      {!q.trim() && (
+        <Empty>
+          Search everything you saved, highlighted and noted, and the Librarian's Encyclopedia
+          pages. Press / anywhere to come back here.
+        </Empty>
+      )}
       {response &&
         (response.results.length === 0 ? (
-          <Empty>No matches. Try fewer words, or ask the Librarian on the Bulletin.</Empty>
+          <Empty>No matches. Try fewer words, or ask the Librarian in Chat.</Empty>
         ) : (
-          <ol aria-label="Search results" className="cards">
+          <ol aria-label="Search results" className="result-rows">
             {response.results.map((result) => (
-              <li key={`${result.kind}:${result.id}`}>
-                <div className="card-head">
-                  <span className="chip">{KIND_LABEL[result.kind]}</span>
-                </div>
-                <div className="item-row" style={{ marginTop: 6 }}>
-                  <a className="item-title" href={hrefFor(result)}>
-                    {result.title ?? "(untitled)"}
-                  </a>
-                </div>
-                {result.snippet && <p className="prose">{result.snippet}</p>}
-                <small data-testid="matched-by">
+              <li key={`${result.kind}:${result.id}`} className="result-row">
+                <span className="card-kind">{KIND_LABEL[result.kind]}</span>
+                <a className="item-title" href={hrefFor(result)}>
+                  {result.title ?? "(untitled)"}
+                </a>
+                {result.snippet && <p className="result-snippet">{marked(result.snippet, q)}</p>}
+                <small className="muted" data-testid="matched-by">
                   {result.matchedBy
                     .map((m) => (m === "keyword" ? "keyword" : "meaning"))
                     .join(" and ")}{" "}

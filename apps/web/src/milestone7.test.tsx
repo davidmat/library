@@ -62,6 +62,12 @@ function api(over: Partial<Api>): Api {
   return { ...emptyApi(), ...over };
 }
 
+/** Subscribe is a dialog opened from the page header (milestone 15). */
+async function openSubscribe() {
+  fireEvent.click(await screen.findByRole("button", { name: "Subscribe…" }));
+  return screen.findByRole("form", { name: "Subscribe" });
+}
+
 describe("Periodicals", () => {
   it("subscribes with the form the connector describes", async () => {
     const subscribe = vi.fn(async (kind: string) => source({ kind, status: "pending" }));
@@ -78,7 +84,7 @@ describe("Periodicals", () => {
         })}
       />,
     );
-    const form = await screen.findByRole("form", { name: "Subscribe" });
+    const form = await openSubscribe();
     fireEvent.change(within(form).getByLabelText("Feed or site address"), {
       target: { value: "fieldnotes.example.org" },
     });
@@ -103,7 +109,7 @@ describe("Periodicals", () => {
         })}
       />,
     );
-    const form = await screen.findByRole("form", { name: "Subscribe" });
+    const form = await openSubscribe();
     fireEvent.change(within(form).getByLabelText("Kind"), { target: { value: "counter" } });
     expect(within(form).getByText("Shown on entries")).toBeTruthy();
     fireEvent.change(within(form).getByLabelText("Base address"), {
@@ -160,8 +166,9 @@ describe("Periodicals", () => {
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(3));
     expect(entries).toHaveBeenLastCalledWith({ before: "5.e2" });
 
+    // A source in the left pane shows only its entries.
     fireEvent.click(
-      within(subscriptions).getAllByRole("button", { name: "Only this one" })[1] as HTMLElement,
+      within(subscriptions).getAllByRole("button", { pressed: false })[1] as HTMLElement,
     );
     await waitFor(() => expect(screen.getByText("From the other one")).toBeTruthy());
     expect(entries).toHaveBeenLastCalledWith({ source: "s2" });
@@ -196,8 +203,11 @@ describe("Periodicals", () => {
       .mockResolvedValueOnce({ sources: [source({})] })
       .mockResolvedValue({ sources: [] });
     render(<PeriodicalsPage api={api({ sources, unsubscribe, checkSource })} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Check now" }));
+    // A source's actions are in its menu.
+    fireEvent.click(await screen.findByRole("button", { name: /^More for / }));
+    fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     await waitFor(() => expect(checkSource).toHaveBeenCalledWith("s1"));
+    fireEvent.click(screen.getByRole("button", { name: /^More for / }));
     fireEvent.click(screen.getByRole("button", { name: "Unsubscribe" }));
     await waitFor(() => expect(unsubscribe).toHaveBeenCalledWith("s1"));
     expect(await screen.findByText("No subscriptions yet.")).toBeTruthy();
@@ -214,7 +224,7 @@ describe("Periodicals", () => {
         })}
       />,
     );
-    const form = await screen.findByRole("form", { name: "Subscribe" });
+    const form = await openSubscribe();
     fireEvent.change(within(form).getByLabelText("Feed or site address"), {
       target: { value: "nonsense" },
     });
