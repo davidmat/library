@@ -1,8 +1,8 @@
 /**
  * Captures the feeds listed in feed-corpus/capture.txt that have no source file yet
  * (docs/feed-corpus.md, "Adding a feed"). Each feed is fetched once, the way the feed connector
- * fetches it, and saved as the server sent it, byte for byte, with the response headers a reader
- * depends on. A long feed is cut to its first entries so the corpus stays small: the cut is made
+ * fetches it, and saved as the server sent it, byte for byte (signed tokens in links aside, see
+ * `scrub`), with the response headers a reader depends on. A long feed is cut to its first entries so the corpus stays small: the cut is made
  * in the bytes, after an entry's closing tag, so everything kept is still exactly what was sent.
  * Feeds that fail are skipped and reported. expected.json is written afterwards.
  *
@@ -79,6 +79,16 @@ export function trimJson(bytes: Buffer, keep: number): Trimmed {
   };
 }
 
+/**
+ * Replaces signed tokens (JWTs) that publishers leave in links, such as a subscriber's gift link,
+ * with the word "scrubbed". Nothing else in a feed is changed.
+ */
+export function scrub(bytes: Buffer): Buffer {
+  const text = bytes.toString("latin1");
+  const clean = text.replace(/eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/g, "scrubbed");
+  return clean === text ? bytes : Buffer.from(clean, "latin1");
+}
+
 function isJson(bytes: Buffer): boolean {
   return bytes.subarray(0, 64).toString("utf8").replace(/^﻿/, "").trimStart().startsWith("{");
 }
@@ -107,7 +117,7 @@ async function main() {
         signal: AbortSignal.timeout(45_000),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const bytes = Buffer.from(await response.arrayBuffer());
+      const bytes = scrub(Buffer.from(await response.arrayBuffer()));
       const head = bytes.subarray(0, 2000).toString("latin1").toLowerCase();
       if (/<!doctype html|<html[\s>]/.test(head) && !/<(rss|feed|rdf:rdf)[\s>]/.test(head))
         throw new Error("a web page, not a feed");

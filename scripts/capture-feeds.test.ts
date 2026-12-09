@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEEP_ENTRIES, parseFeedList, trim, trimJson, trimXml } from "./capture-feeds.ts";
+import { KEEP_ENTRIES, parseFeedList, scrub, trim, trimJson, trimXml } from "./capture-feeds.ts";
 
 const rss = (items: number, body = "x") =>
   Buffer.from(
@@ -52,6 +52,19 @@ describe("feed capture", () => {
     const cut = trimJson(feed, 2);
     expect(cut).toMatchObject({ entries: 4, kept: 2 });
     expect(JSON.parse(cut.body.toString()).items).toEqual([1, 2]);
+  });
+
+  it("scrubs signed tokens from links and nothing else", () => {
+    const token = `${"eyJhbGciOiJIUzI1NiJ9"}.${"eyJzb3VyY2UiOiJ4In0"}.${"c2lnbmF0dXJlLXZhbHVl"}`;
+    const feed = Buffer.from(
+      `<a href="https://example.com/a?accessToken=${token}&x=1">caf\xe9</a>`,
+      "latin1",
+    );
+    expect(scrub(feed).toString("latin1")).toBe(
+      '<a href="https://example.com/a?accessToken=scrubbed&x=1">caf\xe9</a>',
+    );
+    const plain = Buffer.from("<item>eyJ is not a token</item>");
+    expect(scrub(plain)).toBe(plain);
   });
 
   it("keeps fewer entries when the first ones are very large", () => {

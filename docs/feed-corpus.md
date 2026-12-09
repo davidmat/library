@@ -48,7 +48,7 @@ Eight feeds from the first list could not be captured from GitHub Actions and ar
 
 ## How a feed is saved
 
-`scripts/capture-feeds.ts` fetches each feed once, as the feed connector does (same `Accept` and `User-Agent`, no cookies), and writes the bytes as they arrived: no decoding, no reformatting. `meta.json` keeps the response headers a reader depends on (`content-type`, `etag`, `last-modified`, `cache-control`), since the character set often comes from there.
+`scripts/capture-feeds.ts` fetches each feed once, as the feed connector does (same `Accept` and `User-Agent`, no cookies), and writes the bytes as they arrived: no decoding, no reformatting. The one exception is a signed token (a JWT) in a link, such as a subscriber's gift link that a publisher printed in a post: it is replaced by the word "scrubbed" (decision 445). `meta.json` keeps the response headers a reader depends on (`content-type`, `etag`, `last-modified`, `cache-control`), since the character set often comes from there.
 
 A feed is cut to its first 8 entries, or to 3 when those are still over 400 KB. The cut is made in the bytes, after an entry's closing tag, and everything after the last entry is kept, so what remains is exactly what the server sent. Only a JSON Feed that is cut is written again, as JSON. `meta.json` records how many entries were sent and kept.
 

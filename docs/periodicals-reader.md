@@ -4,7 +4,7 @@ Last updated: 09/12/2026
 
 This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **planned, not built**: today Periodicals lists entries and links each one to its original page. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
 
-The decisions behind it are numbers 430 to 444 in [decisions](decisions.md). The feeds it must handle are in the [feed corpus](feed-corpus.md).
+The decisions behind it are numbers 430 to 445 in [decisions](decisions.md). The feeds it must handle are in the [feed corpus](feed-corpus.md).
 
 ## What Periodicals is today
 
