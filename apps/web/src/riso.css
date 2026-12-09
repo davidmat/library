@@ -2406,3 +2406,21 @@ input.title-input {
 .reader-rail .chip-form {
   margin-bottom: 4px;
 }
+
+/* An Encyclopedia page's rail: Sources as a compact numbered list. */
+.reader-rail .sources ol {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.reader-rail .sources li {
+  margin-bottom: 6px;
+}
+
+.reader-rail .page-links p {
+  margin: 0 0 4px;
+}
+
+.encyclopedia-page .comment-form {
+  margin-top: 40px;
+}
