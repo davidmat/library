@@ -43,6 +43,22 @@ export const SCREENS: Screen[] = [
     },
   },
   { name: "reader-article", path: "/items/a1", states: ["ready", "loading", "error"] },
+  {
+    name: "reader-link",
+    path: "/items/a1",
+    states: ["ready"],
+    act: async (page) => {
+      await page.locator('[data-testid="reader"] a[href^="http"]').first().click();
+    },
+  },
+  {
+    name: "reader-highlight",
+    path: "/items/a1",
+    states: ["ready"],
+    act: async (page) => {
+      await page.locator('[data-testid="reader"] mark').first().click();
+    },
+  },
   { name: "reader-video", path: "/items/v1", states: ["ready"] },
   { name: "reader-failed", path: "/items/f1", states: ["ready"] },
   { name: "encyclopedia", path: "/encyclopedia", states: ["ready", "empty", "loading", "error"] },

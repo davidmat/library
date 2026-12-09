@@ -117,7 +117,24 @@ export const demoApi: Api = {
         ? { highlights: F.HIGHLIGHTS, notes: F.NOTES }
         : { highlights: [], notes: [] },
     ),
-  createHighlight: () => fail(),
+  createHighlight: (itemId, body) =>
+    ok({
+      highlight: {
+        id: "h-new",
+        itemId,
+        kind: "text" as const,
+        capture: null,
+        quote: body.quote,
+        prefix: body.prefix ?? "",
+        suffix: body.suffix ?? "",
+        position: body.position ?? null,
+        time: null,
+        rects: null,
+        createdAt: F.NOW,
+        updatedAt: F.NOW,
+      },
+      note: null,
+    }),
   createCapture: () => fail(),
   captureMediaUrl: (id) => `/screens-media/${id}.png`,
   deleteHighlight: () => ok(undefined),

@@ -255,9 +255,16 @@ export const ARTICLE: Block[] = [
     "Researchers seek to leverage their human knowledge of the domain, but the only thing that matters in the long run is the leveraging of computation.",
   ),
   { type: "heading", level: 2, content: [{ text: "Search and learning" }] },
-  p(
-    "The two methods that seem to scale arbitrarily in this way are search and learning. In computer chess, the methods that defeated the world champion were based on massive, deep search.",
-  ),
+  {
+    type: "paragraph",
+    content: [
+      { text: "The two methods that seem to scale arbitrarily in this way are " },
+      { text: "search and learning", href: "https://example.org/search-and-learning" },
+      {
+        text: ". In computer chess, the methods that defeated the world champion were based on massive, deep search.",
+      },
+    ],
+  },
   {
     type: "quote",
     blocks: [
