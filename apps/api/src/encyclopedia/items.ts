@@ -82,7 +82,6 @@ export type Instruction =
       pageId: string;
       body: string;
       author: "owner" | "assistant";
-      /** The comment is on a quoted passage rather than the whole page. */
     }
   | { via: "chat"; id: string; body: string; author: "owner" | "assistant" };
 
