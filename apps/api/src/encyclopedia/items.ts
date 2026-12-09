@@ -5,7 +5,7 @@
  * standing instruction in the Notes to the Librarian (decision 228). Each is logged as asked by
  * the owner, with the owner's words, and is undone with one tap. Nothing here deletes permanently.
  */
-import type { ActivityOrigin, Item, Shelf } from "@library/schema";
+import type { ActivityOrigin, Item, OwnerMemoryKind, Shelf } from "@library/schema";
 import { Activities, type UndoStep } from "../activity";
 import { changeRow } from "../changes";
 import { Collections } from "../collections";
@@ -13,6 +13,7 @@ import { Deletion } from "../deletion";
 import { type ActionResult, itemLabel } from "../librarian";
 import { Library } from "../library";
 import { Members } from "../membership";
+import { OwnerMemories } from "../memories";
 import { newId, now } from "../util";
 import { restoreItemPages, withdrawItem } from "./lifecycle";
 import { pendingStatements } from "./pending";
@@ -336,10 +337,119 @@ export class InstructedActions {
     ]);
     return { ok: true, activityId: id, summary };
   }
+
+  /** The owner's quoted words, checked as `rememberInstruction` checks them, or an error. */
+  private quote(words: string, what: string): string | { error: string } {
+    if (this.source.author !== "owner")
+      return { error: `an outside assistant's words never become ${what}` };
+    // Text the Librarian read elsewhere in the run (an article, a search result) is never kept:
+    // only words the owner wrote in the message or comment being answered.
+    const quoted = words.trim();
+    if (quoted.length < 3 || !this.source.body.toLowerCase().includes(quoted.toLowerCase()))
+      return {
+        error: `quote the owner's words exactly as they wrote them in the ${this.where}`,
+      };
+    return quoted;
+  }
+
+  /**
+   * Keeps something the owner said about themselves (decision 325): a fact, an event with its
+   * date, or a task with its due date. It must say what the owner's quoted words say. `supersedes`
+   * names a current memory it replaces (a fact that changed, an event moved), which is kept as
+   * replaced. Undo takes the new one away and puts the old one back.
+   */
+  async remember(
+    kind: OwnerMemoryKind,
+    memory: string,
+    words: string,
+    onDate: string | null,
+    supersedes: string | null,
+  ): Promise<ActionResult> {
+    const quoted = this.quote(words, "a memory");
+    if (typeof quoted !== "string") return quoted;
+    const body = memory.trim().replace(/\s+/g, " ");
+    if (body.length < 3) return { error: "write the memory out" };
+    if (!sayTheSame(body, quoted))
+      return {
+        error:
+          "the memory must say what the owner's words say: quote the words that say it, and keep it to them",
+      };
+    if (onDate !== null && !/^\d{4}-\d{2}-\d{2}$/.test(onDate))
+      return { error: "give the date as YYYY-MM-DD" };
+    const memories = new OwnerMemories(this.db, this.userId);
+    const known = await memories.list();
+    const same = known.find(
+      (m) =>
+        m.state === "current" && m.kind === kind && m.body.toLowerCase() === body.toLowerCase(),
+    );
+    if (same) return { error: `already known as [memory:${same.id}]` };
+    const old = supersedes ? known.find((m) => m.id === supersedes) : null;
+    if (supersedes && (!old || old.state !== "current"))
+      return { error: "supersedes must name a current memory" };
+    const at = now();
+    const { row, statements } = memories.insert(
+      {
+        kind,
+        body,
+        on_date: onDate,
+        source_type: this.source.via,
+        source_id: this.source.id,
+        quote: quoted.slice(0, 400),
+      },
+      at,
+    );
+    const undo: UndoStep[] = [{ op: "remove", table: "owner_memories", id: row.id }];
+    if (old)
+      undo.push({
+        op: "set",
+        table: "owner_memories",
+        id: old.id,
+        values: { state: "current", superseded_by: null },
+      });
+    const summary = old
+      ? `Updated what it knows about the owner: “${body.slice(0, 200)}” (was “${old.body.slice(0, 120)}”)`
+      : `Kept ${kind === "task" ? "a task" : kind === "event" ? "an event" : "a fact"} about the owner: “${body.slice(0, 200)}”`;
+    const recorded = this.record("remember", row.id, summary, quoted, undo, at, "memory");
+    await this.db.batch([
+      ...statements,
+      ...(old ? memories.set(old.id, { state: "superseded", superseded_by: row.id }, at) : []),
+      ...recorded.statements,
+    ]);
+    return { ok: true, activityId: recorded.id, summary };
+  }
+
+  /** Marks a task the owner says is done (decision 325). Undo opens it again. */
+  async completeTask(memoryId: string, words: string): Promise<ActionResult> {
+    const quoted = this.quote(words, "a change to a memory");
+    if (typeof quoted !== "string") return quoted;
+    const memories = new OwnerMemories(this.db, this.userId);
+    const task = await memories.row(memoryId);
+    if (!task || task.kind !== "task") return { error: "no such task" };
+    if (task.state !== "current") return { error: "that task is not open" };
+    const at = now();
+    const summary = `Marked the owner's task done: “${task.body.slice(0, 200)}”`;
+    const recorded = this.record(
+      "complete_task",
+      task.id,
+      summary,
+      quoted,
+      [{ op: "set", table: "owner_memories", id: task.id, values: { state: "current" } }],
+      at,
+      "memory",
+    );
+    await this.db.batch([...memories.set(task.id, { state: "done" }, at), ...recorded.statements]);
+    return { ok: true, activityId: recorded.id, summary };
+  }
 }
 
 /** Words that carry meaning, for comparing an instruction with the owner's words. */
 const LITTLE = new Set([
+  // A memory says “the owner” where the owner said “I” (decision 325).
+  "owner",
+  "owner's",
+  "their",
+  "they",
+  "them",
   "the",
   "and",
   "for",

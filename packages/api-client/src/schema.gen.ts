@@ -1309,6 +1309,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/memories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the Librarian knows about the owner */
+        get: operations["memories"];
+        put?: never;
+        /** The owner writes down something the Librarian should know */
+        post: operations["addMemory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/memories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a memory */
+        delete: operations["deleteMemory"];
+        options?: never;
+        head?: never;
+        /** Corrects a memory, or marks a task done or open again */
+        patch: operations["updateMemory"];
+        trace?: never;
+    };
     "/pitches": {
         parameters: {
             query?: never;
@@ -2478,6 +2514,11 @@ export interface components {
             budgetEur?: number;
             notes?: string;
         };
+        NewOwnerMemory: {
+            kind: components["schemas"]["OwnerMemoryKind"];
+            body: string;
+            onDate?: string | null;
+        };
         Note: {
             id: string;
             itemId: string | null;
@@ -2489,6 +2530,33 @@ export interface components {
         };
         /** @enum {string} */
         NoteTarget: "item" | "highlight" | "page";
+        OwnerMemory: {
+            id: string;
+            kind: components["schemas"]["OwnerMemoryKind"];
+            body: string;
+            onDate: string | null;
+            state: components["schemas"]["OwnerMemoryState"];
+            supersededBy: string | null;
+            /** @enum {string} */
+            source: "chat" | "comment" | "owner";
+            sourceId: string | null;
+            quote: string | null;
+            createdAt: number;
+            updatedAt: number;
+        };
+        /** @enum {string} */
+        OwnerMemoryKind: "fact" | "event" | "task";
+        OwnerMemoryList: {
+            memories: components["schemas"]["OwnerMemory"][];
+        };
+        /** @enum {string} */
+        OwnerMemoryState: "current" | "superseded" | "done";
+        OwnerMemoryUpdate: {
+            body?: string;
+            onDate?: string | null;
+            /** @enum {string} */
+            state?: "current" | "done";
+        };
         Page: {
             id: string;
             kind: string;
@@ -2836,7 +2904,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        SyncedEntity: "item" | "snapshot" | "content" | "highlight" | "note" | "collection" | "collection_item" | "rendition" | "tag" | "item_tag" | "topic" | "item_topic" | "link" | "relation_type" | "concept_page" | "page" | "page_kind" | "page_link" | "page_comment" | "source" | "entry" | "activity" | "bulletin_entry" | "card" | "acquisition" | "membership" | "interest" | "pitch" | "draft";
+        SyncedEntity: "item" | "snapshot" | "content" | "highlight" | "note" | "collection" | "collection_item" | "rendition" | "tag" | "item_tag" | "topic" | "item_topic" | "link" | "relation_type" | "concept_page" | "page" | "page_kind" | "page_link" | "page_comment" | "source" | "entry" | "activity" | "bulletin_entry" | "card" | "acquisition" | "membership" | "interest" | "pitch" | "draft" | "memory";
         Tag: {
             id: string;
             name: string;
@@ -5928,6 +5996,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Interest"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    memories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerMemoryList"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    addMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "fact" | "event" | "task";
+                    body: string;
+                    onDate?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerMemory"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body?: string;
+                    onDate?: string | null;
+                    /** @enum {string} */
+                    state?: "current" | "done";
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerMemory"];
                 };
             };
             /** @description The request failed; `error` says why. */

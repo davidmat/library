@@ -285,6 +285,60 @@ export const InterestCorrection = z.object({
 });
 export type InterestCorrection = z.infer<typeof InterestCorrection>;
 
+/**
+ * What the Librarian knows about the owner (decision 325): a fact about them, an event in their
+ * life with its date, or a task they mentioned, with its due date. Kept from the owner's own words
+ * in Chat or a comment, or written by the owner in Membership. Standing instructions are not
+ * memories: they are kept in the Notes to the Librarian.
+ */
+export const OwnerMemoryKind = z.enum(["fact", "event", "task"]);
+export type OwnerMemoryKind = z.infer<typeof OwnerMemoryKind>;
+
+export const OwnerMemoryState = z.enum(["current", "superseded", "done"]);
+export type OwnerMemoryState = z.infer<typeof OwnerMemoryState>;
+
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a date as YYYY-MM-DD");
+
+export const OwnerMemory = z.object({
+  id: z.string(),
+  kind: OwnerMemoryKind,
+  body: z.string(),
+  /** When an event happens or a task is due (YYYY-MM-DD). */
+  onDate: z.string().nullable(),
+  state: OwnerMemoryState,
+  supersededBy: z.string().nullable(),
+  /** Where it was kept from: a Chat message, a comment, or the owner writing it here. */
+  source: z.enum(["chat", "comment", "owner"]),
+  sourceId: z.string().nullable(),
+  /** The owner's words it was kept from. */
+  quote: z.string().nullable(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type OwnerMemory = z.infer<typeof OwnerMemory>;
+
+/** Body of `GET /memories`: current memories first, then done and replaced ones. */
+export const OwnerMemoryList = z.object({ memories: z.array(OwnerMemory) });
+export type OwnerMemoryList = z.infer<typeof OwnerMemoryList>;
+
+/** Body of `POST /memories`: the owner writes one down. */
+export const NewOwnerMemory = z.object({
+  kind: OwnerMemoryKind,
+  body: z.string().trim().min(3).max(500),
+  onDate: Day.nullable().optional(),
+});
+export type NewOwnerMemory = z.infer<typeof NewOwnerMemory>;
+
+/** Body of `PATCH /memories/{id}`: the owner corrects one, marks a task done or opens it again. */
+export const OwnerMemoryUpdate = z
+  .object({
+    body: z.string().trim().min(3).max(500).optional(),
+    onDate: Day.nullable().optional(),
+    state: z.enum(["current", "done"]).optional(),
+  })
+  .refine((u) => Object.keys(u).length > 0, "nothing to change");
+export type OwnerMemoryUpdate = z.infer<typeof OwnerMemoryUpdate>;
+
 /** Body of `POST /librarian/ask`. */
 export const AskLibrarian = z.object({ question: z.string().trim().min(1).max(2000) });
 export type AskLibrarian = z.infer<typeof AskLibrarian>;

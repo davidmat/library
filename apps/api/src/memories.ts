@@ -1,0 +1,225 @@
+/**
+ * What the Librarian knows about the owner (decision 325): facts, dated events and tasks, kept from
+ * the owner's own words in Chat or a comment (`InstructedActions.remember`) or written by the owner
+ * in Membership. Current ones are in the prompt of every Librarian run; a replaced fact and a done
+ * task stay, listed apart, until the owner deletes them. Standing instructions are kept in the
+ * Notes to the Librarian instead (decision 228).
+ */
+import type {
+  NewOwnerMemory,
+  OwnerMemory,
+  OwnerMemoryKind,
+  OwnerMemoryState,
+  OwnerMemoryUpdate,
+} from "@library/schema";
+import { changeRow } from "./changes";
+import { newId, now } from "./util";
+
+export interface MemoryRow {
+  id: string;
+  kind: OwnerMemoryKind;
+  body: string;
+  on_date: string | null;
+  state: OwnerMemoryState;
+  superseded_by: string | null;
+  source_type: "chat" | "comment" | "owner";
+  source_id: string | null;
+  quote: string | null;
+  created_at: number;
+  updated_at: number;
+}
+
+/** Current memories in a prompt at most, so a long life story does not crowd out the library. */
+export const PROMPT_MEMORIES = 60;
+
+const COLUMNS =
+  "id, kind, body, on_date, state, superseded_by, source_type, source_id, quote, created_at, updated_at";
+
+export function memoryOf(row: MemoryRow): OwnerMemory {
+  return {
+    id: row.id,
+    kind: row.kind,
+    body: row.body,
+    onDate: row.on_date,
+    state: row.state,
+    supersededBy: row.superseded_by,
+    source: row.source_type,
+    sourceId: row.source_id,
+    quote: row.quote,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/** The fields a change row carries for a memory: its columns, as undo writes them too. */
+export function memoryFields(row: MemoryRow): Record<string, unknown> {
+  const { id: _id, ...columns } = row;
+  return Object.fromEntries(
+    Object.entries(columns).map(([c, v]) => [c.replace(/_([a-z])/g, (_, l) => l.toUpperCase()), v]),
+  );
+}
+
+export class OwnerMemories {
+  constructor(
+    private readonly db: D1Database,
+    private readonly userId: string,
+  ) {}
+
+  async list(): Promise<OwnerMemory[]> {
+    const rows = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM owner_memories WHERE user_id = ? AND deleted_at IS NULL
+         ORDER BY CASE state WHEN 'current' THEN 0 ELSE 1 END, kind, COALESCE(on_date, ''), created_at DESC`,
+      )
+      .bind(this.userId)
+      .all<MemoryRow>();
+    return rows.results.map(memoryOf);
+  }
+
+  async row(id: string): Promise<MemoryRow | null> {
+    return this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM owner_memories WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+      )
+      .bind(this.userId, id)
+      .first<MemoryRow>();
+  }
+
+  /** The statements that keep a new memory, and its row. */
+  insert(
+    draft: Pick<MemoryRow, "kind" | "body" | "on_date" | "source_type" | "source_id" | "quote">,
+    at = now(),
+  ): { row: MemoryRow; statements: D1PreparedStatement[] } {
+    const row: MemoryRow = {
+      id: newId(),
+      ...draft,
+      state: "current",
+      superseded_by: null,
+      created_at: at,
+      updated_at: at,
+    };
+    return {
+      row,
+      statements: [
+        this.db
+          .prepare(
+            "INSERT INTO owner_memories (id, user_id, kind, body, on_date, state, source_type, source_id, quote, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'current', ?, ?, ?, ?, ?)",
+          )
+          .bind(
+            row.id,
+            this.userId,
+            row.kind,
+            row.body,
+            row.on_date,
+            row.source_type,
+            row.source_id,
+            row.quote,
+            at,
+            at,
+          ),
+        changeRow(this.db, this.userId, "memory", row.id, memoryFields(row)),
+      ],
+    };
+  }
+
+  /** The statements that change a memory's columns. */
+  set(
+    id: string,
+    values: Partial<Pick<MemoryRow, "body" | "on_date" | "state" | "superseded_by">>,
+    at = now(),
+  ): D1PreparedStatement[] {
+    const columns = Object.keys(values) as (keyof typeof values)[];
+    const fields = { ...memoryFields({ ...values, id } as MemoryRow), updatedAt: at };
+    return [
+      this.db
+        .prepare(
+          `UPDATE owner_memories SET ${columns.map((c) => `${c} = ?`).join(", ")}, updated_at = ? WHERE user_id = ? AND id = ?`,
+        )
+        .bind(...columns.map((c) => values[c] ?? null), at, this.userId, id),
+      changeRow(this.db, this.userId, "memory", id, fields),
+    ];
+  }
+
+  /** The owner writes one down in Membership. */
+  async add(draft: NewOwnerMemory): Promise<OwnerMemory> {
+    const { row, statements } = this.insert({
+      kind: draft.kind,
+      body: draft.body.replace(/\s+/g, " "),
+      on_date: draft.onDate ?? null,
+      source_type: "owner",
+      source_id: null,
+      quote: null,
+    });
+    await this.db.batch(statements);
+    return memoryOf(row);
+  }
+
+  /** The owner corrects one, or marks a task done or open again. */
+  async update(id: string, update: OwnerMemoryUpdate): Promise<OwnerMemory | null> {
+    const row = await this.row(id);
+    if (!row) return null;
+    const values: Parameters<OwnerMemories["set"]>[1] = {};
+    if (update.body !== undefined) values.body = update.body.replace(/\s+/g, " ");
+    if (update.onDate !== undefined) values.on_date = update.onDate;
+    if (update.state !== undefined) {
+      values.state = update.state;
+      if (update.state === "current") values.superseded_by = null;
+    }
+    const at = now();
+    await this.db.batch(this.set(id, values, at));
+    return memoryOf({ ...row, ...values, updated_at: at });
+  }
+
+  /** The owner deletes one: the Librarian no longer knows it. */
+  async remove(id: string): Promise<boolean> {
+    const row = await this.row(id);
+    if (!row) return false;
+    const at = now();
+    await this.db.batch([
+      this.db
+        .prepare(
+          "UPDATE owner_memories SET deleted_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+        )
+        .bind(at, at, this.userId, id),
+      changeRow(this.db, this.userId, "memory", id, {}, "delete"),
+    ]);
+    return true;
+  }
+
+  /**
+   * The prompt section: current facts, events by date and open tasks by due date, each with its
+   * id so a later message can replace one or mark a task done. Today's date is given so the
+   * Librarian can tell what is past, near or overdue.
+   */
+  async promptSection(today = new Date().toISOString().slice(0, 10)): Promise<string> {
+    const rows = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM owner_memories WHERE user_id = ? AND deleted_at IS NULL AND state = 'current'
+         ORDER BY kind, COALESCE(on_date, '9999'), created_at DESC LIMIT ?`,
+      )
+      .bind(this.userId, PROMPT_MEMORIES)
+      .all<MemoryRow>();
+    if (!rows.results.length) return `Today is ${today}. (Nothing kept about the owner yet.)`;
+    const group = (kind: OwnerMemoryKind, title: string) => {
+      const lines = rows.results
+        .filter((r) => r.kind === kind)
+        .map((r) => {
+          const when = r.on_date
+            ? kind === "task"
+              ? ` (due ${r.on_date}${r.on_date < today ? ", overdue" : ""})`
+              : ` (${r.on_date}${r.on_date < today ? ", past" : ""})`
+            : "";
+          return `- [memory:${r.id}] ${r.body}${when}`;
+        });
+      return lines.length ? `${title}:\n${lines.join("\n")}` : null;
+    };
+    return [
+      `Today is ${today}.`,
+      group("fact", "Facts"),
+      group("event", "Events"),
+      group("task", "Open tasks"),
+    ]
+      .filter(Boolean)
+      .join("\n");
+  }
+}

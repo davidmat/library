@@ -28,6 +28,7 @@ describe("bindings", () => {
       "0019_run_scores.sql",
       "0020_bench.sql",
       "0021_acquisition_claims.sql",
+      "0030_owner_memories.sql",
     ]);
   });
 
