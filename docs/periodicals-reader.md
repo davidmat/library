@@ -196,10 +196,10 @@ Four pull requests, in this order, each green on its own:
 ## As built
 
 - **The rule** classes 864 of the 915 labelled corpus entries like their label (94.4%). It looks at the whole feed: entries cut to one length are excerpts (decision 446).
-- **Opening as the page.** The reader asks for the feed's version and the page at once, shows the feed's version first and replaces it when the page arrives (decision 454). An expired entry answers 410, and the reader says the entry has expired.
+- **Opening as the page.** The reader asks for the feed's version and the page at once, shows the feed's version first and replaces it when the page arrives (decision 454). Both versions are kept while the entry is open, so the Feed and Full page toggle needs no request. The reader waits for the sources, so it knows the source's content setting before it asks for anything. An expired entry answers 410, and the reader says the entry has expired.
 - **Updates.** A changed entry keeps its read state. Its stored page, or a remembered failure, is dropped, so the next opening reads the page again.
 - **OPML.** An import writes every new source in a few batched statements and sends the first checks together, so a list of hundreds of feeds fits in one request. A feed listed under several folders takes the first (decision 451). The connector names the format (`listFormat`), so the web app's menu says "Import OPML…" without naming OPML itself.
-- **The web app.** One page serves every Periodicals address, and the child routes only name addresses (decision 453). A row read while the list is shown stays in the list, muted, until the list loads again. The arrows scroll the article when there is no entry to move to, and `Escape` goes back to the list only on a phone (decision 455).
+- **The web app.** One page serves every Periodicals address, and the child routes only name addresses (decision 453). A row read while the list is shown stays in the list, muted, until the list loads again. The arrows scroll the article when there is no entry to move to, and `Escape` goes back to the list only on a phone (decision 455). Mark all as read sends the server's `asOf` from the list's first page as its cutoff (decision 452). An entry the API does not know says so, with a link back to the list.
 - **The boundary test** counts `"feed"` only where it is used as a connector's kind, because the word also names an entry's feed version (decision 450).
 
 ## Not in this epic
