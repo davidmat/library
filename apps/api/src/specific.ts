@@ -336,7 +336,7 @@ const PRIVATE_RUN = 6;
 
 /**
  * Whether a web search carries the owner's own words: six or more words in a row from one of
- * their recent highlights or notes. A search goes to an outside provider; it names an idea or a
+ * their 2,000 newest highlights or notes. A backstop, not a guarantee: a paraphrase passes. A search goes to an outside provider; it names an idea or a
  * title, never a passage the owner kept (decision 460).
  */
 export async function quotesPrivateText(
@@ -352,9 +352,9 @@ export async function quotesPrivateText(
     runs.add(asked.slice(i, i + PRIVATE_RUN).join(" "));
   const { results } = await db
     .prepare(
-      `SELECT quote AS text FROM highlights WHERE user_id = ? AND deleted_at IS NULL
-       UNION ALL SELECT body FROM notes WHERE user_id = ? AND deleted_at IS NULL
-       LIMIT 2000`,
+      `SELECT quote AS text, created_at FROM highlights WHERE user_id = ? AND deleted_at IS NULL
+       UNION ALL SELECT body, created_at FROM notes WHERE user_id = ? AND deleted_at IS NULL
+       ORDER BY created_at DESC LIMIT 2000`,
     )
     .bind(userId, userId)
     .all<{ text: string }>();
