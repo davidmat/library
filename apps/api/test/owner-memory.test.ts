@@ -377,6 +377,33 @@ describe("what the Librarian knows about the owner", () => {
     expect((await memories(cookie)).memories.map((m) => m.body)).toEqual(["The owner keeps bees."]);
   });
 
+  it("replaces a memory only with one of the same kind", async () => {
+    const { id: userId, cookie } = await createUser();
+    const ghent = await new OwnerMemories(env.DB, userId).add({
+      kind: "fact",
+      body: "The owner lives in Ghent.",
+    });
+    recorded([
+      {
+        tools: [
+          {
+            name: "remember_about_owner",
+            arguments: {
+              kind: "task",
+              memory: "The owner needs to move to Antwerp.",
+              words: "I need to move to Antwerp",
+              supersedes: ghent.id,
+            },
+          },
+        ],
+      },
+      { text: "Noted." },
+    ]);
+    await say(userId, cookie, "I need to move to Antwerp.");
+    const { memories: kept } = await memories(cookie);
+    expect(kept.map((m) => [m.body, m.state])).toEqual([["The owner lives in Ghent.", "current"]]);
+  });
+
   it("brings back what a deleted correction had replaced", async () => {
     const { id: userId, cookie } = await createUser();
     const store = new OwnerMemories(env.DB, userId);
@@ -414,6 +441,18 @@ describe("what the Librarian knows about the owner", () => {
     expect(section.match(/Fact number/g)).toHaveLength(20);
     expect(section).toContain("(5 more not shown.)");
     expect(section).toContain("File the tax return. (due 2026-12-01, overdue)");
+
+    // Events coming up are shown before past ones, however many past ones there are.
+    for (let i = 10; i < 32; i++)
+      await store.add({
+        kind: "event",
+        body: `Past event ${i}.`,
+        onDate: `2026-11-${i < 30 ? i : 30}`,
+      });
+    await store.add({ kind: "event", body: "Trip to Lisbon.", onDate: "2026-12-20" });
+    const events = await store.promptSection("2026-12-09");
+    expect(events).toContain("Trip to Lisbon. (2026-12-20)");
+    expect(events).toContain("(3 more not shown.)");
   });
 
   it("dates events and tasks against today in the prompt", async () => {

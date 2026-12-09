@@ -213,17 +213,21 @@ export class OwnerMemories {
    * Librarian can tell what is past, near or overdue.
    */
   async promptSection(today = new Date().toISOString().slice(0, 10)): Promise<string> {
-    // Each kind is capped on its own, soonest date first, so many facts never crowd out tasks.
+    // Each kind is capped on its own, so many facts never crowd out tasks: tasks by due date (overdue
+    // first), events coming up first and then the latest past ones.
     const rows = await this.db
       .prepare(
         `SELECT * FROM (
            SELECT ${COLUMNS},
-             ROW_NUMBER() OVER (PARTITION BY kind ORDER BY COALESCE(on_date, '9999'), created_at DESC) AS place,
+             ROW_NUMBER() OVER (PARTITION BY kind ORDER BY
+               CASE WHEN kind = 'event' AND on_date < ?1 THEN 1 ELSE 0 END,
+               CASE WHEN kind = 'event' AND on_date < ?1 THEN NULL ELSE COALESCE(on_date, '9999') END,
+               on_date DESC, created_at DESC) AS place,
              COUNT(*) OVER (PARTITION BY kind) AS of_kind
-           FROM owner_memories WHERE user_id = ? AND deleted_at IS NULL AND state = 'current'
-         ) WHERE place <= ? ORDER BY kind, place`,
+           FROM owner_memories WHERE user_id = ?2 AND deleted_at IS NULL AND state = 'current'
+         ) WHERE place <= ?3 ORDER BY kind, place`,
       )
-      .bind(this.userId, PROMPT_MEMORIES_PER_KIND)
+      .bind(today, this.userId, PROMPT_MEMORIES_PER_KIND)
       .all<MemoryRow & { of_kind: number }>();
     if (!rows.results.length) return `Today is ${today}. (Nothing kept about the owner yet.)`;
     const group = (kind: OwnerMemoryKind, title: string) => {

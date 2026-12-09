@@ -394,6 +394,8 @@ export class InstructedActions {
       const old = supersedes ? known.find((m) => m.id === supersedes) : null;
       if (supersedes && (!old || old.state !== "current"))
         return { error: "supersedes must name a current memory" };
+      if (old && old.kind !== kind)
+        return { error: `supersedes must name a ${kind}: keep a new one, or mark a task done` };
       const at = now();
       const { row, statements } = memories.insert(
         {
