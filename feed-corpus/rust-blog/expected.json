@@ -1,0 +1,120 @@
+{
+  "format": "atom",
+  "title": "Rust Blog",
+  "siteUrl": "https://blog.rust-lang.org/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/",
+      "url": "https://blog.rust-lang.org/2026/11/27/Rust-1.100.1/",
+      "title": "Announcing Rust 1.100.1",
+      "author": "The Rust Release Team",
+      "published": "2026-11-27T00:00:00Z",
+      "words": 182,
+      "start": "The Rust team has published a new point release of Rust, 1.100.1. Rust is a prog",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "https://blog.rust-lang.org/2026/11/16/enabling-parallel-frontend-on-nightly/",
+      "url": "https://blog.rust-lang.org/2026/11/16/enabling-parallel-frontend-on-nightly/",
+      "title": "Enabling the parallel frontend on nightly",
+      "author": "Jakub Beránek",
+      "published": "2026-11-16T00:00:00Z",
+      "words": 1273,
+      "start": "TL;DR: We are enabling the parallel frontend of the Rust compiler on nightly by ",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/",
+      "url": "https://blog.rust-lang.org/2026/11/12/Rust-1.100.0/",
+      "title": "Announcing Rust 1.100.0",
+      "author": "The Rust Release Team",
+      "published": "2026-11-12T00:00:00Z",
+      "words": 1985,
+      "start": "The Rust team is happy to announce a new version of Rust, 1.100.0. Rust is a pro",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://blog.rust-lang.org/2026/11/11/gsoc-2026-results/",
+      "url": "https://blog.rust-lang.org/2026/11/11/gsoc-2026-results/",
+      "title": "Google Summer of Code 2026 results",
+      "author": "Jakub Beránek",
+      "published": "2026-11-11T00:00:00Z",
+      "words": 4663,
+      "start": "The Rust Project participated in Google Summer of Code (GSoC) for the third time",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://blog.rust-lang.org/2026/11/03/Rustup-1.29.3/",
+      "url": "https://blog.rust-lang.org/2026/11/03/Rustup-1.29.3/",
+      "title": "Announcing rustup 1.29.3",
+      "author": "The Rustup Team",
+      "published": "2026-11-03T00:00:00Z",
+      "words": 313,
+      "start": "The rustup team has published a new point release of rustup, 1.29.3. Rustup is t",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://blog.rust-lang.org/2026/10/26/how-to-fund-rust-contributors/",
+      "url": "https://blog.rust-lang.org/2026/10/26/how-to-fund-rust-contributors/",
+      "title": "How to fund Rust contributors",
+      "author": "Jakub Beránek",
+      "published": "2026-10-26T00:00:00Z",
+      "words": 1092,
+      "start": "TLDR: To fund general maintenance, donate to the Rust Foundation Maintainers Fun",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://blog.rust-lang.org/2026/10/20/Rustup-1.29.2/",
+      "url": "https://blog.rust-lang.org/2026/10/20/Rustup-1.29.2/",
+      "title": "Announcing rustup 1.29.2",
+      "author": "The Rustup Team",
+      "published": "2026-10-20T00:00:00Z",
+      "words": 235,
+      "start": "The rustup team is happy to announce the release of rustup version 1.29.2. Rustu",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "https://blog.rust-lang.org/2026/10/15/Rust-1.99.1/",
+      "url": "https://blog.rust-lang.org/2026/10/15/Rust-1.99.1/",
+      "title": "Announcing Rust 1.99.1",
+      "author": "The Rust Release Team",
+      "published": "2026-10-15T00:00:00Z",
+      "words": 320,
+      "start": "The Rust team has published a new point release of Rust, 1.99.1. Rust is a progr",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

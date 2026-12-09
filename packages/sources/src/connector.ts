@@ -38,6 +38,8 @@ export type Checked<Raw> =
       /** The source's own name and site, when it gives them. */
       title: string | null;
       siteUrl: string | null;
+      /** The source's icon, when it has one. */
+      icon?: string | null;
       /**
        * Set when the check found the source somewhere else (a web page that names its feed, or a
        * permanent redirect); later checks use it.
@@ -46,6 +48,16 @@ export type Checked<Raw> =
       /** Connector-specific facts the cursor is made from (validators, a content hash). */
       marker: Readonly<Record<string, string>>;
     };
+
+/** Whether an entry carries its whole piece, an opening, or nothing to read (decision 440). */
+export type ContentKind = "full" | "excerpt" | "none";
+
+/** A file an entry attaches. */
+export interface EntryEnclosure {
+  url: string;
+  type: string | null;
+  length: number | null;
+}
 
 /** One incoming piece in the common entry format (docs/data-model.md, "Entry"). */
 export interface EntryDraft {
@@ -60,6 +72,44 @@ export interface EntryDraft {
   summary: string | null;
   /** Plain text, the whole of what the source sent. */
   content: string | null;
+  /**
+   * The content as HTML, for the API to turn into blocks (decision 431). Never stored or sent to
+   * a client as it is. Connectors that have no markup leave it out.
+   */
+  html?: string | null;
+  /** When the source last changed the piece. */
+  updatedAt?: number | null;
+  /** Full, excerpt or none; connectors that leave it out are taken as full. */
+  contentKind?: ContentKind;
+  /** The lead image's address. */
+  image?: string | null;
+  enclosures?: EntryEnclosure[];
+}
+
+/** One subscription in a list the owner imports (decision 438). */
+export interface ListedSource {
+  /** The subscription form's values, as `prepare` takes them. */
+  settings: Record<string, string>;
+  /** The list's name for it. */
+  title: string | null;
+  /** The list's folder for it. */
+  folder: string | null;
+}
+
+/** A subscription as written into an exported list. */
+export interface ExportableSource {
+  address: string;
+  settings: Readonly<Record<string, string>>;
+  title: string | null;
+  siteUrl: string | null;
+  folder: string | null;
+}
+
+/** A file a connector writes. */
+export interface ListFile {
+  body: string;
+  mediaType: string;
+  filename: string;
 }
 
 export interface Connector<Raw = unknown, Cursor = unknown> {
@@ -90,6 +140,15 @@ export interface Connector<Raw = unknown, Cursor = unknown> {
   map(raw: Raw, source: SourceState<Cursor>): EntryDraft | null;
   /** The cursor the next check starts from. */
   cursor(previous: Cursor | null, checked: Checked<Raw>, entries: EntryDraft[]): Cursor;
+  /**
+   * Reads a list of subscriptions in this kind's own format (OPML for feeds). Throws a
+   * `SourceError` when the file is not one. Optional.
+   */
+  importList?(text: string): ListedSource[];
+  /** The list format's name and the file types it accepts; required with `importList`. */
+  listFormat?: { name: string; accept: string };
+  /** Writes the owner's subscriptions of this kind as a list. Optional. */
+  exportList?(sources: ExportableSource[], at: number): ListFile;
 }
 
 /** A failure to show the owner: a wrong address, a source that is down, a page that is no feed. */

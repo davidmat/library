@@ -1,0 +1,14 @@
+{
+  "url": "https://www.hillelwayne.com/index.xml",
+  "capturedAt": "2026-12-09T16:37:31Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "text/xml; charset=utf-8",
+    "etag": "W/\"2721344a0e5a9c34203ef0aa7e4478d0\"",
+    "last-modified": "Wed, 02 Sep 2026 14:56:13 GMT"
+  },
+  "bytesSent": 480915,
+  "entriesSent": 17,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

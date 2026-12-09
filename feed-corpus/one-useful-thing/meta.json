@@ -1,0 +1,14 @@
+{
+  "url": "https://www.oneusefulthing.org/feed",
+  "capturedAt": "2026-12-09T16:37:48Z",
+  "category": "newsletter",
+  "headers": {
+    "content-type": "application/xml; charset=utf-8",
+    "etag": "W/\"e16f5-PwSvGldks8kisu/aCsjAXwwkhIs\"",
+    "cache-control": "no-cache"
+  },
+  "bytesSent": 923381,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

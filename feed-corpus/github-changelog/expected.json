@@ -1,0 +1,108 @@
+{
+  "format": "rss",
+  "title": "GitHub Changelog",
+  "siteUrl": "https://blog.github.com/changelog/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://github.blog/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga",
+      "url": "https://blog.github.com/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga/",
+      "title": "Dependabot self-hosted runners will require Docker 23+",
+      "author": null,
+      "published": "2026-12-08T22:21:55Z",
+      "words": 121,
+      "start": "Starting February 1, 2027, Dependabot updates on self-hosted runners using Docke"
+    },
+    {
+      "key": "https://github.blog/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga",
+      "url": "https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/",
+      "title": "Dependabot alerts now pause on inactive repositories",
+      "author": null,
+      "published": "2026-12-08T21:56:45Z",
+      "words": 217,
+      "start": "GitHub now turns off Dependabot alerts on most repositories with no activity in ",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://github.blog/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api",
+      "url": "https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/",
+      "title": "Manage custom pattern dry runs via REST API",
+      "author": null,
+      "published": "2026-12-08T21:56:25Z",
+      "words": 290,
+      "start": "You can now start, monitor, and request cancellation of secret scanning custom p",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://github.blog/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs",
+      "url": "https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/",
+      "title": "Secret scanning for GitHub Actions workflow logs is generally available",
+      "author": null,
+      "published": "2026-12-08T21:48:06Z",
+      "words": 326,
+      "start": "Secret scanning alerts for GitHub Actions workflow logs are now generally availa",
+      "blocks": [
+        "heading",
+        "table"
+      ]
+    },
+    {
+      "key": "https://github.blog/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga",
+      "url": "https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/",
+      "title": "New Lightfield detector, fewer Google false positives",
+      "author": null,
+      "published": "2026-12-08T19:32:08Z",
+      "words": 151,
+      "start": "This update expands secret scanning's detection coverage: New detector: Lightfie",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://github.blog/changelog/2026-12-04-billing-contact-emails-need-verification",
+      "url": "https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/",
+      "title": "Billing contact email verification is now available",
+      "author": null,
+      "published": "2026-12-04T23:13:59Z",
+      "words": 262,
+      "start": "Billing email verification is now available as an additional guardrail for organ",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://github.blog/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga",
+      "url": "https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/",
+      "title": "New GitHub Apps and OAuth apps require expiring user tokens",
+      "author": null,
+      "published": "2026-12-04T22:59:55Z",
+      "words": 213,
+      "start": "Starting January 5, 2027, newly registered GitHub Apps and OAuth apps support on",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://github.blog/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports",
+      "url": "https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/",
+      "title": "Copilot usage metrics API adds user pull request activity",
+      "author": null,
+      "published": "2026-12-04T22:38:42Z",
+      "words": 383,
+      "start": "The user-level 1-day and 28-day reports in the Copilot usage metrics API now inc",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

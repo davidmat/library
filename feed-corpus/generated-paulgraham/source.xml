@@ -1,0 +1,120 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+  <channel>
+    <title>Paul Graham Essays</title>
+    <link>https://paulgraham.com/articles.html</link>
+    <description>Paul Graham's Essays and Writings</description>
+    <atom:link href="https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_paulgraham.xml" rel="self"/>
+    <docs>http://www.rssboard.org/rss-specification</docs>
+    <generator>python-feedgen</generator>
+    <language>en</language>
+    <lastBuildDate>Sun, 04 Oct 2026 23:04:54 +0000</lastBuildDate>
+    <item>
+      <title>Making Startups Powerful</title>
+      <link>https://paulgraham.com/powerful.html</link>
+      <description>One of the most useful heuristics I have when doing office hours
+with startups is to ask: what would make this company more powerful?
+Asking how the company could make more money is a good heuristic
+too, but it tends to yield incremental improvements. Whereas thinking
+about how to make it more powerful will sometimes make it orders
+of magnitude more valuable.There are a lot of different variants of this question, depending
+on the type of company. Is there a way to transform the company
+from a me...</description>
+      <guid isPermaLink="false">https://paulgraham.com/powerful.html</guid>
+      <pubDate>Tue, 01 Sep 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>How Universities Should Prepare Founders</title>
+      <link>https://paulgraham.com/prepare.html</link>
+      <description>How should universities prepare students to start startups?
+Y Combinator is in the perfect position to answer this
+question, because we get them next. We're like grad school.
+And because YC has had 20 years to refine its model of what
+a promising founder looks like, you probably won't find a
+better target.What do the YC partners look for? It's surprisingly simple.
+They want people who are good at building things and have a
+habit of doing it.The hard part of startups is product: knowing what to b...</description>
+      <guid isPermaLink="false">https://paulgraham.com/prepare.html</guid>
+      <pubDate>Sat, 01 Aug 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>How to Earn a Billion Dollars</title>
+      <link>https://paulgraham.com/earn.html</link>
+      <description>(This is based on a talk I gave at the Oxford Union.)Since this is apparently the future prime ministers' club, I'm going
+to tell you about something it would be good if more politicians
+understood: I'm going to tell you how people become billionaires.
+I hope this will be useful to you even if you don't plan to go into
+politics. Those of you who don't become prime minister can become
+billionaires instead.The reason I know about this topic is that 21 years ago Jessica and
+I started something call...</description>
+      <guid isPermaLink="false">https://paulgraham.com/earn.html</guid>
+      <pubDate>Mon, 01 Jun 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>How to Convert Between Wealth and Income Tax</title>
+      <link>https://paulgraham.com/winc.html</link>
+      <description>How do you convert between wealth and income tax? If a government
+imposes a wealth tax of 1%, what's the equivalent in income tax?It's clear from the way most politicians talk about the subject
+that they not only don't know the answer, but don't even realize
+there's such a question.In fact the conversion rate between them is about 20. A wealth tax
+of 1% is equivalent to an income tax of 20%.To convert between wealth and income tax rates, you have to divide
+by the rate of return on capital. The c...</description>
+      <guid isPermaLink="false">https://paulgraham.com/winc.html</guid>
+      <pubDate>Fri, 01 May 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>The Brand Age</title>
+      <link>https://paulgraham.com/brandage.html</link>
+      <description>In the early 1970s, disaster struck the Swiss watch industry. Now
+people call it the quartz crisis, but in fact it was a compound of
+three separate disasters that all happened at about the same time.The first was competition from Japan. The Swiss had been watching
+the Japanese in the rear view mirror all through the 1960s, and
+they'd been improving at an alarming rate. But even so the Swiss
+were surprised in 1968 when the Japanese swept all the top spots
+for mechanical watches at the Geneva Obse...</description>
+      <guid isPermaLink="false">https://paulgraham.com/brandage.html</guid>
+      <pubDate>Sun, 01 Mar 2026 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>The Shape of the Essay Field</title>
+      <link>https://paulgraham.com/field.html</link>
+      <description>An essay has to tell people something they don't already know. But
+there are three different reasons people might not know something,
+and they yield three very different kinds of essays.One reason people won't know something is if it's not important to
+know. That doesn't mean it will make a bad essay. For example, you
+might write a good essay about a particular model of car. Readers
+would learn something from it. It would add to their picture of the
+world. For a handful of readers it might even ...</description>
+      <guid isPermaLink="false">https://paulgraham.com/field.html</guid>
+      <pubDate>Sun, 01 Jun 2025 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>Good Writing</title>
+      <link>https://paulgraham.com/goodwriting.html</link>
+      <description>There are two senses in which writing can be good: it can
+sound good, and the ideas can be right. It can have nice,
+flowing sentences, and it can draw correct conclusions
+about important things. It might seem as if these two
+kinds of good would be unrelated, like the speed of a car
+and the color it's painted. And yet I don't think they
+are. I think writing that sounds good is more likely to
+be right.So here we have the most exciting kind of idea: one that
+seems both preposterous and true. Let's ...</description>
+      <guid isPermaLink="false">https://paulgraham.com/goodwriting.html</guid>
+      <pubDate>Thu, 01 May 2025 00:00:00 +0000</pubDate>
+    </item>
+    <item>
+      <title>What to Do</title>
+      <link>https://paulgraham.com/do.html</link>
+      <description>What should one do? That may seem a strange question, but it's not
+meaningless or unanswerable. It's the sort of question kids ask
+before they learn not to ask big questions. I only came across it
+myself in the process of investigating something else. But once I
+did, I thought I should at least try to answer it.So what should one do? One should help people, and take care of
+the world. Those two are obvious. But is there anything else? When
+I ask that, the answer that pops up is Make good new thi...</description>
+      <guid isPermaLink="false">https://paulgraham.com/do.html</guid>
+      <pubDate>Sat, 01 Mar 2025 00:00:00 +0000</pubDate>
+    </item>
+  </channel>
+</rss>

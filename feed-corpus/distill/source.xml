@@ -1,0 +1,72 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Distill</title>
+    <link>https://distill.pub</link>
+    <atom:link href="https://distill.pub/rss.xml" rel="self" type="application/rss+xml"/>
+    <description>Homepage articles from Distill</description>
+    <lastBuildDate>Tue, 02 Aug 2022 21:49:04 -0400</lastBuildDate>
+    <image>
+      <title>Distill</title>
+      <url>https://distill.pub/favicon.png</url>
+      <link>https://distill.pub</link>
+    </image>
+    <language>en-us</language>
+    <ttl>60</ttl>
+    <item>
+      <title>Understanding Convolutions on Graphs</title>
+      <link>https://distill.pub/2021/understanding-gnns</link>
+      <description>Understanding the building blocks and design choices of graph neural networks.</description>
+      <guid>https://distill.pub/2021/understanding-gnns</guid>
+      <pubDate>Thu, 02 Sep 2021 20:0:0 Z</pubDate>
+    </item>
+    <item>
+      <title>A Gentle Introduction to Graph Neural Networks</title>
+      <link>https://distill.pub/2021/gnn-intro</link>
+      <description>What components are needed for building learning algorithms that leverage the structure and properties of graphs?</description>
+      <guid>https://distill.pub/2021/gnn-intro</guid>
+      <pubDate>Thu, 02 Sep 2021 20:0:0 Z</pubDate>
+    </item>
+    <item>
+      <title>Distill Hiatus</title>
+      <link>https://distill.pub/2021/distill-hiatus</link>
+      <description>After five years, Distill will be taking a break.</description>
+      <guid>https://distill.pub/2021/distill-hiatus</guid>
+      <pubDate>Fri, 02 Jul 2021 20:0:0 Z</pubDate>
+    </item>
+    <item>
+      <title>Adversarial Reprogramming of Neural Cellular Automata</title>
+      <link>https://distill.pub/selforg/2021/adversarial</link>
+      <description>Reprogramming Neural CA to exhibit novel behaviour, using adversarial attacks.</description>
+      <guid>https://distill.pub/selforg/2021/adversarial</guid>
+      <pubDate>Thu, 06 May 2021 20:0:0 Z</pubDate>
+    </item>
+    <item>
+      <title>Weight Banding</title>
+      <link>https://distill.pub/2020/circuits/weight-banding</link>
+      <description>Weights in the final layer of common visual models appear as horizontal bands. We investigate how and why.</description>
+      <guid>https://distill.pub/2020/circuits/weight-banding</guid>
+      <pubDate>Thu, 08 Apr 2021 20:0:0 Z</pubDate>
+    </item>
+    <item>
+      <title>Branch Specialization</title>
+      <link>https://distill.pub/2020/circuits/branch-specialization</link>
+      <description>When a neural network layer is divided into multiple branches, neurons self-organize into coherent groupings.</description>
+      <guid>https://distill.pub/2020/circuits/branch-specialization</guid>
+      <pubDate>Mon, 05 Apr 2021 20:0:0 Z</pubDate>
+    </item>
+    <item>
+      <title>Multimodal Neurons in Artificial Neural Networks</title>
+      <link>https://distill.pub/2021/multimodal-neurons</link>
+      <description>We report the existence of multimodal neurons in artificial neural networks, similar to those found in the human brain.</description>
+      <guid>https://distill.pub/2021/multimodal-neurons</guid>
+      <pubDate>Thu, 04 Mar 2021 20:0:0 Z</pubDate>
+    </item>
+    <item>
+      <title>Self-Organising Textures</title>
+      <link>https://distill.pub/selforg/2021/textures</link>
+      <description>Neural Cellular Automata learn to generate textures, exhibiting surprising properties.</description>
+      <guid>https://distill.pub/selforg/2021/textures</guid>
+      <pubDate>Thu, 11 Feb 2021 20:0:0 Z</pubDate>
+    </item>
+  </channel>
+</rss>

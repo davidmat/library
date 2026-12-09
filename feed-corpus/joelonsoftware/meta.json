@@ -1,0 +1,15 @@
+{
+  "url": "https://www.joelonsoftware.com/feed/",
+  "capturedAt": "2026-12-09T16:37:31Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/rss+xml; charset=UTF-8",
+    "etag": "W/\"93822cf81dc6b455a0d98af5ea95f6db\"",
+    "last-modified": "Tue, 12 Mar 2024 16:23:46 GMT",
+    "cache-control": "max-age=300, must-revalidate"
+  },
+  "bytesSent": 101462,
+  "entriesSent": 10,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

@@ -14,12 +14,14 @@ These pages are the `docs/` folder of [davidmat/library](https://github.com/davi
 | [Decisions](decisions.md) | Every settled decision, its reason and the alternative considered |
 | [Roadmap](roadmap.md) | The rules and order of the milestones; each milestone is a GitHub issue |
 | [Test corpus](test-corpus.md) | The rules of the extraction test corpus |
+| [Periodicals as a feed reader](periodicals-reader.md) | The analysis and specification for reading whole articles in Periodicals (planned) |
+| [Feed corpus](feed-corpus.md) | The real feeds the Periodicals parser is tested against |
 | [Model test bench](test-bench.md) | The bench that compares models on every AI task, and its recorded runs |
 | [Cloud setup](cloud-setup.md) | The cloud environment's settings and session prompts |
 | [Connect an assistant](assistants.md) | The Library connector for Claude and ChatGPT, and the Agent Skill that goes with it |
 
 ## What is built today
 
-Milestones 1 to 15 are built: saving, the reader and highlights, the Chrome extension, enrichment and search, media and documents, Periodicals, the Librarian, the Publicist, the MCP server, the Library shelves with the generated API client, the Encyclopedia, Chat with Bulletin cards, media captures and the redesign of every screen. The model test bench is built too. Milestones 16 (acceptance, first round) and 17 (AI optimisation, with WebMCP) are in progress.
+Milestones 1 to 15 are built: saving, the reader and highlights, the Chrome extension, enrichment and search, media and documents, Periodicals, the Librarian, the Publicist, the MCP server, the Library shelves with the generated API client, the Encyclopedia, Chat with Bulletin cards, media captures and the redesign of every screen. The model test bench is built too. Milestones 16 (acceptance, first round) and 17 (AI optimisation, with WebMCP) are in progress. Periodicals is a feed reader ([#152](https://github.com/davidmat/library/issues/152)): the whole article is read in the app.
 
 The concept agreed on 08/12/2026 is the target the product spec, the architecture and the data model describe. Its new parts (shelves, the Encyclopedia, Chat and Bulletin cards, media captures) were milestones 11 to 14, and all of them are built. The [roadmap](roadmap.md) has the order, and each milestone's scope and acceptance criteria are in its [GitHub issue](https://github.com/davidmat/library/issues?q=label%3Aroadmap).

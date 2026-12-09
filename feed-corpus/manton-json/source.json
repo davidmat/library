@@ -1,0 +1,69 @@
+{
+  "version": "https://jsonfeed.org/version/1",
+  "title": "Manton Reece",
+  "icon": "https://avatars.micro.blog/avatars/2025/22/3.jpg",
+  "home_page_url": "https://www.manton.org/",
+  "feed_url": "https://www.manton.org/feed.json",
+  "items": [
+    {
+      "id": "http://manton.micro.blog/2026/12/09/this-blog-post-from-rogue.html",
+      "content_html": "<p><a href=\"https://weblog.rogueamoeba.com/2026/12/09/soundsource-6-3-and-new-macos-permissions/\">This blog post from Rogue Amoeba</a> about SoundSource highlights how over-the-top the new scare sheets in macOS are. SoundSource routes audio! It&rsquo;s not reading your email, Slack message, and photos:</p>\n<blockquote>\n<p>This dialog implies that the app will access frightening amounts of personal data. SoundSource most certainly does not.</p>\n</blockquote>\n",
+      "date_published": "2026-12-09T10:24:54-06:00",
+      "url": "https://www.manton.org/2026/12/09/this-blog-post-from-rogue.html"
+    },
+    {
+      "id": "http://manton.micro.blog/2026/12/08/spurs-might-win-this-game.html",
+      "content_html": "<p>Spurs might win this game but it feels costly, with Dylan and Keldon both hurt and a few other players banged up. 🏀</p>\n",
+      "date_published": "2026-12-08T23:06:12-06:00",
+      "url": "https://www.manton.org/2026/12/08/spurs-might-win-this-game.html"
+    },
+    {
+      "id": "http://manton.micro.blog/2026/12/08/quick-video-to-mark-the.html",
+      "content_html": "<p>Quick video to mark the first day of the photo challenge, with a little info on the notebook giveaway. 📙</p>\n<p><video src=\"https://cdn.uploads.micro.mov/10/2026/holiday-notebook/playlist.m3u8\" poster=\"https://cdn.uploads.micro.blog/10/2026/frames/1914934-16-5415d2.jpg\" width=\"1080\" height=\"1080\" controls=\"controls\" playsinline=\"playsinline\" preload=\"metadata\"></video></p>\n",
+      "date_published": "2026-12-08T19:28:21-06:00",
+      "url": "https://www.manton.org/2026/12/08/quick-video-to-mark-the.html",
+      "tags": [
+        "Videos"
+      ]
+    },
+    {
+      "id": "http://manton.micro.blog/2026/12/08/gnome-tree-ornament-for-first.html",
+      "content_html": "<p>Gnome tree ornament for first day of the Micro.blog photo challenge, “knitted”. 🧶</p>\n<img src=\"https://cdn.uploads.micro.blog/10/2026/c14dd126-aa98-43e4-a1f0-4ff85ba0c4ee.jpg\" width=\"600\" height=\"600\" alt=\"A knitted gnome ornament with a red hat, white beard, and gray nose hangs on a green Christmas tree decorated with white string lights.\">\n",
+      "date_published": "2026-12-08T18:50:34-06:00",
+      "url": "https://www.manton.org/2026/12/08/gnome-tree-ornament-for-first.html",
+      "tags": [
+        "Photos"
+      ]
+    },
+    {
+      "id": "http://manton.micro.blog/2026/12/08/love-seeing-the-knitted-photos.html",
+      "content_html": "<p>Love seeing the “knitted” photos showing up in my timeline so far. We’ll collect all of them together as the photo challenge goes on. Check out <a href=\"https://challenges.micro.blog/\">the Micro.blog challenges blog</a> for the announcement.</p>\n",
+      "date_published": "2026-12-08T14:22:37-06:00",
+      "url": "https://www.manton.org/2026/12/08/love-seeing-the-knitted-photos.html"
+    },
+    {
+      "id": "http://manton.micro.blog/2026/12/08/daniel-jalkut-teases-his-upcoming.html",
+      "content_html": "<p>Daniel Jalkut <a href=\"https://danielpunkass.micro.blog/2026/12/08/ai-is-definitely-magic-but.html\">teases his upcoming new Mac app</a>, in the context of writing about AI and how iteration still takes a while:</p>\n<blockquote>\n<p>AI is definitely magic, but it needs a human hand. I’ve spent about two months leaning on AI to help me build a major new product that I think will be best of class for the Mac.</p>\n</blockquote>\n",
+      "date_published": "2026-12-08T12:29:49-06:00",
+      "url": "https://www.manton.org/2026/12/08/daniel-jalkut-teases-his-upcoming.html",
+      "tags": [
+        "Artificial Intelligence"
+      ]
+    },
+    {
+      "id": "http://manton.micro.blog/2026/12/08/ive-noticed-that-sign-in.html",
+      "content_html": "<p>I&rsquo;ve noticed that <em>Sign in with Apple</em> seems to frequently lock my Apple account when I use it to sign into other websites. It&rsquo;s discouraging me from using it in more places.</p>\n",
+      "date_published": "2026-12-08T12:13:12-06:00",
+      "url": "https://www.manton.org/2026/12/08/ive-noticed-that-sign-in.html"
+    },
+    {
+      "id": "http://manton.micro.blog/2026/12/08/updated-microblog-on-the-web.html",
+      "content_html": "<p>Updated Micro.blog on the web today with new options for movies. It&rsquo;s now easier to see just your movie-related blog posts. There&rsquo;s also a new Watchlist tab to keep track of movies or TV shows you want to watch and then blog about. Letterboxd file import will populate your watchlist.</p>\n<img src=\"https://cdn.uploads.micro.blog/10/2026/paste-f8270bd1.png\" width=\"600\" height=\"411\" alt=\"A list of blog entries about various movies and TV shows, including comments and viewing dates, is displayed on a web page.\">\n",
+      "date_published": "2026-12-08T10:30:00-06:00",
+      "url": "https://www.manton.org/2026/12/08/updated-microblog-on-the-web.html",
+      "tags": [
+        "Photos"
+      ]
+    }
+  ]
+}

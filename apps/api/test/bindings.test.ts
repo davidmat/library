@@ -31,6 +31,7 @@ describe("bindings", () => {
       "0030_owner_memories.sql",
       "0032_job_runs.sql",
       "0033_encyclopedia_retake.sql",
+      "0034_feed_reader.sql",
     ]);
   });
 

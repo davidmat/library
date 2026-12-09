@@ -1,0 +1,110 @@
+{
+  "format": "atom",
+  "title": "The Fly Blog",
+  "siteUrl": "https://fly.io/blog/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://fly.io/blog/holding-the-door-for-agents/",
+      "url": "https://fly.io/blog/holding-the-door-for-agents/",
+      "title": "Holding the Door for Agents",
+      "author": "Fly",
+      "published": "2026-11-23T00:00:00Z",
+      "words": 1700,
+      "start": "The agents, man. They’re everywhere. At least 55% of deployments to Fly.io are n",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://fly.io/blog/petsem/",
+      "url": "https://fly.io/blog/petsem/",
+      "title": "Petsem: Sometimes Dead Is Better",
+      "author": "Fly",
+      "published": "2026-11-20T00:00:00Z",
+      "words": 1280,
+      "start": "It’s a hard time to be in infosec. Not that it was ever easy, mind you, but nowa",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "https://fly.io/blog/throwing-out-the-phonebook/",
+      "url": "https://fly.io/blog/throwing-out-the-phonebook/",
+      "title": "Throwing Out The Phonebook",
+      "author": "Fly",
+      "published": "2026-11-13T00:00:00Z",
+      "words": 2329,
+      "start": "There’s really only one hard problem in software engineering: synchronization. O",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://fly.io/blog/well-that-wasnt-fun/",
+      "url": "https://fly.io/blog/well-that-wasnt-fun/",
+      "title": "Well, That Wasn't Fun: October 16 '26",
+      "author": "Fly",
+      "published": "2026-11-06T00:00:00Z",
+      "words": 1513,
+      "start": "October 16, 2026 began like any other day at Fly.io (meaning, we were anticipati",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://fly.io/blog/feng-shui-for-robots/",
+      "url": "https://fly.io/blog/feng-shui-for-robots/",
+      "title": "Feng Shui for Robots: The Fly MCP Server",
+      "author": "Fly",
+      "published": "2026-10-23T00:00:00Z",
+      "words": 1019,
+      "start": "In Databricks’ State of AI Agents 2026 report, there’s a chart from Neon’s telem",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "https://fly.io/blog/sprites-block-device/",
+      "url": "https://fly.io/blog/sprites-block-device/",
+      "title": "SBD: We Have a Filesystem at Home",
+      "author": "Fly",
+      "published": "2026-10-22T00:00:00Z",
+      "words": 1247,
+      "start": "I have unkind things to say about people who make their own pasta. Here, I’ll on",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "https://fly.io/blog/sprites-mcp/",
+      "url": "https://fly.io/blog/sprites-mcp/",
+      "title": "Your Agent Speaks MCP. Give It a Computer.",
+      "author": "Fly",
+      "published": "2026-09-03T00:00:00Z",
+      "words": 1051,
+      "start": "Sprites are disposable cloud computers. They appear instantly, always include du",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "https://fly.io/blog/kurt-scott-money-sprites/",
+      "url": "https://fly.io/blog/kurt-scott-money-sprites/",
+      "title": "Turn And Face The Strange",
+      "author": "Fly",
+      "published": "2026-07-24T00:00:00Z",
+      "words": 2405,
+      "start": "We’re Fly.io, a public cloud platform that is both our favorite way to put an ap",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    }
+  ]
+}

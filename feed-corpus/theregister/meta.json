@@ -1,0 +1,13 @@
+{
+  "url": "https://www.theregister.com/headlines.atom",
+  "finalUrl": "https://api.theregister.com/api/v1/article?orderBy=published&site_id=2&remapper=rss&content=node",
+  "capturedAt": "2026-12-09T16:37:58Z",
+  "category": "news",
+  "headers": {
+    "content-type": "application/xml"
+  },
+  "bytesSent": 281532,
+  "entriesSent": 50,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

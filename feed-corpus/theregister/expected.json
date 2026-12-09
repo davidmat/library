@@ -1,0 +1,91 @@
+{
+  "format": "rss",
+  "title": "www.theregister.com - Articles",
+  "siteUrl": "https://www.theregister.com",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://www.theregister.com/a/5315609",
+      "url": "https://www.theregister.com/off-prem/2026/12/09/kodak-brings-microfilm-back-into-the-picture/5315609",
+      "title": "Kodak brings microfilm back into the picture",
+      "author": "Richard Speed",
+      "published": "2026-12-09T16:10:32Z",
+      "words": 438,
+      "start": "Kodak is returning to microfilm manufacturing, pitching the analog format as a l",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.theregister.com/a/5314742",
+      "url": "https://www.theregister.com/networks/2026/12/09/sponsored-scale-across-the-new-era-of-ai-networking/5314742",
+      "title": "Scale Across the New Era of AI Networking",
+      "author": "David Gordon",
+      "published": "2026-12-09T16:00:00Z",
+      "words": 313,
+      "start": "Linking data centers is not new. Data center interconnect, or DCI, has carried t",
+      "blocks": [
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.theregister.com/a/5315603",
+      "url": "https://www.theregister.com/cyber-crime/2026/12/09/sms-blaster-operator-busted-after-phishing-texts-hit-the-cops-who-pulled-him-over/5315603",
+      "title": "SMS blaster operator busted after phishing texts hit the cops who pulled him over",
+      "author": "Connor Jones",
+      "published": "2026-12-09T15:49:04Z",
+      "words": 809,
+      "start": "A fraudster whose SMS blaster sent phishing texts to the police officers stoppin",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.theregister.com/a/5315575",
+      "url": "https://www.theregister.com/offbeat/2026/12/09/us-satellites-sneak-a-peek-inside-chinas-secretive-spaceplane/5315575",
+      "title": "US satellites sneak a peek inside China's secretive spaceplane",
+      "author": "Richard Speed",
+      "published": "2026-12-09T14:45:00Z",
+      "words": 401,
+      "start": "China's secretive spaceplane has been photographed with its payload bay open, gi",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.theregister.com/a/5315545",
+      "url": "https://www.theregister.com/saas/2026/12/09/cloudflare-hikes-r2-storage-prices-23-keeps-egress-free/5315545",
+      "title": "Cloudflare hikes R2 storage prices 23%, keeps egress free",
+      "author": "Richard Speed",
+      "published": "2026-12-09T14:03:00Z",
+      "words": 345,
+      "start": "Cloudflare is raising R2 Standard storage prices by 23 percent in 2027, blaming ",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.theregister.com/a/5315494",
+      "url": "https://www.theregister.com/on-prem/2026/12/09/microsoft-issues-a-hotpatch-for-a-hotpatch-on-the-same-day/5315494",
+      "title": "Microsoft issues a hotpatch for a hotpatch on the same day",
+      "author": "Richard Speed",
+      "published": "2026-12-09T13:23:00Z",
+      "words": 320,
+      "start": "Microsoft released an emergency Windows Server hotpatch on Tuesday to deliver a ",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.theregister.com/a/5315064",
+      "url": "https://www.theregister.com/offbeat/2026/12/09/this-elevator-is-headed-for-a-kernel-panic/5315064",
+      "title": "This elevator is headed for a kernel panic",
+      "author": "Richard Speed",
+      "published": "2026-12-09T12:33:00Z",
+      "words": 326,
+      "start": "We all know the feeling. You're standing in an elevator. The lights flicker. An ",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.theregister.com/a/5315534",
+      "url": "https://www.theregister.com/security/2026/12/09/uk-plans-new-powers-to-keep-suspected-hackers-on-a-tight-leash/5315534",
+      "title": "UK plans new powers to keep suspected hackers on a tight leash",
+      "author": "Connor Jones",
+      "published": "2026-12-09T12:01:23Z",
+      "words": 1066,
+      "start": "The UK government plans to introduce cyber risk orders (CROs) that would restric",
+      "enclosures": 1
+    }
+  ]
+}

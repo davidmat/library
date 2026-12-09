@@ -1,0 +1,14 @@
+{
+  "url": "https://deepmind.google/blog/rss.xml",
+  "capturedAt": "2026-12-09T16:37:46Z",
+  "category": "ai",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "\"j7PEhA\"",
+    "cache-control": "public, max-age=60"
+  },
+  "bytesSent": 66084,
+  "entriesSent": 100,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

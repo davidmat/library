@@ -1,0 +1,14 @@
+{
+  "url": "https://www.smashingmagazine.com/feed/",
+  "capturedAt": "2026-12-09T16:37:57Z",
+  "category": "news",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "W/\"5bf56fab95ea6eef919269f1e4a8fec6-ssl\"",
+    "cache-control": "No-Cache"
+  },
+  "bytesSent": 1379755,
+  "entriesSent": 40,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

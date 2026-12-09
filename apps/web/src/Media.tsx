@@ -34,7 +34,7 @@ const YOUTUBE_LISTEN_TRIES = 120;
 export const MEDIA_POLL_MS = 3000;
 
 /** YouTube's embedded player, seeked through its postMessage interface (no script to load). */
-function YouTubePlayer({
+export function YouTubePlayer({
   videoId,
   frameRef,
   startAt,

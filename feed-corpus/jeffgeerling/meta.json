@@ -1,0 +1,15 @@
+{
+  "url": "https://www.jeffgeerling.com/blog.xml",
+  "capturedAt": "2026-12-09T16:37:34Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "\"74f7-6621246097ee4-gzip\"",
+    "last-modified": "Mon, 07 Dec 2026 21:54:44 GMT",
+    "cache-control": "max-age=1800"
+  },
+  "bytesSent": 29943,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

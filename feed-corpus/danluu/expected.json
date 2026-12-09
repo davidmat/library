@@ -1,0 +1,49 @@
+{
+  "format": "rss",
+  "title": null,
+  "siteUrl": "https://danluu.com/atom/index.xml",
+  "content": "full",
+  "notes": "The channel has an empty title and names the feed itself as its link. Full articles are in description.",
+  "entries": [
+    {
+      "key": "https://danluu.com/astra-testing/",
+      "url": "https://danluu.com/astra-testing/",
+      "title": "Test/verification technique effectiveness with Astra",
+      "author": null,
+      "published": "2026-11-02T00:00:00Z",
+      "words": 4376,
+      "start": "When we looked at how well agents used test/verification techniques in August1, ",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://danluu.com/ambitious/",
+      "url": "https://danluu.com/ambitious/",
+      "title": "“We should be more ambitious with the software we build”",
+      "author": null,
+      "published": "2026-10-24T00:00:00Z",
+      "words": 7227,
+      "start": "Since early this year, Michael Malis (of pgrust) has been showing me interesting",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://danluu.com/brain-off/",
+      "url": "https://danluu.com/brain-off/",
+      "title": "There's no point at which turning your brain off will work",
+      "author": null,
+      "published": "2026-09-18T00:00:00Z",
+      "words": 3136,
+      "start": "In early 2025, I started seeing people turn off their brain as they use LLMs1. T",
+      "blocks": [
+        "list"
+      ]
+    }
+  ]
+}

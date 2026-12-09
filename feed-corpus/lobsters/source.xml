@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Lobsters</title>
+    <link>https://lobste.rs/</link>
+    <atom:link href="https://lobste.rs/rss?token=asdfasdf" rel="self"/>
+    <description></description>
+    <pubDate>Wed, 09 Dec 2026 08:33:41 -0600</pubDate>
+    <ttl>120</ttl>
+    <item>
+      <title>Proofs for free</title>
+      <link>https://elm-lang.org/news/proofs-for-free</link>
+      <guid>https://lobste.rs/s/rdrc21</guid>
+      <author>elm-lang.org via giacomo_cavalieri</author>
+      <pubDate>Wed, 09 Dec 2026 08:33:41 -0600</pubDate>
+      <comments>https://lobste.rs/s/rdrc21/proofs_for_free</comments>
+      <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/rdrc21/proofs_for_free"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+      <category>programming</category>
+    </item>
+    <item>
+      <title>Making rustc faster with TPDE</title>
+      <link>https://technop.org/blog/tpde/</link>
+      <guid>https://lobste.rs/s/xtgdzi</guid>
+      <author>technop.org via itamarst</author>
+      <pubDate>Tue, 08 Dec 2026 17:03:28 -0600</pubDate>
+      <comments>https://lobste.rs/s/xtgdzi/making_rustc_faster_with_tpde</comments>
+      <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/xtgdzi/making_rustc_faster_with_tpde"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+      <category>rust</category>
+      <category>performance</category>
+    </item>
+    <item>
+      <title>What is your personal infosec setup?</title>
+      <link>https://lobste.rs/s/l9iu1f/what_is_your_personal_infosec_setup</link>
+      <guid>https://lobste.rs/s/l9iu1f</guid>
+      <author> by dhruvp</author>
+      <pubDate>Wed, 09 Dec 2026 04:38:00 -0600</pubDate>
+      <comments>https://lobste.rs/s/l9iu1f/what_is_your_personal_infosec_setup</comments>
+      <description>&lt;p&gt;With all the recent breaches and lots more to come, what are you all doing for your personal security?&lt;/p&gt;
+</description>
+      <category>security</category>
+      <category>ask</category>
+    </item>
+    <item>
+      <title>Installing NetBSD 11.1 on a HP Jornada 680 in 2026</title>
+      <link>https://journal.bsd.cafe/2026/12/09/installing-netbsd-11-1-on-a-hp-jornada-680-in-2026/</link>
+      <guid>https://lobste.rs/s/vsm96n</guid>
+      <author>journal.bsd.cafe via draga79</author>
+      <pubDate>Wed, 09 Dec 2026 05:44:20 -0600</pubDate>
+      <comments>https://lobste.rs/s/vsm96n/installing_netbsd_11_1_on_hp_jornada_680</comments>
+      <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/vsm96n/installing_netbsd_11_1_on_hp_jornada_680"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+      <category>netbsd</category>
+      <category>retrocomputing</category>
+    </item>
+    <item>
+      <title>Zig, C, Rust and Go: Which One for Which Job</title>
+      <link>https://www.mtsoukalos.eu/2026/12/zig-c-rust-and-go-which-one-for-which-job/</link>
+      <guid>https://lobste.rs/s/3z3qdb</guid>
+      <author>mtsoukalos.eu via abnercoimbre</author>
+      <pubDate>Tue, 08 Dec 2026 12:09:06 -0600</pubDate>
+      <comments>https://lobste.rs/s/3z3qdb/zig_c_rust_go_which_one_for_which_job</comments>
+      <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/3z3qdb/zig_c_rust_go_which_one_for_which_job"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+      <category>c</category>
+      <category>go</category>
+      <category>rust</category>
+      <category>zig</category>
+    </item>
+    <item>
+      <title>Post-Quantum Cryptography for Engineers (RFC 9958)</title>
+      <link>https://www.rfc-editor.org/rfc/rfc9958.html</link>
+      <guid>https://lobste.rs/s/ycaufc</guid>
+      <author>rfc-editor.org via dgv</author>
+      <pubDate>Wed, 09 Dec 2026 10:15:47 -0600</pubDate>
+      <comments>https://lobste.rs/s/ycaufc/post_quantum_cryptography_for_engineers</comments>
+      <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/ycaufc/post_quantum_cryptography_for_engineers"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+      <category>cryptography</category>
+    </item>
+    <item>
+      <title>NemesIIS: The Path to RCE in Microsoft IIS</title>
+      <link>https://www.slcyber.io/research/nemesiis-writeup</link>
+      <guid>https://lobste.rs/s/dqqbh4</guid>
+      <author>slcyber.io via buherator</author>
+      <pubDate>Wed, 09 Dec 2026 02:15:30 -0600</pubDate>
+      <comments>https://lobste.rs/s/dqqbh4/nemesiis_path_rce_microsoft_iis</comments>
+      <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/dqqbh4/nemesiis_path_rce_microsoft_iis"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+      <category>security</category>
+    </item>
+    <item>
+      <title>Who compiled the compiler? Verifying the OCaml bootstrap</title>
+      <link>https://www.lexifi.com/blog/ocaml/ocaml-bootstrap-check/</link>
+      <guid>https://lobste.rs/s/nx1gyj</guid>
+      <author>lexifi.com via tjammer</author>
+      <pubDate>Tue, 08 Dec 2026 14:27:03 -0600</pubDate>
+      <comments>https://lobste.rs/s/nx1gyj/who_compiled_compiler_verifying_ocaml</comments>
+      <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/nx1gyj/who_compiled_compiler_verifying_ocaml"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+      <category>ml</category>
+      <category>plt</category>
+    </item>
+  </channel>
+</rss>

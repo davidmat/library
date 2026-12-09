@@ -1,0 +1,13 @@
+{
+  "url": "https://tldr.tech/api/rss/tech",
+  "capturedAt": "2026-12-09T16:37:48Z",
+  "category": "newsletter",
+  "headers": {
+    "content-type": "text/xml",
+    "cache-control": "public, max-age=0, must-revalidate"
+  },
+  "bytesSent": 8119,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

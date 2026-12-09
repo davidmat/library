@@ -1,0 +1,118 @@
+{
+  "format": "rss",
+  "title": "Planet PostgreSQL",
+  "siteUrl": "https://planet.postgresql.org",
+  "content": "full",
+  "notes": "An aggregator: entries come from many sites.",
+  "entries": [
+    {
+      "key": "https://postgr.es/p/9Gx",
+      "url": "https://postgr.es/p/9Gx",
+      "title": "Hollis Varden: Skip scan, virtual columns, NULL lookups and WAL compression on PostgreSQL 18",
+      "author": null,
+      "published": "2026-12-09T15:15:19Z",
+      "words": 1008,
+      "start": "Thirteen small measurements this week, three of them on things that are new in P",
+      "blocks": [
+        "heading",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://postgr.es/p/9Gv",
+      "url": "https://postgr.es/p/9Gv",
+      "title": "Frank Glück: PostgreSQL Performance Settings: A Reference",
+      "author": null,
+      "published": "2026-12-09T07:00:00Z",
+      "words": 19,
+      "start": "Every performance-relevant PostgreSQL setting at a glance: memory, WAL, autovacu"
+    },
+    {
+      "key": "https://postgr.es/p/9Gu",
+      "url": "https://postgr.es/p/9Gu",
+      "title": "Deepak Mahto: Exploring PostgreSQL 19: A Developer’s Guide to New Features – Part 6: Small Functions, Big Wins",
+      "author": null,
+      "published": "2026-12-09T02:00:00Z",
+      "words": 1182,
+      "start": "Read time: ~5 minutes Every code base has a utils schema full of helpers Postgre",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote",
+        "table"
+      ]
+    },
+    {
+      "key": "https://postgr.es/p/9Gw",
+      "url": "https://postgr.es/p/9Gw",
+      "title": "Umair Shahid: 5,000 Connections and No Pooler",
+      "author": null,
+      "published": "2026-12-08T15:00:00Z",
+      "words": 1181,
+      "start": "When a PostgreSQL database starts to struggle, the first thing most organization",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://postgr.es/p/9Gn",
+      "url": "https://postgr.es/p/9Gn",
+      "title": "Aleksei Aleinikov: DuckDB 2.0 vs. ClickHouse 26.11, AWS Athena & PostgreSQL 19: 20M-Row Live Benchmark & FinOps Reality",
+      "author": null,
+      "published": "2026-12-08T14:30:00Z",
+      "words": 2761,
+      "start": "Every fast-growing engineering team eventually hits the exact same Tuesday morni",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote",
+        "table"
+      ]
+    },
+    {
+      "key": "https://postgr.es/p/9Gr",
+      "url": "https://postgr.es/p/9Gr",
+      "title": "Jimmy Angelakos: pgEdge ColdFront 1.0: a cold tier you can write to in Postgres (yes, really)",
+      "author": null,
+      "published": "2026-12-08T09:53:58Z",
+      "words": 3325,
+      "start": "I'm excited to announce release 1.0.0 of ColdFront: transparent hot and cold dat",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://postgr.es/p/9Gm",
+      "url": "https://postgr.es/p/9Gm",
+      "title": "Phillip Merrick: pgEdge ColdFront Unites AI, Analytical and Transactional Workloads With One Single Postgres Interface",
+      "author": null,
+      "published": "2026-12-08T09:14:31Z",
+      "words": 628,
+      "start": "pgEdge ColdFront 1.0, now in GA, makes historical data easily accessible by agen"
+    },
+    {
+      "key": "https://postgr.es/p/9Gl",
+      "url": "https://postgr.es/p/9Gl",
+      "title": "Laurenz Albe: Tuning n_distinct to guide the query planner",
+      "author": null,
+      "published": "2026-12-08T04:00:27Z",
+      "words": 1160,
+      "start": "© Laurenz Albe 2026 Only recently, I wrote about forcing query plans with pg_sta",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ]
+    }
+  ]
+}

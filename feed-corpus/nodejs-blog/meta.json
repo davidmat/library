@@ -1,0 +1,13 @@
+{
+  "url": "https://nodejs.org/en/feed/blog.xml",
+  "capturedAt": "2026-12-09T16:37:43Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/xml",
+    "cache-control": "public, max-age=0, must-revalidate"
+  },
+  "bytesSent": 330727,
+  "entriesSent": 1082,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

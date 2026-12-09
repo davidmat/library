@@ -965,6 +965,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sources/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Subscribes to every source in a list file (OPML for feeds), with names and folders */
+        post: operations["importSources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sources/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The subscriptions of one kind as a list file (OPML for feeds) */
+        get: operations["exportSources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sources/{id}": {
         parameters: {
             query?: never;
@@ -980,7 +1014,8 @@ export interface paths {
         delete: operations["unsubscribe"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Renames a subscription, puts it in a folder or sets which version opens first */
+        patch: operations["updateSource"];
         trace?: never;
     };
     "/sources/{id}/check": {
@@ -1017,6 +1052,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/entries/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marks the unread entries of a source, a folder or all as read */
+        post: operations["markAllRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/entries/{id}": {
         parameters: {
             query?: never;
@@ -1028,6 +1080,40 @@ export interface paths {
         get: operations["getEntry"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entries/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An entry's content as blocks: what the feed sent, or its page extracted */
+        get: operations["entryContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entries/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marks an entry read or unread */
+        post: operations["markEntryRead"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2104,10 +2190,18 @@ export interface components {
             description: string;
             fields: components["schemas"]["SourceField"][];
             accountFields?: components["schemas"]["SourceField"][];
+            listFormat?: {
+                name: string;
+                accept: string;
+            };
         };
         ConnectorList: {
             connectors: components["schemas"]["ConnectorInfo"][];
         };
+        /** @enum {string} */
+        ContentKind: "full" | "excerpt" | "none";
+        /** @enum {string} */
+        ContentOrigin: "feed" | "page";
         CreateCapture: {
             /** @constant */
             kind: "image";
@@ -2213,6 +2307,11 @@ export interface components {
             format?: components["schemas"]["PitchFormat"];
             topic?: string;
         };
+        Enclosure: {
+            url: string;
+            type: string | null;
+            length: number | null;
+        };
         EncyclopediaIndex: {
             kinds: {
                 key: string;
@@ -2236,6 +2335,7 @@ export interface components {
         Entry: {
             id: string;
             sourceId: string;
+            sourceTitle: string | null;
             url: string;
             title: string | null;
             author: string | null;
@@ -2243,16 +2343,41 @@ export interface components {
             summary: string | null;
             state: components["schemas"]["EntryState"];
             itemId: string | null;
+            readAt: number | null;
+            contentKind: components["schemas"]["ContentKind"];
+            image: string | null;
             expiresAt: number;
             createdAt: number;
             updatedAt: number;
         };
+        EntryContent: {
+            entryId: string;
+            origin: components["schemas"]["ContentOrigin"];
+            blocks: components["schemas"]["Block"][];
+            words: number;
+            feed: boolean;
+            /** @enum {string} */
+            page: "ready" | "possible" | "failed";
+            pageError: string | null;
+            enclosures: components["schemas"]["Enclosure"][];
+        };
+        EntryContentQuery: {
+            /**
+             * @default auto
+             * @enum {string}
+             */
+            origin: "auto" | "feed" | "page";
+        };
         EntryList: {
             entries: components["schemas"]["Entry"][];
             next: string | null;
+            asOf?: number;
         };
         EntryQuery: {
             source?: string;
+            folder?: string;
+            /** @default all */
+            view: components["schemas"]["EntryView"];
             state?: components["schemas"]["EntryState"];
             before?: string;
             /** @default 50 */
@@ -2264,6 +2389,8 @@ export interface components {
         };
         /** @enum {string} */
         EntryState: "unread" | "read" | "promoted" | "saved" | "expired";
+        /** @enum {string} */
+        EntryView: "unread" | "all" | "saved";
         ExtractorInfo: {
             name: string;
             version: string;
@@ -2295,6 +2422,14 @@ export interface components {
         };
         /** @enum {string} */
         HighlightKind: "text" | "image" | "pdf_region" | "video_moment";
+        ImportedSource: {
+            address: string;
+            title: string | null;
+            /** @enum {string} */
+            outcome: "added" | "subscribed" | "refused";
+            reason: string | null;
+            sourceId: string | null;
+        };
         Inline: {
             text: string;
             marks?: components["schemas"]["Mark"][];
@@ -2521,6 +2656,17 @@ export interface components {
         };
         /** @enum {string} */
         Mark: "bold" | "italic" | "code" | "strike" | "sub" | "sup";
+        MarkAllRead: {
+            source?: string;
+            folder?: string;
+            before: number;
+        };
+        MarkedRead: {
+            marked: number;
+        };
+        MarkRead: {
+            read: boolean;
+        };
         McpOrigin: {
             /** @constant */
             via: "mcp";
@@ -2963,6 +3109,10 @@ export interface components {
             kind: string;
             address: string;
             title: string | null;
+            feedTitle: string | null;
+            folder: string | null;
+            content: components["schemas"]["SourceContent"];
+            iconUrl: string | null;
             siteUrl: string | null;
             settings: {
                 [key: string]: string;
@@ -2975,6 +3125,8 @@ export interface components {
             createdAt: number;
             updatedAt: number;
         };
+        /** @enum {string} */
+        SourceContent: "auto" | "feed" | "page";
         SourceField: {
             name: string;
             label: string;
@@ -2984,8 +3136,14 @@ export interface components {
             placeholder?: string;
             help?: string;
         };
+        SourceImport: {
+            sources: components["schemas"]["ImportedSource"][];
+        };
         SourceList: {
             sources: components["schemas"]["Source"][];
+        };
+        SourceListQuery: {
+            kind: string;
         };
         SourceRef: {
             type: components["schemas"]["SourceRefType"];
@@ -2995,6 +3153,11 @@ export interface components {
         SourceRefType: "highlight" | "note" | "item";
         /** @enum {string} */
         SourceStatus: "pending" | "ok" | "failing";
+        SourceUpdate: {
+            title?: string | null;
+            folder?: string | null;
+            content?: components["schemas"]["SourceContent"];
+        };
         Subscribe: {
             kind: string;
             settings: {
@@ -5309,6 +5472,75 @@ export interface operations {
             };
         };
     };
+    importSources: {
+        parameters: {
+            query: {
+                kind: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/x-opml": string;
+                "application/xml": string;
+                "text/xml": string;
+                "text/plain": string;
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceImport"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    exportSources: {
+        parameters: {
+            query: {
+                kind: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getSource: {
         parameters: {
             query?: never;
@@ -5369,6 +5601,46 @@ export interface operations {
             };
         };
     };
+    updateSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    title?: string | null;
+                    folder?: string | null;
+                    /** @enum {string} */
+                    content?: "auto" | "feed" | "page";
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Source"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     checkSource: {
         parameters: {
             query?: never;
@@ -5402,6 +5674,8 @@ export interface operations {
         parameters: {
             query?: {
                 source?: string;
+                folder?: string;
+                view?: "unread" | "all" | "saved";
                 state?: "unread" | "read" | "promoted" | "saved" | "expired";
                 before?: string;
                 limit?: number;
@@ -5432,6 +5706,43 @@ export interface operations {
             };
         };
     };
+    markAllRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    source?: string;
+                    folder?: string;
+                    before: number;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkedRead"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getEntry: {
         parameters: {
             query?: never;
@@ -5442,6 +5753,76 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Entry"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    entryContent: {
+        parameters: {
+            query?: {
+                origin?: "auto" | "feed" | "page";
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryContent"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    markEntryRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    read: boolean;
+                };
+            };
+        };
         responses: {
             /** @description OK. */
             200: {

@@ -1,0 +1,125 @@
+{
+  "format": "atom",
+  "title": "Articles — brandur.org",
+  "siteUrl": "https://brandur.org",
+  "content": "full",
+  "entries": [
+    {
+      "key": "tag:brandur.org,2026-05-31:minimum-viable-unit",
+      "url": "https://brandur.org/minimum-viable-unit",
+      "title": "The Minimum Viable Unit of Saleable Software",
+      "author": "Brandur Leach",
+      "published": "2026-05-31T10:41:38Z",
+      "words": 1357,
+      "start": "Last week I wrote about leaving Stainless and my intention to work on building m",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "tag:brandur.org,2026-03-27:second-wave-api-first",
+      "url": "https://brandur.org/second-wave-api-first",
+      "title": "The Second Wave of the API-first Economy",
+      "author": "Brandur Leach",
+      "published": "2026-03-27T15:11:08Z",
+      "words": 2225,
+      "start": "Fifteen years ago, when some colleagues and I were building Heroku’s V3 API, we ",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:brandur.org,2024-05-28:two-phase-render",
+      "url": "https://brandur.org/two-phase-render",
+      "title": "Eradicating N+1s: The Two-phase Data Load and Render Pattern in Go",
+      "author": "Brandur Leach",
+      "published": "2024-05-28T18:50:47Z",
+      "words": 3961,
+      "start": "Author’s note: This is a longer piece that starts off with exposition into the n",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:brandur.org,2024-05-06:notifier",
+      "url": "https://brandur.org/notifier",
+      "title": "The Notifier Pattern for Applications That Use Postgres",
+      "author": "Brandur Leach",
+      "published": "2024-05-06T05:54:07Z",
+      "words": 1656,
+      "start": "Listen/notify in Postgres is an incredible feature that makes itself useful in a",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:brandur.org,2024-05-05:disallow-unknown-fields",
+      "url": "https://brandur.org/disallow-unknown-fields",
+      "title": "Web APIs: Enriched DX By Disallowing Unknown Fields",
+      "author": "Brandur Leach",
+      "published": "2024-05-05T06:21:27Z",
+      "words": 1293,
+      "start": "Go’s JSON library provides the option DisallowUnknownFields which even if not in",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:brandur.org,2023-11-20:river",
+      "url": "https://brandur.org/river",
+      "title": "River: a Fast, Robust Job Queue for Go + Postgres",
+      "author": "Brandur Leach",
+      "published": "2023-11-20T14:18:48Z",
+      "words": 1616,
+      "start": "Years ago I wrote about my trouble with a job queue in Postgres, in which table ",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:brandur.org,2023-08-26:t-parallel",
+      "url": "https://brandur.org/t-parallel",
+      "title": "On Using Go's `t.Parallel()`",
+      "author": "Brandur Leach",
+      "published": "2023-08-26T20:48:45Z",
+      "words": 1936,
+      "start": "One of Go’s best features is not only that it does parallelism well, but that it",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "tag:brandur.org,2022-07-19:soft-deletion",
+      "url": "https://brandur.org/soft-deletion",
+      "title": "Soft Deletion Probably Isn't Worth It",
+      "author": "Brandur Leach",
+      "published": "2022-07-19T16:49:13Z",
+      "words": 1466,
+      "start": "Anyone who’s seen a couple different production database environments is likely ",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

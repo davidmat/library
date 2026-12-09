@@ -1,0 +1,105 @@
+{
+  "format": "atom",
+  "title": "Recent Commits to skills:main",
+  "siteUrl": "https://github.com/cloudflare/skills/commits/main",
+  "content": "full",
+  "notes": "Commit messages in a pre element.",
+  "entries": [
+    {
+      "key": "tag:github.com,2008:Grit::Commit/a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "url": "https://github.com/cloudflare/skills/commit/a1a43d22585ad23bc4e51dc45dd70be030315939",
+      "title": "Merge pull request #309 from massigori/programmable-flow-protection",
+      "author": "MattieTK",
+      "published": "2026-12-08T13:05:54Z",
+      "words": 10,
+      "start": "Merge pull request #309 from massigori/programmable-flow-protection feat: add pr",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Grit::Commit/a2a6b8909fefcc5324a6f62ffe7b8909a7e602fa",
+      "url": "https://github.com/cloudflare/skills/commit/a2a6b8909fefcc5324a6f62ffe7b8909a7e602fa",
+      "title": "feat: add programmable-flow-protection skill",
+      "author": "massigori",
+      "published": "2026-12-03T17:07:26Z",
+      "words": 92,
+      "start": "feat: add programmable-flow-protection skill Route agents to the Programmable Fl",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Grit::Commit/47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+      "url": "https://github.com/cloudflare/skills/commit/47dfc2ce969bf62acf8bc231198ade4bb02712e0",
+      "title": "Merge pull request #253 from cloudflare/codex/viteplus-project-defaults",
+      "author": "irvinebroque",
+      "published": "2026-12-02T22:39:46Z",
+      "words": 15,
+      "start": "Merge pull request #253 from cloudflare/codex/viteplus-project-defaults Default ",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Grit::Commit/be98b66c35f11289bcf989dd43b116806dd151e3",
+      "url": "https://github.com/cloudflare/skills/commit/be98b66c35f11289bcf989dd43b116806dd151e3",
+      "title": "Apply suggestion from @MattieTK",
+      "author": "irvinebroque",
+      "published": "2026-12-02T22:39:31Z",
+      "words": 9,
+      "start": "Apply suggestion from @MattieTK Co-authored-by: Matt ‘TK’ Taylor <matttaylor@clo",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Grit::Commit/2487fd59c1c1dea517350e38d0a80ec13e03ee30",
+      "url": "https://github.com/cloudflare/skills/commit/2487fd59c1c1dea517350e38d0a80ec13e03ee30",
+      "title": "Merge pull request #291 from tommaso-moro/docs/gh-skill-install",
+      "author": "MattieTK",
+      "published": "2026-12-02T15:57:54Z",
+      "words": 14,
+      "start": "Merge pull request #291 from tommaso-moro/docs/gh-skill-install Add GitHub CLI s",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Grit::Commit/42a677cd3f0f328da03c1ccd5e00254120028543",
+      "url": "https://github.com/cloudflare/skills/commit/42a677cd3f0f328da03c1ccd5e00254120028543",
+      "title": "Merge pull request #295 from cloudflare/codex/agent-feedback-discovery",
+      "author": "MattieTK",
+      "published": "2026-12-02T13:53:46Z",
+      "words": 12,
+      "start": "Merge pull request #295 from cloudflare/codex/agent-feedback-discovery Point age",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Grit::Commit/140b8daa06273c10a7498b10e26af3b32aed0a20",
+      "url": "https://github.com/cloudflare/skills/commit/140b8daa06273c10a7498b10e26af3b32aed0a20",
+      "title": "Point agents to Cloudflare product feedback",
+      "author": "irvinebroque",
+      "published": "2026-11-25T19:34:01Z",
+      "words": 6,
+      "start": "Point agents to Cloudflare product feedback",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Grit::Commit/ff191de7d903788eceaf516a514ae7d3b56b924a",
+      "url": "https://github.com/cloudflare/skills/commit/ff191de7d903788eceaf516a514ae7d3b56b924a",
+      "title": "Add Flagship and Artifacts skills (#292)",
+      "author": "karloper",
+      "published": "2026-11-24T17:10:12Z",
+      "words": 384,
+      "start": "Add Flagship and Artifacts skills (#292) * Add Flagship skill Adds a flagship sk",
+      "blocks": [
+        "code"
+      ]
+    }
+  ]
+}

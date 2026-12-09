@@ -6,6 +6,7 @@
 import type { Checked, Connector, EntryDraft, SourceIo } from "../connector";
 import { SourceError } from "../connector";
 import { hashText, truncate } from "../text";
+import { readOpml, writeOpml } from "./opml";
 import { type FeedItem, parseFeed } from "./parse";
 
 export interface FeedCursor {
@@ -19,7 +20,11 @@ export interface FeedCursor {
 export const MAX_FEED_BYTES = 5 * 1024 * 1024;
 const SUMMARY_CHARS = 400;
 const CONTENT_CHARS = 100_000;
+/** An entry's HTML is cut at a block's end past this; the API turns it into blocks. */
+export const HTML_CHARS = 1_000_000;
 const TIMEOUT_MS = 30_000;
+/** No real entry attaches more files than this. */
+const MAX_ENCLOSURES = 20;
 
 const ACCEPT =
   "application/feed+json, application/atom+xml, application/rss+xml, application/rdf+xml;q=0.9, application/xml;q=0.9, text/xml;q=0.9, application/json;q=0.8, text/html;q=0.5, */*;q=0.1";
@@ -76,6 +81,7 @@ export const feedConnector: Connector<FeedItem, FeedCursor> = {
       raw: feed.items,
       title: feed.title,
       siteUrl: feed.siteUrl,
+      icon: feed.icon ?? favicon(feed.siteUrl ?? response.url ?? source.address),
       ...(address ? { address } : {}),
       marker,
     };
@@ -93,6 +99,22 @@ export const feedConnector: Connector<FeedItem, FeedCursor> = {
       publishedAt: item.published,
       summary: summary ? truncate(summary, SUMMARY_CHARS) : null,
       content: item.content ? truncate(item.content, CONTENT_CHARS) : null,
+      html: item.html ? boundHtml(item.html) : null,
+      updatedAt: item.updated,
+      contentKind: item.kind,
+      image: item.image,
+      enclosures: item.enclosures.slice(0, MAX_ENCLOSURES),
+    };
+  },
+
+  importList: readOpml,
+  listFormat: { name: "OPML", accept: ".opml,.xml,text/x-opml,application/xml,text/xml" },
+
+  exportList(sources, at) {
+    return {
+      body: writeOpml(sources, at),
+      mediaType: "text/x-opml; charset=utf-8",
+      filename: "library-subscriptions.opml",
     };
   },
 
@@ -106,6 +128,30 @@ export const feedConnector: Connector<FeedItem, FeedCursor> = {
     };
   },
 };
+
+/**
+ * HTML up to `HTML_CHARS`, cut after the last closing tag of a block before the limit, so a
+ * huge or hostile entry never reaches the API whole. Nothing when no block ends before it.
+ */
+export function boundHtml(html: string): string | null {
+  if (html.length <= HTML_CHARS) return html;
+  const head = html.slice(0, HTML_CHARS);
+  let end = -1;
+  for (const match of head.matchAll(
+    /<\/(?:p|div|section|article|li|ul|ol|pre|blockquote|table|figure|h[1-6])\s*>/gi,
+  ))
+    end = match.index + match[0].length;
+  return end > 0 ? head.slice(0, end) : null;
+}
+
+/** The site's `/favicon.ico`, when a feed names no icon. */
+function favicon(site: string | null): string | null {
+  try {
+    return site ? new URL("/favicon.ico", site).href : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Fetches a feed conditionally. */
 async function read(
@@ -137,11 +183,11 @@ async function read(
   if (length > MAX_FEED_BYTES) throw new SourceError("the feed is too large", false);
   const bytes = await response.arrayBuffer();
   if (bytes.byteLength > MAX_FEED_BYTES) throw new SourceError("the feed is too large", false);
-  return { body: decode(bytes, response.headers.get("Content-Type")), response };
+  return { body: decodeFeed(bytes, response.headers.get("Content-Type")), response };
 }
 
 /** Text in the charset the server or the XML declaration names; UTF-8 otherwise. */
-function decode(bytes: ArrayBuffer, contentType: string | null): string {
+export function decodeFeed(bytes: ArrayBuffer, contentType: string | null): string {
   const head = new TextDecoder("latin1").decode(bytes.slice(0, 200));
   const charset =
     /charset=["']?([\w-]+)/i.exec(contentType ?? "")?.[1] ??

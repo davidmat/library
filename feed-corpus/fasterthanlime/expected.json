@@ -1,0 +1,110 @@
+{
+  "format": "atom",
+  "title": "fasterthanli.me",
+  "siteUrl": "https://fasterthanli.me",
+  "content": "excerpt",
+  "notes": "Entry 8 holds three videos: its words leave out their fallback text (\"Your browser does not support the video tag.\"), which the reference parser counted.",
+  "entries": [
+    {
+      "key": "https://fasterthanli.me/articles/2025-recap",
+      "url": "https://fasterthanli.me/articles/2025-recap",
+      "title": "2025 Recap: so many projects",
+      "author": "Amos Wenger",
+      "published": "2025-12-31T22:00:00Z",
+      "words": 80,
+      "start": "I’ve been working on so many projects in 2025, I thought it was important for me",
+      "blocks": [
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://fasterthanli.me/articles/introducing-arborium",
+      "url": "https://fasterthanli.me/articles/introducing-arborium",
+      "title": "Introducing arborium, a tree-sitter distribution",
+      "author": "Amos Wenger",
+      "published": "2025-12-13T10:00:00Z",
+      "words": 81,
+      "start": "About two weeks ago I entered a discussion with the docs.rs team about, basicall",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://fasterthanli.me/articles/does-dioxus-spark-joy",
+      "url": "https://fasterthanli.me/articles/does-dioxus-spark-joy",
+      "title": "Does Dioxus spark joy?",
+      "author": "Amos Wenger",
+      "published": "2025-11-22T18:30:00Z",
+      "words": 84,
+      "start": "Note: this article is adapted from a presentation I gave at a Rust Paris Meetup ",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://fasterthanli.me/articles/engineering-a-rust-optimization-quiz",
+      "url": "https://fasterthanli.me/articles/engineering-a-rust-optimization-quiz",
+      "title": "Engineering a Rust optimization quiz",
+      "author": "Amos Wenger",
+      "published": "2025-11-01T11:08:00Z",
+      "words": 68,
+      "start": "There are several Rust quizzes online, including one that’s literally called the",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://fasterthanli.me/articles/making-our-own-spectrogram",
+      "url": "https://fasterthanli.me/articles/making-our-own-spectrogram",
+      "title": "Making our own spectrogram",
+      "author": "Amos Wenger",
+      "published": "2025-09-15T07:30:00Z",
+      "words": 74,
+      "start": "A couple months ago I made a loudness meter and went way too in-depth into how h",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://fasterthanli.me/articles/crates-io-phishing-attempt",
+      "url": "https://fasterthanli.me/articles/crates-io-phishing-attempt",
+      "title": "crates.io phishing attempt",
+      "author": "Amos Wenger",
+      "published": "2025-09-12T14:00:00Z",
+      "words": 75,
+      "start": "Earlier this week, an npm supply chain attack. It’s turn for crates.io, the main",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://fasterthanli.me/articles/color-npm-package-compromised",
+      "url": "https://fasterthanli.me/articles/color-npm-package-compromised",
+      "title": "color npm package compromised",
+      "author": "Amos Wenger",
+      "published": "2025-09-08T16:50:00Z",
+      "words": 67,
+      "start": "On September 8 2025, around 13:00 UTC, someone compromised Josh Junon’s npm acco",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://fasterthanli.me/articles/the-science-of-loudness",
+      "url": "https://fasterthanli.me/articles/the-science-of-loudness",
+      "title": "The science of loudness",
+      "author": "Amos Wenger",
+      "published": "2025-08-22T20:30:00Z",
+      "words": 53,
+      "start": "My watch has a “Noise” app: it shows dB, for decibels. Your browser does not sup",
+      "enclosures": 1
+    }
+  ]
+}

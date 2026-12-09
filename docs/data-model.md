@@ -47,10 +47,13 @@ As built in milestone 12 (decision 257): the tables are `page_kinds`, `pages`, `
 
 | Entity | Purpose | Key fields and relations |
 |---|---|---|
-| Source | A subscription | connector kind, address, settings, cursor, last checked |
-| Entry | One incoming piece | belongs to Source; title, URL, published date, content; expiry date; state (unread, read by Librarian, promoted, saved, expired) |
+| Source | A subscription | connector kind, address, settings, cursor, last checked; the owner's name, folder and content setting (`auto`, `feed`, `page`); icon |
+| Entry | One incoming piece | belongs to Source; title, URL, published date, content; expiry date; state (unread, read by Librarian, promoted, saved, expired); the owner's read time; full, excerpt or none; lead image; enclosures |
+| Entry content | An Entry's content as blocks | one per Entry and origin: `feed` (what the feed sent) or `page` (its page, extracted); word count; the extractor for a page; why a page could not be read |
 
 An Entry becomes an Item only when the owner saves it or accepts it from Acquisitions.
+
+As built for the feed reader (migration 0034, decisions 446 to 452): `entries` gained `read_at` (the owner's reading; entries stored before it were taken as read), `content_kind`, `image`, `enclosures` (JSON) and `content_hash` (a changed hash updates the entry in place). `entry_contents` holds blocks, never feed HTML; its rows are deleted when the Entry expires, or for a saved or promoted Entry when its 30 days in Periodicals are over. `sources` gained `name` (the owner's; `title` stays the feed's own), `folder`, `content` and `icon_url`. Entries and Sources carry the new fields in the change log (`readAt`, `contentKind`, `image`; `title`, `feedTitle`, `folder`, `content`, `iconUrl`); entry contents are read on demand and not synced. When a check updates an entry in place, its `page` row is deleted, so the page is read again at the next opening. An OPML import writes its new sources with their name and folder in batches.
 
 ## Agent roles
 

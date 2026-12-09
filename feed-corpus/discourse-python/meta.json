@@ -1,0 +1,13 @@
+{
+  "url": "https://discuss.python.org/latest.rss",
+  "capturedAt": "2026-12-09T16:37:53Z",
+  "category": "aggregator",
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8",
+    "cache-control": "no-cache, no-store"
+  },
+  "bytesSent": 120080,
+  "entriesSent": 30,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

@@ -1,0 +1,57 @@
+{
+  "format": "rss",
+  "title": "Ahead of AI",
+  "siteUrl": "https://magazine.sebastianraschka.com",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://magazine.sebastianraschka.com/p/understanding-positional-embeddings",
+      "url": "https://magazine.sebastianraschka.com/p/understanding-positional-embeddings",
+      "title": "Understanding Positional Embeddings in Modern LLMs",
+      "author": "Sebastian Raschka, PhD",
+      "published": "2026-11-15T12:10:37Z",
+      "words": 9143,
+      "start": "This article explains how LLMs encode and process token position information by ",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://magazine.sebastianraschka.com/p/building-reasoning-models",
+      "url": "https://magazine.sebastianraschka.com/p/building-reasoning-models",
+      "title": "Building Reasoning Models from the Ground Up: A Full Video Course",
+      "author": "Sebastian Raschka, PhD",
+      "published": "2026-10-24T11:14:32Z",
+      "words": 2239,
+      "start": "I have written a lot about reasoning models here over the last two years on Ahea",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://magazine.sebastianraschka.com/p/classifier-history-and-jev",
+      "url": "https://magazine.sebastianraschka.com/p/classifier-history-and-jev",
+      "title": "Language Models for Text Classification: From Bag-of-Words to Jev",
+      "author": "Sebastian Raschka, PhD",
+      "published": "2026-09-29T10:50:25Z",
+      "words": 8209,
+      "start": "The recently released Jev AI model has been quite a cultural phenomenon in techn",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

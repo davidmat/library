@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xml:lang="en-us" xmlns="http://www.w3.org/2005/Atom"><title>Simon Willison's Weblog</title><link href="http://simonwillison.net/" rel="alternate"/><link href="http://simonwillison.net/atom/everything/" rel="self"/><id>http://simonwillison.net/</id><updated>2026-12-09T05:52:48+00:00</updated><author><name>Simon Willison</name></author><entry><title>datasette 1.0a48</title><link href="https://simonwillison.net/2026/Dec/9/datasette/" rel="alternate"/><published>2026-12-09T05:52:48+00:00</published><updated>2026-12-09T05:52:48+00:00</updated><id>https://simonwillison.net/2026/Dec/9/datasette/</id><summary type="html">
+    
+        &lt;p&gt;&lt;strong&gt;Release:&lt;/strong&gt; &lt;a href="https://github.com/simonw/datasette/releases/tag/1.0a48"&gt;datasette 1.0a48&lt;/a&gt;&lt;/p&gt;
+        &lt;p&gt;Another substantial feature release for the Datasette alpha series:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;A new table filter form, which now includes autocomplete search against foreign keys and common values. There's a video demo &lt;a href="https://github.com/simonw/datasette/pull/3174"&gt;in the PR&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;A much improved UI for creating restricted API tokens. I &lt;a href="https://www.youtube.com/watch?v=bCYrY5N1Rzo&amp;amp;t=157s"&gt;demonstrated that one&lt;/a&gt; in yesterday's advent calendar video.&lt;/li&gt;
+&lt;li&gt;Users with the &lt;code&gt;trust-query&lt;/code&gt; permission can now created &lt;a href="https://docs.datasette.io/en/latest/sql_queries.html#trusted-stored-queries"&gt;trusted stored queries&lt;/a&gt; through the web UI. Previously these could only be created in a static configuration file. Trusted queries are queries that anyone can execute even if they don't have permission to interact with the underlying tables.&lt;/li&gt;
+&lt;li&gt;Users can now drag and drop one or more CSV/TSV/JSON files directly onto the database page to kick off a data import, or drop a single file onto a table in order to insert more data. &lt;a href="https://github.com/simonw/datasette/pull/3184"&gt;Video in PR&lt;/a&gt;.&lt;/li&gt;
+&lt;li&gt;You can now configure Datasette to &lt;a href="https://docs.datasette.io/en/latest/configuration.html#configuration-reference-cors"&gt;allow CORS requests&lt;/a&gt; from a specific list of domains.&lt;/li&gt;
+&lt;/ul&gt;
+    
+    
+        &lt;p&gt;Tags: &lt;a href="https://simonwillison.net/tags/cors"&gt;cors&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/datasette"&gt;datasette&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/annotated-release-notes"&gt;annotated-release-notes&lt;/a&gt;&lt;/p&gt;
+    
+
+</summary><category term="cors"/><category term="datasette"/><category term="annotated-release-notes"/></entry><entry><title>dbshare.town publishes SQLite databases via AT Protocol and Bluesky</title><link href="https://simonwillison.net/2026/Dec/9/dbshare-town/" rel="alternate"/><published>2026-12-09T04:01:29+00:00</published><updated>2026-12-09T04:01:29+00:00</updated><id>https://simonwillison.net/2026/Dec/9/dbshare-town/</id><summary type="html">
+    &lt;p&gt;&lt;a href="https://dbshare.town/"&gt;dbshare.town&lt;/a&gt; by Alex Garcia is a neat new platform for sharing SQLite databases on top of Bluesky's &lt;a href="https://atproto.com"&gt;AT Protocol&lt;/a&gt; distributed social network. AT Protocol is mostly used for social media posts, images, and videos, but the underlying PDS (Personal Data Server) mechanism can host files of other types as well, and the protocol actively supports experimentation with different formats. &lt;strong&gt;dbshare.town&lt;/strong&gt; uses this to store public SQLite database files directly on your PDS, and also supports private databases thanks to the new &lt;a href="https://atproto.com/guides/spaces"&gt;Spaces mechanism&lt;/a&gt;, which entered public beta &lt;a href="https://atproto.com/blog/the-spaces-public-beta-is-now-live"&gt;on December 1st&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Here's what I see when I'm signed in:&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://static.simonwillison.net/static/2026/dbshare-squirrels.webp" alt="Screenshot of the dbshare.town web app. Top navigation: dbshare.town logo, Explore, a &amp;quot;+ New database&amp;quot; button and a user avatar menu. Heading: Publish SQLite databases to your PDS. Text: dbshare.town is a place to share databases you create or curate: city budgets, bird counts, side-project scrapers. Your databases live in your own ATProto account (highlighted), under the handle you already use. Find what others have published, like the ones you love, and open any of them in the browser to start digging. To the right is a large blue circle logo showing a building with a flag. Tabs: Explore, Your databases 2 (selected), Liked 0. A filter bar reads: All 2 · Public 1 · Private 1. First database: 2018 Central Park Squirrel Census, with a green &amp;quot;listed&amp;quot; badge - From https://github.com/mine-cetinkaya-rundel/nycsqui (truncated) - 616.0 KB · CC0 1.0 Universal · Created just now - with links Open in, Edit, Delete. The &amp;quot;Open in&amp;quot; menu is expanded showing: lite.datasette.io Datasette Lite, pdsls.dev the raw record, Blob URL downloads the file. Second database: fitness-data, with a padlock &amp;quot;private&amp;quot; badge - 956.0 KB · Created 4 days ago - with links Edit, Delete." style="max-width: 100%;" /&gt;&lt;/p&gt;
+&lt;p&gt;I've shared a copy of the &lt;a href="https://github.com/mine-cetinkaya-rundel/nycsquirrels18"&gt;NYC squirrel census&lt;/a&gt;, compiled into a SQLite database. You can see the &lt;a href="https://dbshare.town/@simonwillison.net/3n46v7zz7ud2d"&gt;dbshare.town page for that here&lt;/a&gt;, but note that the actual data is stored in my PDS. If you click the "Open in Datasette Lite" link you'll get a URL like this one:&lt;/p&gt;
+&lt;p&gt;&lt;a href="https://lite.datasette.io/?url=https%3A%2F%2Fshimeji.us-east.host.bsky.network%2Fxrpc%2Fcom.atproto.sync.getBlob%3Fdid%3Ddid%253Aplc%253Akft6lu4trxowqmter2b6vg6z%26cid%3Dbafkreide26nce64d5hprjsb24o24m2ha4hsa6uuo5ejzkfbes2b6hih2py%26name%3D%2F3n46v7zz7ud2d.db"&gt;https://lite.datasette.io/?url=https%3A%2F%2Fshimeji.us-east.host.bsky.network%2Fxrpc%2Fcom.atproto.sync.getBlob%3Fdid%3Ddid%253Aplc%253Akft6lu4trxowqmter2b6vg6z%26cid%3Dbafkreide26nce64d5hprjsb24o24m2ha4hsa6uuo5ejzkfbes2b6hih2py%26name%3D%2F3n46v7zz7ud2d.db&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Which decodes to:&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;...?url=https://shimeji.us-east.host.bsky.network/xrpc/com.atproto.sync.getBlob?did=did%3Aplc%3Akft6lu4trxowqmter2b6vg6z&amp;amp;cid=bafkreide26nce64d5hprjsb24o24m2ha4hsa6uuo5ejzkfbes2b6hih2py&amp;amp;name=/3n46v7zz7ud2d.db&lt;/code&gt;&lt;/p&gt;
+&lt;p&gt;That URL for retrieving the SQLite database file from my PDS is stable - the &lt;code&gt;?did=&lt;/code&gt; is my identity, the &lt;code&gt;&amp;amp;cid=&lt;/code&gt; is a content hash. I'm not sure what &lt;code&gt;&amp;amp;name=&lt;/code&gt; is for, it's not &lt;a href="https://atp.readthedocs.io/en/latest/models/com/atproto/sync/getBlob/"&gt;listed in the getBlob documentation&lt;/a&gt; - maybe it's there just to ensure the URL ends in &lt;code&gt;.db&lt;/code&gt;?&lt;/p&gt;
+&lt;p&gt;Bluesky's PDS serves open CORS headers (confirmed by my &lt;a href="https://tools.simonwillison.net/cors-fetch#url=https%3A%2F%2Fshimeji.us-east.host.bsky.network%2Fxrpc%2Fcom.atproto.sync.getBlob%3Fdid%3Ddid%253Aplc%253Akft6lu4trxowqmter2b6vg6z%26cid%3Dbafkreide26nce64d5hprjsb24o24m2ha4hsa6uuo5ejzkfbes2b6hih2py%26name%3D%2F3n46v7zz7ud2d.db"&gt;CORS fetch tester tool&lt;/a&gt;), which means client-side web apps &lt;a href="https://simonwillison.net/2026/Nov/17/datasette-lite/"&gt;like Datasette Lite&lt;/a&gt; can directly access files that are hosted there.&lt;/p&gt;
+&lt;h4 id="outsourcing-file-hosting-to-someone-else"&gt;Outsourcing file hosting to someone else&lt;/h4&gt;
+&lt;p&gt;Hosting files for other people is a risky business, especially as a free, volunteer-run service. &lt;a href="https://denise.dreamwidth.org/91757.html" title="A guide to potential liability pitfalls for people running a Mastodon instance"&gt;A guide to potential liability pitfalls for people running a Mastodon instance&lt;/a&gt; is a handy description of some of the challenges involved.&lt;/p&gt;
+&lt;p&gt;A neat thing about hosting files in a PDS is that the complexity and liability of handling content moderation and DMCA takedown notices is outsourced to the user's own provider of choice.&lt;/p&gt;
+&lt;p&gt;Apps like &lt;code&gt;dbshare.town&lt;/code&gt; work as tools and aggregators, but are not responsible for hosting the content themselves. This makes it feasible for way more people to build interesting file storage and sharing applications without having to engage a lawyer before they launch their service!&lt;/p&gt;
+&lt;h4 id="a-bit-more-on-how-it-works"&gt;A bit more on how it works&lt;/h4&gt;
+&lt;p&gt;You sign into &lt;code&gt;dbshare.town&lt;/code&gt; using your AT Protocol handle (mine is &lt;code&gt;simonwillison.net&lt;/code&gt;) - which redirects you to your host (likely Bluesky itself) and presents the following authorization dialog:&lt;/p&gt;
+&lt;p&gt;&lt;img src="https://static.simonwillison.net/static/2026/atproto-dbshare.webp" alt="Screenshot of a Bluesky authorization dialog. Below the blue Bluesky butterfly logo: Authorize. Grant access to your account: @simonwillison.net. https://dbshare.town/client-metadata.json wants to access your account. Repository: Publish changes. Spaces: town.dbshare.vault spaces you own, with three permission badges: Read own data, Write, Manage. A yellow warning box reads: Spaces can hold private data. Use caution when granting apps access. Subject to the app's terms of service and privacy policy. Two buttons: Deny access and a blue Authorize button." style="max-width: 100%;" /&gt;&lt;/p&gt;
+&lt;p&gt;Note that it's requesting Spaces access to &lt;strong&gt;town.dbshare.vault&lt;/strong&gt;.&lt;/p&gt;
+&lt;p&gt;If you view that &lt;a href="https://dbshare.town/client-metadata.json"&gt;dbshare.town/client-metadata.json&lt;/a&gt; file you can see the encoded scopes it's requesting, pretty-printed here:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;atproto
+repo:town.dbshare.database
+repo:town.dbshare.like
+repo:town.dbshare.profile
+blob:application/x-sqlite3
+blob:image/*
+space:town.dbshare.vault
+  ?collection=town.dbshare.database
+  &amp;amp;action=read_self
+  &amp;amp;action=create
+  &amp;amp;action=update
+  &amp;amp;action=delete
+  &amp;amp;manage=create
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Those &lt;code&gt;repo:town.dbshare.&lt;/code&gt; scopes define collections in the user's repository (a "content-addressed Merkle-tree", &lt;a href="https://atproto.com/specs/repository"&gt;for what it's worth&lt;/a&gt;) that the application will be able to write to. This is where your public shared databases will be stored - on your own PDS, not on the &lt;code&gt;dbshare.town&lt;/code&gt; service.&lt;/p&gt;
+&lt;p&gt;The &lt;code&gt;blob:&lt;/code&gt; scopes define the types of files that can be uploaded by the app - here that's SQLite database files and any type of image.&lt;/p&gt;
+&lt;p&gt;The &lt;code&gt;space:town.dbshare.vault&lt;/code&gt; bit is &lt;a href="https://github.com/bluesky-social/proposals/tree/main/0016-permissioned-data#oauth-scopes"&gt;documented here&lt;/a&gt;. A space is effectively a namespace within your PDS that you can control access to, so it's private by default but specific AT Protocol users (or groups of users) can be granted permission to access it.&lt;/p&gt;
+&lt;h4 id="cors-enabled-file-uploads"&gt;CORS-enabled file uploads&lt;/h4&gt;
+&lt;p&gt;I uploaded a new file through the &lt;code&gt;dbshare.town&lt;/code&gt; UI and used "copy as curl" to grab the request made by my browser. The uploaded data went directly to my PDS via the &lt;code&gt;com.atproto.repo.uploadBlob&lt;/code&gt; method:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;curl 'https://shimeji.us-east.host.bsky.network/xrpc/com.atproto.repo.uploadBlob' \
+  -X 'POST' \
+  -H 'Content-Type: application/x-sqlite3' \
+  -H 'Accept: */*' \
+  -H 'Authorization: DPoP eyJ0e...' \
+  -H 'Sec-Fetch-Site: cross-site' \
+  -H 'Sec-Fetch-Mode: cors' \
+  -H 'Origin: https://dbshare.town' \
+  -H 'Content-Length: 835584' \
+  -H 'DPoP: eyJhb...' \
+  -H 'Priority: u=3, i' \
+  -H 'atproto-accept-labelers: did:plc:ar7c4by46qjdydhdevvrndac;redact' \
+  --data-raw $'SQLite format 3\x00\x10\x00...'
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Being able to sign in with Bluesky / AT Protocol to any web application and then have that application push file uploads directly to your PDS (via a CORS-enabled API, so no need for the application to proxy the file upload) feels like a really useful capability.&lt;/p&gt;
+    
+        &lt;p&gt;Tags: &lt;a href="https://simonwillison.net/tags/sqlite"&gt;sqlite&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/datasette-lite"&gt;datasette-lite&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/alex-garcia"&gt;alex-garcia&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/cors"&gt;cors&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/bluesky"&gt;bluesky&lt;/a&gt;&lt;/p&gt;
+    
+
+</summary><category term="sqlite"/><category term="datasette-lite"/><category term="alex-garcia"/><category term="cors"/><category term="bluesky"/></entry><entry><title>The Datasette JSON API (Datasette Advent Day 8)</title><link href="https://simonwillison.net/2026/Dec/8/the-datasette-json-api/" rel="alternate"/><published>2026-12-08T23:58:28+00:00</published><updated>2026-12-08T23:58:28+00:00</updated><id>https://simonwillison.net/2026/Dec/8/the-datasette-json-api/</id><summary type="html">
+    
+&lt;p&gt;&lt;strong&gt;&lt;a href="https://www.youtube.com/watch?v=bCYrY5N1Rzo"&gt;The Datasette JSON API (Datasette Advent Day 8)&lt;/a&gt;&lt;/strong&gt;&lt;/p&gt;
+A video introduction to the &lt;a href="https://docs.datasette.io/en/latest/json_api.html"&gt;Datasette 1.0 alpha JSON API&lt;/a&gt;, for both reading and modifying data. Data modifications require API keys, so I demonstrate the new interface for creating an API key that can take action on your behalf using all or a subset of your account's permissions.&lt;/p&gt;
+&lt;p&gt;&lt;lite-youtube videoid="bCYrY5N1Rzo" js-api="js-api"
+  title="The Datasette JSON API (Datasette Advent Day 8)"
+  playlabel="Play: The Datasette JSON API (Datasette Advent Day 8)"
+&gt; &lt;/lite-youtube&gt;
+
+
+    &lt;p&gt;Tags: &lt;a href="https://simonwillison.net/tags/json"&gt;json&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/youtube"&gt;youtube&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/datasette"&gt;datasette&lt;/a&gt;&lt;/p&gt;
+
+
+
+</summary><category term="json"/><category term="youtube"/><category term="datasette"/></entry><entry><title>Earshot: speech to text that stays on your device</title><link href="https://simonwillison.net/2026/Dec/8/earshot/" rel="alternate"/><published>2026-12-08T22:38:00+00:00</published><updated>2026-12-08T22:38:00+00:00</updated><id>https://simonwillison.net/2026/Dec/8/earshot/</id><summary type="html">
+    
+&lt;p&gt;&lt;strong&gt;&lt;a href="https://robert.wittams.com/posts/earshot/"&gt;Earshot: speech to text that stays on your device&lt;/a&gt;&lt;/strong&gt;&lt;/p&gt;
+I &lt;a href="https://simonwillison.net/2026/Dec/7/transcribe-2/"&gt;wrote about Cohere Transcript 2 Nano&lt;/a&gt; yesterday, and how I was able to get it working for real time transcription on my Mac. That model is still 933MB though, so too big to comfortably run in WebAssembly in a browser...&lt;/p&gt;
+&lt;p&gt;... or so I thought. Robert Wittams used Opus 5.5 to help &lt;a href="https://huggingface.co/rjwittams/cohere-transcribe-2-nano-onnx-q4"&gt;port the model to ONNX&lt;/a&gt; and quantize it to 4 bits, reducing it in size to ~290 MB. Then he got it working in a browser - here's &lt;a href="https://huggingface.co/spaces/rjwittams/earshot"&gt;the Hugging Face Spaces demo&lt;/a&gt;, which loaded and successfully ran real time transcription through the model in Mobile Safari on my iPhone!
+
+    &lt;p&gt;&lt;small&gt;&lt;/small&gt;Via &lt;a href="https://twitter.com/rjwittams/status/2130394749550924055"&gt;@rjwittams&lt;/a&gt;&lt;/small&gt;&lt;/p&gt;
+
+
+    &lt;p&gt;Tags: &lt;a href="https://simonwillison.net/tags/ai"&gt;ai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/webassembly"&gt;webassembly&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/generative-ai"&gt;generative-ai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/llms"&gt;llms&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/claude"&gt;claude&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/cohere"&gt;cohere&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/coding-agents"&gt;coding-agents&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/speech-to-text"&gt;speech-to-text&lt;/a&gt;&lt;/p&gt;
+
+
+
+</summary><category term="ai"/><category term="webassembly"/><category term="generative-ai"/><category term="llms"/><category term="claude"/><category term="cohere"/><category term="coding-agents"/><category term="speech-to-text"/></entry><entry><title>Quoting Anthropic</title><link href="https://simonwillison.net/2026/Dec/8/anthropic/" rel="alternate"/><published>2026-12-08T19:17:25+00:00</published><updated>2026-12-08T19:17:25+00:00</updated><id>https://simonwillison.net/2026/Dec/8/anthropic/</id><summary type="html">
+    &lt;blockquote cite="https://claude.com/changelog/cyber-safeguards-cryptanalysis"&gt;&lt;p&gt;Starting today, our &lt;a href="https://www.anthropic.com/legal/aup"&gt;Usage Policy&lt;/a&gt; will prohibit using Claude to develop novel or improved methods to break widely used cryptography, or to solve the mathematical problems its security relies on.&lt;/p&gt;&lt;/blockquote&gt;
+&lt;p class="cite"&gt;&amp;mdash; &lt;a href="https://claude.com/changelog/cyber-safeguards-cryptanalysis"&gt;Anthropic&lt;/a&gt;, Updates to our Usage Policy and cyber safeguards for cryptanalysis&lt;/p&gt;
+
+    &lt;p&gt;Tags: &lt;a href="https://simonwillison.net/tags/anthropic"&gt;anthropic&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/claude"&gt;claude&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/ai"&gt;ai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/llms"&gt;llms&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/ai-ethics"&gt;ai-ethics&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/generative-ai"&gt;generative-ai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/ai-security-research"&gt;ai-security-research&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/cryptography"&gt;cryptography&lt;/a&gt;&lt;/p&gt;
+
+
+
+</summary><category term="anthropic"/><category term="claude"/><category term="ai"/><category term="llms"/><category term="ai-ethics"/><category term="generative-ai"/><category term="ai-security-research"/><category term="cryptography"/></entry><entry><title>datasette 0.65.7</title><link href="https://simonwillison.net/2026/Dec/8/datasette/" rel="alternate"/><published>2026-12-08T03:34:43+00:00</published><updated>2026-12-08T03:34:43+00:00</updated><id>https://simonwillison.net/2026/Dec/8/datasette/</id><summary type="html">
+    
+        &lt;p&gt;&lt;strong&gt;Release:&lt;/strong&gt; &lt;a href="https://github.com/simonw/datasette/releases/tag/0.65.7"&gt;datasette 0.65.7&lt;/a&gt;&lt;/p&gt;
+        &lt;blockquote&gt;
+&lt;ul&gt;
+&lt;li&gt;Fixed an exception caused by a POST to a non-write canned query. (&lt;a href="https://github.com/simonw/datasette/issues/3172"&gt;#3172&lt;/a&gt;)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;/blockquote&gt;
+    
+    
+        &lt;p&gt;Tags: &lt;a href="https://simonwillison.net/tags/datasette"&gt;datasette&lt;/a&gt;&lt;/p&gt;
+    
+
+</summary><category term="datasette"/></entry><entry><title>The LLM CLI tool with reasoning, OpenAI endpoints, and integration with Datasette (Datasette Advent Day 7)</title><link href="https://simonwillison.net/2026/Dec/7/llm/" rel="alternate"/><published>2026-12-07T23:57:32+00:00</published><updated>2026-12-07T23:57:32+00:00</updated><id>https://simonwillison.net/2026/Dec/7/llm/</id><summary type="html">
+    
+&lt;p&gt;&lt;strong&gt;&lt;a href="https://www.youtube.com/watch?v=Sseapp4W3yk"&gt;The LLM CLI tool with reasoning, OpenAI endpoints, and integration with Datasette (Datasette Advent Day 7)&lt;/a&gt;&lt;/strong&gt;&lt;/p&gt;
+I've expanded the scope of my &lt;a href="https://datasette.io/advent"&gt;advent calendar series&lt;/a&gt; to include other projects in the wider Datasette ecosystem, so today's video is about &lt;a href="https://llm.datasette.io/"&gt;LLM&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;I demonstrate the two biggest features to land in LLM this year, both &lt;a href="https://llm.datasette.io/en/stable/changelog.html#openai-responses-api-and-reasoning"&gt;from LLM 0.32 in August&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;The first is reasoning support: LLM can now display reasoning tokens from models as grey text on standard error, and those get logged and made available via the Python API as well.&lt;/p&gt;
+&lt;p&gt;The second is the &lt;a href="https://llm.datasette.io/en/stable/other-models.html#run-against-an-endpoint-without-configuring-it"&gt;llm openai endpoint&lt;/a&gt; command, which can be. used to run prompts against any OpenAI-compatible API endpoint in a single command. Thanks to &lt;code&gt;uvx&lt;/code&gt; you don't even need to install LLM first. Here's the command I use in the video to have Qwen 4 35B-A3B running locally via &lt;code&gt;llama-server&lt;/code&gt; describe &lt;a href="https://static.simonwillison.net/static/2026/pelicans.jpg"&gt;a photograph&lt;/a&gt; I took of some pelicans:&lt;/p&gt;
+&lt;pre&gt;&lt;code&gt;uvx llm openai endpoint http://localhost:8080/v1 \
+  --model Qwen4-35B-A3B \
+  'describe this photo' -a pelicans.jpg --responses
+&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;The video also includes a demo of a feature I &lt;a href="https://simonwillison.net/2026/Dec/7/datasette-llm-2/"&gt;added to datasette-llm&lt;/a&gt; today: an interface for managing with models are available within LLM for which purposes.&lt;/p&gt;
+&lt;p&gt;&lt;lite-youtube videoid="Sseapp4W3yk" js-api="js-api"
+  title="The LLM CLI tool with reasoning, OpenAI endpoints, and integration with Datasette (Advent Day 7)"
+  playlabel="Play: The LLM CLI tool with reasoning, OpenAI endpoints, and integration with Datasette (Advent Day 7)"
+&gt; &lt;/lite-youtube&gt;
+
+
+    &lt;p&gt;Tags: &lt;a href="https://simonwillison.net/tags/youtube"&gt;youtube&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/ai"&gt;ai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/datasette"&gt;datasette&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/openai"&gt;openai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/generative-ai"&gt;generative-ai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/llms"&gt;llms&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/llm"&gt;llm&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/datasette-agent"&gt;datasette-agent&lt;/a&gt;&lt;/p&gt;
+
+
+
+</summary><category term="youtube"/><category term="ai"/><category term="datasette"/><category term="openai"/><category term="generative-ai"/><category term="llms"/><category term="llm"/><category term="datasette-agent"/></entry><entry><title>A web app for running live transcription through Cohere Transcribe 2</title><link href="https://simonwillison.net/2026/Dec/7/transcribe-2/" rel="alternate"/><published>2026-12-07T21:46:56+00:00</published><updated>2026-12-07T21:46:56+00:00</updated><id>https://simonwillison.net/2026/Dec/7/transcribe-2/</id><summary type="html">
+    &lt;p&gt;Cohere &lt;a href="https://cohere.com/blog/transcribe-2"&gt;released their new Transcribe 2 family&lt;/a&gt; of speech-to-text models this morning - two models, one full-sized and one "nano" variant, both under the Apache 2.0 license. I had Claude Opus 5.5 help build a web app for exercising the models which upgrades them to handle live transcription.&lt;/p&gt;
+&lt;p&gt;The new models score well on &lt;a href="https://huggingface.co/spaces/hf-audio/open_asr_leaderboard"&gt;the Hugging Face OpenASR leaderboard&lt;/a&gt;. The &lt;a href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0/tree/main"&gt;full model&lt;/a&gt; is 4.32GB while &lt;a href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano/tree/main"&gt;the Nano model&lt;/a&gt; is just 933MB. Cohere are running &lt;a href="https://huggingface.co/spaces/CohereLabs/cohere-transcribe-2.0"&gt;a live demo here&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;I read about the new models on my phone this morning, and since I have &lt;a href="https://code.claude.com/docs/en/remote-control"&gt;Claude Code Remote Control&lt;/a&gt; configured I kicked off a remote session on my MacBook Pro to have Claude install the model and figure out how to run it.&lt;/p&gt;
+
+&lt;p&gt;After some iteration - almost all of it through my phone, previewing the app via  &lt;a href="https://tailscale.com"&gt;Tailscale&lt;/a&gt; - I had something that worked really well.&lt;/p&gt;
+
+&lt;p&gt;The code is at &lt;a href="https://github.com/simonw/cohere-transcribe-ui"&gt;simonw/cohere-transcribe-ui&lt;/a&gt;. The app lets you upload audio, or record from a microphone to transcribe audio against either of the two models (or both of them at once).&lt;/p&gt;
+
+&lt;p&gt;&lt;img src="https://static.simonwillison.net/static/2026/cohere-transcribe-basic.webp" alt="Screenshot of a web app interface for audio transcription. Heading: &amp;quot;Cohere Transcribe 2&amp;quot;. Subheading: &amp;quot;Cohere Transcribe 2 · running locally on mps&amp;quot;. A dashed-border drop zone reads &amp;quot;Drop an audio or video file here&amp;quot; with three buttons: &amp;quot;Choose file&amp;quot;, &amp;quot;Record from microphone&amp;quot;, &amp;quot;Live transcription&amp;quot;. Below are controls: &amp;quot;Model&amp;quot; dropdown set to &amp;quot;Nano (450M)&amp;quot;, &amp;quot;Language&amp;quot; dropdown set to &amp;quot;Auto-detect&amp;quot;, &amp;quot;Mode&amp;quot; dropdown set to &amp;quot;Verbatim (keep fillers)&amp;quot;, a checked checkbox labeled &amp;quot;Word timestamps&amp;quot;, a blue &amp;quot;Transcribe&amp;quot; button, and a greyed-out &amp;quot;Compare models&amp;quot; button." /&gt;&lt;/p&gt;
+
+&lt;p&gt;The best feature is the &lt;strong&gt;live transcription&lt;/strong&gt; mode, which displays results directly as you talk.&lt;/p&gt;
+
+&lt;p&gt;Live transcription isn't supported directly by the models, but Claude Opus 5.5 figured out we could detect small pauses in the audio and process everything from the starting point to that pause, then continually re-process the clip as it grows longer up to a cap of 20 seconds.&lt;/p&gt;
+&lt;p&gt;Here's &lt;a href="https://www.youtube.com/watch?v=Zru_YHvgCFM"&gt;a video demo&lt;/a&gt; showing that in action. The UI occasionally has to replace a word - "ocean" becoming "oceonography" for example - when the extended audio clip reveals that the original guess was incorrect.&lt;/p&gt;
+&lt;p&gt;&lt;lite-youtube videoid="Zru_YHvgCFM" js-api="js-api"
+  title="A web UI for the Cohere Transcribe 2 speech to text models"
+  playlabel="Play: A web UI for the Cohere Transcribe 2 speech to text models"
+&gt; &lt;/lite-youtube&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;Update 8th December 2026&lt;/strong&gt;: Robert Wittams &lt;a href="https://robert.wittams.com/posts/earshot/"&gt;got a quantized version of Nano&lt;/a&gt; working in WebAssembly, so now you can &lt;a href="https://huggingface.co/spaces/rjwittams/earshot"&gt;run live transcription directly in your browser&lt;/a&gt;.&lt;/p&gt;
+    
+        &lt;p&gt;Tags: &lt;a href="https://simonwillison.net/tags/projects"&gt;projects&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/youtube"&gt;youtube&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/ai"&gt;ai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/generative-ai"&gt;generative-ai&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/llms"&gt;llms&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/cohere"&gt;cohere&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/vibe-coding"&gt;vibe-coding&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/claude-code"&gt;claude-code&lt;/a&gt;, &lt;a href="https://simonwillison.net/tags/speech-to-text"&gt;speech-to-text&lt;/a&gt;&lt;/p&gt;
+    
+
+</summary><category term="projects"/><category term="youtube"/><category term="ai"/><category term="generative-ai"/><category term="llms"/><category term="cohere"/><category term="vibe-coding"/><category term="claude-code"/><category term="speech-to-text"/></entry></feed>

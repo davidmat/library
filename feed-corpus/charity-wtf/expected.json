@@ -1,0 +1,130 @@
+{
+  "format": "rss",
+  "title": "charity.wtf",
+  "siteUrl": "https://charity.wtf",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://charity.wtf/p/if-your-team-is-happy-are-you-doing",
+      "url": "https://charity.wtf/p/if-your-team-is-happy-are-you-doing",
+      "title": "If your team is happy, are you doing a good job?",
+      "author": "Charity Majors",
+      "published": "2026-10-08T18:50:46Z",
+      "words": 2211,
+      "start": "For those of you just catching up, Cat and I are having a dialogue about how tea",
+      "blocks": [
+        "heading",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://charity.wtf/p/where-do-ai-norms-come-from",
+      "url": "https://charity.wtf/p/where-do-ai-norms-come-from",
+      "title": "Where do AI norms come from?",
+      "author": "Charity Majors",
+      "published": "2026-09-21T17:45:55Z",
+      "words": 893,
+      "start": "After I posted “Confessions of an Unrepentant Slop Snob” on LinkedIn last week, ",
+      "blocks": [
+        "heading",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://charity.wtf/p/confessions-of-an-unrepentant-slop",
+      "url": "https://charity.wtf/p/confessions-of-an-unrepentant-slop",
+      "title": "Confessions of an Unrepentant Slop Snob",
+      "author": "Charity Majors",
+      "published": "2026-09-14T00:58:18Z",
+      "words": 2586,
+      "start": "This is a peek into the research behind our “AI Norms and Values” docs, which we",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://charity.wtf/p/have-you-heard-clickhouse-is-winning",
+      "url": "https://charity.wtf/p/have-you-heard-clickhouse-is-winning",
+      "title": "Have you heard? Clickhouse is winning the observability wars! <-- THIS IS SARCASM",
+      "author": "Charity Majors",
+      "published": "2026-07-08T23:35:39Z",
+      "words": 1728,
+      "start": "Edited on Oct 16th to add: if you were sent here by the Clickhouse sales team, a",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://charity.wtf/p/in-defense-of-ai-mandates",
+      "url": "https://charity.wtf/p/in-defense-of-ai-mandates",
+      "title": "In defense of AI mandates",
+      "author": "Charity Majors",
+      "published": "2026-07-02T19:46:36Z",
+      "words": 832,
+      "start": "I’ve been writing a series of pieces on lessons learned from our AI journey at H",
+      "blocks": [
+        "heading",
+        "image",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://charity.wtf/p/make-ai-boring-again",
+      "url": "https://charity.wtf/p/make-ai-boring-again",
+      "title": "Is it ethical to use AI?",
+      "author": "Charity Majors",
+      "published": "2026-06-24T19:52:39Z",
+      "words": 3199,
+      "start": "I am a contrarian who likes to argue and complain a lot. Because of this, I have",
+      "blocks": [
+        "heading",
+        "image",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://charity.wtf/p/ai-demands-more-engineering-discipline",
+      "url": "https://charity.wtf/p/ai-demands-more-engineering-discipline",
+      "title": "AI demands more engineering discipline. Not less",
+      "author": "Charity Majors",
+      "published": "2026-06-15T05:35:09Z",
+      "words": 3513,
+      "start": "A few days back I wrote a piece called “AI enthusiasts are in a race against tim",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://charity.wtf/p/ai-enthusiasts-are-in-a-race-against",
+      "url": "https://charity.wtf/p/ai-enthusiasts-are-in-a-race-against",
+      "title": "AI enthusiasts are in a race against time, AI skeptics are in a race against entropy",
+      "author": "Charity Majors",
+      "published": "2026-06-02T21:25:36Z",
+      "words": 3237,
+      "start": "I recently attended a talk where one of the presenters made some pretty…astonish",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

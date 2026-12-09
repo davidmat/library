@@ -1,0 +1,101 @@
+{
+  "format": "rss",
+  "title": "Jeff Geerling",
+  "siteUrl": "https://www.jeffgeerling.com/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://www.jeffgeerling.com/blog/2026/pi-5-suspend-to-ram/",
+      "url": "https://www.jeffgeerling.com/blog/2026/pi-5-suspend-to-ram/",
+      "title": "The Raspberry Pi 5 can FINALLY go to sleep",
+      "author": "Jeff Geerling",
+      "published": "2026-12-07T20:50:00Z",
+      "words": 79,
+      "start": "The Raspberry Pi 5 finally has sleep—more specifically, Suspend to RAM. It's in ",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.jeffgeerling.com/blog/2026/remote-control-usb-hub/",
+      "url": "https://www.jeffgeerling.com/blog/2026/remote-control-usb-hub/",
+      "title": "Remotely unplugging a USB device on my Mac, without touching it",
+      "author": "Jeff Geerling",
+      "published": "2026-11-27T05:18:00Z",
+      "words": 68,
+      "start": "Tonight I was remote debugging a USB-C device with custom firmware, which was pl",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.jeffgeerling.com/blog/2026/ansible-fails-become-ubuntu2604/",
+      "url": "https://www.jeffgeerling.com/blog/2026/ansible-fails-become-ubuntu2604/",
+      "title": "Ansible Fails waiting for privilege escalation on Ubuntu 26",
+      "author": "Jeff Geerling",
+      "published": "2026-11-25T21:43:00Z",
+      "words": 86,
+      "start": "I've slowly been moving my servers from Ubuntu 22 and 24 to 26 this year, and no",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "https://www.jeffgeerling.com/blog/2026/i-joined-the-ntp-pool/",
+      "url": "https://www.jeffgeerling.com/blog/2026/i-joined-the-ntp-pool/",
+      "title": "I joined the NTP Pool, but not with my Stratum 1 Pi",
+      "author": "Jeff Geerling",
+      "published": "2026-11-17T15:00:00Z",
+      "words": 88,
+      "start": "Before I get too deep into the time-nuts rabbit hole, I figured I should share a",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.jeffgeerling.com/blog/2026/ops-needs-friction/",
+      "url": "https://www.jeffgeerling.com/blog/2026/ops-needs-friction/",
+      "title": "Ops needs friction",
+      "author": "Jeff Geerling",
+      "published": "2026-11-14T16:30:00Z",
+      "words": 76,
+      "start": "Between Microsoft's two-day outage and the FAA ground stop yesterday, there's pl"
+    },
+    {
+      "key": "https://www.jeffgeerling.com/blog/2026/rejoice-the-utc-leap-second-is-dead/",
+      "url": "https://www.jeffgeerling.com/blog/2026/rejoice-the-utc-leap-second-is-dead/",
+      "title": "Rejoice, leap seconds are dead!",
+      "author": "Jeff Geerling",
+      "published": "2026-10-30T14:00:00Z",
+      "words": 73,
+      "start": "There will never be a leap second again. At least not for UTC. At the CGPM, they",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.jeffgeerling.com/blog/2026/noctua-fan-swap-calnex-rb-gps-frequency-reference/",
+      "url": "https://www.jeffgeerling.com/blog/2026/noctua-fan-swap-calnex-rb-gps-frequency-reference/",
+      "title": "Noctua Fan Swap on a Calnex Rb/GPS Frequency Reference",
+      "author": "Jeff Geerling",
+      "published": "2026-10-27T16:37:00Z",
+      "words": 84,
+      "start": "Since this will be the only source of this process on the Internet1, I figured I",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://www.jeffgeerling.com/blog/2026/ubiquiti-vape-detector-teardown/",
+      "url": "https://www.jeffgeerling.com/blog/2026/ubiquiti-vape-detector-teardown/",
+      "title": "Ubiquiti's $99 Vape Detector is actually pretty good",
+      "author": "Jeff Geerling",
+      "published": "2026-10-23T13:00:00Z",
+      "words": 82,
+      "start": "Since learning about the effects of high CO2 concentration on attention and cogn",
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

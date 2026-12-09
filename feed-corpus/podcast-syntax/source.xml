@@ -1,0 +1,1960 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <atom:link href="https://feeds.megaphone.fm/FSI1483080183" rel="self" type="application/rss+xml"/>
+    <title>Syntax - Tasty Web Development Treats</title>
+    <link>https://syntax.fm</link>
+    <language>en</language>
+    <copyright></copyright>
+    <description>Full Stack Developers Wes Bos and Scott Tolinski dive deep into web development topics, explaining how they work and talking about their own experiences. They cover from JavaScript frameworks like React, to the latest advancements in CSS to simplifying web tooling.</description>
+    <image>
+      <url>https://megaphone-images.spotifycdn.com/podcasts/5197fe5a-42f7-11f0-affd-87d9985a1760/image/c86a54acd72683732c4773e25bf0ae14.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress</url>
+      <title>Syntax - Tasty Web Development Treats</title>
+      <link>https://syntax.fm</link>
+    </image>
+    <itunes:explicit>no</itunes:explicit>
+    <itunes:type>episodic</itunes:type>
+    <itunes:subtitle/>
+    <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+    <itunes:summary>Full Stack Developers Wes Bos and Scott Tolinski dive deep into web development topics, explaining how they work and talking about their own experiences. They cover from JavaScript frameworks like React, to the latest advancements in CSS to simplifying web tooling.</itunes:summary>
+    <content:encoded>
+      <![CDATA[Full Stack Developers Wes Bos and Scott Tolinski dive deep into web development topics, explaining how they work and talking about their own experiences. They cover from JavaScript frameworks like React, to the latest advancements in CSS to simplifying web tooling.]]>
+    </content:encoded>
+    <itunes:owner>
+      <itunes:name>Wes Bos</itunes:name>
+      <itunes:email>address@example.com</itunes:email>
+    </itunes:owner>
+    <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/5197fe5a-42f7-11f0-affd-87d9985a1760/image/c86a54acd72683732c4773e25bf0ae14.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+    <itunes:category text="Technology">
+    </itunes:category>
+    <itunes:category text="News">
+      <itunes:category text="Tech News"/>
+    </itunes:category>
+    <item>
+      <title>1062: Is Googling Dead? We Answer Your AI Engineering Questions</title>
+      <link>https://syntax.fm/1062</link>
+      <description>Scott and CJ ask whether anyone still googles now that AI answers are the default (and whether Google should just name its AI Google). Plus what they do while agents run, keeping agents on the rails with deterministic linters and adversarial AI code review, chat agents vs. back-office web apps, and AI slop clones.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+00:25 Is Googling Dead? Will Google Stop Being a Verb?
+
+05:27 What Evidence Should Agents Show Before Calling UI Edits Done?
+
+10:14 How Can Teams Enforce Design System Architecture With Agents?
+  
+    devvm
+
+  
+
+
+13:49 Do You Walk Away or Watch While Your Agents Run?
+  
+    Dex
+
+  
+
+
+20:45 What Does Code Review Look Like When AI Writes the Code?
+
+28:19 Should You Build a Web App or an Agent Assistant?
+
+30:21 Nobody Knows What an Email Client Is: Letting Agents Read Your Email
+
+35:20 Why Release an App When AI Slop Clones Appear Within a Week?
+
+37:45 Is Building in Public Still Worth It When Ideas Get Copied?
+
+40:05 What Expertise Makes Non-CS Developers Less Expendable in the AI Era?
+
+46:05 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+Scott: Zevo Flying Insect Trap
+
+CJ: Bug Catcher, SidePulse
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</description>
+      <pubDate>Wed, 09 Dec 2026 12:00:00 -0000</pubDate>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+      <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/f69a78de-ee67-11f1-82fa-af50f5e0eebf/image/f28b5ae40fa692b537923a751213fe5c.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+      <itunes:subtitle></itunes:subtitle>
+      <itunes:summary>Scott and CJ ask whether anyone still googles now that AI answers are the default (and whether Google should just name its AI Google). Plus what they do while agents run, keeping agents on the rails with deterministic linters and adversarial AI code review, chat agents vs. back-office web apps, and AI slop clones.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+00:25 Is Googling Dead? Will Google Stop Being a Verb?
+
+05:27 What Evidence Should Agents Show Before Calling UI Edits Done?
+
+10:14 How Can Teams Enforce Design System Architecture With Agents?
+  
+    devvm
+
+  
+
+
+13:49 Do You Walk Away or Watch While Your Agents Run?
+  
+    Dex
+
+  
+
+
+20:45 What Does Code Review Look Like When AI Writes the Code?
+
+28:19 Should You Build a Web App or an Agent Assistant?
+
+30:21 Nobody Knows What an Email Client Is: Letting Agents Read Your Email
+
+35:20 Why Release an App When AI Slop Clones Appear Within a Week?
+
+37:45 Is Building in Public Still Worth It When Ideas Get Copied?
+
+40:05 What Expertise Makes Non-CS Developers Less Expendable in the AI Era?
+
+46:05 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+Scott: Zevo Flying Insect Trap
+
+CJ: Bug Catcher, SidePulse
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</itunes:summary>
+      <content:encoded>
+        <![CDATA[<p>Scott and CJ ask whether anyone still googles now that AI answers are the default (and whether Google should just name its AI Google). Plus what they do while agents run, keeping agents on the rails with deterministic linters and adversarial AI code review, chat agents vs. back-office web apps, and AI slop clones.</p>
+<h3>Show Notes</h3>
+<ul>
+<li><strong><a href="#t=00:00">00:00</a></strong> Welcome to Syntax!</li>
+<li><strong><a href="#t=00:25">00:25</a></strong> Is Googling Dead? Will Google Stop Being a Verb?</li>
+<li><strong><a href="#t=05:27">05:27</a></strong> What Evidence Should Agents Show Before Calling UI Edits Done?</li>
+<li><strong><a href="#t=10:14">10:14</a></strong> How Can Teams Enforce Design System Architecture With Agents?
+  <ul>
+    <li><a href="https://devvm.dev/">devvm</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=13:49">13:49</a></strong> Do You Walk Away or Watch While Your Agents Run?
+  <ul>
+    <li><a href="https://github.com/syntaxfm/dex">Dex</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=20:45">20:45</a></strong> What Does Code Review Look Like When AI Writes the Code?</li>
+<li><strong><a href="#t=28:19">28:19</a></strong> Should You Build a Web App or an Agent Assistant?</li>
+<li><strong><a href="#t=30:21">30:21</a></strong> Nobody Knows What an Email Client Is: Letting Agents Read Your Email</li>
+<li><strong><a href="#t=35:20">35:20</a></strong> Why Release an App When AI Slop Clones Appear Within a Week?</li>
+<li><strong><a href="#t=37:45">37:45</a></strong> Is Building in Public Still Worth It When Ideas Get Copied?</li>
+<li><strong><a href="#t=40:05">40:05</a></strong> What Expertise Makes Non-CS Developers Less Expendable in the AI Era?</li>
+<li><strong><a href="#t=46:05">46:05</a></strong> Sick Picks + Shameless Plugs</li>
+</ul>
+<h3>Sick Picks</h3>
+<ul>
+<li>Scott: <a href="https://link.amazon/B00bGCsy4">Zevo Flying Insect Trap</a></li>
+<li>CJ: <a href="https://link.amazon/B05S8i5XT">Bug Catcher</a>, <a href="https://sidepulse.io/sidepulse.html">SidePulse</a></li>
+</ul>
+<h3>Hit us up on Socials!</h3>
+<p>Syntax: <a href="https://twitter.com/syntaxfm">X</a> <a href="https://www.instagram.com/syntax_fm/">Instagram</a> <a href="https://www.tiktok.com/@syntaxfm">Tiktok</a> <a href="https://www.linkedin.com/company/96077407/">LinkedIn</a> <a href="https://www.threads.net/@syntax_fm">Threads</a></p>
+<p>Wes: <a href="https://twitter.com/wesbos">X</a> <a href="https://www.instagram.com/wesbos/">Instagram</a> <a href="https://www.tiktok.com/@wesbos">Tiktok</a> <a href="https://www.linkedin.com/in/wesbos/">LinkedIn</a> <a href="https://www.threads.net/@wesbos">Threads</a></p>
+<p>Scott: <a href="https://twitter.com/stolinski">X</a> <a href="https://www.instagram.com/stolinski/">Instagram</a> <a href="https://www.tiktok.com/@stolinski">Tiktok</a> <a href="https://www.linkedin.com/in/stolinski/">LinkedIn</a> <a href="https://www.threads.net/@stolinski">Threads</a></p>
+<p>Randy: <a href="https://twitter.com/randyrektor">X</a> <a href="https://www.instagram.com/randyrektor/">Instagram</a> <a href="https://www.youtube.com/@randyrektor">YouTube</a> <a href="https://www.threads.net/@randyrektor">Threads</a></p>]]>
+      </content:encoded>
+      <itunes:duration>3028</itunes:duration>
+      <guid isPermaLink="false"><![CDATA[f69a78de-ee67-11f1-82fa-af50f5e0eebf]]></guid>
+      <enclosure url="https://traffic.megaphone.fm/FSI2754597738.mp3" length="0" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>1061: Did AI break ALL Crypto?</title>
+      <link>https://syntax.fm/1061</link>
+      <description>Scott and CJ dig into whether AI just broke all crypto, from a vague-posted cryptography incident group to RSA, P vs NP, and Anthropic's VP ≠ VNP proof. Plus Unkernel, Google Antigravity bans, Foldkit becoming Effect UI, Svelte custom renderers, and a DMCA'd GTA 6 PC port.
+
+Show Notes
+
+
+00:00 Welcome to Syntax
+
+01:20 Unkernel Is Popping Off
+  
+    Pooya Parsa launching Unkernel
+
+    Unkernel docs
+
+    Unkernel 0.2 is out
+
+    Unkernel 0.3 is out
+
+    trynix
+
+    tabc
+
+    computerplease
+
+    undocer
+
+    Android 16 is booting on Unkernel
+
+  
+
+
+08:47 Is Google Banning Accounts for Using Antigravity?
+  
+    Railway Employee's Google Account Banned
+
+    Sundar Pichai on Google Account Lockdowns
+
+    Gergely Orosz: Antigravity Ban Back in March
+
+    Will Papper: Account Locked After Trying Gemini Neon
+
+    What Might Get You Banned From Antigravity
+
+  
+
+
+13:46 What Will Get You Banned From Antigravity
+  
+    Conflicting guidance on using T3 Code with personal Google AI subscriptions
+
+  
+
+
+18:36 bannedfromgoogle: Plan Your Google Exit
+
+18:57 Gmail Alternatives
+
+23:18 Did AI Break ALL Crypto?
+  
+    Cryptography Incident Review Group
+
+    Andrew Curran: Anthropic's Cryptanalysis Breakthrough
+
+  
+
+
+28:21 RSA and Prime Factorization
+
+30:32 The Riemann Hypothesis
+
+31:58 P vs NP
+
+33:10 Anthropic Proves VP ≠ VNP
+  
+    Anthropic formal-math: VP ≠ VNP
+
+  
+
+
+34:49 Cursor Is Now Grok Build
+
+35:54 Foldkit Becomes Effect UI
+  
+    Effect UI
+
+  
+
+
+45:26 Svelte Custom Renderers
+
+48:27 GTA 6 Is Here
+
+50:14 GTA 6 PC Port Gets DMCA'd
+
+53:54 GPUI Gets Its Own Repo
+
+54:52 Anomaly's Rune
+
+56:11 Brought to you by Sentry!
+
+57:01 Holiday Gift Guide Deals
+  
+    Syntax WishBook
+
+  
+
+
+58:38 CJ's Home Lab Mini PC
+  
+    16GB DDR4 RAM $85
+
+  
+
+
+01:01:32 Scott's Side Mount Garage Door Opener
+
+01:02:44 Josh Comeau's Button Sounds
+  
+    March Mad CSS
+
+  
+
+
+01:05:27 UI Style Guides Collection
+
+01:07:12 Neobrutalism Templates
+
+01:09:38 minipg: Single Binary Postgres
+
+01:10:54 AI Group Chat Gossip
+
+01:12:38 Scott's New Keyboard: Altar II
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</description>
+      <pubDate>Mon, 07 Dec 2026 12:00:00 -0000</pubDate>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+      <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/6d3d384e-ef23-11f1-be75-e30f7bde75e1/image/23a2d6ea4130c3edad1de5c3e0c0677a.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+      <itunes:subtitle></itunes:subtitle>
+      <itunes:summary>Scott and CJ dig into whether AI just broke all crypto, from a vague-posted cryptography incident group to RSA, P vs NP, and Anthropic's VP ≠ VNP proof. Plus Unkernel, Google Antigravity bans, Foldkit becoming Effect UI, Svelte custom renderers, and a DMCA'd GTA 6 PC port.
+
+Show Notes
+
+
+00:00 Welcome to Syntax
+
+01:20 Unkernel Is Popping Off
+  
+    Pooya Parsa launching Unkernel
+
+    Unkernel docs
+
+    Unkernel 0.2 is out
+
+    Unkernel 0.3 is out
+
+    trynix
+
+    tabc
+
+    computerplease
+
+    undocer
+
+    Android 16 is booting on Unkernel
+
+  
+
+
+08:47 Is Google Banning Accounts for Using Antigravity?
+  
+    Railway Employee's Google Account Banned
+
+    Sundar Pichai on Google Account Lockdowns
+
+    Gergely Orosz: Antigravity Ban Back in March
+
+    Will Papper: Account Locked After Trying Gemini Neon
+
+    What Might Get You Banned From Antigravity
+
+  
+
+
+13:46 What Will Get You Banned From Antigravity
+  
+    Conflicting guidance on using T3 Code with personal Google AI subscriptions
+
+  
+
+
+18:36 bannedfromgoogle: Plan Your Google Exit
+
+18:57 Gmail Alternatives
+
+23:18 Did AI Break ALL Crypto?
+  
+    Cryptography Incident Review Group
+
+    Andrew Curran: Anthropic's Cryptanalysis Breakthrough
+
+  
+
+
+28:21 RSA and Prime Factorization
+
+30:32 The Riemann Hypothesis
+
+31:58 P vs NP
+
+33:10 Anthropic Proves VP ≠ VNP
+  
+    Anthropic formal-math: VP ≠ VNP
+
+  
+
+
+34:49 Cursor Is Now Grok Build
+
+35:54 Foldkit Becomes Effect UI
+  
+    Effect UI
+
+  
+
+
+45:26 Svelte Custom Renderers
+
+48:27 GTA 6 Is Here
+
+50:14 GTA 6 PC Port Gets DMCA'd
+
+53:54 GPUI Gets Its Own Repo
+
+54:52 Anomaly's Rune
+
+56:11 Brought to you by Sentry!
+
+57:01 Holiday Gift Guide Deals
+  
+    Syntax WishBook
+
+  
+
+
+58:38 CJ's Home Lab Mini PC
+  
+    16GB DDR4 RAM $85
+
+  
+
+
+01:01:32 Scott's Side Mount Garage Door Opener
+
+01:02:44 Josh Comeau's Button Sounds
+  
+    March Mad CSS
+
+  
+
+
+01:05:27 UI Style Guides Collection
+
+01:07:12 Neobrutalism Templates
+
+01:09:38 minipg: Single Binary Postgres
+
+01:10:54 AI Group Chat Gossip
+
+01:12:38 Scott's New Keyboard: Altar II
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</itunes:summary>
+      <content:encoded>
+        <![CDATA[<p>Scott and CJ dig into whether AI just broke all crypto, from a vague-posted cryptography incident group to RSA, P vs NP, and Anthropic's VP ≠ VNP proof. Plus Unkernel, Google Antigravity bans, Foldkit becoming Effect UI, Svelte custom renderers, and a DMCA'd GTA 6 PC port.</p>
+<h3>Show Notes</h3>
+<ul>
+<li><strong><a href="#t=00:00">00:00</a></strong> Welcome to Syntax</li>
+<li><strong><a href="#t=01:20">01:20</a></strong> <a href="https://unkernel.dev/">Unkernel</a> Is Popping Off
+  <ul>
+    <li><a href="https://x.com/_pi0_/status/2122108016845566358">Pooya Parsa launching Unkernel</a></li>
+    <li><a href="https://docs.unkernel.dev/">Unkernel docs</a></li>
+    <li><a href="https://x.com/_pi0_/status/2123511741317599281">Unkernel 0.2 is out</a></li>
+    <li><a href="https://x.com/_pi0_/status/2127204359809221104">Unkernel 0.3 is out</a></li>
+    <li><a href="https://github.com/fzakaria/trynix">trynix</a></li>
+    <li><a href="https://github.com/fzakaria/tabc">tabc</a></li>
+    <li><a href="https://computerplease.dev/">computerplease</a></li>
+    <li><a href="https://github.com/taeold/undocker">undocer</a></li>
+    <li><a href="https://x.com/vgrade/status/2127101524815819066">Android 16 is booting on Unkernel</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=08:47">08:47</a></strong> Is Google Banning Accounts for Using Antigravity?
+  <ul>
+    <li><a href="https://x.com/itsnoahd/status/2126815531189596363">Railway Employee's Google Account Banned</a></li>
+    <li><a href="https://x.com/sundarpichai/status/2127253022636130380?s=20">Sundar Pichai on Google Account Lockdowns</a></li>
+    <li><a href="https://x.com/GergelyOrosz/status/2127049434953285833">Gergely Orosz: Antigravity Ban Back in March</a></li>
+    <li><a href="https://x.com/WillPapper/status/2125211005848596866">Will Papper: Account Locked After Trying Gemini Neon</a></li>
+    <li><a href="https://x.com/rezoundous/status/2126989865623699735">What Might Get You Banned From Antigravity</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=13:46">13:46</a></strong> What Will Get You Banned From Antigravity
+  <ul>
+    <li><a href="https://discuss.ai.google.dev/t/conflicting-guidance-on-using-t3-code-with-personal-google-ai-subscriptions/197131">Conflicting guidance on using T3 Code with personal Google AI subscriptions</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=18:36">18:36</a></strong> <a href="https://bannedfromgoogle.com/">bannedfromgoogle</a>: Plan Your Google Exit</li>
+<li><strong><a href="#t=18:57">18:57</a></strong> Gmail Alternatives</li>
+<li><strong><a href="#t=23:18">23:18</a></strong> Did AI Break ALL Crypto?
+  <ul>
+    <li><a href="https://cirg.org/">Cryptography Incident Review Group</a></li>
+    <li><a href="https://x.com/AndrewCurran_/status/2127127873802911864">Andrew Curran: Anthropic's Cryptanalysis Breakthrough</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=28:21">28:21</a></strong> RSA and Prime Factorization</li>
+<li><strong><a href="#t=30:32">30:32</a></strong> The Riemann Hypothesis</li>
+<li><strong><a href="#t=31:58">31:58</a></strong> P vs NP</li>
+<li><strong><a href="#t=33:10">33:10</a></strong> Anthropic Proves VP ≠ VNP
+  <ul>
+    <li><a href="https://www.friedgil.com/vpvnp">Anthropic formal-math: VP ≠ VNP</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=34:49">34:49</a></strong> <a href="https://x.com/build/status/2127470300136964424">Cursor Is Now Grok Build</a></li>
+<li><strong><a href="#t=35:54">35:54</a></strong> <a href="https://foldkit.dev/">Foldkit Becomes Effect UI</a>
+  <ul>
+    <li><a href="https://ui.effect.website/#explore-with-an-ai-agent">Effect UI</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=45:26">45:26</a></strong> <a href="https://svelte.dev/docs/svelte/custom-renderers">Svelte Custom Renderers</a></li>
+<li><strong><a href="#t=48:27">48:27</a></strong> GTA 6 Is Here</li>
+<li><strong><a href="#t=50:14">50:14</a></strong> <a href="https://github.com/github/dmca/blob/master/2026/11/2026-11-24-take-two.md">GTA 6 PC Port Gets DMCA'd</a></li>
+<li><strong><a href="#t=53:54">53:54</a></strong> <a href="https://github.com/zed-industries/gpui">GPUI Gets Its Own Repo</a></li>
+<li><strong><a href="#t=54:52">54:52</a></strong> <a href="https://github.com/anomalyco/rune">Anomaly's Rune</a></li>
+<li><strong><a href="#t=56:11">56:11</a></strong> <a href="https://sentry.io/syntax/">Brought to you by Sentry</a>!</li>
+<li><strong><a href="#t=57:01">57:01</a></strong> Holiday Gift Guide Deals
+  <ul>
+    <li><a href="https://wishbook.syntax.fm/2026/">Syntax WishBook</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=58:38">58:38</a></strong> <a href="https://link.amazon/B0cTGlPaj">CJ's Home Lab Mini PC</a>
+  <ul>
+    <li><a href="https://link.amazon/B056JB9C8">16GB DDR4 RAM $85</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=01:01:32">01:01:32</a></strong> Scott's Side Mount Garage Door Opener</li>
+<li><strong><a href="#t=01:02:44">01:02:44</a></strong> <a href="https://buttons.joshwcomeau.com/">Josh Comeau's Button Sounds</a>
+  <ul>
+    <li><a href="https://madcss.com">March Mad CSS</a></li>
+  </ul>
+</li>
+<li><strong><a href="#t=01:05:27">01:05:27</a></strong> <a href="https://aresluna.org/ui-style-guides/">UI Style Guides Collection</a></li>
+<li><strong><a href="#t=01:07:12">01:07:12</a></strong> <a href="https://www.neobrutalism.dev/templates">Neobrutalism Templates</a></li>
+<li><strong><a href="#t=01:09:38">01:09:38</a></strong> <a href="https://github.com/progrium/minipg/tree/main">minipg: Single Binary Postgres</a></li>
+<li><strong><a href="#t=01:10:54">01:10:54</a></strong> <a href="https://construct22.com/">AI Group Chat Gossip</a></li>
+<li><strong><a href="#t=01:12:38">01:12:38</a></strong> <a href="https://electronicmaterialsoffice.com/">Scott's New Keyboard: Altar II</a></li>
+</ul>
+<h3>Hit us up on Socials!</h3>
+<p>Syntax: <a href="https://twitter.com/syntaxfm">X</a> <a href="https://www.instagram.com/syntax_fm/">Instagram</a> <a href="https://www.tiktok.com/@syntaxfm">Tiktok</a> <a href="https://www.linkedin.com/company/96077407/">LinkedIn</a> <a href="https://www.threads.net/@syntax_fm">Threads</a></p>
+<p>Wes: <a href="https://twitter.com/wesbos">X</a> <a href="https://www.instagram.com/wesbos/">Instagram</a> <a href="https://www.tiktok.com/@wesbos">Tiktok</a> <a href="https://www.linkedin.com/in/wesbos/">LinkedIn</a> <a href="https://www.threads.net/@wesbos">Threads</a></p>
+<p>Scott: <a href="https://twitter.com/stolinski">X</a> <a href="https://www.instagram.com/stolinski/">Instagram</a> <a href="https://www.tiktok.com/@stolinski">Tiktok</a> <a href="https://www.linkedin.com/in/stolinski/">LinkedIn</a> <a href="https://www.threads.net/@stolinski">Threads</a></p>
+<p>Randy: <a href="https://twitter.com/randyrektor">X</a> <a href="https://www.instagram.com/randyrektor/">Instagram</a> <a href="https://www.youtube.com/@randyrektor">YouTube</a> <a href="https://www.threads.net/@randyrektor">Threads</a></p>]]>
+      </content:encoded>
+      <itunes:duration>4499</itunes:duration>
+      <guid isPermaLink="false"><![CDATA[6d3d384e-ef23-11f1-be75-e30f7bde75e1]]></guid>
+      <enclosure url="https://traffic.megaphone.fm/FSI7160818238.mp3" length="0" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>1060: You Can Build Literally Anything (Alchemy)</title>
+      <link>https://syntax.fm/1060</link>
+      <description>Wes sits down with Sam Goodwin to dig into Alchemy, the Effect-powered, vertically integrated take on infrastructure as code (and a lot more). They discuss Durable Objects, keeping secrets away from agents, drowning in AI pull requests, CI bottlenecks, and expressing an entire company in code.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+01:11 What Is Alchemy and Why Did You Create It?
+
+03:20 Vertically Integrated: How Alchemy Differs From SST and Terraform
+
+08:17 What Infrastructure Does Alchemy Target? Distilled and Effect-Native SDKs
+
+10:25 Choosing Your Cloud Up Front vs Cloud-Agnostic Layers
+
+13:09 Alchemy Primitives: Databases, Drizzle and Swappable Layers
+
+15:49 Why Durable Objects Are Changing the World
+
+20:39 Who Else Does Durable Objects? Rivet and Effect Cluster
+
+21:42 Cloudflare Has All the Pieces: TCP Workers, Tunnels and Proxies
+
+24:18 Why Agents Love Effect: Judging Frameworks by Verification
+
+28:01 Observability With Effect: OpenTelemetry and Axiom Dashboards
+
+29:40 Brought to you by Sentry.io
+
+30:30 Sandbox Providers and Keeping Credentials Away From Agents
+
+Devvm
+
+
+
+
+33:28 Sam’s Agentic Coding Stack: TDD, Conventions and T3 Code
+
+34:44 Managing Open Source Pull Requests in the AI Era
+
+40:18 Which Subscriptions and Models? Claude Max and Opus
+
+42:04 Is CI the Bottleneck? Sandboxes, Blacksmith and npm Download Inflation
+
+47:23 The Bigger Vision: Expressing an Entire Company in Code
+
+52:11 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+Sam: Becoming a Dad
+
+
+Shameless Plugs
+
+
+Sam: FoldKit
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</description>
+      <pubDate>Wed, 02 Dec 2026 12:00:00 -0000</pubDate>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+      <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/eaff227c-e80e-11f1-b0b8-4bbfb18809c6/image/2f22bbb8a0819a63f6d57c96cf3e3f41.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+      <itunes:subtitle></itunes:subtitle>
+      <itunes:summary>Wes sits down with Sam Goodwin to dig into Alchemy, the Effect-powered, vertically integrated take on infrastructure as code (and a lot more). They discuss Durable Objects, keeping secrets away from agents, drowning in AI pull requests, CI bottlenecks, and expressing an entire company in code.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+01:11 What Is Alchemy and Why Did You Create It?
+
+03:20 Vertically Integrated: How Alchemy Differs From SST and Terraform
+
+08:17 What Infrastructure Does Alchemy Target? Distilled and Effect-Native SDKs
+
+10:25 Choosing Your Cloud Up Front vs Cloud-Agnostic Layers
+
+13:09 Alchemy Primitives: Databases, Drizzle and Swappable Layers
+
+15:49 Why Durable Objects Are Changing the World
+
+20:39 Who Else Does Durable Objects? Rivet and Effect Cluster
+
+21:42 Cloudflare Has All the Pieces: TCP Workers, Tunnels and Proxies
+
+24:18 Why Agents Love Effect: Judging Frameworks by Verification
+
+28:01 Observability With Effect: OpenTelemetry and Axiom Dashboards
+
+29:40 Brought to you by Sentry.io
+
+30:30 Sandbox Providers and Keeping Credentials Away From Agents
+
+Devvm
+
+
+
+
+33:28 Sam’s Agentic Coding Stack: TDD, Conventions and T3 Code
+
+34:44 Managing Open Source Pull Requests in the AI Era
+
+40:18 Which Subscriptions and Models? Claude Max and Opus
+
+42:04 Is CI the Bottleneck? Sandboxes, Blacksmith and npm Download Inflation
+
+47:23 The Bigger Vision: Expressing an Entire Company in Code
+
+52:11 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+Sam: Becoming a Dad
+
+
+Shameless Plugs
+
+
+Sam: FoldKit
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</itunes:summary>
+      <content:encoded>
+        <![CDATA[<p class="has-line-data">Wes sits down with Sam Goodwin to dig into Alchemy, the Effect-powered, vertically integrated take on infrastructure as code (and a lot more). They discuss Durable Objects, keeping secrets away from agents, drowning in AI pull requests, CI bottlenecks, and expressing an entire company in code.</p>
+<h3 class="code-line"><a></a>Show Notes</h3>
+<ul>
+<li class="has-line-data"><strong><a href="#t=00:00">00:00</a></strong> Welcome to Syntax!</li>
+<li class="has-line-data"><strong><a href="#t=01:11">01:11</a></strong> What Is <a href="https://alchemy.run/">Alchemy</a> and Why Did You Create It?</li>
+<li class="has-line-data"><strong><a href="#t=03:20">03:20</a></strong> Vertically Integrated: How Alchemy Differs From SST and Terraform</li>
+<li class="has-line-data"><strong><a href="#t=08:17">08:17</a></strong> What Infrastructure Does Alchemy Target? Distilled and Effect-Native SDKs</li>
+<li class="has-line-data"><strong><a href="#t=10:25">10:25</a></strong> Choosing Your Cloud Up Front vs Cloud-Agnostic Layers</li>
+<li class="has-line-data"><strong><a href="#t=13:09">13:09</a></strong> Alchemy Primitives: Databases, Drizzle and Swappable Layers</li>
+<li class="has-line-data"><strong><a href="#t=15:49">15:49</a></strong> Why Durable Objects Are Changing the World</li>
+<li class="has-line-data"><strong><a href="#t=20:39">20:39</a></strong> Who Else Does Durable Objects? Rivet and Effect Cluster</li>
+<li class="has-line-data"><strong><a href="#t=21:42">21:42</a></strong> Cloudflare Has All the Pieces: TCP Workers, Tunnels and Proxies</li>
+<li class="has-line-data"><strong><a href="#t=24:18">24:18</a></strong> Why Agents Love Effect: Judging Frameworks by Verification</li>
+<li class="has-line-data"><strong><a href="#t=28:01">28:01</a></strong> Observability With Effect: OpenTelemetry and Axiom Dashboards</li>
+<li class="has-line-data"><strong><a href="#t=29:40">29:40</a></strong> Brought to you by <a href="https://sentry.io/syntax/">Sentry.io</a></li>
+<li class="has-line-data"><strong><a href="#t=30:30">30:30</a></strong> Sandbox Providers and Keeping Credentials Away From Agents
+<ul>
+<li class="has-line-data"><a href="https://github.com/devvmhq">Devvm</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=33:28">33:28</a></strong> Sam’s Agentic Coding Stack: TDD, Conventions and <a href="https://github.com/pingdotgg/t3code">T3 Code</a></li>
+<li class="has-line-data"><strong><a href="#t=34:44">34:44</a></strong> Managing Open Source Pull Requests in the AI Era</li>
+<li class="has-line-data"><strong><a href="#t=40:18">40:18</a></strong> Which Subscriptions and Models? Claude Max and Opus</li>
+<li class="has-line-data"><strong><a href="#t=42:04">42:04</a></strong> Is CI the Bottleneck? Sandboxes, Blacksmith and npm Download Inflation</li>
+<li class="has-line-data"><strong><a href="#t=47:23">47:23</a></strong> The Bigger Vision: Expressing an Entire Company in Code</li>
+<li class="has-line-data"><strong><a href="#t=52:11">52:11</a></strong> Sick Picks + Shameless Plugs</li>
+</ul>
+<h3 class="code-line"><a></a>Sick Picks</h3>
+<ul>
+<li class="has-line-data">Sam: Becoming a Dad</li>
+</ul>
+<h3 class="code-line"><a></a>Shameless Plugs</h3>
+<ul>
+<li class="has-line-data">Sam: <a href="https://foldkit.dev/">FoldKit</a></li>
+</ul>
+<h3 class="code-line"><a></a>Hit us up on Socials!</h3>
+<p class="has-line-data">Syntax: <a href="https://twitter.com/syntaxfm">X</a> <a href="https://www.instagram.com/syntax_fm/">Instagram</a> <a href="https://www.tiktok.com/@syntaxfm">Tiktok</a> <a href="https://www.linkedin.com/company/96077407/admin/feed/posts/">LinkedIn</a> <a href="https://www.threads.net/@syntax_fm">Threads</a></p>
+<p class="has-line-data">Wes: <a href="https://twitter.com/wesbos">X</a> <a href="https://www.instagram.com/wesbos/">Instagram</a> <a href="https://www.tiktok.com/@wesbos">Tiktok</a> <a href="https://www.linkedin.com/in/wesbos/">LinkedIn</a> <a href="https://www.threads.net/@wesbos">Threads</a></p>
+<p class="has-line-data">Scott: <a href="https://twitter.com/stolinski">X</a> <a href="https://www.instagram.com/stolinski/">Instagram</a> <a href="https://www.tiktok.com/@stolinski">Tiktok</a> <a href="https://www.linkedin.com/in/stolinski/">LinkedIn</a> <a href="https://www.threads.net/@stolinski">Threads</a></p>
+<p class="has-line-data">Randy: <a href="https://twitter.com/randyrektor">X</a> <a href="https://www.instagram.com/randyrektor/">Instagram</a> <a href="https://www.youtube.com/@randyrektor">YouTube</a> <a href="https://www.threads.net/@randyrektor">Threads</a></p>]]>
+      </content:encoded>
+      <itunes:duration>3367</itunes:duration>
+      <guid isPermaLink="false"><![CDATA[eaff227c-e80e-11f1-b0b8-4bbfb18809c6]]></guid>
+      <enclosure url="https://traffic.megaphone.fm/FSI1013143483.mp3" length="0" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>1059: Google Cooked with Neon</title>
+      <link>https://syntax.fm/1059</link>
+      <description>Scott, Wes, and CJ dig into Gemini 4 Neon and whether Google finally shipped an Opus-level model (the naming is still a mess). Plus Docker’s rebrand, Apple’s Depth Pro 2, Ladybird hitting alpha, Solid 2.0, OpenRouter’s provider prompt leaks, Inkling 2 Mini, GLM 5.4, and MAI Code 2.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+00:36 Voxl and Screen Relay: Fast Remote Desktop in the Browser
+
+Darren Introduces Voxl
+
+Lahfir Introduces screen-relay
+
+
+
+
+04:30 Why a $10 Dummy Plug Beats Software for a Headless MacBook
+
+08:20 Unkernel: A Real Linux Kernel Compiled to WebAssembly
+
+12:37 Apple Depth Pro 2: Real-Time Depth Maps From Any Video
+
+Depth Pro 2
+
+
+
+
+16:39 Tesla Full Self-Driving 15 and Gaussian Splatting Visuals
+
+19:06 Docker Rebrands and Pushes Toward Sandboxes and Micro VMs
+
+24:18 Google Cooked: Is Gemini 4 Neon an Opus-Level Model?
+
+Introducing Gemini 4 Neon
+
+
+
+
+30:18 Google Project Genie 4: Walking Around Generated 3D Worlds
+
+Genie 4 is now available
+
+
+
+
+36:28 TufaZip: Compressing Wikipedia With a Small Language Model
+
+tufazip: Learning to Compress a Billion Bytes of Wikipedia
+
+
+
+
+41:54 Why Every AI Is Giving Everyone the Same Advice
+
+AI is giving everyone the same advice
+
+
+
+
+45:22 Raycast iOS Keyboard Dictation Workaround: Everyone Copies It in a Day
+
+Thomas Paul Mann on the Raycast Dictation Race
+
+
+
+
+49:08 Ladybird Browser Hits Alpha: A Brand New Rendering Engine
+
+53:05 Syntax Holiday Gift Guide and the Wishbook Catalog
+
+54:44 SolidJS 2.0 Is Here: Async Graphs and Agent-Friendly Code
+
+56:50 How Ladybird Scores on the Web Platform Tests
+
+01:00:29 AI Supply Chain Leaks: Canary Tokens and the OpenRouter Provider Incident
+
+Three breaches, endless leaks: Your AI supply chain needs canaries
+
+
+
+
+01:06:53 GLM 5.4 and the New Loop Transformer Architecture
+
+Toward Generalized Coding with Our First Loop Transformer
+
+
+
+
+01:10:07 Inkling 2 Mini: Early Opus-Level Performance You Can Run Locally
+
+Introducing Inkling 2 Mini
+
+Thinking Machines Announces 26B Inkling 2 Mini
+
+
+
+
+01:13:43 Scott’s Big Boy Mac Studio for Running Local Models
+
+01:17:44 Microsoft MAI Code 2: Near-Opus Results for a Fraction of the Price?
+
+01:23:28 Slopstrap: A CSS Framework to Make Your Site Look Vibe Coded
+
+01:24:15 Spelunkr: A 24/7 TV Network From Internet Archive Videos
+
+01:25:13 Carbon, Neon, Hydrogen, Argon: Google’s Confusing Model Names
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</description>
+      <pubDate>Mon, 30 Nov 2026 12:00:00 -0000</pubDate>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+      <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/876b5e5a-ea9e-11f1-8962-73605cfe108f/image/4353840f3deb8505d9e8e139cccbfd97.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+      <itunes:subtitle></itunes:subtitle>
+      <itunes:summary>Scott, Wes, and CJ dig into Gemini 4 Neon and whether Google finally shipped an Opus-level model (the naming is still a mess). Plus Docker’s rebrand, Apple’s Depth Pro 2, Ladybird hitting alpha, Solid 2.0, OpenRouter’s provider prompt leaks, Inkling 2 Mini, GLM 5.4, and MAI Code 2.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+00:36 Voxl and Screen Relay: Fast Remote Desktop in the Browser
+
+Darren Introduces Voxl
+
+Lahfir Introduces screen-relay
+
+
+
+
+04:30 Why a $10 Dummy Plug Beats Software for a Headless MacBook
+
+08:20 Unkernel: A Real Linux Kernel Compiled to WebAssembly
+
+12:37 Apple Depth Pro 2: Real-Time Depth Maps From Any Video
+
+Depth Pro 2
+
+
+
+
+16:39 Tesla Full Self-Driving 15 and Gaussian Splatting Visuals
+
+19:06 Docker Rebrands and Pushes Toward Sandboxes and Micro VMs
+
+24:18 Google Cooked: Is Gemini 4 Neon an Opus-Level Model?
+
+Introducing Gemini 4 Neon
+
+
+
+
+30:18 Google Project Genie 4: Walking Around Generated 3D Worlds
+
+Genie 4 is now available
+
+
+
+
+36:28 TufaZip: Compressing Wikipedia With a Small Language Model
+
+tufazip: Learning to Compress a Billion Bytes of Wikipedia
+
+
+
+
+41:54 Why Every AI Is Giving Everyone the Same Advice
+
+AI is giving everyone the same advice
+
+
+
+
+45:22 Raycast iOS Keyboard Dictation Workaround: Everyone Copies It in a Day
+
+Thomas Paul Mann on the Raycast Dictation Race
+
+
+
+
+49:08 Ladybird Browser Hits Alpha: A Brand New Rendering Engine
+
+53:05 Syntax Holiday Gift Guide and the Wishbook Catalog
+
+54:44 SolidJS 2.0 Is Here: Async Graphs and Agent-Friendly Code
+
+56:50 How Ladybird Scores on the Web Platform Tests
+
+01:00:29 AI Supply Chain Leaks: Canary Tokens and the OpenRouter Provider Incident
+
+Three breaches, endless leaks: Your AI supply chain needs canaries
+
+
+
+
+01:06:53 GLM 5.4 and the New Loop Transformer Architecture
+
+Toward Generalized Coding with Our First Loop Transformer
+
+
+
+
+01:10:07 Inkling 2 Mini: Early Opus-Level Performance You Can Run Locally
+
+Introducing Inkling 2 Mini
+
+Thinking Machines Announces 26B Inkling 2 Mini
+
+
+
+
+01:13:43 Scott’s Big Boy Mac Studio for Running Local Models
+
+01:17:44 Microsoft MAI Code 2: Near-Opus Results for a Fraction of the Price?
+
+01:23:28 Slopstrap: A CSS Framework to Make Your Site Look Vibe Coded
+
+01:24:15 Spelunkr: A 24/7 TV Network From Internet Archive Videos
+
+01:25:13 Carbon, Neon, Hydrogen, Argon: Google’s Confusing Model Names
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</itunes:summary>
+      <content:encoded>
+        <![CDATA[<p class="has-line-data">Scott, Wes, and CJ dig into Gemini 4 Neon and whether Google finally shipped an Opus-level model (the naming is still a mess). Plus Docker’s rebrand, Apple’s Depth Pro 2, Ladybird hitting alpha, Solid 2.0, OpenRouter’s provider prompt leaks, Inkling 2 Mini, GLM 5.4, and MAI Code 2.</p>
+<h3 class="code-line"><a></a>Show Notes</h3>
+<ul>
+<li class="has-line-data"><strong><a href="#t=00:00">00:00</a></strong> Welcome to Syntax!</li>
+<li class="has-line-data"><strong><a href="#t=00:36">00:36</a></strong> Voxl and Screen Relay: Fast Remote Desktop in the Browser
+<ul>
+<li class="has-line-data"><a href="https://x.com/darrenjr/status/2117647994300387396">Darren Introduces Voxl</a></li>
+<li class="has-line-data"><a href="https://x.com/lahfir/status/2123260406424838357">Lahfir Introduces screen-relay</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=04:30">04:30</a></strong> Why a $10 Dummy Plug Beats Software for a Headless MacBook</li>
+<li class="has-line-data"><strong><a href="#t=08:20">08:20</a></strong> Unkernel: A Real Linux Kernel Compiled to WebAssembly</li>
+<li class="has-line-data"><strong><a href="#t=12:37">12:37</a></strong> Apple Depth Pro 2: Real-Time Depth Maps From Any Video
+<ul>
+<li class="has-line-data"><a href="https://huggingface.co/apple/DepthPro2">Depth Pro 2</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=16:39">16:39</a></strong> Tesla Full Self-Driving 15 and Gaussian Splatting Visuals</li>
+<li class="has-line-data"><strong><a href="#t=19:06">19:06</a></strong> <a href="https://www.docker.com/blog/meet-the-new-docker-built-to-run-on-trust/">Docker</a> Rebrands and Pushes Toward Sandboxes and Micro VMs</li>
+<li class="has-line-data"><strong><a href="#t=24:18">24:18</a></strong> Google Cooked: Is Gemini 4 Neon an Opus-Level Model?
+<ul>
+<li class="has-line-data"><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-neon/">Introducing Gemini 4 Neon</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=30:18">30:18</a></strong> Google Project Genie 4: Walking Around Generated 3D Worlds
+<ul>
+<li class="has-line-data"><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/genie-4-now-available-project-genie/">Genie 4 is now available</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=36:28">36:28</a></strong> TufaZip: Compressing Wikipedia With a Small Language Model
+<ul>
+<li class="has-line-data"><a href="https://tufalabs.ai/research/tufazip/">tufazip: Learning to Compress a Billion Bytes of Wikipedia</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=41:54">41:54</a></strong> Why Every AI Is Giving Everyone the Same Advice
+<ul>
+<li class="has-line-data"><a href="https://a90.com/experiments/same-advice/">AI is giving everyone the same advice</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=45:22">45:22</a></strong> Raycast iOS Keyboard Dictation Workaround: Everyone Copies It in a Day
+<ul>
+<li class="has-line-data"><a href="https://x.com/thomaspaulmann/status/2123796197064503490">Thomas Paul Mann on the Raycast Dictation Race</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=49:08">49:08</a></strong> <a href="https://ladybird.org/posts/alpha/">Ladybird</a> Browser Hits Alpha: A Brand New Rendering Engine</li>
+<li class="has-line-data"><strong><a href="#t=53:05">53:05</a></strong> Syntax Holiday Gift Guide and the Wishbook Catalog</li>
+<li class="has-line-data"><strong><a href="#t=54:44">54:44</a></strong> <a href="https://www.solidjs.com/blog/solid-2-0-the-long-hold/">SolidJS</a> 2.0 Is Here: Async Graphs and Agent-Friendly Code</li>
+<li class="has-line-data"><strong><a href="#t=56:50">56:50</a></strong> How Ladybird Scores on the Web Platform Tests</li>
+<li class="has-line-data"><strong><a href="#t=01:00:29">01:00:29</a></strong> AI Supply Chain Leaks: Canary Tokens and the <a href="https://openrouter.ai/blog/announcements/data-processing-incidents-on-inference-providers/">OpenRouter</a> Provider Incident
+<ul>
+<li class="has-line-data"><a href="https://www.dragos.com/blog/ai-supply-chain-security-canary-tokens">Three breaches, endless leaks: Your AI supply chain needs canaries</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=01:06:53">01:06:53</a></strong> GLM 5.4 and the New Loop Transformer Architecture
+<ul>
+<li class="has-line-data"><a href="https://z.ai/blog/glm-5.4">Toward Generalized Coding with Our First Loop Transformer</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=01:10:07">01:10:07</a></strong> Inkling 2 Mini: Early Opus-Level Performance You Can Run Locally
+<ul>
+<li class="has-line-data"><a href="https://thinkingmachines.ai/news/inkling-2-mini/">Introducing Inkling 2 Mini</a></li>
+<li class="has-line-data"><a href="https://x.com/thinkymachines/status/2123871643797995872">Thinking Machines Announces 26B Inkling 2 Mini</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=01:13:43">01:13:43</a></strong> Scott’s Big Boy Mac Studio for Running Local Models</li>
+<li class="has-line-data"><strong><a href="#t=01:17:44">01:17:44</a></strong> <a href="https://microsoft.ai/news/microsoft-ignite-2026/">Microsoft</a> MAI Code 2: Near-Opus Results for a Fraction of the Price?</li>
+<li class="has-line-data"><strong><a href="#t=01:23:28">01:23:28</a></strong> <a href="https://slopstrap.mikelacher.com/#components">Slopstrap</a>: A CSS Framework to Make Your Site Look Vibe Coded</li>
+<li class="has-line-data"><strong><a href="#t=01:24:15">01:24:15</a></strong> <a href="https://spelunkr.tv/?home=">Spelunkr</a>: A 24/7 TV Network From Internet Archive Videos</li>
+<li class="has-line-data"><strong><a href="#t=01:25:13">01:25:13</a></strong> Carbon, Neon, Hydrogen, Argon: Google’s Confusing Model Names</li>
+</ul>
+<h3 class="code-line"><a></a>Hit us up on Socials!</h3>
+<p class="has-line-data">Syntax: <a href="https://twitter.com/syntaxfm">X</a> <a href="https://www.instagram.com/syntax_fm/">Instagram</a> <a href="https://www.tiktok.com/@syntaxfm">Tiktok</a> <a href="https://www.linkedin.com/company/96077407/admin/feed/posts/">LinkedIn</a> <a href="https://www.threads.net/@syntax_fm">Threads</a></p>
+<p class="has-line-data">Wes: <a href="https://twitter.com/wesbos">X</a> <a href="https://www.instagram.com/wesbos/">Instagram</a> <a href="https://www.tiktok.com/@wesbos">Tiktok</a> <a href="https://www.linkedin.com/in/wesbos/">LinkedIn</a> <a href="https://www.threads.net/@wesbos">Threads</a></p>
+<p class="has-line-data">Scott: <a href="https://twitter.com/stolinski">X</a> <a href="https://www.instagram.com/stolinski/">Instagram</a> <a href="https://www.tiktok.com/@stolinski">Tiktok</a> <a href="https://www.linkedin.com/in/stolinski/">LinkedIn</a> <a href="https://www.threads.net/@stolinski">Threads</a></p>
+<p class="has-line-data">Randy: <a href="https://twitter.com/randyrektor">X</a> <a href="https://www.instagram.com/randyrektor/">Instagram</a> <a href="https://www.youtube.com/@randyrektor">YouTube</a> <a href="https://www.threads.net/@randyrektor">Threads</a></p>]]>
+      </content:encoded>
+      <itunes:duration>5297</itunes:duration>
+      <guid isPermaLink="false"><![CDATA[876b5e5a-ea9e-11f1-8962-73605cfe108f]]></guid>
+      <enclosure url="https://traffic.megaphone.fm/FSI8957868547.mp3" length="0" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>1058: Can we still be proud of what we build?</title>
+      <description>Scott and Wes get into closing the gap between your taste and your skills, with tips on design inspiration, snappier animations and easing. They also share an entry-level setup for recording video lessons, sandboxing your AI agents, pruning your global skills, and whether you can still be proud of what you build when AI helps make it.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+Syntax Potluck
+
+
+
+
+01:37 How Do You Improve Your Design Taste for Frontend?
+
+Emil Kowalski’s skills
+
+Full clip of Ira Glass
+
+Easing Wizard
+
+
+
+
+07:16 Designers Worth Following for Design Inspiration
+
+Chris Moran
+
+Kyle Anthony Miller
+
+Raul Dronca
+
+
+
+
+14:08 Brought to you by Sentry!
+
+14:33 Escaping Global Skills: Per-Agent and Per-Project Setups
+
+18:26 Auditing Our Globally Installed Skills and MCPs
+
+Swamp Club’s Skill Converter
+
+
+
+
+24:36 How Are You Sandboxing Your Agents Locally?
+
+devvm
+
+
+
+
+29:12 Best Coding Harness for Budget Models Like Kimi?
+
+32:35 How Far Behind Am I Using AI for Software Development?
+
+39:46 Entry-Level Video Lesson Setup: Lighting, Cameras and Mics
+
+How to Look and Sound Good at $10, $100 and $1000 With Producer Randy
+
+
+
+
+45:03 Wes’s Reverse-Engineered Studio Lights vs. Smart Power Strips
+
+45:59 Can We Still Be Proud of Our Work in the AI Era?
+
+50:58 Have You Tried Conductor? AI Coding Workspaces Compared
+
+55:17 What’s the Song in the Live Episode Countdown?
+
+56:09 Why Aren’t You Talking About Unsloth and Local Models?
+
+58:41 Can You Make Money Renting Out Unused Compute?
+
+llmfit
+
+
+
+
+01:01:18 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+Scott: Bloom
+
+Wes: USB-C circuit board port
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</description>
+      <pubDate>Wed, 25 Nov 2026 12:00:00 -0000</pubDate>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+      <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/e15c9062-e7f3-11f1-97c6-177c5a1a3de7/image/eaf4c503cba06895b36a5bd88e2f57f6.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+      <itunes:subtitle></itunes:subtitle>
+      <itunes:summary>Scott and Wes get into closing the gap between your taste and your skills, with tips on design inspiration, snappier animations and easing. They also share an entry-level setup for recording video lessons, sandboxing your AI agents, pruning your global skills, and whether you can still be proud of what you build when AI helps make it.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+Syntax Potluck
+
+
+
+
+01:37 How Do You Improve Your Design Taste for Frontend?
+
+Emil Kowalski’s skills
+
+Full clip of Ira Glass
+
+Easing Wizard
+
+
+
+
+07:16 Designers Worth Following for Design Inspiration
+
+Chris Moran
+
+Kyle Anthony Miller
+
+Raul Dronca
+
+
+
+
+14:08 Brought to you by Sentry!
+
+14:33 Escaping Global Skills: Per-Agent and Per-Project Setups
+
+18:26 Auditing Our Globally Installed Skills and MCPs
+
+Swamp Club’s Skill Converter
+
+
+
+
+24:36 How Are You Sandboxing Your Agents Locally?
+
+devvm
+
+
+
+
+29:12 Best Coding Harness for Budget Models Like Kimi?
+
+32:35 How Far Behind Am I Using AI for Software Development?
+
+39:46 Entry-Level Video Lesson Setup: Lighting, Cameras and Mics
+
+How to Look and Sound Good at $10, $100 and $1000 With Producer Randy
+
+
+
+
+45:03 Wes’s Reverse-Engineered Studio Lights vs. Smart Power Strips
+
+45:59 Can We Still Be Proud of Our Work in the AI Era?
+
+50:58 Have You Tried Conductor? AI Coding Workspaces Compared
+
+55:17 What’s the Song in the Live Episode Countdown?
+
+56:09 Why Aren’t You Talking About Unsloth and Local Models?
+
+58:41 Can You Make Money Renting Out Unused Compute?
+
+llmfit
+
+
+
+
+01:01:18 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+Scott: Bloom
+
+Wes: USB-C circuit board port
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</itunes:summary>
+      <content:encoded>
+        <![CDATA[<p class="has-line-data">Scott and Wes get into closing the gap between your taste and your skills, with tips on design inspiration, snappier animations and easing. They also share an entry-level setup for recording video lessons, sandboxing your AI agents, pruning your global skills, and whether you can still be proud of what you build when AI helps make it.</p>
+<h3 class="code-line"><a></a>Show Notes</h3>
+<ul>
+<li class="has-line-data"><strong><a href="#t=00:00">00:00</a></strong> Welcome to Syntax!
+<ul>
+<li class="has-line-data"><a href="https://syntax.fm/potluck">Syntax Potluck</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=01:37">01:37</a></strong> How Do You Improve Your Design Taste for Frontend?
+<ul>
+<li class="has-line-data"><a href="https://github.com/emilkowalski/skills">Emil Kowalski’s skills</a></li>
+<li class="has-line-data"><a href="https://www.tiktok.com/@mikebirbiglia/video/7649770658544504078">Full clip of Ira Glass</a></li>
+<li class="has-line-data"><a href="https://easingwizard.com/">Easing Wizard</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=07:16">07:16</a></strong> Designers Worth Following for Design Inspiration
+<ul>
+<li class="has-line-data"><a href="https://www.instagram.com/chrismoran__">Chris Moran</a></li>
+<li class="has-line-data"><a href="https://x.com/kyleanthony">Kyle Anthony Miller</a></li>
+<li class="has-line-data"><a href="https://x.com/raul_dronca">Raul Dronca</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=14:08">14:08</a></strong> <a href="https://sentry.io/syntax/">Brought to you by Sentry!</a></li>
+<li class="has-line-data"><strong><a href="#t=14:33">14:33</a></strong> Escaping Global Skills: Per-Agent and Per-Project Setups</li>
+<li class="has-line-data"><strong><a href="#t=18:26">18:26</a></strong> Auditing Our Globally Installed Skills and MCPs
+<ul>
+<li class="has-line-data"><a href="https://swamp-club.com/extensions/@keeb/skill-converter">Swamp Club’s Skill Converter</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=24:36">24:36</a></strong> How Are You Sandboxing Your Agents Locally?
+<ul>
+<li class="has-line-data"><a href="https://devvm.dev/">devvm</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=29:12">29:12</a></strong> Best Coding Harness for Budget Models Like Kimi?</li>
+<li class="has-line-data"><strong><a href="#t=32:35">32:35</a></strong> How Far Behind Am I Using AI for Software Development?</li>
+<li class="has-line-data"><strong><a href="#t=39:46">39:46</a></strong> Entry-Level Video Lesson Setup: Lighting, Cameras and Mics
+<ul>
+<li class="has-line-data"><a href="https://www.youtube.com/watch?v=tGlfyC5dwA4">How to Look and Sound Good at $10, $100 and $1000 With Producer Randy</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=45:03">45:03</a></strong> Wes’s Reverse-Engineered Studio Lights vs. Smart Power Strips</li>
+<li class="has-line-data"><strong><a href="#t=45:59">45:59</a></strong> Can We Still Be Proud of Our Work in the AI Era?</li>
+<li class="has-line-data"><strong><a href="#t=50:58">50:58</a></strong> Have You Tried Conductor? AI Coding Workspaces Compared</li>
+<li class="has-line-data"><strong><a href="#t=55:17">55:17</a></strong> What’s the Song in the Live Episode Countdown?</li>
+<li class="has-line-data"><strong><a href="#t=56:09">56:09</a></strong> Why Aren’t You Talking About Unsloth and Local Models?</li>
+<li class="has-line-data"><strong><a href="#t=58:41">58:41</a></strong> Can You Make Money Renting Out Unused Compute?
+<ul>
+<li class="has-line-data"><a href="https://www.llmfit.org/">llmfit</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=01:01:18">01:01:18</a></strong> Sick Picks + Shameless Plugs</li>
+</ul>
+<h3 class="code-line"><a></a>Sick Picks</h3>
+<ul>
+<li class="has-line-data">Scott: <a href="https://bloomapp.club/">Bloom</a></li>
+<li class="has-line-data">Wes: <a href="https://www.amazon.co.uk/Youmile-female-Breakout-Connector-welding/dp/B0DBQ6XBDG/ref=sr_1_4?dib=eyJ2IjoiMSJ9.r0j4QBjNbz7kLre7X5diqDDxpkZBSeWJZ3GWM0H5xe3uNoCHhWKoDuyQjVg1PE_PVFGZHD03tK5xIWoNu_0MunOoHIp0xjs9ziqnbgdcvmxCUJMYd5QyxkOMqOcgBO4u_TFl4de8ntje98s_dEl3ttNzpcvfeVG1Mpr_8W6wBm9780ZV-TSgRR5uaE4dBiDeHNNyyVj8NzCCgS4IImwjLWu6sm4ZzIz5m8rdNm9SwZc.4OP-HxGggkPTR7CD46GYIjqQedaVXZcw1JkhZpNuIg0&amp;dib_tag=se&amp;keywords=usb%2Bc%2Bcircuit%2Bboard%2Bport&amp;qid=1795516234&amp;refinements=p_72%3A419153031&amp;rnid=419152031&amp;sr=8-4&amp;th=1">USB-C circuit board port</a></li>
+</ul>
+<h3 class="code-line"><a></a>Hit us up on Socials!</h3>
+<p class="has-line-data">Syntax: <a href="https://twitter.com/syntaxfm">X</a> <a href="https://www.instagram.com/syntax_fm/">Instagram</a> <a href="https://www.tiktok.com/@syntaxfm">Tiktok</a> <a href="https://www.linkedin.com/company/96077407/admin/feed/posts/">LinkedIn</a> <a href="https://www.threads.net/@syntax_fm">Threads</a></p>
+<p class="has-line-data">Wes: <a href="https://twitter.com/wesbos">X</a> <a href="https://www.instagram.com/wesbos/">Instagram</a> <a href="https://www.tiktok.com/@wesbos">Tiktok</a> <a href="https://www.linkedin.com/in/wesbos/">LinkedIn</a> <a href="https://www.threads.net/@wesbos">Threads</a></p>
+<p class="has-line-data">Scott: <a href="https://twitter.com/stolinski">X</a> <a href="https://www.instagram.com/stolinski/">Instagram</a> <a href="https://www.tiktok.com/@stolinski">Tiktok</a> <a href="https://www.linkedin.com/in/stolinski/">LinkedIn</a> <a href="https://www.threads.net/@stolinski">Threads</a></p>
+<p class="has-line-data">Randy: <a href="https://twitter.com/randyrektor">X</a> <a href="https://www.instagram.com/randyrektor/">Instagram</a> <a href="https://www.youtube.com/@randyrektor">YouTube</a> <a href="https://www.threads.net/@randyrektor">Threads</a></p>]]>
+      </content:encoded>
+      <itunes:duration>4000</itunes:duration>
+      <guid isPermaLink="false"><![CDATA[e15c9062-e7f3-11f1-97c6-177c5a1a3de7]]></guid>
+      <enclosure url="https://traffic.megaphone.fm/FSI7304861123.mp3" length="0" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>1057: Write Once, Deploy Everywhere</title>
+      <link>https://syntax.fm/1057</link>
+      <description>Scott and CJ dig into Exact, Expo’s new Rust-based runtime that takes one codebase to web, iOS, macOS and Linux with no React Native involved, plus Bombadil’s property-based testing for web UIs. They also get into Claude Fable 5.2’s appetite for tokens, the hidden list of phrases your iPhone keyboard refuses to suggest, Safari’s Adaptive Dark Mode, an official AWS emulator, and more.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+00:45 AI Engineer Code Summit Recap
+
+02:31 Safari Adaptive Dark Mode
+
+05:26 Official AWS Emulator
+
+AWS Emulator docs
+
+
+
+
+06:49 Exact: Write Once, Deploy Everywhere
+
+Flutter
+
+
+
+
+14:34 *.name Grandfathered
+
+15:59 Swipe Blocked
+
+20:08 Bombadil: Property Based Testing
+
+27:27 Github Action Lockfile
+
+30:23 Claude Whiteboards, Sheets, Data
+
+32:56 Rune: GPU rendered Rust UI Framework
+
+39:55 Claude Fable / Mythos 5.2
+
+Gemini Decision API
+
+
+
+
+45:27 CJ created devvm - one VM for every project
+
+devvm docs
+
+devvm on Hacker News
+
+
+
+
+55:01 Traits
+
+01:00:56 Scotts Car Battery
+
+01:04:08 Ground Stop Visualization
+
+01:05:54 Isometric SF
+
+Isomatric SF blog post
+
+How to make Isomatric cities
+
+
+
+
+01:08:15 iPhone Duo’s missing Face ID
+
+01:09:55 Brought to you by Sentry!
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</description>
+      <pubDate>Mon, 23 Nov 2026 12:00:00 -0000</pubDate>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+      <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/7fb0ab6e-e294-11f1-82ce-973d980e3931/image/1548fdd8629ce39d4a4e8677e7f485e4.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+      <itunes:subtitle></itunes:subtitle>
+      <itunes:summary>Scott and CJ dig into Exact, Expo’s new Rust-based runtime that takes one codebase to web, iOS, macOS and Linux with no React Native involved, plus Bombadil’s property-based testing for web UIs. They also get into Claude Fable 5.2’s appetite for tokens, the hidden list of phrases your iPhone keyboard refuses to suggest, Safari’s Adaptive Dark Mode, an official AWS emulator, and more.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+00:45 AI Engineer Code Summit Recap
+
+02:31 Safari Adaptive Dark Mode
+
+05:26 Official AWS Emulator
+
+AWS Emulator docs
+
+
+
+
+06:49 Exact: Write Once, Deploy Everywhere
+
+Flutter
+
+
+
+
+14:34 *.name Grandfathered
+
+15:59 Swipe Blocked
+
+20:08 Bombadil: Property Based Testing
+
+27:27 Github Action Lockfile
+
+30:23 Claude Whiteboards, Sheets, Data
+
+32:56 Rune: GPU rendered Rust UI Framework
+
+39:55 Claude Fable / Mythos 5.2
+
+Gemini Decision API
+
+
+
+
+45:27 CJ created devvm - one VM for every project
+
+devvm docs
+
+devvm on Hacker News
+
+
+
+
+55:01 Traits
+
+01:00:56 Scotts Car Battery
+
+01:04:08 Ground Stop Visualization
+
+01:05:54 Isometric SF
+
+Isomatric SF blog post
+
+How to make Isomatric cities
+
+
+
+
+01:08:15 iPhone Duo’s missing Face ID
+
+01:09:55 Brought to you by Sentry!
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</itunes:summary>
+      <content:encoded>
+        <![CDATA[<p class="has-line-data">Scott and CJ dig into Exact, Expo’s new Rust-based runtime that takes one codebase to web, iOS, macOS and Linux with no React Native involved, plus Bombadil’s property-based testing for web UIs. They also get into Claude Fable 5.2’s appetite for tokens, the hidden list of phrases your iPhone keyboard refuses to suggest, Safari’s Adaptive Dark Mode, an official AWS emulator, and more.</p>
+<h3 class="code-line"><a></a>Show Notes</h3>
+<ul>
+<li class="has-line-data"><strong><a href="#t=00:00">00:00</a></strong> Welcome to Syntax!</li>
+<li class="has-line-data"><strong><a href="#t=00:45">00:45</a></strong> <a href="https://ai.engineer/code/2026#welcome">AI Engineer Code Summit</a> Recap</li>
+<li class="has-line-data"><strong><a href="#t=02:31">02:31</a></strong> <a href="https://webkit.org/blog/18541/introducing-adaptive-dark-mode/">Safari Adaptive Dark Mode</a></li>
+<li class="has-line-data"><strong><a href="#t=05:26">05:26</a></strong> <a href="https://github.com/aws/aws-emulator">Official AWS Emulator</a>
+<ul>
+<li class="has-line-data"><a href="https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html">AWS Emulator docs</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=06:49">06:49</a></strong> <a href="https://github.com/expo/exact">Exact: Write Once, Deploy Everywhere</a>
+<ul>
+<li class="has-line-data"><a href="https://flutter.dev/">Flutter</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=14:34">14:34</a></strong> <a href="https://neil.fraser.name/news/2026/11/10/">*.name Grandfathered</a></li>
+<li class="has-line-data"><strong><a href="#t=15:59">15:59</a></strong> <a href="https://swipeblocked.com/">Swipe Blocked</a></li>
+<li class="has-line-data"><strong><a href="#t=20:08">20:08</a></strong> <a href="https://antithesishq.github.io/bombadil/browser/1-introduction.html">Bombadil: Property Based Testing</a></li>
+<li class="has-line-data"><strong><a href="#t=27:27">27:27</a></strong> <a href="https://hugovk.dev/blog/2026/lock-github-actions/">Github Action Lockfile</a></li>
+<li class="has-line-data"><strong><a href="#t=30:23">30:23</a></strong> <a href="https://claude.com/resources/articles/sheets-whiteboards-data">Claude Whiteboards, Sheets, Data</a></li>
+<li class="has-line-data"><strong><a href="#t=32:56">32:56</a></strong> <a href="https://github.com/anomalyco/rune">Rune: GPU rendered Rust UI Framework</a></li>
+<li class="has-line-data"><strong><a href="#t=39:55">39:55</a></strong> <a href="https://www.anthropic.com/claude-fable-and-mythos-5-2">Claude Fable / Mythos 5.2</a>
+<ul>
+<li class="has-line-data"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-decisions-api/">Gemini Decision API</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=45:27">45:27</a></strong> <a href="https://devvm.dev/">CJ created devvm - one VM for every project</a>
+<ul>
+<li class="has-line-data"><a href="https://next.devvm.dev/docs/">devvm docs</a></li>
+<li class="has-line-data"><a href="https://news.ycombinator.com/item?id=50395450">devvm on Hacker News</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=55:01">55:01</a></strong> <a href="https://traits.sh/">Traits</a></li>
+<li class="has-line-data"><strong><a href="#t=01:00:56">01:00:56</a></strong> Scotts Car Battery</li>
+<li class="has-line-data"><strong><a href="#t=01:04:08">01:04:08</a></strong> <a href="https://grounds.top/">Ground Stop Visualization</a></li>
+<li class="has-line-data"><strong><a href="#t=01:05:54">01:05:54</a></strong> <a href="https://isometricsf.com/">Isometric SF</a>
+<ul>
+<li class="has-line-data"><a href="https://www.justinchavez.com/blog/isometric-sf/">Isomatric SF blog post</a></li>
+<li class="has-line-data"><a href="https://www.justinchavez.com/blog/isometric-sf-how/">How to make Isomatric cities</a></li>
+</ul>
+</li>
+<li class="has-line-data"><strong><a href="#t=01:08:15">01:08:15</a></strong> <a href="https://www.macrumors.com/2026/10/21/iphone-duo-touch-id-complaints/">iPhone Duo’s missing Face ID</a></li>
+<li class="has-line-data"><strong><a href="#t=01:09:55">01:09:55</a></strong> <a href="https://sentry.io/syntax/">Brought to you by Sentry!</a></li>
+</ul>
+<h3 class="code-line"><a></a>Hit us up on Socials!</h3>
+<p class="has-line-data">Syntax: <a href="https://twitter.com/syntaxfm">X</a> <a href="https://www.instagram.com/syntax_fm/">Instagram</a> <a href="https://www.tiktok.com/@syntaxfm">Tiktok</a> <a href="https://www.linkedin.com/company/96077407/admin/feed/posts/">LinkedIn</a> <a href="https://www.threads.net/@syntax_fm">Threads</a></p>
+<p class="has-line-data">Wes: <a href="https://twitter.com/wesbos">X</a> <a href="https://www.instagram.com/wesbos/">Instagram</a> <a href="https://www.tiktok.com/@wesbos">Tiktok</a> <a href="https://www.linkedin.com/in/wesbos/">LinkedIn</a> <a href="https://www.threads.net/@wesbos">Threads</a></p>
+<p class="has-line-data">Scott: <a href="https://twitter.com/stolinski">X</a> <a href="https://www.instagram.com/stolinski/">Instagram</a> <a href="https://www.tiktok.com/@stolinski">Tiktok</a> <a href="https://www.linkedin.com/in/stolinski/">LinkedIn</a> <a href="https://www.threads.net/@stolinski">Threads</a></p>
+<p class="has-line-data">Randy: <a href="https://twitter.com/randyrektor">X</a> <a href="https://www.instagram.com/randyrektor/">Instagram</a> <a href="https://www.youtube.com/@randyrektor">YouTube</a> <a href="https://www.threads.net/@randyrektor">Threads</a></p>]]>
+      </content:encoded>
+      <itunes:duration>4297</itunes:duration>
+      <guid isPermaLink="false"><![CDATA[7fb0ab6e-e294-11f1-82ce-973d980e3931]]></guid>
+      <enclosure url="https://traffic.megaphone.fm/FSI9155658158.mp3" length="0" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>1056: Convince us that Effect.ts is good</title>
+      <link>https://syntax.fm/1056</link>
+      <description>Scott and Wes sit down with Michael Arnaldi to dig into Effect v4 and why guardrails matter now that AI agents are writing so much of our code. They discuss going zero dependencies, a 5x smaller bundle, FoldKit, Alchemy, Effect Cluster and workflows, and observability by default.
+
+Show Notes
+
+
+  00:00 Welcome to Syntax!
+
+  Effect
+
+
+
+
+  01:00 What Does Effect Do That Makes It Different?
+
+  02:01 Discipline Doesn’t Scale: Why Every Project Gets Messy
+
+  04:21 Buying Into the Effect Way: Errors, Concurrency and Observability
+
+  07:04 Is Effect Better for AI Coding? Guardrails for Agents
+
+  12:32 75 Million Weekly Downloads: Who’s Actually Using Effect?
+
+  16:12 Why Analytics and Ads Dashboards Are So Hard to Build
+
+  18:59 Going Zero Dependencies in Effect v4
+
+  23:36 Should More Projects Just Vibe Their Own Dependencies?
+
+  24:56 A 5x Smaller Bundle: From Effect Micro to Effect 4
+
+  27:33 Effect with React, Zod and UI Frameworks: Enter FoldKit
+
+  29:47 Favorite Community Projects: FoldKit and Alchemy
+
+  35:25 The Underrated Parts of Effect: Cluster and Workflows
+
+  38:42 Observability and Telemetry by Default with Effect
+
+  42:42 Brought to you by Sentry.io
+  Sentry for Effect
+
+
+
+
+  43:42 What Would You Change About TypeScript?
+
+  45:55 Types as Comments, the Pipe Operator and Why JavaScript Stalls
+
+  48:35 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+  Michael: Kids and Getting Off Screens
+
+
+Shameless Plugs
+
+
+  Michael: Effect Discord
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</description>
+      <pubDate>Wed, 18 Nov 2026 12:00:00 -0000</pubDate>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+      <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/ca646ee2-d958-11f1-953f-177239b88607/image/2a0481cb58e8e779795d1ab7f2a495fe.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+      <itunes:subtitle></itunes:subtitle>
+      <itunes:summary>Scott and Wes sit down with Michael Arnaldi to dig into Effect v4 and why guardrails matter now that AI agents are writing so much of our code. They discuss going zero dependencies, a 5x smaller bundle, FoldKit, Alchemy, Effect Cluster and workflows, and observability by default.
+
+Show Notes
+
+
+  00:00 Welcome to Syntax!
+
+  Effect
+
+
+
+
+  01:00 What Does Effect Do That Makes It Different?
+
+  02:01 Discipline Doesn’t Scale: Why Every Project Gets Messy
+
+  04:21 Buying Into the Effect Way: Errors, Concurrency and Observability
+
+  07:04 Is Effect Better for AI Coding? Guardrails for Agents
+
+  12:32 75 Million Weekly Downloads: Who’s Actually Using Effect?
+
+  16:12 Why Analytics and Ads Dashboards Are So Hard to Build
+
+  18:59 Going Zero Dependencies in Effect v4
+
+  23:36 Should More Projects Just Vibe Their Own Dependencies?
+
+  24:56 A 5x Smaller Bundle: From Effect Micro to Effect 4
+
+  27:33 Effect with React, Zod and UI Frameworks: Enter FoldKit
+
+  29:47 Favorite Community Projects: FoldKit and Alchemy
+
+  35:25 The Underrated Parts of Effect: Cluster and Workflows
+
+  38:42 Observability and Telemetry by Default with Effect
+
+  42:42 Brought to you by Sentry.io
+  Sentry for Effect
+
+
+
+
+  43:42 What Would You Change About TypeScript?
+
+  45:55 Types as Comments, the Pipe Operator and Why JavaScript Stalls
+
+  48:35 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+  Michael: Kids and Getting Off Screens
+
+
+Shameless Plugs
+
+
+  Michael: Effect Discord
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</itunes:summary>
+      <content:encoded>
+        <![CDATA[<p>Scott and Wes sit down with Michael Arnaldi to dig into Effect v4 and why guardrails matter now that AI agents are writing so much of our code. They discuss going zero dependencies, a 5x smaller bundle, FoldKit, Alchemy, Effect Cluster and workflows, and observability by default.</p>
+<p>Show Notes</p>
+<ul>
+  <li><a href="#t=00:00">00:00</a> Welcome to Syntax!
+<ul>
+  <li><a href="https://effect.website/">Effect</a></li>
+</ul>
+</li>
+  <li><a href="#t=01:00">01:00</a> What Does Effect Do That Makes It Different?</li>
+  <li><a href="#t=02:01">02:01</a> Discipline Doesn’t Scale: Why Every Project Gets Messy</li>
+  <li><a href="#t=04:21">04:21</a> Buying Into the Effect Way: Errors, Concurrency and Observability</li>
+  <li><a href="#t=07:04">07:04</a> Is Effect Better for AI Coding? Guardrails for Agents</li>
+  <li><a href="#t=12:32">12:32</a> 75 Million Weekly Downloads: Who’s Actually Using Effect?</li>
+  <li><a href="#t=16:12">16:12</a> Why Analytics and Ads Dashboards Are So Hard to Build</li>
+  <li><a href="#t=18:59">18:59</a> Going Zero Dependencies in Effect v4</li>
+  <li><a href="#t=23:36">23:36</a> Should More Projects Just Vibe Their Own Dependencies?</li>
+  <li><a href="#t=24:56">24:56</a> A 5x Smaller Bundle: From <a href="https://effect.website/docs/v3/micro/effect-users">Effect Micro</a> to Effect 4</li>
+  <li><a href="#t=27:33">27:33</a> Effect with React, Zod and UI Frameworks: Enter FoldKit</li>
+  <li><a href="#t=29:47">29:47</a> Favorite Community Projects: <a href="https://foldkit.dev/">FoldKit</a> and <a href="https://alchemy.run/">Alchemy</a></li>
+  <li><a href="#t=35:25">35:25</a> The Underrated Parts of Effect: <a href="https://effect.website/docs/v3/api/cluster">Cluster</a> and Workflows</li>
+  <li><a href="#t=38:42">38:42</a> Observability and Telemetry by Default with Effect</li>
+  <li><a href="#t=42:42">42:42</a> Brought to you by <a href="https://sentry.io/syntax/">Sentry.io</a><ul>
+  <li><a href="https://docs.sentry.io/platforms/javascript/guides/effect/">Sentry for Effect</a></li>
+</ul>
+</li>
+  <li><a href="#t=43:42">43:42</a> What Would You Change About TypeScript?</li>
+  <li><a href="#t=45:55">45:55</a> Types as Comments, the Pipe Operator and Why JavaScript Stalls</li>
+  <li><a href="#t=48:35">48:35</a> Sick Picks + Shameless Plugs</li>
+</ul>
+<p>Sick Picks</p>
+<ul>
+  <li>Michael: Kids and Getting Off Screens</li>
+</ul>
+<p>Shameless Plugs</p>
+<ul>
+  <li>Michael: <a href="https://discord.gg/effect-ts">Effect Discord</a></li>
+</ul>
+<p>Hit us up on Socials!</p>
+<p>Syntax: <a href="https://twitter.com/syntaxfm">X</a> <a href="https://www.instagram.com/syntax_fm/">Instagram</a> <a href="https://www.tiktok.com/@syntaxfm">Tiktok</a> <a href="https://www.linkedin.com/company/96077407/admin/feed/posts/">LinkedIn</a> <a href="https://www.threads.net/@syntax_fm">Threads</a></p>
+<p>Wes: <a href="https://twitter.com/wesbos">X</a> <a href="https://www.instagram.com/wesbos/">Instagram</a> <a href="https://www.tiktok.com/@wesbos">Tiktok</a> <a href="https://www.linkedin.com/in/wesbos/">LinkedIn</a> <a href="https://www.threads.net/@wesbos">Threads</a></p>
+<p>Scott: <a href="https://twitter.com/stolinski">X</a> <a href="https://www.instagram.com/stolinski/">Instagram</a> <a href="https://www.tiktok.com/@stolinski">Tiktok</a> <a href="https://www.linkedin.com/in/stolinski/">LinkedIn</a> <a href="https://www.threads.net/@stolinski">Threads</a></p>
+<p>Randy: <a href="https://twitter.com/randyrektor">X</a> <a href="https://www.instagram.com/randyrektor/">Instagram</a> <a href="https://www.youtube.com/@randyrektor">YouTube</a> <a href="https://www.threads.net/@randyrektor">Threads</a></p>]]>
+      </content:encoded>
+      <itunes:duration>3048</itunes:duration>
+      <guid isPermaLink="false"><![CDATA[ca646ee2-d958-11f1-953f-177239b88607]]></guid>
+      <enclosure url="https://traffic.megaphone.fm/FSI7047632099.mp3" length="0" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>1055: What the hell is going on with GitHub?</title>
+      <link>https://syntax.fm/1055</link>
+      <description>Scott and Wes sit down with GitHub’s Kyle Daigle to ask what the hell is going on with GitHub: the downtime, the agent traffic spike, and the infrastructure overhaul decoupling storage from compute. Plus Copilot Fusion’s cascade and critique modes, npm supply chain security, and whether pull requests are dead.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+00:07 What the Hell Is Going On with GitHub?
+
+01:42 GitHub’s Growth by the Numbers: Billions of Commits a Month
+
+03:36 Brought to you by Sentry!
+
+04:00 GitHub’s Huge Infrastructure Update: Decoupling Storage from Compute
+
+06:41 Moving to Azure and the Busy Monorepo Problem
+
+09:00 Is CI the New Bottleneck? Rethinking Testing for Agents
+
+11:01 Are Pull Requests Dead? Contributing Tokens Instead of Homework
+
+13:16 GitHub Copilot App: Will We Ever Get Sign In with ChatGPT?
+
+14:51 Is Copilot Fusion Just a Model Router? Cascade and Critique Modes
+
+17:30 Can You Use Copilot Fusion in Other Harnesses?
+
+18:31 What’s Going On with npm? Supply Chain Security
+
+20:30 Do We Even Need Dependencies, or Should We Vibe Code Our Own?
+
+22:13 Is npm Still a Focus for GitHub?
+
+23:29 Audience Questions: Novel Code Storage Architectures and the Future of Git
+
+26:05 Making Git Easier for Shipping with Agents
+
+27:54 It’s About the People: Celebrating Open Source at Universe
+
+29:52 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+Kyle: Studio Roem notebook
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</description>
+      <pubDate>Wed, 11 Nov 2026 12:00:00 -0000</pubDate>
+      <itunes:episodeType>full</itunes:episodeType>
+      <itunes:author>Wes Bos &amp; Scott Tolinski - Full Stack JavaScript Web Developers</itunes:author>
+      <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/14678690-dd33-11f1-b943-2b9148b63cb2/image/11cd7d80e07c141ef03a708ee9c9e7cf.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
+      <itunes:subtitle></itunes:subtitle>
+      <itunes:summary>Scott and Wes sit down with GitHub’s Kyle Daigle to ask what the hell is going on with GitHub: the downtime, the agent traffic spike, and the infrastructure overhaul decoupling storage from compute. Plus Copilot Fusion’s cascade and critique modes, npm supply chain security, and whether pull requests are dead.
+
+Show Notes
+
+
+00:00 Welcome to Syntax!
+
+00:07 What the Hell Is Going On with GitHub?
+
+01:42 GitHub’s Growth by the Numbers: Billions of Commits a Month
+
+03:36 Brought to you by Sentry!
+
+04:00 GitHub’s Huge Infrastructure Update: Decoupling Storage from Compute
+
+06:41 Moving to Azure and the Busy Monorepo Problem
+
+09:00 Is CI the New Bottleneck? Rethinking Testing for Agents
+
+11:01 Are Pull Requests Dead? Contributing Tokens Instead of Homework
+
+13:16 GitHub Copilot App: Will We Ever Get Sign In with ChatGPT?
+
+14:51 Is Copilot Fusion Just a Model Router? Cascade and Critique Modes
+
+17:30 Can You Use Copilot Fusion in Other Harnesses?
+
+18:31 What’s Going On with npm? Supply Chain Security
+
+20:30 Do We Even Need Dependencies, or Should We Vibe Code Our Own?
+
+22:13 Is npm Still a Focus for GitHub?
+
+23:29 Audience Questions: Novel Code Storage Architectures and the Future of Git
+
+26:05 Making Git Easier for Shipping with Agents
+
+27:54 It’s About the People: Celebrating Open Source at Universe
+
+29:52 Sick Picks + Shameless Plugs
+
+
+Sick Picks
+
+
+Kyle: Studio Roem notebook
+
+
+Hit us up on Socials!
+
+Syntax: X Instagram Tiktok LinkedIn Threads
+
+Wes: X Instagram Tiktok LinkedIn Threads
+
+Scott: X Instagram Tiktok LinkedIn Threads
+
+Randy: X Instagram YouTube Threads</itunes:summary>
+      <content:encoded>
+        <![CDATA[<p class="has-line-data">Scott and Wes sit down with GitHub’s Kyle Daigle to ask what the hell is going on with GitHub: the downtime, the agent traffic spike, and the infrastructure overhaul decoupling storage from compute. Plus Copilot Fusion’s cascade and critique modes, npm supply chain security, and whether pull requests are dead.</p>
+<h3 class="code-line"><a></a>Show Notes</h3>
+<ul>
+<li class="has-line-data"><strong><a href="#t=00:00">00:00</a></strong> Welcome to Syntax!</li>
+<li class="has-line-data"><strong><a href="#t=00:07">00:07</a></strong> What the Hell Is Going On with GitHub?</li>
+<li class="has-line-data"><strong><a href="#t=01:42">01:42</a></strong> GitHub’s Growth by the Numbers: Billions of Commits a Month</li>
+<li class="has-line-data"><strong><a href="#t=03:36">03:36</a></strong> <a href="https://sentry.io/syntax/">Brought to you by Sentry!</a></li>
+<li class="has-line-data"><strong><a href="#t=04:00">04:00</a></strong> GitHub’s Huge Infrastructure Update: Decoupling Storage from Compute</li>
+<li class="has-line-data"><strong><a href="#t=06:41">06:41</a></strong> Moving to Azure and the Busy Monorepo Problem</li>
+<li class="has-line-data"><strong><a href="#t=09:00">09:00</a></strong> Is CI the New Bottleneck? Rethinking Testing for Agents</li>
+<li class="has-line-data"><strong><a href="#t=11:01">11:01</a></strong> Are Pull Requests Dead? Contributing Tokens Instead of Homework</li>
+<li class="has-line-data"><strong><a href="#t=13:16">13:16</a></strong> GitHub Copilot App: Will We Ever Get Sign In with ChatGPT?</li>
+<li class="has-line-data"><strong><a href="#t=14:51">14:51</a></strong> Is Copilot Fusion Just a Model Router? Cascade and Critique Modes</li>
+<li class="has-line-data"><strong><a href="#t=17:30">17:30</a></strong> Can You Use Copilot Fusion in Other Harnesses?</li>
+<li class="has-line-data"><strong><a href="#t=18:31">18:31</a></strong> What’s Going On with npm? Supply Chain Security</li>
+<li class="has-line-data"><strong><a href="#t=20:30">20:30</a></strong> Do We Even Need Dependencies, or Should We Vibe Code Our Own?</li>
+<li class="has-line-data"><strong><a href="#t=22:13">22:13</a></strong> Is npm Still a Focus for GitHub?</li>
+<li class="has-line-data"><strong><a href="#t=23:29">23:29</a></strong> Audience Questions: Novel Code Storage Architectures and the Future of Git</li>
+<li class="has-line-data"><strong><a href="#t=26:05">26:05</a></strong> Making Git Easier for Shipping with Agents</li>
+<li class="has-line-data"><strong><a href="#t=27:54">27:54</a></strong> It’s About the People: Celebrating Open Source at Universe</li>
+<li class="has-line-data"><strong><a href="#t=29:52">29:52</a></strong> Sick Picks + Shameless Plugs</li>
+</ul>
+<h3 class="code-line"><a></a>Sick Picks</h3>
+<ul>
+<li class="has-line-data">Kyle: <a href="https://www.studioroem.nl/shop/p/note-a5-leren-notitieboek-bruin">Studio Roem notebook</a></li>
+</ul>
+<h3 class="code-line"><a></a>Hit us up on Socials!</h3>
+<p class="has-line-data">Syntax: <a href="https://twitter.com/syntaxfm">X</a> <a href="https://www.instagram.com/syntax_fm/">Instagram</a> <a href="https://www.tiktok.com/@syntaxfm">Tiktok</a> <a href="https://www.linkedin.com/company/96077407/admin/feed/posts/">LinkedIn</a> <a href="https://www.threads.net/@syntax_fm">Threads</a></p>
+<p class="has-line-data">Wes: <a href="https://twitter.com/wesbos">X</a> <a href="https://www.instagram.com/wesbos/">Instagram</a> <a href="https://www.tiktok.com/@wesbos">Tiktok</a> <a href="https://www.linkedin.com/in/wesbos/">LinkedIn</a> <a href="https://www.threads.net/@wesbos">Threads</a></p>
+<p class="has-line-data">Scott: <a href="https://twitter.com/stolinski">X</a> <a href="https://www.instagram.com/stolinski/">Instagram</a> <a href="https://www.tiktok.com/@stolinski">Tiktok</a> <a href="https://www.linkedin.com/in/stolinski/">LinkedIn</a> <a href="https://www.threads.net/@stolinski">Threads</a></p>
+<p class="has-line-data">Randy: <a href="https://twitter.com/randyrektor">X</a> <a href="https://www.instagram.com/randyrektor/">Instagram</a> <a href="https://www.youtube.com/@randyrektor">YouTube</a> <a href="https://www.threads.net/@randyrektor">Threads</a></p>]]>
+      </content:encoded>
+      <itunes:duration>1882</itunes:duration>
+      <guid isPermaLink="false"><![CDATA[14678690-dd33-11f1-b943-2b9148b63cb2]]></guid>
+      <enclosure url="https://traffic.megaphone.fm/FSI3647670844.mp3" length="0" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

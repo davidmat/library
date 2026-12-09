@@ -1,0 +1,80 @@
+{
+  "format": "atom",
+  "title": "Figma Blog | Shortcut",
+  "siteUrl": "https://www.figma.com/blog/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://www.figma.com/blog/inside-a-figma-pms-ai-toolkit/",
+      "url": "https://www.figma.com/blog/inside-a-figma-pms-ai-toolkit/",
+      "title": "Inside a Figma PM’s AI toolkit",
+      "author": null,
+      "published": "2026-12-09T00:04:00Z",
+      "words": 27,
+      "start": "Figma Product Manager Ezra Mechaber shares how he uses AI to keep up with everyd"
+    },
+    {
+      "key": "https://www.figma.com/blog/how-to-prevent-drift-in-your-design-system/",
+      "url": "https://www.figma.com/blog/how-to-prevent-drift-in-your-design-system/",
+      "title": "How to prevent drift in your design system",
+      "author": null,
+      "published": "2026-12-03T15:46:47Z",
+      "words": 30,
+      "start": "Generated code can look right while losing the connections that make a design sy"
+    },
+    {
+      "key": "https://www.figma.com/blog/how-we-secure-figmas-multiplayer-agent-platform/",
+      "url": "https://www.figma.com/blog/how-we-secure-figmas-multiplayer-agent-platform/",
+      "title": "How we secure Figma’s multiplayer agent platform",
+      "author": null,
+      "published": "2026-12-02T22:45:00Z",
+      "words": 35,
+      "start": "Sandboxing untrusted code is familiar, but giving it authority to act on behalf "
+    },
+    {
+      "key": "https://www.figma.com/blog/australia-team-collaboration-ai-adoption/",
+      "url": "https://www.figma.com/blog/australia-team-collaboration-ai-adoption/",
+      "title": "Australia is one of Figma’s most collaborative and AI-forward markets",
+      "author": null,
+      "published": "2026-12-01T15:00:00Z",
+      "words": 27,
+      "start": "According to Figma’s new research, Australia is ahead of the global average on t"
+    },
+    {
+      "key": "https://www.figma.com/blog/introducing-figma-agent-in-figjam-and-slides/",
+      "url": "https://www.figma.com/blog/introducing-figma-agent-in-figjam-and-slides/",
+      "title": "The Figma agent is now available in FigJam and Slides",
+      "author": null,
+      "published": "2026-11-23T20:54:00Z",
+      "words": 22,
+      "start": "Whether you’re exploring an idea, preparing for a meeting, or presenting your de"
+    },
+    {
+      "key": "https://www.figma.com/blog/workflow-lab-specs-and-the-figma-agent/",
+      "url": "https://www.figma.com/blog/workflow-lab-specs-and-the-figma-agent/",
+      "title": "Workflow lab: Turning context into a plan with Specs and the Figma agent",
+      "author": null,
+      "published": "2026-11-20T22:17:00Z",
+      "words": 42,
+      "start": "Bringing scattered context onto the canvas helps teams connect the diagrams, des"
+    },
+    {
+      "key": "https://www.figma.com/blog/source-material-chase-rutherford/",
+      "url": "https://www.figma.com/blog/source-material-chase-rutherford/",
+      "title": "Source material: Creative Director Chase Rutherford on what makes something iconic",
+      "author": null,
+      "published": "2026-11-18T19:43:00Z",
+      "words": 29,
+      "start": "From internet ephemera and fashion to found images, objects, and cultural odditi"
+    },
+    {
+      "key": "https://www.figma.com/blog/1password-figma-make/",
+      "url": "https://www.figma.com/blog/1password-figma-make/",
+      "title": "How 1Password uses Figma Make to design for trust and certainty",
+      "author": null,
+      "published": "2026-11-16T18:03:00Z",
+      "words": 23,
+      "start": "From autofill to AI agent approvals, every 1Password interaction counts. Here's "
+    }
+  ]
+}

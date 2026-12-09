@@ -1,0 +1,14 @@
+{
+  "url": "https://github.com/cloudflare/skills/commits/main.atom",
+  "capturedAt": "2026-12-09T16:38:00Z",
+  "category": "releases",
+  "headers": {
+    "content-type": "application/atom+xml; charset=utf-8",
+    "etag": "\"bd6301ca0e30b4f83ad05c5b4a120ea9\"",
+    "cache-control": "max-age=0, private, must-revalidate"
+  },
+  "bytesSent": 23470,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

@@ -17,6 +17,7 @@ import { Route as BulletinRouteImport } from './routes/bulletin'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as DeletedRouteImport } from './routes/deleted'
 import { Route as MembershipRouteImport } from './routes/membership'
+import { Route as PeriodicalsRouteImport } from './routes/periodicals'
 import { Route as QueueRouteImport } from './routes/queue'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as SearchRouteImport } from './routes/search'
@@ -33,6 +34,9 @@ import { Route as PeriodicalsIndexRouteImport } from './routes/periodicals.index
 import { Route as TopicsIndexRouteImport } from './routes/topics.index'
 import { Route as TopicsTopicIdRouteImport } from './routes/topics.$topicId'
 import { Route as DeskDraftsDraftIdRouteImport } from './routes/desk.drafts.$draftId'
+import { Route as PeriodicalsEntriesEntryIdRouteImport } from './routes/periodicals.entries.$entryId'
+import { Route as PeriodicalsFoldersFolderRouteImport } from './routes/periodicals.folders.$folder'
+import { Route as PeriodicalsSourcesSourceIdRouteImport } from './routes/periodicals.sources.$sourceId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -72,6 +76,11 @@ const DeletedRoute = DeletedRouteImport.update({
 const MembershipRoute = MembershipRouteImport.update({
   id: '/membership',
   path: '/membership',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PeriodicalsRoute = PeriodicalsRouteImport.update({
+  id: '/periodicals',
+  path: '/periodicals',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QueueRoute = QueueRouteImport.update({
@@ -135,9 +144,9 @@ const ItemsItemIdRoute = ItemsItemIdRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const PeriodicalsIndexRoute = PeriodicalsIndexRouteImport.update({
-  id: '/periodicals/',
-  path: '/periodicals/',
-  getParentRoute: () => rootRouteImport,
+  id: '/',
+  path: '/',
+  getParentRoute: () => PeriodicalsRoute,
 } as any)
 const TopicsIndexRoute = TopicsIndexRouteImport.update({
   id: '/topics/',
@@ -154,6 +163,24 @@ const DeskDraftsDraftIdRoute = DeskDraftsDraftIdRouteImport.update({
   path: '/desk/drafts/$draftId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PeriodicalsEntriesEntryIdRoute =
+  PeriodicalsEntriesEntryIdRouteImport.update({
+    id: '/entries/$entryId',
+    path: '/entries/$entryId',
+    getParentRoute: () => PeriodicalsRoute,
+  } as any)
+const PeriodicalsFoldersFolderRoute =
+  PeriodicalsFoldersFolderRouteImport.update({
+    id: '/folders/$folder',
+    path: '/folders/$folder',
+    getParentRoute: () => PeriodicalsRoute,
+  } as any)
+const PeriodicalsSourcesSourceIdRoute =
+  PeriodicalsSourcesSourceIdRouteImport.update({
+    id: '/sources/$sourceId',
+    path: '/sources/$sourceId',
+    getParentRoute: () => PeriodicalsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -164,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/chat': typeof ChatRoute
   '/deleted': typeof DeletedRoute
   '/membership': typeof MembershipRoute
+  '/periodicals': typeof PeriodicalsRouteWithChildren
   '/queue': typeof QueueRoute
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
@@ -180,6 +208,9 @@ export interface FileRoutesByFullPath {
   '/periodicals/': typeof PeriodicalsIndexRoute
   '/topics/': typeof TopicsIndexRoute
   '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
+  '/periodicals/entries/$entryId': typeof PeriodicalsEntriesEntryIdRoute
+  '/periodicals/folders/$folder': typeof PeriodicalsFoldersFolderRoute
+  '/periodicals/sources/$sourceId': typeof PeriodicalsSourcesSourceIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -206,6 +237,9 @@ export interface FileRoutesByTo {
   '/periodicals': typeof PeriodicalsIndexRoute
   '/topics': typeof TopicsIndexRoute
   '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
+  '/periodicals/entries/$entryId': typeof PeriodicalsEntriesEntryIdRoute
+  '/periodicals/folders/$folder': typeof PeriodicalsFoldersFolderRoute
+  '/periodicals/sources/$sourceId': typeof PeriodicalsSourcesSourceIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -217,6 +251,7 @@ export interface FileRoutesById {
   '/chat': typeof ChatRoute
   '/deleted': typeof DeletedRoute
   '/membership': typeof MembershipRoute
+  '/periodicals': typeof PeriodicalsRouteWithChildren
   '/queue': typeof QueueRoute
   '/register': typeof RegisterRoute
   '/search': typeof SearchRoute
@@ -233,6 +268,9 @@ export interface FileRoutesById {
   '/periodicals/': typeof PeriodicalsIndexRoute
   '/topics/': typeof TopicsIndexRoute
   '/desk/drafts/$draftId': typeof DeskDraftsDraftIdRoute
+  '/periodicals/entries/$entryId': typeof PeriodicalsEntriesEntryIdRoute
+  '/periodicals/folders/$folder': typeof PeriodicalsFoldersFolderRoute
+  '/periodicals/sources/$sourceId': typeof PeriodicalsSourcesSourceIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -245,6 +283,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/deleted'
     | '/membership'
+    | '/periodicals'
     | '/queue'
     | '/register'
     | '/search'
@@ -261,6 +300,9 @@ export interface FileRouteTypes {
     | '/periodicals/'
     | '/topics/'
     | '/desk/drafts/$draftId'
+    | '/periodicals/entries/$entryId'
+    | '/periodicals/folders/$folder'
+    | '/periodicals/sources/$sourceId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -287,6 +329,9 @@ export interface FileRouteTypes {
     | '/periodicals'
     | '/topics'
     | '/desk/drafts/$draftId'
+    | '/periodicals/entries/$entryId'
+    | '/periodicals/folders/$folder'
+    | '/periodicals/sources/$sourceId'
   id:
     | '__root__'
     | '/'
@@ -297,6 +342,7 @@ export interface FileRouteTypes {
     | '/chat'
     | '/deleted'
     | '/membership'
+    | '/periodicals'
     | '/queue'
     | '/register'
     | '/search'
@@ -313,6 +359,9 @@ export interface FileRouteTypes {
     | '/periodicals/'
     | '/topics/'
     | '/desk/drafts/$draftId'
+    | '/periodicals/entries/$entryId'
+    | '/periodicals/folders/$folder'
+    | '/periodicals/sources/$sourceId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -324,6 +373,7 @@ export interface RootRouteChildren {
   ChatRoute: typeof ChatRoute
   DeletedRoute: typeof DeletedRoute
   MembershipRoute: typeof MembershipRoute
+  PeriodicalsRoute: typeof PeriodicalsRouteWithChildren
   QueueRoute: typeof QueueRoute
   RegisterRoute: typeof RegisterRoute
   SearchRoute: typeof SearchRoute
@@ -337,7 +387,6 @@ export interface RootRouteChildren {
   ConceptsIndexRoute: typeof ConceptsIndexRoute
   DeskIndexRoute: typeof DeskIndexRoute
   EncyclopediaIndexRoute: typeof EncyclopediaIndexRoute
-  PeriodicalsIndexRoute: typeof PeriodicalsIndexRoute
   TopicsIndexRoute: typeof TopicsIndexRoute
   DeskDraftsDraftIdRoute: typeof DeskDraftsDraftIdRoute
 }
@@ -398,6 +447,13 @@ declare module '@tanstack/react-router' {
       path: '/membership'
       fullPath: '/membership'
       preLoaderRoute: typeof MembershipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/periodicals': {
+      id: '/periodicals'
+      path: '/periodicals'
+      fullPath: '/periodicals'
+      preLoaderRoute: typeof PeriodicalsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/queue': {
@@ -486,10 +542,10 @@ declare module '@tanstack/react-router' {
     }
     '/periodicals/': {
       id: '/periodicals/'
-      path: '/periodicals'
+      path: '/'
       fullPath: '/periodicals/'
       preLoaderRoute: typeof PeriodicalsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof PeriodicalsRoute
     }
     '/topics/': {
       id: '/topics/'
@@ -512,8 +568,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DeskDraftsDraftIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/periodicals/entries/$entryId': {
+      id: '/periodicals/entries/$entryId'
+      path: '/entries/$entryId'
+      fullPath: '/periodicals/entries/$entryId'
+      preLoaderRoute: typeof PeriodicalsEntriesEntryIdRouteImport
+      parentRoute: typeof PeriodicalsRoute
+    }
+    '/periodicals/folders/$folder': {
+      id: '/periodicals/folders/$folder'
+      path: '/folders/$folder'
+      fullPath: '/periodicals/folders/$folder'
+      preLoaderRoute: typeof PeriodicalsFoldersFolderRouteImport
+      parentRoute: typeof PeriodicalsRoute
+    }
+    '/periodicals/sources/$sourceId': {
+      id: '/periodicals/sources/$sourceId'
+      path: '/sources/$sourceId'
+      fullPath: '/periodicals/sources/$sourceId'
+      preLoaderRoute: typeof PeriodicalsSourcesSourceIdRouteImport
+      parentRoute: typeof PeriodicalsRoute
+    }
   }
 }
+
+interface PeriodicalsRouteChildren {
+  PeriodicalsIndexRoute: typeof PeriodicalsIndexRoute
+  PeriodicalsEntriesEntryIdRoute: typeof PeriodicalsEntriesEntryIdRoute
+  PeriodicalsFoldersFolderRoute: typeof PeriodicalsFoldersFolderRoute
+  PeriodicalsSourcesSourceIdRoute: typeof PeriodicalsSourcesSourceIdRoute
+}
+
+const PeriodicalsRouteChildren: PeriodicalsRouteChildren = {
+  PeriodicalsIndexRoute: PeriodicalsIndexRoute,
+  PeriodicalsEntriesEntryIdRoute: PeriodicalsEntriesEntryIdRoute,
+  PeriodicalsFoldersFolderRoute: PeriodicalsFoldersFolderRoute,
+  PeriodicalsSourcesSourceIdRoute: PeriodicalsSourcesSourceIdRoute,
+}
+
+const PeriodicalsRouteWithChildren = PeriodicalsRoute._addFileChildren(
+  PeriodicalsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -524,6 +619,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChatRoute: ChatRoute,
   DeletedRoute: DeletedRoute,
   MembershipRoute: MembershipRoute,
+  PeriodicalsRoute: PeriodicalsRouteWithChildren,
   QueueRoute: QueueRoute,
   RegisterRoute: RegisterRoute,
   SearchRoute: SearchRoute,
@@ -537,7 +633,6 @@ const rootRouteChildren: RootRouteChildren = {
   ConceptsIndexRoute: ConceptsIndexRoute,
   DeskIndexRoute: DeskIndexRoute,
   EncyclopediaIndexRoute: EncyclopediaIndexRoute,
-  PeriodicalsIndexRoute: PeriodicalsIndexRoute,
   TopicsIndexRoute: TopicsIndexRoute,
   DeskDraftsDraftIdRoute: DeskDraftsDraftIdRoute,
 }

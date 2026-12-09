@@ -1,0 +1,118 @@
+{
+  "format": "rss",
+  "title": "Troy Hunt",
+  "siteUrl": "https://www.troyhunt.com/",
+  "content": "full",
+  "notes": "Ghost. Weekly video posts are a few lines with an embedded player.",
+  "entries": [
+    {
+      "key": "6b17afc9849f650001f4346a",
+      "url": "https://www.troyhunt.com/weekly-update-533/",
+      "title": "Weekly Update 533: The LifeStance Breach",
+      "author": "Troy Hunt",
+      "published": "2026-12-08T07:33:31Z",
+      "words": 112,
+      "start": "It's telling that, as I sit here in Vienna just 4 and a bit days after recording",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "6b0c9f579debfb00010678db",
+      "url": "https://www.troyhunt.com/weekly-update-532/",
+      "title": "Weekly Update 532: The HIBP CLI, MZK9-GH0, AI Breach Disclosure Analysis",
+      "author": "Troy Hunt",
+      "published": "2026-11-30T04:14:45Z",
+      "words": 98,
+      "start": "It's kinda freaky reading a blog post written about my own emails. It's so famil",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "6b03e28906de9e0001fb13b5",
+      "url": "https://www.troyhunt.com/heres-why-data-breach-disclosure-is-so-hard-lessons-from-hundreds-of-emails-with-hacked-companies/",
+      "title": "Here's Why Data Breach Disclosure is so Hard: Lessons from Hundreds of Emails with Hacked Companies",
+      "author": "Troy Hunt",
+      "published": "2026-11-23T07:58:47Z",
+      "words": 2942,
+      "start": "When I asked Claude to write the blog post below, I already knew what was in the",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "6b02788b06de9e0001fb1327",
+      "url": "https://www.troyhunt.com/weekly-update-531/",
+      "title": "Weekly Update 531: Optimizely. Script Dependencies & Third Parties",
+      "author": "Troy Hunt",
+      "published": "2026-11-22T05:24:12Z",
+      "words": 114,
+      "start": "\"You can't outsource accountability\". But it feels like that's what's happening ",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "6afa7877c2b1da0001367769",
+      "url": "https://www.troyhunt.com/weekly-update-530/",
+      "title": "Weekly Update 530: Email Dependencies & Apps",
+      "author": "Troy Hunt",
+      "published": "2026-11-16T07:09:38Z",
+      "words": 123,
+      "start": "Email is just one of those utilities like power or water where you always expect",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "6af2692fff45f200010d229b",
+      "url": "https://www.troyhunt.com/finally-payment-by-bank-transfer-comes-to-have-i-been-pwned/",
+      "title": "Finally, Payment by Bank Transfer Comes to Have I Been Pwned",
+      "author": "Troy Hunt",
+      "published": "2026-11-10T20:26:15Z",
+      "words": 1017,
+      "start": "This is simultaneously the most boring yet exciting blog title I've written in a",
+      "blocks": [
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "6af2638bff45f200010d21ee",
+      "url": "https://www.troyhunt.com/weekly-update-529/",
+      "title": "Weekly Update 529: Kids Social Media Bans (and Everything Else)",
+      "author": "Troy Hunt",
+      "published": "2026-11-10T00:42:35Z",
+      "words": 181,
+      "start": "The kids-and-social-media discussion is just dumb. It's not the premise of delay",
+      "blocks": [
+        "image",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "6ae6e8121b0ccd000173a711",
+      "url": "https://www.troyhunt.com/weekly-update-528/",
+      "title": "Weekly Update 528: Reading AI-generated Code & the Economics of Solar",
+      "author": "Troy Hunt",
+      "published": "2026-11-01T07:35:23Z",
+      "words": 193,
+      "start": "By pure timing coincidence, the Proton CEO's AI @ Proton, Engineering Manifesto ",
+      "blocks": [
+        "image",
+        "quote"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

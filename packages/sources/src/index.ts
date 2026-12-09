@@ -8,6 +8,7 @@ import { feedConnector } from "./feed/connector";
 
 export * from "./connector";
 export { parseFeed } from "./feed/parse";
+export { hashText } from "./text";
 
 const connectors = new Map<string, Connector>([
   [feedConnector.kind, feedConnector as unknown as Connector],
@@ -20,13 +21,16 @@ export function connectorFor(kind: string): Connector | undefined {
 
 /** Every connector, as clients see it: what it is and its subscription form. */
 export function connectorList(): ConnectorInfo[] {
-  return [...connectors.values()].map(({ kind, label, description, fields, accountFields }) => ({
-    kind,
-    label,
-    description,
-    fields,
-    ...(accountFields?.length ? { accountFields } : {}),
-  }));
+  return [...connectors.values()].map(
+    ({ kind, label, description, fields, accountFields, importList, listFormat }) => ({
+      kind,
+      label,
+      description,
+      fields,
+      ...(accountFields?.length ? { accountFields } : {}),
+      ...(importList && listFormat ? { listFormat } : {}),
+    }),
+  );
 }
 
 /**

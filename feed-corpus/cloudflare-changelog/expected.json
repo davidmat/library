@@ -1,0 +1,111 @@
+{
+  "format": "rss",
+  "title": "Cloudflare changelogs",
+  "siteUrl": "https://developers.cloudflare.com/changelog/",
+  "content": "full",
+  "notes": "Entries with code blocks inside figure elements.",
+  "entries": [
+    {
+      "key": "https://developers.cloudflare.com/changelog/post/2026-12-09-createai-clef-decisions/",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-12-09-createai-clef-decisions/",
+      "title": "Agents, Workers AI - createAI answers Clef decisions with ai.decision()",
+      "author": null,
+      "published": "2026-12-09T00:00:00Z",
+      "words": 453,
+      "start": "Agents SDK v0.35.1 adds ai.decision(modelId, options?) (alias ai.decisionModel()",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://developers.cloudflare.com/changelog/post/2026-12-09-security-center-terraform/",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-12-09-security-center-terraform/",
+      "title": "Security Center - Manage security.txt and security scans with Terraform",
+      "author": null,
+      "published": "2026-12-09T00:00:00Z",
+      "words": 138,
+      "start": "You can now manage your security.txt file and turn Security Insights scans on or",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "https://developers.cloudflare.com/changelog/post/2026-12-09-real-user-monitoring-in-zaraz/",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-12-09-real-user-monitoring-in-zaraz/",
+      "title": "Zaraz, Cloudflare Web Analytics - Cloudflare RUM is now available in Zaraz",
+      "author": null,
+      "published": "2026-12-09T00:00:00Z",
+      "words": 60,
+      "start": "You can now use Cloudflare Zaraz to load the Real User Monitoring (RUM) beacon. "
+    },
+    {
+      "key": "https://developers.cloudflare.com/changelog/post/2026-12-08-pi-harness-pi-1-8/",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-12-08-pi-harness-pi-1-8/",
+      "title": "Agents - Agents SDK now supports Pi 1.8 and OpenCode 2.4",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 430,
+      "start": "Agents SDK v0.35.1 runs PiHarness on Pi 1.8 and the OpenCode harness on OpenCode",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://developers.cloudflare.com/changelog/post/2026-12-08-new-api-docs/",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-12-08-new-api-docs/",
+      "title": "Cloudflare CLI, API documentation - New Cloudflare API documentation with Cloudflare CLI (cf) commands first",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 187,
+      "start": "Cloudflare has launched new Cloudflare API documentation. The updated API refere",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://developers.cloudflare.com/changelog/post/2026-12-08-shallow-fork/",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-12-08-shallow-fork/",
+      "title": "Artifacts - Fork a repo at one commit with shallow fork",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 158,
+      "start": "Artifacts now supports shallow fork, which copies the files of one commit into a",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "https://developers.cloudflare.com/changelog/post/2026-12-08-general-availability/",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-12-08-general-availability/",
+      "title": "Workers, Cloudflare CLI - Cloudflare CLI (cf) 1.0 is now generally available",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 1655,
+      "start": "Cloudflare CLI (cf) 1.0 is now generally available. cf is the recommended defaul",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://developers.cloudflare.com/changelog/post/2026-12-08-manage-snapshots/",
+      "url": "https://developers.cloudflare.com/changelog/post/2026-12-08-manage-snapshots/",
+      "title": "Containers - List, get, and delete Container snapshots",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 120,
+      "start": "You can now list, get, and delete Container snapshots with the Cloudflare CLI (c",
+      "blocks": [
+        "code"
+      ]
+    }
+  ]
+}

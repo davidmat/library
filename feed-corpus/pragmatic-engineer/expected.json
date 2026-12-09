@@ -1,0 +1,139 @@
+{
+  "format": "rss",
+  "title": "The Pragmatic Engineer",
+  "siteUrl": "https://newsletter.pragmaticengineer.com",
+  "content": "mixed",
+  "notes": "Substack on its own domain. Free posts are whole; paid ones are cut and end with Read more.",
+  "entries": [
+    {
+      "key": "https://newsletter.pragmaticengineer.com/p/building-a-bare-metal-cloud-provider",
+      "url": "https://newsletter.pragmaticengineer.com/p/building-a-bare-metal-cloud-provider",
+      "title": "Building a bare-metal cloud provider with 48 people: Railway",
+      "author": "Gergely Orosz",
+      "published": "2026-12-09T16:27:02Z",
+      "words": 2039,
+      "start": "Listen and watch now on YouTube, Apple, and Spotify. See the episode transcript ",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://newsletter.pragmaticengineer.com/p/what-is-a-software-factory",
+      "url": "https://newsletter.pragmaticengineer.com/p/what-is-a-software-factory",
+      "title": "What’s a “software factory” anyway?",
+      "author": "Gergely Orosz",
+      "published": "2026-12-08T16:59:28Z",
+      "words": 3096,
+      "start": "Before we start: The Pragmatic Summit is back for the second year! Save the date",
+      "content": "excerpt",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://newsletter.pragmaticengineer.com/p/the-pulse-new-gig-offers-devs-150",
+      "url": "https://newsletter.pragmaticengineer.com/p/the-pulse-new-gig-offers-devs-150",
+      "title": "The Pulse: new gig offers devs $150-$250p/h to train AI models",
+      "author": "Gergely Orosz",
+      "published": "2026-12-03T17:20:57Z",
+      "words": 230,
+      "start": "The Pulse is a series covering events, insights, and trends within Big Tech and ",
+      "content": "excerpt",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://newsletter.pragmaticengineer.com/p/how-ramp-builds-with-ai",
+      "url": "https://newsletter.pragmaticengineer.com/p/how-ramp-builds-with-ai",
+      "title": "How Ramp builds with AI",
+      "author": "Gergely Orosz",
+      "published": "2026-12-02T16:56:36Z",
+      "words": 1624,
+      "start": "Listen and watch now on YouTube, Apple, and Spotify. See the episode transcript ",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://newsletter.pragmaticengineer.com/p/inside-ramps-ai-transformation",
+      "url": "https://newsletter.pragmaticengineer.com/p/inside-ramps-ai-transformation",
+      "title": "Inside Ramp's AI Transformation",
+      "author": "Gergely Orosz",
+      "published": "2026-12-01T16:17:11Z",
+      "words": 3558,
+      "start": "Why would a fintech business from before this age of AI build its own coding har",
+      "content": "excerpt",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in",
+      "url": "https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in",
+      "title": "How Anthropic builds software in 2026 with Katelyn Lesse",
+      "author": "Gergely Orosz",
+      "published": "2026-11-25T17:31:32Z",
+      "words": 2035,
+      "start": "Programming note: there will be no The Pulse tomorrow. For those of you who cele",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://newsletter.pragmaticengineer.com/p/the-pragmatic-engineer-essay-challenge",
+      "url": "https://newsletter.pragmaticengineer.com/p/the-pragmatic-engineer-essay-challenge",
+      "title": "The Pragmatic Engineer Essay Challenge: Category Winners (Part 1)",
+      "author": "Gergely Orosz",
+      "published": "2026-11-24T19:16:38Z",
+      "words": 6343,
+      "start": "To mark The Pragmatic Engineer’s fifth birthday in September, I launched an essa",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://newsletter.pragmaticengineer.com/p/the-pulse-is-amazons-writing-culture",
+      "url": "https://newsletter.pragmaticengineer.com/p/the-pulse-is-amazons-writing-culture",
+      "title": "The Pulse: Is Amazon’s writing culture collapsing because of AI?",
+      "author": "Gergely Orosz",
+      "published": "2026-11-19T17:08:59Z",
+      "words": 63,
+      "start": "The Pulse is a series covering events, insights, and trends within Big Tech and ",
+      "content": "excerpt",
+      "blocks": [
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

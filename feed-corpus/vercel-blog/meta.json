@@ -1,0 +1,14 @@
+{
+  "url": "https://vercel.com/atom",
+  "capturedAt": "2026-12-09T16:37:44Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/atom+xml",
+    "etag": "W/\"3c7cd6c6c9d8eeb653f9acf2b1d42d90\"",
+    "cache-control": "public, max-age=0, must-revalidate"
+  },
+  "bytesSent": 351183,
+  "entriesSent": 100,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

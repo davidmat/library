@@ -1,8 +1,10 @@
 # Extraction test corpus
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 Extraction quality decides whether the reader is usable, so it is tested against real pages saved in the repository.
+
+Feeds have their own corpus: see [feed corpus](feed-corpus.md).
 
 ## Why pages are saved
 

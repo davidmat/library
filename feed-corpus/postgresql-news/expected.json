@@ -1,0 +1,109 @@
+{
+  "format": "rss",
+  "title": "PostgreSQL news",
+  "siteUrl": "https://www.postgresql.org/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://www.postgresql.org/about/news/pgpool-ii-48-beta1-released-3462/",
+      "url": "https://www.postgresql.org/about/news/pgpool-ii-48-beta1-released-3462/",
+      "title": "Pgpool-II 4.8 beta1 released",
+      "author": null,
+      "published": "2026-12-07T00:00:00Z",
+      "words": 128,
+      "start": "Pgpool Global Development Group is pleased to announce the availability of Pgpoo",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://www.postgresql.org/about/news/hypopg-146-is-out-3472/",
+      "url": "https://www.postgresql.org/about/news/hypopg-146-is-out-3472/",
+      "title": "HypoPG 1.4.6 is out!",
+      "author": null,
+      "published": "2026-12-07T00:00:00Z",
+      "words": 128,
+      "start": "Tainan, Taiwan - Sun 6 Dec 2026 HypoPG 1.4.6 I'm pleased to announce the release",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://www.postgresql.org/about/news/pg_dbms_job-v21-released-3466/",
+      "url": "https://www.postgresql.org/about/news/pg_dbms_job-v21-released-3466/",
+      "title": "pg_dbms_job v2.1 released",
+      "author": null,
+      "published": "2026-12-05T00:00:00Z",
+      "words": 600,
+      "start": "Jonkoping, Sweden - December 04, 2026 PostgreSQL DBMS_JOB compatibility extensio",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://www.postgresql.org/about/news/how-2027-call-for-proposals-is-open-3465/",
+      "url": "https://www.postgresql.org/about/news/how-2027-call-for-proposals-is-open-3465/",
+      "title": "HOW 2027 Call for Proposals Is Open",
+      "author": null,
+      "published": "2026-12-05T00:00:00Z",
+      "words": 149,
+      "start": "HOW 2027 is accepting proposals for its PostgreSQL and IvorySQL conference throu",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://www.postgresql.org/about/news/pgbadger-v134-has-been-released-3463/",
+      "url": "https://www.postgresql.org/about/news/pgbadger-v134-has-been-released-3463/",
+      "title": "pgbadger v13.4 has been released",
+      "author": null,
+      "published": "2026-12-05T00:00:00Z",
+      "words": 711,
+      "start": "Jonkoping, Sweden - December 04, 2026 pgBadger pgBadger is a PostgreSQL performa",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://www.postgresql.org/about/news/ivorysql-60-released-based-on-postgresql-190-with-new-oracle-compatibility-features-and-real-time-query-analytics-3464/",
+      "url": "https://www.postgresql.org/about/news/ivorysql-60-released-based-on-postgresql-190-with-new-oracle-compatibility-features-and-real-time-query-analytics-3464/",
+      "title": "IvorySQL 6.0 Released - Based on PostgreSQL 19.0 with new Oracle Compatibility Features and Real-time Query Analytics",
+      "author": null,
+      "published": "2026-12-05T00:00:00Z",
+      "words": 787,
+      "start": "Dear Community, We are pleased to announce the release of IvorySQL 6.0, based on",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://www.postgresql.org/about/news/pg_kpart-version-20-released-3461/",
+      "url": "https://www.postgresql.org/about/news/pg_kpart-version-20-released-3461/",
+      "title": "pg_kpart version 2.0 released",
+      "author": null,
+      "published": "2026-12-04T00:00:00Z",
+      "words": 298,
+      "start": "Goteburg, Sweden - December 03, 2026 pg_kpart - Reject queries that scan all par",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://www.postgresql.org/about/news/pg-cve-mcp-201-released-3459/",
+      "url": "https://www.postgresql.org/about/news/pg-cve-mcp-201-released-3459/",
+      "title": "pg-cve-mcp 2.0.1 Released",
+      "author": null,
+      "published": "2026-12-04T00:00:00Z",
+      "words": 285,
+      "start": "We are pleased to announce the release of pg-cve-mcp 2.0.1, an MCP server that g",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

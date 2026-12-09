@@ -1,0 +1,80 @@
+{
+  "format": "rss",
+  "title": "developer.chrome.com: Blog",
+  "siteUrl": "https://developer.chrome.com/blog/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://developer.chrome.com/blog/new-in-webgpu-155-156?hl=en",
+      "url": "https://developer.chrome.com/blog/new-in-webgpu-155-156?hl=en",
+      "title": "What's New in WebGPU (Chrome 155-156)",
+      "author": null,
+      "published": "2026-10-07T07:00:00Z",
+      "words": 16,
+      "start": "WGSL fragment_depth extension, texture compression unaligned, srgb-linear and di"
+    },
+    {
+      "key": "https://developer.chrome.com/blog/jpeg-xl-in-chrome?hl=en",
+      "url": "https://developer.chrome.com/blog/jpeg-xl-in-chrome?hl=en",
+      "title": "Shipping JPEG XL in Chrome",
+      "author": null,
+      "published": "2026-10-06T07:00:00Z",
+      "words": 15,
+      "start": "JPEG XL offers better compression than JPEG, built-in HDR support, lossless JPEG"
+    },
+    {
+      "key": "https://developer.chrome.com/blog/email-verification-october-2026?hl=en",
+      "url": "https://developer.chrome.com/blog/email-verification-october-2026?hl=en",
+      "title": "Email verification updates, October 2026",
+      "author": null,
+      "published": "2026-10-05T07:00:00Z",
+      "words": 20,
+      "start": "Updates to the Email Verification origin trial, including Android support, third"
+    },
+    {
+      "key": "https://developer.chrome.com/blog/chrome-156-beta?hl=en",
+      "url": "https://developer.chrome.com/blog/chrome-156-beta?hl=en",
+      "title": "Chrome 156 beta",
+      "author": null,
+      "published": "2026-09-30T07:00:00Z",
+      "words": 11,
+      "start": "Chrome 156 is now in Beta. Check out the release notes."
+    },
+    {
+      "key": "https://developer.chrome.com/blog/html-in-canvas-ot-changes?hl=en",
+      "url": "https://developer.chrome.com/blog/html-in-canvas-ot-changes?hl=en",
+      "title": "HTML-in-Canvas updates: Iterating toward a better Web API",
+      "author": null,
+      "published": "2026-09-29T07:00:00Z",
+      "words": 17,
+      "start": "Chrome 150 and 155 introduce essential ergonomic updates, renaming, and API refi"
+    },
+    {
+      "key": "https://developer.chrome.com/blog/connection-allowlist-announcement?hl=en",
+      "url": "https://developer.chrome.com/blog/connection-allowlist-announcement?hl=en",
+      "title": "Connection allowlists: Secure your web application's network access",
+      "author": null,
+      "published": "2026-09-23T07:00:00Z",
+      "words": 22,
+      "start": "Chrome 152 introduces connection allowlists, a new security mechanism that lets "
+    },
+    {
+      "key": "https://developer.chrome.com/blog/new-in-chrome-154?hl=en",
+      "url": "https://developer.chrome.com/blog/new-in-chrome-154?hl=en",
+      "title": "New in Chrome 154",
+      "author": null,
+      "published": "2026-09-22T07:00:00Z",
+      "words": 8,
+      "start": "Responsively-sized iframes, CSS scroll-marker-group modes, and CSS text-decorati"
+    },
+    {
+      "key": "https://developer.chrome.com/blog/new-in-devtools-october-2026?hl=en",
+      "url": "https://developer.chrome.com/blog/new-in-devtools-october-2026?hl=en",
+      "title": "New in DevTools - October 2026",
+      "author": null,
+      "published": "2026-09-22T07:00:00Z",
+      "words": 20,
+      "start": "DevTools MCP server updates, Ad script tracking in the Ads section in Applicatio"
+    }
+  ]
+}

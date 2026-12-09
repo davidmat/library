@@ -1,0 +1,67 @@
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+    <channel>
+      <title>Supabase Blog</title>
+      <link>https://supabase.com</link>
+      <description>Latest news from Supabase</description>
+      <language>en</language>
+      <lastBuildDate>Wed, 09 Dec 2026 00:00:00 -0700</lastBuildDate>
+      <atom:link href="https://supabase.com/rss.xml" rel="self" type="application/rss+xml"/>
+      <item>
+  <guid>https://supabase.com/blog/secure-database-access-for-trusted-partners</guid>
+  <title>Secure Database Access for Trusted Partners</title>
+  <link>https://supabase.com/blog/secure-database-access-for-trusted-partners</link>
+  <description>The Trusted Partner Program sets a standard for integrations on Supabase. Partners can now connect to user databases with their OAuth token.</description>
+  <pubDate>Wed, 09 Dec 2026 00:00:00 -0700</pubDate>
+</item>
+<item>
+  <guid>https://supabase.com/blog/scoped-access-for-supabase-mcp</guid>
+  <title>Scoped access for Supabase MCP</title>
+  <link>https://supabase.com/blog/scoped-access-for-supabase-mcp</link>
+  <description>Scope Supabase MCP to the projects you pick, keep each agent within its user&apos;s role, and get a confirmation prompt before risky changes.</description>
+  <pubDate>Tue, 08 Dec 2026 00:00:00 -0700</pubDate>
+</item>
+<item>
+  <guid>https://supabase.com/blog/storage-versioning</guid>
+  <title>Supabase Storage: Versioning</title>
+  <link>https://supabase.com/blog/storage-versioning</link>
+  <description>Supabase Storage now has an undo. Turn on versioning for a bucket, and Storage keeps the earlier version of a file that gets deleted or overwritten.</description>
+  <pubDate>Mon, 07 Dec 2026 00:00:00 -0700</pubDate>
+</item>
+<item>
+  <guid>https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project</guid>
+  <title>Post-quantum cryptography and your Supabase project: what to do, and what not to do</title>
+  <link>https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project</link>
+  <description>The December 2 joint statement on cryptography does not require immediate changes to your Supabase project. What is already protected, what we are doing, and what you can do now.</description>
+  <pubDate>Fri, 04 Dec 2026 00:00:00 -0700</pubDate>
+</item>
+<item>
+  <guid>https://supabase.com/blog/introducing-supabase-knowledge-base</guid>
+  <title>Introducing Supabase Knowledge Base</title>
+  <link>https://supabase.com/blog/introducing-supabase-knowledge-base</link>
+  <description>Migration guides, troubleshooting, FAQs, tutorials, and community guides for applied Supabase answers, all in one place your coding agent can read.</description>
+  <pubDate>Mon, 23 Nov 2026 00:00:00 -0700</pubDate>
+</item>
+<item>
+  <guid>https://supabase.com/blog/set-up-supabase-for-every-expo-environment-in-one-command</guid>
+  <title>Set up Supabase for every Expo environment in one command</title>
+  <link>https://supabase.com/blog/set-up-supabase-for-every-expo-environment-in-one-command</link>
+  <description>Set up a Supabase backend for your Expo app in one EAS CLI command, with a separate database per environment and security findings next to your build logs.</description>
+  <pubDate>Tue, 10 Nov 2026 00:00:00 -0700</pubDate>
+</item>
+<item>
+  <guid>https://supabase.com/blog/claude-issued-enterprise-managed-auth-for-mcp</guid>
+  <title>Enterprise-managed auth for MCP: Claude can now issue the identity assertion</title>
+  <link>https://supabase.com/blog/claude-issued-enterprise-managed-auth-for-mcp</link>
+  <description>Claude can now issue the identity assertion for enterprise-managed auth on the Supabase MCP server when your identity provider can&apos;t.</description>
+  <pubDate>Tue, 03 Nov 2026 00:00:00 -0700</pubDate>
+</item>
+<item>
+  <guid>https://supabase.com/blog/explorer-and-notebooks-investigations-your-team-can-rerun</guid>
+  <title>Explorer and Notebooks: investigations your team can rerun</title>
+  <link>https://supabase.com/blog/explorer-and-notebooks-investigations-your-team-can-rerun</link>
+  <description>Explorer is one editor for your Supabase database and your logs. Save an investigation as a Notebook and anyone on the project can run it again.</description>
+  <pubDate>Fri, 30 Oct 2026 00:00:00 -0700</pubDate>
+</item>
+
+    </channel>
+  </rss>

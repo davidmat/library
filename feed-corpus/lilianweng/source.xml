@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Lil&#39;Log</title>
+    <link>https://lilianweng.github.io/</link>
+    <description>Recent content on Lil&#39;Log</description>
+    <generator>Hugo -- gohugo.io</generator>
+    <language>en-us</language>
+    <lastBuildDate>Sat, 04 Jul 2026 00:00:00 +0000</lastBuildDate><atom:link href="https://lilianweng.github.io/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Harness Engineering for Self-Improvement</title>
+      <link>https://lilianweng.github.io/posts/2026-07-04-harness/</link>
+      <pubDate>Sat, 04 Jul 2026 00:00:00 +0000</pubDate>
+      
+      <guid>https://lilianweng.github.io/posts/2026-07-04-harness/</guid>
+      <description>&lt;p&gt;The concept of &lt;strong&gt;recursive self-improvement (RSI)&lt;/strong&gt; dates back to &lt;a href=&#34;https://philpapers.org/rec/GOOSCT&#34;&gt;I. J. Good (1965)&lt;/a&gt;, where he defined an &amp;ldquo;ultraintelligent machine&amp;rdquo; as a system that can surpass humans in all intellectual activities and design better machines to improve itself. &lt;a href=&#34;https://www.lesswrong.com/posts/JBadX7rwdcRFzGuju/recursive-self-improvement&#34;&gt;Yudkowsky (2008)&lt;/a&gt; used the phrase &amp;ldquo;recursive self-improvement&amp;rdquo; for a specific feedback loop: an AI uses its current intelligence to improve the cognitive machinery that produces its intelligence.&lt;/p&gt;
+&lt;p&gt;This feedback loop in modern AI may indicate the model rewriting its own weights directly, or more broadly the model improves the &lt;em&gt;training pipeline&lt;/em&gt; and the &lt;em&gt;deployment system&lt;/em&gt;, which in turn enables a better successor model with improved performance across economically valuable tasks. The speed of research development in AI has been shown to drastically accelerated in frontier labs (&lt;a href=&#34;https://www.anthropic.com/institute/recursive-self-improvement&#34;&gt;Anthropic&lt;/a&gt;; &lt;a href=&#34;https://openai.com/index/how-agents-are-transforming-work/&#34;&gt;OpenAI&lt;/a&gt;).&lt;/p&gt;</description>
+    </item>
+    
+    <item>
+      <title>Scaling Laws, Carefully</title>
+      <link>https://lilianweng.github.io/posts/2026-06-24-scaling-laws/</link>
+      <pubDate>Wed, 24 Jun 2026 00:00:00 +0000</pubDate>
+      
+      <guid>https://lilianweng.github.io/posts/2026-06-24-scaling-laws/</guid>
+      <description>&lt;p&gt;Scaling laws are one of the most critical empirical findings in deep learning. The observation is simple in form: the training loss $L$ decreases predictably as we scale up model size $N$, dataset size $D$, and compute $C$, following a power-law curve, which appears as a straight line on a log-log plot. We can view scaling laws as a framework for describing the relationship between compute, loss, model size and data; at its core, it is about how to allocate precious compute optimally between $N$ and $D$.&lt;/p&gt;</description>
+    </item>
+    
+    <item>
+      <title>Why We Think</title>
+      <link>https://lilianweng.github.io/posts/2025-05-01-thinking/</link>
+      <pubDate>Thu, 01 May 2025 00:00:00 +0000</pubDate>
+      
+      <guid>https://lilianweng.github.io/posts/2025-05-01-thinking/</guid>
+      <description>&lt;p&gt;&lt;span class=&#34;update&#34;&gt;Special thanks to &lt;a href=&#34;https://scholar.google.com/citations?user=itSa94cAAAAJ&amp;amp;hl=en&#34;&gt;John Schulman&lt;/a&gt; for a lot of super valuable feedback and direct edits on this post.&lt;/span&gt;&lt;/p&gt;
+&lt;p&gt;Test time compute (&lt;a href=&#34;https://arxiv.org/abs/1603.08983&#34;&gt;Graves et al. 2016&lt;/a&gt;, &lt;a href=&#34;https://arxiv.org/abs/1705.04146&#34;&gt;Ling, et al. 2017&lt;/a&gt;, &lt;a href=&#34;https://arxiv.org/abs/2110.14168&#34;&gt;Cobbe et al. 2021&lt;/a&gt;) and Chain-of-thought (CoT) (&lt;a href=&#34;https://arxiv.org/abs/2201.11903&#34;&gt;Wei et al. 2022&lt;/a&gt;, &lt;a href=&#34;https://arxiv.org/abs/2112.00114&#34;&gt;Nye et al. 2021&lt;/a&gt;), have led to significant improvements in model performance, while raising many research questions. This post aims to review recent developments in how to effectively use test-time compute (i.e. &amp;ldquo;thinking time&amp;rdquo;) and why it helps.&lt;/p&gt;</description>
+    </item>
+    
+    <item>
+      <title>Reward Hacking in Reinforcement Learning</title>
+      <link>https://lilianweng.github.io/posts/2024-11-28-reward-hacking/</link>
+      <pubDate>Thu, 28 Nov 2024 00:00:00 +0000</pubDate>
+      
+      <guid>https://lilianweng.github.io/posts/2024-11-28-reward-hacking/</guid>
+      <description>&lt;p&gt;Reward hacking occurs when a &lt;a href=&#34;(https://lilianweng.github.io/posts/2018-02-19-rl-overview/)&#34;&gt;reinforcement learning (RL)&lt;/a&gt; agent &lt;a href=&#34;https://lilianweng.github.io/posts/2018-01-23-multi-armed-bandit/#exploitation-vs-exploration&#34;&gt;exploits&lt;/a&gt; flaws or ambiguities in the reward function to achieve high rewards, without genuinely learning or completing the intended task. Reward hacking exists because RL environments are often imperfect, and it is fundamentally challenging to accurately specify a reward function.&lt;/p&gt;
+&lt;p&gt;With the rise of &lt;a href=&#34;https://lilianweng.github.io/posts/2019-01-31-lm/&#34;&gt;language models&lt;/a&gt; generalizing to a broad spectrum of tasks and RLHF becomes a de facto method for alignment training, reward hacking in RL training of language models has become a critical practical challenge. Instances where the model learns to modify unit tests to pass coding tasks, or where responses contain biases that mimic a user&amp;rsquo;s preference, are pretty concerning and are likely one of the major blockers for real-world deployment of more autonomous use cases of AI models.&lt;/p&gt;</description>
+    </item>
+    
+    <item>
+      <title>Extrinsic Hallucinations in LLMs</title>
+      <link>https://lilianweng.github.io/posts/2024-07-07-hallucination/</link>
+      <pubDate>Sun, 07 Jul 2024 00:00:00 +0000</pubDate>
+      
+      <guid>https://lilianweng.github.io/posts/2024-07-07-hallucination/</guid>
+      <description>&lt;p&gt;Hallucination in large language models usually refers to the model generating unfaithful, fabricated, inconsistent, or nonsensical content. As a term, hallucination has been somewhat generalized to cases when the model makes mistakes. Here, I would like to narrow down the problem of hallucination to cases where the model output is fabricated and &lt;strong&gt;not grounded&lt;/strong&gt; by either the provided context or world knowledge.&lt;/p&gt;
+&lt;p&gt;There are two types of hallucination:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;In-context hallucination: The model output should be consistent with the source content in context.&lt;/li&gt;
+&lt;li&gt;Extrinsic hallucination: The model output should be grounded by the pre-training dataset. However, given the size of the pre-training dataset, it is too expensive to retrieve and identify conflicts per generation. If we consider the pre-training data corpus as a proxy for world knowledge, we essentially try to ensure the model output is factual and verifiable by external world knowledge. Equally importantly, when the model does not know about a fact, it should say so.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;p&gt;This post focuses on extrinsic hallucination. To avoid hallucination, LLMs need to be (1) factual and (2) acknowledge not knowing the answer when applicable.&lt;/p&gt;</description>
+    </item>
+    
+    <item>
+      <title>Diffusion Models for Video Generation</title>
+      <link>https://lilianweng.github.io/posts/2024-04-12-diffusion-video/</link>
+      <pubDate>Fri, 12 Apr 2024 00:00:00 +0000</pubDate>
+      
+      <guid>https://lilianweng.github.io/posts/2024-04-12-diffusion-video/</guid>
+      <description>&lt;p&gt;&lt;a href=&#34;https://lilianweng.github.io/posts/2021-07-11-diffusion-models/&#34;&gt;Diffusion models&lt;/a&gt; have demonstrated strong results on image synthesis in past years. Now the research community has started working on a harder task&amp;mdash;using it for video generation. The task itself is a superset of the image case, since an image is a video of 1 frame, and it is much more challenging because:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;It has extra requirements on temporal consistency across frames in time, which naturally demands more world knowledge to be encoded into the model.&lt;/li&gt;
+&lt;li&gt;In comparison to text or images, it is more difficult to collect large amounts of high-quality, high-dimensional video data, let along text-video pairs.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;blockquote&gt;
+&lt;p&gt;&lt;br/&gt;&lt;b&gt;
+🥑 Required Pre-read: Please make sure you have read the previous blog on &lt;a href=&#34;https://lilianweng.github.io/posts/2021-07-11-diffusion-models/&#34;&gt;&amp;ldquo;What are Diffusion Models?&amp;rdquo;&lt;/a&gt; for image generation before continue here.
+&lt;/b&gt;&lt;br/&gt;&lt;br/&gt;&lt;/p&gt;</description>
+    </item>
+    
+    <item>
+      <title>Thinking about High-Quality Human Data</title>
+      <link>https://lilianweng.github.io/posts/2024-02-05-human-data-quality/</link>
+      <pubDate>Mon, 05 Feb 2024 00:00:00 +0000</pubDate>
+      
+      <guid>https://lilianweng.github.io/posts/2024-02-05-human-data-quality/</guid>
+      <description>&lt;p&gt;&lt;span class=&#34;update&#34;&gt;[Special thank you to &lt;a href=&#34;https://scholar.google.com/citations?user=FRBObOwAAAAJ&amp;amp;hl=en&#34;&gt;Ian Kivlichan&lt;/a&gt; for many useful pointers (E.g. the 100+ year old Nature paper &amp;ldquo;Vox populi&amp;rdquo;) and nice feedback. 🙏 ]&lt;/span&gt;&lt;br/&gt;&lt;/p&gt;
+&lt;p&gt;High-quality data is the fuel for modern data deep learning model training. Most of the task-specific labeled data comes from human annotation, such as classification task or &lt;a href=&#34;https://lilianweng.github.io/posts/2021-01-02-controllable-text-generation/#rl-fine-tuning-with-human-preferences&#34;&gt;RLHF&lt;/a&gt; labeling (which can be constructed as classification format) for LLM alignment training. Lots of ML techniques in the post can help with data quality, but fundamentally human data collection involves attention to details and careful execution. The community knows the value of high quality data, but somehow we have this subtle impression that “Everyone wants to do the model work, not the data work” (&lt;a href=&#34;https://dl.acm.org/doi/abs/10.1145/3411764.3445518&#34;&gt;Sambasivan et al. 2021&lt;/a&gt;).&lt;/p&gt;</description>
+    </item>
+    
+    <item>
+      <title>Adversarial Attacks on LLMs</title>
+      <link>https://lilianweng.github.io/posts/2023-10-25-adv-attack-llm/</link>
+      <pubDate>Wed, 25 Oct 2023 00:00:00 +0000</pubDate>
+      
+      <guid>https://lilianweng.github.io/posts/2023-10-25-adv-attack-llm/</guid>
+      <description>&lt;p&gt;The use of large language models in the real world has strongly accelerated by the launch of ChatGPT. We (including my team at OpenAI, shoutout to them) have invested a lot of effort to build default safe behavior into the model during the alignment process (e.g. via &lt;a href=&#34;https://openai.com/research/learning-to-summarize-with-human-feedback&#34;&gt;RLHF&lt;/a&gt;). However, adversarial attacks or jailbreak prompts could potentially trigger the model to output something undesired.&lt;/p&gt;
+&lt;p&gt;A large body of ground work on adversarial attacks is on images, and differently it operates in the continuous, high-dimensional space. Attacks for discrete data like text have been considered to be a lot more challenging, due to lack of direct gradient signals. My past post on &lt;a href=&#34;https://lilianweng.github.io/posts/2021-01-02-controllable-text-generation/&#34;&gt;Controllable Text Generation&lt;/a&gt; is quite relevant to this topic, as attacking LLMs is essentially to control the model to output a certain type of (unsafe) content.&lt;/p&gt;</description>
+    </item>
+    
+    
+  </channel>
+</rss>

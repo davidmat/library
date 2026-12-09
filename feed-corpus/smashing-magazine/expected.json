@@ -1,0 +1,134 @@
+{
+  "format": "rss",
+  "title": "Articles on Smashing Magazine — For Web Designers And Developers",
+  "siteUrl": "https://www.smashingmagazine.com/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://smashingmagazine.com/2026/12/maturing-design-systems-pre-release/",
+      "url": "https://smashingmagazine.com/2026/12/maturing-design-systems-pre-release/",
+      "title": "Meet Maturing Design Systems, A Brand-New Smashing Book",
+      "author": "Cosima Mielke",
+      "published": "2026-12-09T11:00:00Z",
+      "words": 1380,
+      "start": "When we talk about design systems, we often focus on the rather technical side o",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://smashingmagazine.com/2026/12/how-make-design-system-documentation-ai-ready/",
+      "url": "https://smashingmagazine.com/2026/12/how-make-design-system-documentation-ai-ready/",
+      "title": "How To Make Your Design System Documentation AI-Ready",
+      "author": "Luke Murphy",
+      "published": "2026-12-08T10:00:00Z",
+      "words": 2218,
+      "start": "This article is a sponsored by zeroheight For most of the last decade, the desig",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote",
+        "table"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://smashingmagazine.com/2026/12/building-personal-cross-browser-testing-checklist/",
+      "url": "https://smashingmagazine.com/2026/12/building-personal-cross-browser-testing-checklist/",
+      "title": "Building A Personal Cross-Browser Testing Checklist From Hard-Won Mistakes",
+      "author": "Naima Nasrullah",
+      "published": "2026-12-01T10:00:00Z",
+      "words": 3770,
+      "start": "This article is a sponsored by TestMu AI Pass the string \"10-03-2024\" to new Dat",
+      "blocks": [
+        "code",
+        "heading",
+        "quote",
+        "table"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://smashingmagazine.com/2026/11/desktop-wallpaper-calendars-december-2026/",
+      "url": "https://smashingmagazine.com/2026/11/desktop-wallpaper-calendars-december-2026/",
+      "title": "A Little Magic In December’s Hustle (2026 Wallpapers Edition)",
+      "author": "Cosima Mielke",
+      "published": "2026-11-30T10:00:00Z",
+      "words": 2095,
+      "start": "As the year draws to a close, many of us are busy meeting deadlines, wrapping up",
+      "blocks": [
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://smashingmagazine.com/2026/11/online-smashingconf-ai-2027/",
+      "url": "https://smashingmagazine.com/2026/11/online-smashingconf-ai-2027/",
+      "title": "Meet AI 2027 Conference (Dec 1)",
+      "author": "Iris Lješnjanin",
+      "published": "2026-11-17T12:00:00Z",
+      "words": 2113,
+      "start": "AI is changing how we design and build, and it isn’t slowing down. On December 1",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://smashingmagazine.com/2026/11/ai-sped-up-build-how-can-accessibility-testing-keep-up/",
+      "url": "https://smashingmagazine.com/2026/11/ai-sped-up-build-how-can-accessibility-testing-keep-up/",
+      "title": "AI Sped Up The Build: How Can Accessibility Testing Keep Up?",
+      "author": "Andrew Chung",
+      "published": "2026-11-17T08:00:00Z",
+      "words": 1819,
+      "start": "This article is a sponsored by Level Access Lately, I’ve been thinking and writi",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://smashingmagazine.com/2026/11/should-you-add-ai-audit-product-teams/",
+      "url": "https://smashingmagazine.com/2026/11/should-you-add-ai-audit-product-teams/",
+      "title": "Should You Actually Add AI To That? A Four-Question Audit For Product Teams",
+      "author": "Victor Yocco",
+      "published": "2026-11-12T10:00:00Z",
+      "words": 3373,
+      "start": "A product team at a large health insurer wants to add AI that writes the full wr",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote",
+        "table"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://smashingmagazine.com/2026/11/ux-insiders-community-in-house-ux-people/",
+      "url": "https://smashingmagazine.com/2026/11/ux-insiders-community-in-house-ux-people/",
+      "title": "A New Community For In-House UX People",
+      "author": "Paul Boag",
+      "published": "2026-11-06T08:00:00Z",
+      "words": 818,
+      "start": "You might have already read my name every now and then here at Smashing Magazine",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    }
+  ]
+}
