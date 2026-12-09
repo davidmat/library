@@ -504,6 +504,14 @@ function CommentMoves({
   onChange: () => void;
 }) {
   const [message, setMessage] = useState<string | null>(null);
+  async function act(step: () => Promise<string>) {
+    try {
+      setMessage(await step());
+      onChange();
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  }
   if (!moves.length) return null;
   return (
     <div className="comment-moves">
@@ -517,25 +525,30 @@ function CommentMoves({
             </span>
             {move.undone ? null : (
               <span className="page-actions">
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await api.undo(move.activityId);
-                    setMessage(`Undone: “${move.title}” is back where it was.`);
-                    onChange();
-                  }}
-                >
-                  Undo
-                </button>
+                {/* An archive or Done whose item was deleted since cannot be undone here. */}
+                {move.shelf === null && move.action !== "move_to_deleted" ? null : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      act(async () => {
+                        await api.undo(move.activityId);
+                        return `Undone: “${move.title}” is back where it was.`;
+                      })
+                    }
+                  >
+                    Undo
+                  </button>
+                )}
                 {move.action === "archive_item" && move.shelf === "stacks" ? (
                   <button
                     type="button"
                     className="danger"
-                    onClick={async () => {
-                      await api.deleteItem(move.itemId);
-                      setMessage(`Moved “${move.title}” to Deleted. Restore it from Deleted.`);
-                      onChange();
-                    }}
+                    onClick={() =>
+                      act(async () => {
+                        await api.deleteItem(move.itemId);
+                        return `Moved “${move.title}” to Deleted. Restore it from Deleted.`;
+                      })
+                    }
                   >
                     Delete
                   </button>
@@ -659,6 +672,8 @@ function SourceItem({ api, item, onChange }: { api: Api; item: Item; onChange: (
 
 /** How often a page with a comment waiting for the Librarian looks for the answer. */
 export const ANSWER_POLL_MS = 3000;
+/** How long the page keeps looking for an answer. */
+export const ANSWER_POLL_LIMIT_MS = 5 * 60_000;
 
 /** One page of the Encyclopedia. */
 export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) {
@@ -679,12 +694,19 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
 
   // While a comment waits for the Librarian, look again every few seconds so its answer and the
   // revised page appear without a reload.
+  // A failed look is ignored (the page stays as it is), a hidden tab skips its looks, and after a
+  // few minutes the page stops looking: a reload looks again.
   const waiting = page?.comments.some((c) => c.state === "open") ?? false;
   useEffect(() => {
     if (!waiting) return;
-    const timer = setInterval(() => void refresh(), ANSWER_POLL_MS);
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - started > ANSWER_POLL_LIMIT_MS) return clearInterval(timer);
+      if (document.hidden) return;
+      api.page(pageId).then(setPage, () => {});
+    }, ANSWER_POLL_MS);
     return () => clearInterval(timer);
-  }, [waiting, refresh]);
+  }, [waiting, api, pageId]);
 
   /** A selection inside the body becomes the passage the next comment is on. */
   function pickPassage() {
