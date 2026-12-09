@@ -48,15 +48,48 @@ export async function restoreItem(
 
 /** What the owner's words must say for each move (decision 227: only on explicit instruction). */
 const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
-  archive: /\b(archive|stacks?)\b/i,
+  // "drop", "retire" and "shelve" ask only with the item named ("retire the repo"), or with a bare
+  // "it", "this" or "that" (see PRONOUN_ARCHIVE): "drop the second paragraph" is about the page.
+  archive:
+    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (the|this|that) (repo|repository|item|article|video|pdf|paper|book)(?=\s*([.,;:!?)]|$))/i,
   done: /\b(done|finished|mark(ed)? (it |this )?as read)\b/i,
   delete: /\b(delete|remove|trash|bin|get rid of)\b/i,
   collection: /\bcollections?\b/i,
 };
 
+/**
+ * "drop it", "retire this", "shelve that" with nothing after the pronoun. It names the item only when
+ * its own sentence has the item as its subject ("the request repo is deprecated, drop it"; not
+ * "the repo link is dead, drop it", nor "this repeats the summary, drop it" on a quoted passage).
+ */
+const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
+/** The verb of a move: a negation counts only right before it ("don't drop it", "never delete"). */
+const MOVE_VERB =
+  /\b(drop|retire|shelve|archive|stack|delete|remove|trash|bin|get rid of|mark|finish|move|add|put|file)\b/i;
+/** A negation that ends right before the verb, with at most one word between ("do not ever drop"). */
+const NEGATED = /(\bnot|\bnever|n['’]t|\bdont|\bno need to|\bcannot)\s+([\w'’]+\s+)?$/i;
+
+/** A sentence whose subject is the item: "This repo is deprecated", "The old article was wrong". */
+const ITEM_SUBJECT =
+  /^(the|this|that)\s+([\w.'’-]+\s+){0,3}(repo|repository|item|article|video|pdf|paper|book)\s+(is|are|was|were|has|seems|looks|feels)\b/i;
+
+/** The sentence of `body` that holds the character at `at`, trimmed. */
+function sentenceAt(body: string, at: number): string {
+  // A sentence ends at ".", "!" or "?" followed by a space: "Node.js" or "nodejs.org" do not end one.
+  let start = 0;
+  for (const end of body.slice(0, at).matchAll(/[.!?]+\s/g)) start = end.index + end[0].length;
+  return body.slice(start).trim();
+}
+
 /** Where the owner's words came from: a comment on a page, or a message in Chat. */
 export type Instruction =
-  | { via: "comment"; id: string; pageId: string; body: string; author: "owner" | "assistant" }
+  | {
+      via: "comment";
+      id: string;
+      pageId: string;
+      body: string;
+      author: "owner" | "assistant";
+    }
   | { via: "chat"; id: string; body: string; author: "owner" | "assistant" };
 
 /**
@@ -86,10 +119,31 @@ export class InstructedActions {
   private check(kind: keyof typeof ASKS, instruction: string, also?: string): string | null {
     if (this.source.author !== "owner")
       return `an outside assistant's ${this.where} is a question only: offer the move to the owner instead`;
-    const words = instruction.trim();
-    if (words.length < 3 || !this.source.body.toLowerCase().includes(words.toLowerCase()))
+    const quoted = instruction.trim();
+    const at = this.source.body.toLowerCase().indexOf(quoted.toLowerCase());
+    if (quoted.length < 3 || at < 0)
       return `quote the owner's words that ask for this exactly as they wrote them in the ${this.where}`;
-    if (!ASKS[kind].test(words) && !(also && words.toLowerCase().includes(also.toLowerCase())))
+    // An archive ask is read to the end of its clause, so a quote cut short ("drop the paper" from
+    // "drop the paper trail section") cannot name the item by itself.
+    const words =
+      kind === "archive"
+        ? quoted + (this.source.body.slice(at + quoted.length).match(/^[^.,;:!?)]*/)?.[0] ?? "")
+        : quoted;
+    // "Don't drop it", "please do not delete the repo": a negation on the verb asks for the opposite.
+    // Only right before the verb: "the repo is not maintained, archive it" still asks.
+    const lead = `${this.source.body.slice(0, at)}${words}`;
+    const verb = MOVE_VERB.exec(words);
+    if (verb && NEGATED.test(lead.slice(0, at + verb.index)))
+      return `the owner's words ask not to do this; leave the item where it is`;
+    const pronoun =
+      kind === "archive" &&
+      PRONOUN_ARCHIVE.test(words) &&
+      ITEM_SUBJECT.test(sentenceAt(this.source.body, at));
+    if (
+      !ASKS[kind].test(words) &&
+      !pronoun &&
+      !(also && words.toLowerCase().includes(also.toLowerCase()))
+    )
       return `the owner's words do not ask for this; offer it in your reply instead`;
     return null;
   }

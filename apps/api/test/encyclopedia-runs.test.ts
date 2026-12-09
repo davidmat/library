@@ -525,6 +525,133 @@ describe("moves the owner asks for in a comment", () => {
     expect((await item(cookie, itemId)).shelf).toBe("done");
   });
 
+  it('archives on "drop it" and lists the move in the thread with Undo and Delete (walkthrough 5)', async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "deprecated-repo");
+    await ask(
+      cookie,
+      pageId,
+      "Thanks for the summary. The old Node.js request repo is deprecated, drop it.",
+      "archive_item",
+      itemId,
+      "drop it",
+    );
+    await settleAll(id);
+    expect((await item(cookie, itemId)).shelf).toBe("stacks");
+    let page = await json(`/pages/${pageId}`, cookie, Page);
+    const [move] = page.comments[0]?.moves ?? [];
+    expect(move).toMatchObject({ action: "archive_item", itemId, shelf: "stacks", undone: false });
+
+    // Delete from the thread is the owner's own delete: the move then shows the item in Deleted.
+    expect((await call(`/items/${itemId}`, { method: "DELETE", cookie })).ok).toBe(true);
+    page = await json(`/pages/${pageId}`, cookie, Page);
+    expect(page.comments[0]?.moves[0]).toMatchObject({ itemId, shelf: null });
+  });
+
+  it('archives on "this repo is deprecated, drop it" on a passage too (walkthrough 5 as written)', async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "deprecated-on-passage");
+    recorded([
+      { tools: [{ name: "archive_item", arguments: { itemId, instruction: "drop it" } }] },
+      {
+        tools: [
+          { name: "answer_comment", arguments: { commentId: "@comment", reply: "Archived." } },
+        ],
+      },
+      { text: "Done." },
+    ]);
+    await call(`/pages/${pageId}/comments`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({
+        kind: "suggestion",
+        body: "This repo is deprecated, drop it.",
+        passage: { quote: "Summary", prefix: "", suffix: "" },
+      }),
+    });
+    await settleAll(id);
+    expect((await item(cookie, itemId)).shelf).toBe("stacks");
+  });
+
+  it("makes the move when a negation is not on its verb (PR 107 review)", async () => {
+    const { id, cookie } = await createUser();
+    const archived = await sourcePage(cookie, "not-maintained");
+    await ask(
+      cookie,
+      archived.pageId,
+      "The repo is not maintained any more so archive it.",
+      "archive_item",
+      archived.itemId,
+      "archive it",
+    );
+    await settleAll(id);
+    expect((await item(cookie, archived.itemId)).shelf).toBe("stacks");
+    const done = await sourcePage(cookie, "not-useful");
+    await ask(
+      cookie,
+      done.pageId,
+      "This isn't useful any more, mark it as done.",
+      "mark_done",
+      done.itemId,
+      "mark it as done",
+    );
+    await settleAll(id);
+    expect((await item(cookie, done.itemId)).shelf).toBe("done");
+  });
+
+  it('does not archive when "drop" is about the page (PR 107 review)', async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "drop-a-paragraph");
+    const cases: { body: string; instruction: string; onPassage?: boolean }[] = [
+      {
+        body: "Drop the second paragraph, it repeats the first.",
+        instruction: "Drop the second paragraph",
+      },
+      { body: "Drop this section, it says nothing new.", instruction: "Drop this section" },
+      { body: "This repeats the summary, drop it.", instruction: "drop it", onPassage: true },
+      { body: "The second paragraph is wrong, drop it.", instruction: "drop it" },
+      { body: "Drop the link in the intro, it is dead.", instruction: "Drop the link" },
+      {
+        body: "Drop the article's second paragraph, it is off topic.",
+        instruction: "Drop the article's second paragraph",
+      },
+      { body: "The article's second paragraph is wrong, drop it.", instruction: "drop it" },
+      { body: "The repo link in the intro is dead, drop it.", instruction: "drop it" },
+      { body: "Drop the paper trail section.", instruction: "Drop the paper" },
+      {
+        body: "This article is too long. The intro paragraph repeats the summary, drop it.",
+        instruction: "drop it",
+      },
+      { body: "This repo is great, don't drop it.", instruction: "drop it" },
+      { body: "Please don't drop the repo, I still use it.", instruction: "drop the repo" },
+    ];
+    for (const c of cases) {
+      recorded([
+        { tools: [{ name: "archive_item", arguments: { itemId, instruction: c.instruction } }] },
+        {
+          tools: [
+            { name: "answer_comment", arguments: { commentId: "@comment", reply: "Handled." } },
+          ],
+        },
+        { text: "Done." },
+      ]);
+      await call(`/pages/${pageId}/comments`, {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          kind: "suggestion",
+          body: c.body,
+          ...(c.onPassage ? { passage: { quote: "Summary", prefix: "", suffix: "" } } : {}),
+        }),
+      });
+      await settleAll(id);
+      expect((await item(cookie, itemId)).shelf, c.body).not.toBe("stacks");
+    }
+    const page = await json(`/pages/${pageId}`, cookie, Page);
+    expect(page.comments).toHaveLength(12);
+    expect(page.comments.flatMap((c) => c.moves)).toEqual([]);
+  });
+
   it("moves to Deleted only on the owner's words, and Deleted can be restored", async () => {
     const { id, cookie } = await createUser();
     const { itemId, pageId } = await sourcePage(cookie, "delete-me");

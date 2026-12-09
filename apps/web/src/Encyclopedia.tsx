@@ -8,6 +8,7 @@
 import type {
   CommentKind,
   CommentMark,
+  CommentMove,
   EncyclopediaIndex,
   Item,
   Note,
@@ -484,12 +485,95 @@ function CommentForm({
   );
 }
 
+const MOVED: Record<CommentMove["action"], string> = {
+  archive_item: "Archived to the Stacks",
+  mark_done: "Marked Done",
+  move_to_deleted: "Moved to Deleted",
+};
+
+/**
+ * The items the Librarian moved for a comment, each with Undo, and Delete for one it archived
+ * (walkthrough 5: the deprecated repo goes to the Stacks, and Delete is one button away).
+ */
+function CommentMoves({
+  api,
+  moves,
+  onChange,
+}: {
+  api: Api;
+  moves: CommentMove[];
+  onChange: () => void;
+}) {
+  const [message, setMessage] = useState<string | null>(null);
+  async function act(step: () => Promise<string>) {
+    try {
+      setMessage(await step());
+      onChange();
+    } catch (e) {
+      setMessage((e as Error).message);
+    }
+  }
+  if (!moves.length) return null;
+  return (
+    <div className="comment-moves">
+      <ul>
+        {moves.map((move) => (
+          <li key={move.activityId}>
+            <span>
+              {move.undone ? "Undone: " : ""}
+              {MOVED[move.action]}:{" "}
+              <a href={`/items/${encodeURIComponent(move.itemId)}`}>{move.title}</a>
+            </span>
+            {move.undone ? null : (
+              <span className="page-actions">
+                {/* An archive or Done whose item was deleted since cannot be undone here. */}
+                {move.shelf === null && move.action !== "move_to_deleted" ? null : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      act(async () => {
+                        await api.undo(move.activityId);
+                        return `Undone: “${move.title}” is back where it was.`;
+                      })
+                    }
+                  >
+                    Undo
+                  </button>
+                )}
+                {move.action === "archive_item" && move.shelf === "stacks" ? (
+                  <button
+                    type="button"
+                    className="danger"
+                    onClick={() =>
+                      act(async () => {
+                        await api.deleteItem(move.itemId);
+                        return `Moved “${move.title}” to Deleted. Restore it from Deleted.`;
+                      })
+                    }
+                  >
+                    Delete
+                  </button>
+                ) : null}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {message ? <p role="status">{message}</p> : null}
+    </div>
+  );
+}
+
 function CommentThread({
+  api,
   comment,
   onReply,
+  onChange,
 }: {
+  api: Api;
   comment: PageComment;
   onReply: (body: string) => Promise<void>;
+  onChange: () => void;
 }) {
   const [reply, setReply] = useState("");
   const label = KINDS.find(
@@ -527,6 +611,7 @@ function CommentThread({
           </li>
         ))}
       </ol>
+      <CommentMoves api={api} moves={comment.moves} onChange={onChange} />
       <form
         className="reply"
         onSubmit={async (e) => {
@@ -592,6 +677,11 @@ function SourceItem({ api, item, onChange }: { api: Api; item: Item; onChange: (
   );
 }
 
+/** How often a page with a comment waiting for the Librarian looks for the answer. */
+export const ANSWER_POLL_MS = 3000;
+/** How long the page keeps looking for an answer. */
+export const ANSWER_POLL_LIMIT_MS = 5 * 60_000;
+
 /** One page of the Encyclopedia. */
 export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) {
   const [page, setPage] = useState<Page | null>(null);
@@ -601,13 +691,40 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
   );
   const bodyRef = useRef<HTMLDivElement>(null);
 
-  const refresh = useCallback(
-    () => api.page(pageId).then(setPage, (e: Error) => setError(e.message)),
-    [api, pageId],
-  );
+  // Every look at the page takes a number, and only the latest one's answer is shown: a poll that
+  // returns after a refresh (from Undo or Delete) cannot put the older page back.
+  const latest = useRef(0);
+  const load = useCallback(() => {
+    const n = ++latest.current;
+    return api.page(pageId).then((p) => {
+      if (n === latest.current) setPage(p);
+    });
+  }, [api, pageId]);
+  const refresh = useCallback(() => load().catch((e: Error) => setError(e.message)), [load]);
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // While a comment waits for the Librarian, look again every few seconds so its answer and the
+  // revised page appear without a reload.
+  // A failed look is ignored (the page stays as it is), a hidden tab skips its looks, and after a
+  // few minutes the page stops looking: a reload looks again.
+  // The comments waiting for an answer (new or reopened by a reply); a new one starts the clock again.
+  const waiting =
+    page?.comments
+      .filter((c) => c.state !== "answered")
+      .map((c) => c.id)
+      .join(" ") ?? "";
+  useEffect(() => {
+    if (!waiting) return;
+    const started = Date.now();
+    const timer = setInterval(() => {
+      if (Date.now() - started > ANSWER_POLL_LIMIT_MS) return clearInterval(timer);
+      if (document.hidden) return;
+      load().catch(() => {});
+    }, ANSWER_POLL_MS);
+    return () => clearInterval(timer);
+  }, [waiting, load]);
 
   /** A selection inside the body becomes the passage the next comment is on. */
   function pickPassage() {
@@ -782,11 +899,13 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
                 {page.comments.map((c) => (
                   <CommentThread
                     key={c.id}
+                    api={api}
                     comment={c}
                     onReply={async (body) => {
                       await api.replyToComment(c.id, body);
                       await refresh();
                     }}
+                    onChange={() => void refresh()}
                   />
                 ))}
               </ol>

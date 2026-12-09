@@ -1797,6 +1797,50 @@
         ],
         "additionalProperties": false
       },
+      "CommentMove": {
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "archive_item",
+              "mark_done",
+              "move_to_deleted"
+            ]
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "shelf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Shelf"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "undone": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activityId",
+          "action",
+          "itemId",
+          "title",
+          "shelf",
+          "undone"
+        ],
+        "additionalProperties": false
+      },
       "CommentReply": {
         "type": "object",
         "properties": {
@@ -4503,6 +4547,12 @@
               "$ref": "#/components/schemas/CommentMessage"
             }
           },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentMove"
+            }
+          },
           "createdAt": {
             "type": "number"
           },
@@ -4523,6 +4573,7 @@
           "origin",
           "state",
           "messages",
+          "moves",
           "createdAt",
           "updatedAt"
         ],

@@ -2030,6 +2030,15 @@ export interface components {
             revision: number | null;
             createdAt: number;
         };
+        CommentMove: {
+            activityId: string;
+            /** @enum {string} */
+            action: "archive_item" | "mark_done" | "move_to_deleted";
+            itemId: string;
+            title: string;
+            shelf: components["schemas"]["Shelf"] | null;
+            undone: boolean;
+        };
         CommentReply: {
             body: string;
         };
@@ -2609,6 +2618,7 @@ export interface components {
             origin: components["schemas"]["ActivityOrigin"] | null;
             state: components["schemas"]["CommentState"];
             messages: components["schemas"]["CommentMessage"][];
+            moves: components["schemas"]["CommentMove"][];
             createdAt: number;
             updatedAt: number;
         };

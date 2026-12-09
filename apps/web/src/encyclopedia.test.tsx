@@ -9,7 +9,13 @@ import type {
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
-import { EncyclopediaHome, EncyclopediaPage, PageBody } from "./Encyclopedia";
+import {
+  ANSWER_POLL_LIMIT_MS,
+  ANSWER_POLL_MS,
+  EncyclopediaHome,
+  EncyclopediaPage,
+  PageBody,
+} from "./Encyclopedia";
 import { emptyApi } from "./testing";
 
 afterEach(cleanup);
@@ -84,6 +90,7 @@ const comment: PageComment = {
     { id: "m1", author: "owner", body: "Say how many.", revision: null, createdAt: 1 },
     { id: "m2", author: "librarian", body: "Added the share.", revision: 2, createdAt: 2 },
   ],
+  moves: [],
   createdAt: 1,
   updatedAt: 2,
 };
@@ -244,6 +251,159 @@ describe("a page", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reply" }));
     await flush();
     expect(api.replyToComment).toHaveBeenCalledWith("c1", "Thanks");
+  });
+
+  it("looks for the Librarian's answer while a comment waits, then stops", async () => {
+    vi.useFakeTimers();
+    try {
+      const waiting: Page = {
+        ...PAGE,
+        comments: [{ ...comment, state: "open", messages: comment.messages.slice(0, 1) }],
+      };
+      const page = vi.fn(async () => waiting);
+      const api: Api = { ...emptyApi(), page };
+      render(<EncyclopediaPage api={api} pageId="p1" />);
+      await flush();
+      expect(screen.getByText(/waiting for the Librarian/)).toBeTruthy();
+      page.mockResolvedValue(PAGE);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ANSWER_POLL_MS);
+      });
+      expect(screen.getByText("Added the share.")).toBeTruthy();
+      const calls = page.mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ANSWER_POLL_MS * 3);
+      });
+      expect(page.mock.calls.length).toBe(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("looks for the answer to a reopened comment too (PR 107 review)", async () => {
+    vi.useFakeTimers();
+    try {
+      const reopened: Page = { ...PAGE, comments: [{ ...comment, state: "reopened" }] };
+      const page = vi.fn(async () => reopened);
+      render(<EncyclopediaPage api={{ ...emptyApi(), page }} pageId="p1" />);
+      await flush();
+      const calls = page.mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ANSWER_POLL_MS);
+      });
+      expect(page.mock.calls.length).toBeGreaterThan(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ignores a failed look and stops looking after a while (PR 107 review)", async () => {
+    vi.useFakeTimers();
+    try {
+      const waiting: Page = {
+        ...PAGE,
+        comments: [{ ...comment, state: "open", messages: comment.messages.slice(0, 1) }],
+      };
+      const page = vi.fn(async () => waiting);
+      render(<EncyclopediaPage api={{ ...emptyApi(), page }} pageId="p1" />);
+      await flush();
+      page.mockRejectedValueOnce(new Error("offline"));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ANSWER_POLL_MS);
+      });
+      expect(screen.getByText(/waiting for the Librarian/)).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ANSWER_POLL_LIMIT_MS + ANSWER_POLL_MS);
+      });
+      const calls = page.mock.calls.length;
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(ANSWER_POLL_MS * 5);
+      });
+      expect(page.mock.calls.length).toBe(calls);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("offers no Undo for an archive whose item was deleted since, and shows a failed Delete", async () => {
+    const moves = (shelf: "stacks" | null) => ({
+      ...PAGE,
+      comments: [
+        {
+          ...comment,
+          moves: [
+            {
+              activityId: "a1",
+              action: "archive_item" as const,
+              itemId: "item1",
+              title: "request/request",
+              shelf,
+              undone: false,
+            },
+          ],
+        },
+      ],
+    });
+    const deleted: Api = { ...emptyApi(), page: vi.fn(async () => moves(null)) };
+    render(<EncyclopediaPage api={deleted} pageId="p1" />);
+    await flush();
+    let comments = screen.getByRole("region", { name: "Comments" });
+    expect(within(comments).queryByRole("button", { name: "Undo" })).toBeNull();
+    cleanup();
+
+    const failing: Api = {
+      ...emptyApi(),
+      page: vi.fn(async () => moves("stacks")),
+      deleteItem: vi.fn(async () => {
+        throw new Error("Could not delete it just now.");
+      }),
+    };
+    render(<EncyclopediaPage api={failing} pageId="p1" />);
+    await flush();
+    comments = screen.getByRole("region", { name: "Comments" });
+    fireEvent.click(within(comments).getByRole("button", { name: "Delete" }));
+    await flush();
+    expect(within(comments).getByRole("status").textContent).toBe("Could not delete it just now.");
+  });
+
+  it("lists the items the Librarian moved for a comment, with Undo and Delete (walkthrough 5)", async () => {
+    const moved: Page = {
+      ...PAGE,
+      comments: [
+        {
+          ...comment,
+          moves: [
+            {
+              activityId: "a1",
+              action: "archive_item",
+              itemId: "item1",
+              title: "request/request",
+              shelf: "stacks",
+              undone: false,
+            },
+          ],
+        },
+      ],
+    };
+    const api: Api = {
+      ...emptyApi(),
+      page: vi.fn(async () => moved),
+      deleteItem: vi.fn(async () => {}),
+      undo: vi.fn(async () => ({}) as Awaited<ReturnType<Api["undo"]>>),
+    };
+    render(<EncyclopediaPage api={api} pageId="p1" />);
+    await flush();
+    const comments = screen.getByRole("region", { name: "Comments" });
+    expect(within(comments).getByText(/Archived to the Stacks/)).toBeTruthy();
+    fireEvent.click(within(comments).getByRole("button", { name: "Delete" }));
+    await flush();
+    expect(api.deleteItem).toHaveBeenCalledWith("item1");
+    expect(within(comments).getByRole("status").textContent).toContain(
+      "Moved “request/request” to Deleted",
+    );
+    fireEvent.click(within(comments).getByRole("button", { name: "Undo" }));
+    await flush();
+    expect(api.undo).toHaveBeenCalledWith("a1");
   });
 
   it("offers a source page's item actions", async () => {
