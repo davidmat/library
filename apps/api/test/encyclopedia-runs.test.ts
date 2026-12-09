@@ -247,6 +247,20 @@ describe("the compile run", () => {
     expect(await open(id)).toBe(1);
   });
 
+  it("gives back material taken by a second compile with an operation id already run", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/same-slot-1", ARCHIVING);
+    faux.setResponses([fauxAssistantMessage("Nothing to write yet.")]);
+    await runtime.run(id, { kind: "compile" }, "compile:same-slot");
+    await settleAll(id);
+    expect(await open(id)).toBe(0);
+    await saveAndProcess(cookie, "https://example.com/same-slot-2", QUEUES);
+    expect(await runtime.run(id, { kind: "compile" }, "compile:same-slot")).toMatchObject({
+      reason: "already submitted",
+    });
+    expect(await open(id)).toBe(1);
+  });
+
   it(`gives material back at most ${MAX_GIVE_BACKS} times, so a run that always fails stops`, async () => {
     const { id, cookie } = await createUser();
     await saveAndProcess(cookie, "https://example.com/always-cut-off", ARCHIVING);

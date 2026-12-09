@@ -729,8 +729,9 @@ export class Librarian extends DurableObject<Env> {
     // Taken before the run starts, so a run that ends at once can give it back.
     const takenAt = now();
     await takePending(env.DB, userId, plan.pendingIds, takenAt);
+    let receipt: RunReceipt;
     try {
-      return await this.submit("compile", operationId, compilePrompt(plan), {
+      receipt = await this.submit("compile", operationId, compilePrompt(plan), {
         items: plan.items.length,
         // What the run takes in, so a run that fails or is cut off gives it back (`givePendingBack`).
         pending: JSON.stringify({ ids: plan.pendingIds, at: takenAt }),
@@ -739,6 +740,10 @@ export class Librarian extends DurableObject<Env> {
       await givePendingBack(env.DB, userId, plan.pendingIds, takenAt);
       throw error;
     }
+    // A run with this operation id already exists and covers its own material, not this.
+    if (receipt.reason === "already submitted")
+      await givePendingBack(env.DB, userId, plan.pendingIds, takenAt, { count: false });
+    return receipt;
   }
 
   /** The upkeep run: what changed since the last one plus a rotating slice of the rest. */

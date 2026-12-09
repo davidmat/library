@@ -89,9 +89,20 @@ export async function givePendingBack(
   userId: string,
   ids: string[],
   takenAt: number,
+  { count = true }: { count?: boolean } = {},
 ): Promise<{ givenBack: number; kept: number }> {
   if (!ids.length) return { givenBack: 0, kept: 0 };
   const marks = ids.map(() => "?").join(", ");
+  // Material no run was started for goes back as it was, without counting against it.
+  if (!count) {
+    const result = await db
+      .prepare(
+        `UPDATE encyclopedia_pending SET taken_at = NULL WHERE user_id = ? AND taken_at = ? AND id IN (${marks})`,
+      )
+      .bind(userId, takenAt, ...ids)
+      .run();
+    return { givenBack: result.meta.changes ?? 0, kept: 0 };
+  }
   const [given, kept] = await db.batch([
     db
       .prepare(
