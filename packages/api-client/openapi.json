@@ -4067,6 +4067,46 @@
         ],
         "additionalProperties": false
       },
+      "MembershipCard": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "memberSince": {
+            "type": "number"
+          },
+          "memberNumber": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "highlights": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "pages": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "name",
+          "memberSince",
+          "memberNumber",
+          "items",
+          "highlights",
+          "pages"
+        ],
+        "additionalProperties": false
+      },
       "MembershipSettings": {
         "type": "object",
         "properties": {
@@ -10959,6 +10999,39 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Membership"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/membership/card": {
+      "get": {
+        "operationId": "membershipCard",
+        "summary": "The membership card: name, member since, member number and the library's counts",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MembershipCard"
                 }
               }
             }

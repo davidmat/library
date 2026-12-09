@@ -67,7 +67,7 @@ const OTHER = "__other";
 
 /**
  * A workload's models, best first: by the workload's measured score, then the unscored ones by
- * price (decision 390).
+ * price (decision 400).
  */
 export function rankedModels(
   catalogue: AiCatalogueModel[],

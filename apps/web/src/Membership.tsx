@@ -24,6 +24,7 @@ import type { Api } from "./api";
 import { BuildInfo } from "./BuildInfo";
 import { config } from "./config";
 import { Failure, Loading, PageHeader } from "./Layout";
+import { MembershipCardSection } from "./MembershipCard";
 import { ReadingSetting } from "./Reading";
 
 const lines = (text: string) =>
@@ -407,6 +408,7 @@ const SHORTCUTS: [string, string][] = [
 ];
 
 const SECTIONS: [string, string][] = [
+  ["card-section", "Your card"],
   ["appearance-section", "Appearance"],
   ["reading-section", "Reading"],
   ["librarian-section", "The Librarian"],
@@ -530,6 +532,7 @@ export function MembershipPage({ api }: { api: Api }) {
           </ul>
         </nav>
         <div className="settings-main">
+          <MembershipCardSection api={api} />
           <p className="muted settings-intro">
             Your preferences and notes to the Librarian and the Publicist. They read your notes on
             every run; what the Librarian knows about you, only when it answers you.

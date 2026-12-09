@@ -109,7 +109,7 @@ describe("admin page for AI settings", () => {
       const fallback = state.default.kind === "chat" ? state.default.fallback : undefined;
       if (fallback) expect(view.catalogue.some((m) => m.model === fallback)).toBe(true);
     }
-    // Model names use the gateway's dotted versions; the dashed ones answer 404 (decision 390).
+    // Model names use the gateway's dotted versions; the dashed ones answer 404 (decision 400).
     for (const m of view.catalogue) expect(m.model, m.model).not.toMatch(/claude-\w+-\d+-\d/);
   });
 

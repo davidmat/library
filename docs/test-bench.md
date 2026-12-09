@@ -134,7 +134,7 @@ Run `98b4745e` (summarise, 72 cases, €1.31 of €3), adding a third summarise 
 | summarise | anthropic/claude-haiku-5.5 | 0.886 | 2 of 24 | €0.0006 | 3.8 s |
 | summarise | @cf/mistralai/mistral-small-3.1-24b-instruct | 0.858 | 1 of 24 | €0.0009 | 6.2 s |
 
-Run `ed58e8d9` (agent, repair and describe, 196 cases, €2.78 of €8), for the model choices of decisions 390 and 391. Staging's repair model was Inkling 2 Small (set on its admin page), so it ran as the baseline:
+Run `ed58e8d9` (agent, repair and describe, 196 cases, €2.78 of €8), for the model choices of decisions 400 and 401. Staging's repair model was Inkling 2 Small (set on its admin page), so it ran as the baseline:
 
 | Workload | Model | Score | Failed | Cost a case | Time a case |
 | --- | --- | --- | --- | --- | --- |

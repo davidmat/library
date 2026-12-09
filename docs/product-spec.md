@@ -1,6 +1,6 @@
 # Product specification
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 ## Purpose
 
@@ -138,7 +138,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 ## Highlights and notes
 
 - One highlight style with an optional note. No colours and no manual tags.
-- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (a frame at a timestamp, with the transcript around it). A capture gets a generated description so it can be searched.
+- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (a frame at a timestamp, with the transcript around it). A capture gets a generated description so it can be searched. On the web, the frame of a YouTube moment is taken from the owner's own browser tab: the browser asks to let Library see the tab, the video goes back to the moment, and the picture is cut to the player (Chrome and Edge; elsewhere, or when the owner says no, a moment after the start of the video keeps its time, transcript and description without a picture).
 - The snapshot is the canonical text. Each highlight stores the quoted text and its surrounding context.
 - In Chrome, the extension lets the owner highlight on the live page and shows existing highlights there by re-finding the quoted text.
 - Highlights inside code blocks keep line breaks and indentation.
@@ -212,6 +212,7 @@ A second agent role on the same runtime, with its own instructions and Membershi
 
 ## Membership
 
+- The membership card at the top: the owner's name, the month they joined, their member number and what the library holds (items, highlights and Encyclopedia pages), with a barcode on the back. It catches the light as the pointer or the phone moves, and turns over (decision 390).
 - Structured settings: interests, exclusions, how bold the Librarian may be, push notifications, budget, followed sources, Publicist preferences.
 - A free-text "Notes to the Librarian" box.
 - What the Librarian knows about the owner: facts, events with their dates and tasks with their due dates, kept when the owner mentions them in Chat or a comment (quoting their words) or written here. The owner can mark a task done, and forget any of them. Standing instructions stay in the Notes to the Librarian.

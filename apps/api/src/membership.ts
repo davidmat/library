@@ -6,6 +6,7 @@ import {
   type Interest,
   type InterestKind,
   type Membership,
+  type MembershipCard,
   MembershipSettings,
   type MembershipUpdate,
 } from "@library/schema";
@@ -79,6 +80,45 @@ export class Members {
     private readonly db: D1Database,
     readonly userId: string,
   ) {}
+
+  /**
+   * The membership card (decision 400). The member number counts every account created up to
+   * this one, deleted ones included, so a number is never given twice.
+   */
+  async card(): Promise<MembershipCard | null> {
+    const row = await this.db
+      .prepare(
+        `SELECT u.name, u.created_at AS since,
+           (SELECT COUNT(*) FROM users o
+             WHERE o.created_at < u.created_at OR (o.created_at = u.created_at AND o.id <= u.id))
+             AS number,
+           (SELECT COUNT(*) FROM items i WHERE i.user_id = u.id AND i.deleted_at IS NULL) AS items,
+           (SELECT COUNT(*) FROM highlights h JOIN items i ON i.id = h.item_id
+             WHERE h.user_id = u.id AND h.deleted_at IS NULL AND i.deleted_at IS NULL)
+             AS highlights,
+           (SELECT COUNT(*) FROM pages p WHERE p.user_id = u.id AND p.deleted_at IS NULL
+             AND p.status = 'active' AND p.revision > 0) AS pages
+         FROM users u WHERE u.id = ?`,
+      )
+      .bind(this.userId)
+      .first<{
+        name: string;
+        since: number;
+        number: number;
+        items: number;
+        highlights: number;
+        pages: number;
+      }>();
+    if (!row) return null;
+    return {
+      name: row.name,
+      memberSince: row.since,
+      memberNumber: row.number,
+      items: row.items,
+      highlights: row.highlights,
+      pages: row.pages,
+    };
+  }
 
   async get(): Promise<Membership> {
     const [row, user] = await Promise.all([

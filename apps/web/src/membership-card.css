@@ -1,0 +1,518 @@
+/*
+ * The membership card (decision 400). The one place the app breaks the Riso rule of "no gradients
+ * or translucency": the card is a printed object with a foil on it. `MembershipCard.tsx` sets
+ * --mx and --my (-1 to 1, where the light falls) and --hyp (0 to 1) on `.mc` every frame.
+ * Sizes are in container units of `.mc`, so the whole card scales with its width.
+ */
+
+.mc-section {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 4px 0 32px;
+}
+
+.mc-stage {
+  animation: mc-enter 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  aspect-ratio: 1.586;
+  perspective: 1100px;
+  position: relative;
+  width: min(100%, 460px);
+}
+
+.mc {
+  --mx: 0;
+  --my: 0;
+  --hyp: 0;
+  --foil: #ff7fb6, #ffd36e, #8ef0c6, #78b8ff, #c48bff, #ff7fb6;
+  /*
+   * Laid out at twice its size and drawn at half: Chrome rasterises a 3D-turned layer at one
+   * pixel per CSS pixel, which is blurry on a Retina screen; at twice the size it stays sharp.
+   * Every length inside is therefore doubled, and font sizes are in container units of this box.
+   */
+  container-type: inline-size;
+  cursor: pointer;
+  height: 200%;
+  left: -50%;
+  position: absolute;
+  top: -50%;
+  touch-action: pan-y;
+  transform: scale3d(0.5, 0.5, 0.5) rotateY(calc(var(--mx) * 16deg))
+    rotateX(calc(var(--my) * -13deg));
+  transform-style: preserve-3d;
+  user-select: none;
+  width: 200%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mc-lift {
+  animation: mc-lift-a 0.95s ease-out;
+  inset: 0;
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.mc[data-flipped="true"] .mc-lift {
+  animation-name: mc-lift-b;
+}
+
+.mc-flipper {
+  inset: 0;
+  position: absolute;
+  transform-style: preserve-3d;
+  transition: transform 0.95s cubic-bezier(0.34, 1.42, 0.5, 1);
+}
+
+.mc[data-flipped="true"] .mc-flipper {
+  transform: rotateY(180deg);
+}
+
+.mc-face {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  background-color: var(--plate);
+  background-image: radial-gradient(var(--halftone) 2.2px, transparent 2.6px);
+  background-size: calc(var(--halftone-pitch) * 2) calc(var(--halftone-pitch) * 2);
+  border: 4px solid var(--ink-line);
+  border-radius: 4.2cqw;
+  /* The pink plate's hard shadow slides against the tilt: the misregistration of the whole card. */
+  box-shadow: calc(14px - var(--mx) * 14px) calc(14px - var(--my) * 14px) 0 var(--pink);
+  color: var(--on-plate);
+  inset: 0;
+  overflow: hidden;
+  position: absolute;
+}
+
+.mc-back {
+  transform: rotateY(180deg);
+}
+
+.mc-content {
+  display: flex;
+  flex-direction: column;
+  inset: 0;
+  padding: 5.4cqw 6cqw 5.6cqw;
+  position: absolute;
+}
+
+/* The pink plate: the mark again, large, overprinted and bleeding off the edge. */
+
+.mc-ink {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.mc-ghost {
+  animation: mc-ink-in 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  bottom: -26%;
+  fill: var(--pink);
+  mix-blend-mode: multiply;
+  position: absolute;
+  right: -12%;
+  transform: translate(calc(var(--mx) * -1.6cqw), calc(var(--my) * -1.6cqw)) rotate(-8deg);
+  width: 66%;
+}
+
+/* On the dark plate, multiplying pink would vanish: it is printed at part strength instead. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mc-ghost {
+    mix-blend-mode: normal;
+    opacity: 0.4;
+  }
+}
+
+:root[data-theme="dark"] .mc-ghost {
+  mix-blend-mode: normal;
+  opacity: 0.4;
+}
+
+/* Head: the mark, the word Library, and what this is. */
+
+.mc-head {
+  align-items: center;
+  display: flex;
+  gap: 2.2cqw;
+}
+
+.mc-mark {
+  display: block;
+  height: 9cqw;
+  position: relative;
+  width: 9cqw;
+}
+
+.mc-mark svg {
+  inset: 0;
+  position: absolute;
+}
+
+.mc-mark-pink {
+  fill: var(--pink);
+  transform: translate(calc(0.6cqw + var(--mx) * 0.4cqw), calc(0.4cqw + var(--my) * 0.4cqw));
+}
+
+.mc-mark-white {
+  fill: var(--on-plate);
+}
+
+.mc-brand {
+  font-size: 6cqw;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.mc-kind {
+  font-size: max(18px, 2.2cqw);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  margin-left: auto;
+  text-transform: uppercase;
+}
+
+/* The member. */
+
+.mc-name {
+  animation: mc-name-in 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  font-size: 8.8cqw;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  margin: auto 0 0;
+  max-width: 72%;
+  overflow: hidden;
+  padding: 0 0.15em 0.08em 0;
+  text-overflow: ellipsis;
+  text-shadow: calc(var(--overprint-x) * 3 + var(--mx) * 0.6cqw)
+    calc(var(--overprint-y) * 3 + var(--my) * 0.6cqw) 0 var(--pink);
+  white-space: nowrap;
+}
+
+.mc-facts,
+.mc-stats {
+  display: flex;
+  margin: 0;
+}
+
+.mc-facts {
+  gap: 6cqw;
+  margin-top: 2cqw;
+}
+
+.mc-stats {
+  border-top: 2px solid var(--on-plate);
+  gap: 4.5cqw;
+  margin-top: 3cqw;
+  padding-top: 2.4cqw;
+}
+
+.mc-facts div,
+.mc-stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.4cqw;
+}
+
+.mc-facts dt,
+.mc-stats dt {
+  font-size: max(17px, 2cqw);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mc-facts dd,
+.mc-stats dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  margin: 0;
+}
+
+.mc-facts dd {
+  font-size: 3.8cqw;
+}
+
+.mc-stats dd {
+  font-size: 6.4cqw;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+/* The foil seal: a disc of foil with the plate's ink printed on it. */
+
+.mc-seal {
+  aspect-ratio: 1;
+  background: conic-gradient(from calc(var(--mx) * 160deg + 20deg), var(--foil));
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.5cqw rgba(255, 255, 255, 0.55);
+  position: absolute;
+  right: 6cqw;
+  top: 17cqw;
+  transform: rotate(calc(var(--my) * 25deg));
+  width: 20cqw;
+}
+
+.mc-seal svg {
+  inset: 0;
+  position: absolute;
+}
+
+.mc-seal text {
+  fill: #10163a;
+  font-family: var(--font-display);
+  font-size: 9.4px;
+  font-weight: 800;
+  letter-spacing: 1.05px;
+}
+
+.mc-seal .mc-seal-mark {
+  fill: #10163a;
+  inset: 26%;
+}
+
+/* The foil: rainbow seen through the halftone dots, moving with the light. */
+
+.mc-holo,
+.mc-glare,
+.mc-grain {
+  border-radius: inherit;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.mc-holo {
+  background-image: repeating-linear-gradient(110deg, var(--foil) 34%);
+  background-position: calc(50% + var(--mx) * 45%) calc(50% + var(--my) * 45%);
+  background-size: 300% 300%;
+  /* Only through the halftone dots, and brightest where the light falls. */
+  --light: farthest-corner circle at calc(50% + var(--mx) * 50%) calc(50% + var(--my) * 50%);
+  -webkit-mask-composite: source-in;
+  -webkit-mask-image:
+    radial-gradient(circle, #000 2.1px, transparent 3.4px),
+    radial-gradient(var(--light), #000 0%, rgba(0, 0, 0, 0.3) 45%, transparent 80%);
+  -webkit-mask-size:
+    10px 10px,
+    100% 100%;
+  mask-composite: intersect;
+  mask-image:
+    radial-gradient(circle, #000 2.1px, transparent 3.4px),
+    radial-gradient(var(--light), #000 0%, rgba(0, 0, 0, 0.3) 45%, transparent 80%);
+  mask-size:
+    10px 10px,
+    100% 100%;
+  mix-blend-mode: color-dodge;
+  opacity: calc(0.55 + var(--hyp) * 0.45);
+}
+
+.mc-back .mc-holo {
+  opacity: calc(0.2 + var(--hyp) * 0.35);
+}
+
+.mc-glare {
+  background-image:
+    radial-gradient(
+      farthest-corner circle at calc(50% + var(--mx) * 55%) calc(50% + var(--my) * 55%),
+      rgba(255, 255, 255, 0.6) 0%,
+      rgba(255, 255, 255, 0.14) 28%,
+      transparent 60%
+    ),
+    linear-gradient(
+      calc(115deg + var(--mx) * 20deg),
+      transparent calc(30% + var(--mx) * 25%),
+      rgba(255, 127, 182, 0.35) calc(40% + var(--mx) * 25%),
+      rgba(142, 240, 198, 0.3) calc(48% + var(--mx) * 25%),
+      rgba(120, 184, 255, 0.35) calc(56% + var(--mx) * 25%),
+      transparent calc(66% + var(--mx) * 25%)
+    );
+  mix-blend-mode: overlay;
+  opacity: calc(0.45 + var(--hyp) * 0.55);
+}
+
+/* Riso grain: grey noise, lightening and darkening the inks a little. */
+.mc-grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 0.7'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: soft-light;
+  opacity: 0.55;
+}
+
+/* The back: stripe, signature, terms, the foil sticker and the barcode. */
+
+.mc-stripe {
+  background:
+    linear-gradient(
+      calc(180deg + var(--my) * 10deg),
+      rgba(255, 255, 255, 0) 30%,
+      rgba(255, 255, 255, calc(0.08 + var(--hyp) * 0.12)) 50%,
+      rgba(255, 255, 255, 0) 70%
+    ),
+    #0b0f2a;
+  height: 17%;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 8%;
+}
+
+.mc-back-content {
+  column-gap: 3cqw;
+  display: grid;
+  grid-template-areas:
+    "signature sticker"
+    "terms sticker"
+    "code code";
+  grid-template-columns: 1fr 15cqw;
+  grid-template-rows: auto 1fr auto;
+  padding-top: 18.5cqw;
+  row-gap: 1.6cqw;
+}
+
+.mc-signature {
+  background-color: #f7f3ea;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(31, 63, 176, 0.12) 0 2px,
+    transparent 2px 10px
+  );
+  border-radius: 1cqw;
+  color: #1a2f80;
+  display: flex;
+  flex-direction: column;
+  grid-area: signature;
+  padding: 0.8cqw 2cqw 1cqw;
+}
+
+.mc-signature-label {
+  font-size: max(15px, 1.6cqw);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mc-signature-name {
+  font-family: var(--font-reading);
+  font-size: 5.2cqw;
+  font-style: italic;
+  line-height: 1.15;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-terms {
+  font-size: max(17px, 2cqw);
+  font-weight: 600;
+  grid-area: terms;
+  line-height: 1.35;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mc-sticker {
+  align-self: start;
+  aspect-ratio: 1;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.28) 0 2px, transparent 2px 6px),
+    linear-gradient(calc(110deg + var(--mx) * 60deg), var(--foil));
+  background-position:
+    0 0,
+    calc(50% + var(--mx) * 50%) calc(50% + var(--my) * 50%);
+  background-size:
+    auto,
+    260% 260%;
+  border-radius: 2cqw;
+  box-shadow: inset 0 0 0 0.4cqw rgba(255, 255, 255, 0.5);
+  grid-area: sticker;
+  padding: 2.4cqw;
+}
+
+.mc-sticker svg {
+  display: block;
+  fill: #10163a;
+}
+
+.mc-code {
+  align-items: center;
+  background: #f7f3ea;
+  border-radius: 1cqw;
+  color: #10163a;
+  display: flex;
+  gap: 2.4cqw;
+  grid-area: code;
+  padding: 1.4cqw 2.4cqw;
+}
+
+.mc-barcode {
+  fill: #10163a;
+  flex: 1;
+  height: 7cqw;
+  min-width: 0;
+}
+
+.mc-digits {
+  font-family: var(--font-mono);
+  font-size: max(18px, 2.4cqw);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.mc-loading {
+  box-shadow: 14px 14px 0 var(--pink);
+}
+
+.mc-turn {
+  margin-left: 2px;
+}
+
+@keyframes mc-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@keyframes mc-lift-a {
+  45% {
+    transform: translateZ(140px);
+  }
+}
+
+@keyframes mc-lift-b {
+  45% {
+    transform: translateZ(140px);
+  }
+}
+
+/* The second ink lands a little off, then settles into register. */
+@keyframes mc-ink-in {
+  from {
+    opacity: 0;
+    transform: translate(10cqw, -6cqw) rotate(-8deg);
+  }
+}
+
+@keyframes mc-name-in {
+  from {
+    text-shadow: 28px 20px 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc {
+    transform: scale3d(0.5, 0.5, 0.5);
+  }
+
+  .mc-stage,
+  .mc-lift,
+  .mc-ghost,
+  .mc-name {
+    animation: none;
+  }
+
+  .mc-flipper {
+    transition: none;
+  }
+}
