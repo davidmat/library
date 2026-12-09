@@ -2052,3 +2052,182 @@ button.large {
 .welcome-build dd {
   margin: 0 8px 0 0;
 }
+
+/* The Library (milestone 15, decision 298): quiet rows with the primary move on hover or focus,
+   More always there; Up next as a quiet numbered rail with the first entry marked. */
+.view-tabs {
+  border-bottom-width: 1px;
+  border-bottom-color: var(--hairline);
+}
+
+.view-tabs a {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  padding: 8px 12px;
+}
+
+.view-tabs a[aria-current="page"] {
+  background: none;
+  border-bottom-color: var(--pink);
+  font-weight: 800;
+}
+
+.lib-row {
+  gap: 10px;
+}
+
+.lib-row .item-title {
+  font-size: 16px;
+}
+
+.lib-row .row-actions {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.lib-row .failed {
+  color: var(--danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lib-row .row-primary {
+    opacity: 0;
+  }
+
+  .lib-row:hover .row-primary,
+  .lib-row:focus-within .row-primary {
+    opacity: 1;
+  }
+}
+
+.list-foot {
+  margin-top: 12px;
+}
+
+.up-next-list {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.up-next-list > li {
+  align-items: start;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  gap: 10px;
+  padding: 12px 4px;
+}
+
+.up-next-list > li.card {
+  border-bottom: 2px solid var(--ink-line);
+  margin-bottom: 8px;
+  padding: 12px 14px;
+}
+
+.up-next-list .rank {
+  font-size: 18px;
+  min-width: 1.2em;
+  text-align: left;
+}
+
+.up-next-list .item-title {
+  font-size: 15px;
+}
+
+@media (max-width: 1000px) {
+  /* On one column, Up next is a horizontal strip above the list. */
+  .up-next-list {
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scroll-snap-type: x mandatory;
+  }
+
+  .up-next-list > li,
+  .up-next-list > li.card {
+    background: var(--paper-raised);
+    border: 2px solid var(--ink-line);
+    border-radius: var(--radius-card);
+    flex: 0 0 240px;
+    margin: 0;
+    scroll-snap-align: start;
+  }
+}
+
+@media (max-width: 800px) {
+  .cards > li.lib-row {
+    display: flex;
+  }
+
+  .lib-row .row-primary {
+    display: none;
+  }
+}
+
+.view-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.view-tabs a {
+  white-space: nowrap;
+}
+
+/* The Add dialog (milestone 15): the one focal card over a dimmed page; a bottom sheet on phones. */
+.dialog-backdrop {
+  background: color-mix(in srgb, #10163a 45%, transparent);
+}
+
+.dialog-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.dialog-head .icon-button {
+  border-color: transparent;
+}
+
+.add-dialog .page-actions .meta {
+  flex: 1;
+}
+
+@media (max-width: 800px) {
+  .dialog-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .add-dialog {
+    border-radius: 20px 20px 0 0;
+    border-width: 2px 0 0;
+    box-shadow: none;
+    max-width: none;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+/* A Collection's page: its name is the title, edited in place; its settings sit quietly under it. */
+.title-form {
+  align-items: center;
+  gap: 8px;
+}
+
+input.title-input {
+  text-shadow: var(--overprint-x) var(--overprint-y) 0 var(--pink);
+}
+
+.collection-settings {
+  margin: 4px 0 20px;
+}
+
+.collection-settings .toggle {
+  color: var(--ink-muted);
+  font-size: 14px;
+}

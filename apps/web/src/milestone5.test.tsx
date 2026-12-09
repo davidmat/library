@@ -167,16 +167,18 @@ describe("Collections", () => {
     render(<CollectionPage api={api} collectionId="c1" />);
     await flush();
     expect(screen.getByText("Errors are values")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More for Errors are values" }));
     fireEvent.click(screen.getByText("Remove from Collection"));
     await flush();
     expect(api.removeFromCollection).toHaveBeenCalledWith("c1", "item1");
-    expect(screen.getByText("No items in this Collection yet.")).toBeTruthy();
+    expect(screen.getByText(/No items in this Collection yet\./)).toBeTruthy();
 
     fireEvent.click(screen.getByLabelText(/Not for publication/));
     await flush();
     expect(api.updateCollection).toHaveBeenCalledWith("c1", { notForPublication: true });
     expect((screen.getByLabelText(/Not for publication/) as HTMLInputElement).checked).toBe(true);
 
+    fireEvent.click(screen.getByRole("button", { name: "More for this Collection" }));
     fireEvent.click(screen.getByText("Remove Collection"));
     await flush();
     expect(api.deleteCollection).toHaveBeenCalledWith("c1");

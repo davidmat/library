@@ -3,7 +3,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
 import { DropZone } from "./DropZone";
 import { ItemRow } from "./ItemRow";
-import { Empty, PageHeader } from "./Layout";
+import { Empty, Failure, Loading, Menu, PageHeader } from "./Layout";
 
 /** Every Collection, most recently used first, and a form to create one. */
 export function CollectionsPage({ api }: { api: Api }) {
@@ -37,11 +37,8 @@ export function CollectionsPage({ api }: { api: Api }) {
 
   return (
     <section>
-      <PageHeader
-        title="Collections"
-        lede="Groupings you make, like playlists. An item can be in as many as you like."
-      >
-        <form onSubmit={create} className="inline-form" style={{ marginTop: 0, flex: 1 }}>
+      <PageHeader title="Collections">
+        <form onSubmit={create} className="inline-form" style={{ marginTop: 0 }}>
           <input
             aria-label="New Collection name"
             placeholder="Name a new Collection"
@@ -51,11 +48,20 @@ export function CollectionsPage({ api }: { api: Api }) {
           <button type="submit">Create</button>
         </form>
       </PageHeader>
-      {error && <p role="alert">{error}</p>}
+      {error && collections === null ? (
+        <Failure message={error} onRetry={() => void refresh()} />
+      ) : error ? (
+        <p role="alert">{error}</p>
+      ) : null}
       {collections === null ? (
-        <p>Loading…</p>
+        error ? null : (
+          <Loading rows={3} />
+        )
       ) : collections.length === 0 ? (
-        <Empty>No Collections yet. Name one above, or add items to one from the reader.</Empty>
+        <Empty>
+          No Collections yet. Collections are groupings you make, like playlists, and an item can be
+          in as many as you like. Name one above, or add items to one from the reader.
+        </Empty>
       ) : (
         <ul aria-label="Collections" className="cards tiles">
           {collections.map((c) => (
@@ -120,9 +126,10 @@ export function CollectionPage({ api, collectionId }: { api: Api; collectionId: 
       <p className="back">
         <a href="/collections">← Collections</a>
       </p>
-      {error && <p role="alert">{error}</p>}
+      {error && !detail ? <Failure message={error} onRetry={() => void refresh()} /> : null}
+      {error && detail ? <p role="alert">{error}</p> : null}
       {!detail ? (
-        !error && <p>Loading…</p>
+        !error && <Loading rows={4} />
       ) : (
         <>
           <form
@@ -139,9 +146,29 @@ export function CollectionPage({ api, collectionId }: { api: Api; collectionId: 
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
-            <button type="submit">Rename</button>
+            {name.trim() && name.trim() !== detail.collection.name ? (
+              <button type="submit" className="small">
+                Rename
+              </button>
+            ) : null}
+            <Menu label="More for this Collection">
+              <button
+                type="button"
+                className="danger"
+                onClick={async () => {
+                  try {
+                    await api.deleteCollection(collectionId);
+                    setRemoved(true);
+                  } catch (e) {
+                    setError((e as Error).message);
+                  }
+                }}
+              >
+                Remove Collection
+              </button>
+            </Menu>
           </form>
-          <div className="page-actions" style={{ marginBottom: 24 }}>
+          <div className="page-actions collection-settings">
             <label className="toggle">
               <input
                 type="checkbox"
@@ -154,39 +181,30 @@ export function CollectionPage({ api, collectionId }: { api: Api; collectionId: 
               />{" "}
               Not for publication (the Publicist never uses these items)
             </label>
-            <button
-              type="button"
-              className="danger"
-              onClick={async () => {
-                try {
-                  await api.deleteCollection(collectionId);
-                  setRemoved(true);
-                } catch (e) {
-                  setError((e as Error).message);
-                }
-              }}
-            >
-              Remove Collection
-            </button>
           </div>
           {detail.items.length === 0 ? (
-            <Empty>No items in this Collection yet.</Empty>
+            <Empty>
+              No items in this Collection yet. Drop links or files on this page, or add items from
+              the reader.
+            </Empty>
           ) : (
             <ul aria-label="Items in Collection" className="cards">
               {detail.items.map((item) => (
-                <li key={item.id} className="card-row">
+                <li key={item.id} className="card-row lib-row">
                   <div className="grow">
                     <ItemRow item={item} />
                   </div>
                   <div className="row-actions">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        void act(() => api.removeFromCollection(collectionId, item.id))
-                      }
-                    >
-                      Remove from Collection
-                    </button>
+                    <Menu label={`More for ${item.title ?? item.url}`}>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void act(() => api.removeFromCollection(collectionId, item.id))
+                        }
+                      >
+                        Remove from Collection
+                      </button>
+                    </Menu>
                   </div>
                 </li>
               ))}

@@ -209,7 +209,7 @@ describe("Library views", () => {
     cleanup();
     upNext.mockClear();
     render(<Library api={fakeApi({ upNext })} me={me} view="stacks" />);
-    await screen.findByText("Nothing in the Stacks.");
+    await screen.findByText(/Nothing in the Stacks\./);
     expect(upNext).not.toHaveBeenCalled();
   });
 
@@ -232,11 +232,14 @@ describe("Library views", () => {
       />,
     );
     const row = await screen.findByRole("listitem");
+    // The primary move is on the row; the rest, and Delete, are under More (milestone 15).
+    fireEvent.click(within(row).getByRole("button", { name: "More for Read me" }));
     expect(
       within(row)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Done", "Archive", "Keep as reference"]); // no Delete outside the Stacks
+    ).toEqual(["Done", "", "Archive", "Keep as reference", "Delete"]);
+    fireEvent.keyDown(document, { key: "Escape" });
     const before = upNext.mock.calls.length;
     await act(async () => {
       fireEvent.click(within(row).getByRole("button", { name: "Done: Read me" }));
@@ -252,6 +255,37 @@ describe("Library views", () => {
     expect(await screen.findByRole("link", { name: "Read me" })).toBeTruthy();
   });
 
+  it("moves along rows with j and k, and archives the focused one with a", async () => {
+    const moveToShelf = vi.fn(async (id: string, shelf: Item["shelf"]) => item({ id, shelf }));
+    render(
+      <Library
+        api={fakeApi({
+          listItems: vi.fn(async () => ({
+            items: [
+              item({ id: "1", title: "First", status: "ready" }),
+              item({ id: "2", title: "Second", status: "ready" }),
+            ],
+            next: null,
+          })),
+          moveToShelf,
+        })}
+        me={me}
+        view="reading"
+      />,
+    );
+    await screen.findByRole("link", { name: "Second" });
+    fireEvent.keyDown(document, { key: "j" });
+    expect(document.activeElement?.textContent).toBe("First");
+    fireEvent.keyDown(document, { key: "j" });
+    expect(document.activeElement?.textContent).toBe("Second");
+    fireEvent.keyDown(document, { key: "k" });
+    expect(document.activeElement?.textContent).toBe("First");
+    await act(async () => {
+      fireEvent.keyDown(document, { key: "a" });
+    });
+    expect(moveToShelf).toHaveBeenCalledWith("1", "stacks");
+  });
+
   it("archives to the Stacks, where rows offer Move to Reading and Delete", async () => {
     const listItems = vi.fn(async () => ({
       items: [item({ id: "1", title: "Old", shelf: "stacks", status: "ready" })],
@@ -259,11 +293,12 @@ describe("Library views", () => {
     }));
     render(<Library api={fakeApi({ listItems })} me={me} view="stacks" />);
     const row = await screen.findByRole("listitem");
+    fireEvent.click(within(row).getByRole("button", { name: "More for Old" }));
     expect(
       within(row)
         .getAllByRole("button")
         .map((b) => b.textContent),
-    ).toEqual(["Move to Reading", "Delete"]);
+    ).toEqual(["Move to Reading", "", "Delete"]);
   });
 
   it("shows progress on rows and asks whether a finished item is Done", async () => {

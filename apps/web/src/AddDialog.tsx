@@ -1,6 +1,7 @@
 import { type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { describe, dropped, linksIn, saveAll } from "./capture";
+import { Icon } from "./Icon";
 
 /**
  * The Add dialog (decision 209): paste one or more links, or drop or choose PDF and EPUB files.
@@ -15,11 +16,34 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
   const field = useRef<HTMLTextAreaElement>(null);
   const links = linksIn(text);
 
+  const form = useRef<HTMLFormElement>(null);
+
+  // Focus starts in the links field, stays in the dialog while it is open (Tab wraps), and goes
+  // back to whatever opened it on close (milestone 15).
   useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
     field.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key !== "Tab" || !form.current) return;
+      const focusable = [
+        ...form.current.querySelectorAll<HTMLElement>("textarea, input, button:not(:disabled)"),
+      ];
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        last?.focus();
+        e.preventDefault();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        first?.focus();
+        e.preventDefault();
+      }
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      opener?.focus?.();
+    };
   }, [onClose]);
 
   async function submit(event: FormEvent) {
@@ -48,7 +72,8 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
   return (
     <div className="dialog-backdrop">
       <form
-        className="card add-dialog"
+        ref={form}
+        className="card focal add-dialog"
         role="dialog"
         aria-modal="true"
         aria-label="Add to your Library"
@@ -65,7 +90,12 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
         }}
         onDrop={onDrop}
       >
-        <h2>Add to your Library</h2>
+        <div className="dialog-head">
+          <h2>Add to your Library</h2>
+          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+        </div>
         <label>
           Links, one or more
           <textarea
@@ -119,9 +149,9 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
           <button type="submit" className="primary" disabled={busy || count === 0}>
             {busy ? "Saving…" : count > 1 ? `Save ${count}` : "Save"}
           </button>
-          <button type="button" onClick={onClose}>
-            Close
-          </button>
+          <span className="meta">
+            Saved items land on Reading, or Reference for repos and tools.
+          </span>
         </div>
       </form>
     </div>
