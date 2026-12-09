@@ -146,10 +146,10 @@ All through `CONTRACT` and the generated client, as for every route.
 
 | Route | What it does |
 |---|---|
-| `GET /entries` | Gains `view` (`unread`, `all`, `saved`; default `all`, so existing callers do not change) and `folder`. An entry gains `readAt`, `contentKind`, `image` and `sourceTitle` |
+| `GET /entries` | Gains `view` (`unread`, `all`, `saved`; default `all`, so existing callers do not change) and `folder`. An entry gains `readAt`, `contentKind`, `image` and `sourceTitle`; the answer gains `asOf`, the server's time |
 | `GET /entries/{id}/content` | The entry's blocks. `origin` is `auto` (the default: the source's setting decides), `feed` or `page`. Answers the blocks, the origin served, the word count, whether the other version exists or can be made, the enclosures, and the reason when the page could not be read |
 | `POST /entries/{id}/read` | Body `{ "read": true }` or `false` |
-| `POST /entries/read` | Marks all as read: optional `source` or `folder`, and `before`, the arrival time of the newest entry the client had loaded |
+| `POST /entries/read` | Marks all as read: optional `source` or `folder`, and `before`, the `asOf` of the list's first page, so entries that arrive while the owner reads are not marked |
 | `PATCH /sources/{id}` | `title`, `folder`, `content` |
 | `POST /sources/import`, `GET /sources/export` | A connector's import and export, by `kind` |
 | `GET /sources` | A source gains `feedTitle`, `folder`, `content`, `iconUrl`; `unreadCount` becomes the owner's unread count |

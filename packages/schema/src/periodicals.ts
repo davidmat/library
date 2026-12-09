@@ -124,7 +124,15 @@ export const Entry = z.object({
 export type Entry = z.infer<typeof Entry>;
 
 /** Body of `GET /entries`: newest first; `next` is the cursor of the following page. */
-export const EntryList = z.object({ entries: z.array(Entry), next: z.string().nullable() });
+export const EntryList = z.object({
+  entries: z.array(Entry),
+  next: z.string().nullable(),
+  /**
+   * The server's time of this answer (the API always sends it). Mark all as read sends the first
+   * page's `asOf` as `before`, so the cutoff and entries' `createdAt` come from the same clock.
+   */
+  asOf: z.number().int().optional(),
+});
 export type EntryList = z.infer<typeof EntryList>;
 
 /**

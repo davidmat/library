@@ -218,7 +218,7 @@ export const demoApi: Api = {
             ? e.state === "saved"
             : true),
     );
-    return data({ entries, next: null }, { entries: [], next: null });
+    return data({ entries, next: null, asOf: Date.UTC(2026, 11, 9) }, { entries: [], next: null });
   },
   saveEntry: () => fail(),
   entry: (id) => {

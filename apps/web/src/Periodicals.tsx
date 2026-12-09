@@ -146,7 +146,8 @@ export function PeriodicalsPage({
     }),
     [list],
   );
-  // When the list's first page arrived: Mark all as read takes what had arrived by then.
+  // When the list's first page was answered, by the server's clock: Mark all as read takes what
+  // had arrived by then.
   const [loadedAt, setLoadedAt] = useState(0);
   // The list on screen now: an answer for a list the owner has left is dropped.
   const currentList = useRef(list);
@@ -155,7 +156,7 @@ export function PeriodicalsPage({
     async (before?: string) => {
       const page = await api.entries({ ...query, ...(before ? { before } : {}) });
       if (!sameList(currentList.current, list)) return;
-      if (!before) setLoadedAt(Date.now());
+      if (!before) setLoadedAt(page.asOf ?? 0);
       setEntries((shown) => (before && shown ? [...shown, ...page.entries] : page.entries));
       setEntriesOf(list);
       setNext(page.next);

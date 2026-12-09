@@ -514,6 +514,7 @@ export class Periodicals {
     return {
       entries: page.map(toEntry),
       next: results.length > query.limit && last ? `${last.sort_at}.${last.id}` : null,
+      asOf: now(),
     };
   }
 

@@ -162,8 +162,11 @@ describe("subscribing, browsing and unsubscribing", () => {
     feeds["https://cafe.example.com/feed"] = { body: fixture("malformed-entities.xml") };
     const a = await subscribed(cookie);
     await subscribed(cookie, "https://cafe.example.com/feed");
+    const asked = Date.now();
     const first = EntryList.parse(await (await call("/entries?limit=3", { cookie })).json());
     expect(first.entries).toHaveLength(3);
+    // The server's time of the answer: Mark all as read sends it back as its cutoff.
+    expect(first.asOf).toBeGreaterThanOrEqual(asked);
     const rest = EntryList.parse(
       await (await call(`/entries?limit=3&before=${first.next}`, { cookie })).json(),
     );
