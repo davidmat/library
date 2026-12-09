@@ -109,7 +109,7 @@ The reason to have a service worker at all. On a device where it runs:
 - Images in an article stay on their own sites. They are kept when the site allows a cross-origin read, and show their caption or alternative text when missing. An image proxy would close this gap and is not in this epic.
 - Not offline: Search, Chat, the Librarian's work, video and audio, the admin page. Periodicals entries are available when they were opened, and are not fetched ahead.
 - A screen with nothing kept shows the shared failure state with "You are offline, and this is not kept on this device". The shell shows "Offline" while the network is away.
-- Kept data belongs to the signed-in user: signing out removes every kept answer, file and queued change from the device.
+- Kept data belongs to the signed-in user: signing out removes every kept answer and file from the device. Queued changes (part 4) are never thrown away silently: the outbox is kept under the user's id, signing out with changes still waiting asks first ("3 changes have not been sent": send them now when there is a network, else stay signed in or discard them), a session that expired leaves them to be sent after the same user signs in again, and they are discarded only when a different user signs in.
 - "This device" on Membership shows how much is kept, has "Remove offline copies", and asks the browser for persistent storage (`navigator.storage.persist()`). In a Safari tab it says that Safari deletes the copies after seven days without a visit, and that the installed app keeps them.
 
 Cost: none on Cloudflare beyond the reads the app makes ahead (at most 300 small API calls per start, only for items not yet kept).
@@ -123,7 +123,7 @@ Decision 13 has said since the start that saves made offline queue and sync. The
 - The queue (the outbox) is in IndexedDB. It is sent in order when the app starts, when the network returns and when the app comes back to the front. One sender at a time, held by a Web Lock.
 - Each queued change carries an `Idempotency-Key`. The API keeps the key and its answer for seven days and gives the same answer to a repeat, so a change sent twice is applied once. The rules:
   - A key belongs to one user, method and path, and is stored with a hash of the request's body. The same key with another method, path or body is refused with 422 and changes nothing.
-  - The key's row is written before the change is applied, marked as running. A repeat that arrives while the first is running is answered 409, and the outbox sends it again later. A row still running after one minute is treated as failed.
+  - The key's row is written before the change is applied, marked as running. A repeat that arrives while the first is running is answered 409 with a `Retry-After` header, which no route's own 409 carries: the outbox sends a change again later only on a network failure, a 5xx, a 429 or a 409 with `Retry-After`, and treats every other refusal as final. A row still running after one minute is treated as failed.
   - Only an answer that settles the change is kept: a success, or a refusal that will not change (400, 404, 409 from the route itself, 422). A 5xx, a 401 and a 429 are not kept: the row is removed, and the repeat runs the change again.
   - A request without the header behaves as today.
 - This is the one change to existing API routes in the epic; part 6 adds new routes for push subscriptions.
@@ -223,7 +223,7 @@ Part 3, offline reading:
 - With the network off, the Library opens as last seen, and an item from the Reading shelf that was never opened shows its text and its highlights.
 - A PDF under 25 MB on the Reading shelf opens offline.
 - A screen with nothing kept shows the offline state, and the shell shows "Offline"; both are in the screens harness.
-- Signing out leaves no kept answer, file or queued change on the device, and a second user signing in on the same device is never shown the first one's.
+- Signing out leaves no kept answer or file on the device, and a second user signing in on the same device is never shown the first one's.
 - After a visit to Search, Chat and the admin page, nothing from the routes on the never-kept list is in Cache Storage.
 - "This device" shows the storage used, and "Remove offline copies" empties it.
 
@@ -232,7 +232,8 @@ Part 4, changes made offline:
 - A highlight and a note made offline show at once as waiting, and are in the API after the network returns, once each.
 - A link saved offline becomes an item after the network returns.
 - The same request sent twice with one `Idempotency-Key` changes the library once and gets the same answer twice. Two sent at the same moment change it once. The same key with another body, method or path gets 422. A 5xx is not kept, and the repeat runs the change (API tests, one for each).
-- A queued change the API refuses is dropped and named in a notice; the changes after it are still sent.
+- A queued change the API refuses is dropped and named in a notice; the changes after it are still sent. A 409 with `Retry-After` is sent again, a route's own 409 is not.
+- Signing out with changes waiting asks first; after a session expires, the same user's waiting changes are sent once they sign in again; a different user signing in discards them.
 - Where Background Sync exists, the outbox is sent with no page open (test in Chromium).
 
 Part 5, sharing and files:
