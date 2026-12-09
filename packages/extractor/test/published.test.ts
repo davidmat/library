@@ -20,6 +20,9 @@ describe("the day a page was published", () => {
     expect(dayOf("2025-13-01", today)).toBeNull();
     expect(dayOf("2025-02-30T10:00:00Z", today)).toBeNull();
     expect(dayOf("2024-02-29", today)).toBe("2024-02-29");
+    // The author's own day, not the day in UTC.
+    expect(dayOf("2025-03-02T23:00:00-08:00", today)).toBe("2025-03-02");
+    expect(dayOf("2025-03-02T01:00:00+09:00", today)).toBe("2025-03-02");
   });
 
   it("takes it from the page's metadata", async () => {
