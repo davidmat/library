@@ -137,17 +137,21 @@ async function moveDatabase(
 ): Promise<{ id: string; moved?: MoveCheck }> {
   const old = await findDatabase(api, move.from);
   let existing = await findDatabase(api, name);
-  if (existing && old && worker) {
-    const live = await api("GET", `/workers/scripts/${worker}/settings`);
-    // 404: the Worker was never deployed. Anything else unreadable stops the deploy rather than
-    // trust a copy that may be stale.
-    if (live.status !== 200 && live.status !== 404)
-      throw new Error(`Cannot read ${worker}'s bindings (${live.status})`);
-    type Binding = { type: string; id?: string; database_id?: string };
-    const bindings =
-      live.status === 200 ? ((live.result as { bindings?: Binding[] }).bindings ?? []) : [];
-    if (bindings.some((b) => b.type === "d1" && (b.id ?? b.database_id) === old)) {
-      log(`D1 ${name}: ${worker} still uses ${move.from}; copying it again`);
+  if (existing && old) {
+    // Kept only once the live Worker is bound to it; otherwise (never went live, or the Worker
+    // was never deployed) the old database may have moved on, so the copy is made again.
+    let bindings: { type: string; id?: string; database_id?: string }[] = [];
+    if (worker) {
+      const live = await api("GET", `/workers/scripts/${worker}/settings`);
+      // 404: the Worker was never deployed. Anything else unreadable stops the deploy rather
+      // than trust a copy that may be stale.
+      if (live.status !== 200 && live.status !== 404)
+        throw new Error(`Cannot read ${worker}'s bindings (${live.status})`);
+      if (live.status === 200)
+        bindings = (live.result as { bindings?: typeof bindings }).bindings ?? [];
+    }
+    if (!bindings.some((b) => b.type === "d1" && (b.id ?? b.database_id) === existing)) {
+      log(`D1 ${name}: not live yet; copying ${move.from} again`);
       await api("DELETE", `/d1/database/${existing}`);
       existing = null;
     }

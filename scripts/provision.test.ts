@@ -202,6 +202,18 @@ describe("provision, moving the database (decision 410)", () => {
     expect(calls.filter((c) => c.startsWith("DELETE"))).toHaveLength(2);
   });
 
+  it("copies again when the Worker was never deployed", async () => {
+    const { api, calls } = fakeAccount({
+      d1: true,
+      oldD1: true,
+      r2: true,
+      queue: true,
+      index: true,
+    });
+    expect((await provision(api, resources, () => {}, async () => ({}))).databaseId).toBe("new-id");
+    expect(calls).toContain("DELETE /d1/database/old-id");
+  });
+
   it("stops when it cannot tell which database the live Worker uses", async () => {
     const { api } = fakeAccount({ d1: true, oldD1: true, live: 403 });
     await expect(provision(api, resources, () => {}, noCopyEver)).rejects.toThrow(/bindings/);
