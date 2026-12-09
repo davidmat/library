@@ -88,6 +88,30 @@ describe("specificity", () => {
         minAnchors: 2,
       }),
     ).toMatch(/at least 2/);
+    // A connection names both things it connects.
+    const scaling = await addItem(userId, "Scaling laws for neural language models");
+    expect(
+      await specificity(env.DB, userId, {
+        words: "The bitter lesson again.",
+        refs: [...refs, { type: "item", id: scaling }],
+        minAnchors: 2,
+      }),
+    ).toMatch(/never says which/);
+    expect(
+      await specificity(env.DB, userId, {
+        words: "The bitter lesson is what the scaling laws measure.",
+        refs: [...refs, { type: "item", id: scaling }],
+        minAnchors: 2,
+      }),
+    ).toBeNull();
+    // An anchor with nothing distinctive in it is not mentioned by any text.
+    const notes = await addItem(userId, "Overview");
+    expect(
+      await specificity(env.DB, userId, {
+        words: "Something entirely unrelated.",
+        refs: [{ type: "item", id: notes }],
+      }),
+    ).toMatch(/never says which/);
     // Someone else's item is not an anchor.
     const other = await createUser();
     const theirs = await addItem(other.id, "The Bitter Lesson");

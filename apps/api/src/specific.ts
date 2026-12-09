@@ -295,10 +295,10 @@ export async function specificity(
     const words = [...distinctiveWords(a.text, topicWords)];
     // Material with no distinctive word in Latin script (a Chinese or Japanese title and no
     // summary yet) cannot be matched against an English card, so it is not held against it.
-    if (!words.some((w) => LATIN.test(w))) return true;
+    if (/\p{L}/u.test(a.text) && !LATIN.test(a.text)) return true;
     return words.some((w) => said.has(w));
   });
-  if (!mentions.length)
+  if (mentions.length < need)
     return "the text never says which of the things it cites it is about; name the idea, claim, person or tool from them that it builds on, in words the owner will recognise";
   return null;
 }
