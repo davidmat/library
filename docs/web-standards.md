@@ -75,7 +75,7 @@ Three facts about Safari shape the design:
 
 ### Manifest and installing: adopt
 
-The manifest is completed: a stable `id`, `scope`, a description, `shortcuts` (Add, Search, Chat, Periodicals), `screenshots` for Chrome's install dialog (drawn by the screens harness), and `launch_handler` so that a shortcut, a share or a file opens in the window that is already there. Staging's manifest is named "Library staging", so two installed apps can be told apart. The browser bar's colour follows the theme (a `theme-color` per colour scheme).
+The manifest is completed: a stable `id`, `scope`, a description, `shortcuts` (Add, Search, Chat, Periodicals), `screenshots` for Chrome's install dialog (drawn by the screens harness), and `launch_handler` so that a shortcut, a share or a file opens in the window that is already there. Staging's manifest is named "Library staging", so two installed apps can be told apart: the web app is already built once per environment (the deploy passes `VITE_API_URL`), so the build writes the manifest from a new build variable for the name, and the web Worker stays without a script. `id`, `scope` and every address in the manifest are paths, so they hold on either origin. The browser bar's colour follows the theme (a `theme-color` per colour scheme).
 
 Membership gets a section "This device". It offers "Install" where the browser lets a page ask (Chrome and Edge, `beforeinstallprompt`), and says in one line how to do it where it does not (Safari: Share, then Add to Dock or Add to Home Screen). The app never shows an install banner on its own.
 
@@ -102,7 +102,9 @@ The tool is the build's choice, recorded in `docs/decisions.md` by the pull requ
 
 The reason to have a service worker at all. On a device where it runs:
 
-- Every API read the app makes (a `GET` that answers JSON) goes to the network first and is kept; without a network the kept answer is used. So every list and every item the owner has looked at opens offline as last seen.
+- An API read the app makes (a `GET` that answers JSON) goes to the network first and is kept; without a network the kept answer is used. So every list and every item the owner has looked at opens offline as last seen.
+- Never kept: anything under `/auth`, `/admin`, `/chat`, `/search`, `/webmcp`, `/usage`, the sign-in tickets (`/assistant-sign-in`, `/bench-sign-in`) and any answer that streams. The list is one constant in the service worker, and a new route is kept only if it is not on it.
+- What is kept is kept under the signed-in user's id. The app tells the service worker who is signed in; an answer is never served to another user, and a different user signing in removes the first one's copies.
 - The Reading shelf is kept ahead of reading: after the app starts, it fetches the item, its content and its highlights for the newest 100 items on the Reading shelf that are not Done. PDF and EPUB files up to 25 MB each are kept too, up to 500 MB in all.
 - Images in an article stay on their own sites. They are kept when the site allows a cross-origin read, and show their caption or alternative text when missing. An image proxy would close this gap and is not in this epic.
 - Not offline: Search, Chat, the Librarian's work, video and audio, the admin page. Periodicals entries are available when they were opened, and are not fetched ahead.
@@ -119,7 +121,12 @@ Decision 13 has said since the start that saves made offline queue and sync. The
 - These changes are queued when the network is away: saving a link, creating, changing and deleting a highlight or a note, reading progress, and moving an item between shelves (Done included). Everything else fails as it does today, and says the app is offline.
 - A queued change shows at once in the app, marked as waiting. A change to something still in the queue changes the queued entry.
 - The queue (the outbox) is in IndexedDB. It is sent in order when the app starts, when the network returns and when the app comes back to the front. One sender at a time, held by a Web Lock.
-- Each queued change carries an `Idempotency-Key`. The API keeps the key and its answer for seven days and gives the same answer to a repeat, so a change sent twice is applied once. This is the one API change in parts 2 to 5.
+- Each queued change carries an `Idempotency-Key`. The API keeps the key and its answer for seven days and gives the same answer to a repeat, so a change sent twice is applied once. The rules:
+  - A key belongs to one user, method and path, and is stored with a hash of the request's body. The same key with another method, path or body is refused with 422 and changes nothing.
+  - The key's row is written before the change is applied, marked as running. A repeat that arrives while the first is running is answered 409, and the outbox sends it again later. A row still running after one minute is treated as failed.
+  - Only an answer that settles the change is kept: a success, or a refusal that will not change (400, 404, 409 from the route itself, 422). A 5xx, a 401 and a 429 are not kept: the row is removed, and the repeat runs the change again.
+  - A request without the header behaves as today.
+- This is the one change to existing API routes in the epic; part 6 adds new routes for push subscriptions.
 - A change the API refuses (the item was deleted meanwhile) is dropped and listed in a notice, "2 changes could not be applied", with what they were. Conflicts resolve as the architecture says: the last write per field wins.
 - Background Sync is used where it exists (Chrome and Edge): the service worker sends the outbox after the app is closed. Elsewhere the outbox waits for the next opening. The same code sends in both cases.
 - WebMCP tools do not queue: an agent's action fails with a plain "offline" message, so the agent can say so.
@@ -128,11 +135,11 @@ Cost: one D1 table for the keys, one more row per queued change.
 
 ### Sharing in: adopt Web Share Target, with links only
 
-The manifest gets a `share_target` that sends the title, text and address to `/share` with `GET`. `/share` finds the links (in the address, else in the text, since Android apps often put the link there), saves them through the same code as the Add dialog, shows its confirmation with the Collection chips, and ends on the Library. With no link it opens the Add dialog with the text filled in. `/share` with nothing is also the "Add" app shortcut.
+The manifest gets a `share_target` that sends the title, text and address to `/share` with `GET`. `/share` finds the links (in the address, else in the text, since Android apps often put the link there) and shows them in the Add dialog, filled in, with "Save" focused. Nothing is saved until the owner presses Save: `/share` is an address any page or message can link to, and a signed-in owner who follows such a link must not have saved, and had the server fetch, a link someone else chose. Save then goes through the Add dialog's code, shows its confirmation with the Collection chips, and ends on the Library. With no link the dialog opens with the text filled in. So a share costs two taps: the app in the share sheet, then Save. `/share` with nothing is also the "Add" app shortcut.
 
 Files are not taken through the share target: they need `POST` and the service worker in the request's path, for a gain on Android only. File handling covers the desktop.
 
-This works on Android and ChromeOS only. For the iPhone, part 5 adds to this page the steps for an Apple Shortcut, "Save to Library", that takes a link from the share sheet and opens `/share?url=...`. It costs nothing beyond `/share`. Whether it opens the installed app or Safari is checked on the owner's phone during the build; both end in a saved item.
+This works on Android and ChromeOS only. For the iPhone, part 5 adds to this page the steps for an Apple Shortcut, "Save to Library", that takes a link from the share sheet and opens `/share?url=...`. It costs nothing beyond `/share`. Whether it opens the installed app or Safari is checked on the owner's phone during the build; both end in the same dialog.
 
 A shared link is saved by the server's own fetch, so it has the limits of decision 466 on sites with bot walls. The Chrome extension stays the way to save what the owner sees.
 
@@ -161,7 +168,7 @@ Cost: one D1 table, and one outgoing request per device per push. No queue and n
 
 ### Badging: adopt
 
-The installed app's icon carries the number of new Bulletin cards, the same number as the sidebar. The app sets it when it reads the counts and clears it at zero; a push carries it too (`app_badge`). Unread Periodicals entries are not in it: that number is always large and would make the badge permanent.
+The installed app's icon carries the number of new Bulletin cards. The app sets it to the sidebar's number whenever it reads the counts, and clears it at zero; a push carries it too (`app_badge`). While the app is closed the badge can lag: it changes only with the day's one push, so cards posted after it, or seen on another device, show when the app is next opened. No push is sent only to move the badge: iOS does not allow a push that shows nothing, and a second visible one would break the one-a-day rule. Unread Periodicals entries are not in it: that number is always large and would make the badge permanent.
 
 ### View Transitions: adopt a cross-fade
 
@@ -197,7 +204,7 @@ Each part's issue repeats its own. A criterion is met by an automated test, or b
 Part 1, installable app:
 
 - The manifest has `id`, `scope`, a description, four shortcuts that each open their screen, screenshots drawn by the screens harness, and `launch_handler`; a test checks every address and file it names.
-- Staging's manifest is named "Library staging".
+- A build for staging writes a manifest named "Library staging", and one for production "Library" (test of the build).
 - Membership has "This device", with "Install" where the browser offers it and the one-line instruction elsewhere; no screen shows an install prompt by itself.
 - Opened as a standalone window, every screen can be left with the app's own controls (the harness's screens are walked in standalone mode), and the phone layout keeps clear of the safe areas.
 - A change of screen cross-fades, and does not under "reduce motion" or in the harness.
@@ -216,20 +223,21 @@ Part 3, offline reading:
 - With the network off, the Library opens as last seen, and an item from the Reading shelf that was never opened shows its text and its highlights.
 - A PDF under 25 MB on the Reading shelf opens offline.
 - A screen with nothing kept shows the offline state, and the shell shows "Offline"; both are in the screens harness.
-- Signing out leaves no kept answer, file or queued change on the device.
+- Signing out leaves no kept answer, file or queued change on the device, and a second user signing in on the same device is never shown the first one's.
+- After a visit to Search, Chat and the admin page, nothing from the routes on the never-kept list is in Cache Storage.
 - "This device" shows the storage used, and "Remove offline copies" empties it.
 
 Part 4, changes made offline:
 
 - A highlight and a note made offline show at once as waiting, and are in the API after the network returns, once each.
 - A link saved offline becomes an item after the network returns.
-- The same request sent twice with one `Idempotency-Key` changes the library once and gets the same answer twice (API test).
+- The same request sent twice with one `Idempotency-Key` changes the library once and gets the same answer twice. Two sent at the same moment change it once. The same key with another body, method or path gets 422. A 5xx is not kept, and the repeat runs the change (API tests, one for each).
 - A queued change the API refuses is dropped and named in a notice; the changes after it are still sent.
 - Where Background Sync exists, the outbox is sent with no page open (test in Chromium).
 
 Part 5, sharing and files:
 
-- `/share?url=...`, and `/share?text=...` with a link in the text, save the link and show the confirmation; `/share` with no link opens the Add dialog.
+- `/share?url=...`, and `/share?text=...` with a link in the text, open the Add dialog with the link filled in and make no API call that changes anything; pressing Save saves it and shows the confirmation. `/share` with no link opens the Add dialog.
 - The manifest's `share_target` and `file_handlers` are valid, and a PDF handed to the launch queue is uploaded (test in Chromium).
 - "Share" on an item and on a draft calls the Web Share API where it exists and copies elsewhere.
 - This page has the steps for the iPhone Shortcut. Recorded check: the owner saves a link from the iPhone's share sheet with it.
@@ -240,7 +248,7 @@ Part 6, push and badge:
 - The `push` step sends at most one push per user in 24 hours, none in the quiet hours, none with the setting off, and is safe to run twice (API tests with a stand-in push service).
 - The encrypted payload matches RFC 8291's example, and a subscription answered with 410 is deleted.
 - The service worker shows a notification for a push and opens the Bulletin on a click (test in Chromium).
-- The badge equals the count of new cards and is cleared at zero.
+- With the app open, the badge equals the count of new cards and is cleared at zero; a push sets it to the count it carries.
 - Recorded check: the owner receives a push in the installed app on the iPhone.
 
 Every part: `docs/product-spec.md`, `docs/architecture.md`, `docs/data-model.md` and this page describe what was built, and new dependencies have their decision.
