@@ -181,6 +181,7 @@ describe("specificity", () => {
 
   it("matches plurals and ignores the vocabulary of generic suggestions", () => {
     expect([...distinctiveWords("Both are about queues and retries.")]).toEqual(["queue", "retry"]);
+    expect([...distinctiveWords("Zukünftige Küche")]).toEqual(["zukunftige", "kuche"]);
     expect([
       ...distinctiveWords("An overview of the topic, its key concepts and applications"),
     ]).toEqual([]);

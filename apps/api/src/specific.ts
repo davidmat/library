@@ -231,7 +231,10 @@ function stem(word: string): string {
 /** The distinctive words of a text: lower-case, four letters or more, not empty vocabulary. */
 export function distinctiveWords(value: string, alsoEmpty: ReadonlySet<string> = new Set()) {
   const words = new Set<string>();
-  for (const original of value.normalize("NFKD").match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? []) {
+  for (const original of value
+    .normalize("NFKD")
+    .replace(/\p{M}+/gu, "")
+    .match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? []) {
     const raw = original.toLowerCase();
     const word = raw.replace(/['-]+$/, "").replace(/'s$/, "");
     // Short words say little, except acronyms ("RAG", "TCP"), which name a particular thing.
