@@ -30,6 +30,8 @@ export function PeriodicalsPage({ api }: { api: Api }) {
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [subscribing, setSubscribing] = useState(false);
+  // The first load of entries fails on its own, so its Try again retries just that load.
+  const [entriesError, setEntriesError] = useState<string | null>(null);
 
   const loadSources = useCallback(
     () => api.sources().then((list) => setSources(list.sources)),
@@ -64,9 +66,17 @@ export function PeriodicalsPage({ api }: { api: Api }) {
     });
     void run(loadSources);
   }, [api, run, loadSources]);
+  const firstEntries = useCallback(async () => {
+    setEntriesError(null);
+    try {
+      await loadEntries();
+    } catch (e) {
+      setEntriesError((e as Error).message);
+    }
+  }, [loadEntries]);
   useEffect(() => {
-    void run(() => loadEntries());
-  }, [run, loadEntries]);
+    void firstEntries();
+  }, [firstEntries]);
 
   const connector = connectors.find((c) => c.kind === kind);
 
@@ -242,8 +252,8 @@ export function PeriodicalsPage({ api }: { api: Api }) {
 
         <div className="feed-entries">
           {entries === null ? (
-            error ? (
-              <Failure message={error} onRetry={() => void run(() => loadEntries())} />
+            entriesError ? (
+              <Failure message={entriesError} onRetry={() => void firstEntries()} />
             ) : (
               <Loading rows={6} />
             )

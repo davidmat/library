@@ -244,4 +244,17 @@ describe("Periodicals", () => {
     await openSubscribe();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+  it("shows a failed entries load once, and Try again reloads the entries", async () => {
+    const entries = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Entries are down."))
+      .mockResolvedValue({ entries: [entry({})], next: null });
+    render(<PeriodicalsPage api={api({ entries })} />);
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.map((a) => a.textContent)).toEqual(["Entries are down."]);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("list", { name: "Entries" })).toBeTruthy();
+    expect(entries).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
