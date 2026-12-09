@@ -314,7 +314,10 @@ export async function specificity(
       const short = (v: string) =>
         new Set((v.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter((w) => !EMPTY.has(w)));
       const plain = short(input.words);
-      return [...short(a.text)].some((w) => plain.has(w));
+      if ([...short(a.text)].some((w) => plain.has(w))) return true;
+      // A title made only of everyday words ("The Future of Work") is mentioned by quoting it.
+      const flat = (v: string) => ` ${(v.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join(" ")} `;
+      return flat(a.text).trim().length > 0 && flat(input.words).includes(flat(a.text));
     }
     return words.some((w) => said.has(w));
   });

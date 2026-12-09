@@ -136,6 +136,13 @@ describe("specificity", () => {
         refs: [{ type: "item", id: go }],
       }),
     ).toBeNull();
+    const future = await addItem(userId, "The Future of Work");
+    expect(
+      await specificity(env.DB, userId, {
+        words: "A sequel to The Future of Work, with 2026 data.",
+        refs: [{ type: "item", id: future }],
+      }),
+    ).toBeNull();
     // Someone else's item is not an anchor.
     const other = await createUser();
     const theirs = await addItem(other.id, "The Bitter Lesson");
