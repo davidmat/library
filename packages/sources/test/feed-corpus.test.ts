@@ -9,6 +9,8 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { blockWords, feedBlocks } from "@library/extractor/server";
+import { type Block, inlineText } from "@library/schema";
 import { describe, expect, it } from "vitest";
 import { decodeFeed, feedConnector } from "../src/feed/connector";
 import { parseFeed } from "../src/feed/parse";
@@ -24,14 +26,68 @@ interface ExpectedEntry {
   /** Words in the entry's content, and how it starts. */
   words: number;
   start?: string;
+  /** The kinds of block the content holds, of those in `BLOCK_KINDS`. */
+  blocks?: string[];
+  /** How many files the entry attaches. */
+  enclosures?: number;
+  /** The entry's own label, in a feed labelled `mixed`. */
+  content?: Label;
 }
+
+type Label = "full" | "excerpt" | "none";
 
 interface Expected {
   format: string;
   title: string | null;
   siteUrl: string | null;
+  content: Label | "mixed";
   entries: ExpectedEntry[];
 }
+
+/** The kinds of block `blocks` names: what the reader must be able to show. */
+const BLOCK_KINDS = new Set(["code", "heading", "image", "list", "quote", "table"]);
+
+/** The share of corpus entries the full, excerpt or none rule must class like their label. */
+const RULE_TARGET = 0.9;
+
+/** The kinds of block in a list of blocks, nested ones included. */
+function kinds(blocks: Block[], found = new Set<string>()): Set<string> {
+  for (const block of blocks) {
+    if (BLOCK_KINDS.has(block.type)) found.add(block.type);
+    if (block.type === "quote") kinds(block.blocks, found);
+    if (block.type === "list") for (const item of block.items) kinds(item, found);
+  }
+  return found;
+}
+
+/**
+ * Whether two word counts agree. The expected counts come from a reference parser's text, which
+ * splits words a little differently (alt text, code, punctuation between tags), so a small
+ * difference is allowed.
+ */
+function wordsAgree(got: number, want: number): boolean {
+  return Math.abs(got - want) <= Math.max(WORDS_SLACK, want * WORDS_SHARE);
+}
+const WORDS_SLACK = 5;
+const WORDS_SHARE = 0.1;
+
+/** Words in blocks, image captions included, as the reference parser counted them. */
+function words(blocks: Block[]): number {
+  let captions = 0;
+  const walk = (list: Block[]) => {
+    for (const block of list) {
+      if (block.type === "image" && block.caption)
+        captions += inlineText(block.caption).split(/\s+/).filter(Boolean).length;
+      if (block.type === "quote") walk(block.blocks);
+      if (block.type === "list") for (const item of block.items) walk(item);
+    }
+  };
+  walk(blocks);
+  return blockWords(blocks) + captions;
+}
+
+/** Every entry's label and the rule's class for it, for the rule's score. */
+const classed: { slug: string; entry: number; label: Label; got: string }[] = [];
 
 const slugs = readdirSync(CORPUS)
   .filter((name) => statSync(join(CORPUS, name)).isDirectory())
@@ -110,6 +166,18 @@ function mismatches(slug: string): string[] {
     const text = letters(item.content ?? item.summary);
     const start = letters(want.start).slice(0, 40);
     if (start && !text.startsWith(start)) check(`${at} start`, text.slice(0, 40), start);
+    // The content as the reader gets it: blocks made from the entry's HTML.
+    const blocks = item.html ? feedBlocks(item.html, item.url ?? location) : [];
+    const counted = words(blocks);
+    if (!wordsAgree(counted, want.words)) check(`${at} words`, counted, want.words);
+    check(
+      `${at} blocks`,
+      [...kinds(blocks)].sort().join(","),
+      [...(want.blocks ?? [])].sort().join(","),
+    );
+    check(`${at} enclosures`, item.enclosures.length, want.enclosures ?? 0);
+    const label = want.content ?? (expected.content === "mixed" ? null : expected.content);
+    if (label) classed.push({ slug, entry: i + 1, label, got: item.kind });
   });
   return wrong;
 }
@@ -121,6 +189,13 @@ describe("feed corpus", () => {
   if (process.env.FEED_CORPUS === "report")
     for (const [slug, wrong] of results)
       if (wrong.length) console.log(`${slug}\n${wrong.map((w) => `  ${w}`).join("\n")}`);
+  if (process.env.FEED_CORPUS === "report") {
+    const wrong = classed.filter((c) => c.label !== c.got);
+    const right = classed.length - wrong.length;
+    console.log(`full, excerpt or none: ${right} of ${classed.length} like their label`);
+    for (const c of wrong)
+      console.log(`  ${c.slug} entry ${c.entry}: ${c.got}, labelled ${c.label}`);
+  }
   if (process.env.FEED_CORPUS === "write") {
     const pending = Object.fromEntries(
       slugs.filter((s) => !passing.includes(s)).map((s) => [s, results.get(s)?.[0] ?? ""]),
@@ -142,6 +217,12 @@ describe("feed corpus", () => {
       broken.map((slug) => `${slug}: ${results.get(slug)?.[0]}`),
       "these feeds passed before and fail now",
     ).toEqual([]);
+  });
+
+  it("classes at least 90% of the entries full, excerpt or none like their label", () => {
+    const share = classed.filter((c) => c.label === c.got).length / classed.length;
+    expect(classed.length).toBeGreaterThan(800);
+    expect(share).toBeGreaterThanOrEqual(RULE_TARGET);
   });
 
   it("lists as pending only feeds that fail", () => {

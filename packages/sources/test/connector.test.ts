@@ -154,8 +154,14 @@ describe("feed connector", () => {
       title: null,
       author: null,
       published: null,
+      updated: null,
       summary: null,
       content: null,
+      html: null,
+      fullContent: false,
+      image: null,
+      enclosures: [],
+      kind: "full",
       ...over,
     });
     expect(feedConnector.map(item({ url: null }), state)).toBeNull();

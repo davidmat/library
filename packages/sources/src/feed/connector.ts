@@ -20,6 +20,8 @@ export const MAX_FEED_BYTES = 5 * 1024 * 1024;
 const SUMMARY_CHARS = 400;
 const CONTENT_CHARS = 100_000;
 const TIMEOUT_MS = 30_000;
+/** No real entry attaches more files than this. */
+const MAX_ENCLOSURES = 20;
 
 const ACCEPT =
   "application/feed+json, application/atom+xml, application/rss+xml, application/rdf+xml;q=0.9, application/xml;q=0.9, text/xml;q=0.9, application/json;q=0.8, text/html;q=0.5, */*;q=0.1";
@@ -93,6 +95,11 @@ export const feedConnector: Connector<FeedItem, FeedCursor> = {
       publishedAt: item.published,
       summary: summary ? truncate(summary, SUMMARY_CHARS) : null,
       content: item.content ? truncate(item.content, CONTENT_CHARS) : null,
+      html: item.html,
+      updatedAt: item.updated,
+      contentKind: item.kind,
+      image: item.image,
+      enclosures: item.enclosures.slice(0, MAX_ENCLOSURES),
     };
   },
 
