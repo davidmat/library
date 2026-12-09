@@ -38,7 +38,7 @@ export async function audioBytes(result: unknown): Promise<Uint8Array> {
 export const BENCH_AGENT =
   "LibraryBench/1.0 (model test bench; fetches each file once and keeps it)";
 
-async function fetchBytes(
+export async function fetchBytes(
   url: string,
   limit: number,
   kind: string,

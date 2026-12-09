@@ -110,38 +110,66 @@ export function report(run: Row, rows: Row[]): string {
   return lines.join("\n");
 }
 
-async function main() {
-  const [environment, runId, minutes = "300"] = process.argv.slice(2);
-  if (!environment || !runId) throw new Error("usage: report.ts <environment> <run id> [minutes]");
-  const until = Date.now() + Number(minutes) * 60_000;
+export interface WaitDeps {
+  /** The run's row, or undefined while it has not been written. */
+  read(): Row | undefined;
+  /** The run's Workflow instance, or null when Wrangler cannot say. */
+  describe(): { status: string; error: string | null } | null;
+  now(): number;
+  sleep(ms: number): Promise<void>;
+  log(line: string): void;
+}
+
+/**
+ * Waits until the run ends or the time is up, and returns its row (undefined if it never
+ * appeared). Throws when the run's Workflow ended without writing the run (issue #141).
+ */
+export async function waitForRun(
+  runId: string,
+  until: number,
+  deps: WaitDeps,
+): Promise<Row | undefined> {
   let run: Row | undefined;
-  const read = () =>
-    query(
-      environment,
-      `SELECT runs.*, (SELECT COUNT(*) FROM results WHERE run_id = runs.id) AS cases_done FROM runs WHERE id = ${quote(runId)}`,
-    )[0];
   for (;;) {
-    run = read();
-    if (run && TERMINAL.has(String(run.status))) break;
+    run = deps.read();
+    if (run && TERMINAL.has(String(run.status))) return run;
     if (!run) {
-      const state = instance(environment, runId);
+      const state = deps.describe();
       // Read the run again after the instance: a short run may have been written and finished
       // between the two reads, and only a run still missing then never started.
-      if (state && INSTANCE_ENDED.has(state.status)) run = read();
-      if (run) continue;
-      if (state && INSTANCE_ENDED.has(state.status))
-        throw new Error(
-          `no run ${runId}: its Workflow ended ${state.status} before the run started${state.error ? ` (${state.error})` : ""}`,
-        );
+      if (state && INSTANCE_ENDED.has(state.status)) {
+        run = deps.read();
+        if (run && TERMINAL.has(String(run.status))) return run;
+        if (!run)
+          throw new Error(
+            `no run ${runId}: its Workflow ended ${state.status} before the run started${state.error ? ` (${state.error})` : ""}`,
+          );
+      }
     }
-    if (Date.now() > until) break;
-    console.error(
+    if (deps.now() > until) return run;
+    deps.log(
       run
         ? `${run.status}: ${run.cases_done} of ${run.cases_total} cases`
         : "waiting for the run to start",
     );
-    await new Promise((resolve) => setTimeout(resolve, 30_000));
+    await deps.sleep(30_000);
   }
+}
+
+async function main() {
+  const [environment, runId, minutes = "300"] = process.argv.slice(2);
+  if (!environment || !runId) throw new Error("usage: report.ts <environment> <run id> [minutes]");
+  const run = await waitForRun(runId, Date.now() + Number(minutes) * 60_000, {
+    read: () =>
+      query(
+        environment,
+        `SELECT runs.*, (SELECT COUNT(*) FROM results WHERE run_id = runs.id) AS cases_done FROM runs WHERE id = ${quote(runId)}`,
+      )[0],
+    describe: () => instance(environment, runId),
+    now: () => Date.now(),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    log: (line) => console.error(line),
+  });
   if (!run)
     throw new Error(`no run ${runId}: the Workflow refused it (see its instance in the dashboard)`);
   const rows = query(
