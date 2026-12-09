@@ -2,7 +2,7 @@ import type { Block, Highlight, Item, ItemContent, Note } from "@library/schema"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
-import { ItemPage, PROCESSING_POLL_MS, PROGRESS_SAVE_MS } from "./ItemPage";
+import { hideRepeatedTitle, ItemPage, PROCESSING_POLL_MS, PROGRESS_SAVE_MS } from "./ItemPage";
 import { emptyApi } from "./testing";
 
 const CODE =
@@ -183,12 +183,15 @@ describe("item page", () => {
       const api = fakeApi({ getItem });
       render(<ItemPage api={api} itemId="item1" />);
       expect(await screen.findByText("Still processing…")).toBeTruthy();
-      expect(api.getContent).not.toHaveBeenCalled();
+      // Asked for once up front (most opened items are ready), then again once it is ready.
+      expect(api.getContent).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId("reader").querySelector("pre")).toBeNull();
       await act(() => vi.advanceTimersByTimeAsync(PROCESSING_POLL_MS));
       await act(() => vi.advanceTimersByTimeAsync(PROCESSING_POLL_MS));
       const reader = await screen.findByTestId("reader");
       await vi.waitFor(() => expect(reader.querySelector("pre")).not.toBeNull());
       expect(getItem).toHaveBeenCalledTimes(3);
+      expect(api.getContent).toHaveBeenCalledTimes(2);
       // Ready: no more checks.
       await act(() => vi.advanceTimersByTimeAsync(PROCESSING_POLL_MS * 3));
       expect(getItem).toHaveBeenCalledTimes(3);
@@ -491,5 +494,18 @@ describe("reader states (milestone 15)", () => {
     expect(within(bar).queryByRole("button", { name: "Done" })).toBeNull();
     expect(within(bar).queryByRole("button", { name: "More for this item" })).toBeNull();
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+});
+
+describe("the page's own title", () => {
+  it("is hidden when the text opens with the item's title, and kept otherwise", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<h1>How to Do  Great Work</h1><p>July 2023</p>";
+    hideRepeatedTitle(root, "How to do great work");
+    expect(root.querySelector("h1")?.hasAttribute("hidden")).toBe(true);
+    const other = document.createElement("div");
+    other.innerHTML = "<p>Intro</p><h1>How to Do Great Work</h1>";
+    hideRepeatedTitle(other, "How to Do Great Work");
+    expect(other.querySelector("h1")?.hasAttribute("hidden")).toBe(false);
   });
 });
