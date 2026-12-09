@@ -20,6 +20,9 @@ function statusLine(source: Source): string {
  * library. The subscription form is built from the connector's description, so a new kind of
  * source needs no change here.
  */
+/** How often the page looks again while a new source is being checked for the first time. */
+export const CHECK_POLL_MS = 3000;
+
 export function PeriodicalsPage({ api }: { api: Api }) {
   const [connectors, setConnectors] = useState<ConnectorInfo[]>([]);
   const [kind, setKind] = useState("");
@@ -79,6 +82,19 @@ export function PeriodicalsPage({ api }: { api: Api }) {
   useEffect(() => {
     void firstEntries();
   }, [firstEntries]);
+
+  // A source being checked for the first time fills in on its own: look again until it is done
+  // (acceptance round 1: a new subscription showed nothing until a reload).
+  const checking = sources?.some((s) => s.status === "pending") ?? false;
+  useEffect(() => {
+    if (!checking) return;
+    const timer = setInterval(() => {
+      void loadSources()
+        .then(() => loadEntries())
+        .catch(() => {});
+    }, CHECK_POLL_MS);
+    return () => clearInterval(timer);
+  }, [checking, loadSources, loadEntries]);
 
   const connector = connectors.find((c) => c.kind === kind);
 
@@ -291,7 +307,8 @@ export function PeriodicalsPage({ api }: { api: Api }) {
                       <small className="meta">
                         {[
                           source && sourceName(source),
-                          entry.author,
+                          // A one-person site names its author as the source: say it once.
+                          entry.author !== (source && sourceName(source)) && entry.author,
                           entry.publishedAt !== null && DATE.format(entry.publishedAt),
                         ]
                           .filter(Boolean)
