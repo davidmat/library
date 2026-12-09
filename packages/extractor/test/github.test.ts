@@ -3,12 +3,23 @@ import { isBadge } from "../src/blocks";
 import { extract, githubRepo } from "../src/index";
 
 describe("GitHub READMEs (issue #105)", () => {
-  it("titles a repository's home page owner/name", () => {
-    expect(githubRepo("https://github.com/request/request")).toBe("request/request");
-    expect(githubRepo("https://github.com/junegunn/fzf/")).toBe("junegunn/fzf");
-    expect(githubRepo("https://github.com/request/request/blob/main/README.md")).toBeNull();
-    expect(githubRepo("https://github.com/orgs/github")).toBeNull();
-    expect(githubRepo("https://docs.github.com/en/actions")).toBeNull();
+  it("titles a repository's home page owner/name, only when the page says it is that repository", () => {
+    const repo = (nwo: string) =>
+      `<html><head><meta name="octolytics-dimension-repository_nwo" content="${nwo}"></head></html>`;
+    expect(githubRepo("https://github.com/request/request", repo("request/request"))).toBe(
+      "request/request",
+    );
+    expect(githubRepo("https://github.com/junegunn/fzf/", repo("junegunn/fzf"))).toBe(
+      "junegunn/fzf",
+    );
+    expect(
+      githubRepo("https://github.com/request/request/blob/main/README.md", repo("request/request")),
+    ).toBeNull();
+    // github.com's own two-part pages are not repositories.
+    expect(githubRepo("https://github.com/apps/dependabot", "<html></html>")).toBeNull();
+    expect(githubRepo("https://github.com/enterprise/startups", "<html></html>")).toBeNull();
+    expect(githubRepo("https://github.com/orgs/github", "<html></html>")).toBeNull();
+    expect(githubRepo("https://docs.github.com/en/actions", repo("en/actions"))).toBeNull();
   });
 
   it("drops status badges and keeps other images", async () => {
@@ -22,7 +33,7 @@ describe("GitHub READMEs (issue #105)", () => {
     expect(isBadge("https://news.example/images/badge.png")).toBe(false);
     expect(isBadge("https://museum.example/badge/medal.jpg")).toBe(false);
     expect(isBadge("https://gitlab.com/o/r/badges/main/pipeline.svg")).toBe(true);
-    const html = `<!doctype html><html><head><title>GitHub - request/request: 🏊🏾 Simplified HTTP request client.</title></head><body><article>
+    const html = `<!doctype html><html><head><meta name="octolytics-dimension-repository_nwo" content="request/request"><title>GitHub - request/request: 🏊🏾 Simplified HTTP request client.</title></head><body><article>
 <h1>Request</h1>
 <p><a href="https://npmjs.org/request"><img src="https://img.shields.io/npm/v/request.svg" alt="npm"></a>
 <a href="https://ci.example/request"><img src="https://github.com/request/request/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>

@@ -79,7 +79,7 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
       meta.heading ??
         (meta.hasH1 || candidate.extractor.name.startsWith("site-") ? null : meta.title),
     ),
-    title: githubRepo(url.href) ?? candidate.title ?? meta.heading ?? meta.title,
+    title: githubRepo(url.href, input.html) ?? candidate.title ?? meta.heading ?? meta.title,
     author: candidate.author ?? meta.author,
     published: meta.published,
     language: meta.language,
@@ -432,9 +432,11 @@ export function repairInput(html: string, limit = 200_000): string {
 /**
  * A GitHub repository's home page is titled `owner/name` (issue #105): its page title adds the
  * description ("request/request: Simplified HTTP request client."), and its README's heading may
- * be the project's name alone. Null for any other address.
+ * be the project's name alone. Only a page that says it is that repository (GitHub's
+ * `octolytics-dimension-repository_nwo` meta) counts, so github.com's other two-part addresses
+ * (`apps/foo`, `enterprise/...`) keep their own titles. Null for anything else.
  */
-export function githubRepo(url: string): string | null {
+export function githubRepo(url: string, html: string): string | null {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -444,23 +446,13 @@ export function githubRepo(url: string): string | null {
   if (parsed.hostname !== "github.com" && parsed.hostname !== "www.github.com") return null;
   const parts = parsed.pathname.split("/").filter(Boolean);
   if (parts.length !== 2) return null;
-  const [owner, name] = parts as [string, string];
-  const reserved = new Set([
-    "orgs",
-    "settings",
-    "topics",
-    "collections",
-    "explore",
-    "marketplace",
-    "sponsors",
-    "features",
-    "about",
-    "pricing",
-    "login",
-    "search",
-    "notifications",
-    "trending",
-  ]);
-  if (reserved.has(owner.toLowerCase())) return null;
-  return `${owner}/${name.replace(/\.git$/, "")}`;
+  const nwo =
+    /<meta[^>]+name=["']octolytics-dimension-repository_nwo["'][^>]*content=["']([^"']+)["']/i.exec(
+      html,
+    )?.[1] ??
+    /<meta[^>]+content=["']([^"']+)["'][^>]*name=["']octolytics-dimension-repository_nwo["']/i.exec(
+      html,
+    )?.[1];
+  const path = `${parts[0]}/${(parts[1] as string).replace(/\.git$/, "")}`;
+  return nwo && nwo.toLowerCase() === path.toLowerCase() ? nwo : null;
 }
