@@ -138,7 +138,7 @@ What they showed:
 
 - The judge varies a little between runs: Sonnet 5.5 scored 0.953 and 0.967 in the first run (a bug ran it twice there, fixed since) and 0.963 in the second, and Mistral 0.887 and 0.858. Read differences under about 0.03 as noise.
 - On watch, most failures are replies that are not valid JSON on long talks, the same failure production has (issue [#114](https://github.com/davidmat/library/issues/114)). Gemini 3.1 Flash-Lite fails almost every case that way. The 77-minute lecture failed on both other models with "upstream provider unavailable" after about ten minutes.
-- One `watch` case listed phrases no model heard ("Sweden", "bubbles"); the talk says "Swedish" and "bubble", and the dataset now uses those.
+- One `watch` case listed phrases no model heard ("Sweden", "bubbles"); the talk says "Swedish" and "bubble", and the dataset now uses those. The watch scores above were measured before that correction, on the older dataset version. Both transcripts of that talk contain the corrected phrases, so on the current dataset Gemini 3 Flash would score 0.775 and Gemini 3.7 Flash 0.850. Flash-Lite failed that case and stays at 0.050.
 
 ## The "Evaluate models" workflow
 
