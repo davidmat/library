@@ -79,6 +79,7 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
     ),
     title: candidate.title ?? meta.heading ?? meta.title,
     author: candidate.author ?? meta.author,
+    published: meta.published,
     language: meta.language,
     type: candidate.type ?? null,
     extractor: candidate.extractor,
@@ -357,6 +358,7 @@ function metadata(html: string, url: string) {
       hasH1: document.querySelector("h1") !== null,
       title: result.title || null,
       author: result.author || null,
+      published: dayOf(result.published),
       language: result.language || null,
     };
   } catch {
@@ -365,9 +367,24 @@ function metadata(html: string, url: string) {
       hasH1: document.querySelector("h1") !== null,
       title: pageTitle || null,
       author: null,
+      published: null,
       language: null,
     };
   }
+}
+
+/**
+ * The day a page says it was published (decision 327), as YYYY-MM-DD, or null when it says none or
+ * the date cannot be right: before 1900, or later than tomorrow.
+ */
+export function dayOf(value: string | null | undefined, today = Date.now()): string | null {
+  const text = value?.trim();
+  if (!text) return null;
+  // A bare date is that day wherever the reader is; anything else is read as written.
+  const bare = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  const time = bare ? Date.UTC(+bare[1]!, +bare[2]! - 1, +bare[3]!) : Date.parse(text);
+  if (Number.isNaN(time) || time < Date.UTC(1900, 0, 1) || time > today + 86_400_000) return null;
+  return new Date(time).toISOString().slice(0, 10);
 }
 
 /**

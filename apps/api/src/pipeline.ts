@@ -250,6 +250,7 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
     trace: result.trace,
     title: result.title,
     author: result.author,
+    published: result.published,
     language: result.language,
     type,
   });

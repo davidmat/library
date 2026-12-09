@@ -21,6 +21,7 @@ const ITEM: Item = {
   url: "https://example.com/sums",
   title: "On sums",
   author: "Ada",
+  publishedOn: null,
   site: "example.com",
   language: "en",
   status: "ready",

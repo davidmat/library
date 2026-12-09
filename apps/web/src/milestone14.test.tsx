@@ -309,6 +309,7 @@ describe("captures as figures on Encyclopedia pages", () => {
       title: "Pipelines",
       quote: "The three stages",
       shelf: "reading",
+      asOf: null,
       capture: {
         kind: "image",
         at: null,
@@ -323,6 +324,7 @@ describe("captures as figures on Encyclopedia pages", () => {
       title: "A talk about queues",
       quote: "Here is the slide on backpressure.",
       shelf: "done",
+      asOf: null,
       capture: {
         kind: "video_moment",
         at: 45,

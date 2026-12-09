@@ -5,10 +5,11 @@
  * the item's Topics and keyword search; upkeep looks at what changed plus a rotating slice of the
  * rest. Every bound here is fixed, so the work for one new item does not grow with the library.
  */
-import type { Shelf } from "@library/schema";
+import type { CitationAsOf, Shelf } from "@library/schema";
 import { changeRow } from "../changes";
 import { ftsQuery, unindexStatement } from "../search";
 import { newId } from "../util";
+import { asOfLabel, asOfOf, SPREAD_DAYS, spread } from "./dates";
 import { Encyclopedia, evidenceWeight, type PageRow, pageColumns } from "./pages";
 import { sections } from "./text";
 
@@ -38,6 +39,8 @@ export interface CompileItem {
   title: string;
   shelf: Shelf;
   progress: string;
+  /** When what it says was true (decision 327). */
+  asOf: CitationAsOf | null;
   topics: string[];
   sourcePageId: string | null;
   evidence: Evidence[];
@@ -241,11 +244,18 @@ export async function planCompile(db: D1Database, userId: string): Promise<Compi
     }
     const item = await db
       .prepare(
-        `SELECT id, COALESCE(NULLIF(TRIM(title), ''), url) AS title, shelf, progress FROM items
+        `SELECT id, COALESCE(NULLIF(TRIM(title), ''), url) AS title, shelf, progress, published_on, created_at FROM items
          WHERE user_id = ? AND id = ? AND deleted_at IS NULL AND do_not_process = 0`,
       )
       .bind(userId, mark.target_id)
-      .first<{ id: string; title: string; shelf: Shelf; progress: string }>();
+      .first<{
+        id: string;
+        title: string;
+        shelf: Shelf;
+        progress: string;
+        published_on: string | null;
+        created_at: number;
+      }>();
     if (!item) continue;
     const [evidence, topics, source] = await Promise.all([
       itemEvidence(db, userId, item),
@@ -261,7 +271,11 @@ export async function planCompile(db: D1Database, userId: string): Promise<Compi
     ]);
     if (!evidence.length) continue;
     items.push({
-      ...item,
+      id: item.id,
+      title: item.title,
+      shelf: item.shelf,
+      progress: item.progress,
+      asOf: asOfOf({ publishedOn: item.published_on, savedAt: item.created_at }),
       topics: topics.results.map((t) => t.name),
       sourcePageId: source?.id ?? null,
       evidence,
@@ -323,7 +337,7 @@ export function compilePrompt(plan: CompilePlan): string {
   const material = plan.items
     .map(
       (item) =>
-        `[item:${item.id}] “${item.title}” (${weightLabel(item)}${item.topics.length ? `; Topics: ${item.topics.join(", ")}` : ""})\n${item.evidence
+        `[item:${item.id}] “${item.title}” (${weightLabel(item)}; ${asOfLabel(item.asOf)}${item.topics.length ? `; Topics: ${item.topics.join(", ")}` : ""})\n${item.evidence
           .map(
             (e) =>
               `  - [${e.ref}] ${e.label}, weight ${e.weight}: ${e.text.replace(/\n/g, "\n    ")}`,
@@ -354,13 +368,19 @@ Work like this:
 - Create a page (create_page) only when the material supports it: a concept, technology, organisation or person needs several sources about it, not one mention or an author's byline. File a new page under its Topic or parent pages (parents; several are fine) with part_of, and link makers with made_by.
 - Every sentence ends with the citation it rests on: [highlight:<id>], [note:<id>] or [item:<id>] from the material above or from pages you read. Write only what those sources say: nothing from your own knowledge and nothing from the web. Prefer the owner's highlights and notes, then Done items, then Reference, then unread items. Say so when a page rests only on unread sources.
 - Write in English whatever the sources' language; quote word for word, in the original language.
+- Each source shows its day. When a claim can change (a version, a price, a ranking, a count, what is "latest" or "current", who leads something), say when it was true, from the source's day: "As of March 2025, ...". When sources from different times disagree, keep both with their days and say which is newer; never present an older claim as current when a newer source says otherwise.
 - A capture (an image, a PDF region, a video moment) can be shown as a figure: put [figure:<highlight id>] alone on its own line, next to the sentences that cite it. Show one only where it helps the reader.
 - Split a page that would pass the size limit (split_page); merge pages that cover the same thing (merge_pages); retire a page nothing supports (retire_page).
 - Post a card (post_card, kind contradiction or encyclopedia_update, with an honest notability) only when a change is notable: a contradiction between sources, a new page worth reading. Your edits are listed on the day's changes card without your doing anything. Otherwise say nothing.`;
 }
 
 export interface UpkeepPlan {
-  pages: (PageRow & { orphan: boolean; oversize: boolean })[];
+  pages: (PageRow & {
+    orphan: boolean;
+    oversize: boolean;
+    /** The days of its oldest and newest sources, when they are over a year apart. */
+    dated: { oldest: string; newest: string } | null;
+  })[];
 }
 
 /**
@@ -409,6 +429,16 @@ export async function planUpkeep(
     .bind(userId, ...ids, userId, ...ids)
     .all<{ id: string }>();
   const hasLinks = new Set(linked.map((l) => l.id));
+  // The days of each page's current sources (decision 327).
+  const { results: days } = await db
+    .prepare(
+      `SELECT c.page_id, COALESCE(i.published_on, strftime('%Y-%m-%d', i.created_at / 1000, 'unixepoch')) AS day
+       FROM page_citations c JOIN pages p ON p.id = c.page_id AND p.revision = c.revision
+       JOIN items i ON i.id = c.item_id AND i.deleted_at IS NULL
+       WHERE c.user_id = ? AND c.target_type <> 'note' AND c.page_id IN (${marks})`,
+    )
+    .bind(userId, ...ids)
+    .all<{ page_id: string; day: string | null }>();
   await db.batch(
     ids.map((id) =>
       db
@@ -421,6 +451,12 @@ export async function planUpkeep(
       ...p,
       orphan: p.kind !== "topic" && !hasLinks.has(p.id),
       oversize: p.body.length > 0.9 * 12_000,
+      dated: (() => {
+        const range = spread(days.filter((d) => d.page_id === p.id).map((d) => d.day));
+        return range && range.days > SPREAD_DAYS
+          ? { oldest: range.oldest, newest: range.newest }
+          : null;
+      })(),
     })),
   };
 }
@@ -431,14 +467,14 @@ ${plan.pages
   .map((p) =>
     outline(
       p,
-      `${p.orphan ? " — orphan: no page links to it or from it" : ""}${p.oversize ? " — near the size limit: split it" : ""}`,
+      `${p.orphan ? " — orphan: no page links to it or from it" : ""}${p.oversize ? " — near the size limit: split it" : ""}${p.dated ? ` — its sources run from ${p.dated.oldest} to ${p.dated.newest}: check for claims a newer source supersedes` : ""}`,
     ),
   )
   .join("\n")}
 
 Look for:
 - Contradictions: pages or sources that disagree. Say so on the page (citing both sides) and post a contradiction card (post_card).
-- Stale claims: a claim from an older source that a newer source in the library supersedes. Revise the section, citing the newer source.
+- Stale claims: a claim from an older source that a newer source in the library supersedes. Each source in read_page shows its day. Revise the section to say what was true when ("As of 2023, ...; a 2025 source says ..."), citing both, rather than dropping the older one; date any claim that can change and has no date yet.
 - Orphans: link the page under its Topic or parent with link_pages, merge it into the page it duplicates, or retire it if nothing supports it.
 - Gaps: a subject the pages keep mentioning that the library has too little on. Search the web for it (search_web, at most ${searches} searches) and suggest the best results with propose_acquisition; they count only once the owner accepts them. Never write web results into a page.
 Post each finding worth the owner's attention as one short card (post_card) that names the page (type page in refs), with an honest notability. If everything holds up, say nothing.`;

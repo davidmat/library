@@ -7,6 +7,7 @@
  * Delete) exist only in a run answering the owner's own comment, and only when the comment asks
  * for them.
  */
+
 import type { ToolRegistration } from "@earendil-works/pi-durable";
 import { arr, bool, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { BudgetRefused } from "@library/ai";
@@ -15,6 +16,7 @@ import { modelsFor } from "../ai";
 import { EncyclopediaActions, type PageActionResult } from "../encyclopedia/actions";
 import { Comments } from "../encyclopedia/comments";
 import { PAGE_READS_PER_RUN } from "../encyclopedia/compile";
+import { asOfLabel } from "../encyclopedia/dates";
 import { InstructedActions } from "../encyclopedia/items";
 import { Encyclopedia } from "../encyclopedia/pages";
 import { MAX_PAGE_CHARS } from "../encyclopedia/text";
@@ -124,6 +126,7 @@ export function encyclopediaTools(host: ToolHost): ToolRegistration[] {
           item: c.itemId,
           title: c.title,
           shelf: c.shelf,
+          asOf: asOfLabel(c.asOf),
           quote:
             c.type === "highlight" && !(c.itemId && withheld.has(c.itemId)) ? c.quote : undefined,
         })),

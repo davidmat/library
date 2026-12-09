@@ -41,6 +41,7 @@ function item(over: Partial<Item> & Pick<Item, "id" | "title">): Item {
     type: "article",
     url: `https://example.com/${over.id}`,
     author: null,
+    publishedOn: null,
     site: "example.com",
     language: "en",
     status: "ready",
@@ -480,6 +481,7 @@ export const PAGE: Page = {
       title: "The bitter lesson, revisited",
       quote: null,
       shelf: "reading",
+      asOf: { day: "2024-11-12", basis: "published" },
       capture: null,
     },
     {
@@ -489,6 +491,7 @@ export const PAGE: Page = {
       title: "The bitter lesson, revisited",
       quote: QUOTE_1,
       shelf: "reading",
+      asOf: { day: "2024-11-12", basis: "published" },
       capture: null,
     },
     {
@@ -498,6 +501,7 @@ export const PAGE: Page = {
       title: "The bitter lesson, revisited",
       quote: QUOTE_2,
       shelf: "reading",
+      asOf: { day: "2025-06-03", basis: "published" },
       capture: null,
     },
     {
@@ -507,6 +511,7 @@ export const PAGE: Page = {
       title: "The bitter lesson, revisited",
       quote: "This is the argument for keeping the Librarian's tools small and replaceable.",
       shelf: "reading",
+      asOf: { day: "2026-12-02", basis: "written" },
       capture: null,
     },
     {
@@ -516,6 +521,7 @@ export const PAGE: Page = {
       title: "Thread: why every agent needs an undo button",
       quote: null,
       shelf: "reading",
+      asOf: { day: "2026-11-20", basis: "saved" },
       capture: null,
     },
   ],

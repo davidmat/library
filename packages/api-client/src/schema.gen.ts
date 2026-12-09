@@ -1987,6 +1987,11 @@ export interface components {
             title: string | null;
             quote: string | null;
         };
+        CitationAsOf: {
+            day: string;
+            /** @enum {string} */
+            basis: "published" | "saved" | "written";
+        };
         /** @enum {string} */
         CitationType: "item" | "highlight" | "note";
         ClaimVerdict: {
@@ -2287,6 +2292,7 @@ export interface components {
             url: string;
             title: string | null;
             author: string | null;
+            publishedOn: string | null;
             site: string | null;
             language: string | null;
             status: components["schemas"]["ItemStatus"];
@@ -2596,6 +2602,7 @@ export interface components {
             title: string | null;
             quote: string | null;
             shelf: components["schemas"]["Shelf"] | null;
+            asOf: components["schemas"]["CitationAsOf"] | null;
             capture: {
                 /** @enum {string} */
                 kind: "image" | "pdf_region" | "video_moment";

@@ -42,6 +42,7 @@ const ITEM: Item = {
   url: "https://example.com/rot",
   title: "Link rot and archiving",
   author: null,
+  publishedOn: null,
   site: "example.com",
   language: "en",
   status: "ready",
@@ -106,6 +107,7 @@ const PAGE: Page = {
       title: "Link rot and archiving",
       quote: "Half of all links",
       shelf: "reading",
+      asOf: null,
       capture: null,
     },
     {
@@ -115,6 +117,7 @@ const PAGE: Page = {
       title: "Link rot and archiving",
       quote: null,
       shelf: "reading",
+      asOf: null,
       capture: null,
     },
   ],

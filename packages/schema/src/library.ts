@@ -43,6 +43,8 @@ export const Item = z.object({
   url: z.string(),
   title: z.string().nullable(),
   author: z.string().nullable(),
+  /** The day the item says it was published (YYYY-MM-DD), when it says one (decision 327). */
+  publishedOn: z.string().nullable(),
   site: z.string().nullable(),
   language: z.string().nullable(),
   status: ItemStatus,

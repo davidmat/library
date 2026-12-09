@@ -41,6 +41,16 @@ export const CitationType = z.enum(["item", "highlight", "note"]);
 export type CitationType = z.infer<typeof CitationType>;
 
 /** One source a page cites, with what to show for it. */
+/**
+ * When what a source says was true (decision 327): the day its item says it was published, the
+ * day it was saved when it gives none, or the day the owner wrote a note.
+ */
+export const CitationAsOf = z.object({
+  day: z.string(),
+  basis: z.enum(["published", "saved", "written"]),
+});
+export type CitationAsOf = z.infer<typeof CitationAsOf>;
+
 export const PageCitation = z.object({
   type: CitationType,
   id: z.string(),
@@ -52,6 +62,7 @@ export const PageCitation = z.object({
   quote: z.string().nullable(),
   /** Where the cited item sits: what its weight as evidence follows from. */
   shelf: Shelf.nullable(),
+  asOf: CitationAsOf.nullable(),
   /**
    * For a highlight that is a capture, what a figure of it shows (decision 281): its kind, the
    * second a video moment opens the player at, whether it has an image to show
