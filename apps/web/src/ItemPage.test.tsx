@@ -267,6 +267,27 @@ describe("item page", () => {
     await vi.waitFor(() => expect(api.deleteHighlight).toHaveBeenCalledWith("new"));
   });
 
+  it("does not highlight a selection that overlaps a highlight by itself", async () => {
+    const api = fakeApi({
+      listHighlights: vi.fn(async () => ({
+        highlights: [
+          highlight({ id: "h1", quote: "oldest program", position: { start: 38, end: 52 } }),
+        ],
+        notes: [],
+      })),
+    });
+    const reader = await open(api);
+    await vi.waitFor(() =>
+      expect(reader.querySelector("mark")?.textContent).toBe("oldest program"),
+    );
+    fireEvent.pointerDown(reader, { pointerType: "mouse" });
+    selectText(reader, "the oldest", "program there");
+    fireEvent.pointerUp(reader, { pointerType: "mouse" });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(api.createHighlight).not.toHaveBeenCalled();
+    expect(screen.getByRole("toolbar", { name: "Selection" })).toBeTruthy();
+  });
+
   it("offers Highlight next to a selection on a touch screen, or with auto-highlight off", async () => {
     const api = fakeApi();
     const reader = await open(api);
@@ -332,6 +353,8 @@ describe("item page", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Add to Library" }));
     await vi.waitFor(() => expect(save).toHaveBeenCalledWith("https://example.org/follow-up"));
     expect(await within(panel).findByText("Added to your Library")).toBeTruthy();
+    // The keyboard is in the panel, not at the end of the page; closing gives it back.
+    expect(panel.contains(document.activeElement)).toBe(true);
     // Escape closes it.
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("toolbar", { name: "Link" })).toBeNull();

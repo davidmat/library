@@ -404,7 +404,17 @@ export function ItemPage({
       // Highlight button stays away until the highlight is made, so it does not flash by.
       setTimeout(() => {
         const selected = viewRef.current?.currentSelection() ?? null;
-        if (!selected) return setSelecting(false);
+        // A selection over an existing highlight would make a second one by accident: there the
+        // Highlight button is offered, as with the setting off.
+        const overlaps =
+          selected?.position &&
+          highlightsRef.current.some(
+            (h) =>
+              h.position &&
+              h.position.start < (selected.position?.end ?? 0) &&
+              h.position.end > (selected.position?.start ?? 0),
+          );
+        if (!selected || overlaps) return setSelecting(false);
         void highlightRef.current(false, selected, true).finally(() => setSelecting(false));
       }, 0);
     };
@@ -922,6 +932,7 @@ export function ItemPage({
           anchor={() => imageTarget.element.getBoundingClientRect()}
           role="toolbar"
           label="Image"
+          takeFocus
           onDismiss={() => setImageTarget(null)}
         >
           <button type="button" className="primary" onClick={() => void captureImage(false)}>
@@ -941,27 +952,31 @@ export function ItemPage({
           anchor={() => linkTarget.element.getBoundingClientRect()}
           role="toolbar"
           label="Link"
+          takeFocus
           onDismiss={() => setLinkTarget(null)}
         >
           <span className="popover-about" title={linkTarget.url}>
             {hostOf(linkTarget.url)}
           </span>
-          {linkTarget.state === "saved" ? (
-            <span role="status">Added to your Library</span>
-          ) : (
-            <button
-              type="button"
-              className="primary"
-              disabled={linkTarget.state === "saving"}
-              onClick={() => void saveLink()}
-            >
+          {/* The button stays when the link is added, so the keyboard's focus stays in the panel. */}
+          <button
+            type="button"
+            className="primary"
+            aria-disabled={linkTarget.state === "saving" || linkTarget.state === "saved"}
+            onClick={() => {
+              if (linkTarget.state === "idle" || linkTarget.state === "failed") void saveLink();
+            }}
+          >
+            <span aria-live="polite">
               {linkTarget.state === "saving"
                 ? "Adding…"
-                : linkTarget.state === "failed"
-                  ? "Try again"
-                  : "Add to Library"}
-            </button>
-          )}
+                : linkTarget.state === "saved"
+                  ? "Added to your Library"
+                  : linkTarget.state === "failed"
+                    ? "Try again"
+                    : "Add to Library"}
+            </span>
+          </button>
           <a
             className="button"
             href={linkTarget.url}
@@ -990,6 +1005,7 @@ export function ItemPage({
           anchor={highlightAnchor}
           role="dialog"
           label="Highlight"
+          takeFocus
           // A press elsewhere closes it, unless a note is being written in it.
           onDismiss={() => {
             if (!document.querySelector(".popover textarea")) setActive(null);

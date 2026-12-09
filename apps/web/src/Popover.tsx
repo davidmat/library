@@ -33,6 +33,7 @@ export function Popover({
   role,
   label,
   onDismiss,
+  takeFocus = false,
   children,
 }: {
   /** The rectangle to sit next to, in viewport coordinates; null puts the panel at the bottom. */
@@ -41,6 +42,12 @@ export function Popover({
   label: string;
   /** Called on Escape and on a press outside the panel. */
   onDismiss?: () => void;
+  /**
+   * Moves keyboard focus to the panel's first control when it opens, and back to where it was
+   * when it closes: the panel is at the end of the page in tab order, far from what it is about.
+   * Not for a selection's buttons, which must not take the selection away.
+   */
+  takeFocus?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -78,6 +85,21 @@ export function Popover({
       window.removeEventListener("resize", update);
     };
   });
+
+  useEffect(() => {
+    if (!takeFocus) return;
+    const element = panel.current;
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    // A note field that opened with the panel already has the focus: leave it there.
+    if (element && !element.contains(document.activeElement))
+      element.querySelector<HTMLElement>("button, a[href], textarea")?.focus();
+    return () => {
+      // Back to where it was, unless the owner has moved on to something else.
+      const now = document.activeElement;
+      if (before?.isConnected && (!now || now === document.body || element?.contains(now)))
+        before.focus();
+    };
+  }, [takeFocus]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
