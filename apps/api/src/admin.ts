@@ -26,7 +26,9 @@ import type { AppEnv } from "./auth";
 import { reembedProgress, startReembed } from "./reembed";
 import { newId, now, randomToken, sha256Hex } from "./util";
 
-const catalogue = z.object({ models: z.array(AiCatalogueModel) }).parse(catalogueFile).models;
+export const catalogue = z
+  .object({ models: z.array(AiCatalogueModel) })
+  .parse(catalogueFile).models;
 
 /** Whether an account may change settings that apply to every account. */
 export async function isAdmin(db: D1Database, userId: string): Promise<boolean> {
@@ -77,6 +79,27 @@ admin.use("*", requireAdmin);
 
 admin.get("/ai", async (c) => c.json(await aiSettings(c.env)));
 
+/**
+ * Why a setting cannot be the workload's model, or null when it can. The bench's "Make default"
+ * goes through the same check (decision 338).
+ */
+export function settingProblem(
+  env: Env,
+  workload: Workload,
+  setting: WorkloadSetting,
+): string | null {
+  if (setting.kind !== WORKLOAD_KIND[workload])
+    return `${workload} needs a ${WORKLOAD_KIND[workload]} model`;
+  if (setting.kind === "chat" && setting.fallback && workload === "agent")
+    return "the Librarian's model cannot have a fallback yet";
+  if (setting.kind === "chat" && setting.fallback === setting.model)
+    return "the fallback must be another model";
+  const base = workloadConfig(env);
+  if (setting.kind === "embedding" && setting.dimensions !== base.embed.dimensions)
+    return `the search index holds vectors of ${base.embed.dimensions} dimensions; this model's are ${setting.dimensions}`;
+  return null;
+}
+
 /** Sets a workload's model. The body is an `AiSetting` of the workload's kind. */
 admin.put("/ai/:workload", async (c) => {
   const workload = c.req.param("workload");
@@ -84,28 +107,18 @@ admin.put("/ai/:workload", async (c) => {
   const body = AiSetting.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid setting", issues: body.error.issues }, 400);
   const setting = WorkloadSetting.parse(body.data);
-  if (setting.kind !== WORKLOAD_KIND[workload])
-    return c.json({ error: `${workload} needs a ${WORKLOAD_KIND[workload]} model` }, 400);
-  if (setting.kind === "chat" && setting.fallback && workload === "agent")
-    return c.json({ error: "the Librarian's model cannot have a fallback yet" }, 400);
-  if (setting.kind === "chat" && setting.fallback === setting.model)
-    return c.json({ error: "the fallback must be another model" }, 400);
-  const base = workloadConfig(c.env);
-  if (setting.kind === "embedding" && setting.dimensions !== base.embed.dimensions)
-    return c.json(
-      {
-        error: `the search index holds vectors of ${base.embed.dimensions} dimensions; this model's are ${setting.dimensions}`,
-      },
-      400,
-    );
-  return save(c.env, c.var.userId, workload, setting);
+  const problem = settingProblem(c.env, workload, setting);
+  if (problem) return c.json({ error: problem }, 400);
+  await saveSetting(c.env, c.var.userId, workload, setting, { via: "admin" });
+  return c.json(await aiSettings(c.env));
 });
 
 /** Returns a workload to the model the Worker's configuration names. */
 admin.delete("/ai/:workload", async (c) => {
   const workload = c.req.param("workload");
   if (!isAiWorkload(workload)) return c.json({ error: "no such workload" }, 404);
-  return save(c.env, c.var.userId, workload, null);
+  await saveSetting(c.env, c.var.userId, workload, null, { via: "admin" });
+  return c.json(await aiSettings(c.env));
 });
 
 /**
@@ -147,26 +160,49 @@ admin.post("/ai/reembed", async (c) => {
   return c.json(await aiSettings(c.env));
 });
 
-async function save(
+/** Where a change of model came from: the admin page, or a bench run (decision 338). */
+export type SettingSource =
+  | { via: "admin" }
+  | { via: "bench"; runId: string; score: number; cases: number; datasetVersion: string };
+
+/**
+ * Writes a workload's setting (null: back to the default) and records the change in
+ * `ai_settings_changes`, with the setting before and after, who made it and from where.
+ */
+export async function saveSetting(
   env: Env,
   userId: string,
   workload: Workload,
   setting: WorkloadSetting | null,
-): Promise<Response> {
+  source: SettingSource,
+): Promise<void> {
   const before = settingOf(await effectiveConfig(env, { fresh: true }), workload);
-  if (setting)
-    await env.DB.prepare(
-      `INSERT INTO ai_settings (workload, setting, updated_by, updated_at) VALUES (?, ?, ?, ?)
-       ON CONFLICT (workload) DO UPDATE SET setting = excluded.setting,
-         updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
-    )
-      .bind(workload, JSON.stringify(setting), userId, Date.now())
-      .run();
-  else await env.DB.prepare("DELETE FROM ai_settings WHERE workload = ?").bind(workload).run();
+  const at = Date.now();
+  const write = setting
+    ? env.DB.prepare(
+        `INSERT INTO ai_settings (workload, setting, updated_by, updated_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (workload) DO UPDATE SET setting = excluded.setting,
+           updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+      ).bind(workload, JSON.stringify(setting), userId, at)
+    : env.DB.prepare("DELETE FROM ai_settings WHERE workload = ?").bind(workload);
+  await env.DB.batch([
+    write,
+    env.DB.prepare(
+      `INSERT INTO ai_settings_changes (id, workload, before, after, changed_by, source, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      newId(),
+      workload,
+      JSON.stringify(before),
+      setting ? JSON.stringify(setting) : null,
+      userId,
+      JSON.stringify(source),
+      at,
+    ),
+  ]);
   forgetSettings();
   const after = settingOf(await effectiveConfig(env, { fresh: true }), workload);
   if (embeddingChanged(before, after)) await startReembed(env, after.model);
-  return Response.json(await aiSettings(env));
 }
 
 type InviteRow = {

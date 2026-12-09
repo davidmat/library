@@ -1,8 +1,0 @@
-// Used only by the evaluation command (scripts/eval.ts): Wrangler's remote AI binding lets it call
-// AI Gateway the way the API Worker does. It is never deployed.
-{
-  "$schema": "../../../node_modules/wrangler/config-schema.json",
-  "name": "library-model-evaluation",
-  "compatibility_date": "2026-12-01",
-  "ai": { "binding": "AI" }
-}

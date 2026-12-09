@@ -23,6 +23,7 @@ jobs:
       api-url: https://api.library.stage.davidmat.com
       web-url: https://library.stage.davidmat.com
       mcp-url: https://mcp.library.stage.davidmat.com
+      bench-url: https://bench.library.stage.davidmat.com
     secrets: inherit
 
   # Runs only when staging deployed and its /health check reported this commit.
@@ -34,4 +35,5 @@ jobs:
       api-url: https://api.library.davidmat.com
       web-url: https://library.davidmat.com
       mcp-url: https://mcp.library.davidmat.com
+      bench-url: https://bench.library.davidmat.com
     secrets: inherit

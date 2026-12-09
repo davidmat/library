@@ -5,7 +5,7 @@
  * YouTube moment) before it embeds and links it, so it is found by search. An item marked "do not
  * process" sends nothing to a model provider: its captures keep no description (decision 33).
  */
-import { BudgetRefused, type Models } from "@library/ai";
+import { BudgetRefused, DESCRIBE_INSTRUCTIONS, type Models } from "@library/ai";
 import { blockText, contentText } from "@library/reader/text";
 import {
   type Block,
@@ -394,9 +394,6 @@ export async function youtubeFrame(
     return null;
   }
 }
-
-const DESCRIBE_INSTRUCTIONS =
-  "You describe an image the owner of a personal library captured from something they read or watched, so they can find it again by searching. Say in two to four plain sentences what it shows: the subject, any text, numbers or labels that matter, and what a chart, diagram or code shows. Write in English. Do not guess beyond what is visible and given; do not start with 'This image'.";
 
 const WATCH_PROMPT =
   "Describe in two to four plain English sentences what is on screen in this part of the video: the scene, any slide, code, diagram or text and what it says. Do not describe the speech.";

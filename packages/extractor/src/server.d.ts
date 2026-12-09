@@ -8,5 +8,7 @@ export * from "./types";
 import type { ExtractInput, Extraction } from "./types";
 
 export declare function extract(input: ExtractInput): Promise<Extraction>;
+/** The page as the repair stage sends it to the model (used by the model test bench). */
+export declare function repairInput(html: string, limit?: number): string;
 export declare const DEFUDDLE_VERSION: string;
 export declare const READABILITY_VERSION: string;
