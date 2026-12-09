@@ -169,6 +169,24 @@ export async function copyDatabase(
 
   await to.batch(after.map((row) => ({ sql: row.sql })));
 
+  // AUTOINCREMENT counters: copied rows only raise them to the highest row left, but the sync
+  // cursor must never hand out a number a deleted row once had.
+  const sequences = schema.some((row) => row.name === "sqlite_sequence")
+    ? (await from.rows("SELECT name, CAST(seq AS TEXT) FROM sqlite_sequence")).rows
+    : [];
+  await to.batch(
+    sequences.flatMap(([table, seq]) => [
+      {
+        sql: "UPDATE sqlite_sequence SET seq = CAST(?1 AS INTEGER) WHERE name = ?2",
+        params: [seq, table],
+      },
+      {
+        sql: "INSERT INTO sqlite_sequence (name, seq) SELECT ?2, CAST(?1 AS INTEGER) WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = ?2)",
+        params: [seq, table],
+      },
+    ]),
+  );
+
   // Every row compared on both sides, value and type: a row written to the old database while
   // the copy ran, or a value the copy changed, stops the deploy.
   const differing: string[] = [];
@@ -193,6 +211,13 @@ export async function copyDatabase(
     if (a.length !== b.length) differing.push(`${table} (${a.length} rows, copied ${b.length})`);
     else if (a.some((row, i) => row !== b[i])) differing.push(`${table} (values differ)`);
   }
+  const counters = async (db: ReturnType<typeof d1>) =>
+    JSON.stringify(
+      sequences.length > 0
+        ? (await db.rows("SELECT name, CAST(seq AS TEXT) FROM sqlite_sequence ORDER BY name")).rows
+        : [],
+    );
+  if ((await counters(from)) !== (await counters(to))) differing.push("sqlite_sequence");
   if (differing.length > 0) throw new Error(`Copy is incomplete: ${differing.join(", ")}`);
   const broken = await to.rows("SELECT count(*) FROM pragma_foreign_key_check");
   if (Number(broken.rows[0]?.[0]) > 0) throw new Error("Copy breaks foreign keys");

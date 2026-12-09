@@ -42,6 +42,7 @@ function source() {
     PRAGMA foreign_keys = ON;
     CREATE TABLE _cf_KV (key TEXT PRIMARY KEY, value BLOB);
     CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
+    CREATE TABLE changes (cursor INTEGER PRIMARY KEY AUTOINCREMENT, what TEXT);
     CREATE TABLE users (id TEXT PRIMARY KEY, public_key BLOB, score REAL, big INTEGER);
     -- Created before the table it points to, as later migrations sometimes do.
     CREATE TABLE notes (id TEXT PRIMARY KEY, item_id TEXT NOT NULL REFERENCES items(id), body TEXT);
@@ -53,6 +54,8 @@ function source() {
     END;
     INSERT INTO _cf_KV VALUES ('internal', x'00');
     INSERT INTO d1_migrations (name) VALUES ('0001_init.sql'), ('0002_items.sql');
+    INSERT INTO changes (what) VALUES ('one'), ('two'), ('three');
+    DELETE FROM changes WHERE cursor = 3;
     INSERT INTO users VALUES ('u1', 'stored as text', 2.0, 9007199254740993), ('u2', x'DEADBEEF', 0.5, NULL);
     INSERT INTO items VALUES ('i1', 'u1', 'First'), ('i2', 'u2', 'Second');
   `);
@@ -70,6 +73,7 @@ describe("plan", () => {
     const { tables, after, virtual } = plan(schema);
     expect(tables.map((t) => t.name)).toEqual([
       "d1_migrations",
+      "changes",
       "users",
       "notes",
       "items",
@@ -130,7 +134,10 @@ describe("copyDatabase", () => {
     expect(
       rows(to, "SELECT target_id FROM search_index WHERE search_index MATCH 'Europe'"),
     ).toEqual([{ target_id: "n-new" }]);
-    expect(log.at(-1)).toBe("Copied 5 tables");
+    // The sync cursor carries on after the highest number it ever gave, not the highest left.
+    to.prepare("INSERT INTO changes (what) VALUES ('after the move')").run();
+    expect(rows(to, "SELECT max(cursor) AS c FROM changes")).toEqual([{ c: 4 }]);
+    expect(log.at(-1)).toBe("Copied 6 tables");
   });
 
   it("stops when the source changed while it copied", async () => {
