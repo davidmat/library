@@ -181,6 +181,8 @@ describe("WebMCP", () => {
   it("knows the open item or page from the address", () => {
     expect(openTarget("/items/abc")).toEqual({ item: "abc" });
     expect(openTarget("/encyclopedia/p%201")).toEqual({ page: "p 1" });
+    // A malformed address reads as nothing open, not as an error.
+    expect(openTarget("/items/%E0%A4%A")).toEqual({});
     expect(openTarget("/library")).toEqual({});
   });
 

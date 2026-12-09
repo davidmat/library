@@ -41,11 +41,21 @@ const reasonField = string("Why, in a few words; shown to the owner in the activ
 
 /** The item or Encyclopedia page the owner has open, from the address. */
 export function openTarget(path: string): { item?: string; page?: string } {
-  const item = path.match(/^\/items\/([^/?#]+)/)?.[1];
-  if (item) return { item: decodeURIComponent(item) };
-  const page = path.match(/^\/encyclopedia\/([^/?#]+)/)?.[1];
-  if (page) return { page: decodeURIComponent(page) };
+  const item = decode(path.match(/^\/items\/([^/?#]+)/)?.[1]);
+  if (item) return { item };
+  const page = decode(path.match(/^\/encyclopedia\/([^/?#]+)/)?.[1]);
+  if (page) return { page };
   return {};
+}
+
+/** A path segment decoded, or undefined when it is missing or not valid percent-encoding. */
+function decode(segment: string | undefined): string | undefined {
+  if (!segment) return undefined;
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return undefined;
+  }
 }
 
 const text = (value: unknown, name: string): string => {
