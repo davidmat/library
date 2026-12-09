@@ -28,6 +28,8 @@ export interface Extraction {
   blocks: Block[];
   title: string | null;
   author: string | null;
+  /** The day the page says it was published (YYYY-MM-DD), when it says one (decision 327). */
+  published: string | null;
   language: string | null;
   /** The item type the page turned out to be, when a site extractor decided it. */
   type: ItemType | null;

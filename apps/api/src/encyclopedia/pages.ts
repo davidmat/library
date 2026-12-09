@@ -23,6 +23,7 @@ import type {
 import { Highlights } from "../highlights";
 import { ITEM_COLUMNS, type ItemRow, toItem } from "../library";
 import { Comments } from "./comments";
+import { asOfOf } from "./dates";
 import { type CitationRef, refKey, type SourceText } from "./text";
 
 export interface PageRow {
@@ -214,7 +215,8 @@ export class Encyclopedia {
   async citations(pageId: string, revision: number): Promise<PageCitation[]> {
     const { results } = await this.db
       .prepare(
-        `SELECT c.target_type, c.target_id, c.item_id, i.title, i.url, i.shelf,
+        `SELECT c.target_type, c.target_id, c.item_id, i.title, i.url, i.shelf, i.published_on,
+           i.created_at AS saved_at, n.created_at AS noted_at,
            h.quote AS quote, h.kind AS kind, h.moment AS moment, h.media_type AS media_type,
            h.description AS description, h.time_start AS time_start, h.time_end AS time_end, n.body AS note
          FROM page_citations c
@@ -231,6 +233,9 @@ export class Encyclopedia {
         title: string | null;
         url: string | null;
         shelf: Shelf | null;
+        published_on: string | null;
+        saved_at: number | null;
+        noted_at: number | null;
         quote: string | null;
         kind: HighlightKind | null;
         moment: number | null;
@@ -247,6 +252,7 @@ export class Encyclopedia {
       title: r.title?.trim() || r.url,
       quote: r.target_type === "highlight" ? r.quote : r.target_type === "note" ? r.note : null,
       shelf: r.shelf,
+      asOf: asOfOf({ publishedOn: r.published_on, savedAt: r.saved_at, notedAt: r.noted_at }),
       // What a figure shows (decision 281): the capture, and where in the video it is.
       capture:
         r.target_type === "highlight" && r.kind && r.kind !== "text"

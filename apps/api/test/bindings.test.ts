@@ -32,6 +32,7 @@ describe("bindings", () => {
       "0032_job_runs.sql",
       "0033_encyclopedia_retake.sql",
       "0034_feed_reader.sql",
+      "0035_published_on.sql",
     ]);
   });
 

@@ -13,6 +13,7 @@ const ITEM: Item = {
   url: "https://example.com/a",
   title: "Errors are values",
   author: null,
+  publishedOn: null,
   site: "example.com",
   language: "en",
   status: "ready",

@@ -16,6 +16,7 @@ const item = (over: Partial<Item>): Item => ({
   url: "https://example.com/a",
   title: "Title",
   author: null,
+  publishedOn: null,
   site: "example.com",
   language: "en",
   status: "ready",

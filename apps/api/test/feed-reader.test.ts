@@ -15,6 +15,7 @@ import {
 } from "@library/schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENTRY_LIFETIME_MS, runSchedule } from "../src/periodicals";
+import type { PipelineMessage } from "../src/pipeline";
 import { call, createUser, drainQueue, noFetch, queued, resetModels, testEnv } from "./helpers";
 
 const FIXTURES = import.meta.glob("../../../packages/sources/test/fixtures/*", {
@@ -504,26 +505,39 @@ describe("sources", () => {
 
   it("imports a list of hundreds of feeds in one request, with every first check queued", async () => {
     const { cookie } = await createUser();
-    queued.length = 0;
+    // The 600 first checks go to this test's own queue: in the shared one, another file's
+    // drainQueue would pick them up and run them all inside its own test (it timed out on CI).
+    const sent: PipelineMessage[] = [];
+    const ingest = {
+      async send(body: PipelineMessage) {
+        sent.push(body);
+      },
+      async sendBatch(messages: Iterable<{ body: PipelineMessage }>) {
+        for (const message of messages) sent.push(message.body);
+      },
+    } as unknown as Queue;
     const outlines = Array.from(
       { length: 600 },
       (_, i) => `<outline text="Blog ${i}" type="rss" xmlUrl="https://blog${i}.example.org/feed"/>`,
     ).join("");
-    const response = await call("/sources/import?kind=feed", {
-      method: "POST",
-      cookie,
-      body: `<?xml version="1.0"?><opml version="1.0"><body><outline text="Many">${outlines}</outline><outline text="Bad" xmlUrl="ftp://bad"/></body></opml>`,
-      headers: { "Content-Type": "text/x-opml" },
-    });
+    const response = await call(
+      "/sources/import?kind=feed",
+      {
+        method: "POST",
+        cookie,
+        body: `<?xml version="1.0"?><opml version="1.0"><body><outline text="Many">${outlines}</outline><outline text="Bad" xmlUrl="ftp://bad"/></body></opml>`,
+        headers: { "Content-Type": "text/x-opml" },
+      },
+      { ...testEnv, INGEST: ingest },
+    );
     expect(response.status).toBe(200);
     const report = SourceImport.parse(await response.json());
     expect(report.sources.filter((s) => s.outcome === "added")).toHaveLength(600);
     expect(report.sources.at(-1)).toMatchObject({ outcome: "refused" });
-    expect(queued.filter((m) => m.stage === "check")).toHaveLength(600);
+    expect(sent.filter((m) => m.stage === "check")).toHaveLength(600);
     const list = await sources(cookie);
     expect(list).toHaveLength(600);
     expect(list.every((s) => s.folder === "Many" && s.title?.startsWith("Blog "))).toBe(true);
-    queued.length = 0;
   });
 
   it("refuses a file that is not a list", async () => {

@@ -390,6 +390,7 @@ export function pageParts({ body, citations, mediaUrl }: PageBodyProps): {
                     {" "}
                     · {source.type === "item" ? "the item" : `your ${source.type}`}
                     {source.shelf ? ` · ${source.shelf}` : ""}
+                    {source.asOf ? ` · ${asOfText(source.asOf)}` : ""}
                   </small>
                 ) : null}
               </li>
@@ -399,6 +400,21 @@ export function pageParts({ body, citations, mediaUrl }: PageBodyProps): {
       </section>
     ) : null,
   };
+}
+
+/** When what a source says was true (decision 327), as the Sources list shows it. */
+export function asOfText(asOf: NonNullable<PageCitation["asOf"]>): string {
+  const when = new Date(`${asOf.day}T00:00:00Z`).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  return asOf.basis === "published"
+    ? when
+    : asOf.basis === "written"
+      ? `written ${when}`
+      : `saved ${when}`;
 }
 
 /** The plain text of a body, as a comment's passage is found in it. */

@@ -33,6 +33,8 @@ export interface ItemRow {
   url: string;
   title: string | null;
   author: string | null;
+  /** The day the item says it was published (decision 327); older rows may lack the column. */
+  published_on?: string | null;
   site: string | null;
   language: string | null;
   status: ItemStatus;
@@ -63,7 +65,7 @@ export type Stage = "snapshot" | "extract" | "transcribe" | "enrich" | "connect"
 export const STAGE_LEASE_MS = 16 * 60 * 1000;
 
 export const ITEM_COLUMNS =
-  "id, type, url, title, author, site, language, status, error, shelf, shelf_changed_at, shelf_changed_by, touched_at, resurfaced_at, progress, reading_offset, reading_fraction, media_position, page, triage_score, not_for_publication, do_not_process, enrichment, created_at, updated_at";
+  "id, type, url, title, author, published_on, site, language, status, error, shelf, shelf_changed_at, shelf_changed_by, touched_at, resurfaced_at, progress, reading_offset, reading_fraction, media_position, page, triage_score, not_for_publication, do_not_process, enrichment, created_at, updated_at";
 
 /** Reading this share of an item or more counts as reaching its end ("Finished?"). */
 export const FINISHED_FRACTION = 0.97;
@@ -81,6 +83,7 @@ export function toItem(row: ItemRow): Item {
     url: row.url,
     title: row.title,
     author: row.author,
+    publishedOn: row.published_on ?? null,
     site: row.site,
     language: row.language,
     status: row.status,
@@ -270,6 +273,7 @@ export class Library {
       url,
       title: options.title ?? null,
       author: null,
+      publishedOn: null,
       site: siteOf(url) || null,
       language: null,
       status: "queued",
@@ -404,6 +408,8 @@ export class Library {
       trace: unknown;
       title: string | null;
       author: string | null;
+      /** The day the page says it was published; documents and media give none. */
+      published?: string | null;
       language: string | null;
       /** Set when the extractor decided the item's type (a site extractor). */
       type?: ItemType | null;
@@ -487,6 +493,7 @@ export class Library {
           error: null,
           title: content.title,
           author: content.author,
+          ...(content.published !== undefined ? { publishedOn: content.published } : {}),
           language: content.language,
           ...(content.type ? { type: content.type } : {}),
           ...(enrichment ? { enrichment } : {}),
@@ -733,6 +740,7 @@ export class Library {
         | "error"
         | "title"
         | "author"
+        | "publishedOn"
         | "language"
         | "progress"
         | "readingOffset"

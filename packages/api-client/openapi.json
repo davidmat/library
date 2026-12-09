@@ -1636,6 +1636,27 @@
         ],
         "additionalProperties": false
       },
+      "CitationAsOf": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "published",
+              "saved",
+              "written"
+            ]
+          }
+        },
+        "required": [
+          "day",
+          "basis"
+        ],
+        "additionalProperties": false
+      },
       "CitationType": {
         "type": "string",
         "enum": [
@@ -3233,6 +3254,12 @@
               "null"
             ]
           },
+          "publishedOn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "site": {
             "type": [
               "string",
@@ -3346,6 +3373,7 @@
           "url",
           "title",
           "author",
+          "publishedOn",
           "site",
           "language",
           "status",
@@ -4887,6 +4915,16 @@
               }
             ]
           },
+          "asOf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CitationAsOf"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "capture": {
             "anyOf": [
               {
@@ -4937,6 +4975,7 @@
           "title",
           "quote",
           "shelf",
+          "asOf",
           "capture"
         ],
         "additionalProperties": false
