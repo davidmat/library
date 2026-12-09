@@ -350,24 +350,24 @@ export function Library({
   initialFilter?: AllFilter;
 }) {
   const [filter, setFilter] = useState<AllFilter>(view === "all" ? initialFilter : {});
-  const [collections, setCollections] = useState<Collection[]>([]);
+  // null until loaded; [] when there are none or they could not be loaded.
+  const [collections, setCollections] = useState<Collection[] | null>(null);
   useEffect(() => {
     if (view !== "all") return;
     api.listCollections().then(
-      (list) => {
-        setCollections(list.collections);
-        // A Collection from the address or the saved filter that no longer exists is dropped.
-        setFilter((current) => {
-          if (!current.collection || list.collections.some((c) => c.id === current.collection))
-            return current;
-          const next = without(current, "collection");
-          keepFilter(next);
-          return next;
-        });
-      },
+      (list) => setCollections(list.collections),
       () => setCollections([]),
     );
   }, [api, view]);
+  // A Collection from the address or the saved filter that no longer exists, or that cannot be
+  // checked because the Collections failed to load, is dropped, so the filters never hide it.
+  useEffect(() => {
+    if (!collections || !filter.collection) return;
+    if (collections.some((c) => c.id === filter.collection)) return;
+    const next = without(filter, "collection");
+    keepFilter(next);
+    setFilter(next);
+  }, [collections, filter]);
   const [items, setItems] = useState<Item[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -519,7 +519,7 @@ export function Library({
         {view === "all" ? (
           <AllFilters
             filter={filter}
-            collections={collections}
+            collections={collections ?? []}
             onChange={(next) => {
               setShown(PAGE_SIZE);
               setFilter(next);

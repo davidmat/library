@@ -262,6 +262,27 @@ describe("Library views", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  it("drops a Collection filter when the Collections cannot be loaded (PR 104 review)", async () => {
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    const listCollections = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    render(
+      <Library
+        api={fakeApi({ listItems, listCollections })}
+        me={me}
+        view="all"
+        initialFilter={{ collection: "c1" }}
+      />,
+    );
+    await act(async () => {});
+    await act(async () => {});
+    expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE });
+    expect(window.location.search).toBe("?shelf=all");
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("filters All by Collection", async () => {
     const listItems = vi.fn(async () => ({ items: [], next: null }));
     const listCollections = vi.fn(async () => ({
