@@ -44,7 +44,7 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
   // "drop", "retire" and "shelve" ask only with the item named ("retire the repo"), or with a bare
   // "it", "this" or "that" (see PRONOUN_ARCHIVE): "drop the second paragraph" is about the page.
   archive:
-    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (the|this|that) (repo|repository|item|article|source|link|video|pdf|paper|book|post|tool)\b/i,
+    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (the|this|that) (repo|repository|item|article|video|pdf|paper|book)\b/i,
   done: /\b(done|finished|mark(ed)? (it |this )?as read)\b/i,
   delete: /\b(delete|remove|trash|bin|get rid of)\b/i,
   collection: /\bcollections?\b/i,
@@ -57,8 +57,7 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
  */
 const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
 /** The kind of thing a bare "it" must point at: the comment or message names an item. */
-const ITEM_NOUN =
-  /\b(repo|repository|item|article|source|link|video|pdf|paper|book|post|tool|library|package)\b/i;
+const ITEM_NOUN = /\b(repo|repository|item|article|video|pdf|paper|book)\b/i;
 
 /** Where the owner's words came from: a comment on a page, or a message in Chat. */
 export type Instruction =
