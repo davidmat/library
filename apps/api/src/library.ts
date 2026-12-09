@@ -380,7 +380,12 @@ export class Library {
    */
   async restartCapture(itemId: string): Promise<boolean> {
     const at = now();
-    // The claim and its change row in one batch; the row is written only if the claim took.
+    // The claim, its change row and its job row in one batch; the rows are written only if the
+    // claim took, so a failed write leaves no item queued without a job to recover it.
+    const took = {
+      sql: "EXISTS (SELECT 1 FROM items WHERE user_id = ? AND id = ? AND status = 'queued' AND updated_at = ?)",
+      bind: [this.userId, itemId, at],
+    };
     const [claim] = await this.db.batch([
       this.db
         .prepare(
@@ -394,15 +399,18 @@ export class Library {
         itemId,
         { status: "queued", error: null, updatedAt: at },
         "upsert",
-        {
-          sql: "EXISTS (SELECT 1 FROM items WHERE user_id = ? AND id = ? AND status = 'queued' AND updated_at = ?)",
-          bind: [this.userId, itemId, at],
-        },
+        took,
       ),
+      this.db
+        .prepare(
+          `INSERT INTO jobs (id, user_id, item_id, stage, target_id, status, created_at, updated_at)
+           SELECT ?, ?, ?, 'snapshot', '', 'queued', ?, ? WHERE ${took.sql}
+           ON CONFLICT (item_id, stage, target_id) DO UPDATE SET status = excluded.status,
+             updated_at = excluded.updated_at, attempts = 0, error = NULL`,
+        )
+        .bind(newId(), this.userId, itemId, at, at, ...took.bind),
     ]);
-    if (!claim?.results.length) return false;
-    await this.db.batch([this.jobRow(itemId, "snapshot", "queued", at)]);
-    return true;
+    return Boolean(claim?.results.length);
   }
 
   /** Puts an item back as it was before a restarted capture that could not be started. */

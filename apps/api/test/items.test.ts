@@ -160,6 +160,13 @@ describe("saving", () => {
     expect(made.status).toBe(201);
     const replaced = SaveResponse.parse(await (await save(cookie, { url, html: ARTICLE })).json());
     expect(replaced.id).toBe(id);
+    // The claim wrote the snapshot job with it, so a lost message is recovered like any other.
+    const job = await env.DB.prepare(
+      "SELECT status FROM jobs WHERE item_id = ? AND stage = 'snapshot' AND target_id = ''",
+    )
+      .bind(id)
+      .first<{ status: string }>();
+    expect(job?.status).toBe("queued");
     await drainQueue();
     // The highlight is kept, anchored in the browser's page (which has a different title).
     const { highlights } = ItemHighlights.parse(
