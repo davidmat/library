@@ -2,10 +2,10 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 import {
   changedSinceCopy,
-  compareDatabases,
   copyDatabase,
   copyOrder,
   plan,
+  writtenSinceCopy,
 } from "./move-database.ts";
 import type { Api } from "./provision.ts";
 
@@ -151,17 +151,16 @@ describe("copyDatabase", () => {
     const api = fakeD1({ west: from, europe: new DatabaseSync(":memory:") });
     const copied = await copyDatabase(api, "west", "europe", () => {});
     expect(await changedSinceCopy(api, "west", copied)).toEqual([]);
-    expect(await compareDatabases(api, "west", "europe")).toEqual([]);
     from.prepare("UPDATE items SET title = 'Renamed' WHERE id = 'i1'").run();
     from.prepare("INSERT INTO d1_migrations (name) VALUES ('0003_late.sql')").run();
     expect(await changedSinceCopy(api, "west", copied)).toEqual(["d1_migrations", "items"]);
-    expect(await compareDatabases(api, "west", "europe")).toEqual(["items"]);
   });
 
-  it("does not count what migrations added to a copy that is not live yet", async () => {
+  it("names the tables a copy changed after it was made, not what migrations added", async () => {
     const to = new DatabaseSync(":memory:");
-    const api = fakeD1({ west: source(), europe: to });
+    const api = fakeD1({ west: source(), europe: to, empty: new DatabaseSync(":memory:") });
     await copyDatabase(api, "west", "europe", () => {});
+    expect(await writtenSinceCopy(api, "europe")).toEqual([]);
     // The deploy applied a migration to the copy, then failed before the copy went live.
     to.exec(`
       INSERT INTO d1_migrations (name) VALUES ('0004_next.sql');
@@ -169,7 +168,11 @@ describe("copyDatabase", () => {
       INSERT INTO added VALUES ('a1');
       ALTER TABLE items ADD COLUMN added TEXT DEFAULT 'x';
     `);
-    expect(await compareDatabases(api, "west", "europe")).toEqual([]);
+    expect(await writtenSinceCopy(api, "europe")).toEqual([]);
+    // Live, it took writes.
+    to.exec("UPDATE items SET title = 'Renamed' WHERE id = 'i1'");
+    expect(await writtenSinceCopy(api, "europe")).toEqual(["items"]);
+    expect(await writtenSinceCopy(api, "empty")).toBeNull();
   });
 
   it("stops when the source changed while it copied", async () => {

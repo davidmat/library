@@ -173,21 +173,34 @@ describe("provision, moving the database (decision 410)", () => {
 
   const live = { d1: true, oldD1: true, live: "west-id", r2: true, queue: true, index: true };
 
-  it("keeps a copy that is not live yet while it still matches the old database", async () => {
+  it("copies again over a copy that is not live and took no writes", async () => {
+    // A deploy that copied and then failed: the old database stayed live and moved on.
     const { api, calls } = fakeAccount(live);
-    const same = async () => [];
-    expect((await provision(api, resources, () => {}, noCopyEver, same)).databaseId).toBe("old-id");
-    expect(calls.some((c) => c.startsWith("DELETE"))).toBe(false);
+    const untouched = async () => [];
+    const copies: string[] = [];
+    const copy = async (_: Api, from: string, to: string) => {
+      copies.push(`${from} -> ${to}`);
+      return {};
+    };
+    expect((await provision(api, resources, () => {}, copy, untouched)).databaseId).toBe("new-id");
+    expect(calls).toContain("DELETE /d1/database/old-id");
+    expect(copies).toEqual(["west-id -> new-id"]);
   });
 
-  it("deletes nothing and stops when a copy that is not live differs from the old database", async () => {
-    // After a failed deploy the old database moved on; after a rollback past the move the copy
-    // holds the newer writes. Either way a person decides.
-    for (const state of [live, { ...live, live: undefined }]) {
+  it("deletes nothing and stops when a copy that is not live took writes, or cannot tell", async () => {
+    // After a rollback past the move the copy holds the newer writes: a person decides.
+    for (const [state, written, message] of [
+      [
+        live,
+        async () => ["items", "changes"],
+        /took writes after it was copied, in: items, changes/,
+      ],
+      [{ ...live, live: undefined }, async () => ["items"], /in: items/],
+      [live, async () => null, /does not say what it was copied from/],
+    ] as const) {
       const { api, calls } = fakeAccount(state);
-      const differs = async () => ["items", "changes"];
-      await expect(provision(api, resources, () => {}, noCopyEver, differs)).rejects.toThrow(
-        /differs from library-staging in: items, changes/,
+      await expect(provision(api, resources, () => {}, noCopyEver, written)).rejects.toThrow(
+        message,
       );
       expect(calls.some((c) => c.startsWith("DELETE"))).toBe(false);
     }

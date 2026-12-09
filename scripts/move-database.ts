@@ -22,6 +22,9 @@ export const MOVES: Record<string, { from: string; location: string }> = {
 
 export type SchemaRow = { type: string; name: string; tbl_name: string; sql: string };
 
+/** Where a copy keeps the fingerprints of what it was given. */
+const COPIED = "_move_copied";
+
 const FTS_SHADOW = ["_data", "_idx", "_content", "_docsize", "_config"];
 
 /** Tables, indexes and triggers to recreate, in the order to create them. */
@@ -31,6 +34,7 @@ export function plan(schema: SchemaRow[]) {
     .map((row) => row.name);
   const internal = (name: string) =>
     name.startsWith("_cf_") ||
+    name === COPIED ||
     name.startsWith("sqlite_") ||
     virtual.some((v) => FTS_SHADOW.some((suffix) => name === `${v}${suffix}`));
   const kept = schema.filter((row) => !internal(row.name) && !internal(row.tbl_name));
@@ -210,6 +214,16 @@ export async function copyDatabase(
   if (differing.length > 0) throw new Error(`Copy is incomplete: ${differing.join(", ")}`);
   const broken = await to.rows("SELECT count(*) FROM pragma_foreign_key_check");
   if (Number(broken.rows[0]?.[0]) > 0) throw new Error("Copy breaks foreign keys");
+  // The copy remembers what it was given, so a later deploy can tell whether it took writes.
+  await to.batch([
+    {
+      sql: `CREATE TABLE ${COPIED} (name TEXT PRIMARY KEY, columns TEXT NOT NULL, hash TEXT NOT NULL)`,
+    },
+    ...Object.entries(fingerprints).map(([table, { columns, hash }]) => ({
+      sql: `INSERT INTO ${COPIED} (name, columns, hash) VALUES (?, ?, ?)`,
+      params: [table, JSON.stringify(columns), hash],
+    })),
+  ]);
   log(`Copied ${order.length} tables`);
   return fingerprints;
 }
@@ -248,25 +262,24 @@ export async function changedSinceCopy(api: Api, fromId: string, copied: Fingerp
   return changed;
 }
 
-/** The tables whose rows differ between two databases with the same schema (empty: the same). */
-export async function compareDatabases(api: Api, aId: string, bId: string): Promise<string[]> {
-  const [a, b] = [d1(api, aId), d1(api, bId)];
-  const schema = (
-    await a.rows("SELECT type, name, tbl_name, sql FROM sqlite_master WHERE sql IS NOT NULL")
-  ).rows.map(([type, name, tbl_name, sql]) => ({ type, name, tbl_name, sql }) as SchemaRow);
-  const differing: string[] = [];
-  for (const { name } of plan(schema).tables) {
-    // Migrations run on the copy before the deploy that puts it live, so a failed deploy leaves
-    // the copy ahead of the old database here by design. Tables and columns the copy gained are
-    // not compared either, because the list comes from the old database.
-    if (name === "d1_migrations") continue;
-    const columns = (await a.rows("SELECT name FROM pragma_table_info(?)", [name])).rows.map(
-      ([column]) => quoteName(String(column)),
-    );
-    const [x, y] = [await readTable(a, name, columns), await readTable(b, name, columns)];
-    if (x.length !== y.length || x.some((row, i) => row !== y[i])) differing.push(name);
+/**
+ * The tables of a copy that changed after it was made: writes it took as the live library.
+ * Null when the copy does not say what it was given. Migrations run on the copy before the
+ * deploy that puts it live, so its migration list and the tables and columns it gained do not
+ * count: only the rows and columns it was copied with are compared.
+ */
+export async function writtenSinceCopy(api: Api, copyId: string): Promise<string[] | null> {
+  const copy = d1(api, copyId);
+  const kept = await copy.rows("SELECT count(*) FROM sqlite_master WHERE name = ?", [COPIED]);
+  if (Number(kept.rows[0]?.[0]) === 0) return null;
+  const copied = (await copy.rows(`SELECT name, columns, hash FROM ${COPIED} ORDER BY name`)).rows;
+  const written: string[] = [];
+  for (const [table, columns, hash] of copied) {
+    if (table === "d1_migrations") continue;
+    const rows = await readTable(copy, String(table), JSON.parse(String(columns)) as string[]);
+    if (digest(rows) !== hash) written.push(String(table));
   }
-  return differing;
+  return written;
 }
 
 /** What the deploy that copied writes for the check after the new API is live. */

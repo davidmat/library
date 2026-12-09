@@ -12,11 +12,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { applyEdits, modify, parse } from "jsonc-parser";
 import {
-  compareDatabases,
   copyDatabase,
   MOVE_CHECK,
   MOVES,
   type MoveCheck,
+  writtenSinceCopy,
 } from "./move-database.ts";
 
 /** Decision 80: the index is created before the embedding model is chosen (milestone 5). */
@@ -140,15 +140,15 @@ async function moveDatabase(
   worker: string | null,
   log: Log,
   copy: typeof copyDatabase,
-  compare: typeof compareDatabases,
+  written: typeof writtenSinceCopy,
 ): Promise<{ id: string; moved?: MoveCheck }> {
   const old = await findDatabase(api, move.from);
-  const existing = await findDatabase(api, name);
+  let existing = await findDatabase(api, name);
   if (existing && old) {
-    // A copy the live Worker uses is the library now. One it does not use is kept only while it
-    // still matches the old database; otherwise a person decides, because either side may hold
-    // writes the other lacks (a deploy that copied and then failed, or a rollback past the move).
-    // Nothing here deletes a database that may have taken writes.
+    // A copy the live Worker uses is the library now. One it does not use is made again while it
+    // has taken no writes since the copy (a deploy that copied and then failed: the old database
+    // stayed live and moved on). One that took writes was live once (a rollback past the move),
+    // so a person decides. Nothing here deletes a database that may have taken writes.
     let bindings: { type: string; id?: string; database_id?: string }[] = [];
     if (worker) {
       const live = await api("GET", `/workers/scripts/${worker}/settings`);
@@ -159,13 +159,16 @@ async function moveDatabase(
         bindings = (live.result as { bindings?: typeof bindings }).bindings ?? [];
     }
     if (!bindings.some((b) => b.type === "d1" && (b.id ?? b.database_id) === existing)) {
-      const differing = await compare(api, old, existing);
-      if (differing.length > 0)
+      const changed = await written(api, existing);
+      if (changed === null || changed.length > 0)
         throw new Error(
-          `D1 ${name} exists but is not live, and differs from ${move.from} in: ${differing.join(", ")}. ` +
+          `D1 ${name} exists but is not live, and ${changed ? `took writes after it was copied, in: ${changed.join(", ")}` : "does not say what it was copied from"}. ` +
             `Decide which holds the library: delete ${name} to copy ${move.from} again, or deploy to put it live.`,
         );
-      log(`D1 ${name}: not live yet, and still matches ${move.from}`);
+      // It never served the library, so the old database is the newer one: copy it again.
+      log(`D1 ${name}: not live and never written to; copying ${move.from} again`);
+      await api("DELETE", `/d1/database/${existing}`);
+      existing = null;
     }
   }
   if (existing) {
@@ -203,7 +206,7 @@ export async function provision(
   resources: Resources,
   log: Log,
   copy: typeof copyDatabase = copyDatabase,
-  compare: typeof compareDatabases = compareDatabases,
+  written: typeof writtenSinceCopy = writtenSinceCopy,
 ): Promise<Provisioned> {
   let databaseId: string | null = null;
   let moved: MoveCheck | undefined;
@@ -217,7 +220,7 @@ export async function provision(
         resources.worker,
         log,
         copy,
-        compare,
+        written,
       );
       databaseId = result.id;
       moved = result.moved;
