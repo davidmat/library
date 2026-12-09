@@ -1,0 +1,113 @@
+{
+  "format": "rss",
+  "title": "Dropbox Tech Blog",
+  "siteUrl": "https://dropbox.tech",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://dropbox.tech/machine-learning/how-two-engineer-side-projects-became-the-agent-taking-action-inside-dropbox",
+      "url": "https://dropbox.tech/machine-learning/how-two-engineer-side-projects-became-the-agent-taking-action-inside-dropbox",
+      "title": "How two engineer side projects became the agent taking action inside Dropbox",
+      "author": "Daniel Reiter Horn,Rich Chan",
+      "published": "2026-11-05T14:00:00Z",
+      "words": 2360,
+      "start": "AI can help people turn an idea into a first draft, but getting to something usa",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://dropbox.tech/machine-learning/how-aiassisted-development-helped-us-build-the-new-dropbox-experience",
+      "url": "https://dropbox.tech/machine-learning/how-aiassisted-development-helped-us-build-the-new-dropbox-experience",
+      "title": "How AI-assisted development helped us build the new Dropbox experience",
+      "author": "Daniel Reiter Horn,Rich Chan,Pravi Garg,Sourabh Yerfule,Gennadiy Civil",
+      "published": "2026-11-05T14:00:00Z",
+      "words": 1733,
+      "start": "For three years, we’ve been working toward a new Dropbox experience that helps p",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://dropbox.tech/machine-learning/evolving-calendar-assistant-reclaim-to-be-ai-native",
+      "url": "https://dropbox.tech/machine-learning/evolving-calendar-assistant-reclaim-to-be-ai-native",
+      "title": "Evolving our calendar assistant Reclaim to be AI-native without starting over",
+      "author": "Daniel Reiter Horn,Rich Chan,Pravi Garg,Sourabh Yerfule,Gennadiy Civil,Greg Unrein,Josh Jensen,Christopher Wildman",
+      "published": "2026-09-29T13:00:00Z",
+      "words": 1521,
+      "start": "Calendars hold more than just blocks of time. They reflect how people plan their",
+      "blocks": [
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://dropbox.tech/culture/learnings-from-deploying-ai-at-company-scale",
+      "url": "https://dropbox.tech/culture/learnings-from-deploying-ai-at-company-scale",
+      "title": "Dropbox CTO Ali Dasdan on moving from AI adoption to transformation",
+      "author": "Daniel Reiter Horn,Rich Chan,Pravi Garg,Sourabh Yerfule,Gennadiy Civil,Greg Unrein,Josh Jensen,Christopher Wildman,Dropbox Team",
+      "published": "2026-09-23T07:00:00Z",
+      "words": 1524,
+      "start": "As AI becomes a starting point for more kinds of work, its usefulness depends on",
+      "enclosures": 1
+    },
+    {
+      "key": "https://dropbox.tech/developers/new-dropbox-api-documentation",
+      "url": "https://dropbox.tech/developers/new-dropbox-api-documentation",
+      "title": "Introducing our new Dropbox API documentation",
+      "author": "Daniel Reiter Horn,Rich Chan,Pravi Garg,Sourabh Yerfule,Gennadiy Civil,Greg Unrein,Josh Jensen,Christopher Wildman,Dropbox Team,Dropbox Developer Support Team",
+      "published": "2026-09-21T14:30:00Z",
+      "words": 347,
+      "start": "We're excited to announce that our modernized Dropbox API documentation is now l",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://dropbox.tech/security/how-our-inhouse-auditor-tests-cookie-behavior-across-hundreds-of-web-surfaces",
+      "url": "https://dropbox.tech/security/how-our-inhouse-auditor-tests-cookie-behavior-across-hundreds-of-web-surfaces",
+      "title": "Testing cookie behavior across hundreds of web surfaces with our in-house auditor",
+      "author": "Daniel Reiter Horn,Rich Chan,Pravi Garg,Sourabh Yerfule,Gennadiy Civil,Greg Unrein,Josh Jensen,Christopher Wildman,Dropbox Team,Dropbox Developer Support Team,Yasmin McDowell,Lawrence Good",
+      "published": "2026-08-31T17:00:00Z",
+      "words": 1987,
+      "start": "As AI and automation become a bigger part of digital experiences, it’s increasin",
+      "blocks": [
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://dropbox.tech/infrastructure/improving-infrastructure-efficiency-for-growing-demand-in-the-age-of-ai",
+      "url": "https://dropbox.tech/infrastructure/improving-infrastructure-efficiency-for-growing-demand-in-the-age-of-ai",
+      "title": "Improving infrastructure efficiency for growing demand in the age of AI",
+      "author": "Daniel Reiter Horn,Rich Chan,Pravi Garg,Sourabh Yerfule,Gennadiy Civil,Greg Unrein,Josh Jensen,Christopher Wildman,Dropbox Team,Dropbox Developer Support Team,Yasmin McDowell,Lawrence Good,Ilya Yakovlev",
+      "published": "2026-08-18T17:00:00Z",
+      "words": 2199,
+      "start": "As demand for AI continues to grow, so does the infrastructure needed to support",
+      "blocks": [
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://dropbox.tech/infrastructure/how-our-universal-content-processing-platform-riviera-evolved-for-ai-and-beyond",
+      "url": "https://dropbox.tech/infrastructure/how-our-universal-content-processing-platform-riviera-evolved-for-ai-and-beyond",
+      "title": "How our universal content processing platform Riviera evolved for AI and beyond",
+      "author": "Daniel Reiter Horn,Rich Chan,Pravi Garg,Sourabh Yerfule,Gennadiy Civil,Greg Unrein,Josh Jensen,Christopher Wildman,Dropbox Team,Dropbox Developer Support Team,Yasmin McDowell,Lawrence Good,Ilya Yakovlev,Andrew Cheung,Binoy Dash",
+      "published": "2026-07-20T15:00:00Z",
+      "words": 1656,
+      "start": "Every day, Dropbox products transform enormous amounts of content behind the sce",
+      "blocks": [
+        "heading",
+        "image"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "format": "rss",
+  "title": "Andrej Karpathy blog",
+  "siteUrl": "http://karpathy.github.io/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "http://karpathy.github.io/2026/02/12/microgpt/",
+      "url": "http://karpathy.github.io/2026/02/12/microgpt/",
+      "title": "microgpt",
+      "author": null,
+      "published": "2026-02-12T07:00:00Z",
+      "words": 5509,
+      "start": "This is a brief guide to my new art project microgpt, a single file of 200 lines",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "http://karpathy.github.io/2022/03/14/lecun1989/",
+      "url": "http://karpathy.github.io/2022/03/14/lecun1989/",
+      "title": "Deep Neural Nets: 33 years ago and 33 years from now",
+      "author": null,
+      "published": "2022-03-14T07:00:00Z",
+      "words": 2576,
+      "start": "The Yann LeCun et al. (1989) paper Backpropagation Applied to Handwritten Zip Co",
+      "blocks": [
+        "code",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "http://karpathy.github.io/2021/06/21/blockchain/",
+      "url": "http://karpathy.github.io/2021/06/21/blockchain/",
+      "title": "A from-scratch tour of Bitcoin in Python",
+      "author": null,
+      "published": "2021-06-21T10:00:00Z",
+      "words": 12550,
+      "start": "I find blockchain fascinating because it extends open source software developmen",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xml:lang="en-US">
+  <id>tag:github.com,2008:https://github.com/sqlite/sqlite/releases</id>
+  <link type="text/html" rel="alternate" href="https://github.com/sqlite/sqlite/releases"/>
+  <link type="application/atom+xml" rel="self" href="https://github.com/sqlite/sqlite/releases.atom"/>
+  <title>Tags from sqlite</title>
+  <updated>2026-12-07T14:18:39Z</updated>
+  <entry>
+    <id>tag:github.com,2008:Repository/176278485/version-3.55.0</id>
+    <updated>2026-12-07T14:18:39Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/sqlite/sqlite/releases/tag/version-3.55.0"/>
+    <title>version-3.55.0: Version 3.55.0</title>
+    <content type="html">&lt;p&gt;Version 3.55.0&lt;/p&gt;
+
+&lt;p&gt;FossilOrigin-Name: c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/176278485/release</id>
+    <updated>2026-12-07T14:18:39Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/sqlite/sqlite/releases/tag/release"/>
+    <title>release: Version 3.55.0</title>
+    <content type="html">&lt;p&gt;Version 3.55.0&lt;/p&gt;
+
+&lt;p&gt;FossilOrigin-Name: c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/176278485/major-release</id>
+    <updated>2026-12-07T14:18:39Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/sqlite/sqlite/releases/tag/major-release"/>
+    <title>major-release: Version 3.55.0</title>
+    <content type="html">&lt;p&gt;Version 3.55.0&lt;/p&gt;
+
+&lt;p&gt;FossilOrigin-Name: c63252be05c68d554991a6c822b67595ea358916c16f2c27d1c611000e56a985&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/176278485/version-3.53.7</id>
+    <updated>2026-12-04T21:01:11Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/sqlite/sqlite/releases/tag/version-3.53.7"/>
+    <title>version-3.53.7: Version 3.53.7</title>
+    <content type="html">&lt;p&gt;Version 3.53.7&lt;/p&gt;
+
+&lt;p&gt;FossilOrigin-Name: 0c8459e0d71b1fb5c15fd42a168ef48abe6b5956d4ca81f7b1d8ec5127d8b378&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/176278485/version-3.54.1</id>
+    <updated>2026-10-16T14:45:20Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/sqlite/sqlite/releases/tag/version-3.54.1"/>
+    <title>version-3.54.1: Version 3.54.1</title>
+    <content type="html">&lt;p&gt;Version 3.54.1&lt;/p&gt;
+
+&lt;p&gt;FossilOrigin-Name: 555e07ef33f69a0957d24d8e555b702464a131d6f1607f4c3c1e4551e8e6ca76&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/176278485/version-3.54.0</id>
+    <updated>2026-10-09T15:46:58Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/sqlite/sqlite/releases/tag/version-3.54.0"/>
+    <title>version-3.54.0: Version 3.54.0</title>
+    <content type="html">&lt;p&gt;Version 3.54.0&lt;/p&gt;
+
+&lt;p&gt;FossilOrigin-Name: be8d059e9a49089ab2dce5ed26dd87aaf598fdc5fbe0b107c0dd758464bcd5e3&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/176278485/bug-2026-08-12T09_26_04Z</id>
+    <updated>2026-08-12T13:23:52Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/sqlite/sqlite/releases/tag/bug-2026-08-12T09_26_04Z"/>
+    <title>bug-2026-08-12T09_26_04Z: Do not use the propagate-constant optimization on a constant that is</title>
+    <content type="html">&lt;p&gt;Do not use the propagate-constant optimization on a constant that is&lt;/p&gt;
+
+&lt;p&gt;really a function that might return a subtype.&lt;/p&gt;
+
+&lt;p&gt;FossilOrigin-Name: a5bf606f3b76b66988d9f4ce97ca48827c2583e2e275f50a2fdfc8bb08719779&lt;/p&gt;</content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Repository/176278485/version-3.53.4</id>
+    <updated>2026-07-24T19:02:57Z</updated>
+    <link rel="alternate" type="text/html" href="https://github.com/sqlite/sqlite/releases/tag/version-3.53.4"/>
+    <title>version-3.53.4: Version 3.53.4</title>
+    <content type="html">&lt;p&gt;Version 3.53.4&lt;/p&gt;
+
+&lt;p&gt;FossilOrigin-Name: bf7c7f30031888f4e796e429ab3978879485813aaca6f641c7b33e4e09459bcc&lt;/p&gt;</content>
+  </entry>
+</feed>

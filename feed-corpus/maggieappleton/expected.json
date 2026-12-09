@@ -1,0 +1,91 @@
+{
+  "format": "rss",
+  "title": "Maggie Appleton",
+  "siteUrl": "https://maggieappleton.com",
+  "content": "mixed",
+  "entries": [
+    {
+      "key": "https://maggieappleton.com/fortune-telling",
+      "url": "https://maggieappleton.com/fortune-telling",
+      "title": "Fortune Telling and Speculative Design",
+      "author": null,
+      "published": "2026-11-04T00:00:00Z",
+      "words": 12,
+      "start": "Practical tools for design engineers to explore possible futures through specula",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://maggieappleton.com/planning-agents",
+      "url": "https://maggieappleton.com/planning-agents",
+      "title": "Planning with Agents: Divided Worlds, Boundary Objects, and Thicker Interfaces",
+      "author": null,
+      "published": "2026-09-14T00:00:00Z",
+      "words": 15,
+      "start": "Why we need richer, thicker interfaces and better boundary objects for collabora",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://maggieappleton.com/now-2026-08",
+      "url": "https://maggieappleton.com/now-2026-08",
+      "title": "August 2026",
+      "author": null,
+      "published": "2026-08-18T00:00:00Z",
+      "words": 1050,
+      "start": "I'm writing this from a homely Jacobean-manor-turned-hotel in the West Country, ",
+      "content": "full",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://maggieappleton.com/in-memoriam",
+      "url": "https://maggieappleton.com/in-memoriam",
+      "title": "In Memoriam, Encountering World War I, and Thinkable Horrors",
+      "author": null,
+      "published": "2026-07-18T00:00:00Z",
+      "words": 10,
+      "start": "A delayed education on the trenches and scales of suffering",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://maggieappleton.com/zero-alignment",
+      "url": "https://maggieappleton.com/zero-alignment",
+      "title": "One Developer, Two Dozen Agents, Zero Alignment",
+      "author": null,
+      "published": "2026-04-13T00:00:00Z",
+      "words": 15,
+      "start": "Why we need collaborative AI engineering and a tour of Ace: the multiplayer codi",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://maggieappleton.com/gastown",
+      "url": "https://maggieappleton.com/gastown",
+      "title": "Gas Town’s Agent Patterns, Design Bottlenecks, and Vibecoding at Scale",
+      "author": null,
+      "published": "2026-01-23T00:00:00Z",
+      "words": 23,
+      "start": "On agent orchestration patterns, why design and critical thinking are the new bo",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://maggieappleton.com/now-2026-01",
+      "url": "https://maggieappleton.com/now-2026-01",
+      "title": "January 2026",
+      "author": null,
+      "published": "2026-01-02T00:00:00Z",
+      "words": 673,
+      "start": "I entered the new year holding an inconsolable, shrieking baby while London set ",
+      "content": "full"
+    },
+    {
+      "key": "https://maggieappleton.com/ai-enlightenment",
+      "url": "https://maggieappleton.com/ai-enlightenment",
+      "title": "A Treatise on AI Chatbots Undermining the Enlightenment",
+      "author": null,
+      "published": "2025-08-05T00:00:00Z",
+      "words": 12,
+      "start": "On chatbot sycophancy, passivity, and the case for more intellectually challengi",
+      "content": "excerpt"
+    }
+  ]
+}

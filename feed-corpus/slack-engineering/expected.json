@@ -1,0 +1,125 @@
+{
+  "format": "rss",
+  "title": "Engineering at Slack",
+  "siteUrl": "https://slack.engineering",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://slack.engineering/?p=17832",
+      "url": "https://slack.engineering/shipyard-how-we-built-slacks-next-generation-ec2-platform/",
+      "title": "Shipyard: How We Built Slack’s Next-Generation EC2 Platform",
+      "author": "Archie Gunasekara",
+      "published": "2026-07-14T16:10:08Z",
+      "words": 2879,
+      "start": "Over the past few years, we’ve been on a journey to modernise how we run Amazon ",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://slack.engineering/?p=17854",
+      "url": "https://slack.engineering/agentic-testing-where-agents-fit-in-the-e2e-testing-stack/",
+      "title": "Agentic Testing: Where Agents Fit in the E2E Testing Stack",
+      "author": "Sergii Gorbachov",
+      "published": "2026-06-11T14:15:28Z",
+      "words": 2430,
+      "start": "Abstract Agent-driven end-to-end (E2E) tests add a new exploratory layer to test",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://slack.engineering/?p=17812",
+      "url": "https://slack.engineering/slack-ai-the-path-to-multi-cloud/",
+      "title": "Slack AI: The Path to Multi-Cloud",
+      "author": "Shaurya Kethireddy",
+      "published": "2026-05-28T14:15:20Z",
+      "words": 3262,
+      "start": "In early 2023, Slack faced a foundational challenge: serving Large Language Mode",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://slack.engineering/?p=17774",
+      "url": "https://slack.engineering/from-ssh-to-rest-a-security-driven-modernization-of-slacks-emr-data-pipelines/",
+      "title": "From SSH to REST: A Security-Driven Modernization of Slack’s EMR Data Pipelines",
+      "author": "Mahendran Vasagam",
+      "published": "2026-05-05T14:00:01Z",
+      "words": 2877,
+      "start": "Excerpt By 2024, Slack’s data platform had accumulated 700+ SSH-based operators ",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://slack.engineering/?p=17752",
+      "url": "https://slack.engineering/managing-context-in-long-run-agentic-applications/",
+      "title": "Managing context in long-run agentic applications",
+      "author": "Dominic Marks",
+      "published": "2026-04-13T17:17:16Z",
+      "words": 2819,
+      "start": "Excerpt In complex, long-running agentic systems, maintaining alignment and cohe",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://slack.engineering/?p=17732",
+      "url": "https://slack.engineering/from-custom-to-open-scalable-network-probing-and-http-3-readiness-with-prometheus/",
+      "title": "From Custom to Open: Scalable Network Probing and HTTP/3 Readiness with Prometheus",
+      "author": "Carlo Preciado",
+      "published": "2026-03-31T17:00:39Z",
+      "words": 967,
+      "start": "The Problem: Legacy Tooling and Its Limitations Currently, Slack utilizes a hybr",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://slack.engineering/?p=17695",
+      "url": "https://slack.engineering/how-slack-rebuilt-notifications/",
+      "title": "How Slack Rebuilt Notifications 📣",
+      "author": "Frances Coronel",
+      "published": "2026-03-19T19:00:54Z",
+      "words": 1594,
+      "start": "Introduction At Slack, notifications are how teams stay in the loop, but they ca",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://slack.engineering/?p=17645",
+      "url": "https://slack.engineering/streamlining-security-investigations-with-agents/",
+      "title": "Streamlining Security Investigations with Agents",
+      "author": "Dominic Marks",
+      "published": "2025-12-01T16:00:42Z",
+      "words": 2026,
+      "start": "Slack’s Security Engineering team is responsible for protecting Slack’s core inf",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    }
+  ]
+}

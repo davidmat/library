@@ -1,0 +1,958 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Planet PostgreSQL</title><link>https://planet.postgresql.org</link><description>Planet PostgreSQL</description><atom:link href="https://planet.postgresql.org/rss20.xml" rel="self"/><language>en-us</language><lastBuildDate>Wed, 09 Dec 2026 15:15:19 +0000</lastBuildDate><item><title>Hollis Varden: Skip scan, virtual columns, NULL lookups and WAL compression on PostgreSQL 18</title><link>https://postgr.es/p/9Gx</link><description>&lt;p&gt;Thirteen small measurements this week, three of them on things that are new in PostgreSQL 18. I had to run two of them again, and I say why below.&lt;/p&gt;
+&lt;h2 id="setup"&gt;Setup&lt;/h2&gt;
+&lt;p&gt;PostgreSQL 18.6, built from source, default settings (work_mem 4MB, shared_buffers 128MB, random_page_cost 4). MacBook Air M5, 24 GB RAM. Same machine as my previous posts.&lt;/p&gt;
+&lt;p&gt;Query times are &lt;code&gt;EXPLAIN (ANALYZE, BUFFERS, TIMING OFF)&lt;/code&gt; execution time, run four times in one session, first run thrown away, median of the other 3. Buffers are from the top plan node. Sizes are decimal MB. Parallel workers were off. Every table has 1,000,000 rows unless I say otherwise, and was vacuumed and analyzed before the queries.&lt;/p&gt;
+&lt;h2 id="skip-scan"&gt;Skip scan&lt;/h2&gt;
+&lt;p&gt;An index on &lt;code&gt;(a, b)&lt;/code&gt; and a query that only filters on b: &lt;code&gt;SELECT count(*) ... WHERE b = 4242&lt;/code&gt;. 112 rows match. I ran it with a having 10 distinct values and with a having 1,000.&lt;/p&gt;
+&lt;div class="table"&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;a values&lt;/th&gt;&lt;th&gt;With the (a, b) index&lt;/th&gt;&lt;th&gt;Index turned off (seq scan)&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;10&lt;/td&gt;&lt;td&gt;0.011 ms, 37 buffers, 12 index searches&lt;/td&gt;&lt;td&gt;18.316 ms, 9,346 buffers&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;1,000&lt;/td&gt;&lt;td&gt;0.517 ms, 3,007 buffers, 1,002 index searches&lt;/td&gt;&lt;td&gt;18.653 ms, 9,346 buffers&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;Both plans were an Index Only Scan with &lt;code&gt;Index Cond: (b = 4242)&lt;/code&gt;. The new &amp;quot;Index Searches&amp;quot; line in EXPLAIN shows the planner jumping into the index once per value of a, plus a couple. With 1,000 values it read a third of what the seq scan read. I didn't try 100,000 values of a.&lt;/p&gt;
+&lt;h2 id="or-on-one-column"&gt;OR on one column&lt;/h2&gt;
+&lt;p&gt;Ten &lt;code&gt;id = ...&lt;/code&gt; conditions joined by OR, against the same ten values in &lt;code&gt;IN (...)&lt;/code&gt;, on a primary key. Both plans showed the same &lt;code&gt;Index Cond: (id = ANY (...))&lt;/code&gt; with 10 index searches and 40 buffers. Execution was 0.014 ms and 0.008 ms, planning 0.019 ms and 0.007 ms. Those are tiny numbers and I don't read much into the gap.&lt;/p&gt;
+&lt;h2 id="virtual-and-stored-generated-columns"&gt;VIRTUAL and STORED generated columns&lt;/h2&gt;
+&lt;p&gt;A table &lt;code&gt;(a int, s text)&lt;/code&gt; and two copies with an extra column &lt;code&gt;md5(s)&lt;/code&gt;, one STORED and one VIRTUAL (new in 18).&lt;/p&gt;
+&lt;div class="table"&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Table&lt;/th&gt;&lt;th&gt;Size&lt;/th&gt;&lt;th&gt;Insert 1M rows&lt;/th&gt;&lt;th&gt;&lt;code&gt;WHERE h LIKE 'ab%'&lt;/code&gt;&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;no generated column&lt;/td&gt;&lt;td&gt;44.3 MB&lt;/td&gt;&lt;td&gt;479.0 ms&lt;/td&gt;&lt;td&gt;&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;STORED&lt;/td&gt;&lt;td&gt;76.6 MB&lt;/td&gt;&lt;td&gt;1,064.0 ms&lt;/td&gt;&lt;td&gt;36.542 ms, 9,346 buffers&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;VIRTUAL&lt;/td&gt;&lt;td&gt;44.3 MB&lt;/td&gt;&lt;td&gt;483.0 ms&lt;/td&gt;&lt;td&gt;372.758 ms, 5,405 buffers&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;The virtual column costs nothing to store and nothing at insert time. Each read computes md5 again for every row, so the filter was ten times slower. Insert times here are wall clock from psql, three loads into a fresh table each, in rotating order.&lt;/p&gt;
+&lt;p&gt;My first run of this test was wrong. I timed the inserts inside transactions I rolled back, then loaded the table for real. The rolled-back rows left their pages behind, so the &amp;quot;no generated column&amp;quot; table measured 221.5 MB. run3.py repeats the test on clean tables, and the numbers above come from it.&lt;/p&gt;
+&lt;h2 id="explain-with-timing-on"&gt;EXPLAIN with timing on&lt;/h2&gt;
+&lt;p&gt;The default &lt;code&gt;EXPLAIN ANALYZE&lt;/code&gt; reads the clock for every row in every node. Same queries, &lt;code&gt;TIMING ON&lt;/code&gt; against &lt;code&gt;TIMING OFF&lt;/code&gt;, median of 5:&lt;/p&gt;
+&lt;div class="table"&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Query&lt;/th&gt;&lt;th&gt;TIMING OFF&lt;/th&gt;&lt;th&gt;TIMING ON&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;count(*)&lt;/code&gt;&lt;/td&gt;&lt;td&gt;27.944 ms&lt;/td&gt;&lt;td&gt;54.321 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;&lt;code&gt;GROUP BY g&lt;/code&gt; (1,000 groups)&lt;/td&gt;&lt;td&gt;70.351 ms&lt;/td&gt;&lt;td&gt;83.294 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;On this Mac the clock cost almost doubled the simple count. I haven't checked a Linux box.&lt;/p&gt;
+&lt;h2 id="wal-compression"&gt;wal_compression&lt;/h2&gt;
+&lt;p&gt;500,000 rows of two md5 strings (65.9 MB). Right after a CHECKPOINT I updated every 20th row, which touches almost every page and so writes a full page image of each. Three runs per setting.&lt;/p&gt;
+&lt;div class="table"&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Setting&lt;/th&gt;&lt;th&gt;WAL&lt;/th&gt;&lt;th&gt;Update time&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;off&lt;/td&gt;&lt;td&gt;71.38 MB&lt;/td&gt;&lt;td&gt;235.0 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;pglz&lt;/td&gt;&lt;td&gt;65.4 MB&lt;/td&gt;&lt;td&gt;999.8 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;md5 text does not compress well, so pglz saved little and made the update four times slower. My build has no lz4, so &lt;code&gt;wal_compression = lz4&lt;/code&gt; was rejected and I didn't test it. That error also stopped the first run of this test, which is why there is a run2.py.&lt;/p&gt;
+&lt;h2 id="when-the-planner-stops-using-the-index"&gt;When the planner stops using the index&lt;/h2&gt;
+&lt;p&gt;A random int column with a B-tree, &lt;code&gt;SELECT sum(id) ... WHERE r &amp;lt; N&lt;/code&gt; so the heap has to be read.&lt;/p&gt;
+&lt;div class="table"&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Rows matched&lt;/th&gt;&lt;th&gt;Planner's choice&lt;/th&gt;&lt;th&gt;Forced seq scan&lt;/th&gt;&lt;th&gt;Forced index scan&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;
+&lt;tr&gt;&lt;td&gt;0.1%&lt;/td&gt;&lt;td&gt;bitmap, 0.271 ms&lt;/td&gt;&lt;td&gt;22.184 ms&lt;/td&gt;&lt;td&gt;0.128 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;1%&lt;/td&gt;&lt;td&gt;bitmap, 2.227 ms&lt;/td&gt;&lt;td&gt;22.424 ms&lt;/td&gt;&lt;td&gt;1.804 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;5%&lt;/td&gt;&lt;td&gt;bitmap, 6.879 ms&lt;/td&gt;&lt;td&gt;23.87 ms&lt;/td&gt;&lt;td&gt;8.033 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;10%&lt;/td&gt;&lt;td&gt;bitmap, 10.334 ms&lt;/td&gt;&lt;td&gt;25.101 ms&lt;/td&gt;&lt;td&gt;22.614 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;20%&lt;/td&gt;&lt;td&gt;bitmap, 16.046 ms&lt;/td&gt;&lt;td&gt;30.76 ms&lt;/td&gt;&lt;td&gt;47.285 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td&gt;50%&lt;/td&gt;&lt;td&gt;seq scan, 41.442 ms&lt;/td&gt;&lt;td&gt;41.92 ms&lt;/td&gt;&lt;td&gt;115.624 ms&lt;/td&gt;&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;The planner never chose a plain index scan at these sizes, and bitmap scans were faster than the seq scan all the way to 20%. The table fits in shared buffers here. I didn't test it on a table bigger than memory.&lt;/p&gt;
+&lt;h2 id="is-null-and-coalesce"&gt;IS NULL and COALESCE&lt;/h2&gt;
+&lt;p&gt;A column that is NULL in 10,000 rows and 0 in 1,000, with a plain B-tree (7.34 MB).&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;WHERE x IS NULL&lt;/code&gt; used the index: Index Only Scan, 0.348 ms, against 21.264 ms with the index turned off.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;WHERE COALESCE(x, 0) = 0&lt;/code&gt; did not use it: seq scan, 23.944 ms. Writing it as &lt;code&gt;x = 0 OR x IS NULL&lt;/code&gt; gave a BitmapOr of two index scans, 1.854 ms. An expression index on &lt;code&gt;COALESCE(x, 0)&lt;/code&gt; (7.34 MB) gave 1.757 ms. All three returned 11,000 rows.&lt;/p&gt;
+&lt;h2 id="smaller-ones"&gt;Smaller ones&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;max(v)&lt;/code&gt; on random ints: 32.903 ms as a seq scan, 0.005 ms with an index on v (4 buffers).&lt;/p&gt;
+&lt;p&gt;Hash index against B-tree on an md5 text column. Hash: 33.57 MB, built in 0.744 s. B-tree: 59.06 MB, built in 0.4 s. A single lookup took about 0.002 ms either way (2 buffers for hash, 4 for B-tree). The individual runs ranged from 0.001 to 0.007 ms, so I call that a tie.&lt;/p&gt;
+&lt;p&gt;smallint, int and bigint columns holding the same 30,000 values: the table was 36.25 MB and the index 7.36 MB in all three. With deduplication off, all three indexes were 22.52 MB. Alignment padding ate the difference.&lt;/p&gt;
+&lt;p&gt;&lt;code&gt;SELECT DISTINCT g&lt;/code&gt; and &lt;code&gt;SELECT g ... GROUP BY g&lt;/code&gt; with 1,000 groups made the same plan and took 64.375 ms and 65.679 ms.&lt;/p&gt;
+&lt;p&gt;A value present in 100,000 rows. &lt;code&gt;EXISTS (...)&lt;/code&gt; stopped at the first match: 0.003 ms, with or without an index. &lt;code&gt;(SELECT count(*) ...) &amp;gt; 0&lt;/code&gt; counted them all: 25.428 ms with no index, 3.542 ms with one.&lt;/p&gt;
+&lt;h2 id="files"&gt;Files&lt;/h2&gt;
+&lt;ul&gt;&lt;li&gt;&lt;a href="https://explainmeasured.com/run.py"&gt;run.py&lt;/a&gt;: every test, in order.&lt;/li&gt;&lt;li&gt;&lt;a href="https://explainmeasured.com/run2.py"&gt;run2.py&lt;/a&gt;: wal_compression again, without lz4.&lt;/li&gt;&lt;li&gt;&lt;a href="https://explainmeasured.com/run3.py"&gt;run3.py&lt;/a&gt;: the generated column test again, on clean tables.&lt;/li&gt;&lt;li&gt;&lt;a href="https://explainmeasured.com/results.json"&gt;results.json&lt;/a&gt;: raw output, including each run. The first generated column run is kept under &lt;code&gt;virtual_generated_run1_with_dead_rows&lt;/code&gt;.&lt;/li&gt;&lt;/ul&gt;</description><pubDate>Wed, 09 Dec 2026 15:15:19 +0000</pubDate><guid>https://postgr.es/p/9Gx</guid></item><item><title>Frank Glück: PostgreSQL Performance Settings: A Reference</title><link>https://postgr.es/p/9Gv</link><description>Every performance-relevant PostgreSQL setting at a glance: memory, WAL, autovacuum and planner costs, with defaults, typical values and recommendations.</description><pubDate>Wed, 09 Dec 2026 07:00:00 +0000</pubDate><guid>https://postgr.es/p/9Gv</guid></item><item><title>Deepak Mahto: Exploring PostgreSQL 19: A Developer’s Guide to New Features – Part 6: Small Functions, Big Wins</title><link>https://postgr.es/p/9Gu</link><description>&lt;p class="wp-block-paragraph"&gt;&lt;strong&gt;Read time:&lt;/strong&gt; ~5 minutes&lt;/p&gt;
+
+
+
+&lt;blockquote class="wp-block-quote is-layout-flow wp-block-quote-is-layout-flow"&gt;
+&lt;p class="wp-block-paragraph"&gt;&lt;em&gt;Every code base has a &lt;code&gt;utils&lt;/code&gt; schema full of helpers PostgreSQL never shipped. PostgreSQL 19 retires a few of them.&lt;/em&gt;&lt;/p&gt;
+&lt;/blockquote&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;This is Part 6 of my series on what&amp;#8217;s new in PostgreSQL 19 for application developers. &lt;br /&gt;&lt;em&gt;[&lt;a href="https://databaserookies.wordpress.com/2026/12/01/exploring-postgresql-19-part-1-insert-on-conflict-do-select/" target="_blank"&gt;part 1 – insert-on-conflict-do-select/&lt;/a&gt;,&lt;a href="https://databaserookies.wordpress.com/2026/12/03/exploring-postgresql-19-part-2-select-expression-into-plpgsql/"&gt;&lt;/a&gt;&lt;/em&gt;&lt;br /&gt;&lt;em&gt;&lt;a href="https://databaserookies.wordpress.com/2026/12/03/exploring-postgresql-19-part-2-select-expression-into-plpgsql/" target="_blank"&gt;part 2 – select-expression-into-plpgsql&lt;/a&gt;,&lt;/em&gt;&lt;br /&gt;&lt;em&gt;&lt;a href="https://databaserookies.wordpress.com/2026/12/04/exploring-postgresql-19-part-3-ignore-nulls-window-functions/" target="_blank"&gt;part 3 – gnore-nulls-window-functions&lt;/a&gt; ,&lt;/em&gt;&lt;br /&gt;&lt;em&gt;&lt;em&gt;&lt;a href="https://databaserookies.wordpress.com/2026/12/07/exploring-postgresql-19-part-4-json-for-app-developers/" target="_blank"&gt;part 4 – JSON for App Developers&lt;/a&gt;&lt;/em&gt;,&lt;/em&gt;&lt;br /&gt;&lt;a href="https://databaserookies.wordpress.com/2026/12/08/exploring-postgresql-19-part-5-copy-for-developers/" target="_blank"&gt;part 5 – COPY for Developers&lt;/a&gt;&lt;em&gt;]&lt;/em&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;None of these will make a keynote slide. Each one deletes a helper function, a string trick or a two-step workaround from somebody&amp;#8217;s code:&lt;/p&gt;
+
+
+
+&lt;figure class="wp-block-table"&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Function&lt;/th&gt;&lt;th&gt;Replaces&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;error_on_null(x)&lt;/code&gt;&lt;/td&gt;&lt;td&gt;A PL/pgSQL &amp;#8220;must not be null&amp;#8221; helper. &lt;br /&gt;Ideal for ATOMIC Functions.&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;random(min, max)&lt;/code&gt; for &lt;code&gt;date&lt;/code&gt;, &lt;code&gt;timestamp&lt;/code&gt;, &lt;code&gt;timestamptz&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;date + floor(random() * n)::int&lt;/code&gt; arithmetic&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;range_minus_multi(a, b)&lt;/code&gt;&lt;/td&gt;&lt;td&gt;Casting to multiranges and &lt;code&gt;unnest()&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;uuid::bytea&lt;/code&gt; and &lt;code&gt;bytea::uuid&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;decode(replace(u::text, '-', ''), 'hex')&lt;/code&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;&lt;code&gt;encode(…, 'base64url')&lt;/code&gt; / &lt;code&gt;'base32hex'&lt;/code&gt;&lt;/td&gt;&lt;td&gt;&lt;code&gt;translate()&lt;/code&gt; + &lt;code&gt;rtrim()&lt;/code&gt; on base64&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/figure&gt;
+
+
+
+&lt;h2 class="wp-block-heading"&gt;1. error_on_null(): Fail Loudly, in Plain SQL&lt;/h2&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;A SQL-standard function body (&lt;code&gt;BEGIN ATOMIC&lt;/code&gt;) can&amp;#8217;t &lt;code&gt;RAISE&lt;/code&gt;. So when a lookup finds nothing, it quietly returns NULL, and the NULL travels a long way before anybody notices.&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;The usual fix on PostgreSQL 16 is a PL/pgSQL helper:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+CREATE OR REPLACE FUNCTION must_exist(anyelement)
+RETURNS anyelement LANGUAGE plpgsql AS $$
+BEGIN
+  IF $1 IS NULL THEN
+    RAISE EXCEPTION &amp;#039;value is required&amp;#039;;
+  END IF;
+  RETURN $1;
+END $$;
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;PostgreSQL 19 ships it. From the &lt;a href="https://www.postgresql.org/docs/19/functions-comparison.html"&gt;docs&lt;/a&gt;: &lt;code&gt;error_on_null&lt;/code&gt; &lt;em&gt;&amp;#8220;checks if the input is the null value, generating an error if so; otherwise, returns the input.&amp;#8221;&lt;/em&gt;&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+CREATE FUNCTION customer_tier(p_id int) RETURNS text
+LANGUAGE sql
+BEGIN ATOMIC
+  SELECT error_on_null((SELECT customer FROM orders WHERE order_id = p_id));
+END;
+
+SELECT customer_tier(999);
+
+ERROR:  null value not allowed
+CONTEXT:  SQL function &amp;quot;customer_tier&amp;quot; statement 1
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;The error text comes from the &lt;a href="https://www.postgresql.org/message-id/E1vBNCC-002ryU-0S%40gemulon.postgresql.org"&gt;commit&lt;/a&gt;. Notice what it doesn&amp;#8217;t tell you: which value, or why. Use it as a guard rail, not as an error message for users. As shown in example, we can use it within &lt;code&gt;ATOMIC&lt;/code&gt; functions.&lt;/p&gt;
+
+
+
+&lt;h3 class="wp-block-heading"&gt;The Subtle Part: &amp;#8220;the null value&amp;#8221;&lt;/h3&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;Read the docs sentence again. It checks for &lt;em&gt;the null value&lt;/em&gt;  not for a value that merely contains NULLs. That matters for rows. &lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;The docs example for &lt;code&gt;error_on_null&lt;/code&gt;:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+SELECT error_on_null(row(null,null));
+
+┌───────────────┐
+│ error_on_null │
+├───────────────┤
+│ (,)           │
+└───────────────┘
+(1 row)
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;A row whose fields are all NULL is still a row. If you replace a helper with &lt;code&gt;error_on_null()&lt;/code&gt;, check whether any caller passes row values.&lt;/p&gt;
+
+
+
+&lt;h2 class="wp-block-heading"&gt;2. random(min, max) for Dates and Timestamps&lt;/h2&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;Test data needs dates. On PostgreSQL 18:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+postgres=# SELECT random(&amp;#039;2026-01-01&amp;#039;::date, &amp;#039;2026-12-31&amp;#039;::date);
+ERROR:  function random(date, date) does not exist
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;So everyone writes the arithmetic:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+SELECT date &amp;#039;2026-01-01&amp;#039;
+     + floor(random() * (date &amp;#039;2026-12-31&amp;#039; - date &amp;#039;2026-01-01&amp;#039; + 1))::int AS random_day;
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;PostgreSQL 17 added &lt;code&gt;random(min, max)&lt;/code&gt; for integers and numerics. PostgreSQL 19 adds &lt;code&gt;date&lt;/code&gt;, &lt;code&gt;timestamp&lt;/code&gt; and &lt;code&gt;timestamptz&lt;/code&gt; versions. From the &lt;a href="https://www.postgresql.org/docs/19/functions-datetime.html"&gt;docs&lt;/a&gt;:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+SELECT random(&amp;#039;1979-02-08&amp;#039;::date, &amp;#039;2025-07-03&amp;#039;::date); 
+
+┌────────────┐
+│   random   │
+├────────────┤
+│ 2004-09-03 │
+└────────────┘
+
+SELECT random(&amp;#039;2000-01-01&amp;#039;::timestamptz, now());
+
+┌───────────────────────────────┐
+│            random             │
+├───────────────────────────────┤
+│ 2002-05-19 05:52:48.198269+00 │
+└───────────────────────────────┘
+
+
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;Both bounds are inclusive, and &lt;code&gt;setseed()&lt;/code&gt; makes the results repeatable  handy for test fixtures that must generate the same data every run.&lt;/p&gt;
+
+
+
+&lt;h2 class="wp-block-heading"&gt;3. range_minus_multi(): Subtraction With Gaps&lt;/h2&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;A meeting room is open 08:00–18:00. It&amp;#8217;s booked 10:00–11:00. When is it free?&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;Ranges look like the perfect tool. On PostgreSQL 16:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+postgres=# SELECT tsrange(&amp;#039;2026-11-23 08:00&amp;#039;,&amp;#039;2026-11-23 18:00&amp;#039;)
+                - tsrange(&amp;#039;2026-11-23 10:00&amp;#039;,&amp;#039;2026-11-23 11:00&amp;#039;) AS free;
+ERROR:  result of range difference would not be contiguous
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;The answer is two ranges, and a range can only hold one. The workaround is to cast to multiranges, subtract, and &lt;code&gt;unnest()&lt;/code&gt;:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+postgres=# SELECT unnest(tsmultirange(tsrange(&amp;#039;2026-11-23 08:00&amp;#039;,&amp;#039;2026-11-23 18:00&amp;#039;))
+                       - tsmultirange(tsrange(&amp;#039;2026-11-23 10:00&amp;#039;,&amp;#039;2026-11-23 11:00&amp;#039;))) 
+                       AS free_slot;
+                       
+┌───────────────────────────────────────────────┐
+│                   free_slot                   │
+├───────────────────────────────────────────────┤
+│ &amp;#x5b;&amp;quot;2026-11-23 08:00:00&amp;quot;,&amp;quot;2026-11-23 10:00:00&amp;quot;) │
+│ &amp;#x5b;&amp;quot;2026-11-23 11:00:00&amp;quot;,&amp;quot;2026-11-23 18:00:00&amp;quot;) │
+└───────────────────────────────────────────────┘
+(2 rows)
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;PostgreSQL 19 adds &lt;code&gt;range_minus_multi()&lt;/code&gt;. From the &lt;a href="https://www.postgresql.org/docs/19/functions-range.html"&gt;docs&lt;/a&gt;: it &lt;em&gt;&amp;#8220;returns the non-empty range(s) remaining after subtracting the second range from the first. One row is returned for each range.&amp;#8221;&lt;/em&gt;&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+SELECT range_minus_multi(tsrange(&amp;#039;2026-11-23 08:00&amp;#039;,&amp;#039;2026-11-23 18:00&amp;#039;),
+                         tsrange(&amp;#039;2026-11-23 10:00&amp;#039;,&amp;#039;2026-11-23 11:00&amp;#039;)) AS free_slot;
+
+┌───────────────────────────────────────────────┐
+│                   free_slot                   │
+├───────────────────────────────────────────────┤
+│ &amp;#x5b;&amp;quot;2026-11-23 08:00:00&amp;quot;,&amp;quot;2026-11-23 10:00:00&amp;quot;) │
+│ &amp;#x5b;&amp;quot;2026-11-23 11:00:00&amp;quot;,&amp;quot;2026-11-23 18:00:00&amp;quot;) │
+└───────────────────────────────────────────────┘
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;Same result, no casting. If the second range covers the first completely, you get &lt;strong&gt;no rows&lt;/strong&gt;  not an empty range. Remember that when you join against it.&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;There&amp;#8217;s a &lt;code&gt;multirange_minus_multi()&lt;/code&gt; twin for multiranges. It never returns more than one row, because one multirange can hold every piece.&lt;/p&gt;
+
+
+
+&lt;h2 class="wp-block-heading"&gt;4. uuid ↔ bytea Casts&lt;/h2&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;A UUID is 16 bytes. On PostgreSQL 18, getting at those bytes takes a detour through text:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+postgres=# SELECT &amp;#039;1ea3d64c-bc40-4cc3-84bb-6b11ee31e5c2&amp;#039;::uuid::bytea;
+ERROR:  cannot cast type uuid to bytea
+
+postgres=# SELECT decode(replace(&amp;#039;1ea3d64c-bc40-4cc3-84bb-6b11ee31e5c2&amp;#039;, &amp;#039;-&amp;#039;, &amp;#039;&amp;#039;), 
+&amp;#039;hex&amp;#039;) AS uuid_bytes;
+             uuid_bytes
+------------------------------------
+ \x1ea3d64cbc404cc384bb6b11ee31e5c2
+(1 row)
+
+
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;PostgreSQL 19 allows the cast both ways. The &lt;a href="https://www.postgresql.org/docs/19/datatype-uuid.html"&gt;uuid docs&lt;/a&gt; show it with &lt;code&gt;encode()&lt;/code&gt; and &lt;code&gt;decode()&lt;/code&gt;:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+SELECT encode(&amp;#039;1ea3d64c-bc40-4cc3-84bb-6b11ee31e5c2&amp;#039;::uuid::bytea, &amp;#039;base64&amp;#039;);
+┌──────────────────────────┐
+│          encode          │
+├──────────────────────────┤
+│ HqPWTLxATMOEu2sR7jHlwg== │
+└──────────────────────────┘
+(1 row)
+
+SELECT decode(&amp;#039;HqPWTLxATMOEu2sR7jHlwg==&amp;#039;, &amp;#039;base64&amp;#039;)::uuid;
+┌──────────────────────────────────────┐
+│                decode                │
+├──────────────────────────────────────┤
+│ 1ea3d64c-bc40-4cc3-84bb-6b11ee31e5c2 │
+└──────────────────────────────────────┘
+(1 row)
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;That base64 string matches what the PostgreSQL 18 detour produces for the same UUID &amp;#8211;&lt;code&gt;HqPWTLxATMOEu2sR7jHlwg==&lt;/code&gt;. Same bytes, one cast instead of three functions.&lt;/p&gt;
+
+
+
+&lt;h2 class="wp-block-heading"&gt;5. base64url and base32hex&lt;/h2&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;UUIDs and tokens end up in URLs, file names and cache keys. Plain base64 uses &lt;code&gt;+&lt;/code&gt;, &lt;code&gt;/&lt;/code&gt; and &lt;code&gt;=&lt;/code&gt; — all awkward there. &lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;On PostgreSQL 18:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+postgres=# SELECT encode(…, &amp;#039;base64url&amp;#039;);
+ERROR:  unrecognized encoding: &amp;quot;base64url&amp;quot;
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;So you build it by hand:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+postgres=# SELECT rtrim(translate(encode(&amp;#039;1ea3d64c-bc40-4cc3-84bb-6b11ee31e5c2&amp;#039;::uuid::bytea, &amp;#039;base64&amp;#039;), &amp;#039;+/&amp;#039;, &amp;#039;-_&amp;#039;), &amp;#039;=&amp;#039;) AS base64url_by_hand;
+
+   base64url_by_hand
+------------------------
+ HqPWTLxATMOEu2sR7jHlwg
+(1 row)
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;PostgreSQL 19 supports two new formats in &lt;code&gt;encode()&lt;/code&gt; and &lt;code&gt;decode()&lt;/code&gt;. From the &lt;a href="https://www.postgresql.org/docs/19/functions-binarystring.html"&gt;binary string docs&lt;/a&gt;:&lt;/p&gt;
+
+
+
+&lt;ul class="wp-block-list"&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;base64url&lt;/code&gt;&lt;/strong&gt; — uses &lt;code&gt;-&lt;/code&gt; instead of &lt;code&gt;+&lt;/code&gt; and &lt;code&gt;_&lt;/code&gt; instead of &lt;code&gt;/&lt;/code&gt;, and &lt;em&gt;&amp;#8220;also omits the &amp;#8216;=&amp;#8217; padding character&amp;#8221;&lt;/em&gt;&lt;/li&gt;
+
+
+
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;base32hex&lt;/code&gt;&lt;/strong&gt; — uses &lt;code&gt;0&lt;/code&gt;–&lt;code&gt;9&lt;/code&gt; and &lt;code&gt;A&lt;/code&gt;–&lt;code&gt;V&lt;/code&gt;, which &lt;em&gt;&amp;#8220;preserves the sort order of the encoded data when compared byte-wise&amp;#8221;&lt;/em&gt;&lt;/li&gt;
+&lt;/ul&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;That second one is the interesting one for app developers. The docs suggest it for compact, sortable UUID keys:&lt;/p&gt;
+
+
+&lt;div class="wp-block-syntaxhighlighter-code "&gt;&lt;pre class="brush: sql; first-line: 1; gutter: false; notranslate"&gt;
+SELECT rtrim(encode(uuid_value::bytea, &amp;#039;base32hex&amp;#039;), &amp;#039;=&amp;#039;);
+-- 26 characters instead of 36, and sortable    -- verify
+&lt;/pre&gt;&lt;/div&gt;
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;One catch from the same page: sort the result with &lt;code&gt;COLLATE "C"&lt;/code&gt;, or a natural-language collation can break the order.&lt;/p&gt;
+
+
+
+&lt;h2 class="wp-block-heading"&gt;Couple of Things to Remember&lt;/h2&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;strong&gt;1. &lt;code&gt;error_on_null()&lt;/code&gt; is not &lt;code&gt;IS NULL&lt;/code&gt;.&lt;/strong&gt; All-NULL rows pass. The error text is generic. Treat it as an assertion.&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;strong&gt;2. &lt;code&gt;random()&lt;/code&gt; is not for secrets.&lt;/strong&gt; The docs are explicit that it uses a deterministic pseudo-random generator, not suitable for cryptographic use. Keep &lt;code&gt;gen_random_uuid()&lt;/code&gt; and &lt;code&gt;pgcrypto&lt;/code&gt; for anything that must be unguessable.&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;strong&gt;3. &lt;code&gt;range_minus_multi()&lt;/code&gt; can return zero rows.&lt;/strong&gt; Use &lt;code&gt;LEFT JOIN LATERAL&lt;/code&gt; if every input row must survive.&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;strong&gt;4. &lt;code&gt;base32hex&lt;/code&gt; sorts only under &lt;code&gt;COLLATE "C"&lt;/code&gt;.&lt;/strong&gt;&lt;/p&gt;
+
+
+
+&lt;h2 class="wp-block-heading"&gt;Key Takeaways&lt;/h2&gt;
+
+
+
+&lt;ul class="wp-block-list"&gt;
+&lt;li&gt;✅ &lt;code&gt;error_on_null(x)&lt;/code&gt; — an assertion you can use inside &lt;code&gt;BEGIN ATOMIC&lt;/code&gt; SQL functions&lt;/li&gt;
+
+
+
+&lt;li&gt;✅ &lt;code&gt;random(min, max)&lt;/code&gt; now works for &lt;code&gt;date&lt;/code&gt;, &lt;code&gt;timestamp&lt;/code&gt; and &lt;code&gt;timestamptz&lt;/code&gt;&lt;/li&gt;
+
+
+
+&lt;li&gt;✅ &lt;code&gt;range_minus_multi()&lt;/code&gt; returns every piece of a range subtraction, one row each&lt;/li&gt;
+
+
+
+&lt;li&gt;✅ &lt;code&gt;uuid::bytea&lt;/code&gt; and &lt;code&gt;bytea::uuid&lt;/code&gt; — no more hex detour&lt;/li&gt;
+
+
+
+&lt;li&gt;✅ &lt;code&gt;encode(…, 'base64url')&lt;/code&gt; for URLs, &lt;code&gt;'base32hex'&lt;/code&gt; for short sortable keys&lt;/li&gt;
+&lt;/ul&gt;
+
+
+
+&lt;h2 class="wp-block-heading"&gt;The Bottom Line&lt;/h2&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;Small functions don&amp;#8217;t make release headlines. They make code reviews shorter. Go open your &lt;code&gt;utils&lt;/code&gt; schema after the upgrade  some of it can retire.&lt;/p&gt;
+
+
+
+&lt;p class="wp-block-paragraph"&gt;&lt;strong&gt;Next in the series:&lt;/strong&gt; constraints &amp;#8211; switching a &lt;code&gt;CHECK&lt;/code&gt; constraint between &lt;code&gt;ENFORCED&lt;/code&gt; and &lt;code&gt;NOT ENFORCED&lt;/code&gt; without dropping it.&lt;/p&gt;
+
+
+
+&lt;h3 class="wp-block-heading"&gt;References&lt;/h3&gt;
+
+
+
+&lt;ul class="wp-block-list"&gt;
+&lt;li&gt;&lt;a href="https://www.postgresql.org/docs/19/functions-comparison.html"&gt;PostgreSQL 19: Comparison Functions (error_on_null)&lt;/a&gt;&lt;/li&gt;
+
+
+
+&lt;li&gt;&lt;a href="https://www.postgresql.org/message-id/E1vBNCC-002ryU-0S%40gemulon.postgresql.org"&gt;pgsql: Add error_on_null()&lt;/a&gt; — commit, October 22, 2025&lt;/li&gt;
+
+
+
+&lt;li&gt;&lt;a href="https://www.postgresql.org/docs/19/functions-datetime.html"&gt;PostgreSQL 19: Date/Time Functions (random)&lt;/a&gt;&lt;/li&gt;
+
+
+
+&lt;li&gt;&lt;a href="https://www.postgresql.org/docs/19/functions-math.html"&gt;PostgreSQL 19: Mathematical Functions&lt;/a&gt;&lt;/li&gt;
+
+
+
+&lt;li&gt;&lt;a href="https://www.postgresql.org/docs/19/functions-range.html"&gt;PostgreSQL 19: Range Functions&lt;/a&gt;&lt;/li&gt;
+
+
+
+&lt;li&gt;&lt;a href="https://www.postgresql.org/docs/19/datatype-uuid.html"&gt;PostgreSQL 19: UUID Type&lt;/a&gt;&lt;/li&gt;
+
+
+
+&lt;li&gt;&lt;a href="https://www.postgresql.org/docs/19/functions-binarystring.html"&gt;PostgreSQL 19: Binary String Functions&lt;/a&gt;&lt;/li&gt;
+
+
+
+&lt;li&gt;&lt;a href="https://www.postgresql.org/docs/19/release-19.html"&gt;PostgreSQL 19 Release Notes&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;</description><pubDate>Wed, 09 Dec 2026 02:00:00 +0000</pubDate><guid>https://postgr.es/p/9Gu</guid></item><item><title>Umair Shahid: 5,000 Connections and No Pooler</title><link>https://postgr.es/p/9Gw</link><description>&lt;div class="elementor elementor-33073"&gt;
+				&lt;div class="elementor-element elementor-element-aeec51c e-flex e-con-boxed e-con e-parent"&gt;
+					&lt;div class="e-con-inner"&gt;
+				&lt;div class="elementor-element elementor-element-e59b555 elementor-widget elementor-widget-text-editor"&gt;
+									&lt;p&gt;When a PostgreSQL database starts to struggle, the first thing most organizations look at is the size of the instance. &lt;a href="https://stormatics.tech/blogs/how-to-cut-postgresql-cloud-costs"&gt;More CPU, more memory, a bigger plan&lt;/a&gt;. Sometimes that&amp;#8217;s the right call. Often, though, the database is spending a big share of its effort on something that has nothing to do with your queries: managing connections.&lt;/p&gt;
+&lt;p&gt;We saw this up close with a fast-growing B2B AI-native SaaS company running on Supabase. At peak, its production database had more than 5,000 open connections. There was no connection pooling in front of the application traffic and no per-role connection limits. From the outside, it looked like the platform had hit a ceiling. It hadn&amp;#8217;t. The connections were &lt;a href="https://stormatics.tech/blogs/checkpoints-full-page-writes-wal"&gt;one of several symptoms&lt;/a&gt; that would have followed the workload to any other platform. &lt;/p&gt;
+&lt;p&gt;Here&amp;#8217;s why connection counts matter so much in PostgreSQL, and what to do about them on Supabase.&lt;/p&gt;
+&lt;h2&gt;Every connection is a process&lt;/h2&gt;
+&lt;p&gt;PostgreSQL uses a process-per-connection model. Each client connection gets its own backend process on the server, with its own memory. An idle connection is cheap, but it isn&amp;#8217;t free, and thousands of them add up. Every backend also takes part in shared bookkeeping: taking snapshots, checking locks, and coordinating with the rest of the server. As the number of backends grows, that overhead grows with it, even when most of them are doing nothing.&lt;/p&gt;
+&lt;p&gt;The bigger risk is the burst. When traffic spikes, a serverless function fleet or a set of autoscaling workers can open hundreds of new connections in a few seconds. Each new connection costs a process start and an authentication round trip. Then all of those sessions start competing for the same CPU cores at once. Throughput doesn&amp;#8217;t rise with the connection count; past a point, it falls, because the server spends more time switching between backends than finishing work.&lt;/p&gt;
+&lt;p&gt;That&amp;#8217;s the connection storm: latency climbs, timeouts trigger retries, retries open more connections, and the whole thing feeds itself.&lt;/p&gt;								&lt;/div&gt;
+				&lt;div class="elementor-element elementor-element-4b8838c elementor-hidden-mobile elementor-widget elementor-widget-image"&gt;
+															&lt;img alt="Thousands of client connections pass through a connection pooler to a small set of PostgreSQL connections" class="attachment-full size-full wp-image-33067" height="1044" src="https://stormatics.tech/wp-content/uploads/2026/12/postgresql-connection-pooling-supabase.png" width="1600" /&gt;															&lt;/div&gt;
+				&lt;div class="elementor-element elementor-element-d36d9ac elementor-hidden-desktop elementor-hidden-tablet elementor-widget elementor-widget-image"&gt;
+															&lt;img alt="Thousands of client connections pass through a connection pooler to a small set of PostgreSQL connections" class="attachment-full size-full wp-image-33068" height="2550" src="https://stormatics.tech/wp-content/uploads/2026/12/postgresql-connection-pooling-supabase-mobile.png" width="1132" /&gt;															&lt;/div&gt;
+				&lt;div class="elementor-element elementor-element-d020740 elementor-widget elementor-widget-text-editor"&gt;
+									&lt;h2&gt;How many active connections do you actually need?&lt;/h2&gt;
+&lt;p&gt;Far fewer than most applications open. A database can only run as many queries truly in parallel as it has CPU cores, plus some headroom for work that&amp;#8217;s waiting on disk or the network. A useful starting point for the number of actively working connections is a small multiple of the core count, not thousands.&lt;/p&gt;
+&lt;p&gt;The gap between what the application opens and what the database can actually use is exactly what a connection pooler is for. The application can hold as many client connections as it likes; the pooler hands them a much smaller set of real database connections, one transaction at a time.&lt;/p&gt;
+&lt;h2&gt;Pooling on Supabase&lt;/h2&gt;
+&lt;p&gt;Supabase gives you the tools for this out of the box. Its projects offer a connection pooler alongside direct connections, with a transaction mode for short-lived, high-concurrency clients and a session mode for clients that need session features. Paid plans also offer a dedicated pooler that runs next to your database. The practical steps:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Route the right traffic through the pooler.&lt;/strong&gt; Serverless functions, edge functions and autoscaling API workers should use transaction-mode pooling. Keep direct connections for migrations, long-running admin work and anything that needs session state.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Check your client settings.&lt;/strong&gt; Transaction-mode pooling doesn&amp;#8217;t keep session state between transactions, so named prepared statements, session-level SET commands and advisory locks held across transactions need care. Most ORMs and drivers have a setting for this; turn it on before you switch.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Size the application-side pools.&lt;/strong&gt; If every worker keeps its own pool of 20 connections and you run 100 workers, you&amp;#8217;ve asked for 2,000 connections before a single user shows up. Smaller pools per worker, plus the shared pooler, usually serve the same traffic with less contention.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Add guardrails with role-level limits&lt;/h2&gt;
+&lt;p&gt;Pooling handles the normal case. Limits handle the bad day. PostgreSQL lets you cap connections per role:&lt;/p&gt;
+&lt;pre style="white-space: pre;"&gt;ALTER ROLE reporting_user CONNECTION LIMIT 20;&lt;/pre&gt;
+&lt;p&gt;Give each workload its own role: the application, background jobs, analytics, and admin tools. Then a runaway report or a retry loop in one service hits its own ceiling instead of starving everything else. Pair that with sensible timeouts, such as &lt;code&gt;idle_in_transaction_session_timeout&lt;/code&gt; and &lt;code&gt;statement_timeout&lt;/code&gt; set per role, so &lt;a href="https://stormatics.tech/blogs/long-running-transactions-job-queues-and-the-cascade-that-wreaks-havoc"&gt;sessions that are stuck holding locks&lt;/a&gt; or running away get cleaned up instead of piling up.&lt;/p&gt;
+&lt;div style="padding: 20px 24px; margin: 28px 0;"&gt;
+&lt;p style="margin: 0 0 6px 0;"&gt;&lt;b&gt;Not sure where your connections are going?&lt;/b&gt;&lt;/p&gt;
+&lt;p style="margin: 0 0 14px 0;"&gt;&lt;span style="font-weight: 400;"&gt;A PostgreSQL Health Check gives you a prioritized list of what to fix first, delivered in about 5 days.&lt;/span&gt;&lt;/p&gt;
+&lt;p style="margin: 0;"&gt;&lt;a href="https://stormatics.tech/service/postgresql-health-check?cta=blog-pooling-healthcheck" style="display: inline-block; color: #ffffff; padding: 10px 18px; border-radius: 4px; font-weight: 700; text-decoration: none;"&gt;See the PostgreSQL Health Check →&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;
+&lt;h2&gt;Measure before and after&lt;/h2&gt;
+&lt;p&gt;You don&amp;#8217;t need to guess. &lt;code&gt;pg_stat_activity&lt;/code&gt; shows every connection, its role, its application name and its state. A simple count grouped by &lt;code&gt;usename&lt;/code&gt;, &lt;code&gt;application_name&lt;/code&gt; and state tells you who is holding connections and how many of them are idle. Run it at peak, make the changes, and run it again. Watch idle and idle-in-transaction counts in particular; those are the connections doing no work while taking up a slot.&lt;/p&gt;
+&lt;h2&gt;Frequently Asked Questions&lt;/h2&gt;
+&lt;h3&gt;Why do too many connections slow down PostgreSQL?&lt;/h3&gt;
+&lt;p&gt;PostgreSQL uses a process-per-connection model. Each client connection gets its own backend process with its own memory, and every backend takes part in shared bookkeeping such as taking snapshots, checking locks and coordinating with the rest of the server. As the number of backends grows, that overhead grows with it, even when most of them are doing nothing.&lt;/p&gt;
+&lt;h3&gt;What is a PostgreSQL connection storm?&lt;/h3&gt;
+&lt;p&gt;When traffic spikes, a serverless function fleet or a set of autoscaling workers can open hundreds of new connections in a few seconds, and all of those sessions compete for the same CPU cores at once. Latency climbs, timeouts trigger retries, retries open more connections, and the whole thing feeds itself.&lt;/p&gt;
+&lt;h3&gt;How many active connections does a PostgreSQL database need?&lt;/h3&gt;
+&lt;p&gt;Far fewer than most applications open. A database can only run as many queries truly in parallel as it has CPU cores, plus some headroom for work waiting on disk or the network. A useful starting point for actively working connections is a small multiple of the core count, not thousands.&lt;/p&gt;
+&lt;h3&gt;Which Supabase pooling mode should you use?&lt;/h3&gt;
+&lt;p&gt;Serverless functions, edge functions and autoscaling API workers should use transaction-mode pooling. Keep direct connections for migrations, long-running admin work and anything that needs session state.&lt;/p&gt;
+&lt;h3&gt;How do you limit connections per role in PostgreSQL?&lt;/h3&gt;
+&lt;p&gt;Use a per-role connection limit, for example ALTER ROLE reporting_user CONNECTION LIMIT 20. Give each workload its own role, so a runaway report or a retry loop in one service hits its own ceiling instead of starving everything else.&lt;/p&gt;
+&lt;h3&gt;How do you see who is holding connections?&lt;/h3&gt;
+&lt;p&gt;pg_stat_activity shows every connection, its role, its application name and its state. Count connections grouped by usename, application_name and state at peak, make the changes and run it again, watching idle and idle-in-transaction counts in particular.&lt;/p&gt;
+&lt;p&gt;Supabase makes it easy to start. Stormatics makes it easy to stay.&lt;/p&gt;
+&lt;div style="padding: 20px 24px; margin: 28px 0;"&gt;
+&lt;p style="margin: 0 0 6px 0;"&gt;&lt;b&gt;If your connection count keeps climbing and you&amp;#8217;d like a second pair of eyes&lt;/b&gt;&lt;/p&gt;
+&lt;p style="margin: 0 0 14px 0;"&gt;&lt;span style="font-weight: 400;"&gt;Book a free 30-minute call with our team.&lt;/span&gt;&lt;/p&gt;
+&lt;p style="margin: 0;"&gt;&lt;a href="https://stormatics.tech/contact-us/?cta=bt-bl-replat" style="display: inline-block; color: #ffffff; padding: 10px 18px; border-radius: 4px; font-weight: 700; text-decoration: none;"&gt;Book a free 30-minute call →&lt;/a&gt;&lt;/p&gt;
+&lt;/div&gt;
+&lt;p&gt;Read the full story in &lt;a href="https://resources.stormatics.tech/supabase-saas-postgresql-scaling?cta=bt-bl-replat"&gt;the case study&lt;/a&gt;.&lt;/p&gt;								&lt;/div&gt;
+				&lt;div class="elementor-element elementor-element-b74c5ce elementor-widget elementor-widget-html"&gt;
+									&lt;/div&gt;
+					&lt;/div&gt;
+				&lt;/div&gt;
+				&lt;/div&gt;
+		&lt;p&gt;The post &lt;a href="https://stormatics.tech/blogs/postgresql-connection-pooling-supabase"&gt;5,000 Connections and No Pooler&lt;/a&gt; appeared first on &lt;a href="https://stormatics.tech"&gt;Stormatics&lt;/a&gt;.&lt;/p&gt;</description><pubDate>Tue, 08 Dec 2026 15:00:00 +0000</pubDate><guid>https://postgr.es/p/9Gw</guid></item><item><title>Aleksei Aleinikov: DuckDB 2.0 vs. ClickHouse 26.11, AWS Athena &amp; PostgreSQL 19: 20M-Row Live Benchmark &amp; FinOps Reality</title><link>https://postgr.es/p/9Gn</link><description>&lt;p&gt;&lt;img alt="DuckDB 2.0 vs. ClickHouse 26.11, AWS Athena &amp;amp; PostgreSQL 19: 20M-Row Live Benchmark &amp;amp; FinOps Reality" src="https://media.alekseialeinikov.com/data/c94a7e2f81b6/cover-1200.7a1235790e44e664.webp" /&gt;&lt;/p&gt;&lt;p&gt;Every fast-growing engineering team eventually hits the exact same Tuesday morning wall: the production &lt;strong&gt;PostgreSQL&lt;/strong&gt; database that handled transactional orders and auth effortlessly starts choking on customer-facing analytics, billing rollups, and AI-agent telemetry queries. Someone suggests &lt;em&gt;“just keep it in Postgres with a &lt;code&gt;BRIN&lt;/code&gt; index and parallel workers”&lt;/em&gt; (a recurring Hacker News debate), someone else lobbies for &lt;strong&gt;ClickHouse&lt;/strong&gt;, a data engineer points out that &lt;strong&gt;DuckDB 2.0 LTS (“Cinnamon Teal”)&lt;/strong&gt; just landed with the &lt;code&gt;Quack&lt;/code&gt; client-server protocol, and on &lt;strong&gt;December 1, 2026&lt;/strong&gt;, AWS threw a massive wrench into the cloud warehouse math at re:Invent by launching &lt;strong&gt;Amazon Athena powered by DuckDB&lt;/strong&gt; — replacing &lt;code&gt;$5.00 / TB&lt;/code&gt; byte-scan pricing with &lt;strong&gt;&lt;code&gt;$0.35 / DPU-hour&lt;/code&gt; millisecond compute billing&lt;/strong&gt;.&lt;/p&gt;
+&lt;p&gt;Vendor blog posts benchmark their own happy paths on incompatible datasets. To put real engineering numbers on the table, we built an open-source, deterministic &lt;strong&gt;20,000,000-row&lt;/strong&gt; cloud &amp;amp; AI-agent telemetry benchmark (&lt;a href="https://github.com/LF3551/duckdb-clickhouse-postgres-benchmark" rel="noopener noreferrer"&gt;&lt;code&gt;LF3551/duckdb-clickhouse-postgres-benchmark&lt;/code&gt;&lt;/a&gt;) and ran the exact same five analytical SQL workloads across &lt;strong&gt;six live execution paths&lt;/strong&gt; — including &lt;strong&gt;both&lt;/strong&gt; live &lt;code&gt;Amazon Athena Engine v3 (Trino)&lt;/code&gt; and &lt;code&gt;Amazon Athena powered by DuckDB&lt;/code&gt; workgroups in AWS Tokyo (&lt;code&gt;ap-northeast-1&lt;/code&gt;), alongside isolated &lt;code&gt;4 vCPU / 6 GB RAM&lt;/code&gt; instances of &lt;strong&gt;DuckDB 2.0.1&lt;/strong&gt;, &lt;strong&gt;ClickHouse 26.11&lt;/strong&gt;, and a heavily tuned &lt;strong&gt;PostgreSQL 19.0&lt;/strong&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;img alt="DuckDB 2.0 vs. ClickHouse 26.11, AWS Athena &amp;amp; PostgreSQL 19: 20M-row analytical SQL benchmark cover" height="630" src="https://media.alekseialeinikov.com/data/c94a7e2f81b6/cover-1200.7a1235790e44e664.webp" width="1200" /&gt;&lt;/p&gt;
+&lt;p&gt;Every query returned verified, mathematically identical results across all six engines — and exposed &lt;strong&gt;two production surprises&lt;/strong&gt; you will not find in AWS’s launch slides: a &lt;strong&gt;&lt;code&gt;~1.0-second&lt;/code&gt; Glue/S3 planning floor&lt;/strong&gt; inside serverless Athena DuckDB, and a &lt;strong&gt;&lt;code&gt;PARQUET_VERSION V2&lt;/code&gt; crash (&lt;code&gt;HIVE_CURSOR_ERROR&lt;/code&gt;)&lt;/strong&gt; that breaks mixed Trino/DuckDB S3 data lakes on day one.&lt;/p&gt;
+&lt;hr /&gt;
+&lt;h2 id="1-benchmark-architecture--fairness-rules-20000000-rows"&gt;1. Benchmark Architecture &amp;amp; Fairness Rules (&lt;code&gt;20,000,000&lt;/code&gt; Rows)&lt;/h2&gt;
+&lt;p&gt;A database benchmark is worthless if one engine gets columnar compression while its competitor runs on default OLTP settings. Every self-hosted engine was pinned to the exact same &lt;strong&gt;&lt;code&gt;4 vCPU / 6 GB RAM&lt;/code&gt;&lt;/strong&gt; container/process envelope (matching the &lt;code&gt;4 vCPU&lt;/code&gt; core count of &lt;code&gt;1 Athena DPU&lt;/code&gt;), and every engine received its &lt;strong&gt;best production analytical configuration&lt;/strong&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Dataset (&lt;code&gt;events&lt;/code&gt; + &lt;code&gt;tenants&lt;/code&gt;):&lt;/strong&gt; &lt;code&gt;20,000,000&lt;/code&gt; time-ordered cloud &amp;amp; LLM-gateway telemetry events across 30 days (&lt;code&gt;8&lt;/code&gt; ZSTD-compressed Parquet shards totaling &lt;strong&gt;&lt;code&gt;239.55 MiB&lt;/code&gt;&lt;/strong&gt;, or &lt;strong&gt;&lt;code&gt;2,795.5 MiB&lt;/code&gt;&lt;/strong&gt; as raw uncompressed CSV) joined against a &lt;strong&gt;&lt;code&gt;50,000&lt;/code&gt;-row&lt;/strong&gt; B2B &lt;code&gt;tenants&lt;/code&gt; dimension table (&lt;code&gt;tenant_id&lt;/code&gt;, &lt;code&gt;plan&lt;/code&gt;, &lt;code&gt;industry&lt;/code&gt;, &lt;code&gt;country&lt;/code&gt;), including a semi-structured JSON &lt;code&gt;payload&lt;/code&gt; column (&lt;code&gt;model&lt;/code&gt;, &lt;code&gt;cache_hit&lt;/code&gt;, &lt;code&gt;step&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/postgresql-19-vs-18-features-performance-upgrade-guide"&gt;PostgreSQL 19.0&lt;/a&gt; (&lt;code&gt;postgres:19-alpine&lt;/code&gt;):&lt;/strong&gt; Tuned explicitly for OLAP — &lt;code&gt;shared_buffers = 1536MB&lt;/code&gt;, &lt;code&gt;work_mem = 128MB&lt;/code&gt;, &lt;code&gt;effective_cache_size = 4GB&lt;/code&gt;, &lt;code&gt;max_parallel_workers_per_gather = 3&lt;/code&gt; (&lt;code&gt;4&lt;/code&gt; parallel execution workers), &lt;strong&gt;&lt;code&gt;jit = on&lt;/code&gt;&lt;/strong&gt; (re-enabled explicitly since PG 19 defaults &lt;code&gt;jit = off&lt;/code&gt; for OLTP), a &lt;strong&gt;&lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/postgres-index-types-which-to-use-btree-gin-brin-benchmark"&gt;&lt;code&gt;BRIN&lt;/code&gt; index&lt;/a&gt; on &lt;code&gt;ts&lt;/code&gt;&lt;/strong&gt;, and full &lt;code&gt;VACUUM ANALYZE&lt;/code&gt; prior to timing.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;ClickHouse &lt;code&gt;26.11.13.2&lt;/code&gt; (&lt;code&gt;clickhouse-server:26.11&lt;/code&gt;):&lt;/strong&gt; &lt;code&gt;MergeTree&lt;/code&gt; ordered by &lt;code&gt;(ts, service, tenant_id)&lt;/code&gt; with &lt;code&gt;LowCardinality(String)&lt;/code&gt; dictionary encoding on &lt;code&gt;service&lt;/code&gt;, &lt;code&gt;region&lt;/code&gt;, &lt;code&gt;plan&lt;/code&gt;, &lt;code&gt;industry&lt;/code&gt;, and &lt;code&gt;country&lt;/code&gt;, compacted with &lt;code&gt;OPTIMIZE TABLE events FINAL&lt;/code&gt;, &lt;code&gt;max_threads = 4&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/duckdb-explained-vs-sqlite-polars-bigquery"&gt;DuckDB &lt;code&gt;2.0.1&lt;/code&gt; LTS&lt;/a&gt; (&lt;code&gt;SET threads = 4; SET memory_limit = '5GB'&lt;/code&gt;):&lt;/strong&gt; Benchmarked both &lt;strong&gt;zero-copy directly over the 8 Parquet files&lt;/strong&gt; and &lt;strong&gt;ingested into native &lt;code&gt;.duckdb&lt;/code&gt; columnar storage&lt;/strong&gt;, measuring peak process RSS under &lt;code&gt;/usr/bin/time -l&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Live AWS Athena (&lt;code&gt;ap-northeast-1&lt;/code&gt; Tokyo):&lt;/strong&gt; Identical &lt;code&gt;239.67 MiB&lt;/code&gt; Parquet shards uploaded to Amazon S3 and registered in AWS Glue Data Catalog, queried four times each through two isolated workgroups: &lt;strong&gt;&lt;code&gt;Athena engine version 3&lt;/code&gt; (Trino)&lt;/strong&gt; and &lt;strong&gt;&lt;code&gt;SelectedEngineVersion = "DuckDB"&lt;/code&gt;&lt;/strong&gt; (which reported internal engine version &lt;strong&gt;&lt;code&gt;v2.0-cyanoptera&lt;/code&gt;&lt;/strong&gt; via &lt;code&gt;SELECT version()&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;aside class="blog-callout blog-callout--note"&gt;&lt;p class="blog-callout__title"&gt;Note&lt;/p&gt;&lt;p&gt;&lt;strong&gt;How to reproduce every number yourself:&lt;/strong&gt; Clone &lt;a href="https://github.com/LF3551/duckdb-clickhouse-postgres-benchmark" rel="noopener noreferrer"&gt;&lt;code&gt;github.com/LF3551/duckdb-clickhouse-postgres-benchmark&lt;/code&gt;&lt;/a&gt;. Each query executes &lt;strong&gt;4 times&lt;/strong&gt; per engine (&lt;code&gt;Run 1&lt;/code&gt; recorded separately as cold start; &lt;code&gt;Runs 2–4&lt;/code&gt; summarized by their &lt;strong&gt;median&lt;/strong&gt;), with automated result-set equivalence checks across all engines and guaranteed &lt;code&gt;finally:&lt;/code&gt; teardown for temporary AWS S3/Glue/Athena resources.&lt;/p&gt;&lt;/aside&gt;
+&lt;hr /&gt;
+&lt;h2 id="2-query-latency-results-28-ms-to-385-seconds-across-5-workloads"&gt;2. Query Latency Results: &lt;code&gt;2.8 ms&lt;/code&gt; to &lt;code&gt;3.85 Seconds&lt;/code&gt; Across 5 Workloads&lt;/h2&gt;
+&lt;p&gt;We tested five queries that mirror real SaaS telemetry, FinOps billing, and AI-agent observability pipelines:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;Q1&lt;/code&gt; — Full Columnar Rollup (&lt;code&gt;20M&lt;/code&gt; rows, &lt;code&gt;3/10&lt;/code&gt; columns):&lt;/strong&gt; Total request count, spend, and average latency grouped by &lt;code&gt;12&lt;/code&gt; microservices.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;Q2&lt;/code&gt; — Selective 72-Hour Incident Window:&lt;/strong&gt; Error count and latency (&lt;code&gt;status_code &amp;gt;= 500&lt;/code&gt;) inside a 3-day outage window (&lt;code&gt;10%&lt;/code&gt; of the month).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;Q3&lt;/code&gt; — High-Cardinality Top-K (&lt;code&gt;50,000&lt;/code&gt; groups):&lt;/strong&gt; Top 20 highest-spend tenants across &lt;code&gt;20M&lt;/code&gt; events (&lt;code&gt;COUNT&lt;/code&gt;, &lt;code&gt;SUM(tokens_used)&lt;/code&gt;, &lt;code&gt;SUM(cost_usd)&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;Q4&lt;/code&gt; — Star-Schema &lt;code&gt;JOIN&lt;/code&gt; + 7-Day Rolling Window:&lt;/strong&gt; &lt;code&gt;20M&lt;/code&gt; events joined against &lt;code&gt;50,000&lt;/code&gt; tenants, aggregated by &lt;code&gt;(plan, day)&lt;/code&gt; with a partitioned 7-day rolling window &lt;code&gt;SUM(...) OVER (...)&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;&lt;code&gt;Q5&lt;/code&gt; — Semi-Structured JSON Telemetry (&lt;code&gt;20M&lt;/code&gt; JSON strings):&lt;/strong&gt; Filter uncached LLM calls (&lt;code&gt;cache_hit = false&lt;/code&gt;) and group uncached spend by extracted JSON &lt;code&gt;model&lt;/code&gt;.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;figure&gt;&lt;img alt="20M-row SQL benchmark query latency comparison (log scale): DuckDB 2.0.1 (native and Parquet) vs ClickHouse 26.11, AWS Athena DuckDB (v2.0-cyanoptera), AWS Athena Trino v3, and PostgreSQL 19.0" height="780" src="https://media.alekseialeinikov.com/data/c94a7e2f81b6/query-latency-1200.8e8e211d1110effd.webp" width="1200" /&gt;&lt;figcaption&gt;Log-scale median execution latency across 20,000,000 rows: DuckDB 2.0 and ClickHouse finish Q1–Q4 in 2.8–240 ms, while AWS Athena's DuckDB engine beats Athena Trino v3 by up to 2.35x.&lt;/figcaption&gt;&lt;/figure&gt;
+&lt;div class="table-scroll"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Workload (&lt;code&gt;20,000,000&lt;/code&gt; Rows)&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;DuckDB &lt;code&gt;2.0.1&lt;/code&gt; &lt;em&gt;(Native)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;DuckDB &lt;code&gt;2.0.1&lt;/code&gt; &lt;em&gt;(Parquet)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;ClickHouse &lt;code&gt;26.11&lt;/code&gt; &lt;em&gt;(MergeTree)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;AWS Athena &lt;em&gt;(DuckDB)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;AWS Athena v3 &lt;em&gt;(Trino)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;PostgreSQL &lt;code&gt;19.0&lt;/code&gt; &lt;em&gt;(4 workers + BRIN)&lt;/em&gt;&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q1&lt;/code&gt; · Full Service Rollup&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;57.9 ms&lt;/strong&gt; &lt;em&gt;(cold 63 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;83.2 ms&lt;/strong&gt; &lt;em&gt;(cold 87 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;83.2 ms&lt;/strong&gt; &lt;em&gt;(cold 86 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,259 ms&lt;/strong&gt; &lt;em&gt;(total 1.51 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,997 ms &lt;em&gt;(total 2.32 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;597.9 ms &lt;em&gt;(cold 645 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q2&lt;/code&gt; · 72h Incident Filter&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;2.8 ms&lt;/strong&gt; &lt;em&gt;(cold 5.4 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;8.9 ms&lt;/strong&gt; &lt;em&gt;(cold 11 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;14.0 ms&lt;/strong&gt; &lt;em&gt;(cold 14 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,059 ms&lt;/strong&gt; &lt;em&gt;(total 1.29 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,673 ms &lt;em&gt;(total 2.05 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;52.9 ms &lt;em&gt;(cold 62 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q3&lt;/code&gt; · 50K-Tenant Top-20&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;79.2 ms&lt;/strong&gt; &lt;em&gt;(cold 87 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;130.1 ms&lt;/strong&gt; &lt;em&gt;(cold 134 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;142.1 ms&lt;/strong&gt; &lt;em&gt;(cold 133 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,277 ms&lt;/strong&gt; &lt;em&gt;(total 1.47 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,692 ms &lt;em&gt;(total 1.87 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;748.3 ms &lt;em&gt;(cold 768 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q4&lt;/code&gt; · Star &lt;code&gt;JOIN&lt;/code&gt; + 7d Window&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;93.4 ms&lt;/strong&gt; &lt;em&gt;(cold 99 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;183.3 ms&lt;/strong&gt; &lt;em&gt;(cold 184 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;240.1 ms&lt;/strong&gt; &lt;em&gt;(cold 233 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,226 ms&lt;/strong&gt; &lt;em&gt;(total 1.44 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;2,882 ms &lt;em&gt;(total 3.07 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;3,558.4 ms&lt;/strong&gt; &lt;em&gt;(cold 3.59 s)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q5&lt;/code&gt; · 20M JSON Extraction&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;421.5 ms&lt;/strong&gt; &lt;em&gt;(cold 422 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;426.0 ms&lt;/strong&gt; &lt;em&gt;(cold 430 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;693.0 ms&lt;/strong&gt; &lt;em&gt;(cold 635 ms)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,162 ms&lt;/strong&gt; &lt;em&gt;(total 1.35 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,842 ms &lt;em&gt;(total 2.00 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;3,851.4 ms&lt;/strong&gt; &lt;em&gt;(cold 4.07 s)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+&lt;h3 id="four-numbers-that-immediately-change-architecture-decisions"&gt;Four Numbers That Immediately Change Architecture Decisions&lt;/h3&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Where PostgreSQL 19 holds up — and where it collapses (&lt;code&gt;38.1×&lt;/code&gt; gap):&lt;/strong&gt; With a &lt;code&gt;BRIN&lt;/code&gt; index on &lt;code&gt;ts&lt;/code&gt; and 4 parallel workers, Postgres 19 answered the selective 72-hour incident query (&lt;code&gt;Q2&lt;/code&gt;) in a respectable &lt;strong&gt;&lt;code&gt;52.9 ms&lt;/code&gt;&lt;/strong&gt;. If that is all your admin panel runs, keep Postgres! The moment your query requires a &lt;strong&gt;full 20M-row star join + window (&lt;code&gt;Q4&lt;/code&gt;: &lt;code&gt;3,558.4 ms&lt;/code&gt;)&lt;/strong&gt; or &lt;strong&gt;20M-row JSON extraction (&lt;code&gt;Q5&lt;/code&gt;: &lt;code&gt;3,851.4 ms&lt;/code&gt;)&lt;/strong&gt;, PostgreSQL 19 must pull every wide row tuple off its &lt;code&gt;3.05 GiB&lt;/code&gt; heap — running &lt;strong&gt;&lt;code&gt;38.1×&lt;/code&gt; slower than native DuckDB 2.0 (&lt;code&gt;93.4 ms&lt;/code&gt;)&lt;/strong&gt; and &lt;strong&gt;&lt;code&gt;14.8×&lt;/code&gt; slower than ClickHouse 26.11 (&lt;code&gt;240.1 ms&lt;/code&gt;)&lt;/strong&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Zero-copy Parquet in DuckDB 2.0 ties native ClickHouse on cold scans:&lt;/strong&gt; Without spending a single second loading a table, &lt;code&gt;DuckDB 2.0.1&lt;/code&gt; queried &lt;code&gt;239.6 MiB&lt;/code&gt; of ZSTD Parquet shards in &lt;strong&gt;&lt;code&gt;83.2 ms&lt;/code&gt;&lt;/strong&gt; on &lt;code&gt;Q1&lt;/code&gt; (matching ClickHouse’s &lt;code&gt;83.2 ms&lt;/code&gt; to the tenth of a millisecond!) and &lt;strong&gt;&lt;code&gt;8.9 ms&lt;/code&gt;&lt;/strong&gt; on &lt;code&gt;Q2&lt;/code&gt; via Parquet row-group min/max statistics.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Athena powered by DuckDB (&lt;code&gt;v2.0-cyanoptera&lt;/code&gt;) beat Athena Trino v3 on 5 out of 5 queries:&lt;/strong&gt; Over the exact same S3 Glue catalog tables in Tokyo, switching the Athena workgroup engine from &lt;code&gt;Athena engine version 3&lt;/code&gt; to &lt;code&gt;DuckDB&lt;/code&gt; cut &lt;code&gt;EngineExecutionTime&lt;/code&gt; by &lt;strong&gt;&lt;code&gt;1.59×&lt;/code&gt; on &lt;code&gt;Q1&lt;/code&gt; and &lt;code&gt;Q5&lt;/code&gt;&lt;/strong&gt;, &lt;strong&gt;&lt;code&gt;1.58×&lt;/code&gt; on &lt;code&gt;Q2&lt;/code&gt;&lt;/strong&gt;, &lt;strong&gt;&lt;code&gt;1.33×&lt;/code&gt; on &lt;code&gt;Q3&lt;/code&gt;&lt;/strong&gt;, and &lt;strong&gt;&lt;code&gt;2.35×&lt;/code&gt; on &lt;code&gt;Q4&lt;/code&gt; (&lt;code&gt;1,226 ms&lt;/code&gt; vs. &lt;code&gt;2,882 ms&lt;/code&gt;)&lt;/strong&gt; — confirming AWS’s ~2× headline speedup on join-heavy analytical SQL.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;hr /&gt;
+&lt;h2 id="3-storage-bloat-streaming-ram--why-serverless-athena-has-a-13-s-floor"&gt;3. Storage Bloat, Streaming RAM &amp;amp; Why Serverless Athena Has a &lt;code&gt;~1.3 s&lt;/code&gt; Floor&lt;/h2&gt;
+&lt;p&gt;Raw query speed is only half the production story. When you run databases under real traffic and memory budgets, &lt;strong&gt;storage amplification&lt;/strong&gt;, &lt;strong&gt;per-query RAM&lt;/strong&gt;, and &lt;strong&gt;control-plane startup overhead&lt;/strong&gt; decide what survives at 3 a.m.&lt;/p&gt;
+&lt;figure&gt;&lt;img alt="Storage footprint, ingestion speed, peak query memory, and AWS Athena DuckDB execution breakdown across 20M rows" height="730" src="https://media.alekseialeinikov.com/data/c94a7e2f81b6/storage-overhead-1200.cf0f7237c4e92144.webp" width="1200" /&gt;&lt;figcaption&gt;PostgreSQL 19 consumes 3,052 MiB (12.7x ZSTD Parquet), ClickHouse streams 20M-row queries in 5.4–8.3 MiB of RAM, and Glue/S3 planning accounts for ~750–1,047 ms of Athena DuckDB's runtime.&lt;/figcaption&gt;&lt;/figure&gt;
+&lt;div class="table-scroll"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Metric (&lt;code&gt;20M&lt;/code&gt; Events + &lt;code&gt;50K&lt;/code&gt; Tenants)&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;ZSTD Parquet &lt;em&gt;(8 shards)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;DuckDB &lt;code&gt;2.0.1&lt;/code&gt; &lt;em&gt;(Native &lt;code&gt;.duckdb&lt;/code&gt;)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;ClickHouse &lt;code&gt;26.11&lt;/code&gt; &lt;em&gt;(MergeTree)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;PostgreSQL &lt;code&gt;19.0&lt;/code&gt; &lt;em&gt;(Heap + BRIN)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;AWS Athena &lt;em&gt;(DuckDB on S3)&lt;/em&gt;&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;On-Disk / S3 Size&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;239.55 MiB&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;244.51 MiB&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;380.16 MiB&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;3,051.77 MiB&lt;/strong&gt; &lt;em&gt;(12.7×)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;239.67 MiB&lt;/strong&gt; &lt;em&gt;(S3)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;Load + Index Time&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;0.00 s&lt;/strong&gt; &lt;em&gt;(in-place)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1.19 s&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;11.01 s&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;46.29 s&lt;/strong&gt; &lt;em&gt;(COPY + BRIN)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;0.00 s&lt;/strong&gt; &lt;em&gt;(Glue DDL)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;Peak Memory (&lt;code&gt;Q1&lt;/code&gt; / &lt;code&gt;Q4&lt;/code&gt; / &lt;code&gt;Q3&lt;/code&gt;)&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;126 / 160 / 193 MiB &lt;em&gt;(RSS)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;188 / 196 / 238 MiB &lt;em&gt;(RSS)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;8.0 / 8.3 / 84.3 MiB&lt;/strong&gt; &lt;em&gt;(query)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;~1.5 GiB &lt;code&gt;shared_buffers&lt;/code&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;Serverless &lt;em&gt;(16 GB/DPU)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+&lt;h3 id="the-concurrency-secret-why-clickhouse-uses-5483-mib-per-query"&gt;The Concurrency Secret: Why ClickHouse Uses &lt;code&gt;5.4–8.3 MiB&lt;/code&gt; Per Query&lt;/h3&gt;
+&lt;p&gt;Look closely at the third row above. On a single isolated query, &lt;code&gt;DuckDB 2.0.1&lt;/code&gt; slightly outperformed &lt;code&gt;ClickHouse 26.11&lt;/code&gt;. So why not embed DuckDB behind a FastAPI endpoint for a SaaS analytics product with 300 concurrent enterprise customers?&lt;/p&gt;
+&lt;p&gt;Because &lt;strong&gt;ClickHouse 26.11 streamed &lt;code&gt;Q1&lt;/code&gt; (&lt;code&gt;8.0 MiB&lt;/code&gt;), &lt;code&gt;Q2&lt;/code&gt; (&lt;code&gt;5.4 MiB&lt;/code&gt;), &lt;code&gt;Q4&lt;/code&gt; (&lt;code&gt;8.3 MiB&lt;/code&gt;), and &lt;code&gt;Q5&lt;/code&gt; (&lt;code&gt;5.4 MiB&lt;/code&gt;) through tiny vectorized pipeline buffers&lt;/strong&gt; (&lt;code&gt;system.query_log.memory_usage&lt;/code&gt;), while concurrently accepting real-time streaming &lt;code&gt;INSERT&lt;/code&gt; batches into &lt;code&gt;MergeTree&lt;/code&gt; parts without locking readers. An embedded DuckDB process optimizes aggressively for single-job throughput (&lt;code&gt;82–238 MiB&lt;/code&gt; process RSS) and enforces single-process write locking (requiring DuckDB 2.0’s &lt;code&gt;Quack&lt;/code&gt; server mode or &lt;code&gt;DuckLake&lt;/code&gt; catalog coordination once multiple services write simultaneously).&lt;/p&gt;
+&lt;h3 id="inside-awss-getqueryexecution-telemetry-where-athena-spends-13-seconds"&gt;Inside AWS’s &lt;code&gt;GetQueryExecution&lt;/code&gt; Telemetry: Where Athena Spends &lt;code&gt;1.3 Seconds&lt;/code&gt;&lt;/h3&gt;
+&lt;p&gt;Why did &lt;code&gt;Athena powered by DuckDB&lt;/code&gt; take &lt;code&gt;1,059–1,277 ms&lt;/code&gt; in &lt;code&gt;ap-northeast-1&lt;/code&gt; when &lt;code&gt;DuckDB 2.0.1&lt;/code&gt; crunched the exact same 8 Parquet files locally in &lt;code&gt;8.9–426 ms&lt;/code&gt;? Inspecting the raw &lt;code&gt;Statistics&lt;/code&gt; payload returned by AWS’s &lt;code&gt;GetQueryExecution&lt;/code&gt; API tells the whole story:&lt;/p&gt;
+&lt;div class="table-scroll"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Query (&lt;code&gt;Athena DuckDB v2.0-cyanoptera&lt;/code&gt;)&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;&lt;code&gt;DataScanned&lt;/code&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;&lt;code&gt;QueryQueueTime&lt;/code&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;&lt;code&gt;ServicePreProcessing&lt;/code&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;&lt;code&gt;QueryPlanningTime&lt;/code&gt; &lt;em&gt;(Glue + S3)&lt;/em&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;&lt;code&gt;EngineExecutionTime&lt;/code&gt;&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;&lt;code&gt;TotalExecutionTime&lt;/code&gt;&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q1&lt;/code&gt; · Full Rollup&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;86.11 MiB&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;140 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;65 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;847 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,259 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,506 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q2&lt;/code&gt; · 72h Pruned Filter&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;9.27 MiB&lt;/strong&gt; &lt;em&gt;(96% skipped!)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;141 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;63 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;749 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,059 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,290 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q3&lt;/code&gt; · 50K-Tenant Top-20&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;115.90 MiB&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;115 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;60 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;911 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,277 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,471 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q4&lt;/code&gt; · Star &lt;code&gt;JOIN&lt;/code&gt; + Window&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;119.56 MiB&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;129 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;65 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,047 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,226 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,444 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;&lt;code&gt;Q5&lt;/code&gt; · 20M JSON Telemetry&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;57.97 MiB&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;135 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;61 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;832 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;1,162 ms&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;1,350 ms&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;Notice two things:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Parquet predicate pushdown works brilliantly on S3:&lt;/strong&gt; On &lt;code&gt;Q2&lt;/code&gt;, both Athena engines read Parquet footer min/max row-group statistics and &lt;strong&gt;scanned only &lt;code&gt;9.27 MiB&lt;/code&gt; out of &lt;code&gt;239.55 MiB&lt;/code&gt; (&lt;code&gt;96.1%&lt;/code&gt; skipped)&lt;/strong&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Glue + S3 metadata planning dominates short queries:&lt;/strong&gt; Across all five queries, &lt;strong&gt;&lt;code&gt;QueryPlanningTimeInMillis&lt;/code&gt; consumed &lt;code&gt;749 to 1,047 ms&lt;/code&gt;&lt;/strong&gt; (&lt;code&gt;70%–85%&lt;/code&gt; of &lt;code&gt;EngineExecutionTime&lt;/code&gt;), while actual vectorized DuckDB execution took only &lt;code&gt;~180–380 ms&lt;/code&gt;. Moving from raw Hive folders to &lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/iceberg-vs-delta-lake-2026"&gt;Apache Iceberg v3 metadata manifests&lt;/a&gt; trims S3 directory listing overhead on massive multi-thousand-file tables, but serverless DPU scheduling still imposes a &lt;strong&gt;&lt;code&gt;~1.1–1.5 second&lt;/code&gt; latency floor&lt;/strong&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;aside class="blog-callout blog-callout--warning"&gt;&lt;p class="blog-callout__title"&gt;Warning&lt;/p&gt;&lt;p&gt;&lt;strong&gt;The Live &lt;code&gt;PARQUET_VERSION V2&lt;/code&gt; &amp;amp; &lt;code&gt;DECIMAL&lt;/code&gt; Crash We Hit in AWS (&lt;code&gt;HIVE_CURSOR_ERROR&lt;/code&gt;):&lt;/strong&gt; When we first exported Parquet shards from &lt;strong&gt;DuckDB 2.0.1&lt;/strong&gt; using default &lt;code&gt;COPY ... TO 's3://...' (FORMAT PARQUET, COMPRESSION ZSTD)&lt;/code&gt; settings, &lt;strong&gt;Athena DuckDB read them cleanly&lt;/strong&gt;, while &lt;strong&gt;Athena Engine v3 (Trino) crashed immediately&lt;/strong&gt; with &lt;code&gt;HIVE_CURSOR_ERROR: Failed to read Parquet file&lt;/code&gt;. Two defaults caused it:&lt;/p&gt;&lt;ol&gt;
+&lt;li&gt;DuckDB 2.0 writes &lt;strong&gt;Parquet DataPageV2 (&lt;code&gt;PARQUET_VERSION V2&lt;/code&gt;)&lt;/strong&gt; encodings by default, which legacy Hive/Trino cursors reject.&lt;/li&gt;
+&lt;li&gt;Decimal arithmetic in DuckDB produces physical &lt;code&gt;DECIMAL(28,6)&lt;/code&gt; Parquet columns; declaring that column as &lt;code&gt;double&lt;/code&gt; in AWS Glue breaks Trino’s Parquet SerDe.&lt;/li&gt;
+&lt;/ol&gt;&lt;p&gt;&lt;strong&gt;30-second fix for mixed S3 data lakes:&lt;/strong&gt; Always export shared lakehouse files with explicit &lt;code&gt;PARQUET_VERSION V1&lt;/code&gt; and millisecond timestamps until every legacy Trino v3 consumer is retired:&lt;/p&gt;&lt;/aside&gt;
+&lt;div class="expressive-code"&gt;&lt;figure class="frame"&gt;&lt;figcaption class="header"&gt;&lt;/figcaption&gt;&lt;pre&gt;&lt;code&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;COPY&lt;/span&gt;&lt;span&gt; (&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;    &lt;/span&gt;&lt;span&gt;SELECT&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;        &lt;/span&gt;&lt;/span&gt;&lt;span&gt;event_id,&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;        &lt;/span&gt;&lt;span&gt;CAST&lt;/span&gt;&lt;span&gt;(ts &lt;/span&gt;&lt;span&gt;AS&lt;/span&gt;&lt;span&gt; TIMESTAMP_MS) &lt;/span&gt;&lt;span&gt;AS&lt;/span&gt;&lt;span&gt; ts,&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;        &lt;/span&gt;&lt;/span&gt;&lt;span&gt;tenant_id,&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;        &lt;/span&gt;&lt;span&gt;service&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;        &lt;/span&gt;&lt;span&gt;CAST&lt;/span&gt;&lt;span&gt;(cost_usd &lt;/span&gt;&lt;span&gt;AS&lt;/span&gt;&lt;span&gt; &lt;/span&gt;&lt;span&gt;DECIMAL&lt;/span&gt;&lt;span&gt;(&lt;/span&gt;&lt;span&gt;28&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;6&lt;/span&gt;&lt;span&gt;)) &lt;/span&gt;&lt;span&gt;AS&lt;/span&gt;&lt;span&gt; cost_usd&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;    &lt;/span&gt;&lt;span&gt;FROM&lt;/span&gt;&lt;span&gt; events&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;) &lt;/span&gt;&lt;span&gt;TO&lt;/span&gt;&lt;span&gt; &lt;/span&gt;&lt;span&gt;'s3://your-lakehouse-bucket/events/part_00.parquet'&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;  &lt;/span&gt;&lt;/span&gt;&lt;span&gt;(FORMAT &lt;/span&gt;&lt;span&gt;PARQUET&lt;/span&gt;&lt;span&gt;, PARQUET_VERSION V1, &lt;/span&gt;&lt;span&gt;COMPRESSION&lt;/span&gt;&lt;span&gt; ZSTD, ROW_GROUP_SIZE &lt;/span&gt;&lt;span&gt;122880&lt;/span&gt;&lt;span&gt;);&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/code&gt;&lt;/pre&gt;&lt;div class="copy"&gt;&lt;div&gt;&lt;/div&gt;&lt;button title="Copy to clipboard"&gt;&lt;div&gt;&lt;/div&gt;&lt;/button&gt;&lt;/div&gt;&lt;/figure&gt;&lt;/div&gt;
+&lt;hr /&gt;
+&lt;h2 id="4-finops-math-035--dpu-hour-vs-500--tb-scanned-and-the-tiny-query-flip"&gt;4. FinOps Math: &lt;code&gt;$0.35 / DPU-Hour&lt;/code&gt; vs. &lt;code&gt;$5.00 / TB&lt;/code&gt; Scanned (And the Tiny-Query Flip)&lt;/h2&gt;
+&lt;p&gt;AWS’s biggest architectural shift in &lt;strong&gt;Amazon Athena powered by DuckDB&lt;/strong&gt; is not just swapping Trino for &lt;code&gt;v2.0-cyanoptera&lt;/code&gt; — it is switching the billing meter:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Athena Engine v3 (Trino):&lt;/strong&gt; &lt;strong&gt;&lt;code&gt;$5.00 per TB&lt;/code&gt; of data scanned&lt;/strong&gt; (&lt;code&gt;10 MiB&lt;/code&gt; minimum per query; comparable to &lt;strong&gt;Google BigQuery On-Demand&lt;/strong&gt; at &lt;code&gt;~$6.25 / TB&lt;/code&gt;). You pay for bytes touched, regardless of join complexity.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Athena powered by DuckDB (Preview):&lt;/strong&gt; &lt;strong&gt;&lt;code&gt;$0.35 per DPU-hour&lt;/code&gt;&lt;/strong&gt; (&lt;code&gt;1 DPU = 4 vCPU / 16 GB RAM&lt;/code&gt;, billed in &lt;code&gt;1 ms&lt;/code&gt; increments with a &lt;code&gt;100 ms&lt;/code&gt; minimum; scales horizontally via &lt;em&gt;DuckDB Scales&lt;/em&gt; on multi-terabyte scans). You pay for &lt;strong&gt;wall-clock compute DPU-seconds&lt;/strong&gt;, regardless of how many gigabytes compressed Parquet vectors fly through memory.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;figure&gt;&lt;img alt="Cloud FinOps cost comparison ($0.35/DPU-hour Athena DuckDB vs $5/TB Athena Trino v3 &amp;amp; BigQuery) and four-engine production decision matrix" height="730" src="https://media.alekseialeinikov.com/data/c94a7e2f81b6/finops-matrix-1200.0aa7dcae4bb56b16.webp" width="1200" /&gt;&lt;figcaption&gt;Compute-based $0.35/DPU-hour billing slashes large-scan and join costs by 50–99%, flips on tiny 9 MiB pruned queries due to ~800 ms planning time, and crosses over to ClickHouse/DuckDB workers under sustained high QPS.&lt;/figcaption&gt;&lt;/figure&gt;
+&lt;p&gt;Plugging our measured execution times and scanned byte counts into both pricing formulas reveals &lt;strong&gt;three distinct economic regimes&lt;/strong&gt;:&lt;/p&gt;
+&lt;div class="table-scroll"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Workload Regime&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;Scanned Data&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;Athena Trino v3 (&lt;code&gt;$5.00/TB&lt;/code&gt;)&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;BigQuery On-Demand (&lt;code&gt;$6.25/TB&lt;/code&gt;)&lt;/th&gt;
+&lt;th style="text-align: right;"&gt;Athena DuckDB (&lt;code&gt;$0.35/DPU-h&lt;/code&gt;)&lt;/th&gt;
+&lt;th&gt;Economic Winner&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;1. Heavy Lakehouse Scan&lt;/strong&gt; &lt;em&gt;(e.g. &lt;code&gt;500 GB&lt;/code&gt; Parquet rollup)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;code&gt;500 GB&lt;/code&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;$2.50 / query&lt;/strong&gt; &lt;em&gt;($2,500 / 1K)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;$3.13 / query&lt;/strong&gt; &lt;em&gt;($3,125 / 1K)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;~$0.009–$0.035 / query&lt;/strong&gt; &lt;em&gt;(8–16 DPUs × ~12–22 s)&lt;/em&gt;&lt;/td&gt;
+&lt;td&gt;&lt;strong&gt;Athena DuckDB&lt;/strong&gt; &lt;em&gt;(saves 98%+ vs. per-TB scan)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;2. Measured Star &lt;code&gt;JOIN&lt;/code&gt; (&lt;code&gt;Q4&lt;/code&gt;)&lt;/strong&gt; &lt;em&gt;(20M rows, &lt;code&gt;1,226 ms&lt;/code&gt;)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;code&gt;119.6 MiB&lt;/code&gt; &lt;em&gt;(125.4 MB)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;$0.63 / 1,000 queries&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;$0.78 / 1,000 queries&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;$0.12 / 1,000 queries&lt;/strong&gt; &lt;em&gt;(at 1 DPU; $0.48 at 4 DPUs)&lt;/em&gt;&lt;/td&gt;
+&lt;td&gt;&lt;strong&gt;Athena DuckDB&lt;/strong&gt; &lt;em&gt;(up to 5.3× cheaper &amp;amp; 2.35× faster)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;strong&gt;3. Pruned Micro-Query (&lt;code&gt;Q2&lt;/code&gt;)&lt;/strong&gt; &lt;em&gt;(96% skipped, &lt;code&gt;1,059 ms&lt;/code&gt;)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;&lt;code&gt;9.27 MiB&lt;/code&gt;&lt;/strong&gt; &lt;em&gt;(10 MiB min)&lt;/em&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;$0.052 / 1,000 queries&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;$0.065 / 1,000 queries&lt;/strong&gt;&lt;/td&gt;
+&lt;td style="text-align: right;"&gt;&lt;strong&gt;$0.103 / 1,000 queries&lt;/strong&gt; &lt;em&gt;(at 1 DPU)&lt;/em&gt;&lt;/td&gt;
+&lt;td&gt;&lt;strong&gt;Per-TB Floor&lt;/strong&gt; &lt;em&gt;(DPU timer bills ~749 ms Glue planning!)&lt;/em&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+&lt;blockquote class="blog-pullquote"&gt;&lt;p&gt;Per-DPU millisecond billing (&lt;code&gt;$0.35 / DPU-hour&lt;/code&gt;) rewards &lt;strong&gt;fast vectorized scans over large Parquet/Iceberg tables&lt;/strong&gt;, turning &lt;code&gt;$2.50&lt;/code&gt; half-terabyte warehouse scans into pennies — but penalizes &lt;strong&gt;chatty AI agents firing thousands of tiny, partition-pruned 10 MB queries&lt;/strong&gt;, where 75% of every billed DPU-second is spent waiting on Glue catalog planning rather than crunching data.&lt;/p&gt;&lt;/blockquote&gt;
+&lt;h3 id="when-always-on-clickhouse-or-a-warm-duckdb-worker-beats-serverless-athena"&gt;When Always-On ClickHouse or a Warm DuckDB Worker Beats Serverless Athena&lt;/h3&gt;
+&lt;p&gt;Suppose an autonomous AI agent fleet or customer dashboard fires &lt;strong&gt;&lt;code&gt;30,000&lt;/code&gt; queries per day&lt;/strong&gt; (&lt;code&gt;900,000&lt;/code&gt; queries/month) averaging &lt;code&gt;1.3 seconds&lt;/code&gt; across &lt;code&gt;4 DPUs&lt;/code&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Monthly Athena DuckDB compute: &lt;code&gt;900,000 × 1.3s × 4 DPUs / 3,600 × $0.35&lt;/code&gt; ≈ &lt;strong&gt;&lt;code&gt;$455 / month&lt;/code&gt;&lt;/strong&gt; — with every user waiting &lt;code&gt;1.3–1.5 seconds&lt;/code&gt; per chart.&lt;/li&gt;
+&lt;li&gt;A dedicated &lt;code&gt;4 vCPU / 16 GB RAM&lt;/code&gt; cloud VM running &lt;strong&gt;ClickHouse 26.11&lt;/strong&gt; (or a warm &lt;strong&gt;DuckDB 2.0&lt;/strong&gt; read replica for single-writer datasets under &lt;code&gt;~200 GB&lt;/code&gt;) costs &lt;strong&gt;&lt;code&gt;~$80–$140 / month&lt;/code&gt;&lt;/strong&gt; flat, answers those exact same queries in &lt;strong&gt;&lt;code&gt;14–240 ms&lt;/code&gt;&lt;/strong&gt;, and pays zero per-query planning tax.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr /&gt;
+&lt;h2 id="5-how-to-enable--test-athenas-duckdb-engine-safely-ap-northeast-1--eu-west-1--us-east-1"&gt;5. How to Enable &amp;amp; Test Athena’s DuckDB Engine Safely (&lt;code&gt;ap-northeast-1&lt;/code&gt; / &lt;code&gt;eu-west-1&lt;/code&gt; / &lt;code&gt;us-east-1&lt;/code&gt;)&lt;/h2&gt;
+&lt;p&gt;During public preview (available in &lt;code&gt;us-east-1&lt;/code&gt;, &lt;code&gt;us-east-2&lt;/code&gt;, &lt;code&gt;us-west-2&lt;/code&gt;, &lt;code&gt;eu-west-1&lt;/code&gt;, and &lt;code&gt;ap-northeast-1&lt;/code&gt;), you can spin up an isolated DuckDB workgroup alongside your existing Trino v3 workgroups without touching production dashboards — or prototype locally via AWS’s Athena extension for DuckDB and ADBC Arrow streaming:&lt;/p&gt;
+&lt;div class="expressive-code"&gt;&lt;figure class="frame has-title"&gt;&lt;figcaption class="header"&gt;&lt;span class="title"&gt;provision_athena_duckdb.py&lt;/span&gt;&lt;/figcaption&gt;&lt;pre&gt;&lt;code&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;import&lt;/span&gt;&lt;span&gt; boto3&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;athena &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; boto3.client(&lt;/span&gt;&lt;span&gt;"athena"&lt;/span&gt;&lt;span&gt;, &lt;/span&gt;&lt;span&gt;region_name&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;"eu-west-1"&lt;/span&gt;&lt;span&gt;)&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;# Isolate DuckDB (v2.0-cyanoptera) in its own workgroup next to legacy Trino v3&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;athena.create_work_group(&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;    &lt;/span&gt;&lt;span&gt;Name&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;"analytics-duckdb-preview"&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;    &lt;/span&gt;&lt;span&gt;Configuration&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;{&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;        &lt;/span&gt;&lt;span&gt;"EngineVersion"&lt;/span&gt;&lt;span&gt;: {&lt;/span&gt;&lt;span&gt;"SelectedEngineVersion"&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;"DuckDB"&lt;/span&gt;&lt;span&gt;},&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;        &lt;/span&gt;&lt;span&gt;"ResultConfiguration"&lt;/span&gt;&lt;span&gt;: {&lt;/span&gt;&lt;span&gt;"OutputLocation"&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;"s3://your-athena-results/duckdb/"&lt;/span&gt;&lt;span&gt;},&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;        &lt;/span&gt;&lt;span&gt;"EnforceWorkGroupConfiguration"&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;True&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;    &lt;/span&gt;&lt;/span&gt;&lt;span&gt;},&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;)&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;
+&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;# Native DuckDB SQL dialect works out of the box (GROUP BY ALL, QUALIFY, PIVOT)&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;qid &lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt; athena.start_query_execution(&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;    &lt;/span&gt;&lt;span&gt;QueryString&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;"""&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;        &lt;/span&gt;&lt;/span&gt;&lt;span&gt;SELECT service, COUNT(*) AS reqs, ROUND(SUM(cost_usd), 2) AS spend&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;        &lt;/span&gt;&lt;/span&gt;&lt;span&gt;FROM events&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;        &lt;/span&gt;&lt;/span&gt;&lt;span&gt;GROUP BY ALL&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;        &lt;/span&gt;&lt;/span&gt;&lt;span&gt;QUALIFY ROW_NUMBER() OVER (ORDER BY spend DESC) &amp;lt;= 10&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;&lt;span&gt;    &lt;/span&gt;&lt;/span&gt;&lt;span&gt;"""&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;    &lt;/span&gt;&lt;span&gt;QueryExecutionContext&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;{&lt;/span&gt;&lt;span&gt;"Database"&lt;/span&gt;&lt;span&gt;: &lt;/span&gt;&lt;span&gt;"prod_telemetry"&lt;/span&gt;&lt;span&gt;},&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span class="indent"&gt;    &lt;/span&gt;&lt;span&gt;WorkGroup&lt;/span&gt;&lt;span&gt;=&lt;/span&gt;&lt;span&gt;"analytics-duckdb-preview"&lt;/span&gt;&lt;span&gt;,&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class="ec-line"&gt;&lt;div class="code"&gt;&lt;span&gt;)[&lt;/span&gt;&lt;span&gt;"QueryExecutionId"&lt;/span&gt;&lt;span&gt;]&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/code&gt;&lt;/pre&gt;&lt;div class="copy"&gt;&lt;div&gt;&lt;/div&gt;&lt;button title="Copy to clipboard"&gt;&lt;div&gt;&lt;/div&gt;&lt;/button&gt;&lt;/div&gt;&lt;/figure&gt;&lt;/div&gt;
+&lt;aside class="blog-callout blog-callout--tip"&gt;&lt;p class="blog-callout__title"&gt;Tip&lt;/p&gt;&lt;p&gt;&lt;strong&gt;First-run IAM permission gotcha:&lt;/strong&gt; The very first time an AWS account provisions a &lt;code&gt;SelectedEngineVersion="DuckDB"&lt;/code&gt; workgroup, Athena creates the &lt;code&gt;AWSServiceRoleForAmazonAthena&lt;/code&gt; service-linked role (&lt;code&gt;ops.athena.amazonaws.com&lt;/code&gt;). If your Terraform/CI role lacks &lt;code&gt;iam:CreateServiceLinkedRole&lt;/code&gt;, pre-create it once as an administrator with &lt;code&gt;aws iam create-service-linked-role --aws-service-name ops.athena.amazonaws.com&lt;/code&gt;.&lt;/p&gt;&lt;/aside&gt;
+&lt;hr /&gt;
+&lt;h2 id="6-the-bottom-line-30-second-engine-selection-checklist"&gt;6. The Bottom Line: 30-Second Engine Selection Checklist&lt;/h2&gt;
+&lt;p&gt;Stop forcing one database to play four incompatible roles. Match your exact bottleneck:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Stay on &lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/postgresql-19-vs-18-features-performance-upgrade-guide"&gt;&lt;code&gt;PostgreSQL 19&lt;/code&gt;&lt;/a&gt; if:&lt;/strong&gt; Your data is transactional OLTP, your analytical tables stay under &lt;strong&gt;~5M–10M rows&lt;/strong&gt;, or your queries hit narrow &lt;code&gt;BRIN&lt;/code&gt;/&lt;code&gt;B-tree&lt;/code&gt; time slices (&lt;code&gt;~53 ms&lt;/code&gt;) where operational simplicity outweighs a &lt;code&gt;12.7×&lt;/code&gt; storage footprint.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Embed &lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/duckdb-explained-vs-sqlite-polars-bigquery"&gt;&lt;code&gt;DuckDB 2.0 LTS&lt;/code&gt;&lt;/a&gt; if:&lt;/strong&gt; A single process, CLI, CI job, ETL worker, or local AI-agent sandbox needs &lt;strong&gt;&lt;code&gt;3–93 ms&lt;/code&gt; latency&lt;/strong&gt; over up to a few hundred gigabytes of Parquet/&lt;code&gt;.duckdb&lt;/code&gt; files at &lt;strong&gt;&lt;code&gt;$0&lt;/code&gt; marginal cost&lt;/strong&gt; without running a database server.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Switch S3 Lakehouse Workgroups to &lt;code&gt;AWS Athena powered by DuckDB&lt;/code&gt; if:&lt;/strong&gt; Your data already lives as Parquet or &lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/iceberg-vs-delta-lake-2026"&gt;Apache Iceberg v3&lt;/a&gt; in Amazon S3, traffic is bursty or ad-hoc, a &lt;strong&gt;&lt;code&gt;1.2–1.6 second&lt;/code&gt; serverless floor&lt;/strong&gt; is fine, and you want &lt;strong&gt;&lt;code&gt;1.3×–2.35×&lt;/code&gt; faster queries&lt;/strong&gt; without paying &lt;code&gt;$5.00 / TB&lt;/code&gt; scan taxes on heavy multi-hundred-gigabyte scans (just pin &lt;code&gt;PARQUET_VERSION V1&lt;/code&gt; if Trino v3 still reads the same bucket!).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Deploy &lt;code&gt;ClickHouse 26.11&lt;/code&gt; if:&lt;/strong&gt; You serve &lt;strong&gt;customer-facing SaaS dashboards, observability logs, or high-concurrency AI agents&lt;/strong&gt; requiring &lt;strong&gt;&lt;code&gt;&amp;lt;250 ms&lt;/code&gt; p95 latency&lt;/strong&gt; across tens of millions to billions of rows under continuous streaming writes (&lt;code&gt;5–8 MiB&lt;/code&gt; query RAM).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;blockquote class="blog-seealso blog-seealso--single"&gt;
+&lt;p&gt;&lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/duckdb-explained-vs-sqlite-polars-bigquery"&gt;DuckDB Explained: When an In-Process Database Beats SQLite, Polars and BigQuery&lt;/a&gt;&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;h2 id="sources--benchmark-code"&gt;Sources &amp;amp; Benchmark Code&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href="https://github.com/LF3551/duckdb-clickhouse-postgres-benchmark" rel="noopener noreferrer"&gt;Reproducible Benchmark Repository — &lt;code&gt;LF3551/duckdb-clickhouse-postgres-benchmark&lt;/code&gt; (20M-Row Dataset Generator, Docker Compose &amp;amp; AWS Athena Runner)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://aws.amazon.com/athena/pricing/" rel="noopener noreferrer"&gt;AWS Big Data Blog &amp;amp; Documentation — Amazon Athena Powered by DuckDB Preview, Regions &amp;amp; &lt;code&gt;$0.35/DPU-hour&lt;/code&gt; Pricing&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://duckdb.org/" rel="noopener noreferrer"&gt;DuckDB Foundation — DuckDB 2.0.0 / 2.0.1 LTS (“Cinnamon Teal” / &lt;code&gt;cyanoptera&lt;/code&gt;) Release Notes&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://clickhouse.com/docs" rel="noopener noreferrer"&gt;ClickHouse — ClickHouse 26.11 Official Release Notes &amp;amp; MergeTree Documentation&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href="https://www.postgresql.org/docs/release/19.0/" rel="noopener noreferrer"&gt;PostgreSQL Global Development Group — PostgreSQL 19.0 Release Notes&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;em&gt;Originally published at &lt;a href="https://www.alekseialeinikov.com/en/blog/topics/data/duckdb-2-vs-clickhouse-vs-aws-athena-vs-postgresql-benchmark"&gt;alekseialeinikov.com&lt;/a&gt;&lt;/em&gt;&lt;/p&gt;</description><pubDate>Tue, 08 Dec 2026 14:30:00 +0000</pubDate><guid>https://postgr.es/p/9Gn</guid></item><item><title>Jimmy Angelakos: pgEdge ColdFront 1.0: a cold tier you can write to in Postgres (yes, really)</title><link>https://postgr.es/p/9Gr</link><description>&lt;p&gt;I'm excited to announce &lt;a href="https://github.com/pgEdge/coldfront/releases/tag/v1.0.0"&gt;&lt;u&gt;release 1.0.0&lt;/u&gt;&lt;/a&gt; of &lt;a href="https://github.com/pgEdge/coldfront"&gt;&lt;u&gt;ColdFront&lt;/u&gt;&lt;/a&gt;: transparent hot and cold data tiering for PostgreSQL.I started building ColdFront because I wanted to move cold data out of Postgres and into an open lakehouse format without taking on a sprawling stack of moving parts to do it. Now that 1.0.0 is out, this is a good point to write down why we built it, how it works, and what building it taught us.&lt;h2&gt;Why build this?&lt;/h2&gt;Cold data tends to sit on expensive storage. By cold data, we mean data that sits around and isn't accessed all that much, or at all. Even if nobody has queried it in months, it can't leave: there are retention guarantees to fulfil, for business or legal reasons. So it stays in the database, and the database lives on expensive storage, while the queries that run all day only ever look at the last few weeks.So why not move the part of the database that doesn't need to be on hot storage into something else? For a lakehouse that splits your data between a hot tier and a cold tier, the natural choice of format is &lt;a href="https://iceberg.apache.org/"&gt;&lt;u&gt;Apache Iceberg&lt;/u&gt;&lt;/a&gt;: it's open, and any engine can read and write it, so there is no lock-in.This is where I found myself a few months back. If you wanted to do this before ColdFront, what were your options? You could use a proprietary service, a walled garden if you want, where your data doesn't really belong to you, because exporting it isn't all that easy: those services don't like that. Or you could build it yourself out of separate components, which means you would then have many components to run, and of course keep alive, because that's a basic part of a production system. The pieces were already there; they just weren't assembled. So we wrote the assembly, and the assembly layer is quite slim.&lt;h2&gt;Design philosophy: KISS / UNIX&lt;/h2&gt;The design philosophy is very much the UNIX philosophy, plus KISS (Keep It Simple and Sweet ): a few moving parts, and each of those parts does one thing and does it well.&lt;ul&gt;&lt;li&gt;&lt;a href="https://www.postgresql.org/"&gt;PostgreSQL&lt;/a&gt;&lt;/li&gt;&lt;li&gt;, of course: your tables, your queries. ColdFront doesn't fork Postgres or require patches to it; it runs on stock community PostgreSQL 16, 17 and 18.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt; is the extension that embeds the &lt;/li&gt;&lt;li&gt; analytics engine, and it also, very conveniently, performs the I/O on Iceberg files. It sits in-process, so there's no separate daemon to keep running.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;&lt;a href="https://lakekeeper.io/"&gt;Lakekeeper&lt;/a&gt;&lt;/li&gt;&lt;li&gt; is our preferred open source Iceberg catalog, keeping track of the Iceberg files over the standard REST catalog protocol.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt; holds the cold data: S3, GCS, Azure, or any S3-compatible storage, including on-prem in your own infrastructure. (The quickstart runs everything locally, so you can try it without a cloud account.)&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;/ul&gt;Why orchestrate? Because what we want is transparency: it should work in a way that essentially tricks you into thinking your data is still in Postgres, even though it lives on cheaper object storage elsewhere. What I'm quite proud of is that both tiers stay queryable and inspectable, meaning you can read and write each tier separately, even without ColdFront in the middle. There's no opaque storage engine that takes your data, chops it up into blocks and puts them on some server you don't have access to. It's plain Postgres and plain Iceberg.One caveat: most of the projects working in this area now depend on the same two things, Iceberg for the format and DuckDB for the engine. That's a shared dependency across the whole ecosystem rather than something specific to ColdFront. It's a reasonable choice, but worth being aware of.&lt;h2&gt;How does it work?&lt;/h2&gt;Nothing in your application needs to change; that's what transparency means here. You keep the same relation name and your existing SQL. A view substitutes your original table, and it performs a  of the hot data that lives in Postgres and the cold data that lives on Iceberg. The small ColdFront extension directs each read and write to the correct tier, detecting the tier from the predicates in your query. A  clause that only concerns recent data never goes near object storage, and normal partition pruning applies; if it reaches further back,  reads the cold Parquet and the results from both tiers are combined.The hot tier is native Postgres range partitions, as you would expect. The cold tier is Parquet files on Iceberg, partitioned by month or by day to match the hot table, and handled entirely through . The first query in a session that touches the cold tier automatically attaches the Iceberg catalog, once per session, so there's no  statement or function call to add to your code.The engine reading the cold tier is DuckDB, which was built for analytics, so data warehouse queries work on it too: the cold tier successfully runs all 99 queries of the &lt;a href="https://www.tpc.org/tpcds/"&gt;&lt;u&gt;TPC-DS&lt;/u&gt;&lt;/a&gt; benchmark.Then there's another small component, the , which you put on a cron job. It examines your partitions and moves the ones that fall below your watermark for what "old" means into the cold tier; it also creates upcoming partitions ahead of time, and can optionally expire data once it's past a retention period. Most of the configuration comes down to two policies: how long data stays hot, and when (or whether) it eventually expires. The configuration is stored in the database itself, alongside what gets backed up, so there's nothing to set up again in a disaster recovery scenario.Archiving runs against a live table. The archiver first installs a capture trigger, so anything written to a partition while it's being tiered doesn't get lost; when the copy is done, that delta is replayed, and a very short lock switches the table name around, turning the table into the view. The lock is extremely short because it's just metadata in the Postgres catalog: your application can keep using the table while it's being archived and tiered. And if a run doesn't succeed the first time, you can safely run it again as many times as you want.&lt;h3&gt;Two modes, one SQL interface&lt;/h3&gt; we've covered: recent rows live in Postgres, older rows go to Iceberg. is what makes the distributed story compelling. Here data goes into Iceberg from the first row you write: no data ever stays in Postgres tables, and Postgres only holds a thin view that lets you read and write it. Every write goes directly to Iceberg. This works on vanilla single-primary Postgres, where the standby nodes can read from the object store directly; and with an active-active system such as &lt;a href="https://github.com/pgEdge/spock"&gt;&lt;u&gt;pgEdge Spock&lt;/u&gt;&lt;/a&gt;, you can just keep adding Postgres nodes to scale out. A total decoupling of storage and compute, with no custom code and no fork of Postgres. I think that's really pretty.Both modes coexist in one database, chosen per table at creation time. (There's also a partition-only mode: the lifecycle management without the lakehouse at all.)&lt;h2&gt;A cold tier you can write to (yes, really)&lt;/h2&gt;This is the feature people ask about first, and not one you come across often, especially with transparent Postgres access. What's the use case? Say your auditors are certifying old data and need to put a check mark against the rows they've signed off. Or a GDPR data erasure request comes in, and the data to be deleted has to be eradicated from everywhere, including your backups. Usually that means going back into files that are months or years old and performing a dump and restore: rehydrate the database with the row missing, move the data to the cold tier again, then take a fresh backup that doesn't contain the row. This is too complicated. Why not just send the statement directly to the Iceberg tier?It's a simple , or , totally transparent, and it works as if the data were in the live Postgres table.  is supported too, on Postgres 17 and later, and  loads rows through the view.&lt;h2&gt;Iceberg tables you already have&lt;/h2&gt;ColdFront doesn't have to be the one that created the table. If a table already exists in your Iceberg catalog, whichever engine wrote it, one function call gives it a Postgres view:The schema comes from the catalog (columns with types Postgres has no equivalent for, such as structs or maps, are rejected), and from then on the table reads like any other decoupled table. Adoption is read-only by default, and passing  makes the same ,  and  work on it. When you're done,  hands the table back with every row still in place. One thing to be aware of: an engine that writes to the table outside ColdFront doesn't participate in the commit coordination described below, so its commits can still collide with a ColdFront write at the catalog.&lt;h2&gt;Inside the extension&lt;/h2&gt;The ColdFront extension does most of its work in one C hook () that sees every statement you send to Postgres. If the statement doesn't concern a table registered with ColdFront, there's a fast path out: it does nothing and doesn't affect the rest of your database.For a registered table, DML on the view becomes one  call underneath, and a write that commits results in exactly one Iceberg snapshot. There are no  triggers taking care of things after the fact, and, most importantly, nothing in our extension makes its own HTTP calls: the catalog is reached through  and its Iceberg extension. An  streams rows straight into the Iceberg writer. A consequence of doing it this way is that  also works, because an Iceberg transaction equals a Postgres transaction here: DuckDB's transaction is tied to the Postgres transaction that called it. DDL works too, through a second hook (): an  is mirrored to the Iceberg tier, while  and  on the cold tier are blocked by design.&lt;h2&gt;The hard part: multi-writer correctness&lt;/h2&gt;This is the part most tiering discussions skip. With multiple Postgres nodes writing, you still have only one Iceberg catalog and one storage bucket. An Iceberg commit is an update of a metadata pointer in the catalog, so when two writers attempt to commit at once, the catalog accepts one of them, and the other gets an HTTP  error: sorry, you don't have the current metadata version, someone committed before you, please retry. In case you haven't recognised it, this is optimistic concurrency, and it means retrying in the application. That isn't very transparent, and it gets painful with a mesh of writers: imagine ten nodes, all busy, all having to keep retrying against each other. So, in order to avoid retrying: what if there was never a collision in the first place?This is a distributed mutual exclusion problem, and it was solved long ago by a legendary programmer, Leslie Lamport, with the &lt;a href="https://en.wikipedia.org/wiki/Lamport%27s_bakery_algorithm"&gt;&lt;u&gt;bakery algorithm&lt;/u&gt;&lt;/a&gt;: you take a number at the bakery counter, and the lowest number gets served. ColdFront implements a variation of it, with the performance improvement of deferred replies by &lt;a href="https://en.wikipedia.org/wiki/Ricart%E2%80%93Agrawala_algorithm"&gt;&lt;u&gt;Ricart and Agrawala&lt;/u&gt;&lt;/a&gt;:&lt;ul&gt;&lt;li&gt;Every write destined for the cold tier takes a &lt;/li&gt;&lt;li&gt; on the table: you take a ticket (a &lt;/li&gt;&lt;li&gt;) and wait your turn.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;Claims and acknowledgements are just rows, replicated to all nodes by the Spock mesh.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;When your ticket is the lowest, you commit, but only if every live peer has acknowledged your claim.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;A peer with a lower ticket than yours acknowledges after its own commit.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;A dead peer is handled by a liveness check that keeps the bakery from waiting forever: unresponsive peers count as having acknowledged, and they catch up when they come back into the mesh.&lt;/li&gt;&lt;/ul&gt;While you hold the claim, nobody else can commit. So there's no conflict and no 409, by construction.&lt;h3&gt;The DuckDB patch: async Parquet upload&lt;/h3&gt;There's one more thing to think about: uploading a Parquet file is slow, but the commit is just a short HTTP  to the catalog. With stock , upload and commit both happen inside the ticket, so every writer has to wait for every other writer to finish its upload, which isn't great. So we wrote a patch to  for this: an append (an , a , the archiver's exports) uploads first, and grabs the ticket only for the duration of the commit. Because the commit refreshes the table metadata inside the ticket, nothing can have changed in the catalog underneath it: the upload becomes asynchronous, while the catalog commit itself, the one short step that cannot be concurrent, stays serialised.An ,  or  still takes the ticket first, because its delete files point at data files that a concurrent compaction could rewrite. A single node gets the same ordering, with a local advisory lock in place of the ticket. The Docker image and the packages ship the patched binary; if you run unpatched , ColdFront simply falls back to putting everything inside the claim. You never get a silent 409, only slightly lower performance.&lt;h2&gt;Trust nothing: verify with TLA+&lt;/h2&gt;Our approach here was to trust nothing, because distributed correctness is hard to intuit, even for people who do this for a living. It's very hard to look at a diagram and figure out all the possible interactions between nodes: when does a node go down, does it respond before the other one, is there a race condition here? So we used another of Lamport's brilliant inventions, &lt;a href="https://lamport.azurewebsites.net/tla/tla.html"&gt;&lt;u&gt;TLA+&lt;/u&gt;&lt;/a&gt;, and modelled the protocol in PlusCal. The TLC model checker explores every possible interleaving of &lt;i&gt;N&lt;/i&gt; writers, including crashes that CI can't easily replicate, and this caught problems that had been missed in code inspection.To make sure the safety properties actually have teeth, we also modelled deliberate races as sanity checks, and TLC caught every one of them. The ordering the DuckDB patch enforces is in the model too, and the configuration that uploads asynchronously without the patch fails the no-conflict check. The model has kept growing with the code: the single-node ordering, the claims a crashed writer leaves behind, and table adoption each have their own configurations. All of this is documented in the repo under &lt;a href="https://github.com/pgEdge/coldfront/tree/main/docs/formal"&gt;docs/formal/&lt;/a&gt;.It felt fitting that TLA+ is Lamport's work as well: his &lt;a href="https://www.socallinuxexpo.org/scale/22x/presentations/closing-keynote-leslie-lamport"&gt;&lt;u&gt;closing keynote at SCaLE 22x&lt;/u&gt;&lt;/a&gt;, &lt;i&gt;"Coding isn't Programming"&lt;/i&gt;, made a related case for thinking a system through before writing it. If you write concurrent code and haven't tried formal modelling, do. Don't rely on just AI, or static analysers, or other people's eyes to verify your code; do a formal verification when it absolutely has to be correct.&lt;h2&gt;Vector search on cold data&lt;/h2&gt;I'm a bit proud of this one. If you're familiar with the IVF (inverted file) indexing technique: this is IVF without building an index.&lt;ul&gt;&lt;li&gt;&lt;a href="https://github.com/pgvector/pgvector"&gt;pgvector&lt;/a&gt;&lt;/li&gt;&lt;li&gt; columns are just numbers, so they tier like any other column, and the &lt;/li&gt;&lt;li&gt;&lt;a href="https://github.com/pgvector/pgvector"&gt;pgvector&lt;/a&gt;&lt;/li&gt;&lt;li&gt; distance operators work on both tiers.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;The centroids of the vector clusters go in a tiny Postgres table: on the order of megabytes, for terabytes of data. Much, much smaller than an index.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;Each row written to Parquet is assigned to a cluster, and the row knows its own cluster ID. The files are sorted by cluster.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt;The row groups in the Parquet files effectively act as inverted lists, and DuckDB's pushdown just skips through most of the file, straight to the correct cluster.&lt;/li&gt;&lt;/ul&gt;A probe is just a  clause. With 1000 clusters and the nearest 20 probed per search, this gives about 94% recall, about 38 times faster than reading the entire file (numbers for 10 million rows across 1024 dimensions). And if you probe everything, the result is provably exact. There's no index to build and maintain: you train the centroids once with a procedure call, and from then on the cluster assignment happens automatically as you write vectors into your Iceberg files. Rows that another engine writes without a cluster ID are still found, because the probe predicate also matches rows that have none.If your data diverges significantly and recall drops, you just run a retrain: the same procedure call recalculates the centroids (still just a few megabytes) and re-assigns only the rows whose nearest centroid changed. The  (the background job that merges the excess Parquet files each transaction produces, since some object stores charge by the number of files) stands in for index maintenance: it merges files sorted on the cluster column, so the layout is repaired by the same pass that fixes the file count.This is very much in the spirit of the rest of ColdFront: no new moving part, just arranging the data so the parts already there (Parquet statistics, DuckDB pushdown, Postgres tables) do the job of an index between them.&lt;h2&gt;A few practical questions&lt;/h2&gt;A few questions that came up during our release webinar Q&amp;amp;A: The application just won't be able to query the cold tier: a query that touches the cold tier gets an error, while anything in the hot tier carries on completely unaffected. When the cold tier comes back online, access returns automatically. Same as a normal Postgres upgrade. On single-primary ("vanilla") Postgres: , update the extensions ( and ) for the new version, restart, and it keeps on working as if nothing happened. With Spock you can do a rolling upgrade: each node accesses the cold tier independently, so you upgrade one node at a time and it rejoins the mesh when it comes back. Zero downtime, effectively. The planner handles it quite efficiently, and the mixed use case is smaller than you'd think: queries tend to want either recent data, all day long, or a range that's definitely in the past. Rows entirely in the hot tier come back at Postgres speed, rows in the cold tier at Iceberg speed, and a query spanning both runs at the speed of the slower tier. The planning cost of the union is infinitesimally small next to the HTTP overhead of fetching the data from Iceberg.&lt;h2&gt;What building it taught us&lt;/h2&gt; Most of the real work wasn't the archiving; it was making those constraints invisible at the query layer, so the limitations of each component don't show up in the SQL you write. When it's working, you don't notice it's there, which is the goal. All of this code was developed as TDD: first the test for the guarantee the code should fulfil, and the test doesn't pass until the guarantee is fulfilled. The CI is extensive and tests end-to-end from the user perspective: the user wants to create a table, so what are all the things that can go wrong? The same user journey runs across a matrix of PostgreSQL 16, 17 and 18, a single node and a three-node Spock mesh, tiered and decoupled mode, primary and standby, and storage backends from a local SeaweedFS to AWS S3, Azure and GCS, with static and with vended credentials. Every reported bug becomes a new test (thank you to our QA testers, you know who you are), and the mesh runs put the protocol that the formal model verifies through concurrent writers on three real nodes. For a project meant to hold data you can't afford to lose, relying on the tests beats relying on confidence.&lt;h2&gt;What's next?&lt;/h2&gt;It's a first release, and there's a list of things still to do:&lt;ul&gt;&lt;li&gt;, always. There are some numbers already, but the aim is figures that have been tested and understood rather than ones that just look good.&lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt; Right now ColdFront supports time-based and two-level partitioning, with the cold tier partitioned the same way so a time filter skips whole months. We're always looking for more ways to prune: query less data to get the answer faster.&lt;/li&gt;&lt;/ul&gt;ColdFront is open source under the &lt;a href="https://www.postgresql.org/about/licence/"&gt;&lt;u&gt;PostgreSQL Licence&lt;/u&gt;&lt;/a&gt;. The docs, a guided walkthrough with copy-pasteable commands for every mode, the architecture notes and the TLA+ models are all in the repo. We also went through all of this in a &lt;a href="https://www.youtube.com/watch?v=rChqlAShGVg"&gt;&lt;u&gt;pgEdge webinar&lt;/u&gt;&lt;/a&gt;, where Paul Rothrock ran a live demo of both modes; the walkthrough covers the same ground, and it's a lot cooler when you see it happening in your own hands.&lt;ul&gt;&lt;li&gt; &lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt; &lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt; &lt;/li&gt;&lt;/ul&gt;&lt;ul&gt;&lt;li&gt; &lt;/li&gt;&lt;li&gt; Feedback is welcome, including in person at Postgres events, on Mastodon at &lt;/li&gt;&lt;li&gt; or on Bluesky at &lt;/li&gt;&lt;li&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;/p&gt;</description><pubDate>Tue, 08 Dec 2026 09:53:58 +0000</pubDate><guid>https://postgr.es/p/9Gr</guid></item><item><title>Phillip Merrick: pgEdge ColdFront Unites AI, Analytical and Transactional Workloads With One Single Postgres Interface</title><link>https://postgr.es/p/9Gm</link><description>&lt;p&gt;pgEdge ColdFront 1.0, now in GA, makes historical data easily accessible by agents and analytics software by unifying hot and cold storage tiers in a single logical Postgres database, all while reducing storage costs.From the earliest days of database management organizations have faced painful tradeoffs in handling their historical data.  Keeping it all in the original operational databases becomes costly, and creates performance and management overhead as the databases balloon in size over the years.  Enterprises have addressed this by simply deleting older data, or more productively, archiving it to a data warehouse.  However this creates its own set of problems: firstly, getting the data there requires setting up complex and brittle ETL (extract, transform and load) pipelines that usually operate on a batch basis, thus omitting the most current data.  Second, the data warehouse typically runs on an entirely different and incompatible database technology. This is because of differing performance requirements: queries to support analytical workloads and reporting typically require columnar store architectures, whereas transactional workloads need row oriented databases.  The end result is an operational database with limited history and an archival data warehouse lacking the most current data, with both running on different incompatible database platforms.As a result enterprises settled for running their analytical workloads and reporting against the outdated data residing in the data warehouse.  When this needed to be augmented with live current data perhaps a manual query was run against the operational database.  This was not ideal, but it was mostly acceptable.The arrival of AI agents changes the picture considerably.  A person needing a full order history for a customer understands the need to report across both the warehouse and the operational database. An agent, not so much. Unless it is able to access and aggregate data across both the warehouse and the operational databases — which is unusual and requires it to be cognizant of two very different data architectures — it will operate off an incomplete history, missing either current or archived data.  Agents need to be able to easily access both current and historical data in a seamless fashion.  Furthermore, in the same way that Postgres became the preferred database for developers and enterprises, it is the preferred database for agents – given it is open source and well documented, they know it well.pgEdge ColdFront, now available in GA, solves the historical data problem by bringing together live operational data and archived historical data in a simple and seamless way.  Historical data is automatically archived to cold storage in Iceberg tables residing in cheaper S3 or S3-compatible object storage.  ColdFront logically unites the cold storage data with the hot data still residing in the Postgres database, so that it all appears as the same single set of Postgres tables.  This means there are absolutely no code or SQL changes required to begin utilizing ColdFront. Furthermore ColdFront supports write operations against both the hot and cold storage tiers.  These features make ColdFront unique when compared to other solutions trying to bring AI, analytical and transactional workloads together on a Postgres platform.pgEdge ColdFront can also reduce storage costs for databases where agentic access is not required.  In fact ColdFront is a great fit for any Postgres database where because of performance or storage cost reasons it is desirable to archive data while keeping it readily accessible.  ColdFront’s ability to support direct writes via Postgres to the cold tier mean that operations like honoring a GDPR delete request become very straightforward, compared with the difficulty of deleting from archived data without ColdFront.As with all of the Postgres related technology we develop, pgEdge ColdFront is fully open source under the Postgres license.  You can learn more about it [here], and access [pre-built and validated binaries] as part of our pgEdge Enterprise Postgres distribution.&lt;/p&gt;</description><pubDate>Tue, 08 Dec 2026 09:14:31 +0000</pubDate><guid>https://postgr.es/p/9Gm</guid></item><item><title>Laurenz Albe: Tuning n_distinct to guide the query planner</title><link>https://postgr.es/p/9Gl</link><description>&lt;p&gt;&lt;img alt="n_distinct and row count estimates: two criminals with a bag of dollars are both thinking, &amp;quot;If there were fewer of us...&amp;quot;" src="https://www.cybertec-postgresql.com/wp-content/uploads/2026/11/n_distinct.png" /&gt;&lt;br /&gt;
+© Laurenz Albe 2026&lt;/p&gt;
+&lt;p&gt;Only recently, I wrote about &lt;a href="https://www.cybertec-postgresql.com/en/pg-stash-advice-for-plan-stability/" rel="noopener" target="_blank"&gt;forcing query plans with &lt;code&gt;pg_stash_advice&lt;/code&gt;&lt;/a&gt;. There, I cautioned to use the tool carefully — often, it is better to guide the query planner rather than forcing it. Then, during a recent query tuning session with a customer, I got reminded of the old technique of tuning &lt;code&gt;n_distinct&lt;/code&gt;. So I want to share the knowledge of yet another tool to nudge the PostgreSQL query planner.&lt;/p&gt;
+&lt;h2&gt;Per-column optimizer statistics in PostgreSQL&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;n_distinct&lt;/code&gt; is one of the per-column optimizer statistic values, so let's review how these statistics work. PostgreSQL collects them when you (or autovacuum) &lt;code&gt;ANALYZE&lt;/code&gt; the table and stores the data in &lt;code&gt;pg_statistic&lt;/code&gt;. Only a superuser can read that table. But anybody who has the &lt;code&gt;SELECT&lt;/code&gt; privilege on the table (or the column) in question can see the data using the view &lt;code&gt;pg_stats&lt;/code&gt;.&lt;/p&gt;
+&lt;p&gt;PostgreSQL tracks the distribution of column values in two different ways:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;It tracks the values that occur frequently in &lt;code&gt;pg_stats.most_common_vals&lt;/code&gt; and their relative frequency in &lt;code&gt;pg_stats.most_common_freqs&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;It approximates the &lt;a href="https://en.wikipedia.org/wiki/Probability_distribution" rel="noopener" target="_blank"&gt;probability distribution&lt;/a&gt; of all other non-NULL values with a &lt;a href="https://en.wikipedia.org/wiki/Histogram#Variable_bin_widths" rel="noopener" target="_blank"&gt;histogram with &lt;em&gt;equiprobable bins&lt;/em&gt;&lt;/a&gt; in &lt;code&gt;pg_stats.histogram&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The parameter &lt;a href="https://www.postgresql.org/docs/current/runtime-config-query.html#GUC-DEFAULT-STATISTICS-TARGET" rel="noopener" target="_blank"&gt;&lt;code&gt;default_statistics_target&lt;/code&gt;&lt;/a&gt; determines the maximum number of most common values and of histogram buckets that &lt;code&gt;ANALYZE&lt;/code&gt; collects. You can override that value by setting the statistics target on a column.&lt;/p&gt;
+&lt;p&gt;In addition to the distribution of the values, PostgreSQL also collects the frequency of NULL values, the average data size in bytes, the &lt;a href="https://www.cybertec-postgresql.com/en/column-correlation-explained/" rel="noopener" target="_blank"&gt;correlation&lt;/a&gt; and &lt;code&gt;n_distinct&lt;/code&gt;.&lt;/p&gt;
+&lt;h2&gt;What is &lt;code&gt;n_distinct&lt;/code&gt;?&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;n_distinct&lt;/code&gt; is an estimate for the number of distinct non-NULL values in the column. If you look at &lt;code&gt;pg_stats&lt;/code&gt;, you will find that PostgreSQL sometimes stores a negative value in &lt;code&gt;n_distinct&lt;/code&gt;. &lt;a href="https://www.postgresql.org/docs/current/view-pg-stats.html" rel="noopener" target="_blank"&gt;The documentation&lt;/a&gt; explains that:&lt;/p&gt;
+&lt;blockquote cite="https://www.postgresql.org/docs/current/view-pg-stats.html" style="text-align: left; font-size: 100%;"&gt;&lt;p&gt;If less than zero, the negative of the number of distinct values divided by the number of rows. (The negated form is used when ANALYZE believes that the number of distinct values is likely to increase as the table grows; the positive form is used when the column seems to have a fixed number of possible values.) For example, -1 indicates a unique column in which the number of distinct values is the same as the number of rows.&lt;/p&gt;&lt;/blockquote&gt;
+&lt;p&gt;So if the value is negative, you have to calculate the actual estimate as &lt;code&gt;(- pg_class.reltuples * pg_stats.n_distinct)&lt;/code&gt;. In the following, I'll assume that &lt;code&gt;n_distinct&lt;/code&gt; is positive — if not, use the preceding formula to calculate the positive value.&lt;/p&gt;
+&lt;h2&gt;How does PostgreSQL use &lt;code&gt;n_distinct&lt;/code&gt;?&lt;/h2&gt;
+&lt;p&gt;The query planner uses &lt;code&gt;n_distinct&lt;/code&gt; to estimate two things:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;The number of groups if you &lt;code&gt;GROUP BY&lt;/code&gt; the respective column.&lt;/li&gt;
+&lt;li&gt;The selectivity of a &lt;code&gt;WHERE&lt;/code&gt; clause that contains an equality comparison between the column and a constant (or an &lt;code&gt;IN&lt;/code&gt; list with several constants), where the constant is &lt;em&gt;not&lt;/em&gt; a most common value. In that case, PostgreSQL estimates the number of occurrences of the value as &lt;code&gt;(pg_class.reltuples * (1 - pg_stats.null_frac - sum(pg_stats.most_common_freqs)) / pg_stats.n_distinct)&lt;/code&gt;.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;The trouble with &lt;code&gt;n_distinct&lt;/code&gt;&lt;/h2&gt;
+&lt;p&gt;Unfortunately, PostgreSQL's estimate is not always correct. Let's look at the following table:&lt;/p&gt;&lt;pre class="urvanov-syntax-highlighter-plain-tag"&gt;CREATE UNLOGGED TABLE weebles (
+   weeble_id bigint NOT NULL,
+   frob_id bigint NOT NULL
+);
+
+INSERT INTO weebles (weeble_id, frob_id)
+SELECT i,
+       (i - 1) / 12 + 1
+FROM generate_series(1, 10000000) AS i;
+
+VACUUM (ANALYZE) weebles;&lt;/pre&gt;&lt;p&gt;We know that there are 833334 distinct values for &lt;code&gt;frob_id&lt;/code&gt; in &lt;code&gt;weebles&lt;/code&gt;. But PostgreSQL's estimate is far off the mark (the exact number will change every time you run &lt;code&gt;ANALYZE&lt;/code&gt;)):&lt;/p&gt;&lt;pre class="urvanov-syntax-highlighter-plain-tag"&gt;SELECT n_distinct
+FROM pg_stats
+WHERE tablename = 'weebles'
+  AND attname = 'frob_id';
+
+ n_distinct
+------------
+     476903&lt;/pre&gt;&lt;p&gt;Why is that so? &lt;code&gt;ANALYZE&lt;/code&gt; doesn't read the entire table, but (loosely following a scientific paper from 1998) randomly samples 300 times &lt;code&gt;default_statistics_target&lt;/code&gt; rows. Then it estimates &lt;code&gt;n_distinct&lt;/code&gt; with a formula (the following is from a comment in &lt;code&gt;src/backend/commands/analyze.c&lt;/code&gt;):&lt;/p&gt;
+&lt;blockquote cite="https://www.cybertec-postgresql.com/en/author/Laurenz_Albe/feed/src/backend/commands/analyze.c" style="text-align: left; font-size: 100%;"&gt;&lt;p&gt;
+&lt;/p&gt;&lt;pre class="urvanov-syntax-highlighter-plain-tag"&gt;Estimate the number of distinct values using the estimator
+proposed by Haas and Stokes in IBM Research Report RJ 10025:
+     n*d / (n - f1 + f1*n/N)
+where f1 is the number of distinct values that occurred
+exactly once in our sample of n rows (from a total of N),
+and d is the total number of distinct values in the sample.&lt;/pre&gt;&lt;p&gt;
+&lt;/p&gt;&lt;/blockquote&gt;
+&lt;p&gt;With large tables and a small row sample, this formula is not very accurate. In our case, it consistently underestimates &lt;code&gt;n_distinct&lt;/code&gt;. The result can be even worse and vary more wildly if a large percentage of the tables contains NULL values, since then the sample is even smaller.&lt;/p&gt;
+&lt;h2&gt;Overriding &lt;code&gt;n_distinct&lt;/code&gt; to fix the bad estimate&lt;/h2&gt;
+&lt;p&gt;To be able to deal with bad estimates for &lt;code&gt;n_distinct&lt;/code&gt;, PostgreSQL version 9.0 in 2010 introduced a way to override the estimate.&lt;/p&gt;
+&lt;p&gt;Let's see how that works and how it changes the row count estimates. With the original bad value for &lt;code&gt;n_distinct&lt;/code&gt;, PostgreSQL estimates 21 result rows instead of 12:&lt;/p&gt;&lt;pre class="urvanov-syntax-highlighter-plain-tag"&gt;SET max_parallel_workers_per_gather = 0;
+
+EXPLAIN (ANALYZE, BUFFERS OFF, SUMMARY OFF)
+SELECT * FROM weebles WHERE frob_id = 42;
+
+                             QUERY PLAN
+--------------------------------------------------------------------
+ Seq Scan on weebles  (... rows=21 ...) (actual ... rows=12.00 ...)
+   Filter: (frob_id = 42)
+   Rows Removed by Filter: 9999988&lt;/pre&gt;&lt;p&gt;I disabled parallel query to keep the plan simple; &lt;a href="https://www.postgresql.org/docs/current/runtime-config-resource.html#GUC-MAX-PARALLEL-WORKERS-PER-GATHER" rel="noopener" target="_blank"&gt;&lt;code&gt;max_parallel_workers_per_gather&lt;/code&gt;&lt;/a&gt; has no influence on the row count estimate. After we override &lt;code&gt;n_distinct&lt;/code&gt; and run &lt;code&gt;ANALYZE&lt;/code&gt;, the estimate is spot on:&lt;/p&gt;&lt;pre class="urvanov-syntax-highlighter-plain-tag"&gt;ALTER TABLE weebles ALTER frob_id SET (n_distinct = 833334);
+
+ANALYZE weebles;
+
+EXPLAIN (ANALYZE, BUFFERS OFF, SUMMARY OFF)
+SELECT * FROM weebles WHERE frob_id = 42;
+
+                             QUERY PLAN                                                  
+--------------------------------------------------------------------
+ Seq Scan on weebles  (... rows=12 ...) (actual ... rows=12.00 ...)
+   Filter: (frob_id = 42)
+   Rows Removed by Filter: 9999988&lt;/pre&gt;&lt;p&gt;If we expect the table to grow, a positive value for &lt;code&gt;n_distinct&lt;/code&gt; might not be the right choice. If we expect every frob to have twelve weebles, a better value would be -1/12:&lt;/p&gt;&lt;pre class="urvanov-syntax-highlighter-plain-tag"&gt;ALTER TABLE weebles ALTER frob_id SET (n_distinct = -0.083333333);
+
+ANALYZE weebles;
+
+EXPLAIN (ANALYZE, BUFFERS OFF, SUMMARY OFF)
+SELECT * FROM weebles WHERE frob_id = 42;
+
+                             QUERY PLAN                                                  
+--------------------------------------------------------------------
+ Seq Scan on weebles  (... rows=12 ...) (actual ... rows=12.00 ...)
+   Filter: (frob_id = 42)
+   Rows Removed by Filter: 9999988&lt;/pre&gt;&lt;p&gt;&lt;/p&gt;
+&lt;h2&gt;Lying to the optimizer to get a better query plan&lt;/h2&gt;
+&lt;p&gt;We don't have to tell the optimizer the truth. By forcing lower or higher values for &lt;code&gt;n_distinct&lt;/code&gt;, we can get PostgreSQL to overestimate or underestimate the result row count. That can be a way to &lt;a href="https://www.cybertec-postgresql.com/en/forcing-a-join-order-in-postgresql/" rel="noopener" target="_blank"&gt;influence the join order&lt;/a&gt; or the &lt;a href="https://www.cybertec-postgresql.com/en/join-strategies-and-performance-in-postgresql/" rel="noopener" target="_blank"&gt;join strategy&lt;/a&gt; that PostgreSQL chooses.&lt;/p&gt;
+&lt;p&gt;Be careful, through. The lie that gets you the plan you want for the query you are tuning can affect all other queries using the same table. So don't stray too far from the truth, and make sure that none of your queries suffers.&lt;/p&gt;
+&lt;h2&gt;Conclusion&lt;/h2&gt;
+&lt;p&gt;Sometimes PostgreSQL's estimate for the number of distinct values in a column is far off. Therefore, you can override the value for &lt;code&gt;n_distinct&lt;/code&gt; for each table column. That value affects PostgreSQL's estimate for the result row count for filters with equality comparisons and &lt;code&gt;GROUP BY&lt;/code&gt; clauses. By carefully tuning it, you can influence the query execution plans that PostgreSQL chooses.&lt;/p&gt;
+&lt;p&gt;The post &lt;a href="https://www.cybertec-postgresql.com/en/tuning-n_distinct-to-guide-the-query-planner/"&gt;Tuning n_distinct to guide the query planner&lt;/a&gt; appeared first on &lt;a href="https://www.cybertec-postgresql.com/en"&gt;CYBERTEC PostgreSQL | Services &amp;amp; Support&lt;/a&gt;.&lt;/p&gt;</description><pubDate>Tue, 08 Dec 2026 04:00:27 +0000</pubDate><guid>https://postgr.es/p/9Gl</guid></item></channel></rss>

@@ -1,0 +1,121 @@
+{
+  "format": "atom",
+  "title": "Julia Evans",
+  "siteUrl": "https://jvns.ca",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://jvns.ca/blog/2026/09/27/replacing-the-old-battery-on-rechargeable-bike-lights/",
+      "url": "https://jvns.ca/blog/2026/09/27/replacing-the-old-battery-on-rechargeable-bike-lights/",
+      "title": "Replacing the old battery on rechargeable bike lights",
+      "author": "Julia Evans",
+      "published": "2026-09-27T00:00:00Z",
+      "words": 1109,
+      "start": "Hello! Recently I needed bike lights for my bike. And I remembered that I alread",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://jvns.ca/blog/2026/07/21/more-nice-django-things/",
+      "url": "https://jvns.ca/blog/2026/07/21/more-nice-django-things/",
+      "title": "Some more things about Django I've been enjoying",
+      "author": "Julia Evans",
+      "published": "2026-07-21T00:00:00Z",
+      "words": 1606,
+      "start": "Hello! I’m on a funny journey right now where I’m trying to learn how to make we",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://jvns.ca/blog/2026/07/17/learning-about-running-sqlite/",
+      "url": "https://jvns.ca/blog/2026/07/17/learning-about-running-sqlite/",
+      "title": "Learning a few things about running SQLite",
+      "author": "Julia Evans",
+      "published": "2026-07-17T00:00:00Z",
+      "words": 999,
+      "start": "Hello! I’ve been working on a Django site recently, and I decided to use SQLite ",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://jvns.ca/blog/2026/05/15/moving-away-from-tailwind--and-learning-to-structure-my-css-/",
+      "url": "https://jvns.ca/blog/2026/05/15/moving-away-from-tailwind--and-learning-to-structure-my-css-/",
+      "title": "Moving away from Tailwind, and learning to structure my CSS",
+      "author": "Julia Evans",
+      "published": "2026-05-15T00:00:00Z",
+      "words": 2051,
+      "start": "Hello! 8 years ago, I wrote excitedly about discovering Tailwind. At that time I",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://jvns.ca/blog/2026/05/04/css-colour-palettes/",
+      "url": "https://jvns.ca/blog/2026/05/04/css-colour-palettes/",
+      "title": "Links to CSS colour palettes",
+      "author": "Julia Evans",
+      "published": "2026-05-04T00:00:00Z",
+      "words": 266,
+      "start": "A while back I decided to stop using Tailwind for new projects and to just write",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://jvns.ca/blog/2026/05/02/testing-vue-components-in-the-browser/",
+      "url": "https://jvns.ca/blog/2026/05/02/testing-vue-components-in-the-browser/",
+      "title": "Testing Vue components in the browser",
+      "author": "Julia Evans",
+      "published": "2026-05-02T00:00:00Z",
+      "words": 1705,
+      "start": "Hello! One of my long term projects on here is figuring out how to write fronten",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://jvns.ca/blog/2026/03/10/examples-for-the-tcpdump-and-dig-man-pages/",
+      "url": "https://jvns.ca/blog/2026/03/10/examples-for-the-tcpdump-and-dig-man-pages/",
+      "title": "Examples for the tcpdump and dig man pages",
+      "author": "Julia Evans",
+      "published": "2026-03-10T00:00:00Z",
+      "words": 662,
+      "start": "Hello! My big takeaway from last month’s musings about man pages was that exampl",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://jvns.ca/blog/2026/02/18/man-pages/",
+      "url": "https://jvns.ca/blog/2026/02/18/man-pages/",
+      "title": "Notes on clarifying man pages",
+      "author": "Julia Evans",
+      "published": "2026-02-18T00:00:00Z",
+      "words": 1544,
+      "start": "Hello! After spending some time working on the Git man pages last year, I’ve bee",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    }
+  ]
+}

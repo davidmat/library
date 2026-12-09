@@ -1,0 +1,80 @@
+{
+  "format": "rss",
+  "title": "OpenAI News",
+  "siteUrl": "https://openai.com/news",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://openai.com/index/mazda-openai-automotive-design-astra",
+      "url": "https://openai.com/index/mazda-openai-automotive-design-astra",
+      "title": "How Mazda and OpenAI are rethinking automotive design with Astra",
+      "author": null,
+      "published": "2026-12-09T16:00:00Z",
+      "words": 21,
+      "start": "Mazda and OpenAI explore AI agents for automotive design, using simulations to t"
+    },
+    {
+      "key": "https://openai.com/index/vulnerability-response-with-ai",
+      "url": "https://openai.com/index/vulnerability-response-with-ai",
+      "title": "Scaling a coordinated response to critical vulnerabilities",
+      "author": null,
+      "published": "2026-12-08T18:00:00Z",
+      "words": 21,
+      "start": "Learn how OpenAI uses Codex to coordinate vulnerability response, assess risks a"
+    },
+    {
+      "key": "https://openai.com/business/customer-stories/perplexity-builds-and-secures-codex",
+      "url": "https://openai.com/business/customer-stories/perplexity-builds-and-secures-codex",
+      "title": "Perplexity builds and secures AI search with Codex and Daybreak",
+      "author": null,
+      "published": "2026-12-08T08:00:00Z",
+      "words": 22,
+      "start": "See how Perplexity users complete complex tasks with GPT-6 Astra and GPT-6 Sol, "
+    },
+    {
+      "key": "https://openai.com/index/millennium-expands-openai-access",
+      "url": "https://openai.com/index/millennium-expands-openai-access",
+      "title": "Millennium expands access to OpenAI models and expertise",
+      "author": null,
+      "published": "2026-12-08T05:00:00Z",
+      "words": 22,
+      "start": "Millennium is expanding access to ChatGPT and Codex under a multiyear agreement."
+    },
+    {
+      "key": "https://openai.com/index/joint-statement-recent-advances-cryptography",
+      "url": "https://openai.com/index/joint-statement-recent-advances-cryptography",
+      "title": "Joint statement from OpenAI and Anthropic on recent advances in cryptography",
+      "author": null,
+      "published": "2026-12-05T09:00:00Z",
+      "words": 21,
+      "start": "OpenAI and Anthropic report weaknesses in some cryptography used online and supp"
+    },
+    {
+      "key": "https://openai.com/index/expanding-ai-access-california-government",
+      "url": "https://openai.com/index/expanding-ai-access-california-government",
+      "title": "Expanding AI access for California’s public servants",
+      "author": null,
+      "published": "2026-12-04T16:00:00Z",
+      "words": 27,
+      "start": "Eligible California state and local agencies can get ChatGPT Enterprise with no "
+    },
+    {
+      "key": "https://openai.com/business/customer-stories/sierra-internal-ai-codex",
+      "url": "https://openai.com/business/customer-stories/sierra-internal-ai-codex",
+      "title": "Sierra completes 3 months of work in 2 days with Codex",
+      "author": null,
+      "published": "2026-12-04T00:00:00Z",
+      "words": 23,
+      "start": "Sierra uses Codex to build and scale an internal AI platform that helps employee"
+    },
+    {
+      "key": "https://openai.com/index/how-we-measure-alignment",
+      "url": "https://openai.com/index/how-we-measure-alignment",
+      "title": "How we measure alignment",
+      "author": null,
+      "published": "2026-12-03T12:00:00Z",
+      "words": 26,
+      "start": "We measure alignment through static evals, monitoring during training and deploy"
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+ <channel>
+  <atom:link href="https://huggingface.co/blog/feed.xml" rel="self" type="application/rss+xml"/>
+  <title>Hugging Face - Blog</title>
+  <link>https://huggingface.co/blog</link>
+  <description>The Hugging Face blog</description>
+  <language>en-US</language>
+  <item>
+   <title>Can Your Agent&apos;s Memory Find the Answer? Introducing recall-eval</title>
+   <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+   <link>https://huggingface.co/blog/recall-eval</link>
+   <guid isPermaLink="true">https://huggingface.co/blog/recall-eval</guid>
+  </item>
+  <item>
+   <title>SPECTER3: Embeddings for scientific search and patent retrieval</title>
+   <pubDate>Tue, 08 Dec 2026 20:06:21 GMT</pubDate>
+   <link>https://huggingface.co/blog/allenai/specter3</link>
+   <guid isPermaLink="false">https://huggingface.co/blog/allenai/specter3</guid>
+  </item>
+  <item>
+   <title>Post-quantum SSH on the Hub</title>
+   <pubDate>Tue, 08 Dec 2026 00:00:00 GMT</pubDate>
+   <link>https://huggingface.co/blog/ssh-post-quantum</link>
+   <guid isPermaLink="true">https://huggingface.co/blog/ssh-post-quantum</guid>
+  </item>
+  <item>
+   <title>Harness Adapters for All, Now!</title>
+   <pubDate>Mon, 07 Dec 2026 00:00:00 GMT</pubDate>
+   <link>https://huggingface.co/blog/harness-adapters-for-all</link>
+   <guid isPermaLink="true">https://huggingface.co/blog/harness-adapters-for-all</guid>
+  </item>
+  <item>
+   <title>Ash: a leading Physical AI model built for the edge</title>
+   <pubDate>Fri, 04 Dec 2026 15:30:06 GMT</pubDate>
+   <link>https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model</link>
+   <guid isPermaLink="false">https://huggingface.co/blog/MultiverseComputingCAI/ash-a-compact-robot-model</guid>
+  </item>
+  <item>
+   <title>Welcome Qwen 4: Cutting-edge intelligence on-device</title>
+   <pubDate>Fri, 04 Dec 2026 00:00:00 GMT</pubDate>
+   <link>https://huggingface.co/blog/qwen4</link>
+   <guid isPermaLink="true">https://huggingface.co/blog/qwen4</guid>
+  </item>
+  <item>
+   <title>VisionPsy2: Pushing the Sub-1B Frontier for On-Device VLMs</title>
+   <pubDate>Thu, 03 Dec 2026 05:01:31 GMT</pubDate>
+   <link>https://huggingface.co/blog/qvac/visionpsy2-blog</link>
+   <guid isPermaLink="false">https://huggingface.co/blog/qvac/visionpsy2-blog</guid>
+  </item>
+  <item>
+   <title>EVA-Bench Goes Multilingual: What English Scores Don&apos;t Tell You</title>
+   <pubDate>Wed, 02 Dec 2026 15:06:47 GMT</pubDate>
+   <link>https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual</link>
+   <guid isPermaLink="false">https://huggingface.co/blog/ServiceNow-AI/eva-bench-goes-multilingual</guid>
+  </item>
+ </channel>
+</rss>

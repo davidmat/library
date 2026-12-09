@@ -1,0 +1,112 @@
+{
+  "format": "rss",
+  "title": "Changelog News",
+  "siteUrl": "https://changelog.com/news",
+  "content": "full",
+  "entries": [
+    {
+      "key": "changelog.com/16/2828",
+      "url": "https://changelog.com/news/185",
+      "title": "Bitwarden CLI compromised",
+      "author": null,
+      "published": "2026-04-29T15:00:00Z",
+      "words": 140,
+      "start": "Bitwarden’s CLI got hit by the Checkmarx supply-chain campaign, TypeScript 7.0 b",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/16/2827",
+      "url": "https://changelog.com/news/184",
+      "title": "Astral has been acquired by OpenAI",
+      "author": null,
+      "published": "2026-03-27T20:00:00Z",
+      "words": 179,
+      "start": "Astral is joining OpenAI, which says a lot about where the center of gravity is ",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/16/2825",
+      "url": "https://changelog.com/news/183",
+      "title": "Big change brings big change",
+      "author": null,
+      "published": "2026-03-10T20:00:00Z",
+      "words": 129,
+      "start": "This week’s been wild — Iran bombed AWS data centers to take down Claude, OpenAI",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/16/2818",
+      "url": "https://changelog.com/news/182",
+      "title": "The mythical agent-month",
+      "author": null,
+      "published": "2026-02-23T20:45:00Z",
+      "words": 111,
+      "start": "Wes McKinney on the mythical agent-month, install Peon Ping to employ a Peon tod",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/16/2816",
+      "url": "https://changelog.com/news/181",
+      "title": "All the Claw things",
+      "author": null,
+      "published": "2026-02-16T19:30:00Z",
+      "words": 86,
+      "start": "Peter Steinberger joins OpenAI, ZeroClaw is “claw done right”, MimiClaw runs on ",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/16/2813",
+      "url": "https://changelog.com/news/180",
+      "title": "Vouch for an open source web of trust",
+      "author": null,
+      "published": "2026-02-09T19:00:00Z",
+      "words": 93,
+      "start": "Mitchell Hashimoto’s trust management system for open source, Nicholas Carlini h",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/16/2811",
+      "url": "https://changelog.com/news/179",
+      "title": "The tech monoculture is finally breaking",
+      "author": null,
+      "published": "2026-02-02T20:30:00Z",
+      "words": 106,
+      "start": "Jason Willems believes the tech monoculture is finally breaking, Don Ho shares s",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/16/2808",
+      "url": "https://changelog.com/news/178",
+      "title": "Clawdbot triggers a run on Mac Minis",
+      "author": null,
+      "published": "2026-01-26T20:00:00Z",
+      "words": 104,
+      "start": "Clawdbot drives Mac Mini sales, Swizec Teller on the future of software engineer",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

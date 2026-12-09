@@ -1,0 +1,27 @@
+{
+  "format": "rss",
+  "title": "Bartosz Ciechanowski",
+  "siteUrl": "https://ciechanow.ski/",
+  "content": "excerpt",
+  "notes": "Articles built from interactive figures: the feed gives two paragraphs and says they are best seen on the site.",
+  "entries": [
+    {
+      "key": "https://ciechanow.ski/moon/",
+      "url": "https://ciechanow.ski/moon/",
+      "title": "Moon",
+      "author": null,
+      "published": "2024-12-17T12:00:00Z",
+      "words": 74,
+      "start": "In the vastness of empty space surrounding Earth, the Moon is our closest celest"
+    },
+    {
+      "key": "https://ciechanow.ski/airfoil/",
+      "url": "https://ciechanow.ski/airfoil/",
+      "title": "Airfoil",
+      "author": null,
+      "published": "2024-02-27T12:00:00Z",
+      "words": 108,
+      "start": "The dream of soaring in the sky like a bird has captivated the human mind for ag"
+    }
+  ]
+}

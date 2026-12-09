@@ -1,0 +1,53 @@
+{
+  "format": "rss",
+  "title": "Spotify Engineering",
+  "siteUrl": "https://engineering.atspotify.com/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://engineering.atspotify.com/?p=7FtMaNu9UhMgadOZ3CY8Nr",
+      "url": "https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt/",
+      "title": "September 29 Outage Incident Report: What we learnt",
+      "author": "Spotify Engineering",
+      "published": "2026-11-27T14:00:11Z",
+      "words": 32,
+      "start": "On September 29, Spotify experienced an outage that disrupted users’ access to t"
+    },
+    {
+      "key": "https://engineering.atspotify.com/?p=VsQexL3R0aKDShvONdB5w",
+      "url": "https://engineering.atspotify.com/2026/11/when-can-you-ship-on-offline-evals-alone/",
+      "title": "When Can You Ship on Offline Evals Alone?",
+      "author": "Spotify Engineering",
+      "published": "2026-11-19T13:34:19Z",
+      "words": 34,
+      "start": "TL;DR Teams building AI features want to skip slow A/B tests and decide from off"
+    },
+    {
+      "key": "https://engineering.atspotify.com/?p=31BrflfI7gi4xKTIY3gvyK",
+      "url": "https://engineering.atspotify.com/2026/11/ai-product-management-at-spotify-a-view-from-three-angles/",
+      "title": "AI Product Management at Spotify: A View From Three Angles",
+      "author": "Spotify Engineering",
+      "published": "2026-11-09T17:53:35Z",
+      "words": 37,
+      "start": "Almost every article or podcast about product management and AI refers to \"the A"
+    },
+    {
+      "key": "https://engineering.atspotify.com/?p=237nFrtnxxwGVhert3vmha",
+      "url": "https://engineering.atspotify.com/2026/10/advancing-generative-recommendation-inference-our-collaboration-with-nvidia-on-tensorrt-llm/",
+      "title": "Advancing Generative Recommendation Inference: our collaboration with NVIDIA on TensorRT LLM",
+      "author": "Spotify Engineering",
+      "published": "2026-10-16T14:29:18Z",
+      "words": 38,
+      "start": "At Spotify, every surface and interaction is personalized to you as a user: the "
+    },
+    {
+      "key": "https://engineering.atspotify.com/?p=3ak5D3CnpWDbDfHK66OFCF",
+      "url": "https://engineering.atspotify.com/2026/10/introducing-spotify-technology-proven-at-spotify-now-yours/",
+      "title": "Introducing: Spotify Technology. Proven at Spotify, now yours.",
+      "author": "Spotify Engineering",
+      "published": "2026-10-08T12:30:10Z",
+      "words": 18,
+      "start": "Introducing Spotify Technology. The post Introducing: Spotify Technology. Proven"
+    }
+  ]
+}

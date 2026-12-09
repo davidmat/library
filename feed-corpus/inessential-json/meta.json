@@ -1,0 +1,14 @@
+{
+  "url": "https://inessential.com/feed.json",
+  "capturedAt": "2026-12-09T16:38:13Z",
+  "category": "jsonfeed",
+  "headers": {
+    "content-type": "application/json",
+    "etag": "\"6acbc072-69bc\"",
+    "last-modified": "Sun, 11 Oct 2026 16:59:30 GMT"
+  },
+  "bytesSent": 27068,
+  "entriesSent": 9,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

@@ -1,0 +1,454 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title>Daring Fireball</title>
+<subtitle>By John Gruber</subtitle>
+<link rel="alternate" type="text/html" href="https://daringfireball.net/" />
+<link rel="self" type="application/atom+xml" href="https://daringfireball.net/feeds/main" />
+<id>https://daringfireball.net/feeds/main</id>
+
+
+<updated>2026-12-09T02:31:54Z</updated><rights>Copyright © 2026, John Gruber</rights><entry>
+    
+    <link rel="alternate" type="text/html" href="https://daringfireball.net/2026/12/britches_resizing" />
+	<link rel="shorturl" href="http://df4.us/xsy" />
+	<id>tag:daringfireball.net,2026://1.43810</id>
+	<published>2026-12-09T02:31:09Z</published>
+	<updated>2026-12-09T02:31:54Z</updated>
+	<author>
+		<name>John Gruber</name>
+		<uri>http://daringfireball.net/</uri>
+	</author>
+	<summary type="text">So it’s a dire company-threatening crisis that Apple is “layering AI technology and Siri assistant capabilities within its existing app-based operating system and interface”, because OpenAI, Google, Meta, and Anthropic are ... *checks notes* ... layering AI technology and assistant capabilities atop Apple’s existing app-based OS and interface?</summary>
+	<content type="html" xml:base="https://daringfireball.net/" xml:lang="en"><![CDATA[
+<p>Mark Gurman, in his Power On column at Bloomberg this weekend, <a href="https://www.bloomberg.com/news/newsletters/2026-12-06/apple-discusses-ai-agent-app-store-exploring-leather-like-techwoven-replacement?accessToken=scrubbed">calls on Apple to completely replace iOS with some sort of AI OS</a> (gift link):</p>
+
+<blockquote>
+  <p>Apple had a successful operating system franchise in Mac OS X,
+with an interface and features tailored to an era of
+point-and-click computing on internet-connected desktops and
+laptops. It took that software and reinvented it for what it
+envisioned as a new era of computing built around apps and the
+mobile web.</p>
+
+<p>We’ve been living in the world of what is now known as iOS for two
+decades. But we’re now at another inflection point, entering a
+time that increasingly trades browsing and apps for proactive
+information, artificial intelligence and AI agents. Yet, unlike in
+2007 when Apple reinvented its software for mobile computing,
+there appears to be little momentum within the company to
+rearchitect iOS for this new age.</p>
+
+<p>Instead, for the past few years, Apple has been layering AI
+technology and Siri assistant capabilities within its existing
+app-based operating system and interface, rather than
+fundamentally rethinking its software for a new computing
+paradigm.</p>
+</blockquote>
+
+<p>Gurman speaks of “Mac OS X” like it was put out to pasture starting in 2007 and is now a historical artifact, like the iPod. But here we are in 2026 and there are more Mac users than ever, Apple is <a href="https://sixcolors.com/post/2026/11/apples-fiscal-2026-in-charts/">selling more Macs than ever</a>, and, on the whole, the Macintosh is <a href="https://daringfireball.net/2026/11/touch_and_glow">better and more essential than ever</a>. I think iOS has a very similar future ahead of it today that MacOS had 20 years ago when Apple was on the cusp of announcing the first iPhone. The idea that Apple should throw it out and start over is one of the dumbest things I’ve ever heard, and yet I’ve been asked half a dozen times this week what I thought of Gurman’s column. Some dumb ideas sound good to a mind with the attention span of a single quarter in a coin-op arcade game. <em>Hurry, do something — anything — so long as it alleviates this boredom I have with what is familiar.</em></p>
+
+<p>Then, 22 paragraphs and 1,600 words later (it’s a long column), he writes:</p>
+
+<blockquote>
+  <p>The danger for Apple is that OpenAI, Google, Meta and Anthropic
+PBC are increasingly building what amount to operating systems of
+their own on top of Apple’s existing platforms.</p>
+</blockquote>
+
+<p>So it’s a dire company-threatening crisis that Apple is “layering AI technology and Siri assistant capabilities within its existing app-based operating system and interface”, because OpenAI, Google, Meta, and Anthropic are ... <em>checks notes</em> ... layering AI technology and assistant capabilities atop Apple’s existing app-based OS and interface? This is not a coherent argument. It’s a fantasy. (From the same guy who, <a href="https://www.bloomberg.com/news/newsletters/2025-06-22/will-apple-buy-an-ai-company-apple-takes-a-close-look-at-acquiring-perplexity-mc7m98q9">just 18 months ago</a>, was making that case that Apple should spend $15–20 billion to buy Perplexity. <a href="https://daringfireball.net/linked/2026/06/05/checking-in-on-perplexity">The Perplexity bulls have gone oddly quiet</a>.)</p>
+
+<p><a href="https://x.com/samhenrigold/status/2130110642027913550">Sam Henri Gold, on X</a>:</p>
+
+<blockquote>
+  <p>I often rag on Gurman, but I’d like to congratulate him on
+identifying an architectural deficiency he cannot articulate,
+prescribing a rewrite he cannot describe, and diagnosing the
+institutional resistance to a solution he has yet to conceive.
+Really impressive showing!</p>
+</blockquote>
+
+<p>I could stop here, but there’s more. The “institutional resistance” to which Gold alludes is Craig Federighi, regarding whom Gurman writes:</p>
+
+<blockquote>
+  <p>People within Apple point to one of Federighi’s greatest strengths
+as also being one of his biggest weaknesses as a leader: He’s an
+exceptionally good debater. He’s so effective at defending his
+positions and poking holes in alternative approaches that people
+within the organization sometimes decide it isn’t worth the effort
+to continue challenging him. As a result, he doesn’t always get
+the signals from within his organization that could push him in an
+entirely new direction.</p>
+
+<p>Federighi is so entrenched within Apple at this point that it’s
+difficult to envision the company replacing him, especially
+because the succession pipeline under him isn’t nearly as strong
+as it is in other divisions. The larger issue also goes well
+beyond Federighi. He represents a larger privacy and security
+establishment within Apple, as well as a generation of executives
+who have spent decades at the company, accumulated hundreds of
+millions of dollars in wealth and have little incentive to shake
+up what they’ve spent their careers building.</p>
+</blockquote>
+
+<p>Kyle Macomber, co-creator of SwiftUI at Apple, and currently co-founder/CEO at <a href="https://bitrig.com/">Bitrig</a>, <a href="https://x.com/kylemacomber/status/2129961060916773053">on X</a>:</p>
+
+<blockquote>
+  <p>It’s absurd to frame this as a tragic flaw. In my experience,
+Craig was fantastic at articulating the principles behind his
+positions and in doing so he empowered us to change his mind and
+propose alternate directions.</p>
+
+<p>This article has it backwards. The leader to be wary of is the one
+who can’t explain or defend their position, but clings to it
+regardless.</p>
+
+<p>If the people behind these ideas to upend Apple’s platform
+strategy can’t convince people on the merits, they don’t
+have it yet.</p>
+</blockquote>
+
+<p>Can’t say it better than that.</p>
+
+    ]]></content>
+  <title>★ Britches Resizing</title></entry><entry>
+	<title>More on the New MacOS 27.3 Warnings: ‘Two Steps Forward and an Awkward Shuffle Back?’</title>
+	<link rel="alternate" type="text/html" href="https://sixcolors.com/link/2026/12/macos-27-3-warnings-two-steps-forward-and-an-awkward-shuffle-back/" />
+	<link rel="shorturl" type="text/html" href="http://df4.us/xsx" />
+	<link rel="related" type="text/html" href="https://daringfireball.net/linked/2026/12/08/snell-miller-macos-27-3-warnings" />
+	<id>tag:daringfireball.net,2026:/linked//6.43809</id>
+	<published>2026-12-08T22:48:49Z</published>
+	<updated>2026-12-09T00:05:57Z</updated>
+	<author>
+		<name>John Gruber</name>
+		<uri>http://daringfireball.net/</uri>
+	</author>
+	<content type="html" xml:base="https://daringfireball.net/linked/" xml:lang="en"><![CDATA[
+<p>Jason Snell at Six Colors:</p>
+
+<blockquote>
+  <p>It feels like <a href="https://sixcolors.com/post/2024/08/apples-permissions-features-are-out-of-balance/">every time</a> Apple does <a href="https://sixcolors.com/offsite/2023/10/apple-is-destroying-the-mac-by-trying-to-make-it-safer/">something</a>
+related to <a href="https://sixcolors.com/post/2023/11/a-picture-is-worth-a-thousand-permissions-requests/">alerts</a> on the Mac — a noble calling! — it
+ends up rolling out something that goes too far, someone inside
+Apple yells about it, and it gets toned down into something that’s
+less atrocious. Foisting user-hostile UI on the very users you are
+trying to protect is not good.</p>
+</blockquote>
+
+<p>To my recollection, the HIG never said anything like “Don’t breed resentment”, but that’s because it didn’t seem like it needed to be written down.</p>
+
+<p><strong>See also:</strong> <a href="https://9to5mac.com/2026/12/08/macos-27-3-rc-makes-more-changes-to-the-new-privacy-live-activity/">Chance Miller, at 9to5Mac</a>:</p>
+
+<blockquote>
+  <p>This is a total mess. I was chatting with Gruber as he was working
+on this article, and it took both of us multiple tries to pin down
+exactly what the intended behavior is for the System &amp; App
+Protection Override settings.</p>
+
+<p>The other changes in macOS 27.3 are reasonable, including the
+updates to Full Disk Access. I don’t know why Apple is being so
+obstinate about this System &amp; App Protection Override change in
+particular.</p>
+</blockquote>
+
+<p>There were a couple of moments this morning, chatting with Miller, where I thought I was losing my mind. That’s really what pushed me to <a href="https://daringfireball.net/2026/12/macos_27-3_live_activity_protection_override">write the whole thing up</a> — to save others from the same.</p>
+
+<p>The oddest thing about the whole situation is that the unwanted ever-present Live Activity is <em>so</em> much more prominent on the new MacBook Pros with the Dynamic Island. Usually it’s the other way around — the newest devices get the best implementations of new user interface elements.</p>
+
+<div>
+<a  title="Permanent link to ‘More on the New MacOS 27.3 Warnings: ‘Two Steps Forward and an Awkward Shuffle Back?’’"  href="https://daringfireball.net/linked/2026/12/08/snell-miller-macos-27-3-warnings">&nbsp;★&nbsp;</a>
+</div>
+
+	]]></content>
+  </entry><entry>
+    
+    <link rel="alternate" type="text/html" href="https://daringfireball.net/2026/12/macos_27-3_live_activity_protection_override" />
+	<link rel="shorturl" href="http://df4.us/xsw" />
+	<id>tag:daringfireball.net,2026://1.43808</id>
+	<published>2026-12-08T19:02:12Z</published>
+	<updated>2026-12-08T22:41:44Z</updated>
+	<author>
+		<name>John Gruber</name>
+		<uri>http://daringfireball.net/</uri>
+	</author>
+	<summary type="text">If everything gets a warning, nothing gets a warning.</summary>
+	<content type="html" xml:base="https://daringfireball.net/" xml:lang="en"><![CDATA[
+<p>Two weeks ago I wrote, mostly approvingly, <a href="https://daringfireball.net/2026/11/a_week_with_the_new_privacy_controls_in_macos_273">about the new “System &amp; App Protection Override” privacy features</a> that had then debuted in beta 2 of MacOS 27.3 (Golden Gate). I still don’t have a problem with the new, more prominent, and slightly more onerous dialogs for granting apps exceptional privileges like Full Disk Access. Yes, the alert for granting this is <a href="https://www.macrumors.com/2026/11/16/macos-27-3-full-desk-access/">quite unusual-looking</a>, and it’s jarring to see thumbnails of images from your own Photos library. But these privileges are exceptional, so they deserve an exceptional interface. A big problem with the old UI for granting these permissions is that the permission-granting alerts looked so banal. This new UI is supposed to jar you into attention, not necessarily scare you off. I think it succeeds.</p>
+
+<p>I do sympathize with the plight of third-party developers who create apps that rely on these privileges. This new permission-granting regime is more difficult to document and illustrate, if only because it requires clicking additional buttons. The whole point of this is that Apple believes many Mac users have been granting full-system-access permissions to applications (primarily AI agents) without understanding the scope of the permissions they’re allowing. This new permissions structure solves that. But it comes at the expense of adding a bit of a burden to users who are granting these permissions to utilities with the full understanding of exactly what they’re allowing. That seems like an unavoidable trade-off. Power users (and the makers of utilities for power users) pay the price for guardrails added for the benefit of normal users.</p>
+
+<p>But the 27.3 OSes have reached RC (release candidate) status this week, and there’s one aspect of the new MacOS “System &amp; App Protection Override” design that I think goes overboard: when any app that’s been granted these privileges uses them, it appears in a Live Activity in the menu bar. On the new M5 MacBook Pro with PROLED XDR Display, Live Activities show up in the Dynamic Island, making them even more prominent. For me (on a review unit), that looks like this:</p>
+
+<p><a href="https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-dynamic-island.png" class="noborder">
+<img
+    width = 500
+    src = "https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-dynamic-island.png"
+    alt = "A Live Activity in the Dynamic Island on MacOS 27.3 (release candidate 1), with a blue icon showing an arrow mouse curser on a stack, and white indicator count of “10”.)"
+/></a></p>
+
+<p>Right smack dab in the middle of the menu bar. Nonstop. All the time. The only thing that changes is the number.</p>
+
+<p>If I click it (or, Christ, tap it), I get this menu:</p>
+
+<p><a href="https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-dynamic-island-open.png" class="noborder">
+<img
+    width = 500
+    src = "https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-dynamic-island-open.png"
+    alt = "An expanded Dynamic Island menu listing 10 apps."
+/></a></p>
+
+<p>In this expanded state, the menu is useful, if you’re curious about the apps that trigger the Live Activity. You can click them to expand disclosures that show which privileged features they’ve invoked, and when. But in its compact default state, these Live Activities are maddening. Because I run multiple utilities that require these privileges all the time, I see this Live Activity in the Dynamic Island <em>all the time</em>.</p>
+
+<p>On Mac displays without the Dynamic Island (which, at the moment, is every single Mac display other than the built-in PROLED XDR display on the new MacBook Pros), the Live Activity indicator is not as prominent, but it’s still unacceptably distracting for something that might be visible <em>all the time</em> for you, if you use certain utilities that require System &amp; App Protection Override privileges:</p>
+
+<p><a href="https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-menu-item-live-activity.png" class="noborder">
+<img
+    width = 500
+    src = "https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-menu-item-live-activity.png"
+    alt = "The “System &amp; App Protection Override” Live Activity in the MacOS 27.3 menu bar. It has a dark near-black outline, a blue icon, and currently displays a white count of “2”."
+/></a></p>
+
+<p>In the beta releases of MacOS 27.3, <a href="https://9to5mac.com/2026/12/01/how-to-hide-the-new-macos-27-3-menu-bar-indicator/">there were command-line workarounds</a> to disable this Live Activity feature. With this week’s RC release, however, <a href="https://x.com/itspdfu/status/2130084607853035919">Apple has put the kibosh on those workarounds</a> to disable it.</p>
+
+<p>All is not lost however. When this feature first appeared in 27.3 beta 2, the per-app settings in System Settings → Privacy &amp; Security → System &amp; App Protection Override looked like this:</p>
+
+<p><a href="https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-settings-beta-2.png" class="noborder">
+<img
+    width = 475
+    src = "https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-settings-beta-2.png"
+    alt = "The overrride settings for an app in 27.3 beta 2. There is no option for controlling Live Activities."
+/></a></p>
+
+<p>Now they look like this, with a new switch for “Live Activities”:</p>
+
+<p><a href="https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-settings-rc-1.png" class="noborder">
+<img
+    width = 475
+    src = "https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-settings-rc-1.png"
+    alt = "The overrride settings for an app in 27.3 beta 2. There now exists a switch for controlling Live Activities."
+/></a></p>
+
+<p>If you turn that off (which requires administrator authentication to toggle), that app will no longer trigger a Live Activity each time it uses its System &amp; App Protection Override privileges. However, there are a few catches:</p>
+
+<ul>
+<li><p>You need to turn off this Live Activity switch for <em>every single app</em> that you use regularly which you do not want to trigger the Live Activity. If you use any privileged app with this Live Activity option enabled, the Live Activity will appear, and the numeric count in the Live Activity will show all apps, regardless of the Live Activity setting for those apps. Let’s say you always use four apps that require these privileges, and you disable the Live Activity Switch for all of them. When they’re the only four apps using these privileges, there is no Live Activity shown. But if a fifth app — one that you might not use all the time — uses these privileges, the Live Activity reappears, and it will show a count of 5. When you open the Live Activity menu, it shows all five apps, and there’s no indication of which one — or ones, plural — still have their Live Activity switch enabled. If you’re not sure which app is triggering it, you will need to go through them one-by-one in System Settings. Fun.</p></li>
+<li><p>When all of the apps currently using these privileges have their Live Activity switch turned off, you get <a href="https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-menu-item-plain-whole-bar.png">this new menu item</a> in the menu bar. It cannot be hidden or removed from the menu bar. (Dedicated menu bar item management utilities — which themselves require System &amp; App Protection Override privileges, natch — cannot remove this new menu item either, seemingly.) This is a bit annoying, but I can live with it. Menu bar item minimalists might feel otherwise.</p></li>
+<li><p>The list of apps using these privileges includes apps that <em>recently</em> used them. So if you use an app that triggers this Live Activity, then quit the app, that app will still appear in the list for some time. I’m not quite sure how long, but I think it’s an hour. This is a feature not a bug, but it’s annoying. The idea is that if an app uses these privileges, but only briefly, you should still be alerted that something happened even if you didn’t notice the Live Activity while it was happening.</p></li>
+</ul>
+
+<p>Basically, you need to go through each app in System Settings → Privacy &amp; Security → System &amp; App Protection Override and disable the Live Activity switch for all of the apps in the list that you use regularly (if not constantly) and do not want to be alerted to. And then, if another app — one that maybe you <em>do</em> want to be alerted to — triggers the Live Activity, your Live Activity will show <em>all</em> of the apps that recently used these privileges, and it will be up to you to identify the unusual one from a perhaps-long list.</p>
+
+<p>It’s all a bit bonkers and quite confusing. Especially on the new MacBook Pros. The Dynamic Island is supposed to be <em>cool</em>. With this feature in MacOS 27.3, it instead feels like a curse — unless you figure out all of the aforementioned, non-obvious steps to prevent the Live Activity from appearing for utilities you rely on regularly. I didn’t want to spend my day writing this article, but after figuring out as much as I did, I felt obligated to. I can see why Apple didn’t want to wait for MacOS 28 next year to implement this new permissions regime, but maybe this whole thing should have been shelved for 27.4 early next year. Shipping it now in 27.3 feels a bit rushed.</p>
+
+<h2>Bonus Gripe: When Everything Gets a Warning, Nothing Gets a Warning</h2>
+
+<p>Here’s a screenshot of System Settings → Privacy &amp; Security → System &amp; App Protection Override on my system, right now:</p>
+
+<p><a href="https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-settings-red-warnings.png" class="noborder">
+<img
+    width = 525
+    src = "https://daringfireball.net/misc/2026/12/macos-27.3-protection-override-settings-red-warnings.png"
+    alt = "Every single app in this list has the same warning underneath the app’s name, each prefixed by an icon with an exclamation mark in a red stop sign: “Control your entire Mac and all apps.”"
+/></a></p>
+
+<p>Every single app in the list — including the ones scrolled off the top or bottom — gets the exact same warning text under its name: “Control your entire Mac and all apps”. Every single one of those identical warnings is also prefixed by the exact same scary-looking red-stop-sign-with-exclamation-mark icon.</p>
+
+<p>A red warning icon should indicate a situation that requires your attention. At best, these icons should be yellow, indicating caution. But if every item in the list gets the exact same icon, it doesn’t matter what color or shape it is. It becomes meaningless if it’s applied to all items in the list. Another sign that this whole thing feels a bit half-baked in MacOS 27.3.</p>
+
+    ]]></content>
+  <title>★ MacOS 27.3’s Live Activity Indicator for ‘System &amp; App Protection Override’</title></entry><entry>
+	<title>Lisa Jackson Is Taking the Helm of Laurene Powell Jobs’s Foundation to Combat Climate Change</title>
+	<link rel="alternate" type="text/html" href="https://www.nytimes.com/2026/12/07/climate/lisa-jackson-laurene-powell-jobs-waverley-street.html?unlocked_article_code=1.WVE.cjYM.5_kUAAeDc8pO" />
+	<link rel="shorturl" type="text/html" href="http://df4.us/xsv" />
+	<link rel="related" type="text/html" href="https://daringfireball.net/linked/2026/12/07/jackson-and-powell-jobs" />
+	<id>tag:daringfireball.net,2026:/linked//6.43807</id>
+	<published>2026-12-08T00:29:27Z</published>
+	<updated>2026-12-08T01:23:24Z</updated>
+	<author>
+		<name>John Gruber</name>
+		<uri>http://daringfireball.net/</uri>
+	</author>
+	<content type="html" xml:base="https://daringfireball.net/linked/" xml:lang="en"><![CDATA[
+<p>David Gelles, reporting for The New York Times (gift link):</p>
+
+<blockquote>
+  <p>Laurene Powell Jobs, one of the world’s richest women and the
+widow of the Apple co-founder Steve Jobs, intends to spend more
+than $3.4 billion to combat climate change over the next
+decade. She has named Lisa P. Jackson, who ran the
+Environmental Protection Agency under President Barack Obama,
+to lead the effort.</p>
+
+<p>Ms. Jackson will take over in April as chief executive of Waverley
+Street Foundation, a nonprofit organization funded by Ms. Powell
+Jobs that is focused on expanding access to clean energy and
+promoting sustainable agriculture.</p>
+
+<p>Ms. Powell Jobs started Waverley Street with $3.5 billion in 2021,
+and the foundation has spent roughly $1 billion of that to date,
+though, because of investment gains, the foundation still has
+about $3.4 billion in assets. The goal is to disburse the
+remaining funds within a decade.</p>
+</blockquote>
+
+<p>One thing Powell Jobs and Jackson have in common is that they both strike me as very practical minded. I don’t know what a foundation like this can do about a problem so large and, at the moment, seemingly intractable. But a lot of large seemingly-intractable problems have been solved, or at least mitigated, over the years, and $3 billion is a lot of dough.</p>
+
+<p>(<a href="https://daringfireball.net/thetalkshow/2017/04/21/ep-188">Jackson was my guest on The Talk Show in 2017</a>.)</p>
+
+<div>
+<a  title="Permanent link to ‘Lisa Jackson Is Taking the Helm of Laurene Powell Jobs’s Foundation to Combat Climate Change’"  href="https://daringfireball.net/linked/2026/12/07/jackson-and-powell-jobs">&nbsp;★&nbsp;</a>
+</div>
+
+	]]></content>
+  </entry><entry>
+	
+	<link rel="alternate" type="text/html" href="https://www.copilot.money/download?utm_source=daringfireball&amp;utm_medium=editorial&amp;utm_campaign=daringfireball_120726&amp;promo=DARING" />
+	<link rel="shorturl" href="http://df4.us/xsu" />
+	<link rel="related" type="text/html" href="https://daringfireball.net/feeds/sponsors/2026/12/copilot_money_2" />
+	<id>tag:daringfireball.net,2026:/feeds/sponsors//11.43806</id>
+	<author><name>Daring Fireball Department of Commerce</name></author>
+	<published>2026-12-07T22:04:07Z</published>
+	<updated>2026-12-07T22:04:07Z</updated>
+	<content type="html" xml:base="https://daringfireball.net/feeds/sponsors/" xml:lang="en"><![CDATA[
+<p>Copilot Money brings your spending, budgets, investments, and net worth together on iPhone, iPad, Mac, and Web. Now it has a Money Assistant, live first on iPhone.</p>
+
+<p>It’s a proactive AI agent that tidies up your transactions, notices when your spending shifts, and lines up suggestions for you to approve. Have a bigger question, like whether you’re on track to retire? Just ask. Your financial data stays yours, and isn’t sold or used to train outside AI models.</p>
+
+<p>Using Claude or ChatGPT? The Copilot Connector brings your data there as well.</p>
+
+<p>DF readers get two months free with code <strong>DARING</strong>.</p>
+
+<div>
+<a  title="Permanent link to ‘Copilot Money’"  href="https://daringfireball.net/feeds/sponsors/2026/12/copilot_money_2">&nbsp;★&nbsp;</a>
+</div>
+
+	]]></content>
+	<title>[Sponsor] Copilot Money</title></entry><entry>
+	<title>‘Down the Drain’</title>
+	<link rel="alternate" type="text/html" href="https://leancrew.com/all-this/2026/12/down-the-drain/" />
+	<link rel="shorturl" type="text/html" href="http://df4.us/xst" />
+	<link rel="related" type="text/html" href="https://daringfireball.net/linked/2026/12/07/down-the-drain" />
+	<id>tag:daringfireball.net,2026:/linked//6.43805</id>
+	<published>2026-12-07T19:50:06Z</published>
+	<updated>2026-12-07T19:52:12Z</updated>
+	<author>
+		<name>John Gruber</name>
+		<uri>http://daringfireball.net/</uri>
+	</author>
+	<content type="html" xml:base="https://daringfireball.net/linked/" xml:lang="en"><![CDATA[
+<p>Dr. Drang:</p>
+
+<blockquote>
+  <p>I’ve complained a <a href="https://leancrew.com/all-this/2026/04/krugman-and-maclaurin/">couple</a> of <a href="https://leancrew.com/all-this/2026/05/lousy-labels/">times</a> about poorly made
+graphs on Paul Krugman’s blog, so it’s only fair that I recognize
+a really good one. It wasn’t made by him, but at least he had the
+good taste to include it. [...]</p>
+
+<p>It’s from Charles Kindleberger’s <a href="https://www.ucpress.edu/books/the-world-in-depression-1929-1939/paper"><em>The World in Depression:
+1929–1939</em></a>, first published in 1973 and apparently a classic
+in the field of economics. I can’t judge Kindleberger as an
+economist, but he sure makes a good plot.</p>
+</blockquote>
+
+<p>Excellent information design. Drang calls out a few clever details I didn’t immediately notice, including the way that this design does not allow seasonal variation to distract from the narrative.</p>
+
+<div>
+<a  title="Permanent link to ‘‘Down the Drain’’"  href="https://daringfireball.net/linked/2026/12/07/down-the-drain">&nbsp;★&nbsp;</a>
+</div>
+
+	]]></content>
+  </entry><entry>
+	<title>The New York Times Acquires Letterboxd for $330 Million</title>
+	<link rel="alternate" type="text/html" href="https://www.nytco.com/press/letterboxd/" />
+	<link rel="shorturl" type="text/html" href="http://df4.us/xss" />
+	<link rel="related" type="text/html" href="https://daringfireball.net/linked/2026/12/07/nyt-letterboxd" />
+	<id>tag:daringfireball.net,2026:/linked//6.43804</id>
+	<published>2026-12-07T19:21:19Z</published>
+	<updated>2026-12-07T19:21:42Z</updated>
+	<author>
+		<name>John Gruber</name>
+		<uri>http://daringfireball.net/</uri>
+	</author>
+	<content type="html" xml:base="https://daringfireball.net/linked/" xml:lang="en"><![CDATA[
+<p>Press release from The New York Times Company:</p>
+
+<blockquote>
+  <p>Meredith Kopit Levien, president and chief executive officer of
+The Times, said, “Our strategy is to have world-class news
+coverage and lifestyle products so essential that people seek
+them out by name and build habits with them. Our products are in
+giant spaces where passionate audiences deeply engage with high
+quality, trustworthy experiences that leave them nourished, not
+depleted. Film, and watching more generally, is a space that
+fits those criteria perfectly, and is a natural place for The
+Times to expand.</p>
+
+<p>“Letterboxd has built a vibrant community of tens of millions of
+highly engaged film fans. As a stand-alone company, Letterboxd is
+already profitable and fast-growing. We believe we have the unique
+ability to accelerate its growth as a new pillar within our
+portfolio of leading lifestyle products. And we have a track
+record of acquiring beloved products like Wirecutter, The Athletic
+and Wordle and helping them to thrive, while preserving their
+distinctive strengths.”</p>
+
+<p>Founded in 2011, Letterboxd has grown to 35 million members
+under the leadership of Matthew Buchanan, Karl von Randow and
+Catherine Buchanan. Both A-list celebrities and everyday fans
+use the platform to discover, discuss and rate what they watch.
+“We see The Times as the ideal long-term home for Letterboxd,”
+said co-founder Matthew Buchanan. “They understand what our
+team and our members have built together, and their support
+means Letterboxd can keep getting better for film fans for
+years to come.”</p>
+
+<p>Letterboxd will be free to access with paid subscription options,
+as it is today. It will continue to operate from Auckland, New
+Zealand as a stand-alone product, and to be run by its current
+leadership team, including the founders.</p>
+</blockquote>
+
+<p>I just <a href="https://daringfireball.net/linked/2026/12/06/winners-of-the-2026-app-store-awards">mentioned yesterday</a> — in the wake of Letterboxd winning an App Store award for tvOS app of year — that this acquisition was widely rumored. And now here it is. You never know how such things will go, but I am delighted to hear Letterboxd will continue to operate as an independent product under its current leadership. They’re good people. I also think it’s true that the Times has been a good steward of acquisitions like Wirecutter and The Athletic, and even little old Wordle.</p>
+
+<div>
+<a  title="Permanent link to ‘The New York Times Acquires Letterboxd for $330 Million’"  href="https://daringfireball.net/linked/2026/12/07/nyt-letterboxd">&nbsp;★&nbsp;</a>
+</div>
+
+	]]></content>
+  </entry><entry>
+	<title>Tesla and SpaceX End Merger Talks, for Now</title>
+	<link rel="alternate" type="text/html" href="https://www.nytimes.com/2026/12/07/business/tesla-spacex-merger-talks-musk.html?unlocked_article_code=1.WFE.xZ8W.z58h1e38kT60" />
+	<link rel="shorturl" type="text/html" href="http://df4.us/xsr" />
+	<link rel="related" type="text/html" href="https://daringfireball.net/linked/2026/12/07/tesla-spacex-called-off" />
+	<id>tag:daringfireball.net,2026:/linked//6.43803</id>
+	<published>2026-12-07T19:00:27Z</published>
+	<updated>2026-12-07T19:01:27Z</updated>
+	<author>
+		<name>John Gruber</name>
+		<uri>http://daringfireball.net/</uri>
+	</author>
+	<content type="html" xml:base="https://daringfireball.net/linked/" xml:lang="en"><![CDATA[
+<p>The New York Times (gift link):</p>
+
+<blockquote>
+  <p>In <a href="https://www.sec.gov/Archives/edgar/data/1318605/000162828026077532/tsla-20261207.htm">a regulatory filing</a>, Tesla said that special committees
+formed by both companies’ boards “have been unable to reach
+agreement on the terms, including among other things, with respect
+to valuation.” In <a href="https://www.sec.gov/ix?doc=/Archives/edgar/data/1181412/000162828026077534/spcx-20261207.htm">its own filing</a>, SpaceX described the
+breakdown similarly, citing an inability to agree “on price and
+other terms.” [...]</p>
+
+<p>The relative values of each companies have changed drastically
+since Mr. Musk first disclosed the talks on Oct. 20. Tesla’s
+market value ballooned to $1.62 trillion as of last Friday, from
+$1.48 trillion, because investors expected to be paid a premium
+for their shares in a deal. But SpaceX’s value fell to $1.79
+trillion, from $2 trillion, as traders worried that the company’s
+shareholders would end up spending too much to acquire Tesla.</p>
+</blockquote>
+
+<div>
+<a  title="Permanent link to ‘Tesla and SpaceX End Merger Talks, for Now’"  href="https://daringfireball.net/linked/2026/12/07/tesla-spacex-called-off">&nbsp;★&nbsp;</a>
+</div>
+
+	]]></content>
+  </entry></feed><!-- THE END -->

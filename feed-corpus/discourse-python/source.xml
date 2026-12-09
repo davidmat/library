@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0" xmlns:discourse="http://www.discourse.org/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Discussions on Python.org - Latest topics</title>
+    <link>https://discuss.python.org/latest</link>
+    <description>Latest topics</description>
+    
+    <atom:link href="https://discuss.python.org/latest.rss" rel="self" type="application/rss+xml" />
+    <atom:link href="https://discuss.python.org/latest.md" rel="alternate" type="text/markdown" />
+      <lastBuildDate>Wed, 09 Dec 2026 14:14:46 +0000</lastBuildDate>
+        <item>
+          <title>I need help in installing python correctly on my system</title>
+          <dc:creator><![CDATA[Ajayi Olawale]]></dc:creator>
+          <category>Python Help</category>
+          <description><![CDATA[
+            <p>Good afternoon, please when installing python i forgot to Add python.exe to PATH before installing. what can i do to perfect this. Thanks</p>
+            <p><small>1 post - 1 participant</small></p>
+            <p><a href="https://discuss.python.org/t/i-need-help-in-installing-python-correctly-on-my-system/110539">Read full topic</a></p>
+          ]]></description>
+          <link>https://discuss.python.org/t/i-need-help-in-installing-python-correctly-on-my-system/110539</link>
+          <pubDate>Wed, 09 Dec 2026 14:14:46 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">discuss.python.org-topic-110539</guid>
+          <source url="https://discuss.python.org/t/i-need-help-in-installing-python-correctly-on-my-system/110539.rss">I need help in installing python correctly on my system</source>
+        </item>
+        <item>
+          <title>Modernization: HOWTO → Guide</title>
+          <dc:creator><![CDATA[Ned Batchelder]]></dc:creator>
+          <category>Documentation</category>
+          <description><![CDATA[
+            <p>The Python docs have a <a href="https://docs.python.org/3/howto/index.html">HOWTOs section</a>. These pages are great. I want to change one thing about them: the word HOWTO is odd. We should call them Guides instead.</p>
+<p>I know the historical context, the word comes from the <a href="https://tldp.org/HOWTO/HOWTO-INDEX/howtos.html">Linux HOWTOs</a>. But that’s not a reason to keep the word HOWTO. The Linux page is not a great model either: it is enormously long, and the most recent declared update was in 2013.</p>
+<p>We often refer to the <a href="https://diataxis.fr/">Diátaxis framework</a> for direction. It calls this kind of material “How-to guides”. I think “guide” as the noun for these pages works really well and has no downsides.</p>
+            <p><small>6 posts - 5 participants</small></p>
+            <p><a href="https://discuss.python.org/t/modernization-howto-guide/110535">Read full topic</a></p>
+          ]]></description>
+          <link>https://discuss.python.org/t/modernization-howto-guide/110535</link>
+          <pubDate>Tue, 08 Dec 2026 21:41:46 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">discuss.python.org-topic-110535</guid>
+          <source url="https://discuss.python.org/t/modernization-howto-guide/110535.rss">Modernization: HOWTO → Guide</source>
+        </item>
+        <item>
+          <title>Ratcheting down the Entry Points format</title>
+          <dc:creator><![CDATA[William Woodruff]]></dc:creator>
+          <category>Packaging</category>
+          <description><![CDATA[
+            <p>I’m opening this for general awareness/visibility before I push it forwards.</p>
+<p>TL;DR: The <a href="https://packaging.python.org/en/latest/specifications/entry-points/" rel="noopener nofollow ugc">Entry Points Specification</a> (“EPS”) is currently somewhat lax in terms of the contents of <code>entry_points.txt</code> files: it stipulates that they’re INI (the flavor used by <code>configparser</code>) and that they’re case sensitive, but not much else. I propose we add various restrictions that don’t affect any real world usage while also giving installers and indices more formal guidance when rejecting differential-prone inputs.</p>
+<p>Some concrete restrictions I propose:</p>
+<ul>
+<li><code>entry_points.txt</code> should be UTF-8. This is <em>de facto</em> enforced by PyPI, pip, and uv, but is not actually specified in EPS.</li>
+<li>The INI must not contain a <code>[DEFAULT]</code> section. This section is a weird quirk of INI that has unclear semantics in the context of entry points, since it merges its values into <em>every</em> group (whereas with entry points, each group is semantically distinct).</li>
+<li>The INI must be parsed in <code>configparser</code>’s “strict” mode, i.e. <code>strict=True</code>. In particular this means rejecting duplicate keys and group names. AFAICT no build backend in use ever emits either of these, and their only purpose would be to intentionally induce first-wins vs. last-wins differentials between implementations.</li>
+<li>The INI must be parsed with interpolations disabled, i.e. <code>interpolation=None</code>. Similarly to the above, AFAICT no build backend has ever used interpolations in <code>entry_points.txt</code>.</li>
+<li>Stricter <code>name</code> requirements for “well-known” groups, i.e. <code>console_scripts</code> and <code>gui_scripts</code>, namely:
+<ul>
+<li>Strengthening the current <code>[\w.-]+</code> recommendation for names to a “must”</li>
+<li>Rejecting names that consist only of runs of dots, e.g. <code>.</code>, <code>..</code>, etc.</li>
+<li>Explicitly encouraging clients to reject EP names that would cause unexpected behavior, e.g. an entry point named <code>python</code> that would shadow the environment’s <code>python</code> interpreter<sup class="footnote-ref"><a href="https://discuss.python.org#footnote-308173-1" id="footnote-ref-308173-1">[1]</a></sup></li>
+</ul>
+</li>
+</ul>
+<p>There are probably (many) other ways to make EPS more precise, but these are the ones I’ve collected over the last few weeks. I’d love feedback on any or all of the above, as well as any ideas for further (sensibly) imposable restrictions <img src="https://emoji.discourse-cdn.com/apple/slightly_smiling_face.png?v=16" title=":slightly_smiling_face:" class="emoji" alt=":slightly_smiling_face:" loading="lazy" width="20" height="20"></p>
+<hr class="footnotes-sep">
+
+<ol class="footnotes-list">
+<li id="footnote-308173-1" class="footnote-item"><p>This one is very difficult to generalize, but a good “baseline” policy is possibly rejecting anything that matches the base of <code>sys.executable</code>. <a href="https://discuss.python.org#footnote-ref-308173-1" class="footnote-backref">↩︎</a></p>
+</li>
+</ol>
+            <p><small>4 posts - 2 participants</small></p>
+            <p><a href="https://discuss.python.org/t/ratcheting-down-the-entry-points-format/110534">Read full topic</a></p>
+          ]]></description>
+          <link>https://discuss.python.org/t/ratcheting-down-the-entry-points-format/110534</link>
+          <pubDate>Tue, 08 Dec 2026 20:49:49 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">discuss.python.org-topic-110534</guid>
+          <source url="https://discuss.python.org/t/ratcheting-down-the-entry-points-format/110534.rss">Ratcheting down the Entry Points format</source>
+        </item>
+        <item>
+          <title>Deprecate hashes and file sizes in RECORD</title>
+          <dc:creator><![CDATA[konsti]]></dc:creator>
+          <category>Packaging</category>
+          <description><![CDATA[
+            <p>The <code>RECORD</code> file records the hashes of every file in a distribution. This was initially done for a security feature, but that <a href="https://peps.python.org/pep-0815/" rel="noopener nofollow ugc">never materialized</a>. More importantly, pip never validated these hashes, so there can be invalid ones, so uv also doesn’t validate these hashes.</p>
+<p>I propose deprecating these hashes. This aligns our specification with those values not actually being checked. Computing and storing is unnecessary overhead for build backends, and implementers of installers are mislead by the current specification.</p>
+<p>While we’re at it, i propose also deprecating the file size column. It serves no purpose (the information is duplicated) and its interpretation gets weird when we’ll add symlinks.</p>
+<p>The actual transition is done by stopping to require those fields in the spec. Any installers that current validate the hashes can drop this part. Eventually, build backends will stop writing hashes and file sizes to wheels.</p>
+<p>PPO PR: <a href="https://github.com/python/packaging.python.org/pull/2231" class="inline-onebox" rel="noopener nofollow ugc">Deprecate hashes and sizes in RECORD by konstin · Pull Request #2231 · python/packaging.python.org · GitHub</a></p>
+            <p><small>12 posts - 8 participants</small></p>
+            <p><a href="https://discuss.python.org/t/deprecate-hashes-and-file-sizes-in-record/110533">Read full topic</a></p>
+          ]]></description>
+          <link>https://discuss.python.org/t/deprecate-hashes-and-file-sizes-in-record/110533</link>
+          <pubDate>Tue, 08 Dec 2026 17:54:34 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">discuss.python.org-topic-110533</guid>
+          <source url="https://discuss.python.org/t/deprecate-hashes-and-file-sizes-in-record/110533.rss">Deprecate hashes and file sizes in RECORD</source>
+        </item>
+        <item>
+          <title>PEP 440 Specifiers: A messy abstraction that took &gt; 11 years to implement correctly</title>
+          <dc:creator><![CDATA[Damian Shaw]]></dc:creator>
+          <category>Packaging</category>
+          <description><![CDATA[
+            <p>Hi all, I decided to write up a blog post on the complexity of <a href="https://packaging.python.org/en/latest/specifications/version-specifiers/#id5" rel="noopener nofollow ugc">Version Specifiers</a>:</p>
+<aside class="onebox allowlistedgeneric" data-onebox-src="https://notatallshaw.dev/specifiers/">
+  <header class="source">
+
+      <a href="https://notatallshaw.dev/specifiers/" target="_blank" rel="noopener nofollow ugc">notatallshaw.dev</a>
+  </header>
+
+  <article class="onebox-body">
+    
+
+<h3><a href="https://notatallshaw.dev/specifiers/" target="_blank" rel="noopener nofollow ugc">PEP 440 Specifiers: A messy abstraction that took &gt;&nbsp;11 years to implement...</a></h3>
+
+
+
+  </article>
+
+  <div class="onebox-metadata">
+    
+    
+  </div>
+
+  <div style="clear: both"></div>
+</aside>
+
+<p>The tl;dr is: “complexity is bad”, so try to avoid putting it on core building block abstractions.  But if anyone has any questions or would like to raise some history or details I missed I’d be happy to listen or engage.</p>
+            <p><small>2 posts - 2 participants</small></p>
+            <p><a href="https://discuss.python.org/t/pep-440-specifiers-a-messy-abstraction-that-took-11-years-to-implement-correctly/110532">Read full topic</a></p>
+          ]]></description>
+          <link>https://discuss.python.org/t/pep-440-specifiers-a-messy-abstraction-that-took-11-years-to-implement-correctly/110532</link>
+          <pubDate>Tue, 08 Dec 2026 17:28:23 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">discuss.python.org-topic-110532</guid>
+          <source url="https://discuss.python.org/t/pep-440-specifiers-a-messy-abstraction-that-took-11-years-to-implement-correctly/110532.rss">PEP 440 Specifiers: A messy abstraction that took &gt; 11 years to implement correctly</source>
+        </item>
+        <item>
+          <title>Add [build-system] to Core Metadata</title>
+          <dc:creator><![CDATA[konsti]]></dc:creator>
+          <category>Packaging</category>
+          <description><![CDATA[
+            <p>I propose adding the values from <code>[build-system]</code> to Core Metadata (<code>METADATA</code> and <code>PKG-INFO</code>) as <code>Build-Requires</code>, <code>Build-Backend</code> and <code>Build-Backed-Path</code>. The goal is to help with the TOML versioning problem (and similar problems related to <code>pyproject.toml</code> evolution) and with build dependency locking, while being easy to implement for tools:</p>
+<p>I propose this specifically as a simple change: I want to pursue this if and only if it is minimal effort to implement.</p>
+<h2><a name="p-308152-motivation-1" class="anchor" href="https://discuss.python.org#p-308152-motivation-1" aria-label="Heading link"></a>Motivation</h2>
+<p>These fields are useful for build dependency locking and for evolving <code>pyproject.toml</code>.</p>
+<p>While several tools lock runtime dependencies to specific versions and hashes, none can yet lock build dependencies. Every source distribution build pulls the latest matching version its build dependencies, without reproducibility and auditing. This is a risk for stability, reproducibility and security. If you want to implement build dependency locking, the only way to reliably acquire the list of build dependencies is to download each source distribution in the dependency tree, an unreasonable overhead. Currently for runtime dependencies only, PEP 658 instead gets us a sidecar <code>.metadata</code> file, which is orders of magnitude smaller and uncompressed.</p>
+<p><code>pyproject.toml</code> is a human-written file in the TOML format. We want to evolve its format, and e.g. add support for TOML 1.1. Currently, using a TOML version higher than all build tools support means that some tools may not be able to build a source distribution, failing to acquire the build dependencies through parsing <code>pyproject.toml</code>. Specifically, your build backend may support TOML 1.1, but if your user uses pip on a Python version that doesn’t, they’ll still get an error. By using <code>PKG-INFO</code> instead, tools can read a lowered, versioned representation and we are free to evolve <code>pyproject.toml</code>. Adopting a new TOML version does not affect all registry users anymore, only the much more limited path and git dependencies.</p>
+<h2><a name="p-308152-provisions-2" class="anchor" href="https://discuss.python.org#p-308152-provisions-2" aria-label="Heading link"></a>Provisions</h2>
+<p>We add the new field <code>Build-Requires</code> (multiple use), <code>Build-Backend</code> (single use) and <code>Build-Backed-Path</code> (multiple use) to Core Metadata with a new minor version. They map the <code>build-system.requires</code>, <code>build-system.build-backend</code> and <code>build-system.backend-path</code> from <code>pyproject.toml</code>.</p>
+<p>The three new fields cannot be <code>Dynamic</code>. If the package provides a source distribution, the fields MUST be included in both <code>PKG-INFO</code> and <code>METADATA</code> from the next Core Metadata minor version onwards. They must match between <code>PKG-INFO</code> and <code>METADATA</code>, simply to allow reading them through PEP 658.</p>
+<p>PPO PR: <a href="https://github.com/python/packaging.python.org/pull/2230" class="inline-onebox" rel="noopener nofollow ugc">Add `Build-Requires`, `Build-Backend` and `Build-Backed-Path` to Core Metadata by konstin · Pull Request #2230 · python/packaging.python.org · GitHub</a></p>
+<h2><a name="p-308152-limitations-3" class="anchor" href="https://discuss.python.org#p-308152-limitations-3" aria-label="Heading link"></a>Limitations</h2>
+<p>We don’t support the case where build backends add dynamic build dependencies through <code>get_requires_for_wheel</code>. I hope that PEP 725 will reduce the need for those. Most packages don’t use <code>get_requires_for_wheel</code>, so we can still support most packages with this approach.</p>
+<h2><a name="p-308152-implementation-4" class="anchor" href="https://discuss.python.org#p-308152-implementation-4" aria-label="Heading link"></a>Implementation</h2>
+<p>Build backends add one more TOML table to their input (reading <code>[build-system]</code>), and three more fields to their output. Build frontends prefer reading build dependencies from <code>PKG-INFO</code> or <code>METADATA</code> if the Core Metadata version is the next minor or higher.</p>
+            <p><small>8 posts - 4 participants</small></p>
+            <p><a href="https://discuss.python.org/t/add-build-system-to-core-metadata/110531">Read full topic</a></p>
+          ]]></description>
+          <link>https://discuss.python.org/t/add-build-system-to-core-metadata/110531</link>
+          <pubDate>Tue, 08 Dec 2026 17:25:09 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">discuss.python.org-topic-110531</guid>
+          <source url="https://discuss.python.org/t/add-build-system-to-core-metadata/110531.rss">Add [build-system] to Core Metadata</source>
+        </item>
+        <item>
+          <title>Python 3.15.3 and 3.14.11 are out</title>
+          <dc:creator><![CDATA[Hugo van Kemenade]]></dc:creator>
+          <category>Core Development</category>
+          <description><![CDATA[
+            <p></p><div class="lightbox-wrapper"><a class="lightbox" href="https://us1.discourse-cdn.com/flex002/uploads/python1/original/3X/a/9/a986746299ff2762dc021ff81ce1f2f7947d2d81.jpeg" data-download-href="/uploads/short-url/obGL8hYMZ8SbjodDBvlwY734NPP.jpeg?dl=1" title="Python 3.15 logo: a purple heart with &quot;3.15&quot; in blue and yellow, flanked by a blue and a yellow snake, with lightning bolts, pink clouds and laurel branches, framed by the release's headline features"><img width="500" src="https://us1.discourse-cdn.com/flex002/uploads/python1/optimized/3X/a/9/a986746299ff2762dc021ff81ce1f2f7947d2d81_2_500x500.jpeg" data-base62-sha1="obGL8hYMZ8SbjodDBvlwY734NPP" alt="Python 3.15 logo: a purple heart with &quot;3.15&quot; in blue and yellow, flanked by a blue and a yellow snake, with lightning bolts, pink clouds and laurel branches, framed by the release's headline features" height="500" srcset="https://us1.discourse-cdn.com/flex002/uploads/python1/optimized/3X/a/9/a986746299ff2762dc021ff81ce1f2f7947d2d81_2_500x500.jpeg, https://us1.discourse-cdn.com/flex002/uploads/python1/optimized/3X/a/9/a986746299ff2762dc021ff81ce1f2f7947d2d81_2_750x750.jpeg 1.5x, https://us1.discourse-cdn.com/flex002/uploads/python1/optimized/3X/a/9/a986746299ff2762dc021ff81ce1f2f7947d2d81_2_1000x1000.jpeg 2x" data-dominant-color="DACBBE"></a></div><p></p>
+<h2><a name="p-308147-python-3153-is-now-available-1" class="anchor" href="https://discuss.python.org#p-308147-python-3153-is-now-available-1" aria-label="Heading link"></a>Python 3.15.3 is now available</h2>
+<p><a href="https://www.python.org/downloads/release/python-3153/">python.org/downloads/release/python-3153/</a></p>
+<h3><a name="p-308147-this-is-the-third-maintenance-release-of-python-315-2" class="anchor" href="https://discuss.python.org#p-308147-this-is-the-third-maintenance-release-of-python-315-2" aria-label="Heading link"></a>This is the third maintenance release of Python 3.15</h3>
+<p>Python 3.15.3 is the third maintenance release of 3.15, containing around 423 bugfixes, build improvements and documentation changes from 169 contributors since 3.15.2.</p>
+<h3><a name="p-308147-major-new-features-of-the-315-series-compared-to-314-3" class="anchor" href="https://discuss.python.org#p-308147-major-new-features-of-the-315-series-compared-to-314-3" aria-label="Heading link"></a>Major new features of the 3.15 series, compared to 3.14</h3>
+<p>Some of the major new features and changes in Python 3.15 are:</p>
+<h4><a name="p-308147-interpreter-improvements-4" class="anchor" href="https://discuss.python.org#p-308147-interpreter-improvements-4" aria-label="Heading link"></a>Interpreter improvements</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-lazy-imports">PEP 810</a>: Explicit lazy imports for faster startup times</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-frozendict">PEP 814</a>: Add <code>frozendict</code> built-in type</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-sentinel">PEP 661</a>: Add <code>sentinel</code> built-in type</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-unpacking-in-comprehensions">PEP 798</a>: Unpacking in comprehensions</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-utf8-default">PEP 686</a>: Python now uses UTF-8 as the default encoding</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-startup-files">PEP 829</a>: Package startup configuration files</li>
+<li>The <a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-jit">experimental JIT compiler</a> has been significantly upgraded, with 7-8% geometric mean performance improvement on x86-64 Linux over the standard interpreter, and 11-12% speedup on AArch64 macOS over the tail-calling interpreter</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#improved-error-messages">Improved error messages</a></li>
+</ul>
+<h4><a name="p-308147-significant-improvements-in-the-standard-library-5" class="anchor" href="https://discuss.python.org#p-308147-significant-improvements-in-the-standard-library-5" aria-label="Heading link"></a>Significant improvements in the standard library</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-sampling-profiler">PEP 799</a>: Tachyon: High frequency statistical sampling profiler</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-profiling-package">PEP 799</a>: A dedicated profiling package for organizing Python profiling tools</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-more-color">More color</a></li>
+</ul>
+<h4><a name="p-308147-new-typing-features-6" class="anchor" href="https://discuss.python.org#p-308147-new-typing-features-6" aria-label="Heading link"></a>New typing features</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-typeddict">PEP 728</a>: <code>TypedDict</code> with typed extra items</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-typeform">PEP 747</a>: Annotating type forms with <code>TypeForm</code></li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-disjoint-base">PEP 800</a>: Disjoint bases in the type system</li>
+</ul>
+<h4><a name="p-308147-c-api-improvements-7" class="anchor" href="https://discuss.python.org#p-308147-c-api-improvements-7" aria-label="Heading link"></a>C API improvements</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-abi3t">PEP 803, 820, 793</a>: Stable ABI for free-threaded builds and related C API</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-pybyteswriter">PEP 782</a>: A new <code>PyBytesWriter</code> C API to create a Python bytes object</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-c-api-interpreter-finalization">PEP 788</a>: Protection against finalization in the C API</li>
+</ul>
+<h4><a name="p-308147-build-changes-8" class="anchor" href="https://discuss.python.org#p-308147-build-changes-8" aria-label="Heading link"></a>Build changes</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-frame-pointers">PEP 831</a>: Frame pointers are enabled by default for improved system-level observability</li>
+</ul>
+<h4><a name="p-308147-release-changes-9" class="anchor" href="https://discuss.python.org#p-308147-release-changes-9" aria-label="Heading link"></a>Release changes</h4>
+<ul>
+<li>The official Windows 64-bit binaries now <a href="https://docs.python.org/3/whatsnew/3.15.html#whatsnew315-windows-tail-calling-interpreter">use the tail-calling interpreter</a></li>
+<li>The official macOS binaries now install free-threading support by default</li>
+</ul>
+<p>For more details on the changes to Python 3.15, see <a href="https://docs.python.org/3/whatsnew/3.15.html">What’s new in Python 3.15</a>.</p>
+<h4><a name="p-308147-incompatible-changes-removals-and-new-deprecations-10" class="anchor" href="https://discuss.python.org#p-308147-incompatible-changes-removals-and-new-deprecations-10" aria-label="Heading link"></a>Incompatible changes, removals and new deprecations</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.15.html#incompatible-changes">Incompatible changes</a></li>
+<li>Python <a href="https://docs.python.org/3/whatsnew/3.15.html#removed">removals</a> and <a href="https://docs.python.org/3/whatsnew/3.15.html#deprecated">deprecations</a></li>
+<li>C API <a href="https://docs.python.org/3/whatsnew/3.15.html#removed-c-apis">removals</a> and <a href="https://docs.python.org/3/whatsnew/3.15.html#deprecated-c-apis">deprecations</a></li>
+<li>Overview of all <a href="https://docs.python.org/3/deprecations/index.html">pending deprecations</a></li>
+</ul>
+<p></p><div class="lightbox-wrapper"><a class="lightbox" href="https://us1.discourse-cdn.com/flex002/uploads/python1/original/3X/9/a/9a68b560973c511564911ab531fabdab1448ff87.png" data-download-href="/uploads/short-url/m1XRMexzPGDioc1Tx2uafIlLm4v.png?dl=1" title="Two snakes enjoying a pie with 3.14 on the top and π crimping"><img width="530" src="https://us1.discourse-cdn.com/flex002/uploads/python1/optimized/3X/9/a/9a68b560973c511564911ab531fabdab1448ff87_2_530x500.png" data-base62-sha1="m1XRMexzPGDioc1Tx2uafIlLm4v" alt="Two snakes enjoying a pie with 3.14 on the top and π crimping" height="500" srcset="https://us1.discourse-cdn.com/flex002/uploads/python1/optimized/3X/9/a/9a68b560973c511564911ab531fabdab1448ff87_2_530x500.png, https://us1.discourse-cdn.com/flex002/uploads/python1/original/3X/9/a/9a68b560973c511564911ab531fabdab1448ff87.png 1.5x, https://us1.discourse-cdn.com/flex002/uploads/python1/original/3X/9/a/9a68b560973c511564911ab531fabdab1448ff87.png 2x" data-dominant-color="C2BDD9"></a></div><p></p>
+<h2><a name="p-308147-python-31411-is-now-available-11" class="anchor" href="https://discuss.python.org#p-308147-python-31411-is-now-available-11" aria-label="Heading link"></a>Python 3.14.11 is now available</h2>
+<p><a href="https://www.python.org/downloads/release/python-31411/">python.org/downloads/release/python-31411/</a></p>
+<h3><a name="p-308147-this-is-the-11th-maintenance-release-of-python-314-12" class="anchor" href="https://discuss.python.org#p-308147-this-is-the-11th-maintenance-release-of-python-314-12" aria-label="Heading link"></a>This is the 11th maintenance release of Python 3.14</h3>
+<p>Python 3.14.11 is the 11th maintenance release of 3.14, containing around 362 bugfixes, build improvements and documentation changes from 155 contributors since 3.14.10.</p>
+<h3><a name="p-308147-major-new-features-of-the-314-series-compared-to-313-13" class="anchor" href="https://discuss.python.org#p-308147-major-new-features-of-the-314-series-compared-to-313-13" aria-label="Heading link"></a>Major new features of the 3.14 series, compared to 3.13</h3>
+<p>Some of the major new features and changes in Python 3.14 are:</p>
+<h4><a name="p-308147-new-features-14" class="anchor" href="https://discuss.python.org#p-308147-new-features-14" aria-label="Heading link"></a>New features</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-free-threaded-now-supported">PEP 779</a>: Free-threaded Python is officially supported</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-deferred-annotations">PEP 649</a>: The evaluation of annotations is now deferred, improving the semantics of using annotations.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#pep-750-template-string-literals">PEP 750</a>: Template string literals (t-strings) for custom string processing, using the familiar syntax of f-strings.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#pep-734-multiple-interpreters-in-the-standard-library">PEP 734</a>: Multiple interpreters in the stdlib.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#pep-784-zstandard-support-in-the-standard-library">PEP 784</a>: A new module <code>compression.zstd</code> providing support for the Zstandard compression algorithm.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#pep-758-allow-except-and-except-expressions-without-brackets">PEP 758</a>: <code>except</code> and <code>except*</code> expressions may now omit the brackets.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-pyrepl-highlighting">Syntax highlighting in PyREPL</a>, and support for color in <a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-color-unittest">unittest</a>, <a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-color-argparse">argparse</a>, <a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-color-json">json</a> and <a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-color-calendar">calendar</a> CLIs.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#pep-768-safe-external-debugger-interface">PEP 768</a>: A zero-overhead external debugger interface for CPython.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#uuid">UUID versions 6-8</a> are now supported by the <code>uuid</code> module, and generation of versions 3-5 are up to 40% faster.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#pep-765-control-flow-in-finally-blocks">PEP 765</a>: Disallow <code>return</code>/<code>break</code>/<code>continue</code> that exit a <code>finally</code> block.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-capi-config">PEP 741</a>: An improved C API for configuring Python.</li>
+<li>A <a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-tail-call-interpreter">new type of interpreter</a>. For certain newer compilers, this interpreter provides significantly better performance. Opt-in for now, requires building from source.</li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#improved-error-messages">Improved error messages.</a></li>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#hmac">Builtin implementation of HMAC</a> with formally verified code from the HACL* project.</li>
+<li>A <a href="https://docs.python.org/3/whatsnew/3.14.html#asyncio-introspection-capabilities">new command-line interface</a> to inspect running Python processes using asynchronous tasks.</li>
+<li>The pdb module now supports <a href="https://docs.python.org/3/whatsnew/3.14.html#pdb">remote attaching to a running Python process</a>.</li>
+</ul>
+<p>For more details on the changes to Python 3.14, see <a href="https://docs.python.org/3/whatsnew/3.14.html">What’s new in Python 3.14</a>.</p>
+<h4><a name="p-308147-build-changes-15" class="anchor" href="https://discuss.python.org#p-308147-build-changes-15" aria-label="Heading link"></a>Build changes</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-no-more-pgp">PEP 761</a>: Python 3.14 and onwards no longer provides PGP signatures for release artifacts. Instead, Sigstore is recommended for verifiers.</li>
+<li>Official macOS and Windows release binaries include an <a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-jit-compiler"><em>experimental</em> JIT compiler</a>.</li>
+<li>Official <a href="https://docs.python.org/3/whatsnew/3.14.html#whatsnew314-build-changes">Android binary releases</a> are now available.</li>
+</ul>
+<h4><a name="p-308147-incompatible-changes-removals-and-new-deprecations-16" class="anchor" href="https://discuss.python.org#p-308147-incompatible-changes-removals-and-new-deprecations-16" aria-label="Heading link"></a>Incompatible changes, removals and new deprecations</h4>
+<ul>
+<li><a href="https://docs.python.org/3/whatsnew/3.14.html#incompatible-changes">Incompatible changes</a></li>
+<li>Python <a href="https://docs.python.org/3/whatsnew/3.14.html#removed">removals</a> and <a href="https://docs.python.org/3/whatsnew/3.14.html#deprecated">deprecations</a></li>
+<li>C API <a href="https://docs.python.org/3/whatsnew/3.14.html#removed-c-apis">removals</a> and <a href="https://docs.python.org/3/whatsnew/3.14.html#deprecated-c-apis">deprecations</a></li>
+<li>Overview of all <a href="https://docs.python.org/3/deprecations/index.html">pending deprecations</a></li>
+</ul>
+<h2><a name="p-308147-python-install-manager-17" class="anchor" href="https://discuss.python.org#p-308147-python-install-manager-17" aria-label="Heading link"></a>Python install manager</h2>
+<p>The installer we offer for Windows is being replaced by our new install manager, which can be installed from <a href="https://apps.microsoft.com/detail/9NQ7512CXL7T">the Windows Store</a> or from its <a href="https://www.python.org/downloads/latest/pymanager/">download page</a>. See <a href="https://docs.python.org/3/using/windows.html">our documentation</a> for more information. The JSON file available for download contains the list of all the installable packages available as part of this release, including file URLs and hashes, but is not required to install the latest release. The traditional installer will remain available throughout the 3.14 and 3.15 releases.</p>
+<h2><a name="p-308147-more-resources-18" class="anchor" href="https://discuss.python.org#p-308147-more-resources-18" aria-label="Heading link"></a>More resources</h2>
+<ul>
+<li><a href="https://docs.python.org/3/">Online documentation</a></li>
+<li><a href="https://peps.python.org/pep-0745/">PEP 745</a>, 3.14 release schedule</li>
+<li><a href="https://peps.python.org/pep-0790/">PEP 790</a>, 3.15 release schedule</li>
+<li>Report bugs at <a href="https://github.com/python/cpython/issues">github.com/python/cpython/issues</a></li>
+<li><a href="https://www.python.org/psf/donations/python-dev/">Help fund Python directly</a> (or via <a href="https://github.com/sponsors/python">GitHub Sponsors</a>) and support <a href="https://www.python.org/psf/donations/">the Python community</a></li>
+</ul>
+<h2><a name="p-308147-and-now-for-something-completely-different-19" class="anchor" href="https://discuss.python.org#p-308147-and-now-for-something-completely-different-19" aria-label="Heading link"></a>And now for something completely different</h2>
+<p>The volume of a pizza of radius <em>z</em> and thickness <em>a</em> is <em>pi</em> ⋅ <em>z</em> ⋅ <em>z</em> ⋅ <em>a</em>.</p>
+<h2><a name="p-308147-enjoy-the-new-releases-20" class="anchor" href="https://discuss.python.org#p-308147-enjoy-the-new-releases-20" aria-label="Heading link"></a>Enjoy the new releases</h2>
+<p>Thanks to all of the many volunteers who help make Python development and these releases possible! Please consider supporting our efforts by volunteering yourself or through organisation contributions to the <a href="https://www.python.org/psf-landing/">Python Software Foundation</a>.</p>
+<p><a href="https://www.youtube.com/watch?v=tgL7vXpKUkw">Happy</a> <a href="https://www.youtube.com/watch?v=sOenFghSWTg">Sibelius</a> <a href="https://www.youtube.com/watch?v=ymNFyxvIdaM">Day</a>, <a href="https://www.youtube.com/watch?v=y6120QOlsfU">the</a> <a href="https://www.youtube.com/watch?v=1VuRb5m5mCM">day</a> <a href="https://www.youtube.com/watch?v=gAh9NRGNhUU">of</a> <a href="https://www.youtube.com/watch?v=spHjMk8srys">Finnish</a> <a href="https://www.youtube.com/watch?v=l6rS8Dv5g-8">music</a>,</p>
+<p>Your release team,<br>
+Hugo van Kemenade<br>
+Ned Deily<br>
+Steve Dower</p>
+            <p><small>9 posts - 5 participants</small></p>
+            <p><a href="https://discuss.python.org/t/python-3-15-3-and-3-14-11-are-out/110530">Read full topic</a></p>
+          ]]></description>
+          <link>https://discuss.python.org/t/python-3-15-3-and-3-14-11-are-out/110530</link>
+          <pubDate>Tue, 08 Dec 2026 16:10:57 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">discuss.python.org-topic-110530</guid>
+          <source url="https://discuss.python.org/t/python-3-15-3-and-3-14-11-are-out/110530.rss">Python 3.15.3 and 3.14.11 are out</source>
+        </item>
+        <item>
+          <title>The general case of using structural sub-typing with a protocol and a class</title>
+          <dc:creator><![CDATA[Armén Michaeli]]></dc:creator>
+          <category>Python Help</category>
+          <description><![CDATA[
+            <p>I’ve come to appreciate <em>structural</em> sub-typing very much, reaching for in preference to <em>nominal</em> sub-typing where both could fit, but I am not sure about how that affects “ergonomy” of code if I were to continue the same path. For example, if I have a concrete class (in this case as part of some hypothetical <a href="https://en.wikipedia.org/wiki/HTTP" rel="noopener nofollow ugc">HTTP</a> behaviours / utilities module):</p>
+<pre data-code-wrap="python"><code class="lang-python">@dataclass(frozen=True)
+class ETag:
+    value: str
+    weak: bool
+</code></pre>
+<p>I can obviously, having defined the type, use it in the functions exported by the module:</p>
+<pre data-code-wrap="python"><code class="lang-python">def f(etag: ETag):
+    ...
+</code></pre>
+<p>A client using the exported <code>f</code> is now required to use the actual <code>ETag</code> class (necessarily by importing it) – no [structurally compatible] substitutes will do. I am speaking as the type checker here, of course – I am well aware that one certainly can “duck-type” the <code>etag</code> argument as far as Python itself is concerned, but that would defeat the point of type checking in the first place, which in this context I assume is a no-go.</p>
+<p>This is why I’d reach for structural sub-typing <em>instead</em>, and picking one variant out of several, I’d just define a sibling type, using e.g. the <code>...Like</code> convention known to be in use across Python:</p>
+<pre data-code-wrap="python"><code class="lang-python">class ETagLike(Protocol)
+    @property
+    def value(self) -&gt; str:
+        ...
+    @property
+    def weak(self) -&gt; bool:
+        ...
+</code></pre>
+<p>…and use <code>etag: ETagLike</code> in the argument list that is part of the definition of <code>f</code>. That allows users of [the exported] <code>f</code> to use their own types for the <code>etag</code> attribute that are structurally compatible with <code>ETagLike</code>, as verified by the type checker. It also allows them to import and use <code>ETag</code> for <code>etag</code>, assuming the module offers it (speaking in the general case). That’s a general improvement / net win if you ask me – if you accept the intrinsic drawbacks of structural sub-typing like the caller passing anything with a <code>value</code> and <code>weak</code> attributes which the type checker will happilly accept. The latter non-withstanding, you do end up with two classes instead of one, and they are somewhat similar to one another (that’s to be expected, in part, since one structurally is compatible with the other). If you have many domain types, and you construct values too, it’s twice the number of types vs. using nominal sub-typing (admittedly with a few of the drawbacks that gets you).</p>
+<p>The above is why I am wondering if having two classes is the best Python can offer for cases like the example? Are there PEP drafts that attempt to address this problem, or is it not a problem and this case of benign verbosity, as I could call it, is just as “pythonic” as anything else? I am not complaining too much – I think the above is explicit and that has proven to work in Python’s favour to a degree IMO, I think this one is an open-ended question, perhaps?</p>
+<p>Meaning that if I am pondering how to reduce the verbosity for these cases and possibly increase “ergonomy” (readability / “grok-watts per statement”) – granted, sometimes you <em>only</em> need the protocol because you don’t construct or need to offer a concrete type (e.g. no good default “model” / implementation makes sense, or just out of scope), but cases like above obviously exist as well.</p>
+<p>I hope I am making sense with this.</p>
+            <p><small>3 posts - 3 participants</small></p>
+            <p><a href="https://discuss.python.org/t/the-general-case-of-using-structural-sub-typing-with-a-protocol-and-a-class/110503">Read full topic</a></p>
+          ]]></description>
+          <link>https://discuss.python.org/t/the-general-case-of-using-structural-sub-typing-with-a-protocol-and-a-class/110503</link>
+          <pubDate>Mon, 07 Dec 2026 09:40:21 +0000</pubDate>
+          <discourse:topicPinned>No</discourse:topicPinned>
+          <discourse:topicClosed>No</discourse:topicClosed>
+          <discourse:topicArchived>No</discourse:topicArchived>
+          <guid isPermaLink="false">discuss.python.org-topic-110503</guid>
+          <source url="https://discuss.python.org/t/the-general-case-of-using-structural-sub-typing-with-a-protocol-and-a-class/110503.rss">The general case of using structural sub-typing with a protocol and a class</source>
+        </item>
+  </channel>
+</rss>

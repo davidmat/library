@@ -1,0 +1,14 @@
+{
+  "url": "https://web.dev/static/blog/feed.xml",
+  "capturedAt": "2026-12-09T16:37:42Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "text/xml",
+    "last-modified": "Mon, 12 Oct 2026 16:11:01 GMT",
+    "cache-control": "no-cache, must-revalidate"
+  },
+  "bytesSent": 5157,
+  "entriesSent": 10,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

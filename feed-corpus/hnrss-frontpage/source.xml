@@ -1,0 +1,43 @@
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Hacker News: Front Page</title><link>https://news.ycombinator.com/</link><description>Hacker News RSS</description><docs>https://hnrss.org/</docs><generator>hnrss v2.1.1</generator><lastBuildDate>Wed, 09 Dec 2026 16:36:10 +0000</lastBuildDate><atom:link href="https://hnrss.org/frontpage" rel="self" type="application/rss+xml"></atom:link><item><title><![CDATA[Hetzner threatened to lock out BetterStack]]></title><description><![CDATA[
+<p>Article URL: <a href="https://betterstack.com/blog/hetzner-locks-our-servers/">https://betterstack.com/blog/hetzner-locks-our-servers/</a></p>
+<p>Comments URL: <a href="https://news.ycombinator.com/item?id=50823972">https://news.ycombinator.com/item?id=50823972</a></p>
+<p>Points: 53</p>
+<p># Comments: 25</p>
+]]></description><pubDate>Wed, 09 Dec 2026 15:41:11 +0000</pubDate><link>https://betterstack.com/blog/hetzner-locks-our-servers/</link><dc:creator>Liriel</dc:creator><comments>https://news.ycombinator.com/item?id=50823972</comments><guid isPermaLink="false">https://news.ycombinator.com/item?id=50823972</guid></item><item><title><![CDATA[Theta. The first foundation model of neural networks]]></title><description><![CDATA[
+<p>Article URL: <a href="https://weightspacelabs.ai/theta/">https://weightspacelabs.ai/theta/</a></p>
+<p>Comments URL: <a href="https://news.ycombinator.com/item?id=50823377">https://news.ycombinator.com/item?id=50823377</a></p>
+<p>Points: 130</p>
+<p># Comments: 56</p>
+]]></description><pubDate>Wed, 09 Dec 2026 14:59:58 +0000</pubDate><link>https://weightspacelabs.ai/theta/</link><dc:creator>goatley</dc:creator><comments>https://news.ycombinator.com/item?id=50823377</comments><guid isPermaLink="false">https://news.ycombinator.com/item?id=50823377</guid></item><item><title><![CDATA[Why are we taking AI executives seriously?]]></title><description><![CDATA[
+<p>Why when it comes to AI does it seem literally everyone is under some sort of psychosis? And not only about whether current LLMs are conscious, or figuring out things humans could never possibly figure out, or you know, fundamentally breaking the laws of physics or something. But the psychosis regarding listening to corporate executives?
+When in the history of capitalism in the United States has any capital owner gone all over the media and begged the government to regulate them? Do you actually believe they want the government to regulate them? No, you knuckleheads: they want regulat</p>
+<hr>
+<p>Comments URL: <a href="https://news.ycombinator.com/item?id=50822944">https://news.ycombinator.com/item?id=50822944</a></p>
+<p>Points: 321</p>
+<p># Comments: 223</p>
+]]></description><pubDate>Wed, 09 Dec 2026 14:23:33 +0000</pubDate><link>https://news.ycombinator.com/item?id=50822944</link><dc:creator>blackcatsec</dc:creator><comments>https://news.ycombinator.com/item?id=50822944</comments><guid isPermaLink="false">https://news.ycombinator.com/item?id=50822944</guid></item><item><title><![CDATA[The Intel 8087 chip: logarithm algorithms]]></title><description><![CDATA[
+<p>Article URL: <a href="http://www.righto.com/2026/12/intel-8087-logarithm-microcode.html">http://www.righto.com/2026/12/intel-8087-logarithm-microcode.html</a></p>
+<p>Comments URL: <a href="https://news.ycombinator.com/item?id=50819142">https://news.ycombinator.com/item?id=50819142</a></p>
+<p>Points: 134</p>
+<p># Comments: 29</p>
+]]></description><pubDate>Wed, 09 Dec 2026 06:28:47 +0000</pubDate><link>http://www.righto.com/2026/12/intel-8087-logarithm-microcode.html</link><dc:creator>signa11</dc:creator><comments>https://news.ycombinator.com/item?id=50819142</comments><guid isPermaLink="false">https://news.ycombinator.com/item?id=50819142</guid></item><item><title><![CDATA[Kodak Revives Microfilm for Long-Term Records Preservation]]></title><description><![CDATA[
+<p>Article URL: <a href="https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/">https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/</a></p>
+<p>Comments URL: <a href="https://news.ycombinator.com/item?id=50818663">https://news.ycombinator.com/item?id=50818663</a></p>
+<p>Points: 354</p>
+<p># Comments: 159</p>
+]]></description><pubDate>Wed, 09 Dec 2026 05:08:06 +0000</pubDate><link>https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/</link><dc:creator>datruck</dc:creator><comments>https://news.ycombinator.com/item?id=50818663</comments><guid isPermaLink="false">https://news.ycombinator.com/item?id=50818663</guid></item><item><title><![CDATA[Daemonless.io: Over 160 native FreeBSD OCI containers]]></title><description><![CDATA[
+<p>Article URL: <a href="https://daemonless.io/">https://daemonless.io/</a></p>
+<p>Comments URL: <a href="https://news.ycombinator.com/item?id=50818260">https://news.ycombinator.com/item?id=50818260</a></p>
+<p>Points: 95</p>
+<p># Comments: 11</p>
+]]></description><pubDate>Wed, 09 Dec 2026 04:05:02 +0000</pubDate><link>https://daemonless.io/</link><dc:creator>mr_person</dc:creator><comments>https://news.ycombinator.com/item?id=50818260</comments><guid isPermaLink="false">https://news.ycombinator.com/item?id=50818260</guid></item><item><title><![CDATA[Building a networking switch ASIC chip]]></title><description><![CDATA[
+<p>Article URL: <a href="https://essenceia.github.io/projects/expresso/">https://essenceia.github.io/projects/expresso/</a></p>
+<p>Comments URL: <a href="https://news.ycombinator.com/item?id=50818230">https://news.ycombinator.com/item?id=50818230</a></p>
+<p>Points: 168</p>
+<p># Comments: 21</p>
+]]></description><pubDate>Wed, 09 Dec 2026 03:59:54 +0000</pubDate><link>https://essenceia.github.io/projects/expresso/</link><dc:creator>TanZeng</dc:creator><comments>https://news.ycombinator.com/item?id=50818230</comments><guid isPermaLink="false">https://news.ycombinator.com/item?id=50818230</guid></item><item><title><![CDATA[Anneal – Formal verification for Rust programs in Lean 4]]></title><description><![CDATA[
+<p>Article URL: <a href="https://github.com/google/anneal">https://github.com/google/anneal</a></p>
+<p>Comments URL: <a href="https://news.ycombinator.com/item?id=50818064">https://news.ycombinator.com/item?id=50818064</a></p>
+<p>Points: 610</p>
+<p># Comments: 183</p>
+]]></description><pubDate>Wed, 09 Dec 2026 03:30:24 +0000</pubDate><link>https://github.com/google/anneal</link><dc:creator>droidjj</dc:creator><comments>https://news.ycombinator.com/item?id=50818064</comments><guid isPermaLink="false">https://news.ycombinator.com/item?id=50818064</guid></item></channel></rss>

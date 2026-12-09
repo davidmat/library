@@ -1,0 +1,81 @@
+{
+  "format": "rss",
+  "title": "Anthropic Engineering Blog",
+  "siteUrl": "https://www.anthropic.com/engineering",
+  "content": "excerpt",
+  "notes": "Made by Olshansk/rss-feeds; served as text/plain from GitHub.",
+  "entries": [
+    {
+      "key": "https://www.anthropic.com/research/migrating-api-to-rust",
+      "url": "https://www.anthropic.com/research/migrating-api-to-rust",
+      "title": "Migrating our Messages API to Rust",
+      "author": null,
+      "published": "2026-11-25T00:00:00Z",
+      "words": 10,
+      "start": "How we migrated our Messages API from Python to Rust."
+    },
+    {
+      "key": "https://www.anthropic.com/research/building-strong-safety-evaluations",
+      "url": "https://www.anthropic.com/research/building-strong-safety-evaluations",
+      "title": "Building strong safety evaluations",
+      "author": null,
+      "published": "2026-11-13T00:00:00Z",
+      "words": 13,
+      "start": "Recommendations for designing, running, and reporting safety evaluations, based "
+    },
+    {
+      "key": "https://www.anthropic.com/research/components-of-agent-memory",
+      "url": "https://www.anthropic.com/research/components-of-agent-memory",
+      "title": "The components of agent memory",
+      "author": null,
+      "published": "2026-11-06T00:00:00Z",
+      "words": 28,
+      "start": "For Claude to learn from experience, it has to decide what’s worth remembering b"
+    },
+    {
+      "key": "https://www.anthropic.com/engineering/redesigning-source-control",
+      "url": "https://www.anthropic.com/research/redesigning-source-control",
+      "title": "Redesigning source control at Anthropic",
+      "author": null,
+      "published": "2026-10-13T00:00:00Z",
+      "words": 31,
+      "start": "As our merges per day grew more than tenfold, source control became our biggest "
+    },
+    {
+      "key": "https://www.anthropic.com/engineering/how-we-contain-claude",
+      "url": "https://www.anthropic.com/research/how-we-contain-claude",
+      "title": "How we contain Claude across products",
+      "author": null,
+      "published": "2026-05-25T00:00:00Z",
+      "words": 31,
+      "start": "As agents grow more capable, so does their potential blast radius. The engineeri"
+    },
+    {
+      "key": "https://www.anthropic.com/engineering/april-23-postmortem",
+      "url": "https://www.anthropic.com/research/april-23-postmortem",
+      "title": "An update on recent Claude Code quality reports",
+      "author": null,
+      "published": "2026-04-23T00:00:00Z",
+      "words": 20,
+      "start": "We traced recent reports of Claude Code quality issues to three separate changes"
+    },
+    {
+      "key": "https://www.anthropic.com/engineering/managed-agents",
+      "url": "https://www.anthropic.com/research/managed-agents",
+      "title": "Scaling Managed Agents: Decoupling the brain from the hands",
+      "author": null,
+      "published": "2026-04-08T00:00:00Z",
+      "words": 26,
+      "start": "Harnesses encode assumptions that go stale as models improve. Managed Agents—our"
+    },
+    {
+      "key": "https://www.anthropic.com/engineering/claude-code-auto-mode",
+      "url": "https://www.anthropic.com/research/claude-code-auto-mode",
+      "title": "How we built Claude Code auto mode: a safer way to skip permissions",
+      "author": null,
+      "published": "2026-03-25T00:00:00Z",
+      "words": 29,
+      "start": "Claude Code users approve 93% of permission prompts. We built classifiers to aut"
+    }
+  ]
+}

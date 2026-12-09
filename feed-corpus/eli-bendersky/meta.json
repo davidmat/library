@@ -1,0 +1,15 @@
+{
+  "url": "https://eli.thegreenplace.net/feeds/all.atom.xml",
+  "capturedAt": "2026-12-09T16:37:30Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "\"1477-6620beaeca459-gzip\"",
+    "last-modified": "Mon, 07 Dec 2026 14:19:45 GMT",
+    "cache-control": "max-age=600"
+  },
+  "bytesSent": 5239,
+  "entriesSent": 5,
+  "entriesKept": 5,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

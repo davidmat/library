@@ -1,0 +1,124 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2005/Atom" xml:lang="en-us">
+  <id>http://rss.arxiv.org/atom/cs.CL</id>
+  <title>cs.CL updates on arXiv.org</title>
+  <updated>2026-12-09T05:23:00.990641+00:00</updated>
+  <link href="http://rss.arxiv.org/atom/cs.CL" rel="self" type="application/atom+xml"/>
+  <subtitle>cs.CL updates on the arXiv.org e-print archive.</subtitle>
+  <entry>
+    <id>oai:arXiv.org:2612.11742v1</id>
+    <title>Reflex-Guard: A Low-Latency Guardrail for LLM Prompt Safety Using Dense Semantic Embeddings</title>
+    <updated>2026-12-09T05:23:00.990717+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.11742"/>
+    <summary>arXiv:2612.11742v1 Announce Type: new 
+Abstract: Large Language Models (LLMs) deployed in real-world applications face prompts crafted to bypass their safety controls. Generative guardrails, such as LLM-based moderators and cloud moderation APIs, detect adversarial content but add hundreds of milliseconds per request and, in the cloud case, route user text to third parties. A compact sentence-embedding classifier avoids these costs, but where it succeeds and fails, and how many false alarms it raises, have not been measured. In this paper, we propose Reflex-Guard, a guardrail that combines jailbreak-aware preprocessing, a 33M-parameter BAAI General Embedding (BGE) encoder, and a lightweight binary classifier. The key idea is that harmful intent remains semantically detectable even when adversarial transformations change surface-level tokens, provided obfuscation such as Base64-encoded payloads is normalized before embedding. We train Reflex-Guard on 26,000 prompts drawn from five sources and evaluate it on 4,568 held-out prompts plus 220 adversarial samples, with all harmful test sources excluded from training. HistGradientBoosting reaches 95.9% recall at a 6.2% false-positive rate with 69.8 ms mean end-to-end latency. The source code and implementation details are publicly available at https://github.com/istiaque010/reflex_guard.</summary>
+    <category term="cs.CL"/>
+    <category term="cs.AI"/>
+    <published>2026-12-09T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Istiaque Ahmed, Most. Afia Anjum Borsha, Ranat Das Prangon, Abu-fuad Ahmad, Kentaroh Toyoda, Thi Hong Tran</dc:creator>
+  </entry>
+  <entry>
+    <id>oai:arXiv.org:2612.11743v1</id>
+    <title>Does an Agent Reason in Language? Lessons from Adult Lesions for Evaluation</title>
+    <updated>2026-12-09T05:23:00.990812+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.11743"/>
+    <summary>arXiv:2612.11743v1 Announce Type: new 
+Abstract: An agent's natural-language interface does not establish that natural language is the working medium of computation within its neural-network layers. Building on our lesion-theoretic and multilingual concept papers, we consider what adult aphasia patients demonstrated: specific mature cognitive capacities can survive severe linguistic impairment, particularly of grammar. Paediatric cases are outside our scope, leaving open whether language was necessary for acquiring those capacities. The adult cases do not establish a neural model's internal mechanism. We take no position on whether other research establishes that particular agents do not reason in language. Our argument is scoped to these adult cases and their implications: evaluation methodologies need not assume that reasoning within the model's layers takes place in natural language.</summary>
+    <category term="cs.CL"/>
+    <category term="cs.AI"/>
+    <published>2026-12-09T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Abhinav Madahar, Emanuele La Malfa</dc:creator>
+  </entry>
+  <entry>
+    <id>oai:arXiv.org:2612.11744v1</id>
+    <title>Where Decisions End and Generation Begins: Discriminative Decision Primitives for Medical Agents</title>
+    <updated>2026-12-09T05:23:00.990865+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.11744"/>
+    <summary>arXiv:2612.11744v1 Announce Type: new 
+Abstract: Agents built on large language models (LLMs) handle almost every intermediate step by generating text, even when the step only requires a choice among a few options, such as which tool to call, whether the evidence suffices, or whether a drafted action is safe. Each such step pays for the generation and then parses the text back into a choice. We argue that steps of this kind are low-entropy decisions that one model can serve by scoring a list of options supplied at call time and returning a probability for each. We test this in medicine, where we identify nine recurring steps and introduce MedDecisionBench, 18 tracks (9,310 items) covering all nine, and compare Jev, a general discriminative decision model, with gpt-5.6-sol, a frontier generative LLM, over 18,620 decision calls. Jev is statistically equivalent to the LLM on four tracks (three evidence-relation tracks and one relevance track) and significantly ahead on a fifth. Across the 18 tracks it reaches a mean accuracy of 0.758 against 0.790, at a list-price cost 228 times lower and with latency more than ten times lower on every track. Two controls narrow where the advantage comes from: a 7B-parameter generative model reaches 0.641, and discriminative encoders reach 0.344 without training on the benchmark and 0.396 when trained on its other tracks. A confidence rule that passes low-confidence Jev decisions to the LLM makes no LLM calls on six tracks, where Jev alone matches or exceeds the LLM, and must pass a majority of decisions on six others (tool routing, the two abstention tracks, MedQA-USMLE, CARE-Bench, and DDXPlus-NextEvidence) before it recovers the LLM's accuracy. In a closed loop of 152 cases the rule cost 59% of the LLM-only API cost and 72% of its waiting time, with end-task success changing by -2.0 points (90% interval -6.9 to +3.0). The results support a division of labor: decision model first, LLM when necessary.</summary>
+    <category term="cs.CL"/>
+    <category term="cs.MA"/>
+    <published>2026-12-09T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by-nc-sa/4.0/</dc:rights>
+    <dc:creator>Hao Wei, Wenjin Qi, Mengxian He, Minqing Zhang, Linyuan Li, Wu Yuan</dc:creator>
+  </entry>
+  <entry>
+    <id>oai:arXiv.org:2612.11745v1</id>
+    <title>Decision Models on Bengali: Accuracy, Calibration and Robustness to Romanization</title>
+    <updated>2026-12-09T05:23:00.990913+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.11745"/>
+    <summary>arXiv:2612.11745v1 Announce Type: new 
+Abstract: Decision models answer a typed question in one forward pass and return a probability for every option. I tested one hosted decision model, Jev, ten open decision models and one general-purpose language model on five Bengali tasks, zero-shot. Jev scored highest on all five tasks among the models run on the full test sets; on Belebele it reached 0.918 (95% CI 0.897 to 0.936). Rule-based romanization lowered every system's accuracy on every task it was applied to, by 13.5 to 35.9 points on average. To see how far tool-made romanization moves a system's answers compared with real typing, I used the Latin-script spelling that native speakers wrote for 1,500 Bengali Wikipedia sentences (the Dakshina dataset). These sentences have no labels, so I measured consistency with each system's own Bengali-script answer, not accuracy. All 12 systems kept that answer more often under the native-speaker romanization than under the rule-based one, by +3.3 to +12.9 points, and every interval excludes zero. Jev kept it 0.733 of the time against 0.672. A romanizer tuned on typed Banglish differed from the rule-based one by -1.8 to +4.5 points. The ordering of systems was almost the same under both spellings (Kendall tau = 0.89). On average over three tasks, all 11 systems with full test sets had confidence above accuracy, though not on every task (3 of 32 model-task cells were the other way). One temperature fitted on a separate development set lowered calibration error in all 26 model-task cells where it was tried, for 9 systems, and it helped less on rule-based romanized text. Code, tables and per-sentence predictions are at https://github.com/ihpolash/system-one-testing-for-bengali.</summary>
+    <category term="cs.CL"/>
+    <category term="cs.AI"/>
+    <published>2026-12-09T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Ismail Hossain Polas</dc:creator>
+  </entry>
+  <entry>
+    <id>oai:arXiv.org:2612.11747v1</id>
+    <title>IMPACT: Measuring Conditional Workflow Responses to Single-Span Model Substitution in Stateful LLM Agents</title>
+    <updated>2026-12-09T05:23:00.990960+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.11747"/>
+    <summary>arXiv:2612.11747v1 Announce Type: new 
+Abstract: Selectively replacing individual language-model invocations with smaller models can reduce inference cost in LLM agents. Yet an agent call is not an independent request: its output can alter subsequent actions, state transitions, observations, and computation. Local model quality and invocation cost therefore provide only a partial view of a substitution, whose effects may propagate through the rest of the workflow. We present IMPACT, a workload-agnostic intervention methodology for measuring conditional workflow responses to single-span model substitution. Starting from a common restored pre-invocation state, IMPACT uses a four-condition protocol to separate replay fidelity, continuation variation, baseline-model resampling, and candidate substitution. It estimates substitution effects from repeated matched baseline continuations, treating the recorded trajectory as one realization of the baseline workflow. IMPACT characterizes each intervention through local behavior, downstream propagation, final task quality and collateral state outcomes, and resource use, and relates these responses to conditions available before the target invocation. We instantiate IMPACT across six cohorts spanning AppWorld, LoCoMo, and SWE-bench, four agent implementations, and 88,080 live continuations. Across these populations, baseline executions vary, local agreement and final quality often diverge, and resource savings do not consistently align with task outcomes. The resulting conditional response atlas summarizes how substitution effects vary with execution context and population and provides evidence for offloading decisions under explicit quality, risk, and resource objectives. The code is available at: https://github.com/tanylang/AgentSubBench</summary>
+    <category term="cs.CL"/>
+    <category term="cs.AI"/>
+    <published>2026-12-09T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Yuncan Zhang, Yilang Tan, Wenshuang Shen, Zongze Yan, Fujun He, Wenqing Chen, Huaxiang Cai, Nianji Zhan, Zibin Zheng</dc:creator>
+  </entry>
+  <entry>
+    <id>oai:arXiv.org:2612.11774v1</id>
+    <title>Agents in the Archive: Does an Agentic Loop Improve LLM Transcription and Extraction of Historical Print?</title>
+    <updated>2026-12-09T05:23:00.991005+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.11774"/>
+    <summary>arXiv:2612.11774v1 Announce Type: new 
+Abstract: When digitizing historical sources with Large Language Models, researchers usually let the model process a page in one request. But does performance improve if the model checks its output against the page? I introduce Mabillon, an open-source agent that zooms in on uncertain areas of each page and checks its output before going on to the next. On 120 printed pages from six sources including gazettes and city directories, it is compared with one call of the same model for six models, with the image and schema unchanged and the prompt differing only in the loop instructions. Two of the 12 comparisons are significant after correction for multiple comparisons, both driven by sources where one call clearly failed, producing a near-empty transcription or leaving out entries from its extraction. Claude Haiku 5.5 lowers its character error rate in transcription from 0.137 to 0.077, and GPT-6.1 Sol raises F1 over extracted entries from .903 to .948. In the other comparisons, the agent costs 1.97 to 9.35 times as much with no significant gain. Model choice matters more than workflow. With one call, character error rates range from 0.035 to 0.184 across models, compared to 0.216 with the Tesseract OCR engine. For historians, the agent is worth testing where a pilot shows such errors. Elsewhere, a good model and a random, hand-checked sample are more important for valid estimates.</summary>
+    <category term="cs.CL"/>
+    <category term="cs.DL"/>
+    <category term="econ.GN"/>
+    <category term="q-fin.EC"/>
+    <published>2026-12-09T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+    <dc:creator>Paul G\"otz</dc:creator>
+  </entry>
+  <entry>
+    <id>oai:arXiv.org:2612.11784v1</id>
+    <title>Interpretable Specifications for Sequential Refinement of LLM Output</title>
+    <updated>2026-12-09T05:23:00.991053+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.11784"/>
+    <summary>arXiv:2612.11784v1 Announce Type: new 
+Abstract: Cross-lingual deployment of large language models requires adapting task instructions across languages, potentially inducing instruction interpretation drift: the loss of constraints, required elements, and prohibitions despite high surface-level semantic similarity. Detecting drift is insufficient; effective deployment requires mechanisms to repair it. We introduce Specification-Guided Output Refinement (SGOR), which improves cross-lingual instruction compliance by operating directly on generated outputs. SGOR encodes instructions as structured specifications covering task type, constraints, required elements, prohibitions, output structure, and pragmatic requirements, including implicit organizational, audience, and cultural expectations. Given a target-language output, SGOR extracts the specification, assesses compliance, identifies gaps, and iteratively refines the output using Sequential Monte Carlo sampling over causally ordered stages. Rao-Blackwellisation, adaptive tempering, compliance-gap-informed proposals, and systematic resampling improve inference efficiency under limited particle budgets.
+  We evaluate SGOR against three controlled ablation baselines across five languages and three generator models. In matched-item comparisons using identical initial outputs, SGOR achieves the highest mean gain in instruction-following fidelity and the lowest variance. However, a simpler iterative baseline (DCI) remains competitive at approximately one-third of the cost. SGOR's advantage is concentrated in challenging cases involving low-quality initial outputs, multi-hop reasoning, and culturally grounded tasks. Moreover, achievable gains depend more on initial output quality than on the refinement strategy. These findings motivate quality-gated routing, reserving computationally expensive refinement for cases where it offers the greatest benefit.</summary>
+    <category term="cs.CL"/>
+    <category term="cs.AI"/>
+    <published>2026-12-09T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Samuel Chege Maina, Felermino D. M. A. Ali, Elizabeth A. Ankrah</dc:creator>
+  </entry>
+  <entry>
+    <id>oai:arXiv.org:2612.11785v1</id>
+    <title>fihrIA-ASR: State-of-the-Art Speech Recognition and Semantic Evaluation for Moroccan Darija</title>
+    <updated>2026-12-09T05:23:00.991105+00:00</updated>
+    <link href="https://arxiv.org/abs/2612.11785"/>
+    <summary>arXiv:2612.11785v1 Announce Type: new 
+Abstract: Speech-language models now rival human transcription accuracy on standardized, high-resource languages, yet they remain brittle on the unstandardized, code-switched vernaculars spoken by billions of people daily. Moroccan Darija -- spoken by more than 35 million people who routinely interleave Arabic, French, and English without a codified orthography -- epitomizes this divide. Progress is impeded by two coupled bottlenecks: general-purpose multilingual tokenizers severely fragment dialectal morphology, inflating decoding latency, while surface edit-distance metrics such as Word Error Rate (WER) conflate benign spelling and script variation with acoustic recognition failure. Here we address modeling and evaluation jointly by pairing a dialect-adapted, open-weight speech recognition family (fihrIA-ASR; 0.6B and 1.7B parameters) with a human-validated, span-level Semantic Error Rate (SER) framework. Trained on 1.51 million decontaminated clips (~10,000 hours) under a consistent bilingual script convention, our 89,000-token Darija tokenizer cuts subword fertility by 42% (2.29 to 1.32 tokens per word) and accelerates server inference by 1.65x at unchanged accuracy. Across 2,006 native-speaker annotations, large language model (LLM) SER correlates strongly with human judgment (Spearman rho = 0.71), reduces calibration error nearly seven-fold relative to WER (4.8 versus 33.2 percentage points), and outperforms 11 competing metrics. On held-out and external benchmarks, fihrIA-ASR 1.7B outperforms larger open-weight systems such as mistralai/Voxtral-Mini-4B-Realtime-Arabic (6.09% mean SER; 6.24% and 8.71% CER on DarijaCS Prism and Probe) while running 7x faster, and our 4-bit 0.6B counterpart transcribes speech at 6x real time on a laptop CPU -- providing a transferable blueprint for equitable, low-latency speech technology across unstandardized languages.</summary>
+    <category term="cs.CL"/>
+    <category term="cs.AI"/>
+    <category term="cs.SD"/>
+    <published>2026-12-09T00:00:00-05:00</published>
+    <arxiv:announce_type>new</arxiv:announce_type>
+    <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+    <dc:creator>Anas Belfadil, Ismail Berrada</dc:creator>
+  </entry>
+</feed>

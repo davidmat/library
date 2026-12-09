@@ -196,6 +196,7 @@ An always-on agent role, one per user.
 - Entries live in Periodicals and are not items. The Librarian reads all of them and promotes its picks to Acquisition cards. The owner can browse and save directly.
 - Unread entries expire after 30 days.
 - Sources are built on a connector framework so that other source types can be added later without changing Periodicals or the Librarian.
+- Today an entry is a title, a summary and a link to the original page. Planned ([#152](https://github.com/davidmat/library/issues/152)): Periodicals becomes a feed reader in which the whole article is read in the app, with read and unread, folders and OPML import; the specification is in `docs/periodicals-reader.md`. Later, from the backlog: finding a site's feed from its address ([#153](https://github.com/davidmat/library/issues/153)) and a service that makes feeds for sites without one ([#154](https://github.com/davidmat/library/issues/154)).
 
 ## The Publicist
 

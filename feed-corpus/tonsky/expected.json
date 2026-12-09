@@ -1,0 +1,98 @@
+{
+  "format": "atom",
+  "title": "tonsky.me",
+  "siteUrl": "https://tonsky.me/",
+  "content": "full",
+  "notes": "Some entries are in Russian; one is a video element.",
+  "entries": [
+    {
+      "key": "https://tonsky.me/talks/#2026-11-22",
+      "url": "https://tonsky.me/talks/#2026-11-22",
+      "title": "Talk: Clojure, интерфейсы и потерянные смыслы @ Организованное программирование",
+      "author": "Nikita Prokopov",
+      "published": "2026-11-22T00:00:00Z",
+      "words": 37,
+      "start": "С Кириллом Мокевниным обсуждаем, почему функциональные языки не выиграли в эпоху"
+    },
+    {
+      "key": "https://tonsky.me/design/#2026-07-squawkbox",
+      "url": "https://tonsky.me/design/#2026-07-squawkbox",
+      "title": "Logo: Squawkbox",
+      "author": "Nikita Prokopov",
+      "published": "2026-07-14T00:00:00Z",
+      "words": 6,
+      "start": "Squawkbox is a boiler fleet monitor.",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://tonsky.me/blog/every-frame-perfect/",
+      "url": "https://tonsky.me/blog/every-frame-perfect/",
+      "title": "Every Frame Perfect",
+      "author": "Nikita Prokopov",
+      "published": "2026-06-13T00:00:00Z",
+      "words": 585,
+      "start": "Translations: Russian A while ago I was reading about Wayland and this quote stu",
+      "blocks": [
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://tonsky.me/blog/fall-of-native/",
+      "url": "https://tonsky.me/blog/fall-of-native/",
+      "title": "Claude is an Electron App because we’ve lost native",
+      "author": "Nikita Prokopov",
+      "published": "2026-03-03T00:00:00Z",
+      "words": 612,
+      "start": "In “Why is Claude an Electron App?” Drew Breunig wonders: Claude spent $20k on a",
+      "blocks": [
+        "image",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://tonsky.me/talks/#2026-01-15",
+      "url": "https://tonsky.me/talks/#2026-01-15",
+      "title": "Podcast: На Маке нет никаких шкафов @ Думаем дальше",
+      "author": "Nikita Prokopov",
+      "published": "2026-01-15T00:00:00Z",
+      "words": 22,
+      "start": "С Ильей Бирманом провожаем Алана Дая, вспоминая, в чём состоят достижения Мака, ",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://tonsky.me/blog/tahoe-icons/",
+      "url": "https://tonsky.me/blog/tahoe-icons/",
+      "title": "It’s hard to justify Tahoe icons",
+      "author": "Nikita Prokopov",
+      "published": "2026-01-05T00:00:00Z",
+      "words": 2839,
+      "start": "Translations: Chinese 1 Chinese 2 Russian I was reading Macintosh Human Interfac",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://tonsky.me/blog/clj-simple-stats/",
+      "url": "https://tonsky.me/blog/clj-simple-stats/",
+      "title": "Statistics made simple",
+      "author": "Nikita Prokopov",
+      "published": "2025-12-15T00:00:00Z",
+      "words": 905,
+      "start": "I have a weird relationship with statistics: on one hand, I try not to look at i",
+      "blocks": [
+        "code",
+        "heading",
+        "image"
+      ]
+    }
+  ]
+}

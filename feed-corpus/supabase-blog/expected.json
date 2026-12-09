@@ -1,0 +1,80 @@
+{
+  "format": "rss",
+  "title": "Supabase Blog",
+  "siteUrl": "https://supabase.com",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://supabase.com/blog/secure-database-access-for-trusted-partners",
+      "url": "https://supabase.com/blog/secure-database-access-for-trusted-partners",
+      "title": "Secure Database Access for Trusted Partners",
+      "author": null,
+      "published": "2026-12-09T07:00:00Z",
+      "words": 22,
+      "start": "The Trusted Partner Program sets a standard for integrations on Supabase. Partne"
+    },
+    {
+      "key": "https://supabase.com/blog/scoped-access-for-supabase-mcp",
+      "url": "https://supabase.com/blog/scoped-access-for-supabase-mcp",
+      "title": "Scoped access for Supabase MCP",
+      "author": null,
+      "published": "2026-12-08T07:00:00Z",
+      "words": 23,
+      "start": "Scope Supabase MCP to the projects you pick, keep each agent within its user's r"
+    },
+    {
+      "key": "https://supabase.com/blog/storage-versioning",
+      "url": "https://supabase.com/blog/storage-versioning",
+      "title": "Supabase Storage: Versioning",
+      "author": null,
+      "published": "2026-12-07T07:00:00Z",
+      "words": 26,
+      "start": "Supabase Storage now has an undo. Turn on versioning for a bucket, and Storage k"
+    },
+    {
+      "key": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+      "url": "https://supabase.com/blog/post-quantum-cryptography-and-your-supabase-project",
+      "title": "Post-quantum cryptography and your Supabase project: what to do, and what not to do",
+      "author": null,
+      "published": "2026-12-04T07:00:00Z",
+      "words": 30,
+      "start": "The December 2 joint statement on cryptography does not require immediate change"
+    },
+    {
+      "key": "https://supabase.com/blog/introducing-supabase-knowledge-base",
+      "url": "https://supabase.com/blog/introducing-supabase-knowledge-base",
+      "title": "Introducing Supabase Knowledge Base",
+      "author": null,
+      "published": "2026-11-23T07:00:00Z",
+      "words": 21,
+      "start": "Migration guides, troubleshooting, FAQs, tutorials, and community guides for app"
+    },
+    {
+      "key": "https://supabase.com/blog/set-up-supabase-for-every-expo-environment-in-one-command",
+      "url": "https://supabase.com/blog/set-up-supabase-for-every-expo-environment-in-one-command",
+      "title": "Set up Supabase for every Expo environment in one command",
+      "author": null,
+      "published": "2026-11-10T07:00:00Z",
+      "words": 28,
+      "start": "Set up a Supabase backend for your Expo app in one EAS CLI command, with a separ"
+    },
+    {
+      "key": "https://supabase.com/blog/claude-issued-enterprise-managed-auth-for-mcp",
+      "url": "https://supabase.com/blog/claude-issued-enterprise-managed-auth-for-mcp",
+      "title": "Enterprise-managed auth for MCP: Claude can now issue the identity assertion",
+      "author": null,
+      "published": "2026-11-03T07:00:00Z",
+      "words": 20,
+      "start": "Claude can now issue the identity assertion for enterprise-managed auth on the S"
+    },
+    {
+      "key": "https://supabase.com/blog/explorer-and-notebooks-investigations-your-team-can-rerun",
+      "url": "https://supabase.com/blog/explorer-and-notebooks-investigations-your-team-can-rerun",
+      "title": "Explorer and Notebooks: investigations your team can rerun",
+      "author": null,
+      "published": "2026-10-30T07:00:00Z",
+      "words": 26,
+      "start": "Explorer is one editor for your Supabase database and your logs. Save an investi"
+    }
+  ]
+}

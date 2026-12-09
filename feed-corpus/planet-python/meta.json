@@ -1,0 +1,14 @@
+{
+  "url": "https://planetpython.org/rss20.xml",
+  "capturedAt": "2026-12-09T16:37:52Z",
+  "category": "aggregator",
+  "headers": {
+    "content-type": "text/xml",
+    "etag": "\"6b195be5-329a9\"",
+    "last-modified": "Wed, 09 Dec 2026 13:47:17 GMT"
+  },
+  "bytesSent": 207273,
+  "entriesSent": 25,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

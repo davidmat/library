@@ -1,0 +1,113 @@
+{
+  "format": "rss",
+  "title": "Irrational Exuberance",
+  "siteUrl": "https://lethain.com/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://lethain.com/security-strategy/",
+      "url": "https://lethain.com/security-strategy/",
+      "title": "Approaching security as risks accelerate.",
+      "author": null,
+      "published": "2026-12-06T13:00:00Z",
+      "words": 2133,
+      "start": "As is often the case recently, it’s been an interesting week on security with th",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://lethain.com/independent-reproduction-of-results/",
+      "url": "https://lethain.com/independent-reproduction-of-results/",
+      "title": "Shaping the industry through independent reproduction of results within our companies",
+      "author": null,
+      "published": "2026-11-27T13:00:00Z",
+      "words": 920,
+      "start": "A friend who angel invests shared that some of his pre-seed investments are cons",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "https://lethain.com/passing-100-prs-in-a-week/",
+      "url": "https://lethain.com/passing-100-prs-in-a-week/",
+      "title": "Shipping 100+ PRs to production in a week",
+      "author": null,
+      "published": "2026-11-22T12:00:00Z",
+      "words": 2198,
+      "start": "After pushing towards the goal for some time, I finally shipped 100+ pull reques",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://lethain.com/explorer-pattern/",
+      "url": "https://lethain.com/explorer-pattern/",
+      "title": "The Explorer Pattern for product invention and development.",
+      "author": null,
+      "published": "2026-11-21T15:00:00Z",
+      "words": 1275,
+      "start": "tl;dr: the Explorer Pattern is one individual or team building a functional impl",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://lethain.com/adopting-verification-pattern/",
+      "url": "https://lethain.com/adopting-verification-pattern/",
+      "title": "Self-reinforcing quality / adopting verification pattern",
+      "author": null,
+      "published": "2026-10-30T12:00:00Z",
+      "words": 857,
+      "start": "After implementing the small-change pattern, Imprint Engineering’s next focus in",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://lethain.com/small-changes/",
+      "url": "https://lethain.com/small-changes/",
+      "title": "Speeding up code review with `small-change`",
+      "author": null,
+      "published": "2026-10-17T12:00:00Z",
+      "words": 1470,
+      "start": "Imprint’s average engineer is merging 4x more PRs than 2 years ago. Yay. Aggrega",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://lethain.com/software-factory-experiment/",
+      "url": "https://lethain.com/software-factory-experiment/",
+      "title": "Trying the Software Factory pattern.",
+      "author": null,
+      "published": "2026-09-20T12:00:00Z",
+      "words": 728,
+      "start": "One of the interesting challenges of the AI ecosystem in 2026 is that new, effec",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://lethain.com/decisions-not-dates/",
+      "url": "https://lethain.com/decisions-not-dates/",
+      "title": "Roadmap decisions rather than dates.",
+      "author": null,
+      "published": "2026-08-11T14:00:00Z",
+      "words": 2062,
+      "start": "One thing that bothered me about Imprint’s product after joining was our lack of",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

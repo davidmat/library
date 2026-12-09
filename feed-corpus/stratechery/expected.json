@@ -1,0 +1,91 @@
+{
+  "format": "rss",
+  "title": "Stratechery by Ben Thompson",
+  "siteUrl": "https://stratechery.com",
+  "content": "excerpt",
+  "notes": "A paid site: the feed gives a teaser, and the page gives little more without a subscription.",
+  "entries": [
+    {
+      "key": "https://stratechery.com/?p=21599",
+      "url": "https://stratechery.com/2026/ios-and-ai-the-app-inversion-ai-abstraction/",
+      "title": "iOS and AI, The App Inversion, AI Abstraction",
+      "author": "Ben Thompson",
+      "published": "2026-12-09T11:00:00Z",
+      "words": 32,
+      "start": "Mark Gurman argues that iOS needs to be rethought for AI; I think he's right, an",
+      "enclosures": 1
+    },
+    {
+      "key": "https://stratechery.com/?p=21591",
+      "url": "https://stratechery.com/2026/nvidia-and-the-mellanox-saga-the-reality-of-trade-offs-new-york-times-acquires-letterboxd/",
+      "title": "Nvidia and the Mellanox Saga, The Reality of Trade-offs, New York Times Acquires Letterboxd",
+      "author": "Ben Thompson",
+      "published": "2026-12-08T11:00:00Z",
+      "words": 22,
+      "start": "The Nvidia-Mellanox story is about trade-offs, the reality of which Nvidia criti"
+    },
+    {
+      "key": "https://stratechery.com/?p=21574",
+      "url": "https://stratechery.com/2026/encryption-and-ai-elliptic-curve-cryptography-nsa-nationalization/",
+      "title": "Encryption and AI, Elliptic-Curve Cryptography, NSA Nationalization",
+      "author": "Ben Thompson",
+      "published": "2026-12-07T11:00:00Z",
+      "words": 23,
+      "start": "A cryptography primer, including what we do and do not know about recent breakth"
+    },
+    {
+      "key": "https://stratechery.com/?p=21527",
+      "url": "https://stratechery.com/2026/agent-questions/",
+      "title": "2026.49: Agent Questions",
+      "author": "Ben Thompson",
+      "published": "2026-12-04T18:00:00Z",
+      "words": 869,
+      "start": "(Photo by Noah Berger/Getty Images for Amazon Web Services) Welcome back to This",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://stratechery.com/?p=21537",
+      "url": "https://stratechery.com/2026/sharp-tech-on-video-the-future-of-shopping-the-amazon-obstacle-cryptography-concerns/",
+      "title": "Sharp Tech on Video: The Future of Shopping, The Amazon Obstacle, Cryptography Concerns",
+      "author": "Ben Thompson",
+      "published": "2026-12-04T11:34:51Z",
+      "words": 19,
+      "start": "Sharp Tech is available on video. You have three ways to consume it: YouTube, Sp"
+    },
+    {
+      "key": "https://stratechery.com/?p=21505",
+      "url": "https://stratechery.com/2026/an-interview-with-aws-ceo-matt-garman-about-awss-past-and-future/",
+      "title": "An Interview With AWS CEO Matt Garman About AWS’s Past and Future",
+      "author": "Ben Thompson",
+      "published": "2026-12-03T11:00:00Z",
+      "words": 9559,
+      "start": "Listen to this post: Good morning, This week’s Stratechery Interview is with AWS",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://stratechery.com/?p=21489",
+      "url": "https://stratechery.com/2026/aws-reinvent-structural-security-containing-agents/",
+      "title": "AWS re:Invent, Structural Security, Ergo",
+      "author": "Ben Thompson",
+      "published": "2026-12-02T11:00:00Z",
+      "words": 24,
+      "start": "AWS' big annual announcement was strikingly coherent about how to effectively de"
+    },
+    {
+      "key": "https://stratechery.com/?p=21469",
+      "url": "https://stratechery.com/2026/eero-enterprise-the-ai-software-paradigm-the-middle-way-of-ai-software-disruption/",
+      "title": "Eero Enterprise, The AI Software Paradigm, The Middle Way of AI Software Disruption",
+      "author": "Ben Thompson",
+      "published": "2026-12-01T11:00:00Z",
+      "words": 25,
+      "start": "AI software will be fundamentally different than human-written software; the rea"
+    }
+  ]
+}

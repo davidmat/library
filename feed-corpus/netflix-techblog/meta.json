@@ -1,0 +1,13 @@
+{
+  "url": "https://netflixtechblog.com/feed",
+  "capturedAt": "2026-12-09T16:37:40Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "text/xml; charset=UTF-8",
+    "cache-control": "private, must-revalidate, max-age=900"
+  },
+  "bytesSent": 210119,
+  "entriesSent": 10,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

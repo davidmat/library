@@ -1,0 +1,114 @@
+{
+  "format": "rss",
+  "title": "Interconnected",
+  "siteUrl": "https://interconnected.org/home",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://interconnected.org/home/2026/12/04/tea",
+      "url": "https://interconnected.org/home/2026/12/04/tea",
+      "title": "A new map of tea",
+      "author": null,
+      "published": "2026-12-04T09:30:00Z",
+      "words": 376,
+      "start": "Two things I love: Tea Ternary diagrams. Ternary diagrams are those triangular p",
+      "blocks": [
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://interconnected.org/home/2026/11/25/inanimate",
+      "url": "https://interconnected.org/home/2026/11/25/inanimate",
+      "title": "We launched our first Inanimate AI devices a.k.a. Promptable Products",
+      "author": null,
+      "published": "2026-11-25T18:14:00Z",
+      "words": 639,
+      "start": "Dear friends, some Inanimate news: We launched WORKS ‘26: five limited edition A",
+      "blocks": [
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://interconnected.org/home/2026/11/20/flex",
+      "url": "https://interconnected.org/home/2026/11/20/flex",
+      "title": "Cool flex AI bro",
+      "author": null,
+      "published": "2026-11-20T09:52:00Z",
+      "words": 877,
+      "start": "I am tickled by reports that, among elite AI researchers, cigarettes are back. T",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://interconnected.org/home/2026/11/10/works",
+      "url": "https://interconnected.org/home/2026/11/10/works",
+      "title": "Inanimate launch event in London, next week",
+      "author": null,
+      "published": "2026-11-10T16:12:00Z",
+      "words": 193,
+      "start": "The last time I posted about Inanimate, I mentioned that we’re building devices:",
+      "blocks": [
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://interconnected.org/home/2026/11/07/scraps",
+      "url": "https://interconnected.org/home/2026/11/07/scraps",
+      "title": "Scraps, snip snaps, psyops, suns",
+      "author": null,
+      "published": "2026-11-07T12:13:00Z",
+      "words": 410,
+      "start": "What if a barber took 1/10th the time but with the exact same quality? Gut feel ",
+      "blocks": [
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://interconnected.org/home/2026/10/30/filtered",
+      "url": "https://interconnected.org/home/2026/10/30/filtered",
+      "title": "Filtered for spelunking the archives",
+      "author": null,
+      "published": "2026-10-30T14:44:00Z",
+      "words": 348,
+      "start": "Back in February 2023 I launched Braggoscope, my unofficial spelunker for offici",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://interconnected.org/home/2026/10/24/bunker",
+      "url": "https://interconnected.org/home/2026/10/24/bunker",
+      "title": "Bunkering down",
+      "author": null,
+      "published": "2026-10-24T12:28:00Z",
+      "words": 1224,
+      "start": "I shut down my web servers on Thursday. I’ve had a home of my own on internet fo",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://interconnected.org/home/2026/10/17/filtered",
+      "url": "https://interconnected.org/home/2026/10/17/filtered",
+      "title": "Filtered for ears and memory",
+      "author": null,
+      "published": "2026-10-17T15:15:00Z",
+      "words": 847,
+      "start": "1. ASMR is that full-body tingling some people get when listening to sounds like",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    }
+  ]
+}

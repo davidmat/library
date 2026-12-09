@@ -1,0 +1,84 @@
+{
+  "format": "rss",
+  "title": "LWN.net",
+  "siteUrl": "https://lwn.net",
+  "content": "full",
+  "notes": "RSS 1.0 (RDF); dates are in dc:date.",
+  "entries": [
+    {
+      "key": "https://lwn.net/Articles/1110599/",
+      "url": "https://lwn.net/Articles/1110599/",
+      "title": "[$] More debate around the hierarchical bandwidth server",
+      "author": "daroc",
+      "published": "2026-12-09T14:53:50Z",
+      "words": 116,
+      "start": "The Linux kernel has supported realtime process scheduling since 1995, but it ha"
+    },
+    {
+      "key": "https://lwn.net/Articles/1112672/",
+      "url": "https://lwn.net/Articles/1112672/",
+      "title": "Security updates for Wednesday",
+      "author": "daroc",
+      "published": "2026-12-09T14:31:53Z",
+      "words": 269,
+      "start": "Security updates have been issued by Debian (dbus, glibc, kernel, pgbouncer, str"
+    },
+    {
+      "key": "https://lwn.net/Articles/1112323/",
+      "url": "https://lwn.net/Articles/1112323/",
+      "title": "Firefox 162.0 released",
+      "author": "daroc",
+      "published": "2026-12-08T19:13:12Z",
+      "words": 56,
+      "start": "Version 162.0 of the Firefox web browser has been released, along with correspon"
+    },
+    {
+      "key": "https://lwn.net/Articles/1108845/",
+      "url": "https://lwn.net/Articles/1108845/",
+      "title": "[$] Debian APT may obsolete some repository configurations in 2027",
+      "author": "jzb",
+      "published": "2026-12-08T15:00:11Z",
+      "words": 103,
+      "start": "A critical security flaw (CVE-2026-109518) was recently discovered in Debian's A"
+    },
+    {
+      "key": "https://lwn.net/Articles/1112290/",
+      "url": "https://lwn.net/Articles/1112290/",
+      "title": "Bluefin \"Dakotaraptor\" beta release",
+      "author": "corbet",
+      "published": "2026-12-08T14:59:35Z",
+      "words": 86,
+      "start": "LWN looked at the Bluefin distribution three years ago; since then, the project ",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://lwn.net/Articles/1112286/",
+      "url": "https://lwn.net/Articles/1112286/",
+      "title": "Security updates for Tuesday",
+      "author": "daroc",
+      "published": "2026-12-08T14:28:19Z",
+      "words": 227,
+      "start": "Security updates have been issued by AlmaLinux (firefox, glib2, haproxy, ipa, is"
+    },
+    {
+      "key": "https://lwn.net/Articles/1107815/",
+      "url": "https://lwn.net/Articles/1107815/",
+      "title": "[$] A native API for Linux configuration: varlink + systemd",
+      "author": "jake",
+      "published": "2026-12-07T17:36:05Z",
+      "words": 76,
+      "start": "At Open Source Summit Europe 2026, held in Prague, Czechia in October, Lennart P"
+    },
+    {
+      "key": "https://lwn.net/Articles/1112004/",
+      "url": "https://lwn.net/Articles/1112004/",
+      "title": "Security updates for Monday",
+      "author": "daroc",
+      "published": "2026-12-07T14:27:24Z",
+      "words": 275,
+      "start": "Security updates have been issued by AlmaLinux (389-ds-base, dnsmasq, fence-agen"
+    }
+  ]
+}

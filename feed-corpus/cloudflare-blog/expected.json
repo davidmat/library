@@ -1,0 +1,118 @@
+{
+  "format": "rss",
+  "title": "Cloudflare Blog",
+  "siteUrl": "https://blog.cloudflare.com/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "01M992J6W8J9NDKMKK6VP06R2N",
+      "url": "https://blog.cloudflare.com/consent-aware-rum-zaraz/",
+      "title": "Bringing consent-aware real user monitoring to Cloudflare Zaraz",
+      "author": "Jonas Weichenhain",
+      "published": "2026-12-09T14:00:00Z",
+      "words": 1277,
+      "start": "Your website may load quickly on your laptop, but what do your visitors experien",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "01M8VY9KRYF49Y5TK1GZGQQ4RY",
+      "url": "https://blog.cloudflare.com/freedom-on-the-net/",
+      "title": "Why Cloudflare supports Freedom House's Freedom on the Net",
+      "author": "Patrick Day, Allie Funk",
+      "published": "2026-12-09T14:00:00Z",
+      "words": 1124,
+      "start": "Today, Cloudflare is announcing a new strategic partnership with Freedom House, ",
+      "blocks": [
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "01M9BAS3A39BVKQEGXYXT8J8KX",
+      "url": "https://blog.cloudflare.com/ai-discovery/",
+      "title": "Making sites using Cloudflare easier to find",
+      "author": "Matthew Conroy, Jack Galilee, Lara Cohen",
+      "published": "2026-12-08T19:06:08Z",
+      "words": 1462,
+      "start": "In October, we shared early results from our research pilot. Using insights from",
+      "blocks": [
+        "heading",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "01M8XVW93E0KAJH0HTD8QVZM69",
+      "url": "https://blog.cloudflare.com/project-quantum-leap/",
+      "title": "Project Quantum Leap: Cloudflare will be fully post-quantum in 2027",
+      "author": "JP Aumasson, Mari Galicer, Sharon Goldberg, John Graham-Cumming",
+      "published": "2026-12-03T12:13:29Z",
+      "words": 1222,
+      "start": "Ten years ago, and just two years after having dramatically improved security on",
+      "blocks": [
+        "heading",
+        "table"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "01M8T07HRDAQ8TNX7HV9JM3BBB",
+      "url": "https://blog.cloudflare.com/varlock-joins-cloudflare/",
+      "title": "Varlock is joining Cloudflare",
+      "author": "Theo Ephraim, Brendan Irvine-Broque",
+      "published": "2026-12-02T14:00:00Z",
+      "words": 736,
+      "start": "Can you keep a secret? Varlock, the open-source toolkit for managing environment",
+      "blocks": [
+        "code",
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "01M8QHTG2X8919VMG9FHJMCABJ",
+      "url": "https://blog.cloudflare.com/pq-is-still-safe/",
+      "title": "Post-quantum cryptography is still safe",
+      "author": "JP Aumasson, Mari Galicer, Christopher Patton, Bas Westerbaan",
+      "published": "2026-12-01T01:04:14Z",
+      "words": 862,
+      "start": "Dec. 3, 2026: Based on our own risk analysis and the NSA’s joint statement, we h",
+      "blocks": [
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "01M87EHEACB4SNPV680X1CZPQ1",
+      "url": "https://blog.cloudflare.com/search-for-agents/",
+      "title": "Introducing Search for Agents",
+      "author": "Celso Martinho, Gabriel Massadas, Nelson Duarte",
+      "published": "2026-11-25T14:00:00Z",
+      "words": 1389,
+      "start": "AI Search, our service that indexes your content and lets you add search to any ",
+      "blocks": [
+        "code",
+        "heading"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "01M7XNSFEMYQNMHGRYWVF2TQ82",
+      "url": "https://blog.cloudflare.com/probing-dns-at-cloudflare/",
+      "title": "Probing DNS at Cloudflare",
+      "author": "Doug Aaser",
+      "published": "2026-11-23T14:00:00Z",
+      "words": 1812,
+      "start": "Imagine this: you’ve just pushed a release. All the unit tests passed and your d",
+      "blocks": [
+        "code",
+        "heading"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

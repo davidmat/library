@@ -1,0 +1,87 @@
+{
+  "format": "rss",
+  "title": "Lil'Log",
+  "siteUrl": "https://lilianweng.github.io/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://lilianweng.github.io/posts/2026-07-04-harness/",
+      "url": "https://lilianweng.github.io/posts/2026-07-04-harness/",
+      "title": "Harness Engineering for Self-Improvement",
+      "author": null,
+      "published": "2026-07-04T00:00:00Z",
+      "words": 125,
+      "start": "The concept of recursive self-improvement (RSI) dates back to I. J. Good (1965),"
+    },
+    {
+      "key": "https://lilianweng.github.io/posts/2026-06-24-scaling-laws/",
+      "url": "https://lilianweng.github.io/posts/2026-06-24-scaling-laws/",
+      "title": "Scaling Laws, Carefully",
+      "author": null,
+      "published": "2026-06-24T00:00:00Z",
+      "words": 87,
+      "start": "Scaling laws are one of the most critical empirical findings in deep learning. T"
+    },
+    {
+      "key": "https://lilianweng.github.io/posts/2025-05-01-thinking/",
+      "url": "https://lilianweng.github.io/posts/2025-05-01-thinking/",
+      "title": "Why We Think",
+      "author": null,
+      "published": "2025-05-01T00:00:00Z",
+      "words": 78,
+      "start": "Special thanks to John Schulman for a lot of super valuable feedback and direct "
+    },
+    {
+      "key": "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/",
+      "url": "https://lilianweng.github.io/posts/2024-11-28-reward-hacking/",
+      "title": "Reward Hacking in Reinforcement Learning",
+      "author": null,
+      "published": "2024-11-28T00:00:00Z",
+      "words": 131,
+      "start": "Reward hacking occurs when a reinforcement learning (RL) agent exploits flaws or"
+    },
+    {
+      "key": "https://lilianweng.github.io/posts/2024-07-07-hallucination/",
+      "url": "https://lilianweng.github.io/posts/2024-07-07-hallucination/",
+      "title": "Extrinsic Hallucinations in LLMs",
+      "author": null,
+      "published": "2024-07-07T00:00:00Z",
+      "words": 181,
+      "start": "Hallucination in large language models usually refers to the model generating un",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://lilianweng.github.io/posts/2024-04-12-diffusion-video/",
+      "url": "https://lilianweng.github.io/posts/2024-04-12-diffusion-video/",
+      "title": "Diffusion Models for Video Generation",
+      "author": null,
+      "published": "2024-04-12T00:00:00Z",
+      "words": 122,
+      "start": "Diffusion models have demonstrated strong results on image synthesis in past yea",
+      "blocks": [
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://lilianweng.github.io/posts/2024-02-05-human-data-quality/",
+      "url": "https://lilianweng.github.io/posts/2024-02-05-human-data-quality/",
+      "title": "Thinking about High-Quality Human Data",
+      "author": null,
+      "published": "2024-02-05T00:00:00Z",
+      "words": 120,
+      "start": "[Special thank you to Ian Kivlichan for many useful pointers (E.g. the 100+ year"
+    },
+    {
+      "key": "https://lilianweng.github.io/posts/2023-10-25-adv-attack-llm/",
+      "url": "https://lilianweng.github.io/posts/2023-10-25-adv-attack-llm/",
+      "title": "Adversarial Attacks on LLMs",
+      "author": null,
+      "published": "2023-10-25T00:00:00Z",
+      "words": 136,
+      "start": "The use of large language models in the real world has strongly accelerated by t"
+    }
+  ]
+}

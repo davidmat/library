@@ -1,0 +1,88 @@
+{
+  "format": "rss",
+  "title": "The latest research from Google",
+  "siteUrl": "https://research.google/blog/",
+  "content": "none",
+  "entries": [
+    {
+      "key": "https://research.google/blog/global-models-local-rivers-our-flood-forecasting-pilot-with-the-wmo/",
+      "url": "https://research.google/blog/global-models-local-rivers-our-flood-forecasting-pilot-with-the-wmo/",
+      "title": "Global models, local rivers: our flood forecasting pilot with the WMO",
+      "author": null,
+      "published": "2026-12-08T22:34:04Z",
+      "words": 3,
+      "start": "Climate & Sustainability",
+      "enclosures": 1
+    },
+    {
+      "key": "https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/",
+      "url": "https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/",
+      "title": "Commitment tuning: Training reasoning models without annotated rationales",
+      "author": null,
+      "published": "2026-12-04T16:05:00Z",
+      "words": 2,
+      "start": "General Science",
+      "enclosures": 1
+    },
+    {
+      "key": "https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/",
+      "url": "https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/",
+      "title": "Introducing MedGemma 2: Our most capable open model for health AI developers",
+      "author": null,
+      "published": "2026-12-03T17:11:00Z",
+      "words": 2,
+      "start": "Generative AI",
+      "enclosures": 1
+    },
+    {
+      "key": "https://research.google/blog/bringing-climate-risk-into-focus-with-genfocal/",
+      "url": "https://research.google/blog/bringing-climate-risk-into-focus-with-genfocal/",
+      "title": "Bringing climate risk into focus with GenFocal",
+      "author": null,
+      "published": "2026-11-30T19:25:53Z",
+      "words": 3,
+      "start": "Climate & Sustainability",
+      "enclosures": 1
+    },
+    {
+      "key": "https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/",
+      "url": "https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/",
+      "title": "Verifiable Social Reasoning for LLM Assistants",
+      "author": null,
+      "published": "2026-11-25T17:10:27Z",
+      "words": 2,
+      "start": "Generative AI",
+      "enclosures": 1
+    },
+    {
+      "key": "https://research.google/blog/supercharging-transformer-residual-connections/",
+      "url": "https://research.google/blog/supercharging-transformer-residual-connections/",
+      "title": "Supercharging transformer residual connections",
+      "author": null,
+      "published": "2026-11-23T17:21:12Z",
+      "words": 3,
+      "start": "Algorithms & Theory",
+      "enclosures": 1
+    },
+    {
+      "key": "https://research.google/blog/how-google-duplex-evolved-to-also-call-businesses-for-you-in-gemini/",
+      "url": "https://research.google/blog/how-google-duplex-evolved-to-also-call-businesses-for-you-in-gemini/",
+      "title": "How Google Duplex evolved to also call businesses for you in Gemini",
+      "author": null,
+      "published": "2026-11-20T23:30:30Z",
+      "words": 2,
+      "start": "Generative AI",
+      "enclosures": 1
+    },
+    {
+      "key": "https://research.google/blog/a-game-you-cannot-win-unless-you-have-a-quantum-computer/",
+      "url": "https://research.google/blog/a-game-you-cannot-win-unless-you-have-a-quantum-computer/",
+      "title": "A game you cannot win unless you have a quantum computer",
+      "author": null,
+      "published": "2026-11-19T20:03:00Z",
+      "words": 1,
+      "start": "Quantum",
+      "enclosures": 1
+    }
+  ]
+}

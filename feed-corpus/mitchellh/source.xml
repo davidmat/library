@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Mitchell Hashimoto</title>
+    <link>https://mitchellh.com</link>
+    <description>Mitchell Hashimoto&apos;s personal website.</description>
+    <language>en-us</language>
+    <atom:link href="https://mitchellh.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>Libghostty 1.0</title>
+      <link>https://mitchellh.com/writing/libghostty-1-0</link>
+      <guid>https://mitchellh.com/writing/libghostty-1-0</guid>
+      <pubDate>Fri, 06 Nov 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Terminal Protocol for Program Status (OSC 7501)</title>
+      <link>https://mitchellh.com/writing/program-status-osc7501</link>
+      <guid>https://mitchellh.com/writing/program-status-osc7501</guid>
+      <pubDate>Tue, 06 Oct 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Superlogical</title>
+      <link>https://mitchellh.com/writing/superlogical</link>
+      <guid>https://mitchellh.com/writing/superlogical</guid>
+      <pubDate>Wed, 29 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Everyone Should Know SIMD</title>
+      <link>https://mitchellh.com/writing/everyone-should-know-simd</link>
+      <guid>https://mitchellh.com/writing/everyone-should-know-simd</guid>
+      <pubDate>Wed, 22 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Pledging Another $400,000 to the Zig Software Foundation</title>
+      <link>https://mitchellh.com/writing/zig-donation-2026</link>
+      <guid>https://mitchellh.com/writing/zig-donation-2026</guid>
+      <pubDate>Sun, 21 Jun 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Ghostty Is Leaving GitHub</title>
+      <link>https://mitchellh.com/writing/ghostty-leaving-github</link>
+      <guid>https://mitchellh.com/writing/ghostty-leaving-github</guid>
+      <pubDate>Tue, 28 Apr 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Simdutf Can Now Be Used Without libc++ or libc++abi</title>
+      <link>https://mitchellh.com/writing/simdutf-no-libcxx</link>
+      <guid>https://mitchellh.com/writing/simdutf-no-libcxx</guid>
+      <pubDate>Wed, 15 Apr 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>The Building Block Economy</title>
+      <link>https://mitchellh.com/writing/building-block-economy</link>
+      <guid>https://mitchellh.com/writing/building-block-economy</guid>
+      <pubDate>Tue, 07 Apr 2026 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

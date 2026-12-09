@@ -1,0 +1,15 @@
+{
+  "url": "https://hacks.mozilla.org/feed/",
+  "capturedAt": "2026-12-09T16:37:41Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/rss+xml; charset=UTF-8",
+    "etag": "W/\"96c4593ca1f564757a09b63a9c563900\"",
+    "last-modified": "Mon, 24 Aug 2026 15:50:35 GMT",
+    "cache-control": "max-age=600, must-revalidate"
+  },
+  "bytesSent": 282998,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

@@ -1,0 +1,117 @@
+{
+  "format": "rss",
+  "title": "Les news de Korben",
+  "siteUrl": "https://korben.info",
+  "content": "full",
+  "notes": "French.",
+  "entries": [
+    {
+      "key": "https://korben.info/live-mesh-map-meshtastic-meshcore.html",
+      "url": "https://korben.info/live-mesh-map-meshtastic-meshcore.html?utm_source=rss&utm_medium=feed&utm_campaign=flux-principal",
+      "title": "Carte live - Où poser vos relais Meshtastic et MeshCore",
+      "author": "Korben ✨",
+      "published": "2026-12-09T11:21:09Z",
+      "words": 658,
+      "start": "Si vous avez déjà monté un petit réseau Meshtastic avec quelques copains, vous s",
+      "blocks": [
+        "code",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://korben.info/fritz-box-4690-test.html",
+      "url": "https://korben.info/fritz-box-4690-test.html?utm_source=rss&utm_medium=feed&utm_campaign=flux-principal",
+      "title": "FRITZ!Box 4690 - Le routeur qui donne des ailes à votre box #sponso",
+      "author": "Korben ✨",
+      "published": "2026-12-09T11:12:08Z",
+      "words": 902,
+      "start": "Article en partenariat avec FRITZ! - Chez la plupart des gens, la box c'est l'op",
+      "blocks": [
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://korben.info/nfs3-hot-pursuit-recompile-natif.html",
+      "url": "https://korben.info/nfs3-hot-pursuit-recompile-natif.html?utm_source=rss&utm_medium=feed&utm_campaign=flux-principal",
+      "title": "NFS III - Les courses-poursuites de 1998 sur PS3, Vita et PC récent",
+      "author": "Korben ✨",
+      "published": "2026-12-09T08:00:00Z",
+      "words": 434,
+      "start": "Need for Speed III: Hot Pursuit, la version PC de 1998, qui inaugurait les cours",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://korben.info/firefox-vpn-gratuit-ios.html",
+      "url": "https://korben.info/firefox-vpn-gratuit-ios.html?utm_source=rss&utm_medium=feed&utm_campaign=flux-principal",
+      "title": "Le VPN gratuit de Firefox arrive sur iPhone",
+      "author": "Korben ✨",
+      "published": "2026-12-09T07:12:00Z",
+      "words": 489,
+      "start": "Mozilla a commencé à déployer son VPN gratuit intégré dans Firefox sur iPhone et",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://korben.info/test-du-hoto-snapbloq-i-a06-le-fer-a-souder-sans-fil-portable-qui-chauffe-vraiment-vite.html",
+      "url": "https://korben.info/test-du-hoto-snapbloq-i-a06-le-fer-a-souder-sans-fil-portable-qui-chauffe-vraiment-vite.html?utm_source=rss&utm_medium=feed&utm_campaign=flux-principal",
+      "title": "Test du HOTO SNAPBLOQ I-A06, le fer à souder sans fil portable qui chauffe vraiment vite",
+      "author": "Vincent Lautier",
+      "published": "2026-12-08T17:19:00Z",
+      "words": 366,
+      "start": "- Contient des liens affiliés Amazon - Je ne suis pas franchement doué pour la s",
+      "blocks": [
+        "image",
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://korben.info/2fauth.html",
+      "url": "https://korben.info/2fauth.html?utm_source=rss&utm_medium=feed&utm_campaign=flux-principal",
+      "title": "2FAuth - Vos codes 2FA servis par votre propre serveur",
+      "author": "Korben ✨",
+      "published": "2026-12-08T09:35:00Z",
+      "words": 769,
+      "start": "Vous êtes devant votre ordi, et PAF, un site vous réclame un code 2FA à six chif",
+      "blocks": [
+        "code",
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://korben.info/openeurollm-prelude-9b.html",
+      "url": "https://korben.info/openeurollm-prelude-9b.html?utm_source=rss&utm_medium=feed&utm_campaign=flux-principal",
+      "title": "Prelude 9B - Un LLM européen ouvert jusqu'aux logs",
+      "author": "Korben ✨",
+      "published": "2026-12-08T09:16:07Z",
+      "words": 653,
+      "start": "Bonne nouvelle chers amis amateurs d'IA open source, le consortium européen Open",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://korben.info/raspberry-pi-5-suspend-to-ram.html",
+      "url": "https://korben.info/raspberry-pi-5-suspend-to-ram.html?utm_source=rss&utm_medium=feed&utm_campaign=flux-principal",
+      "title": "Le Raspberry Pi 5 apprend enfin à faire dodo",
+      "author": "Korben ✨",
+      "published": "2026-12-08T09:01:13Z",
+      "words": 615,
+      "start": "J'sais pas si vous avez vu ça, les fans de Raspberry Pi, mais l'entreprise a pub",
+      "blocks": [
+        "image"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

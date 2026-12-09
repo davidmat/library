@@ -1,0 +1,14 @@
+{
+  "url": "https://mastodon.social/@Gargron.rss",
+  "capturedAt": "2026-12-09T16:38:03Z",
+  "category": "social",
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8",
+    "etag": "W/\"48eae2664f4648aeb479d7580b85ea29\"",
+    "cache-control": "max-age=60, public"
+  },
+  "bytesSent": 18119,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

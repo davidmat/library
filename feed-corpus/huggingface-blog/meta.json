@@ -1,0 +1,13 @@
+{
+  "url": "https://huggingface.co/blog/feed.xml",
+  "capturedAt": "2026-12-09T16:37:46Z",
+  "category": "ai",
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8",
+    "etag": "W/\"4340f-KtHCeKxqXk0Ma5FPAQw/LsjvVTY\""
+  },
+  "bytesSent": 275471,
+  "entriesSent": 931,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

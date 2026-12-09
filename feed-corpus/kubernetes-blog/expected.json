@@ -1,0 +1,120 @@
+{
+  "format": "rss",
+  "title": "Kubernetes Blog",
+  "siteUrl": "https://kubernetes.io/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/",
+      "url": "https://kubernetes.io/blog/2026/12/08/kueue-karpenter-capacitybuffers/",
+      "title": "Kueue Now Works with Karpenter: Capacity-Aware Admission with CapacityBuffers",
+      "author": null,
+      "published": "2026-12-08T18:00:00Z",
+      "words": 823,
+      "start": "Many teams run batch and AI/ML workloads on clusters that grow and shrink with d",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention/",
+      "url": "https://kubernetes.io/blog/2026/12/01/using-psi-to-diagnose-kubernetes-resource-contention/",
+      "title": "Beyond CPU Utilization: Using PSI to Diagnose Kubernetes Resource Contention",
+      "author": null,
+      "published": "2026-12-01T18:00:00Z",
+      "words": 1635,
+      "start": "I work on latency-sensitive AI inference services, where understanding why reque",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek/",
+      "url": "https://kubernetes.io/blog/2026/11/23/kubernetes-v1-38-sneak-peek/",
+      "title": "Kubernetes v1.38 Sneak Peek",
+      "author": null,
+      "published": "2026-11-23T16:00:00Z",
+      "words": 1525,
+      "start": "As we get closer to the release date for Kubernetes v1.38, the project develops ",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://kubernetes.io/blog/2026/11/16/ipvs-removal/",
+      "url": "https://kubernetes.io/blog/2026/11/16/ipvs-removal/",
+      "title": "Scheduling the removal of the kube-proxy IPVS backend",
+      "author": null,
+      "published": "2026-11-16T18:35:00Z",
+      "words": 1487,
+      "start": "The ipvs backend for kube-proxy was an experiment in providing a service proxy i",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://kubernetes.io/blog/2026/10/29/sig-arch-ai-conformance-2026/",
+      "url": "https://kubernetes.io/blog/2026/10/29/sig-arch-ai-conformance-2026/",
+      "title": "From Working Group to SIG Architecture: spotlight on AI Conformance",
+      "author": null,
+      "published": "2026-10-29T05:00:00Z",
+      "words": 1755,
+      "start": "In this SIG Architecture spotlight we talked with Janet Kuo (Google) and Yuan Ta",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://kubernetes.io/blog/2026/10/27/announcing-workload-conformance-wg/",
+      "url": "https://kubernetes.io/blog/2026/10/27/announcing-workload-conformance-wg/",
+      "title": "Announcing the Workload Conformance Working Group",
+      "author": null,
+      "published": "2026-10-27T04:30:00Z",
+      "words": 706,
+      "start": "We are excited to announce that the Kubernetes community now has a Workload Conf",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/",
+      "url": "https://kubernetes.io/blog/2026/10/14/tracing-kueue-admission-with-headlamp/",
+      "title": "Why Is My Kubernetes Job Still Pending? Tracing Kueue Admission with Headlamp",
+      "author": null,
+      "published": "2026-10-14T18:35:00Z",
+      "words": 1990,
+      "start": "You submit a Kubernetes Job and wait for its Pods to appear. A minute passes. Th",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://kubernetes.io/blog/2026/10/06/kubernetes-cgroups-v2-shift/",
+      "url": "https://kubernetes.io/blog/2026/10/06/kubernetes-cgroups-v2-shift/",
+      "title": "The Shift to cgroup v2 in Kubernetes: What You Need to Know",
+      "author": null,
+      "published": "2026-10-06T18:00:00Z",
+      "words": 2314,
+      "start": "In Linux, cgroups (control groups) are a kernel feature used for managing system",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

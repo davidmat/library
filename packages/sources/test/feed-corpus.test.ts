@@ -1,0 +1,153 @@
+/**
+ * The feed corpus (docs/feed-corpus.md): real feeds saved in feed-corpus/, each with the result a
+ * reader must get from it. A feed in feed-corpus/baseline.json must keep passing; a feed in
+ * feed-corpus/pending.json is one the parser does not read correctly yet, with the first thing
+ * that is wrong, and the test fails when such a feed passes, so that list only shrinks.
+ *
+ *   FEED_CORPUS=report pnpm --filter @library/sources test feed-corpus   every mismatch
+ *   FEED_CORPUS=write  pnpm --filter @library/sources test feed-corpus   rewrite both lists
+ */
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { decodeFeed, feedConnector } from "../src/feed/connector";
+import { parseFeed } from "../src/feed/parse";
+
+const CORPUS = new URL("../../../feed-corpus/", import.meta.url).pathname;
+
+interface ExpectedEntry {
+  key: string | null;
+  url: string | null;
+  title: string | null;
+  author: string | null;
+  published: string | null;
+  /** Words in the entry's content, and how it starts. */
+  words: number;
+  start?: string;
+}
+
+interface Expected {
+  format: string;
+  title: string | null;
+  siteUrl: string | null;
+  entries: ExpectedEntry[];
+}
+
+const slugs = readdirSync(CORPUS)
+  .filter((name) => statSync(join(CORPUS, name)).isDirectory())
+  .sort();
+
+function json<T>(path: string): T {
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
+/** An address as `URL` writes it, so "https://example.com" and "https://example.com/" are one. */
+function address(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    return new URL(value).href;
+  } catch {
+    return value;
+  }
+}
+
+/** Letters and digits only: how text starts, whatever the spacing and punctuation. */
+function letters(value: string | null | undefined): string {
+  return (value ?? "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+/** Everything in which the parser's reading of a feed differs from its expected.json. */
+function mismatches(slug: string): string[] {
+  const dir = join(CORPUS, slug);
+  const meta = json<{ url: string; finalUrl?: string; headers: Record<string, string> }>(
+    join(dir, "meta.json"),
+  );
+  const expected = json<Expected>(join(dir, "expected.json"));
+  const file = existsSync(join(dir, "source.json")) ? "source.json" : "source.xml";
+  const bytes = readFileSync(join(dir, file));
+  const body = decodeFeed(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+    meta.headers["content-type"] ?? null,
+  );
+  const location = meta.finalUrl ?? meta.url;
+  let feed: ReturnType<typeof parseFeed>;
+  try {
+    feed = parseFeed(body, location);
+  } catch (error) {
+    return [`not parsed: ${(error as Error).message}`];
+  }
+  if (feed.format === "html") return ["read as a web page"];
+  const wrong: string[] = [];
+  const check = (what: string, got: unknown, want: unknown) => {
+    if (got !== want)
+      wrong.push(`${what}: got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+  };
+  check("format", feed.format, expected.format);
+  check("title", feed.title, expected.title);
+  check("siteUrl", address(feed.siteUrl), address(expected.siteUrl));
+  check("entries", feed.items.length, expected.entries.length);
+  const state = { address: location, settings: {}, cursor: null };
+  expected.entries.forEach((want, i) => {
+    const item = feed.items[i];
+    if (!item) return;
+    const at = `entry ${i + 1}`;
+    check(`${at} url`, address(item.url), address(want.url));
+    check(`${at} title`, item.title, want.title);
+    check(`${at} author`, item.author, want.author);
+    check(
+      `${at} published`,
+      item.published === null
+        ? null
+        : new Date(item.published).toISOString().replace(/\.\d+Z$/, "Z"),
+      want.published,
+    );
+    // The key is the feed's own id, else the entry's address.
+    const draft = feedConnector.map(item, state);
+    if (want.url) check(`${at} key`, draft?.key, want.key ?? want.url);
+    const text = letters(item.content ?? item.summary);
+    const start = letters(want.start).slice(0, 40);
+    if (start && !text.startsWith(start)) check(`${at} start`, text.slice(0, 40), start);
+  });
+  return wrong;
+}
+
+describe("feed corpus", () => {
+  const results = new Map(slugs.map((slug) => [slug, mismatches(slug)]));
+  const passing = slugs.filter((slug) => results.get(slug)?.length === 0);
+
+  if (process.env.FEED_CORPUS === "report")
+    for (const [slug, wrong] of results)
+      if (wrong.length) console.log(`${slug}\n${wrong.map((w) => `  ${w}`).join("\n")}`);
+  if (process.env.FEED_CORPUS === "write") {
+    const pending = Object.fromEntries(
+      slugs.filter((s) => !passing.includes(s)).map((s) => [s, results.get(s)?.[0] ?? ""]),
+    );
+    writeFileSync(join(CORPUS, "baseline.json"), `${JSON.stringify(passing, null, 2)}\n`);
+    writeFileSync(join(CORPUS, "pending.json"), `${JSON.stringify(pending, null, 2)}\n`);
+  }
+
+  const baseline = json<string[]>(join(CORPUS, "baseline.json"));
+  const pending = json<Record<string, string>>(join(CORPUS, "pending.json"));
+
+  it("has every feed in the baseline or the pending list, and in one only", () => {
+    expect([...baseline, ...Object.keys(pending)].sort()).toEqual(slugs);
+  });
+
+  it("still reads every feed in the baseline", () => {
+    const broken = baseline.filter((slug) => results.get(slug)?.length);
+    expect(
+      broken.map((slug) => `${slug}: ${results.get(slug)?.[0]}`),
+      "these feeds passed before and fail now",
+    ).toEqual([]);
+  });
+
+  it("lists as pending only feeds that fail", () => {
+    expect(
+      Object.keys(pending).filter((slug) => passing.includes(slug)),
+      "these feeds pass now: move them from feed-corpus/pending.json to baseline.json",
+    ).toEqual([]);
+  });
+});

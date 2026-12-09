@@ -1,0 +1,72 @@
+{
+  "format": "rss",
+  "title": "Mitchell Hashimoto",
+  "siteUrl": "https://mitchellh.com",
+  "content": "none",
+  "entries": [
+    {
+      "key": "https://mitchellh.com/writing/libghostty-1-0",
+      "url": "https://mitchellh.com/writing/libghostty-1-0",
+      "title": "Libghostty 1.0",
+      "author": null,
+      "published": "2026-11-06T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://mitchellh.com/writing/program-status-osc7501",
+      "url": "https://mitchellh.com/writing/program-status-osc7501",
+      "title": "A Terminal Protocol for Program Status (OSC 7501)",
+      "author": null,
+      "published": "2026-10-06T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://mitchellh.com/writing/superlogical",
+      "url": "https://mitchellh.com/writing/superlogical",
+      "title": "Superlogical",
+      "author": null,
+      "published": "2026-07-29T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://mitchellh.com/writing/everyone-should-know-simd",
+      "url": "https://mitchellh.com/writing/everyone-should-know-simd",
+      "title": "Everyone Should Know SIMD",
+      "author": null,
+      "published": "2026-07-22T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://mitchellh.com/writing/zig-donation-2026",
+      "url": "https://mitchellh.com/writing/zig-donation-2026",
+      "title": "Pledging Another $400,000 to the Zig Software Foundation",
+      "author": null,
+      "published": "2026-06-21T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://mitchellh.com/writing/ghostty-leaving-github",
+      "url": "https://mitchellh.com/writing/ghostty-leaving-github",
+      "title": "Ghostty Is Leaving GitHub",
+      "author": null,
+      "published": "2026-04-28T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://mitchellh.com/writing/simdutf-no-libcxx",
+      "url": "https://mitchellh.com/writing/simdutf-no-libcxx",
+      "title": "Simdutf Can Now Be Used Without libc++ or libc++abi",
+      "author": null,
+      "published": "2026-04-15T00:00:00Z",
+      "words": 0
+    },
+    {
+      "key": "https://mitchellh.com/writing/building-block-economy",
+      "url": "https://mitchellh.com/writing/building-block-economy",
+      "title": "The Building Block Economy",
+      "author": null,
+      "published": "2026-04-07T00:00:00Z",
+      "words": 0
+    }
+  ]
+}

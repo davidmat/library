@@ -1,0 +1,14 @@
+{
+  "url": "https://rss.arxiv.org/rss/cs.LG",
+  "capturedAt": "2026-12-09T16:37:47Z",
+  "category": "ai",
+  "headers": {
+    "content-type": "application/rss+xml",
+    "etag": "daf8e0d4c8f10cea7801e4a3b241811879a695ec45db8fdb06ad7bf87bbf3725",
+    "cache-control": "max-age=85085"
+  },
+  "bytesSent": 985735,
+  "entriesSent": 458,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

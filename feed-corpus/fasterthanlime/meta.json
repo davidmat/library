@@ -1,0 +1,13 @@
+{
+  "url": "https://fasterthanli.me/index.xml",
+  "capturedAt": "2026-12-09T16:37:30Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/atom+xml; charset=utf-8",
+    "cache-control": "no-cache"
+  },
+  "bytesSent": 143831,
+  "entriesSent": 25,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

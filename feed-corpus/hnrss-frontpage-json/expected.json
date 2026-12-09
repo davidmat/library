@@ -1,0 +1,80 @@
+{
+  "format": "json",
+  "title": "Hacker News: Front Page",
+  "siteUrl": "https://news.ycombinator.com/",
+  "content": "none",
+  "entries": [
+    {
+      "key": "https://news.ycombinator.com/item?id=50823972",
+      "url": "https://betterstack.com/blog/hetzner-locks-our-servers/",
+      "title": "Hetzner threatened to lock out BetterStack",
+      "author": "Liriel",
+      "published": "2026-12-09T15:41:11Z",
+      "words": 11,
+      "start": "Article URL: https://betterstack.com/blog/hetzner-locks-our-servers/ Comments UR"
+    },
+    {
+      "key": "https://news.ycombinator.com/item?id=50823377",
+      "url": "https://weightspacelabs.ai/theta/",
+      "title": "Theta. The first foundation model of neural networks",
+      "author": "goatley",
+      "published": "2026-12-09T14:59:58Z",
+      "words": 11,
+      "start": "Article URL: https://weightspacelabs.ai/theta/ Comments URL: https://news.ycombi"
+    },
+    {
+      "key": "https://news.ycombinator.com/item?id=50822944",
+      "url": "https://news.ycombinator.com/item?id=50822944",
+      "title": "Why are we taking AI executives seriously?",
+      "author": "blackcatsec",
+      "published": "2026-12-09T14:23:33Z",
+      "words": 106,
+      "start": "Why when it comes to AI does it seem literally everyone is under some sort of ps"
+    },
+    {
+      "key": "https://news.ycombinator.com/item?id=50819142",
+      "url": "http://www.righto.com/2026/12/intel-8087-logarithm-microcode.html",
+      "title": "The Intel 8087 chip: logarithm algorithms",
+      "author": "signa11",
+      "published": "2026-12-09T06:28:47Z",
+      "words": 11,
+      "start": "Article URL: http://www.righto.com/2026/12/intel-8087-logarithm-microcode.html C"
+    },
+    {
+      "key": "https://news.ycombinator.com/item?id=50818663",
+      "url": "https://www.kodak.com/en/company/press-release/kodak-revives-microfilm-for-long-term-records-preservation/",
+      "title": "Kodak Revives Microfilm for Long-Term Records Preservation",
+      "author": "datruck",
+      "published": "2026-12-09T05:08:06Z",
+      "words": 11,
+      "start": "Article URL: https://www.kodak.com/en/company/press-release/kodak-revives-microf"
+    },
+    {
+      "key": "https://news.ycombinator.com/item?id=50818260",
+      "url": "https://daemonless.io/",
+      "title": "Daemonless.io: Over 160 native FreeBSD OCI containers",
+      "author": "mr_person",
+      "published": "2026-12-09T04:05:02Z",
+      "words": 11,
+      "start": "Article URL: https://daemonless.io/ Comments URL: https://news.ycombinator.com/i"
+    },
+    {
+      "key": "https://news.ycombinator.com/item?id=50818230",
+      "url": "https://essenceia.github.io/projects/expresso/",
+      "title": "Building a networking switch ASIC chip",
+      "author": "TanZeng",
+      "published": "2026-12-09T03:59:54Z",
+      "words": 11,
+      "start": "Article URL: https://essenceia.github.io/projects/expresso/ Comments URL: https:"
+    },
+    {
+      "key": "https://news.ycombinator.com/item?id=50818064",
+      "url": "https://github.com/google/anneal",
+      "title": "Anneal – Formal verification for Rust programs in Lean 4",
+      "author": "droidjj",
+      "published": "2026-12-09T03:30:24Z",
+      "words": 11,
+      "start": "Article URL: https://github.com/google/anneal Comments URL: https://news.ycombin"
+    }
+  ]
+}

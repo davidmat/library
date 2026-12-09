@@ -1,0 +1,106 @@
+{
+  "format": "rss",
+  "title": "AWS News Blog",
+  "siteUrl": "https://aws.amazon.com/blogs/aws/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "5d56ebb9b037b02c7283390bffa0d3adda984f96",
+      "url": "https://aws.amazon.com/blogs/aws/aws-helps-agents-do-more-with-your-data/",
+      "title": "AWS helps agents do more with your data",
+      "author": "Dr. Matt Wood",
+      "published": "2026-12-02T16:31:02Z",
+      "words": 1926,
+      "start": "New AWS innovations in databases, analytics, and business context help agents bu",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "6ddbba8d80cf5717e08c98c0a5c1063fa7122015",
+      "url": "https://aws.amazon.com/blogs/aws/aws-builds-for-more-ambitious-agents/",
+      "title": "AWS builds for more ambitious agents",
+      "author": "Dr. Matt Wood",
+      "published": "2026-12-01T17:52:24Z",
+      "words": 1938,
+      "start": "At re:Invent, AWS announced Amazon Ergo, a new frontier open weight model availa",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "e087561219f1e2654bc09dda850bd02364b0229a",
+      "url": "https://aws.amazon.com/blogs/aws/aws-is-making-a-higher-standard-of-security-possible/",
+      "title": "AWS is making a higher standard of security possible",
+      "author": "Dr. Matt Wood",
+      "published": "2026-12-01T16:32:44Z",
+      "words": 1845,
+      "start": "Ask a security team how often they should penetration test their applications, r",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "c5d073b17a7b1633bbb00f7fcc63b00114dcd21c",
+      "url": "https://aws.amazon.com/blogs/aws/aws-builds-new-paths-from-idea-to-app-for-developers/",
+      "title": "AWS builds new paths from idea to app for developers",
+      "author": "Eric Johnson",
+      "published": "2026-12-01T03:30:48Z",
+      "words": 1905,
+      "start": "In the early days of running Amazon.com, teams saw how hard and expensive it was",
+      "blocks": [
+        "code",
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "c2ba2dc45c5f6d0f3d50ffb444e6dae226deff4f",
+      "url": "https://aws.amazon.com/blogs/aws/aws-weekly-roundup-local-zone-in-bogota-30-minute-lambda-timeout-and-more-november-24-2026/",
+      "title": "AWS Weekly Roundup: Local Zone in Bogotá, 30-minute Lambda timeout, and more (November 24, 2026)",
+      "author": "Daniel Abib",
+      "published": "2026-11-24T15:39:59Z",
+      "words": 1399,
+      "start": "Some limits shape architecture more than any feature does. AWS Lambda launched i"
+    },
+    {
+      "key": "30ec3c38ceea489c2a4f7184696062c55b87e28d",
+      "url": "https://aws.amazon.com/blogs/aws/aws-lambda-now-supports-gpu-instances-for-event-functions-on-lambda-managed-instances/",
+      "title": "AWS Lambda now supports GPU instances for Event Functions on Lambda Managed Instances",
+      "author": "Daniel Abib",
+      "published": "2026-11-18T19:39:07Z",
+      "words": 2286,
+      "start": "GPU support is now available for EC2 G-series GPU instances for Event Functions ",
+      "blocks": [
+        "code",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "8792b36d1af1b35d715874ec8395260652442a9e",
+      "url": "https://aws.amazon.com/blogs/aws/four-continents-four-new-aws-heroes-closing-out-2026/",
+      "title": "Four Continents, Four New AWS Heroes: Closing Out 2026",
+      "author": "Taylor Jacobsen",
+      "published": "2026-11-17T17:06:43Z",
+      "words": 437,
+      "start": "As AWS re:Invent is around the corner, we’re proud to recognize a new group of A",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "c84e831e813aae9c114a1c7179100aac35ea0ad7",
+      "url": "https://aws.amazon.com/blogs/aws/aws-weekly-roundup-aws-nitro-sandboxes-aws-emulator-and-more-november-16-2026/",
+      "title": "AWS Weekly Roundup: AWS Nitro Sandboxes, AWS Emulator, and more (November 16, 2026)",
+      "author": "Daniel Abib",
+      "published": "2026-11-16T17:55:46Z",
+      "words": 1151,
+      "start": "A second delivery of the same message can reveal more about an application than ",
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

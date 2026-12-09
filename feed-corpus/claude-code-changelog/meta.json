@@ -1,0 +1,14 @@
+{
+  "url": "https://code.claude.com/docs/en/changelog/rss.xml",
+  "capturedAt": "2026-12-09T16:38:01Z",
+  "category": "releases",
+  "headers": {
+    "content-type": "application/rss+xml",
+    "last-modified": "Wed, 09 Dec 2026 16:07:16 GMT",
+    "cache-control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
+  },
+  "bytesSent": 105907,
+  "entriesSent": 15,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

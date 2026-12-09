@@ -1,0 +1,81 @@
+{
+  "format": "rss",
+  "title": "@simonwillison.net - Simon Willison",
+  "siteUrl": "https://bsky.app/profile/simonwillison.net",
+  "content": "full",
+  "notes": "Posts have no title.",
+  "entries": [
+    {
+      "key": "at://did:plc:kft6lu4trxowqmter2b6vg6z/app.bsky.feed.post/3n4akl3dv6k2j",
+      "url": "https://bsky.app/profile/simonwillison.net/post/3n4akl3dv6k2j",
+      "title": null,
+      "author": null,
+      "published": "2026-12-09T14:18:00Z",
+      "words": 33,
+      "start": "Ten days left to submit your talk proposals for PyCon US 2027 - the conference i"
+    },
+    {
+      "key": "at://did:plc:kft6lu4trxowqmter2b6vg6z/app.bsky.feed.post/3n47c4wzel22z",
+      "url": "https://bsky.app/profile/simonwillison.net/post/3n47c4wzel22z",
+      "title": null,
+      "author": null,
+      "published": "2026-12-09T02:14:00Z",
+      "words": 26,
+      "start": "Today's advent calendar video is an introduction to the Datasette 1.0 alpha json"
+    },
+    {
+      "key": "at://did:plc:kft6lu4trxowqmter2b6vg6z/app.bsky.feed.post/3n44pih4qfs2h",
+      "url": "https://bsky.app/profile/simonwillison.net/post/3n44pih4qfs2h",
+      "title": null,
+      "author": null,
+      "published": "2026-12-08T01:35:00Z",
+      "words": 29,
+      "start": "I made a video covering what's new in my LLM CLI this year - most notable reason"
+    },
+    {
+      "key": "at://did:plc:kft6lu4trxowqmter2b6vg6z/app.bsky.feed.post/3n3zsuwm4fs2j",
+      "url": "https://bsky.app/profile/simonwillison.net/post/3n3zsuwm4fs2j",
+      "title": null,
+      "author": null,
+      "published": "2026-12-06T21:58:00Z",
+      "words": 29,
+      "start": "Here's my video demo of Datasette Apps - think Claude Artifacts for Datasette, i"
+    },
+    {
+      "key": "at://did:plc:kft6lu4trxowqmter2b6vg6z/app.bsky.feed.post/3n3xjnfhork26",
+      "url": "https://bsky.app/profile/simonwillison.net/post/3n3xjnfhork26",
+      "title": null,
+      "author": null,
+      "published": "2026-12-06T00:07:00Z",
+      "words": 41,
+      "start": "Today's Datasette Advent calendar entry covers Datasette Agent! This AI assistan"
+    },
+    {
+      "key": "at://did:plc:kft6lu4trxowqmter2b6vg6z/app.bsky.feed.post/3n3x24u2wn22x",
+      "url": "https://bsky.app/profile/simonwillison.net/post/3n3x24u2wn22x",
+      "title": null,
+      "author": null,
+      "published": "2026-12-05T19:30:00Z",
+      "words": 22,
+      "start": "The Datasette advent calendar is now live on the datasette.io homepage - four vi"
+    },
+    {
+      "key": "at://did:plc:kft6lu4trxowqmter2b6vg6z/app.bsky.feed.post/3n3vch2cafc27",
+      "url": "https://bsky.app/profile/simonwillison.net/post/3n3vch2cafc27",
+      "title": null,
+      "author": null,
+      "published": "2026-12-05T02:53:00Z",
+      "words": 44,
+      "start": "\"You run it locally on some computer that's always on and connected to the inter"
+    },
+    {
+      "key": "at://did:plc:kft6lu4trxowqmter2b6vg6z/app.bsky.feed.post/3n3vaszbzls27",
+      "url": "https://bsky.app/profile/simonwillison.net/post/3n3vaszbzls27",
+      "title": null,
+      "author": null,
+      "published": "2026-12-05T02:24:00Z",
+      "words": 29,
+      "start": "Today's video demo covers Datasette Lite - which runs the full Python server-sid"
+    }
+  ]
+}

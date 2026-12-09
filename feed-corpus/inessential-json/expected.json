@@ -1,0 +1,90 @@
+{
+  "format": "json",
+  "title": "inessential",
+  "siteUrl": "https://inessential.com/",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://inessential.com/2026/09/22/that-about-wraps-it-up-for.html",
+      "url": "https://inessential.com/2026/09/22/that-about-wraps-it-up-for.html",
+      "title": "That About Wraps It Up for Stock Mac UI",
+      "author": "Brent Simmons",
+      "published": "2026-09-22T18:35:22Z",
+      "words": 1020,
+      "start": "The latest macOS is a nice step toward a good-looking Mac UI, but I do wish it h",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://inessential.com/2026/08/26/after-fixin-the-bugs.html",
+      "url": "https://inessential.com/2026/08/26/after-fixin-the-bugs.html",
+      "title": "After Fixin’ the Bugs",
+      "author": "Brent Simmons",
+      "published": "2026-08-26T19:07:54Z",
+      "words": 578,
+      "start": "Fixed ’em. Fixed ’em all. Well, almost all — down to 10 bugs on the NetNewsWire ",
+      "blocks": [
+        "heading"
+      ]
+    },
+    {
+      "key": "https://inessential.com/2026/08/24/tech-choices.html",
+      "url": "https://inessential.com/2026/08/24/tech-choices.html",
+      "title": "Tech Choices",
+      "author": "Brent Simmons",
+      "published": "2026-08-24T22:00:58Z",
+      "words": 318,
+      "start": "Of course it’s okay to criticize people for their tech choices — for returning t"
+    },
+    {
+      "key": "https://inessential.com/2026/08/14/james-dempseys-breakpoints-jam.html",
+      "url": "https://inessential.com/2026/08/14/james-dempseys-breakpoints-jam.html",
+      "title": "James Dempsey’s Breakpoints Jam in Seattle Aug. 20",
+      "author": "Brent Simmons",
+      "published": "2026-08-14T18:47:08Z",
+      "words": 139,
+      "start": "One of the highlights of any year for me is when I get to play in a James Dempse"
+    },
+    {
+      "key": "https://inessential.com/2026/07/23/ios-27-nnw-crash.html",
+      "url": "https://inessential.com/2026/07/23/ios-27-nnw-crash.html",
+      "title": "New NetNewsWire Crash in iOS 27 Beta Has Made Me a Bit Salty",
+      "author": "Brent Simmons",
+      "published": "2026-07-23T17:52:45Z",
+      "words": 214,
+      "start": "I returned from a lovely summer vacation (family, beach) to find that iOS 27 bet"
+    },
+    {
+      "key": "https://inessential.com/2026/06/15/netnewswire-status.html",
+      "url": "https://inessential.com/2026/06/15/netnewswire-status.html",
+      "title": "NetNewsWire Status",
+      "author": "Brent Simmons",
+      "published": "2026-06-15T19:12:24Z",
+      "words": 598,
+      "start": "It’s been a year since I retired — my last working day was June 6, 2025 — and I ",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://inessential.com/2026/06/04/xcoders-justin-miller.html",
+      "url": "https://inessential.com/2026/06/04/xcoders-justin-miller.html",
+      "title": "Seattle Xcoders Presentation by Justin Miller Tonight",
+      "author": "Brent Simmons",
+      "published": "2026-06-04T16:23:00Z",
+      "words": 54,
+      "start": "I’m psyched for @incanus Justin Miller’s presentation tonight at Xcoders on “Swi"
+    },
+    {
+      "key": "https://inessential.com/2026/03/03/i-tried-to-explain-what-i-do.html",
+      "url": "https://inessential.com/2026/03/03/i-tried-to-explain-what-i-do.html",
+      "title": "I Tried to Explain What I Do",
+      "author": "Brent Simmons",
+      "published": "2026-03-03T17:15:08Z",
+      "words": 106,
+      "start": "I’ve known for decades that most of family and friends (except for family and fr"
+    }
+  ]
+}

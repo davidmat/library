@@ -1,0 +1,64 @@
+{
+  "format": "atom",
+  "title": "xkcd.com",
+  "siteUrl": "https://xkcd.com/",
+  "content": "full",
+  "notes": "An entry is one image with its caption in the title attribute: no words, and still complete.",
+  "entries": [
+    {
+      "key": "2ecb0fe07f253fc744c18577a32a64b584d52cfc",
+      "url": "https://store.xkcd.com/",
+      "title": "the xkcd store is back",
+      "author": null,
+      "published": "2026-12-03T00:00:00Z",
+      "words": 0,
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://xkcd.com/3334/",
+      "url": "https://xkcd.com/3334/",
+      "title": "Metacleaner",
+      "author": null,
+      "published": "2026-12-07T00:00:00Z",
+      "words": 0,
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://xkcd.com/3333/",
+      "url": "https://xkcd.com/3333/",
+      "title": "Canal Construction",
+      "author": null,
+      "published": "2026-12-04T00:00:00Z",
+      "words": 0,
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://xkcd.com/3332/",
+      "url": "https://xkcd.com/3332/",
+      "title": "Dark Water",
+      "author": null,
+      "published": "2026-12-02T00:00:00Z",
+      "words": 0,
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://xkcd.com/3331/",
+      "url": "https://xkcd.com/3331/",
+      "title": "Home Advice",
+      "author": null,
+      "published": "2026-11-30T00:00:00Z",
+      "words": 0,
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

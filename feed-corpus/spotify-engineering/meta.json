@@ -1,0 +1,13 @@
+{
+  "url": "https://engineering.atspotify.com/feed/",
+  "finalUrl": "https://engineering.atspotify.com/feed",
+  "capturedAt": "2026-12-09T16:37:46Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8"
+  },
+  "bytesSent": 6150,
+  "entriesSent": 5,
+  "entriesKept": 5,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

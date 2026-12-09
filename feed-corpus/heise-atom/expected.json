@@ -1,0 +1,102 @@
+{
+  "format": "atom",
+  "title": "heise online News",
+  "siteUrl": "https://www.heise.de/",
+  "content": "excerpt",
+  "notes": "German.",
+  "entries": [
+    {
+      "key": "http://heise.de/-11536218",
+      "url": "https://www.heise.de/hintergrund/So-verbessert-Apple-die-Hoergeraeteunterstuetzung-in-iOS-27-2-11536218.html?wt_mc=rss.red.ho.ho.atom.beitrag_plus.beitrag_plus",
+      "title": "heise+ | So verbessert Apple die Hörgeräteunterstützung in iOS 27.2",
+      "author": "Mirko Dölle",
+      "published": "2026-12-09T16:30:00Z",
+      "words": 22,
+      "start": "Apple hat die Hörgeräteunterstützung in iOS/iPadOS 27.2 verbessert. Wir haben di",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "http://heise.de/-11555141",
+      "url": "https://www.heise.de/news/Waveshare-bringt-ESP32-S3-Board-mit-rundem-Farbdisplay-11555141.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
+      "title": "Waveshare bringt ESP32-S3-Board mit rundem Farbdisplay",
+      "author": "Daniel Schwabe",
+      "published": "2026-12-09T16:28:00Z",
+      "words": 14,
+      "start": "Waveshares ESP32-S3-Board kombiniert ein rundes Farb-E-Paper mit zwei Mikrofonen",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "http://heise.de/-11554996",
+      "url": "https://www.heise.de/news/EPI-tritt-Fido-Alliance-bei-und-will-agentisches-Zahlen-mitgestalten-11554996.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
+      "title": "EPI tritt Fido Alliance bei und will agentisches Zahlen mitgestalten",
+      "author": "Andreas Floemer",
+      "published": "2026-12-09T16:19:00Z",
+      "words": 21,
+      "start": "Die European Payments Initiative (EPI) tritt der Fido Alliance bei, um Spezifika",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "http://heise.de/-11551192",
+      "url": "https://www.heise.de/ratgeber/Schilde-hoch-Webserver-und-SSH-auf-quanten-sichere-Verschluesselung-umstellen-11551192.html?wt_mc=rss.red.ho.ho.atom.beitrag_plus.beitrag_plus",
+      "title": "heise+ | Schilde hoch: Webserver und SSH auf (quanten-)sichere Verschlüsselung umstellen",
+      "author": "Niklas Dierking",
+      "published": "2026-12-09T16:15:00Z",
+      "words": 20,
+      "start": "Nach einer NSA-Warnung sortieren Browser, CAs und Softwareprojekte 256-Bit-Kurve",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "http://heise.de/-11555151",
+      "url": "https://www.heise.de/news/Post-Quanten-Kryptografie-BaFin-draengt-Finanzbranche-zur-Umstellung-11555151.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
+      "title": "Post-Quanten-Kryptografie: BaFin drängt Finanzbranche zur Umstellung",
+      "author": "Alexander Preczek",
+      "published": "2026-12-09T16:08:00Z",
+      "words": 17,
+      "start": "Die BaFin drängt Finanzunternehmen zur Umstellung auf quantenresistente Kryptogr",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "http://heise.de/-11554988",
+      "url": "https://www.heise.de/news/EPRIS-Polizei-kann-Aktenhinweise-EU-weit-abfragen-11554988.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
+      "title": "EPRIS: Polizei kann Aktenhinweise EU-weit abfragen",
+      "author": "Marie-Claire Koch",
+      "published": "2026-12-09T15:46:00Z",
+      "words": 24,
+      "start": "Seit dem 9. Dezember 2026 läuft EPRIS. Damit können Polizeibehörden abfragen, ob",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "http://heise.de/-11554887",
+      "url": "https://www.heise.de/news/Datadog-gibt-seinen-Connection-Pooler-fuer-PostgreSQL-als-Open-Source-frei-11554887.html?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
+      "title": "Datadog gibt seinen Connection-Pooler für PostgreSQL als Open Source frei",
+      "author": "Kornelius Kindermann",
+      "published": "2026-12-09T15:05:00Z",
+      "words": 21,
+      "start": "Der in Go geschriebene Proxy vereint Connection Pooling und Lese-Routing für Pos",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "http://heise.de/-11555081",
+      "url": "https://www.heise.de/bestenlisten/testbericht/soundbar-cinebar-pro-2-mit-subwoofer-im-test-teufels-meisterstueck/4jkjg95?wt_mc=rss.red.ho.ho.atom.beitrag.beitrag",
+      "title": "Soundbar Cinebar Pro 2 mit Subwoofer im Test: Teufels Meisterstück",
+      "author": "heise online",
+      "published": "2026-12-09T15:00:00Z",
+      "words": 24,
+      "start": "Teufels Flaggschiff Cinebar Pro 2 hat erstmals eigene Höhentreiber für Dolby Atm"
+    }
+  ]
+}

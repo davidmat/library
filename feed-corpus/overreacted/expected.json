@@ -1,0 +1,80 @@
+{
+  "format": "rss",
+  "title": "overreacted — A blog by Dan Abramov",
+  "siteUrl": "https://overreacted.io/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://overreacted.io/how-i-vibed-a-proof-of-conways-conjecture/",
+      "url": "https://overreacted.io/how-i-vibed-a-proof-of-conways-conjecture/",
+      "title": "How I Vibed a Proof of Conway’s Conjecture",
+      "author": null,
+      "published": "2026-09-18T00:00:00Z",
+      "words": 6,
+      "start": "You can just prove things, apparently."
+    },
+    {
+      "key": "https://overreacted.io/there-are-no-instances-in-atproto/",
+      "url": "https://overreacted.io/there-are-no-instances-in-atproto/",
+      "title": "There Are No Instances in atproto",
+      "author": null,
+      "published": "2026-06-19T00:00:00Z",
+      "words": 5,
+      "start": "Like RSS and Google Reader."
+    },
+    {
+      "key": "https://overreacted.io/a-social-filesystem/",
+      "url": "https://overreacted.io/a-social-filesystem/",
+      "title": "A Social Filesystem",
+      "author": null,
+      "published": "2026-01-18T00:00:00Z",
+      "words": 3,
+      "start": "Formats over apps."
+    },
+    {
+      "key": "https://overreacted.io/introducing-rsc-explorer/",
+      "url": "https://overreacted.io/introducing-rsc-explorer/",
+      "title": "Introducing RSC Explorer",
+      "author": null,
+      "published": "2025-12-19T00:00:00Z",
+      "words": 4,
+      "start": "My new hobby project."
+    },
+    {
+      "key": "https://overreacted.io/hire-me-in-japan/",
+      "url": "https://overreacted.io/hire-me-in-japan/",
+      "title": "Hire Me in Japan",
+      "author": null,
+      "published": "2025-11-11T00:00:00Z",
+      "words": 6,
+      "start": "I'm looking for a new job."
+    },
+    {
+      "key": "https://overreacted.io/how-to-fix-any-bug/",
+      "url": "https://overreacted.io/how-to-fix-any-bug/",
+      "title": "How to Fix Any Bug",
+      "author": null,
+      "published": "2025-10-21T00:00:00Z",
+      "words": 4,
+      "start": "The joys of vibecoding."
+    },
+    {
+      "key": "https://overreacted.io/where-its-at/",
+      "url": "https://overreacted.io/where-its-at/",
+      "title": "Where It's at://",
+      "author": null,
+      "published": "2025-10-02T00:00:00Z",
+      "words": 4,
+      "start": "From handles to hosting."
+    },
+    {
+      "key": "https://overreacted.io/open-social/",
+      "url": "https://overreacted.io/open-social/",
+      "title": "Open Social",
+      "author": null,
+      "published": "2025-09-26T00:00:00Z",
+      "words": 5,
+      "start": "The protocol is the API."
+    }
+  ]
+}

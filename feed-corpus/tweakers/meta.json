@@ -1,0 +1,14 @@
+{
+  "url": "https://feeds.feedburner.com/tweakers/mixed",
+  "capturedAt": "2026-12-09T16:37:55Z",
+  "category": "news",
+  "headers": {
+    "content-type": "text/xml; charset=utf-8",
+    "last-modified": "Tue, 22 Apr 2025 08:33:07 GMT",
+    "cache-control": "no-cache, no-store, max-age=0, must-revalidate"
+  },
+  "bytesSent": 36791,
+  "entriesSent": 40,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

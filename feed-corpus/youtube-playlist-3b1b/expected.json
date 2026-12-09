@@ -1,0 +1,89 @@
+{
+  "format": "atom",
+  "title": "Essence of linear algebra",
+  "siteUrl": null,
+  "content": "full",
+  "notes": "No alternate link at feed level. The description and thumbnail are in media:group; the video id is in yt:videoId.",
+  "entries": [
+    {
+      "key": "yt:video:fNk_zzaMoSs",
+      "url": "https://www.youtube.com/watch?v=fNk_zzaMoSs",
+      "title": "Vectors | Chapter 1, Essence of linear algebra",
+      "author": "3Blue1Brown",
+      "published": "2016-08-06T00:05:49Z",
+      "words": 145,
+      "start": "Beginning the linear algebra series with the basics. Help fund future projects: ",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:k7RM-ot2NWY",
+      "url": "https://www.youtube.com/watch?v=k7RM-ot2NWY",
+      "title": "Linear combinations, span, and basis vectors | Chapter 2, Essence of linear algebra",
+      "author": "3Blue1Brown",
+      "published": "2016-08-06T23:49:28Z",
+      "words": 133,
+      "start": "The fundamental concepts of span, linear combinations, linear dependence, and ba",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:kYB8IZa5AuE",
+      "url": "https://www.youtube.com/watch?v=kYB8IZa5AuE",
+      "title": "Linear transformations and matrices | Chapter 3, Essence of linear algebra",
+      "author": "3Blue1Brown",
+      "published": "2016-08-07T21:39:19Z",
+      "words": 154,
+      "start": "Quite possibly the most important idea for understanding linear algebra. Help fu",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:XkY2DOUCWMU",
+      "url": "https://www.youtube.com/watch?v=XkY2DOUCWMU",
+      "title": "Matrix multiplication as composition | Chapter 4, Essence of linear algebra",
+      "author": "3Blue1Brown",
+      "published": "2016-08-08T22:20:43Z",
+      "words": 153,
+      "start": "Multiplying two matrices represents applying one transformation after another. H",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:rHLEWRxRGiM",
+      "url": "https://www.youtube.com/watch?v=rHLEWRxRGiM",
+      "title": "Three-dimensional linear transformations | Chapter 5, Essence of linear algebra",
+      "author": "3Blue1Brown",
+      "published": "2016-08-09T22:01:39Z",
+      "words": 145,
+      "start": "What do 3d linear transformations look like? Help fund future projects: https://",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:Ip3X9LOh2dk",
+      "url": "https://www.youtube.com/watch?v=Ip3X9LOh2dk",
+      "title": "The determinant | Chapter 6, Essence of linear algebra",
+      "author": "3Blue1Brown",
+      "published": "2016-08-10T22:31:18Z",
+      "words": 150,
+      "start": "The determinant measures how much volumes change during a transformation. Help f",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:uQhTuRlWMxw",
+      "url": "https://www.youtube.com/watch?v=uQhTuRlWMxw",
+      "title": "Inverse matrices, column space and null space | Chapter 7, Essence of linear algebra",
+      "author": "3Blue1Brown",
+      "published": "2016-08-15T22:00:22Z",
+      "words": 147,
+      "start": "How to think about linear systems of equations geometrically. Help fund future p",
+      "enclosures": 1
+    },
+    {
+      "key": "yt:video:v8VSDg_WQlA",
+      "url": "https://www.youtube.com/watch?v=v8VSDg_WQlA",
+      "title": "Nonsquare matrices as transformations between dimensions | Chapter 8, Essence of linear algebra",
+      "author": "3Blue1Brown",
+      "published": "2016-08-16T21:59:23Z",
+      "words": 150,
+      "start": "A brief footnote on the geometric interpretation of non-square matrices. Help fu",
+      "enclosures": 1
+    }
+  ]
+}

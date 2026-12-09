@@ -1,0 +1,14 @@
+{
+  "url": "https://lobste.rs/rss",
+  "capturedAt": "2026-12-09T16:37:51Z",
+  "category": "aggregator",
+  "headers": {
+    "content-type": "application/rss+xml",
+    "etag": "\"dngcl74j3nqr-caw-gzip\"",
+    "last-modified": "Wed, 09 Dec 2026 16:37:47 GMT"
+  },
+  "bytesSent": 15944,
+  "entriesSent": 25,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}
