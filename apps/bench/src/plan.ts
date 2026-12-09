@@ -95,16 +95,25 @@ export function parseTyped(text: string): {
 }
 
 /** The candidates for one workload: the current model first, then the picks, without repeats. */
+/** A setting as text with its keys sorted, so the same setting built in another order matches. */
+function sameness(value: unknown): string {
+  return JSON.stringify(value, (_key, v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      : v,
+  );
+}
+
 export function candidatesFor(
   workload: BenchWorkload,
   current: WorkloadSetting,
   picks: WorkloadSetting[],
 ): Candidate[] {
   const out: Candidate[] = [{ key: current.model, setting: current, baseline: true }];
-  const seen = new Set([JSON.stringify(current)]);
+  const seen = new Set([sameness(current)]);
   for (const pick of picks) {
     if (pick.kind !== WORKLOAD_KIND[workload]) continue;
-    const id = JSON.stringify(pick);
+    const id = sameness(pick);
     if (seen.has(id)) continue;
     seen.add(id);
     let key = pick.model;

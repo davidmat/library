@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildDatasets } from "../../scripts/datasets";
 import { candidateConfig } from "../../src/candidate";
 import { judgeMessages, parseVerdict } from "../../src/judge";
+import { candidatesFor } from "../../src/plan";
 import {
   comparableUrl,
   coverage,
@@ -36,6 +37,18 @@ describe("candidate configuration", () => {
     expect(config.prices.summarise).toEqual({ input: 2, output: 4 });
     expect(config.relate).toEqual(BASE.relate);
     expect(() => candidateConfig(BASE, "embed", chat("x"))).toThrow(/needs a embedding model/);
+  });
+});
+
+describe("candidates", () => {
+  it("does not run the model in use twice when it is also picked (keys in another order)", () => {
+    const current = { kind: "chat" as const, model: "a/m", price: { input: 2, output: 10 } };
+    const picked = { model: "a/m", kind: "chat" as const, price: { output: 10, input: 2 } };
+    const other = { model: "b/n", kind: "chat" as const, price: { input: 1, output: 1 } };
+    expect(candidatesFor("summarise", current, [picked, other]).map((c) => c.key)).toEqual([
+      "a/m",
+      "b/n",
+    ]);
   });
 });
 
