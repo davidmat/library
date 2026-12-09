@@ -155,6 +155,18 @@ describe("what the Librarian knows about the owner", () => {
     await settleAll(userId);
     expect(compile[0]).toBeDefined();
     expect(compile[0]).not.toContain("urban trees");
+
+    // Forgetting it removes the words from sync and from the Librarian's log line too.
+    expect((await call(`/memories/${kept[0]?.id}`, { cookie, method: "DELETE" })).status).toBe(204);
+    const copies = await env.DB.prepare(
+      "SELECT fields FROM changes WHERE user_id = ? AND fields LIKE '%urban trees%'",
+    )
+      .bind(userId)
+      .all();
+    expect(copies.results).toEqual([]);
+    const after = await json("/activity", cookie, ActivityList);
+    expect(JSON.stringify(after.activities)).not.toContain("urban trees");
+    expect(JSON.stringify(after.activities)).not.toContain("writing a book");
   });
 
   it("replaces a fact that changed, marks a task done, and undoes both", async () => {

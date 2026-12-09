@@ -32,6 +32,10 @@ export interface MemoryRow {
 /** Current memories of each kind in a prompt at most, so a long life story does not crowd out the library. */
 export const PROMPT_MEMORIES_PER_KIND = 20;
 
+/** What the Librarian's log says of a memory the owner has since forgotten. */
+const FORGOTTEN_SUMMARY = "Kept something about the owner, since forgotten";
+const FORGOTTEN_REASON = "Asked by the owner (forgotten since)";
+
 const COLUMNS =
   "id, kind, body, on_date, state, superseded_by, source_type, source_id, quote, created_at, updated_at";
 
@@ -204,6 +208,12 @@ export class OwnerMemories {
       )
       .bind(this.userId, id)
       .all<{ id: string }>();
+    const logged = await this.db
+      .prepare(
+        "SELECT id FROM activities WHERE user_id = ? AND target_type = 'memory' AND target_id = ?",
+      )
+      .bind(this.userId, id)
+      .all<{ id: string }>();
     await this.db.batch([
       ...replaced.results.flatMap((r) =>
         this.set(r.id, { state: "current", superseded_by: null }, at),
@@ -214,6 +224,30 @@ export class OwnerMemories {
           "UPDATE owner_memories SET deleted_at = ?, updated_at = ?, body = '', quote = NULL WHERE user_id = ? AND id = ?",
         )
         .bind(at, at, this.userId, id),
+      // Nor do the copies: what sync replays, and the Librarian's log lines that quoted it.
+      this.db
+        .prepare(
+          "UPDATE changes SET fields = '{}' WHERE user_id = ? AND entity = 'memory' AND entity_id = ?",
+        )
+        .bind(this.userId, id),
+      this.db
+        .prepare(
+          `UPDATE changes SET fields = json_set(fields, '$.summary', ?, '$.reason', ?)
+           WHERE user_id = ? AND entity = 'activity' AND entity_id IN (
+             SELECT id FROM activities WHERE user_id = ? AND target_type = 'memory' AND target_id = ?)`,
+        )
+        .bind(FORGOTTEN_SUMMARY, FORGOTTEN_REASON, this.userId, this.userId, id),
+      ...logged.results.map((a) =>
+        changeRow(this.db, this.userId, "activity", a.id, {
+          summary: FORGOTTEN_SUMMARY,
+          reason: FORGOTTEN_REASON,
+        }),
+      ),
+      this.db
+        .prepare(
+          "UPDATE activities SET summary = ?, reason = ?, updated_at = ? WHERE user_id = ? AND target_type = 'memory' AND target_id = ?",
+        )
+        .bind(FORGOTTEN_SUMMARY, FORGOTTEN_REASON, at, this.userId, id),
       changeRow(this.db, this.userId, "memory", id, {}, "delete"),
     ]);
     return true;
