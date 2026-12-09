@@ -22,6 +22,7 @@ The open `roadmap` issue with the lowest milestone number. Milestones 16 and 17 
 - The web app comes first (decisions 203, 235). Milestones 11 to 14 are the foundation: they build the concept agreed on 08/12/2026 (decisions 203 to 232). Then come design (15), a first acceptance round (16) alongside the AI optimisation round with WebMCP (17), polish and a second acceptance round (18), multi-user (19), hardening (20) and scaling (21). Everything on the roadmap is built in the cloud.
 - Milestones 11 to 14 are built with the design system as it stands: a new screen is laid out from the existing components and patterns and gets no design canvas of its own, because every screen is redesigned in milestone 15 (decision 233).
 - The model test bench is an epic without a number ([#77](https://github.com/davidmat/library/issues/77)). It starts when milestone 15 is complete and runs alongside milestones 16 and 17 in its own threads, in two phases: design, then implementation (decision 244).
+- Modern web standards (PWA and more) is an epic without a number ([#131](https://github.com/davidmat/library/issues/131)). It comes after milestone 18, in two phases: an analysis, whose scope and acceptance criteria for the build are agreed with the owner, then the build (decision 380).
 - The iOS and macOS apps are in the backlog, without a number ([#58](https://github.com/davidmat/library/issues/58)). They are looked at only after milestone 21.
 
 ## Keeping the issues current
@@ -55,6 +56,7 @@ The open `roadmap` issue with the lowest milestone number. Milestones 16 and 17 
 | 17 | AI optimisation, with WebMCP | [#53](https://github.com/davidmat/library/issues/53) |
 | | Epic: Model test bench, alongside 16 and 17 | [#77](https://github.com/davidmat/library/issues/77) |
 | 18 | Polish and acceptance, second round | [#54](https://github.com/davidmat/library/issues/54) |
+| | Epic: Modern web standards (PWA and more), after 18 | [#131](https://github.com/davidmat/library/issues/131) |
 | 19 | Multi-user | [#55](https://github.com/davidmat/library/issues/55) |
 | 20 | Hardening | [#56](https://github.com/davidmat/library/issues/56) |
 | 21 | Scaling | [#57](https://github.com/davidmat/library/issues/57) |
