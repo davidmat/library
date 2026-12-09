@@ -255,6 +255,39 @@ describe("Library views", () => {
     expect(await screen.findByRole("link", { name: "Read me" })).toBeTruthy();
   });
 
+  it("puts the main move in the row's menu on phones, where the row's button is hidden", async () => {
+    const matchMedia = vi.fn(() => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.stubGlobal("matchMedia", matchMedia);
+    try {
+      render(
+        <Library
+          api={fakeApi({
+            listItems: vi.fn(async () => ({
+              items: [item({ id: "1", title: "Read me", status: "ready" })],
+              next: null,
+            })),
+          })}
+          me={me}
+          view="reading"
+        />,
+      );
+      const row = await screen.findByRole("listitem");
+      fireEvent.click(within(row).getByRole("button", { name: "More for Read me" }));
+      expect(
+        within(row)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual(["Done", "", "Done", "Archive", "Keep as reference", "Delete"]);
+      expect(matchMedia).toHaveBeenCalledWith("(max-width: 800px)");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("moves along rows with j and k, and archives the focused one with a", async () => {
     const moveToShelf = vi.fn(async (id: string, shelf: Item["shelf"]) => item({ id, shelf }));
     render(

@@ -156,6 +156,24 @@ function UpNextBlock({ entries }: { entries: UpNextEntry[] }) {
 }
 
 /** The one move a row shows: Done on Reading, Move to Reading elsewhere. The rest are in More. */
+/** The width under which riso.css hides a row's main move (keep the two in step). */
+const NARROW = "(max-width: 800px)";
+
+/** Whether the screen is narrow enough that a row's main move lives in its menu. */
+function useNarrow(): boolean {
+  const query = () => (typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null);
+  const [narrow, setNarrow] = useState(() => query()?.matches ?? false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the query is fixed.
+  useEffect(() => {
+    const list = query();
+    if (!list) return;
+    const change = () => setNarrow(list.matches);
+    list.addEventListener("change", change);
+    return () => list.removeEventListener("change", change);
+  }, []);
+  return narrow;
+}
+
 /** The address's host, for items saved without a site name. */
 function hostOf(url: string): string {
   try {
@@ -394,6 +412,7 @@ function LibraryRow({
 }) {
   const title = item.title ?? item.url;
   const [primary, ...rest] = movesFor(item.shelf);
+  const narrow = useNarrow();
   return (
     <li className="card-row lib-row">
       <div className="grow item-row">
@@ -450,6 +469,12 @@ function LibraryRow({
           </button>
         ) : null}
         <Menu label={`More for ${title}`}>
+          {/* Phones hide the row's button (riso.css), so the main move leads the menu there. */}
+          {narrow && primary ? (
+            <button type="button" onClick={() => onMove(primary.to)}>
+              {primary.label}
+            </button>
+          ) : null}
           {rest.map((m) => (
             <button
               key={m.to}
