@@ -114,26 +114,37 @@ export async function copyDatabase(
     ...names.filter((n) => virtual.has(n)),
   ];
 
+  const columnsOf = async (table: string) =>
+    (await from.rows("SELECT name FROM pragma_table_info(?)", [table])).rows.map(([name]) =>
+      quoteName(String(name)),
+    );
+
   for (const table of order) {
-    const info = await from.rows("SELECT name FROM pragma_table_info(?)", [table]);
-    const columns = info.rows.map(([name]) => quoteName(String(name)));
-    // Each value travels as its SQLite type and a JSON-safe form, so a blob stays a blob, text in
-    // a BLOB column stays text, and a whole REAL stays REAL.
+    // The rowid goes too, so the copy keeps it (the full-text index refers to rows by it).
+    const columns = ["rowid", ...(await columnsOf(table))];
+    // Each value travels as its SQLite type and a JSON-safe form: a blob as hex, an integer as
+    // text (JSON numbers lose 64-bit integers), so text in a BLOB column stays text and a whole
+    // REAL stays REAL.
     if (columns.length * 2 > 100) throw new Error(`${table} has more columns than D1 can bind`);
     const select = columns
-      .map((c) => `typeof(${c}), CASE typeof(${c}) WHEN 'blob' THEN hex(${c}) ELSE ${c} END`)
+      .map(
+        (c) =>
+          `typeof(${c}), CASE typeof(${c}) WHEN 'blob' THEN hex(${c}) WHEN 'integer' THEN CAST(${c} AS TEXT) ELSE ${c} END`,
+      )
       .join(", ");
     const values = columns
       .map((_, i) => {
         const [type, value] = [`?${2 * i + 1}`, `?${2 * i + 2}`];
-        return `CASE ${type} WHEN 'blob' THEN unhex(${value}) WHEN 'real' THEN CAST(${value} AS REAL) ELSE ${value} END`;
+        return `CASE ${type} WHEN 'blob' THEN unhex(${value}) WHEN 'integer' THEN CAST(${value} AS INTEGER) WHEN 'real' THEN CAST(${value} AS REAL) ELSE ${value} END`;
       })
       .join(", ");
     const insert = `INSERT INTO ${quoteName(table)} (${columns.join(", ")}) VALUES (${values})`;
     let copied = 0;
-    for (let offset = 0; ; offset += PAGE) {
+    // Pages follow the rowid, so no row is skipped or read twice between pages.
+    for (let after = "-9223372036854775808"; ; ) {
       const page = await from.rows(
-        `SELECT ${select} FROM ${quoteName(table)} LIMIT ${PAGE} OFFSET ${offset}`,
+        `SELECT ${select} FROM ${quoteName(table)} WHERE rowid > CAST(? AS INTEGER) ORDER BY rowid LIMIT ${PAGE}`,
+        [after],
       );
       let batch: Statement[] = [];
       let bytes = 0;
@@ -149,22 +160,40 @@ export async function copyDatabase(
       }
       await to.batch(batch);
       copied += page.rows.length;
-      if (page.rows.length < PAGE) break;
+      const last = page.rows.at(-1);
+      if (!last || page.rows.length < PAGE) break;
+      after = String(last[1]);
     }
     log(`  ${table}: ${copied} rows`);
   }
 
   await to.batch(after.map((row) => ({ sql: row.sql })));
 
-  const mismatched: string[] = [];
+  // Every row compared on both sides, value and type: a row written to the old database while
+  // the copy ran, or a value the copy changed, stops the deploy.
+  const differing: string[] = [];
   for (const table of order) {
-    const count = async (db: ReturnType<typeof d1>) =>
-      Number((await db.rows(`SELECT count(*) FROM ${quoteName(table)}`)).rows[0]?.[0]);
-    const [a, b] = [await count(from), await count(to)];
-    if (a !== b) mismatched.push(`${table} (${a} rows, copied ${b})`);
+    const quoted = ["rowid", ...(await columnsOf(table))]
+      .map((c) => `quote(${c})`)
+      .join(" || ',' || ");
+    const read = async (db: ReturnType<typeof d1>) => {
+      const rows: string[] = [];
+      for (let after = "-9223372036854775808"; ; ) {
+        const page = await db.rows(
+          `SELECT rowid, ${quoted} FROM ${quoteName(table)} WHERE rowid > CAST(? AS INTEGER) ORDER BY rowid LIMIT ${PAGE * 5}`,
+          [after],
+        );
+        for (const row of page.rows) rows.push(String(row[1]));
+        const last = page.rows.at(-1);
+        if (!last || page.rows.length < PAGE * 5) return rows;
+        after = String(last[0]);
+      }
+    };
+    const [a, b] = [await read(from), await read(to)];
+    if (a.length !== b.length) differing.push(`${table} (${a.length} rows, copied ${b.length})`);
+    else if (a.some((row, i) => row !== b[i])) differing.push(`${table} (values differ)`);
   }
-  // Rows written to the old database while the copy ran show up here; the deploy stops.
-  if (mismatched.length > 0) throw new Error(`Copy is incomplete: ${mismatched.join(", ")}`);
+  if (differing.length > 0) throw new Error(`Copy is incomplete: ${differing.join(", ")}`);
   const broken = await to.rows("SELECT count(*) FROM pragma_foreign_key_check");
   if (Number(broken.rows[0]?.[0]) > 0) throw new Error("Copy breaks foreign keys");
   log(`Copied ${order.length} tables`);

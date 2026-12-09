@@ -42,7 +42,7 @@ function source() {
     PRAGMA foreign_keys = ON;
     CREATE TABLE _cf_KV (key TEXT PRIMARY KEY, value BLOB);
     CREATE TABLE d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT);
-    CREATE TABLE users (id TEXT PRIMARY KEY, public_key BLOB, score REAL);
+    CREATE TABLE users (id TEXT PRIMARY KEY, public_key BLOB, score REAL, big INTEGER);
     -- Created before the table it points to, as later migrations sometimes do.
     CREATE TABLE notes (id TEXT PRIMARY KEY, item_id TEXT NOT NULL REFERENCES items(id), body TEXT);
     CREATE TABLE items (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), title TEXT);
@@ -53,7 +53,7 @@ function source() {
     END;
     INSERT INTO _cf_KV VALUES ('internal', x'00');
     INSERT INTO d1_migrations (name) VALUES ('0001_init.sql'), ('0002_items.sql');
-    INSERT INTO users VALUES ('u1', 'stored as text', 2.0), ('u2', x'DEADBEEF', 0.5);
+    INSERT INTO users VALUES ('u1', 'stored as text', 2.0, 9007199254740993), ('u2', x'DEADBEEF', 0.5, NULL);
     INSERT INTO items VALUES ('i1', 'u1', 'First'), ('i2', 'u2', 'Second');
   `);
   const note = db.prepare("INSERT INTO notes VALUES (?, ?, ?)");
@@ -107,11 +107,11 @@ describe("copyDatabase", () => {
     expect(
       rows(
         to,
-        "SELECT id, typeof(public_key) AS t, hex(public_key) AS k, typeof(score) AS s FROM users ORDER BY id",
+        "SELECT id, typeof(public_key) AS t, hex(public_key) AS k, typeof(score) AS s, CAST(big AS TEXT) AS b FROM users ORDER BY id",
       ),
     ).toEqual([
-      { id: "u1", t: "text", k: "73746F7265642061732074657874", s: "real" },
-      { id: "u2", t: "blob", k: "DEADBEEF", s: "real" },
+      { id: "u1", t: "text", k: "73746F7265642061732074657874", s: "real", b: "9007199254740993" },
+      { id: "u2", t: "blob", k: "DEADBEEF", s: "real", b: null },
     ]);
     expect(rows(to, "SELECT count(*) AS n FROM notes")).toEqual([{ n: 450 }]);
     expect(rows(to, "SELECT count(*) AS n FROM search_index")).toEqual([{ n: 450 }]);
@@ -141,7 +141,7 @@ describe("copyDatabase", () => {
     const racing: Api = async (method, path, body) => {
       const answer = await api(method, path, body);
       if (path.endsWith("/query") && writes++ === 3)
-        from.prepare("INSERT INTO users VALUES ('u3', NULL, 1)").run();
+        from.prepare("INSERT INTO users VALUES ('u3', NULL, 1, NULL)").run();
       return answer;
     };
     await expect(copyDatabase(racing, "west", "europe", () => {})).rejects.toThrow(

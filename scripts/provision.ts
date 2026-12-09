@@ -18,6 +18,8 @@ export const VECTORIZE_DIMENSIONS = 1024;
 export const VECTORIZE_METRIC = "cosine";
 
 export type Resources = {
+  /** The Worker's name in this environment, such as `library-api-staging`. */
+  worker: string | null;
   /** The D1 database, or null for a Worker without one (the MCP Worker). */
   d1: string | null;
   r2: string[];
@@ -33,6 +35,7 @@ export function kvTitle(environment: string, binding: string): string {
 }
 
 type EnvConfig = {
+  name?: string;
   d1_databases?: { database_name: string }[];
   r2_buckets?: { bucket_name: string }[];
   queues?: { producers?: { queue: string }[]; consumers?: { queue: string }[] };
@@ -50,6 +53,7 @@ export function resourcesFor(configText: string, environment: string): Resources
     ...(env.queues?.consumers ?? []).map((q) => q.queue),
   ]);
   return {
+    worker: env.name ?? null,
     d1,
     r2: (env.r2_buckets ?? []).map((b) => b.bucket_name),
     queues: [...queues],
@@ -97,6 +101,73 @@ export type Provisioned = {
   kvIds: Record<string, string>;
 };
 
+async function findDatabase(api: Api, name: string): Promise<string | null> {
+  const databases = (await api("GET", `/d1/database?name=${encodeURIComponent(name)}`)).result as {
+    name: string;
+    uuid: string;
+  }[];
+  return databases.find((db) => db.name === name)?.uuid ?? null;
+}
+
+async function findOrCreateDatabase(api: Api, name: string, log: Log): Promise<string> {
+  const existing = await findDatabase(api, name);
+  if (existing) {
+    log(`D1 ${name}: exists`);
+    return existing;
+  }
+  const created = (await api("POST", "/d1/database", { name })).result as { uuid: string };
+  log(`D1 ${name}: created`);
+  return created.uuid;
+}
+
+/**
+ * A database in MOVES starts as a copy of the one it replaces, in its new region (decision 380).
+ * The copy is made again on every deploy until the live Worker uses it: a deploy that copied and
+ * then failed leaves a copy that the old database has since moved past.
+ */
+async function moveDatabase(
+  api: Api,
+  name: string,
+  move: { from: string; location: string },
+  worker: string | null,
+  log: Log,
+  copy: typeof copyDatabase,
+): Promise<string> {
+  const old = await findDatabase(api, move.from);
+  let existing = await findDatabase(api, name);
+  if (existing && old && worker) {
+    const live = await api("GET", `/workers/scripts/${worker}/settings`);
+    const bindings =
+      live.status === 200
+        ? ((live.result as { bindings?: { type: string; database_id?: string }[] }).bindings ?? [])
+        : [];
+    if (bindings.some((b) => b.type === "d1" && b.database_id === old)) {
+      log(`D1 ${name}: ${worker} still uses ${move.from}; copying it again`);
+      await api("DELETE", `/d1/database/${existing}`);
+      existing = null;
+    }
+  }
+  if (existing) {
+    log(`D1 ${name}: exists`);
+    return existing;
+  }
+  if (!old) throw new Error(`D1 ${move.from} to copy into ${name} does not exist`);
+  const created = (
+    await api("POST", "/d1/database", { name, primary_location_hint: move.location })
+  ).result as { uuid: string };
+  log(`D1 ${name}: created in ${move.location}, copying ${move.from}`);
+  try {
+    await copy(api, old, created.uuid, log);
+  } catch (error) {
+    // No half-made copy is left behind; were this to fail, the next deploy copies again anyway.
+    await api("DELETE", `/d1/database/${created.uuid}`).catch((e: unknown) =>
+      log(`D1 ${name}: could not delete the failed copy: ${String(e)}`),
+    );
+    throw error;
+  }
+  return created.uuid;
+}
+
 /** Ensures every resource exists. Returns the IDs the config needs. Safe to run on every deploy. */
 export async function provision(
   api: Api,
@@ -106,38 +177,10 @@ export async function provision(
 ): Promise<Provisioned> {
   let databaseId: string | null = null;
   if (resources.d1) {
-    const databases = (await api("GET", `/d1/database?name=${encodeURIComponent(resources.d1)}`))
-      .result as { name: string; uuid: string }[];
-    databaseId = databases.find((db) => db.name === resources.d1)?.uuid ?? null;
-    if (databaseId) {
-      log(`D1 ${resources.d1}: exists`);
-    } else {
-      // A database in MOVES starts as a copy of the one it replaces, in its new region.
-      const move = MOVES[resources.d1];
-      const body = move
-        ? { name: resources.d1, primary_location_hint: move.location }
-        : { name: resources.d1 };
-      const created = (await api("POST", "/d1/database", body)).result as { uuid: string };
-      databaseId = created.uuid;
-      log(`D1 ${resources.d1}: created${move ? ` in ${move.location}` : ""}`);
-      if (move) {
-        const old = (
-          (await api("GET", `/d1/database?name=${encodeURIComponent(move.from)}`)).result as {
-            name: string;
-            uuid: string;
-          }[]
-        ).find((db) => db.name === move.from);
-        try {
-          if (!old) throw new Error(`D1 ${move.from} to copy from does not exist`);
-          log(`D1 ${resources.d1}: copying ${move.from}`);
-          await copy(api, old.uuid, created.uuid, log);
-        } catch (error) {
-          // Leaves no half-copied database behind, so the next deploy copies again.
-          await api("DELETE", `/d1/database/${created.uuid}`);
-          throw error;
-        }
-      }
-    }
+    const move = MOVES[resources.d1];
+    databaseId = move
+      ? await moveDatabase(api, resources.d1, move, resources.worker, log, copy)
+      : await findOrCreateDatabase(api, resources.d1, log);
   }
 
   for (const bucket of resources.r2) {

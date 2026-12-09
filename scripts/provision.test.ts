@@ -8,6 +8,7 @@ const mcpConfig = readFileSync(new URL("../apps/mcp/wrangler.jsonc", import.meta
 describe("resourcesFor", () => {
   it.each(["staging", "production"])("reads the %s resources from the API config", (env) => {
     expect(resourcesFor(config, env)).toEqual({
+      worker: `library-api-${env}`,
       d1: `library-${env}-weur`,
       r2: [`library-${env}-snapshots`],
       queues: [`library-${env}-ingest`],
@@ -21,6 +22,7 @@ describe("resourcesFor", () => {
     (env) => {
       // Only OAuth's KV namespace: the library's data stays with the API (decision 183).
       expect(resourcesFor(mcpConfig, env)).toEqual({
+        worker: `library-mcp-${env}`,
         d1: null,
         r2: [],
         queues: [],
@@ -43,6 +45,8 @@ function fakeAccount(existing: {
   index?: boolean;
   kv?: boolean;
   oldD1?: boolean;
+  /** The database the live API Worker is bound to. */
+  live?: string;
 }) {
   const calls: string[] = [];
   const api: Api = async (method, path, body) => {
@@ -60,6 +64,10 @@ function fakeAccount(existing: {
           ...(existing.oldD1 ? [{ name: "library-staging", uuid: "west-id" }] : []),
         ].filter((db) => path.endsWith(`=${db.name}`)),
       };
+    if (path.endsWith("/settings"))
+      return existing.live
+        ? { status: 200, result: { bindings: [{ type: "d1", database_id: existing.live }] } }
+        : { status: 404, result: null };
     if (path.startsWith("/r2/buckets/")) return { status: existing.r2 ? 200 : 404, result: null };
     if (path.startsWith("/queues"))
       return {
@@ -132,12 +140,37 @@ describe("provision, moving the database (decision 380)", () => {
     expect(copies).toEqual(["west-id -> new-id"]);
   });
 
-  it("copies nothing once the moved database exists", async () => {
-    const { api } = fakeAccount({ d1: true, oldD1: true, r2: true, queue: true, index: true });
+  it("copies nothing once the live Worker uses the moved database", async () => {
+    const { api } = fakeAccount({
+      d1: true,
+      oldD1: true,
+      live: "old-id",
+      r2: true,
+      queue: true,
+      index: true,
+    });
     const copy = async () => {
       throw new Error("copied again");
     };
     expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("old-id");
+  });
+
+  it("copies again when a deploy copied but never went live", async () => {
+    const { api, calls } = fakeAccount({
+      d1: true,
+      oldD1: true,
+      live: "west-id",
+      r2: true,
+      queue: true,
+      index: true,
+    });
+    const copies: string[] = [];
+    const copy = async (_: Api, from: string, to: string) => {
+      copies.push(`${from} -> ${to}`);
+    };
+    expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
+    expect(calls).toContain("DELETE /d1/database/old-id");
+    expect(copies).toEqual(["west-id -> new-id"]);
   });
 
   it("deletes a half-made copy, so the next deploy starts again", async () => {
@@ -154,7 +187,7 @@ describe("provision, moving the database (decision 380)", () => {
     await expect(provision(api, resources, () => {}, noCopyEver)).rejects.toThrow(
       /library-staging/,
     );
-    expect(calls).toContain("DELETE /d1/database/new-id");
+    expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([]);
   });
 });
 
