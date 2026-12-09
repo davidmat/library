@@ -144,7 +144,7 @@ export class Library {
       .prepare(
         `SELECT ${ITEM_COLUMNS} FROM items WHERE user_id = ? AND deleted_at IS NULL
          ${shelf ? "AND shelf = ?" : ""} ${type ? "AND type = ?" : ""}
-         ${collection ? "AND id IN (SELECT item_id FROM collection_items WHERE user_id = ? AND collection_id = ? AND deleted_at IS NULL)" : ""}
+         ${collection ? "AND id IN (SELECT ci.item_id FROM collection_items ci JOIN collections c ON c.id = ci.collection_id AND c.user_id = ci.user_id WHERE ci.user_id = ? AND ci.collection_id = ? AND ci.deleted_at IS NULL AND c.deleted_at IS NULL)" : ""}
          AND (created_at < ? OR (created_at = ? AND id > ?)) ORDER BY created_at DESC, id LIMIT ?`,
       )
       .bind(

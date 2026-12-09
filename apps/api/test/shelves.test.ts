@@ -238,6 +238,11 @@ describe("shelves", () => {
     });
     expect(await ids(`?collection=${collection.id}`)).toEqual([older]);
     expect(await ids(`?collection=${collection.id}&shelf=done`)).toEqual([]);
+    // A deleted Collection filters to nothing, even if its links were left behind (PR 104 review).
+    await env.DB.prepare("UPDATE collections SET deleted_at = ? WHERE id = ?")
+      .bind(Date.now(), collection.id)
+      .run();
+    expect(await ids(`?collection=${collection.id}`)).toEqual([]);
     expect(await json("/shelves", cookie, ShelfCounts)).toEqual({
       reading: 2,
       reference: 1,
