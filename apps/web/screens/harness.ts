@@ -32,6 +32,15 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: "library-add-to-collection",
+    path: "/",
+    states: ["ready"],
+    act: async (page) => {
+      await page.getByRole("button", { name: /^More for / }).first().click();
+      await page.getByRole("button", { name: /^Add to Collection: / }).first().click();
+    },
+  },
+  {
     name: "account-menu",
     path: "/",
     states: ["ready"],
