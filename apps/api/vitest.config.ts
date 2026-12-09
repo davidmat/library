@@ -15,6 +15,7 @@ export default defineConfig(async () => {
           d1Databases: {
             MIGRATION_DB: "migration-test",
             CARDS_MIGRATION_DB: "cards-migration-test",
+            RETAKE_MIGRATION_DB: "retake-migration-test",
           },
         },
       }),

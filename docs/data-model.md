@@ -41,7 +41,7 @@ Renditions are the extension point for future forms. Adding a kind requires no s
 
 Pages form a graph: a page relates to other pages through Links (`part_of`, `made_by`, `example_of` and the rest of the catalogue) and can have several parents.
 
-As built in milestone 12 (decision 257): the tables are `page_kinds`, `pages`, `page_revisions`, `page_citations` (per page and revision), `page_links` (page-to-page links on the relation catalogue), `page_comments` with `page_comment_messages`, and `encyclopedia_pending` (new material waiting for a compile). Citations are written `[item:<id>]`, `[highlight:<id>]` or `[note:<id>]` after each sentence. Notes and links that point at a page store the target type `concept_page`, which the API calls `page`. Pages, page kinds, page links and page comments are in the change log; revisions and citations are read with their page.
+As built in milestone 12 (decision 257): the tables are `page_kinds`, `pages`, `page_revisions`, `page_citations` (per page and revision), `page_links` (page-to-page links on the relation catalogue), `page_comments` with `page_comment_messages`, and `encyclopedia_pending` (new material waiting for a compile; `given_back` counts how often a failed or cut-off compile run gave a mark back, at most 3, decision 420). Citations are written `[item:<id>]`, `[highlight:<id>]` or `[note:<id>]` after each sentence. Notes and links that point at a page store the target type `concept_page`, which the API calls `page`. Pages, page kinds, page links and page comments are in the change log; revisions and citations are read with their page.
 
 ## Periodicals
 
