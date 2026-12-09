@@ -376,17 +376,28 @@ export class Library {
    */
   async restartCapture(itemId: string): Promise<boolean> {
     const at = now();
-    const claimed = await this.db
-      .prepare(
-        "UPDATE items SET status = 'queued', error = NULL, updated_at = ? WHERE user_id = ? AND id = ? AND status IN ('ready', 'failed') RETURNING id",
-      )
-      .bind(at, this.userId, itemId)
-      .first();
-    if (!claimed) return false;
-    await this.db.batch([
-      ...this.itemUpdate(itemId, { status: "queued", error: null }, at),
-      this.jobRow(itemId, "snapshot", "queued", at),
+    // The claim and its change row in one batch; the row is written only if the claim took.
+    const [claim] = await this.db.batch([
+      this.db
+        .prepare(
+          "UPDATE items SET status = 'queued', error = NULL, updated_at = ? WHERE user_id = ? AND id = ? AND status IN ('ready', 'failed') RETURNING id",
+        )
+        .bind(at, this.userId, itemId),
+      changeRow(
+        this.db,
+        this.userId,
+        "item",
+        itemId,
+        { status: "queued", error: null, updatedAt: at },
+        "upsert",
+        {
+          sql: "EXISTS (SELECT 1 FROM items WHERE user_id = ? AND id = ? AND status = 'queued' AND updated_at = ?)",
+          bind: [this.userId, itemId, at],
+        },
+      ),
     ]);
+    if (!claim?.results.length) return false;
+    await this.db.batch([this.jobRow(itemId, "snapshot", "queued", at)]);
     return true;
   }
 
