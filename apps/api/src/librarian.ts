@@ -10,12 +10,12 @@ import type {
   AcquisitionOrigin,
   ActivityOrigin,
   ActivityRole,
-  BulletinKind,
-  BulletinRef,
+  CardRef,
   InterestKind,
   Shelf,
 } from "@library/schema";
 import { Activities, type UndoStep } from "./activity";
+import { Cards, RECOMMENDATIONS_PER_DAY, recommendationsOn } from "./cards";
 import { changeRow } from "./changes";
 import { Highlights } from "./highlights";
 import { Library } from "./library";
@@ -123,27 +123,51 @@ export class LibrarianActions {
    * Brings a Stacks item back to Up next, because the owner finished or highlighted something
    * closely related (decision 207). It stays in the Stacks until the owner opens it.
    */
-  async resurface(itemId: string, reason: string, at = now()): Promise<ActionResult> {
+  async resurface(
+    itemId: string,
+    reason: string,
+    at = now(),
+    because: CardRef[] = [],
+  ): Promise<ActionResult> {
     const item = await this.item(itemId);
     if (!item) return { error: "no such item" };
     if (item.shelf !== "stacks") return { error: "only Stacks items are resurfaced" };
     if (item.resurfaced_at !== null) return { error: "the item is already resurfaced" };
+    const statements = [
+      this.db
+        .prepare("UPDATE items SET resurfaced_at = ?, updated_at = ? WHERE user_id = ? AND id = ?")
+        .bind(at, at, this.userId, itemId),
+      this.itemChange(itemId, { resurfaced: true }, at),
+    ];
+    const undo: UndoStep[] = [
+      { op: "set", table: "items", id: itemId, values: { resurfaced_at: null } },
+    ];
+    // An item in the Stacks that suddenly matters again is what a recommendation card is for
+    // (decision 229); a few a day at most, so the board never becomes a reading list.
+    if ((await recommendationsOn(this.db, this.userId, at)) < RECOMMENDATIONS_PER_DAY) {
+      const card = new Cards(this.db, this.userId).postStatements(
+        {
+          kind: "recommendation",
+          body: `“${itemLabel(item)}” is worth a second look. ${reason}`,
+          refs: [{ type: "item", id: itemId }, ...because],
+          data: { itemId },
+          subject: { type: "item", id: itemId },
+          runId: this.runId,
+        },
+        at,
+      );
+      statements.push(...card.statements);
+      undo.push({ op: "set", table: "cards", id: card.id, values: { state: "dismissed" } });
+    }
     return this.commit(
-      [
-        this.db
-          .prepare(
-            "UPDATE items SET resurfaced_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
-          )
-          .bind(at, at, this.userId, itemId),
-        this.itemChange(itemId, { resurfaced: true }, at),
-      ],
+      statements,
       {
         action: "resurface",
         targetType: "item",
         targetId: itemId,
         summary: `Brought “${itemLabel(item)}” back to Up next`,
         reason,
-        undo: [{ op: "set", table: "items", id: itemId, values: { resurfaced_at: null } }],
+        undo,
       },
       at,
     );
@@ -595,6 +619,8 @@ export class LibrarianActions {
       origin: AcquisitionOrigin;
       entryId?: string | null;
       highlightId?: string | null;
+      /** The Chat answer that asked for it, when the owner asked in Chat. */
+      chatMessageId?: string | null;
     },
     at = now(),
   ): Promise<ActionResult> {
@@ -657,8 +683,23 @@ export class LibrarianActions {
         createdAt: at,
       }),
     ];
+    // The suggestion is shown as an Acquisition card (decision 212); undo takes it off the board.
+    const card = new Cards(this.db, this.userId).postStatements(
+      {
+        kind: "acquisition",
+        body: proposal.reason,
+        refs: [{ type: "acquisition", id }],
+        subject: { type: "acquisition", id },
+        origin: proposal.chatMessageId ? "chat" : "automatic",
+        chatMessageId: proposal.chatMessageId ?? null,
+        runId: this.runId,
+      },
+      at,
+    );
+    statements.push(...card.statements);
     const undo: UndoStep[] = [
       { op: "set", table: "acquisitions", id, values: { state: "withdrawn" } },
+      { op: "set", table: "cards", id: card.id, values: { state: "dismissed" } },
     ];
     if (proposal.entryId) {
       const entry = await this.db
@@ -737,41 +778,6 @@ export class LibrarianActions {
       },
       at,
     );
-  }
-
-  /** Statements that post to the Bulletin. Not a change to the library, so it has no activity. */
-  bulletinStatements(
-    kind: BulletinKind,
-    body: string,
-    refs: BulletinRef[],
-    at = now(),
-  ): { id: string; statements: D1PreparedStatement[] } {
-    const id = newId();
-    const clean = refs.map(({ type, id: refId }) => ({ type, id: refId }));
-    return {
-      id,
-      statements: [
-        this.db
-          .prepare(
-            "INSERT INTO bulletin_entries (id, user_id, kind, body, refs, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-          )
-          .bind(id, this.userId, kind, body, JSON.stringify(clean), at, at),
-        changeRow(this.db, this.userId, "bulletin_entry", id, {
-          kind,
-          body,
-          refs: clean,
-          reply: null,
-          repliedAt: null,
-          createdAt: at,
-        }),
-      ],
-    };
-  }
-
-  async postBulletin(kind: BulletinKind, body: string, refs: BulletinRef[]): Promise<string> {
-    const { id, statements } = this.bulletinStatements(kind, body, refs);
-    await this.db.batch(statements);
-    return id;
   }
 }
 

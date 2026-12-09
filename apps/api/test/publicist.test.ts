@@ -15,6 +15,7 @@ import {
   type SourceRef,
 } from "@library/schema";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cardTools } from "../src/agent/cards";
 import { groundingTools, publicistTools } from "../src/agent/publicist";
 import { agentRuntime } from "../src/agent/runtime";
 import { publicistSchedule } from "../src/agent/schedule";
@@ -463,7 +464,7 @@ describe("pitch volume", () => {
         if (id === userId) runs.push(`${task.kind}:${operationId}`);
         return { runId: "", status: "skipped" as const };
       },
-      ask: async () => ({ answer: "", citations: [] }),
+      ask: async () => ({ answer: "", citations: [], outside: null }),
       draft: async () => {
         throw new Error("not expected");
       },
@@ -1102,13 +1103,12 @@ describe("nothing can post to an external platform", () => {
     for (const name of names)
       expect(name).not.toMatch(/post|publish|share|send|tweet|upload|email/);
     // The Librarian's only "post" writes to the owner's own Bulletin.
-    const librarian = librarianTools({
-      env: () => testEnv,
-      userId: () => "nobody",
-      run: () => null,
-    }).map((t) => t.name);
+    const librarianHost = { env: () => testEnv, userId: () => "nobody", run: () => null };
+    const librarian = [...librarianTools(librarianHost), ...cardTools(librarianHost)].map(
+      (t) => t.name,
+    );
     expect(librarian.filter((n) => /post|publish|share|send|tweet|upload|email/.test(n))).toEqual([
-      "post_bulletin",
+      "post_card",
     ]);
   });
 

@@ -8,7 +8,7 @@ import type { ToolRegistration } from "@earendil-works/pi-durable";
 import { arr, int, num, obj, oneOf, opt, str } from "@earendil-works/pi-schema";
 import { BudgetRefused, type WebResult } from "@library/ai";
 import { contentText } from "@library/reader/text";
-import type { AcquisitionOrigin, Boldness, BulletinRef } from "@library/schema";
+import type { AcquisitionOrigin, Boldness } from "@library/schema";
 import { modelsFor } from "../ai";
 import { itemEnrichment } from "../enrichment";
 import { Highlights } from "../highlights";
@@ -17,6 +17,7 @@ import { Library } from "../library";
 import { Members } from "../membership";
 import { upNext } from "../review";
 import { search } from "../search";
+import { instructionOf } from "./cards";
 import type { AgentTaskKind } from "./runtime";
 
 /** What a tool call needs from the object running it. */
@@ -26,9 +27,11 @@ export interface ToolHost {
   /** The run a conversation belongs to. */
   run(conversation: string): {
     id: string;
-    kind: AgentTaskKind | "ask" | "insights";
+    kind: AgentTaskKind | "insights";
     highlightId: string | null;
     commentId?: string | null;
+    /** For a Chat run: the answer it writes. */
+    chatMessageId?: string | null;
   } | null;
 }
 
@@ -36,6 +39,8 @@ export interface ToolHost {
 export const SEARCHES_PER_RUN = 6;
 /** Most web searches one upkeep run may make to fill the gaps it finds (decision 214). */
 export const GAP_SEARCHES_PER_RUN = 3;
+/** Most web searches one Chat answer may make (decision 268). */
+export const CHAT_SEARCHES_PER_RUN = 3;
 
 /** Most Acquisitions one run may propose, by Membership boldness. */
 export const PROPOSALS_PER_RUN: Record<Boldness, number> = { cautious: 3, balanced: 5, bold: 10 };
@@ -147,21 +152,30 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
   });
   const searchWeb: ToolRegistration<typeof WebArgs> = {
     name: "search_web",
-    description: `Search the web (only in a discovery run, at most ${SEARCHES_PER_RUN} searches, or to fill a gap in an upkeep run, at most ${GAP_SEARCHES_PER_RUN}). Returns addresses with a title and a description; each says whether it is already in the library, already suggested or declined. Results never go into a page: suggest them as Acquisitions.`,
+    description: `Search the web (only in a discovery run, at most ${SEARCHES_PER_RUN} searches; to fill a gap in an upkeep run, at most ${GAP_SEARCHES_PER_RUN}; or in Chat, at most ${CHAT_SEARCHES_PER_RUN}). Returns addresses with a title and a description; each says whether it is already in the library, already suggested or declined. Results never go into a page: suggest them as Acquisitions, or in Chat mention them only in the part of the answer that comes from outside the library.`,
     parameters: WebArgs,
     replay: "safe",
     async execute({ query }, api) {
       const run = host.run(String(api.conversationId));
-      if (run?.kind !== "discover" && run?.kind !== "upkeep")
-        return text("Not done: web search is only for discovery and upkeep runs.", true);
+      if (run?.kind !== "discover" && run?.kind !== "upkeep" && run?.kind !== "chat")
+        return text("Not done: web search is only for discovery, upkeep and Chat.", true);
       const made = searches.get(run.id) ?? 0;
-      const cap = run.kind === "upkeep" ? GAP_SEARCHES_PER_RUN : SEARCHES_PER_RUN;
+      const cap =
+        run.kind === "upkeep"
+          ? GAP_SEARCHES_PER_RUN
+          : run.kind === "chat"
+            ? CHAT_SEARCHES_PER_RUN
+            : SEARCHES_PER_RUN;
       if (made >= cap) return text(`Not done: at most ${cap} searches per run.`, true);
       searches.set(run.id, made + 1);
       const env = host.env();
       let results: WebResult[];
       try {
-        results = await (await modelsFor(env, host.userId())).webSearch(query, "optional");
+        // A search the owner's question needs is standard work, like Chat itself (decision 159).
+        results = await (await modelsFor(env, host.userId())).webSearch(
+          query,
+          run.kind === "chat" ? "standard" : "optional",
+        );
       } catch (error) {
         if (error instanceof BudgetRefused)
           return text("Not done: the monthly budget no longer allows discovery.", true);
@@ -425,6 +439,17 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
         name = name ?? entry.title;
       }
       if (!address) return text("Not done: give an entryId or a url.", true);
+      // In Chat the card is the owner's request, shown in the answer as well (decision 212).
+      let chatMessageId: string | null = null;
+      if (run?.kind === "chat") {
+        const words = await instructionOf(env.DB, host.userId(), run);
+        if (words?.author !== "owner")
+          return text(
+            "Not done: an outside assistant's question gets an answer, not cards on the owner's board.",
+            true,
+          );
+        chatMessageId = run.chatMessageId ?? null;
+      }
       const origin: AcquisitionOrigin = entryId
         ? "periodicals"
         : run?.kind === "references"
@@ -438,6 +463,7 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
           origin,
           entryId: entryId ?? null,
           highlightId: origin === "reference" ? (run?.highlightId ?? null) : null,
+          chatMessageId,
         }),
       );
     },
@@ -464,42 +490,6 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
     },
   };
 
-  const BulletinArgs = obj({
-    kind: oneOf(["insight", "connection", "question"] as const),
-    body: str({ minLength: 1, maxLength: 4000 }),
-    refs: opt(
-      arr(
-        obj({
-          type: oneOf([
-            "item",
-            "highlight",
-            "topic",
-            "acquisition",
-            "activity",
-            "entry",
-            "page",
-          ] as const),
-          id: str(),
-        }),
-        { maxItems: 20 },
-      ),
-    ),
-  });
-  const postBulletin: ToolRegistration<typeof BulletinArgs> = {
-    name: "post_bulletin",
-    description:
-      "Tell the owner something in the Bulletin: an insight, a connection between things in the library, or a question. Be brief and specific.",
-    parameters: BulletinArgs,
-    async execute({ kind, body, refs }, api) {
-      const id = await actions(api.conversationId).postBulletin(
-        kind,
-        body,
-        (refs ?? []) as BulletinRef[],
-      );
-      return text(`Posted to the Bulletin (${id}).`);
-    },
-  };
-
   return [
     searchLibrary,
     readItem,
@@ -521,7 +511,6 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
     searchWeb,
     proposeAcquisition,
     adjustInterest,
-    postBulletin,
   ] as ToolRegistration[];
 }
 

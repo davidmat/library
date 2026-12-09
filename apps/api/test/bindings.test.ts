@@ -23,6 +23,7 @@ describe("bindings", () => {
       "0014_invites_from_admin.sql",
       "0015_shelves.sql",
       "0016_encyclopedia.sql",
+      "0017_chat_and_cards.sql",
     ]);
   });
 

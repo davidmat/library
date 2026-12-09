@@ -5,17 +5,18 @@
  */
 import { ApiError, createClient, unwrap } from "@library/api-client";
 import {
-  Acquisition,
-  AcquisitionAccepted,
-  AcquisitionList,
-  type AcquisitionState,
   Activity,
   ActivityList,
   type AiSetting,
   AiSettings,
   type AiWorkload,
-  BulletinEntry,
-  BulletinList,
+  Card,
+  CardActed,
+  CardList,
+  ChatHistory,
+  ChatMessage,
+  ChatSaved,
+  ChatSent,
   Collection,
   CollectionDetail,
   CollectionList,
@@ -50,7 +51,6 @@ import {
   ItemList,
   ItemMedia,
   type ItemUpdate,
-  LibrarianAnswer,
   LinkList,
   Me,
   Membership,
@@ -176,12 +176,22 @@ export interface Api {
   activity(before?: string): Promise<ActivityList>;
   /** Undoes one action of the Librarian. */
   undo(id: string): Promise<Activity>;
-  bulletin(before?: string): Promise<BulletinList>;
-  /** Replies to a Bulletin entry; the reply reaches the Librarian. */
-  reply(id: string, body: string): Promise<BulletinEntry>;
-  acquisitions(state?: AcquisitionState): Promise<AcquisitionList>;
-  acceptAcquisition(id: string): Promise<AcquisitionAccepted>;
-  declineAcquisition(id: string): Promise<Acquisition>;
+  /** The Bulletin's board, or (`history`) the cards that left it. */
+  bulletin(options?: { history?: boolean; before?: string }): Promise<CardList>;
+  /** Takes one of a card's actions (its `actions[].key`). */
+  actOnCard(id: string, action: string): Promise<CardActed>;
+  dismissCard(id: string): Promise<Card>;
+  /** Chat with the Librarian: the last 7 days. */
+  chat(): Promise<ChatHistory>;
+  /** Says something to the Librarian, optionally about a card (Discuss). */
+  sendChat(body: string, cardId?: string): Promise<ChatSent>;
+  /**
+   * Follows an answer as it is written (server-sent events), calling `onMessage` with each
+   * version, and returns it once done or failed.
+   */
+  followAnswer(id: string, onMessage: (message: ChatMessage) => void): Promise<ChatMessage>;
+  /** Saves an answer as an answer page in the Encyclopedia. */
+  saveAnswer(id: string): Promise<ChatSaved>;
   /** The admin page's AI settings (admins only). */
   aiSettings(): Promise<AiSettings>;
   setAiSetting(workload: AiWorkload, setting: AiSetting): Promise<AiSettings>;
@@ -198,8 +208,6 @@ export interface Api {
   interests(): Promise<InterestProfile>;
   /** Corrects (or with null, clears the correction of) one line of the profile. */
   correctInterest(kind: InterestKind, key: string, correction: number | null): Promise<Interest>;
-  /** Asks the Librarian a question about the library. */
-  ask(question: string): Promise<LibrarianAnswer>;
   /** The Writing desk: pitches the Librarian has checked. */
   pitches(): Promise<PitchList>;
   dismissPitch(id: string): Promise<Pitch>;
@@ -480,30 +488,53 @@ export function createApi(
     async undo(activityId) {
       return Activity.parse(await unwrap(client.POST("/activity/{id}/undo", id(activityId))));
     },
-    async bulletin(before) {
-      return BulletinList.parse(
-        await unwrap(client.GET("/bulletin", { params: { query: before ? { before } : {} } })),
+    async bulletin(options = {}) {
+      const query: { history?: "true"; before?: string } = {};
+      if (options.history) query.history = "true";
+      if (options.before) query.before = options.before;
+      return CardList.parse(await unwrap(client.GET("/bulletin", { params: { query } })));
+    },
+    async actOnCard(cardId, action) {
+      return CardActed.parse(
+        await unwrap(client.POST("/cards/{id}/act", { ...id(cardId), body: { action } })),
       );
     },
-    async reply(entryId, body) {
-      return BulletinEntry.parse(
-        await unwrap(client.POST("/bulletin/{id}/reply", { ...id(entryId), body: { body } })),
+    async dismissCard(cardId) {
+      return Card.parse(await unwrap(client.POST("/cards/{id}/dismiss", id(cardId))));
+    },
+    async chat() {
+      return ChatHistory.parse(await unwrap(client.GET("/chat")));
+    },
+    async sendChat(body, cardId) {
+      return ChatSent.parse(
+        await unwrap(client.POST("/chat", { body: cardId ? { body, cardId } : { body } })),
       );
     },
-    async acquisitions(state) {
-      return AcquisitionList.parse(
-        await unwrap(client.GET("/acquisitions", { params: { query: state ? { state } : {} } })),
-      );
+    async followAnswer(messageId, onMessage) {
+      let latest: ChatMessage | null = null;
+      try {
+        const stream = (await unwrap(
+          client.GET("/chat/{id}/stream", { ...id(messageId), parseAs: "stream" }),
+        )) as ReadableStream<Uint8Array> | null;
+        if (stream) {
+          for await (const data of serverSentEvents(stream)) {
+            if (data === "{}") continue;
+            latest = ChatMessage.parse(JSON.parse(data));
+            onMessage(latest);
+          }
+        }
+      } catch {
+        // The stream is a convenience: the answer is stored, so read it from the conversation.
+      }
+      if (latest && (latest.status === "done" || latest.status === "failed")) return latest;
+      const history = ChatHistory.parse(await unwrap(client.GET("/chat")));
+      const stored = history.messages.find((m) => m.id === messageId);
+      if (!stored) throw new ApiError(404, "the answer is gone");
+      onMessage(stored);
+      return stored;
     },
-    async acceptAcquisition(acquisitionId) {
-      return AcquisitionAccepted.parse(
-        await unwrap(client.POST("/acquisitions/{id}/accept", id(acquisitionId))),
-      );
-    },
-    async declineAcquisition(acquisitionId) {
-      return Acquisition.parse(
-        await unwrap(client.POST("/acquisitions/{id}/decline", id(acquisitionId))),
-      );
+    async saveAnswer(messageId) {
+      return ChatSaved.parse(await unwrap(client.POST("/chat/{id}/page", id(messageId))));
     },
     async pitches() {
       return PitchList.parse(await unwrap(client.GET("/pitches")));
@@ -589,11 +620,6 @@ export function createApi(
         await unwrap(client.PUT("/interests", { body: { kind, key, correction } })),
       );
     },
-    async ask(question) {
-      return LibrarianAnswer.parse(
-        await unwrap(client.POST("/librarian/ask", { body: { question } })),
-      );
-    },
     async register(token, name) {
       const { challengeId, options } = await unwrap(
         client.POST("/auth/register/options", { body: { token, name } }),
@@ -626,4 +652,30 @@ export function createApi(
       await unwrap(client.POST("/auth/sign-out"));
     },
   };
+}
+
+/** The `data` of each server-sent event in a stream. */
+export async function* serverSentEvents(
+  stream: ReadableStream<Uint8Array>,
+): AsyncGenerator<string> {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (value) buffer += decoder.decode(value, { stream: true });
+    let end = buffer.indexOf("\n\n");
+    while (end >= 0) {
+      const event = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      const data = event
+        .split("\n")
+        .filter((line) => line.startsWith("data:"))
+        .map((line) => line.slice(5).trimStart())
+        .join("\n");
+      if (data) yield data;
+      end = buffer.indexOf("\n\n");
+    }
+    if (done) return;
+  }
 }

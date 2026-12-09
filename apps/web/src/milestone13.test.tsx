@@ -1,0 +1,285 @@
+/**
+ * Milestone 13 in the web app: the Bulletin's board of cards with their actions, Discuss and
+ * Dismiss, Acquisitions as cards, and Chat with streamed answers, citations, what came from
+ * outside the library, cards asked for in Chat and saving an answer as a page.
+ */
+import type { Acquisition, Card, ChatMessage } from "@library/schema";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Api } from "./api";
+import { BulletinPage, ChatPage } from "./Librarian";
+import { emptyApi } from "./testing";
+
+afterEach(cleanup);
+
+const AT = Date.UTC(2026, 11, 8, 9);
+
+const acquisition = (over: Partial<Acquisition> = {}): Acquisition => ({
+  id: "a1",
+  url: "https://e.example/idem",
+  title: "Idempotent consumers",
+  reason: "Answers your note on duplicate deliveries.",
+  origin: "periodicals",
+  entryId: "e1",
+  highlightId: null,
+  state: "pending",
+  itemId: null,
+  decidedAt: null,
+  createdAt: AT,
+  ...over,
+});
+
+const card = (over: Partial<Card> = {}): Card => ({
+  id: "c1",
+  kind: "insight",
+  origin: "automatic",
+  state: "new",
+  body: "Two of your sources disagree on retries.",
+  refs: [{ type: "item", id: "i1", label: "Retries and backoff" }],
+  actions: [{ key: "noted", label: "Noted" }],
+  lines: [],
+  acquisition: null,
+  chatMessageId: null,
+  actedWith: null,
+  actedAt: null,
+  createdAt: AT,
+  updatedAt: AT,
+  ...over,
+});
+
+const message = (over: Partial<ChatMessage> = {}): ChatMessage => ({
+  id: "m1",
+  author: "owner",
+  authorName: null,
+  body: "What have I saved about retries?",
+  outside: null,
+  citations: [],
+  steps: [],
+  status: "done",
+  replyTo: null,
+  subject: null,
+  cards: [],
+  pageId: null,
+  createdAt: AT,
+  ...over,
+});
+
+describe("the Bulletin", () => {
+  it("shows cards with their actions, Discuss and Dismiss", async () => {
+    const actOnCard = vi.fn(async (id: string, action: string) => ({
+      card: card({ id, state: "acted", actedWith: action, actions: [] }),
+      itemId: null,
+      sourceId: null,
+    }));
+    const dismissCard = vi.fn(async (id: string) => card({ id, state: "dismissed", actions: [] }));
+    const api: Api = {
+      ...emptyApi(),
+      bulletin: vi.fn(async () => ({
+        cards: [card(), card({ id: "c2", kind: "contradiction", body: "A contradiction." })],
+        next: null,
+      })),
+      actOnCard,
+      dismissCard,
+    };
+    render(<BulletinPage api={api} />);
+    // The first render in the file can be slow on a loaded runner.
+    const insight = await screen.findByRole("article", { name: "Insight" }, { timeout: 5000 });
+    expect(within(insight).getByText(/disagree on retries/)).toBeTruthy();
+    expect(within(insight).getByRole("link", { name: "Discuss" }).getAttribute("href")).toBe(
+      "/chat?card=c1",
+    );
+    expect(within(insight).queryByLabelText("Reply")).toBeNull(); // threaded replies are gone
+    fireEvent.click(within(insight).getByRole("button", { name: "Noted" }));
+    await waitFor(() => expect(actOnCard).toHaveBeenCalledWith("c1", "noted"));
+    expect(await within(insight).findByText("Acted on", {}, { timeout: 5000 })).toBeTruthy();
+
+    const contradiction = screen.getByRole("article", { name: "Contradiction" });
+    fireEvent.click(within(contradiction).getByRole("button", { name: "Dismiss" }));
+    expect(await within(contradiction).findByText("Dismissed")).toBeTruthy();
+    expect(dismissCard).toHaveBeenCalledWith("c2");
+  });
+
+  it("accepts an Acquisition card, and lists the history on its own tab", async () => {
+    const actOnCard = vi.fn(async (id: string, action: string) => ({
+      card: card({
+        id,
+        kind: "acquisition",
+        state: "acted",
+        actedWith: action,
+        actions: [],
+        acquisition: acquisition({ state: "accepted", itemId: "new" }),
+      }),
+      itemId: "new",
+      sourceId: null,
+    }));
+    const bulletin = vi.fn(async (options?: { history?: boolean }) => ({
+      cards: options?.history
+        ? [card({ id: "old", state: "faded", body: "An old insight.", actions: [] })]
+        : [
+            card({
+              kind: "acquisition",
+              body: "Answers your note on duplicate deliveries.",
+              acquisition: acquisition(),
+              actions: [
+                { key: "accept", label: "Accept" },
+                { key: "decline", label: "Decline" },
+              ],
+            }),
+          ],
+      next: null,
+    }));
+    render(<BulletinPage api={{ ...emptyApi(), bulletin, actOnCard }} />);
+    const found = await screen.findByRole("article", { name: "Acquisition" });
+    expect(within(found).getByRole("link", { name: "Idempotent consumers" })).toBeTruthy();
+    expect(within(found).getByText("From Periodicals")).toBeTruthy();
+    fireEvent.click(within(found).getByRole("button", { name: "Accept" }));
+    expect(
+      (await within(found).findByRole("link", { name: "Open the item" })).getAttribute("href"),
+    ).toBe("/items/new");
+    expect(actOnCard).toHaveBeenCalledWith("c1", "accept");
+
+    fireEvent.click(screen.getByRole("link", { name: "History" }));
+    expect(await screen.findByText("An old insight.")).toBeTruthy();
+    expect(screen.getByText("Faded")).toBeTruthy();
+    expect(bulletin).toHaveBeenLastCalledWith({ history: true });
+  });
+
+  it("undoes one line of a changes card", async () => {
+    const changes = card({
+      kind: "changes",
+      body: "The Librarian made 2 changes to the library today.",
+      lines: [
+        { activityId: "x1", summary: "Moved “Old essay” to the Stacks", undone: false },
+        { activityId: "x2", summary: "Revised “Retries”", undone: false },
+      ],
+      actions: [
+        { key: "undo:x1", label: "Undo" },
+        { key: "undo:x2", label: "Undo" },
+        { key: "keep", label: "Keep all" },
+      ],
+    });
+    const actOnCard = vi.fn(async () => ({
+      card: {
+        ...changes,
+        lines: changes.lines.map((l) => (l.activityId === "x1" ? { ...l, undone: true } : l)),
+        actions: changes.actions.filter((a) => a.key !== "undo:x1"),
+      },
+      itemId: null,
+      sourceId: null,
+    }));
+    render(
+      <BulletinPage
+        api={{ ...emptyApi(), bulletin: async () => ({ cards: [changes], next: null }), actOnCard }}
+      />,
+    );
+    const found = await screen.findByRole("article", { name: "Changes" });
+    fireEvent.click(
+      within(found).getByRole("button", { name: "Undo: Moved “Old essay” to the Stacks" }),
+    );
+    expect(await within(found).findByText("Undone")).toBeTruthy();
+    expect(actOnCard).toHaveBeenCalledWith("c1", "undo:x1");
+    expect(within(found).getByRole("button", { name: "Undo: Revised “Retries”" })).toBeTruthy();
+  });
+});
+
+describe("Chat", () => {
+  it("streams the answer, with its sources, what came from outside, and saves it as a page", async () => {
+    const answer = message({
+      id: "m2",
+      author: "librarian",
+      body: "Add jitter to retries [highlight:h1].",
+      replyTo: "m1",
+      status: "done",
+      citations: [
+        {
+          type: "highlight",
+          id: "h1",
+          itemId: "i9",
+          title: "Retries and backoff",
+          quote: "Retries need jitter",
+        },
+        { type: "page", id: "p1", itemId: null, title: "Retries", quote: null },
+      ],
+      outside: "Most cloud SDKs already add jitter.",
+    });
+    const followAnswer = vi.fn(async (_id: string, on: (m: ChatMessage) => void) => {
+      on({ ...answer, status: "answering", body: "", steps: ["Searched the library"] });
+      on(answer);
+      return answer;
+    });
+    const sendChat = vi.fn(async (body: string) => ({
+      message: message({ body }),
+      answer: { ...answer, status: "pending" as const, body: "", citations: [], outside: null },
+    }));
+    const saveAnswer = vi.fn(async () => ({ pageId: "p9", message: { ...answer, pageId: "p9" } }));
+    render(<ChatPage api={{ ...emptyApi(), sendChat, followAnswer, saveAnswer }} />);
+    fireEvent.change(await screen.findByLabelText("Message the Librarian"), {
+      target: { value: "How should my consumers retry?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    const sources = await screen.findByRole("list", { name: "Sources" });
+    expect(sendChat).toHaveBeenCalledWith("How should my consumers retry?", undefined);
+    expect(screen.getByText("Add jitter to retries.")).toBeTruthy();
+    expect(
+      within(sources)
+        .getAllByRole("link")
+        .map((a) => a.getAttribute("href")),
+    ).toEqual(["/items/i9", "/encyclopedia/p1"]);
+    const outside = screen.getByRole("complementary", { name: "From outside the library" });
+    expect(within(outside).getByText(/cloud SDKs/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save as a page" }));
+    expect((await screen.findByRole("link", { name: "an answer page" })).getAttribute("href")).toBe(
+      "/encyclopedia/p9",
+    );
+  });
+
+  it("opens about a card (Discuss), and shows cards asked for in Chat with their actions", async () => {
+    const asked = card({
+      id: "c5",
+      kind: "collection_suggestion",
+      origin: "chat",
+      body: "Add two retry pieces to “Reliability”.",
+      actions: [{ key: "add", label: "Add to the Collection" }],
+      chatMessageId: "m2",
+    });
+    const actOnCard = vi.fn(async () => ({
+      card: { ...asked, state: "acted" as const, actedWith: "add", actions: [] },
+      itemId: null,
+      sourceId: null,
+    }));
+    const api: Api = {
+      ...emptyApi(),
+      chat: vi.fn(async () => ({
+        messages: [
+          message({ subject: card(), body: "Why do they disagree?" }),
+          message({
+            id: "m2",
+            author: "librarian",
+            body: "One measures latency [item:i1].",
+            replyTo: "m1",
+            cards: [asked],
+          }),
+          message({
+            id: "m3",
+            author: "assistant",
+            authorName: "Claude",
+            body: "What did they save on queues?",
+          }),
+        ],
+        keepDays: 7,
+      })),
+      bulletin: vi.fn(async () => ({ cards: [card()], next: null })),
+      actOnCard,
+    };
+    render(<ChatPage api={api} cardId="c1" />);
+    expect(await screen.findByText(/Discussing the card/)).toBeTruthy();
+    expect(
+      screen.getByRole("listitem", { name: "Claude (connected assistant) said" }),
+    ).toBeTruthy();
+    const shown = screen.getByRole("article", { name: "Collection suggestion" });
+    expect(within(shown).getByText("Asked in Chat")).toBeTruthy();
+    fireEvent.click(within(shown).getByRole("button", { name: "Add to the Collection" }));
+    expect(await within(shown).findByText("Acted on")).toBeTruthy();
+    expect(actOnCard).toHaveBeenCalledWith("c5", "add");
+  });
+});

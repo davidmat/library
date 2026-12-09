@@ -1,28 +1,12 @@
 /**
- * The Bulletin and Acquisitions as the owner sees them (docs/product-spec.md, "The Librarian").
- * The Librarian writes to both through `LibrarianActions`; the owner reads, replies, accepts and
- * declines here.
+ * Acquisitions (docs/product-spec.md, "The Librarian"): what the Librarian suggests, each shown
+ * as a Bulletin card (./cards.ts). The Librarian proposes through `LibrarianActions`; the owner
+ * accepts or declines on the card, and outside assistants accept over MCP.
  */
-import type {
-  Acquisition,
-  AcquisitionState,
-  BulletinEntry,
-  BulletinKind,
-  BulletinList,
-  BulletinRef,
-} from "@library/schema";
+import type { Acquisition, AcquisitionState } from "@library/schema";
+import { Cards } from "./cards";
 import { changeRow } from "./changes";
 import { newId, now } from "./util";
-
-interface BulletinRow {
-  id: string;
-  kind: BulletinKind;
-  body: string;
-  refs: string;
-  reply: string | null;
-  replied_at: number | null;
-  created_at: number;
-}
 
 interface AcquisitionRow {
   id: string;
@@ -57,104 +41,6 @@ function toAcquisition(row: AcquisitionRow): Acquisition {
   };
 }
 
-export class Bulletin {
-  constructor(
-    private readonly db: D1Database,
-    readonly userId: string,
-  ) {}
-
-  /** Newest first, with a label for each reference. */
-  async list(limit = 30, before?: string): Promise<BulletinList> {
-    const [at, id] = before ? cursorParts(before) : [Number.MAX_SAFE_INTEGER, ""];
-    const { results } = await this.db
-      .prepare(
-        `SELECT id, kind, body, refs, reply, replied_at, created_at FROM bulletin_entries
-         WHERE user_id = ? AND deleted_at IS NULL AND (created_at < ? OR (created_at = ? AND id > ?))
-         ORDER BY created_at DESC, id LIMIT ?`,
-      )
-      .bind(this.userId, at, at, id, limit + 1)
-      .all<BulletinRow>();
-    const page = await Promise.all(results.slice(0, limit).map((row) => this.toEntry(row)));
-    const last = page.at(-1);
-    return {
-      entries: page,
-      next: results.length > limit && last ? `${last.createdAt}.${last.id}` : null,
-    };
-  }
-
-  async get(id: string): Promise<BulletinEntry | null> {
-    const row = await this.db
-      .prepare(
-        "SELECT id, kind, body, refs, reply, replied_at, created_at FROM bulletin_entries WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
-      )
-      .bind(this.userId, id)
-      .first<BulletinRow>();
-    return row ? this.toEntry(row) : null;
-  }
-
-  private async toEntry(row: BulletinRow): Promise<BulletinEntry> {
-    const refs = JSON.parse(row.refs) as BulletinRef[];
-    return {
-      id: row.id,
-      kind: row.kind,
-      body: row.body,
-      refs: await Promise.all(refs.map(async (ref) => ({ ...ref, label: await this.label(ref) }))),
-      reply: row.reply,
-      repliedAt: row.replied_at,
-      createdAt: row.created_at,
-    };
-  }
-
-  private async label(ref: BulletinRef): Promise<string | null> {
-    const query: Record<BulletinRef["type"], string> = {
-      item: "SELECT COALESCE(title, url) AS label FROM items WHERE user_id = ? AND id = ?",
-      highlight: "SELECT quote AS label FROM highlights WHERE user_id = ? AND id = ?",
-      topic: "SELECT name AS label FROM topics WHERE user_id = ? AND id = ?",
-      acquisition:
-        "SELECT COALESCE(title, url) AS label FROM acquisitions WHERE user_id = ? AND id = ?",
-      activity: "SELECT summary AS label FROM activities WHERE user_id = ? AND id = ?",
-      entry: "SELECT COALESCE(title, url) AS label FROM entries WHERE user_id = ? AND id = ?",
-      page: "SELECT title AS label FROM pages WHERE user_id = ? AND id = ?",
-    };
-    const row = await this.db
-      .prepare(query[ref.type])
-      .bind(this.userId, ref.id)
-      .first<{ label: string | null }>();
-    return row?.label ?? null;
-  }
-
-  /** The owner replies to an entry. The reply reaches the Librarian (the caller starts the run). */
-  async reply(id: string, body: string): Promise<BulletinEntry | null> {
-    const at = now();
-    const result = await this.db
-      .prepare(
-        "UPDATE bulletin_entries SET reply = ?, replied_at = ?, updated_at = ? WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
-      )
-      .bind(body, at, at, this.userId, id)
-      .run();
-    if (!result.meta.changes) return null;
-    await changeRow(this.db, this.userId, "bulletin_entry", id, {
-      reply: body,
-      repliedAt: at,
-    }).run();
-    return this.get(id);
-  }
-
-  /** The owner's latest replies, newest first: they steer every run. */
-  async recentReplies(
-    limit = 10,
-  ): Promise<{ id: string; body: string; reply: string; at: number }[]> {
-    const { results } = await this.db
-      .prepare(
-        `SELECT id, body, reply, replied_at AS at FROM bulletin_entries
-         WHERE user_id = ? AND reply IS NOT NULL AND deleted_at IS NULL ORDER BY replied_at DESC LIMIT ?`,
-      )
-      .bind(this.userId, limit)
-      .all<{ id: string; body: string; reply: string; at: number }>();
-    return results;
-  }
-}
-
 export class Acquisitions {
   constructor(
     private readonly db: D1Database,
@@ -184,7 +70,7 @@ export class Acquisitions {
     return row ? toAcquisition(row) : null;
   }
 
-  /** Records the owner's decision, with its behaviour event. */
+  /** Records the owner's decision, with its behaviour event; its card leaves the board. */
   async decide(
     id: string,
     state: "accepted" | "declined",
@@ -213,6 +99,14 @@ export class Acquisitions {
           at,
         ),
     ];
+    statements.push(
+      ...(await new Cards(this.db, this.userId).settleSubjectStatements(
+        "acquisition",
+        id,
+        state === "accepted" ? "accept" : "decline",
+        at,
+      )),
+    );
     // A declined entry goes back to Periodicals as read; it may still expire there.
     if (state === "declined" && current.entryId)
       statements.push(
@@ -226,11 +120,4 @@ export class Acquisitions {
     await this.db.batch(statements);
     return this.get(id);
   }
-}
-
-function cursorParts(cursor: string): [number, string] {
-  const dot = cursor.indexOf(".");
-  const at = Number(cursor.slice(0, dot));
-  if (dot < 0 || !Number.isFinite(at)) throw new RangeError("invalid cursor");
-  return [at, cursor.slice(dot + 1)];
 }

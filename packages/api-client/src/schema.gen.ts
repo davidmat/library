@@ -1024,7 +1024,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The Bulletin, newest first */
+        /** The Bulletin's cards, newest first, or the card history */
         get: operations["bulletin"];
         put?: never;
         post?: never;
@@ -1034,7 +1034,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/bulletin/{id}/reply": {
+    "/cards/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One card */
+        get: operations["getCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/act": {
         parameters: {
             query?: never;
             header?: never;
@@ -1043,8 +1060,77 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Replies to a Bulletin entry */
-        post: operations["reply"];
+        /** Takes one of a card's actions */
+        post: operations["actOnCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cards/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismisses a card: it moves to the card history */
+        post: operations["dismissCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The conversation with the Librarian: the last 7 days */
+        get: operations["chat"];
+        put?: never;
+        /** Says something to the Librarian; the answer follows on its stream */
+        post: operations["sendChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/{id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An answer as it is written, as server-sent events of the message */
+        get: operations["chatStream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/{id}/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saves an answer as an answer page in the Encyclopedia */
+        post: operations["saveChatAnswer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1132,23 +1218,6 @@ export interface paths {
         /** Corrects one line of the profile */
         put: operations["correctInterest"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/librarian/ask": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Asks the Librarian about the library */
-        post: operations["ask"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1434,6 +1503,10 @@ export interface components {
             via: "comment";
             commentId: string;
             pageId: string;
+        } | {
+            /** @constant */
+            via: "chat";
+            messageId: string;
         };
         /** @enum {string} */
         ActivityRole: "librarian" | "publicist" | "assistant";
@@ -1579,30 +1652,60 @@ export interface components {
         BlockType: "paragraph" | "heading" | "code" | "list" | "quote" | "image" | "table" | "math";
         /** @enum {string} */
         Boldness: "cautious" | "balanced" | "bold";
-        BulletinEntry: {
+        Card: {
             id: string;
-            kind: components["schemas"]["BulletinKind"];
+            kind: components["schemas"]["CardKind"];
+            origin: components["schemas"]["CardOrigin"];
+            state: components["schemas"]["CardState"];
             body: string;
-            refs: components["schemas"]["BulletinRef"][];
-            reply: string | null;
-            repliedAt: number | null;
+            refs: components["schemas"]["CardRef"][];
+            actions: components["schemas"]["CardAction"][];
+            lines: components["schemas"]["CardLine"][];
+            acquisition: components["schemas"]["Acquisition"] | null;
+            chatMessageId: string | null;
+            actedWith: string | null;
+            actedAt: number | null;
             createdAt: number;
+            updatedAt: number;
+        };
+        CardAct: {
+            action: string;
+        };
+        CardActed: {
+            card: components["schemas"]["Card"];
+            itemId: string | null;
+            sourceId: string | null;
+        };
+        CardAction: {
+            key: string;
+            label: string;
         };
         /** @enum {string} */
-        BulletinKind: "insight" | "connection" | "change_summary" | "question" | "answer";
-        BulletinList: {
-            entries: components["schemas"]["BulletinEntry"][];
+        CardKind: "recommendation" | "acquisition" | "insight" | "contradiction" | "connection" | "source_suggestion" | "collection_suggestion" | "encyclopedia_update" | "changes" | "question";
+        CardLine: {
+            activityId: string;
+            summary: string;
+            undone: boolean;
+        };
+        CardList: {
+            cards: components["schemas"]["Card"][];
             next: string | null;
         };
-        BulletinRef: {
+        /** @enum {string} */
+        CardOrigin: "automatic" | "chat";
+        CardQuery: {
             /** @enum {string} */
-            type: "item" | "highlight" | "topic" | "acquisition" | "activity" | "entry" | "page";
+            history?: "true" | "false";
+            before?: string;
+        };
+        CardRef: {
+            /** @enum {string} */
+            type: "item" | "highlight" | "topic" | "acquisition" | "activity" | "entry" | "page" | "collection";
             id: string;
             label?: string | null;
         };
-        BulletinReply: {
-            body: string;
-        };
+        /** @enum {string} */
+        CardState: "new" | "seen" | "acted" | "dismissed" | "faded";
         Change: {
             cursor: number;
             entity: components["schemas"]["SyncedEntity"];
@@ -1623,11 +1726,46 @@ export interface components {
             cursor?: number;
             limit?: number;
         };
+        /** @enum {string} */
+        ChatAuthor: "owner" | "librarian" | "assistant";
+        ChatHistory: {
+            messages: components["schemas"]["ChatMessage"][];
+            keepDays: number;
+        };
+        ChatMessage: {
+            id: string;
+            author: components["schemas"]["ChatAuthor"];
+            authorName: string | null;
+            body: string;
+            outside: string | null;
+            citations: components["schemas"]["Citation"][];
+            steps: string[];
+            status: components["schemas"]["ChatStatus"];
+            replyTo: string | null;
+            subject: components["schemas"]["Card"] | null;
+            cards: components["schemas"]["Card"][];
+            pageId: string | null;
+            createdAt: number;
+        };
+        ChatSaved: {
+            pageId: string;
+            message: components["schemas"]["ChatMessage"];
+        };
+        ChatSend: {
+            body: string;
+            cardId?: string;
+        };
+        ChatSent: {
+            message: components["schemas"]["ChatMessage"];
+            answer: components["schemas"]["ChatMessage"];
+        };
+        /** @enum {string} */
+        ChatStatus: "pending" | "answering" | "done" | "failed";
         Citation: {
             /** @enum {string} */
-            type: "item" | "highlight";
+            type: "item" | "highlight" | "page";
             id: string;
-            itemId: string;
+            itemId: string | null;
             title: string | null;
             quote: string | null;
         };
@@ -1977,6 +2115,8 @@ export interface components {
         LibrarianAnswer: {
             answer: string;
             citations: components["schemas"]["Citation"][];
+            /** @default null */
+            outside: string | null;
         };
         Link: {
             id: string;
@@ -2447,7 +2587,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        SyncedEntity: "item" | "snapshot" | "content" | "highlight" | "note" | "collection" | "collection_item" | "rendition" | "tag" | "item_tag" | "topic" | "item_topic" | "link" | "relation_type" | "concept_page" | "page" | "page_kind" | "page_link" | "page_comment" | "source" | "entry" | "activity" | "bulletin_entry" | "acquisition" | "membership" | "interest" | "pitch" | "draft";
+        SyncedEntity: "item" | "snapshot" | "content" | "highlight" | "note" | "collection" | "collection_item" | "rendition" | "tag" | "item_tag" | "topic" | "item_topic" | "link" | "relation_type" | "concept_page" | "page" | "page_kind" | "page_link" | "page_comment" | "source" | "entry" | "activity" | "bulletin_entry" | "card" | "acquisition" | "membership" | "interest" | "pitch" | "draft";
         Tag: {
             id: string;
             name: string;
@@ -4797,6 +4937,7 @@ export interface operations {
     bulletin: {
         parameters: {
             query?: {
+                history?: "true" | "false";
                 before?: string;
             };
             header?: never;
@@ -4811,7 +4952,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BulletinList"];
+                    "application/json": components["schemas"]["CardList"];
                 };
             };
             /** @description The request failed; `error` says why. */
@@ -4825,7 +4966,38 @@ export interface operations {
             };
         };
     };
-    reply: {
+    getCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Card"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    actOnCard: {
         parameters: {
             query?: never;
             header?: never;
@@ -4837,7 +5009,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    body: string;
+                    action: string;
                 };
             };
         };
@@ -4848,7 +5020,165 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BulletinEntry"];
+                    "application/json": components["schemas"]["CardActed"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    dismissCard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Card"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    chat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatHistory"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    sendChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    body: string;
+                    cardId?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSent"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    chatStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent events; each `data:` line is one JSON value. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    saveChatAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSaved"];
                 };
             };
             /** @description The request failed; `error` says why. */
@@ -5113,41 +5443,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Interest"];
-                };
-            };
-            /** @description The request failed; `error` says why. */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiError"];
-                };
-            };
-        };
-    };
-    ask: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    question: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LibrarianAnswer"];
                 };
             };
             /** @description The request failed; `error` says why. */

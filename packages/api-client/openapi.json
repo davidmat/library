@@ -243,6 +243,23 @@
               "pageId"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "via": {
+                "type": "string",
+                "const": "chat"
+              },
+              "messageId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "via",
+              "messageId"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -954,14 +971,20 @@
           "bold"
         ]
       },
-      "BulletinEntry": {
+      "Card": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string"
           },
           "kind": {
-            "$ref": "#/components/schemas/BulletinKind"
+            "$ref": "#/components/schemas/CardKind"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/CardOrigin"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CardState"
           },
           "body": {
             "type": "string"
@@ -969,16 +992,44 @@
           "refs": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BulletinRef"
+              "$ref": "#/components/schemas/CardRef"
             }
           },
-          "reply": {
+          "actions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardAction"
+            }
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardLine"
+            }
+          },
+          "acquisition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Acquisition"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "chatMessageId": {
             "type": [
               "string",
               "null"
             ]
           },
-          "repliedAt": {
+          "actedWith": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "actedAt": {
             "type": [
               "number",
               "null"
@@ -986,36 +1037,127 @@
           },
           "createdAt": {
             "type": "number"
+          },
+          "updatedAt": {
+            "type": "number"
           }
         },
         "required": [
           "id",
           "kind",
+          "origin",
+          "state",
           "body",
           "refs",
-          "reply",
-          "repliedAt",
-          "createdAt"
+          "actions",
+          "lines",
+          "acquisition",
+          "chatMessageId",
+          "actedWith",
+          "actedAt",
+          "createdAt",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
-      "BulletinKind": {
-        "type": "string",
-        "enum": [
-          "insight",
-          "connection",
-          "change_summary",
-          "question",
-          "answer"
-        ]
-      },
-      "BulletinList": {
+      "CardAct": {
         "type": "object",
         "properties": {
-          "entries": {
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "CardActed": {
+        "type": "object",
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/Card"
+          },
+          "itemId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sourceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "card",
+          "itemId",
+          "sourceId"
+        ],
+        "additionalProperties": false
+      },
+      "CardAction": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "additionalProperties": false
+      },
+      "CardKind": {
+        "type": "string",
+        "enum": [
+          "recommendation",
+          "acquisition",
+          "insight",
+          "contradiction",
+          "connection",
+          "source_suggestion",
+          "collection_suggestion",
+          "encyclopedia_update",
+          "changes",
+          "question"
+        ]
+      },
+      "CardLine": {
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "undone": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activityId",
+          "summary",
+          "undone"
+        ],
+        "additionalProperties": false
+      },
+      "CardList": {
+        "type": "object",
+        "properties": {
+          "cards": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BulletinEntry"
+              "$ref": "#/components/schemas/Card"
             }
           },
           "next": {
@@ -1026,12 +1168,35 @@
           }
         },
         "required": [
-          "entries",
+          "cards",
           "next"
         ],
         "additionalProperties": false
       },
-      "BulletinRef": {
+      "CardOrigin": {
+        "type": "string",
+        "enum": [
+          "automatic",
+          "chat"
+        ]
+      },
+      "CardQuery": {
+        "type": "object",
+        "properties": {
+          "history": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "before": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CardRef": {
         "type": "object",
         "properties": {
           "type": {
@@ -1043,7 +1208,8 @@
               "acquisition",
               "activity",
               "entry",
-              "page"
+              "page",
+              "collection"
             ]
           },
           "id": {
@@ -1062,19 +1228,15 @@
         ],
         "additionalProperties": false
       },
-      "BulletinReply": {
-        "type": "object",
-        "properties": {
-          "body": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 4000
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "additionalProperties": false
+      "CardState": {
+        "type": "string",
+        "enum": [
+          "new",
+          "seen",
+          "acted",
+          "dismissed",
+          "faded"
+        ]
       },
       "Change": {
         "type": "object",
@@ -1159,6 +1321,181 @@
         },
         "additionalProperties": false
       },
+      "ChatAuthor": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "librarian",
+          "assistant"
+        ]
+      },
+      "ChatHistory": {
+        "type": "object",
+        "properties": {
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessage"
+            }
+          },
+          "keepDays": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "messages",
+          "keepDays"
+        ],
+        "additionalProperties": false
+      },
+      "ChatMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author": {
+            "$ref": "#/components/schemas/ChatAuthor"
+          },
+          "authorName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "outside": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            }
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChatStatus"
+          },
+          "replyTo": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Card"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Card"
+            }
+          },
+          "pageId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "authorName",
+          "body",
+          "outside",
+          "citations",
+          "steps",
+          "status",
+          "replyTo",
+          "subject",
+          "cards",
+          "pageId",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "ChatSaved": {
+        "type": "object",
+        "properties": {
+          "pageId": {
+            "type": "string"
+          },
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          }
+        },
+        "required": [
+          "pageId",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "ChatSend": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "cardId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "ChatSent": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "$ref": "#/components/schemas/ChatMessage"
+          },
+          "answer": {
+            "$ref": "#/components/schemas/ChatMessage"
+          }
+        },
+        "required": [
+          "message",
+          "answer"
+        ],
+        "additionalProperties": false
+      },
+      "ChatStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "answering",
+          "done",
+          "failed"
+        ]
+      },
       "Citation": {
         "type": "object",
         "properties": {
@@ -1166,14 +1503,18 @@
             "type": "string",
             "enum": [
               "item",
-              "highlight"
+              "highlight",
+              "page"
             ]
           },
           "id": {
             "type": "string"
           },
           "itemId": {
-            "type": "string"
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "title": {
             "type": [
@@ -2849,11 +3190,19 @@
             "items": {
               "$ref": "#/components/schemas/Citation"
             }
+          },
+          "outside": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
           "answer",
-          "citations"
+          "citations",
+          "outside"
         ],
         "additionalProperties": false
       },
@@ -4933,6 +5282,7 @@
           "entry",
           "activity",
           "bulletin_entry",
+          "card",
           "acquisition",
           "membership",
           "interest",
@@ -8594,13 +8944,25 @@
     "/bulletin": {
       "get": {
         "operationId": "bulletin",
-        "summary": "The Bulletin, newest first",
+        "summary": "The Bulletin's cards, newest first, or the card history",
         "security": [
           {
             "session": []
           }
         ],
         "parameters": [
+          {
+            "name": "history",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ]
+            }
+          },
           {
             "name": "before",
             "in": "query",
@@ -8616,7 +8978,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BulletinList"
+                  "$ref": "#/components/schemas/CardList"
                 }
               }
             }
@@ -8634,10 +8996,53 @@
         }
       }
     },
-    "/bulletin/{id}/reply": {
+    "/cards/{id}": {
+      "get": {
+        "operationId": "getCard",
+        "summary": "One card",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/act": {
       "post": {
-        "operationId": "reply",
-        "summary": "Replies to a Bulletin entry",
+        "operationId": "actOnCard",
+        "summary": "Takes one of a card's actions",
         "security": [
           {
             "session": []
@@ -8660,14 +9065,14 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "body": {
+                  "action": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 4000
+                    "maxLength": 100
                   }
                 },
                 "required": [
-                  "body"
+                  "action"
                 ]
               }
             }
@@ -8679,7 +9084,223 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BulletinEntry"
+                  "$ref": "#/components/schemas/CardActed"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cards/{id}/dismiss": {
+      "post": {
+        "operationId": "dismissCard",
+        "summary": "Dismisses a card: it moves to the card history",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Card"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat": {
+      "get": {
+        "operationId": "chat",
+        "summary": "The conversation with the Librarian: the last 7 days",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "sendChat",
+        "summary": "Says something to the Librarian; the answer follows on its stream",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000
+                  },
+                  "cardId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/{id}/stream": {
+      "get": {
+        "operationId": "chatStream",
+        "summary": "An answer as it is written, as server-sent events of the message",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server-sent events; each `data:` line is one JSON value.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/chat/{id}/page": {
+      "post": {
+        "operationId": "saveChatAnswer",
+        "summary": "Saves an answer as an answer page in the Encyclopedia",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSaved"
                 }
               }
             }
@@ -9103,59 +9724,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Interest"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "The request failed; `error` says why.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/librarian/ask": {
-      "post": {
-        "operationId": "ask",
-        "summary": "Asks the Librarian about the library",
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "question": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 2000
-                  }
-                },
-                "required": [
-                  "question"
-                ]
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LibrarianAnswer"
                 }
               }
             }

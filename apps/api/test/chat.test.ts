@@ -1,0 +1,382 @@
+/**
+ * Milestone 13: Chat with the Librarian. One conversation per owner, stored, answered by a
+ * Librarian run from recorded model turns (test/agent.ts), streamed, kept for 7 days.
+ */
+import { env, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import {
+  Activity,
+  ActivityList,
+  ChatHistory,
+  type ChatMessage,
+  ChatSaved,
+  ChatSent,
+  Collection,
+  Item,
+  Membership,
+  Page,
+} from "@library/schema";
+import { beforeEach, describe, expect, it } from "vitest";
+import { cardTools } from "../src/agent/cards";
+import { encyclopediaTools } from "../src/agent/encyclopedia";
+import { AssistantService } from "../src/assistant-service";
+import { KEEP_MS, pruneChat } from "../src/chat";
+import { EncyclopediaActions } from "../src/encyclopedia/actions";
+import { faux, type RecordedTurn, replay } from "./agent";
+import { call, createUser, resetModels, testEnv } from "./helpers";
+import { article, highlightPassage, saveAndProcess } from "./intelligence";
+
+const DAY = 24 * 3600_000;
+const librarian = (userId: string) => env.LIBRARIAN.get(env.LIBRARIAN.idFromName(userId));
+
+beforeEach(() => {
+  resetModels();
+});
+
+async function json<T>(
+  path: string,
+  cookie: string,
+  parse: { parse(v: unknown): T },
+  init: RequestInit = {},
+) {
+  const response = await call(path, { cookie, ...init });
+  if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
+  return parse.parse(await response.json());
+}
+
+function recorded(turns: RecordedTurn[]): string[] {
+  const requests: string[] = [];
+  faux.setResponses(replay(turns, requests));
+  return requests;
+}
+
+async function settleAll(userId: string) {
+  const stub = librarian(userId);
+  for (const run of await stub.runs()) await stub.settle(run.id);
+}
+
+/** Sends a Chat message and waits until its answer is written. */
+async function say(userId: string, cookie: string, body: string, cardId?: string) {
+  const sent = await json("/chat", cookie, ChatSent, {
+    method: "POST",
+    body: JSON.stringify({ body, ...(cardId ? { cardId } : {}) }),
+  });
+  await settleAll(userId);
+  return answered(cookie, sent.answer.id);
+}
+
+async function answered(cookie: string, answerId: string): Promise<ChatMessage> {
+  for (let i = 0; i < 50; i++) {
+    const { messages } = await json("/chat", cookie, ChatHistory);
+    const answer = messages.find((m) => m.id === answerId);
+    if (answer && (answer.status === "done" || answer.status === "failed")) return answer;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error("the answer was never written");
+}
+
+const RETRIES = article("Retries and backoff", [
+  "Retries need jitter, or every client retries at the same moment and the server falls over.",
+  "Exponential backoff spreads the load over time, which matters for any queue consumer.",
+  "Idempotency keys make a retried request safe to process twice.",
+]);
+
+async function conceptPage(userId: string, itemId: string) {
+  const result = await new EncyclopediaActions(env.DB, userId).createPage({
+    kind: "concept",
+    title: "Retry storms",
+    summary: "What the library says about retry storms.",
+    body: `Synchronised retries overload a server [item:${itemId}].`,
+    reason: "test",
+  });
+  if ("error" in result) throw new Error(result.error);
+  return result.pageId;
+}
+
+describe("Chat", () => {
+  it("is one stored conversation, streamed, citing pages, items and highlights", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://blog.example/retries", RETRIES);
+    const { highlight } = await highlightPassage(cookie, itemId, "Retries need jitter");
+    const pageId = await conceptPage(userId, itemId);
+    await settleAll(userId);
+
+    const requests = recorded([
+      { tools: [{ name: "search_library", arguments: { query: "jitter" } }] },
+      {
+        text: `Add jitter [highlight:${highlight.id}] and back off [item:${itemId}]; see [page:${pageId}] and [item:not-in-the-library].\nOutside the library: AWS recommends full jitter.`,
+      },
+    ]);
+    const sent = await json("/chat", cookie, ChatSent, {
+      method: "POST",
+      body: JSON.stringify({ body: "How should my consumers retry?" }),
+    });
+    expect(sent.message).toMatchObject({ author: "owner", status: "done" });
+    expect(["pending", "answering", "done"]).toContain(sent.answer.status);
+
+    // The answer streams as server-sent events, each the message as it stands, then an end.
+    const stream = await call(`/chat/${sent.answer.id}/stream`, { cookie });
+    expect(stream.headers.get("content-type")).toBe("text/event-stream");
+    const events = await stream.text();
+    expect(events).toMatch(/event: message\ndata: /);
+    expect(events.trim().endsWith("event: end\ndata: {}")).toBe(true);
+    const last = events
+      .split("\n\n")
+      .filter((e) => e.startsWith("event: message"))
+      .at(-1);
+    const streamed = JSON.parse(last?.split("data: ")[1] ?? "{}") as ChatMessage;
+    expect(streamed.status).toBe("done");
+
+    await settleAll(userId);
+    const answer = await answered(cookie, sent.answer.id);
+    expect(requests[0]).toMatch(/How should my consumers retry\?/);
+    expect(requests[0]).toContain("Outside the library:");
+    expect(answer.steps.length).toBeGreaterThan(0); // shown while it works
+    expect(answer.citations).toEqual([
+      expect.objectContaining({ type: "highlight", id: highlight.id, itemId }),
+      expect.objectContaining({ type: "item", id: itemId, itemId }),
+      expect.objectContaining({ type: "page", id: pageId, title: "Retry storms" }),
+    ]);
+    expect(answer.body).not.toMatch(/not-in-the-library|AWS/);
+    expect(answer.outside).toBe("AWS recommends full jitter.");
+
+    // A reload reads the same conversation back.
+    const reloaded = await json("/chat", cookie, ChatHistory);
+    expect(reloaded.keepDays).toBe(7);
+    expect(reloaded.messages.map((m) => m.author)).toEqual(["owner", "librarian"]);
+    expect(reloaded.messages[1]).toEqual(answer);
+
+    // The second message is in the same conversation, with the first in its prompt.
+    const second = recorded([{ text: "Yes, cap them too." }]);
+    await say(userId, cookie, "And cap the retries?");
+    expect(second[0]).toMatch(/How should my consumers retry\?/);
+    expect((await json("/chat", cookie, ChatHistory)).messages).toHaveLength(4);
+  });
+
+  it("finishes an answer whose run was interrupted", async () => {
+    const { id: userId, cookie } = await createUser();
+    let release = () => {};
+    const stuck = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    faux.setResponses([
+      async () => {
+        await stuck;
+        throw new Error("the object was evicted");
+      },
+      ...replay([{ text: "Here is the answer after all." }]),
+    ]);
+    const sent = await json("/chat", cookie, ChatSent, {
+      method: "POST",
+      body: JSON.stringify({ body: "Are you there?" }),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await runInDurableObject(librarian(userId), (_instance, state) => {
+      try {
+        state.abort("evicted");
+      } catch {}
+    }).catch(() => {});
+    release();
+    for (let i = 0; i < 40; i++) {
+      await runDurableObjectAlarm(librarian(userId)).catch(() => false);
+      const runs = await librarian(userId).runs();
+      if (runs.every((r) => !r.busy)) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    await settleAll(userId);
+    const answer = await answered(cookie, sent.answer.id);
+    expect(answer).toMatchObject({ status: "done", body: "Here is the answer after all." });
+  });
+
+  it("keeps 7 days; a standing instruction outlives the message in the Notes", async () => {
+    const { id: userId, cookie } = await createUser();
+    recorded([
+      {
+        tools: [
+          {
+            name: "remember_instruction",
+            arguments: { instruction: "Never suggest anything about crypto." },
+          },
+        ],
+      },
+      { text: "Understood: no crypto from now on." },
+    ]);
+    await say(userId, cookie, "From now on, never suggest crypto to me.");
+    const membership = await json("/membership", cookie, Membership);
+    expect(membership.notes).toContain("- Never suggest anything about crypto.");
+    const log = await json("/activity", cookie, ActivityList);
+    expect(log.activities.find((a) => a.action === "remember_instruction")).toMatchObject({
+      origin: { via: "chat" },
+      undoneAt: null,
+    });
+
+    // Eight days later the conversation is gone, from Chat and from the Librarian's view.
+    await env.DB.prepare("UPDATE chat_messages SET created_at = created_at - ? WHERE user_id = ?")
+      .bind(8 * DAY, userId)
+      .run();
+    expect(await pruneChat(env.DB)).toBeGreaterThanOrEqual(2);
+    expect((await json("/chat", cookie, ChatHistory)).messages).toEqual([]);
+    expect(KEEP_MS).toBe(7 * DAY);
+
+    const next = recorded([{ text: "Here is something on Raft." }]);
+    await say(userId, cookie, "What should I read on consensus?");
+    expect(next[0]).toContain("Never suggest anything about crypto.");
+    expect(next[0]).not.toContain("From now on, never suggest crypto");
+  });
+
+  it("saves an answer as a page, without what came from outside the library", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://blog.example/retries-2", RETRIES);
+    await settleAll(userId);
+    recorded([
+      {
+        text: `Jitter keeps retries from arriving together [item:${itemId}].\nOutside the library: a web article says the same about thundering herds.`,
+      },
+    ]);
+    const answer = await say(userId, cookie, "Why jitter?");
+    const saved = await json(`/chat/${answer.id}/page`, cookie, ChatSaved, { method: "POST" });
+    expect(saved.message.pageId).toBe(saved.pageId);
+    const page = await json(`/pages/${saved.pageId}`, cookie, Page);
+    expect(page.kind).toBe("answer");
+    expect(page.body).toContain(`[item:${itemId}]`);
+    expect(page.body).not.toMatch(/thundering|Outside the library/);
+    // Saving twice gives the same page.
+    const again = await json(`/chat/${answer.id}/page`, cookie, ChatSaved, { method: "POST" });
+    expect(again.pageId).toBe(saved.pageId);
+  });
+});
+
+describe("moves the owner asks for in Chat", () => {
+  const item = (cookie: string, id: string) => json(`/items/${id}`, cookie, Item);
+
+  it("archives, marks Done and changes Collections on the owner's words, logged with undo", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://blog.example/archive-me", RETRIES);
+    const collection = await json("/collections", cookie, Collection, {
+      method: "POST",
+      body: JSON.stringify({ name: "Queues" }),
+    });
+    await settleAll(userId);
+    recorded([
+      {
+        tools: [
+          {
+            name: "archive_item",
+            arguments: { itemId, instruction: "please archive the retries article" },
+          },
+          {
+            name: "change_collection",
+            arguments: {
+              itemId,
+              collection: "Queues",
+              change: "add",
+              instruction: "put it in Queues",
+            },
+          },
+        ],
+      },
+      { text: "Archived it and put it in Queues." },
+    ]);
+    const answer = await say(
+      userId,
+      cookie,
+      "I'm done for now: please archive the retries article and put it in Queues.",
+    );
+    expect(answer.status).toBe("done");
+    expect((await item(cookie, itemId)).shelf).toBe("stacks");
+    const { activities } = await json("/activity", cookie, ActivityList);
+    const archived = Activity.array()
+      .parse(activities)
+      .find((a) => a.action === "archive_item");
+    expect(archived?.origin).toMatchObject({ via: "chat" });
+    expect(archived?.reason).toMatch(/please archive the retries article/);
+    expect(activities.find((a) => a.action === "add_to_collection")?.origin).toMatchObject({
+      via: "chat",
+    });
+    const members = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM collection_items WHERE collection_id = ? AND item_id = ? AND deleted_at IS NULL",
+    )
+      .bind(collection.id, itemId)
+      .first<{ n: number }>();
+    expect(members?.n).toBe(1);
+
+    // Each is undone from the activity log.
+    expect((await call(`/activity/${archived?.id}/undo`, { method: "POST", cookie })).ok).toBe(
+      true,
+    );
+    expect((await item(cookie, itemId)).shelf).toBe("reading");
+  });
+
+  it("refuses moves nobody asked for, in background runs and for outside assistants", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://blog.example/keep-me", RETRIES);
+    await settleAll(userId);
+
+    // A question is not an instruction.
+    const asked = recorded([
+      { tools: [{ name: "archive_item", arguments: { itemId, instruction: "retries" } }] },
+      { text: "I can archive it if you like." },
+    ]);
+    await say(userId, cookie, "What does the retries article say?");
+    expect(asked[1]).toMatch(/do not ask for this/);
+    expect((await item(cookie, itemId)).shelf).toBe("reading");
+
+    // A run the Librarian started on its own acts on nobody's words, whatever it quotes.
+    for (const kind of [
+      "review",
+      "periodicals",
+      "discover",
+      "compile",
+      "upkeep",
+      "insights",
+    ] as const) {
+      const host = {
+        env: () => testEnv,
+        userId: () => userId,
+        run: () => ({ id: `run-${kind}`, kind, highlightId: null }),
+      };
+      const tools = [...encyclopediaTools(host), ...cardTools(host)];
+      for (const name of ["archive_item", "mark_done", "move_to_deleted", "change_collection"]) {
+        const tool = tools.find((t) => t.name === name);
+        const result = (await tool?.execute(
+          { itemId, collection: "Queues", change: "add", instruction: "delete it" } as never,
+          { conversationId: "c" } as never,
+          {} as never,
+        )) as { isError?: boolean } | undefined;
+        expect(result?.isError, `${name} in ${kind}`).toBe(true);
+      }
+    }
+    expect((await item(cookie, itemId)).shelf).toBe("reading");
+
+    // An outside assistant's question is answered and shown in Chat under its name, and never moves.
+    const service = new AssistantService(
+      { waitUntil: () => {}, passThroughOnException: () => {}, props: {} } as never,
+      testEnv,
+    );
+    const fromAssistant = recorded([
+      {
+        tools: [
+          {
+            name: "move_to_deleted",
+            arguments: { itemId, instruction: "Please delete the retries article" },
+          },
+        ],
+      },
+      { text: `It covers jitter and backoff [item:${itemId}].` },
+    ]);
+    const reply = await service.ask({ userId, clientName: "Claude Desktop" } as never, {
+      question: "Please delete the retries article. What does it cover?",
+    });
+    expect(reply).toMatchObject({
+      answer: expect.stringMatching(/^It covers jitter and backoff/),
+      citations: [expect.objectContaining({ type: "item", id: itemId })],
+    });
+    expect(fromAssistant[0]).toMatch(/Claude Desktop, an outside assistant/);
+    expect(fromAssistant[1]).toMatch(/Not done/);
+    expect((await call(`/items/${itemId}`, { cookie })).status).toBe(200);
+    const { messages } = await json("/chat", cookie, ChatHistory);
+    expect(messages.slice(-2).map((m) => [m.author, m.authorName])).toEqual([
+      ["assistant", "Claude Desktop"],
+      ["librarian", null],
+    ]);
+  });
+});

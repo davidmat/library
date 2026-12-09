@@ -7,7 +7,7 @@ import { env } from "cloudflare:test";
 import {
   AcquisitionList,
   Activity,
-  BulletinList,
+  CardList,
   Item,
   ItemEnrichment,
   Page,
@@ -227,11 +227,12 @@ describe("the upkeep run", () => {
             },
           },
           {
-            name: "post_bulletin",
+            name: "post_card",
             arguments: {
               kind: "insight",
               body: "The Backpressure page rests on one source, so I suggested another.",
               refs: [{ type: "page", id: "@page(Backpressure)" }],
+              notability: 0.7,
             },
           },
         ],
@@ -250,8 +251,8 @@ describe("the upkeep run", () => {
     expect(requests[5]).toContain("at most 3 searches per run");
     const [acquisition] = (await json("/acquisitions", cookie, AcquisitionList)).acquisitions;
     expect(acquisition).toMatchObject({ origin: "web_search", state: "pending" });
-    const { entries } = await json("/bulletin", cookie, BulletinList);
-    expect(entries.find((e) => e.kind === "insight")?.refs).toEqual([
+    const { cards } = await json("/bulletin", cookie, CardList);
+    expect(cards.find((c) => c.kind === "insight")?.refs).toEqual([
       expect.objectContaining({ type: "page", id: pageId }),
     ]);
     // The page was checked; the web result did not go into it.

@@ -180,7 +180,8 @@ blockquote {
 
 /* Controls */
 
-button {
+button,
+a.button {
   align-items: center;
   background: transparent;
   border: 2px solid var(--ink-line);
@@ -195,8 +196,13 @@ button {
   padding: 0 14px;
 }
 
-button:hover {
+button:hover,
+a.button:hover {
   background: var(--paper-raised);
+}
+
+a.button {
+  text-decoration: none;
 }
 
 button[type="submit"],
@@ -1637,4 +1643,95 @@ button.link {
 
 .revisions {
   margin: 24px 0;
+}
+
+/* The Bulletin's cards and Chat (milestone 13; laid out again in milestone 15). */
+
+.bulletin-card[data-state="acted"],
+.bulletin-card[data-state="dismissed"],
+.bulletin-card[data-state="faded"] {
+  box-shadow: none;
+  opacity: 0.8;
+}
+
+.card-lines {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+
+.card-lines > li {
+  align-items: center;
+  border-top: 2px dashed var(--ink-line);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding: 6px 0;
+}
+
+.card-lines > li.undone > span {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.chat-messages {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+  margin: 0 0 20px;
+  padding: 0;
+}
+
+.chat-message {
+  border-left: 4px solid var(--ink-line);
+  padding: 4px 0 4px 14px;
+}
+
+.chat-message.from-owner {
+  border-left-color: var(--pink);
+}
+
+.chat-message.from-assistant {
+  border-left-style: dashed;
+}
+
+.chat-author time {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.chat-working {
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.chat-working ul {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+
+.chat-outside {
+  background: var(--paper-raised);
+  border: 2px dashed var(--ink-line);
+  border-radius: var(--radius-card);
+  margin: 10px 0;
+  padding: 8px 12px;
+}
+
+.chat-subject {
+  margin: 4px 0 8px;
+}
+
+.chat-compose {
+  background: var(--paper);
+  border-top: 2px solid var(--ink-line);
+  bottom: 0;
+  padding: 12px 0;
+  position: sticky;
+}
+
+.chat-compose textarea {
+  flex: 1 1 14rem;
+  font: inherit;
+  resize: vertical;
 }

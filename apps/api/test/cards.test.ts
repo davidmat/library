@@ -1,0 +1,437 @@
+/**
+ * Milestone 13: the Bulletin as a board of cards. Automatic work posts cards only here; a card
+ * asked for in Chat is the same record in both places; cards are acted on, dismissed or fade.
+ */
+import { env } from "cloudflare:test";
+import {
+  AcquisitionList,
+  Card,
+  CardActed,
+  CardList,
+  ChatHistory,
+  ChatSent,
+  Collection,
+  Item,
+} from "@library/schema";
+import { registerConnector } from "@library/sources";
+import { counterConnector } from "@library/sources/testing";
+import { beforeEach, describe, expect, it } from "vitest";
+import { cardTools } from "../src/agent/cards";
+import { AssistantService } from "../src/assistant-service";
+import { CARD_FADE_MS, Cards, fadeCards, NOTABILITY_THRESHOLD, reportChanges } from "../src/cards";
+import { LibrarianActions } from "../src/librarian";
+import { AGE_AFTER_MS, dailyReview } from "../src/review";
+import { newId } from "../src/util";
+import { faux, type RecordedTurn, replay } from "./agent";
+import { call, createUser, resetModels, testEnv } from "./helpers";
+import { article, highlightPassage, saveAndProcess } from "./intelligence";
+
+const DAY = 24 * 3600_000;
+const librarian = (userId: string) => env.LIBRARIAN.get(env.LIBRARIAN.idFromName(userId));
+
+beforeEach(() => {
+  resetModels();
+});
+
+async function json<T>(
+  path: string,
+  cookie: string,
+  parse: { parse(v: unknown): T },
+  init: RequestInit = {},
+) {
+  const response = await call(path, { cookie, ...init });
+  if (!response.ok) throw new Error(`${path}: ${response.status} ${await response.text()}`);
+  return parse.parse(await response.json());
+}
+
+function recorded(turns: RecordedTurn[]): string[] {
+  const requests: string[] = [];
+  faux.setResponses(replay(turns, requests));
+  return requests;
+}
+
+async function settleAll(userId: string) {
+  const stub = librarian(userId);
+  for (const run of await stub.runs()) await stub.settle(run.id);
+}
+
+const board = async (cookie: string) => (await json("/bulletin", cookie, CardList)).cards;
+const history = async (cookie: string) =>
+  (await json("/bulletin?history=true", cookie, CardList)).cards;
+const act = (cookie: string, id: string, action: string) =>
+  json(`/cards/${id}/act`, cookie, CardActed, {
+    method: "POST",
+    body: JSON.stringify({ action }),
+  });
+
+/** Runs one of the Librarian's card tools as a run of the given kind would. */
+async function tool(
+  userId: string,
+  name: string,
+  args: Record<string, unknown>,
+  kind: "upkeep" | "insights" | "review" = "insights",
+) {
+  const host = {
+    env: () => testEnv,
+    userId: () => userId,
+    run: () => ({ id: `run-${kind}`, kind, highlightId: null }),
+  };
+  const found = cardTools(host).find((t) => t.name === name);
+  if (!found) throw new Error(`no tool ${name}`);
+  const result = (await found.execute(
+    args as never,
+    { conversationId: "c" } as never,
+    {} as never,
+  )) as {
+    output: { text: string }[];
+    isError?: boolean;
+  };
+  return { text: result.output.map((o) => o.text).join(""), error: result.isError === true };
+}
+
+async function addItem(userId: string, title: string, shelf = "reading", ageDays = 0) {
+  const id = newId();
+  const at = Date.now() - ageDays * DAY;
+  await env.DB.prepare(
+    `INSERT INTO items (id, user_id, type, url, title, status, shelf, shelf_changed_at, touched_at, created_at, updated_at)
+     VALUES (?, ?, 'article', ?, ?, 'ready', ?, ?, ?, ?, ?)`,
+  )
+    .bind(id, userId, `https://example.com/${id}`, title, shelf, at, at, at, at)
+    .run();
+  return id;
+}
+
+async function setSpent(userId: string, share: number) {
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET monthly_budget_micro_eur = 10000000 WHERE id = ?").bind(
+      userId,
+    ),
+    env.DB.prepare(
+      "INSERT INTO usage (id, user_id, workload, priority, input_units, output_units, cost_micro_eur, created_at) VALUES (?, ?, 'relate', 'optional', 0, 0, ?, ?)",
+    ).bind(newId(), userId, Math.round(10_000_000 * share), Date.now()),
+  ]);
+}
+
+describe("automatic work", () => {
+  it("posts only to the board, and only past the notability threshold", async () => {
+    const { id: userId, cookie } = await createUser();
+    const pageless = { kind: "insight", body: "Four saves this week argue about retries." };
+    const minor = await tool(userId, "post_card", { ...pageless, notability: 0.3 });
+    expect(minor).toMatchObject({ error: true, text: expect.stringMatching(/threshold/) });
+    expect(NOTABILITY_THRESHOLD).toBe(0.6);
+    expect(await board(cookie)).toEqual([]);
+
+    const notable = await tool(userId, "post_card", { ...pageless, notability: 0.8 });
+    expect(notable.error).toBe(false);
+    const [card] = await board(cookie);
+    expect(card).toMatchObject({
+      kind: "insight",
+      origin: "automatic",
+      state: "new",
+      chatMessageId: null,
+      actions: [{ key: "noted", label: "Noted" }],
+    });
+    // Nothing reached Chat.
+    expect((await json("/chat", cookie, ChatHistory)).messages).toEqual([]);
+  });
+
+  it("stops insight and discovery cards at 80% of the budget; questions go on", async () => {
+    const { id: userId, cookie } = await createUser();
+    await setSpent(userId, 0.85);
+    const insight = await tool(userId, "post_card", {
+      kind: "connection",
+      body: "Two of your saves describe the same incident.",
+      notability: 0.9,
+    });
+    expect(insight).toMatchObject({ error: true, text: expect.stringMatching(/80%/) });
+    const question = await tool(userId, "post_card", {
+      kind: "question",
+      body: "Should the Reference shelf keep tools only?",
+      notability: 0.9,
+    });
+    expect(question.error).toBe(false);
+    expect((await board(cookie)).map((c) => c.kind)).toEqual(["question"]);
+  });
+});
+
+describe("cards and Chat", () => {
+  it("a card asked for in Chat is one record, in the answer and on the board", async () => {
+    const { id: userId, cookie } = await createUser();
+    recorded([
+      {
+        tools: [
+          {
+            name: "post_card",
+            arguments: { kind: "question", body: "Shall I keep watching for Raft papers?" },
+          },
+        ],
+      },
+      { text: "I put a card on the Bulletin." },
+    ]);
+    const sent = await json("/chat", cookie, ChatSent, {
+      method: "POST",
+      body: JSON.stringify({ body: "Put a card up so I remember to decide about Raft." }),
+    });
+    await settleAll(userId);
+    let answer = sent.answer;
+    for (let i = 0; i < 50 && answer.status !== "done"; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      answer =
+        (await json("/chat", cookie, ChatHistory)).messages.find((m) => m.id === answer.id) ??
+        answer;
+    }
+    const [card] = await board(cookie);
+    expect(card).toMatchObject({ origin: "chat", chatMessageId: answer.id });
+    expect(answer.cards).toEqual([card]);
+  });
+
+  it("Discuss opens Chat about the card, with the card in the Librarian's view", async () => {
+    const { id: userId, cookie } = await createUser();
+    const cardId = await new Cards(env.DB, userId).post({
+      kind: "contradiction",
+      body: "Two saves disagree on whether retries need jitter.",
+    });
+    const requests = recorded([{ text: "One measured it, the other assumed it." }]);
+    const sent = await json("/chat", cookie, ChatSent, {
+      method: "POST",
+      body: JSON.stringify({ body: "Which one is right?", cardId }),
+    });
+    await settleAll(userId);
+    expect(requests[0]).toMatch(/about a Bulletin card \(Discuss\)/);
+    expect(requests[0]).toContain("Two saves disagree on whether retries need jitter.");
+    expect((await json(`/cards/${cardId}`, cookie, Card)).state).toBe("seen");
+    expect((await json("/chat", cookie, ChatHistory)).messages[0]?.subject?.id).toBe(cardId);
+    expect(sent.message.subject?.id ?? cardId).toBe(cardId);
+  });
+});
+
+describe("the board and the card history", () => {
+  it("a card leaves the board when acted on or dismissed, fades after 7 days, and stays in history", async () => {
+    const { id: userId, cookie } = await createUser();
+    const cards = new Cards(env.DB, userId);
+    const noted = await cards.post({ kind: "insight", body: "Noted one." });
+    const dismissed = await cards.post({ kind: "connection", body: "Dismissed one." });
+    const fading = await cards.post({ kind: "question", body: "Untouched one." });
+    expect((await board(cookie)).map((c) => c.id).sort()).toEqual(
+      [noted, dismissed, fading].sort(),
+    );
+
+    expect((await act(cookie, noted, "noted")).card.state).toBe("acted");
+    expect(
+      (
+        await call(`/cards/${noted}/act`, {
+          method: "POST",
+          cookie,
+          body: JSON.stringify({ action: "noted" }),
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (await json(`/cards/${dismissed}/dismiss`, cookie, Card, { method: "POST" })).state,
+    ).toBe("dismissed");
+    expect((await board(cookie)).map((c) => c.id)).toEqual([fading]);
+
+    expect(CARD_FADE_MS).toBe(7 * DAY);
+    expect(await fadeCards(env.DB, Date.now() + 8 * DAY, userId)).toBe(1);
+    expect(await board(cookie)).toEqual([]);
+    const past = await history(cookie);
+    expect(Object.fromEntries(past.map((c) => [c.id, c.state]))).toEqual({
+      [noted]: "acted",
+      [dismissed]: "dismissed",
+      [fading]: "faded",
+    });
+    // Another owner cannot see or act on it.
+    const other = await createUser();
+    expect((await call(`/cards/${fading}`, { cookie: other.cookie })).status).toBe(404);
+  });
+});
+
+describe("Acquisition cards", () => {
+  it("accept saves, decline is remembered, a faded one is withdrawn and may come back", async () => {
+    const { id: userId, cookie } = await createUser();
+    const actions = new LibrarianActions(env.DB, userId);
+    const propose = (path: string) =>
+      actions.proposeAcquisition({
+        url: `https://acq.example/${path}`,
+        title: `About ${path}`,
+        reason: `Fills the gap on ${path}.`,
+        origin: "reference",
+      });
+    for (const path of ["accepted", "declined", "faded"])
+      expect(await propose(path)).toHaveProperty("ok");
+    const cards = await board(cookie);
+    expect(cards.map((c) => c.kind)).toEqual(["acquisition", "acquisition", "acquisition"]);
+    const byTitle = (path: string) => {
+      const card = cards.find((c) => c.acquisition?.url === `https://acq.example/${path}`);
+      if (!card) throw new Error(path);
+      return card;
+    };
+    expect(byTitle("accepted").actions.map((a) => a.key)).toEqual(["accept", "decline"]);
+
+    const accepted = await act(cookie, byTitle("accepted").id, "accept");
+    expect(accepted.itemId).toBeTruthy();
+    expect(accepted.card.state).toBe("acted");
+    expect((await json(`/items/${accepted.itemId}`, cookie, Item)).url).toBe(
+      "https://acq.example/accepted",
+    );
+
+    const declined = await act(cookie, byTitle("declined").id, "decline");
+    expect(declined.card.state).toBe("acted");
+    expect(await propose("declined")).toEqual({ error: "the owner declined this before" });
+
+    await fadeCards(env.DB, Date.now() + CARD_FADE_MS + 1, userId);
+    const { acquisitions } = await json("/acquisitions?state=withdrawn", cookie, AcquisitionList);
+    expect(acquisitions.map((a) => a.url)).toEqual(["https://acq.example/faded"]);
+    // Fading is not a decline: it may be suggested again.
+    expect(await propose("faded")).toHaveProperty("ok");
+  });
+});
+
+describe("recommendation cards", () => {
+  it("only for an item that became more relevant, a few a day, and Up next posts none", async () => {
+    const { id: userId, cookie } = await createUser();
+    const stale = await addItem(userId, "An old essay on retries", "stacks", 90);
+    const other = await addItem(userId, "Another old one", "stacks", 90);
+    const third = await addItem(userId, "A third old one", "stacks", 90);
+    const fresh = await saveAndProcess(
+      cookie,
+      "https://blog.example/fresh",
+      article("Retries revisited", [
+        "Retries need jitter, or every client retries at the same moment and the server falls over.",
+        "Exponential backoff spreads the load over time, which matters for any queue consumer.",
+      ]),
+    );
+    const { highlight } = await highlightPassage(cookie, fresh, "Retries need jitter");
+    await settleAll(userId);
+    await json("/up-next", cookie, { parse: (v) => v });
+    expect(await board(cookie)).toEqual([]);
+
+    const recommend = (itemId: string, refs: { type: string; id: string }[]) =>
+      tool(userId, "post_card", {
+        kind: "recommendation",
+        body: "Your new highlight makes this one worth a second look.",
+        itemId,
+        refs,
+        notability: 0.8,
+      });
+    // Without something new that made it more relevant, it is routine ranking: Up next's job.
+    expect((await recommend(stale, [])).error).toBe(true);
+    expect((await recommend(stale, [{ type: "highlight", id: highlight.id }])).error).toBe(false);
+    expect((await recommend(other, [{ type: "highlight", id: highlight.id }])).error).toBe(false);
+    const capped = await recommend(third, [{ type: "highlight", id: highlight.id }]);
+    expect(capped).toMatchObject({ error: true, text: expect.stringMatching(/a day/) });
+
+    const card = (await board(cookie)).find((c) => c.refs.some((r) => r.id === stale));
+    if (!card) throw new Error("no recommendation card");
+    expect(card.actions.map((a) => a.key)).toEqual(["read"]);
+    const read = await act(cookie, card.id, "read");
+    expect(read.itemId).toBe(stale);
+    expect((await json(`/items/${stale}`, cookie, Item)).shelf).toBe("reading");
+  });
+});
+
+describe("suggestion cards", () => {
+  it("subscribes to a suggested source and adds suggested items to a Collection", async () => {
+    const unregister = registerConnector(counterConnector);
+    try {
+      const { id: userId, cookie } = await createUser();
+      const source = await tool(userId, "suggest_source", {
+        kind: "counter",
+        settings: { base: "https://counter.example/feed" },
+        title: "Counter feed",
+        reason: "Three of your saves came from here.",
+        notability: 0.8,
+      });
+      expect(source.error).toBe(false);
+      const a = await addItem(userId, "Queue item A");
+      const b = await addItem(userId, "Queue item B");
+      const collection = await json("/collections", cookie, Collection, {
+        method: "POST",
+        body: JSON.stringify({ name: "Queues" }),
+      });
+      const suggestion = await tool(userId, "suggest_collection", {
+        collectionId: collection.id,
+        itemIds: [a, b],
+        reason: "Both are about queues.",
+        notability: 0.8,
+      });
+      expect(suggestion.error).toBe(false);
+      // Nothing changed before the owner accepts.
+      const count = () =>
+        env.DB.prepare(
+          "SELECT COUNT(*) AS n FROM collection_items WHERE collection_id = ? AND deleted_at IS NULL",
+        )
+          .bind(collection.id)
+          .first<{ n: number }>();
+      expect((await count())?.n).toBe(0);
+
+      const cards = await board(cookie);
+      const sourceCard = cards.find((c) => c.kind === "source_suggestion");
+      const collectionCard = cards.find((c) => c.kind === "collection_suggestion");
+      if (!sourceCard || !collectionCard) throw new Error("missing cards");
+      const subscribed = await act(cookie, sourceCard.id, "subscribe");
+      expect(subscribed.sourceId).toBeTruthy();
+      const row = await env.DB.prepare("SELECT kind FROM sources WHERE id = ?")
+        .bind(subscribed.sourceId)
+        .first();
+      expect(row).toEqual({ kind: "counter" });
+      await act(cookie, collectionCard.id, "add");
+      expect((await count())?.n).toBe(2);
+    } finally {
+      unregister();
+    }
+  });
+});
+
+describe("the changes card", () => {
+  it("is one a day, a line per action, each with its undo", async () => {
+    const { id: userId, cookie } = await createUser();
+    const first = await addItem(userId, "Forgotten one", "reading", 40);
+    const second = await addItem(userId, "Forgotten two", "reading", 40);
+    const at = Date.now();
+    const review = await dailyReview(env.DB, userId, { at });
+    expect(review.cardId).toBeTruthy();
+    // Later the same day, more housekeeping goes on the same card.
+    const third = await addItem(userId, "Forgotten three", "reading", 40);
+    await new LibrarianActions(env.DB, userId).ageToStacks(third, "Untouched.", at + 1000);
+    expect(await reportChanges(env.DB, userId, at + 2000)).toBe(review.cardId);
+    expect(await reportChanges(env.DB, userId, at + 3000)).toBeNull(); // nothing new
+
+    const changes = (await board(cookie)).filter((c) => c.kind === "changes");
+    expect(changes).toHaveLength(1);
+    const [card] = changes;
+    if (!card) throw new Error("no changes card");
+    expect(card.lines).toHaveLength(3);
+    const summaries = card.lines.map((l) => l.summary).join(" ");
+    for (const title of ["Forgotten one", "Forgotten two", "Forgotten three"])
+      expect(summaries).toContain(title);
+    expect(AGE_AFTER_MS).toBe(30 * DAY);
+
+    const line = card.lines.find((l) => l.summary.includes("Forgotten two"));
+    const undone = await act(cookie, card.id, `undo:${line?.activityId}`);
+    expect(undone.card.lines.find((l) => l.activityId === line?.activityId)?.undone).toBe(true);
+    expect(undone.card.state).not.toBe("acted"); // the other lines still wait
+    expect((await json(`/items/${second}`, cookie, Item)).shelf).toBe("reading");
+    expect((await json(`/items/${first}`, cookie, Item)).shelf).toBe("stacks");
+    expect((await act(cookie, card.id, "keep")).card.state).toBe("acted");
+  });
+});
+
+describe("the assistant's view of the Bulletin", () => {
+  it("lists cards for an outside assistant", async () => {
+    const { id: userId } = await createUser();
+    await new Cards(env.DB, userId).post({ kind: "question", body: "A question for the owner." });
+    const service = new AssistantService(
+      { waitUntil() {}, passThroughOnException() {}, props: {} } as never,
+      testEnv,
+    );
+    const { cards } = await service.listCards(userId, {});
+    expect(cards).toEqual([
+      expect.objectContaining({
+        kind: "question",
+        state: "new",
+        body: "A question for the owner.",
+      }),
+    ]);
+  });
+});

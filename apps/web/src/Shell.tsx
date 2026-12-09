@@ -1,6 +1,6 @@
 /**
  * The app shell: the sidebar on desktop, a top bar with a tab bar on phones.
- * Hierarchy: the daily places first (Library, Bulletin, Writing desk), then the owner's
+ * Hierarchy: the daily places first (Library, Encyclopedia, Chat, Bulletin, Writing desk), then the owner's
  * Collections, then what the Librarian keeps (Browse), and settings in the account menu. Add opens
  * the Add dialog from anywhere (decision 209).
  */
@@ -13,14 +13,12 @@ import { Icon, type IconName } from "./Icon";
 const PRIMARY: [string, string, IconName][] = [
   ["/", "Library", "library"],
   ["/encyclopedia", "Encyclopedia", "book"],
+  ["/chat", "Chat", "chat"],
   ["/bulletin", "Bulletin", "bulletin"],
   ["/desk", "Writing desk", "pen"],
 ];
 
-const BROWSE: [string, string][] = [
-  ["/periodicals", "Periodicals"],
-  ["/acquisitions", "Acquisitions"],
-];
+const BROWSE: [string, string][] = [["/periodicals", "Periodicals"]];
 
 export function isCurrent(path: string, href: string) {
   if (href === "/") return path === "/" || path.startsWith("/items/");
