@@ -1,4 +1,4 @@
-import { now } from "./util";
+import { changeRow } from "./changes";
 
 /**
  * Statements that record the owner touching an item: opening it, reading further, a highlight, a
@@ -16,12 +16,9 @@ export function touchStatements(
       .prepare("UPDATE items SET touched_at = ? WHERE user_id = ? AND id = ? AND touched_at < ?")
       .bind(at, userId, itemId, at),
     // Only when touched_at moved: a touch older than the last one changes nothing to sync (#88).
-    db
-      .prepare(
-        `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
-         SELECT ?, 'item', ?, 'upsert', ?, ?
-         WHERE EXISTS (SELECT 1 FROM items WHERE user_id = ? AND id = ? AND touched_at = ?)`,
-      )
-      .bind(userId, itemId, JSON.stringify({ touchedAt: at }), now(), userId, itemId, at),
+    changeRow(db, userId, "item", itemId, { touchedAt: at }, "upsert", {
+      sql: "EXISTS (SELECT 1 FROM items WHERE user_id = ? AND id = ? AND touched_at = ?)",
+      bind: [userId, itemId, at],
+    }),
   ];
 }

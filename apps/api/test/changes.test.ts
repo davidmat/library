@@ -108,11 +108,12 @@ describe("change log", () => {
           /(INSERT INTO|UPDATE) (items|snapshots|contents|highlights|notes|collections|collection_items|renditions|tags|item_tags|topics|item_topics|links|concept_pages|pages|page_kinds|page_links|page_comments|activities|cards|acquisitions|memberships|interests)\b/g,
         ) ?? [];
       // Server-side columns no client syncs: the Collection chips' order, who set an item's
-      // queue flag and type, when upkeep last checked a page, and which changes card reported an
-      // activity.
+      // queue flag and type, when upkeep last checked a page, which changes card reported an
+      // activity, and an Acquisition's claim while it is being accepted (decided_at on a pending
+      // one, issue #88).
       const serverOnly =
         text.match(
-          /UPDATE (items|collections|pages|activities) SET (used_at|type_settled|queued_by|checked_at|card_id) = [^,]*? WHERE/g,
+          /UPDATE (items|collections|pages|activities|acquisitions) SET (used_at|type_settled|queued_by|checked_at|card_id|decided_at) = [^,]*? WHERE/g,
         ) ?? [];
       if (writes.length === 0) continue;
       expect(file).toMatch(
