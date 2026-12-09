@@ -106,6 +106,9 @@ describe("saving", () => {
     await expect.poll(() => card.textContent()).toContain("Saved to Library");
     const chips = card.locator("button.chip");
     expect(await chips.allTextContents()).toEqual(["Reading group", "Work"]);
+    expect(await card.getByRole("link", { name: "Open in Library" }).getAttribute("href")).toMatch(
+      new RegExp(`/items/${itemId}$`),
+    );
 
     // Picking a chip, making a new Collection and writing a note keep the card open.
     await chips.filter({ hasText: "Work" }).click();

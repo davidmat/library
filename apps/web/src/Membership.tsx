@@ -17,7 +17,7 @@ import { AppearanceSetting } from "./Appearance";
 import type { Api } from "./api";
 import { BuildInfo } from "./BuildInfo";
 import { config } from "./config";
-import { PageHeader } from "./Layout";
+import { Failure, Loading, PageHeader } from "./Layout";
 
 const lines = (text: string) =>
   text
@@ -52,42 +52,67 @@ function InterestProfileSection({ api }: { api: Api }) {
     setKey("");
   }
   return (
-    <section aria-label="Interest profile">
-      <h2>Interest profile</h2>
-      <p>
+    <section
+      aria-labelledby="interest-profile"
+      id="interest-profile-section"
+      className="settings-section"
+    >
+      <h2 id="interest-profile">Interest profile</h2>
+      <p className="muted">
         <small>
           Learned from what you save, read, highlight, accept, decline and dismiss. Your corrections
           win over what was learned.
         </small>
       </p>
       {error ? <p role="alert">{error}</p> : null}
-      {interests?.length === 0 ? <p>Nothing learned yet.</p> : null}
-      <ul className="cards">
-        {interests?.map((i) => (
-          <li key={i.id} aria-label={`${KIND_LABEL[i.kind]} ${i.key}`}>
-            {KIND_LABEL[i.kind]}: <strong>{i.key}</strong> {i.weight >= 0 ? "+" : ""}
-            {i.weight.toFixed(2)}{" "}
-            <small>
-              {i.correction !== null ? "set by you" : `learned from ${i.evidence} signals`}
-            </small>{" "}
-            <button type="button" onClick={() => void correct(i.kind, i.key, 1)}>
-              More
-            </button>{" "}
-            <button type="button" onClick={() => void correct(i.kind, i.key, -1)}>
-              Less
-            </button>
-            {i.correction !== null ? (
-              <>
-                {" "}
-                <button type="button" onClick={() => void correct(i.kind, i.key, null)}>
-                  Use learned
+      {interests?.length === 0 ? <p className="muted">Nothing learned yet.</p> : null}
+      {interests && interests.length > 0 ? (
+        <ul className="interest-rows">
+          {interests.map((i) => (
+            <li key={i.id} aria-label={`${KIND_LABEL[i.kind]} ${i.key}`} className="interest-row">
+              <span className="card-kind">{KIND_LABEL[i.kind]}</span>
+              <strong className="grow">{i.key}</strong>
+              <span className="interest-weight">
+                {i.weight >= 0 ? "+" : ""}
+                {i.weight.toFixed(2)}
+              </span>
+              <small className="muted">
+                {i.correction !== null ? "set by you" : `learned from ${i.evidence} signals`}
+              </small>
+              <span className="interest-actions">
+                <button
+                  type="button"
+                  className="small"
+                  onClick={() => void correct(i.kind, i.key, 1)}
+                >
+                  More
                 </button>
-              </>
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={(e) => void add(e, 1)}>
+                <button
+                  type="button"
+                  className="small"
+                  onClick={() => void correct(i.kind, i.key, -1)}
+                >
+                  Less
+                </button>
+                {i.correction !== null ? (
+                  <button
+                    type="button"
+                    className="quiet-action"
+                    onClick={() => void correct(i.kind, i.key, null)}
+                  >
+                    Use learned
+                  </button>
+                ) : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form
+        onSubmit={(e) => void add(e, 1)}
+        className="inline-form"
+        aria-label="Correct an interest"
+      >
         <select
           aria-label="Kind"
           value={kind}
@@ -98,9 +123,9 @@ function InterestProfileSection({ api }: { api: Api }) {
               {KIND_LABEL[k]}
             </option>
           ))}
-        </select>{" "}
-        <input aria-label="Name" value={key} onChange={(e) => setKey(e.target.value)} />{" "}
-        <button type="submit">Want more</button>{" "}
+        </select>
+        <input aria-label="Name" value={key} onChange={(e) => setKey(e.target.value)} />
+        <button type="submit">Want more</button>
         <button type="button" onClick={(e) => void add(e, -1)}>
           Want less
         </button>
@@ -108,6 +133,28 @@ function InterestProfileSection({ api }: { api: Api }) {
     </section>
   );
 }
+
+/** The app's keyboard shortcuts (handled in `Shell.tsx` and `Library.tsx`). */
+const SHORTCUTS: [string, string][] = [
+  ["/", "Search"],
+  ["n", "Add"],
+  ["j / k", "Next and previous row in the Library"],
+  ["Enter", "Open the focused row"],
+  ["e", "Mark the focused Reading row Done"],
+  ["a", "Archive the focused row to the Stacks"],
+  ["Escape", "Close a menu or dialog"],
+];
+
+const SECTIONS: [string, string][] = [
+  ["appearance-section", "Appearance"],
+  ["librarian-section", "The Librarian"],
+  ["publicist-section", "The Publicist"],
+  ["budget-section", "Budget"],
+  ["connectors-section", "Connectors"],
+  ["interest-profile-section", "Interest profile"],
+  ["shortcuts-section", "Keyboard shortcuts"],
+  ["about-build-section", "About this build"],
+];
 
 /** Membership settings, notes and the interest profile. */
 export function MembershipPage({ api }: { api: Api }) {
@@ -127,6 +174,9 @@ export function MembershipPage({ api }: { api: Api }) {
   });
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  // The form as last loaded or saved, to tell whether there are changes to save.
+  const [saved, setSaved] = useState<string | null>(null);
 
   const show = useCallback((m: Membership) => {
     setMembership(m);
@@ -139,13 +189,16 @@ export function MembershipPage({ api }: { api: Api }) {
     setNotes(m.notes);
     setConnectors(m.settings.connectors);
     setPublicist(m.settings.publicist);
+    setSaved(null);
   }, []);
   useEffect(() => {
+    void attempt;
+    setError(null);
     api
       .membership()
       .then(show)
       .catch((e: Error) => setError(e.message));
-  }, [api, show]);
+  }, [api, show, attempt]);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -174,167 +227,254 @@ export function MembershipPage({ api }: { api: Api }) {
     }
   }
 
+  const snapshot = JSON.stringify([
+    interests,
+    exclusions,
+    boldness,
+    frequency,
+    push,
+    budget,
+    notes,
+    connectors,
+    publicist,
+  ]);
+  const dirty = saved !== null && snapshot !== saved;
+  useEffect(() => {
+    if (membership && saved === null) setSaved(snapshot);
+  }, [membership, saved, snapshot]);
+
   if (!membership)
     return (
-      <div>
+      <div className="settings-page">
         <PageHeader title="Membership" />
-        <AppearanceSetting />
-        {error ? <p role="alert">{error}</p> : <p>Loading…</p>}
+        {error ? <Failure message={error} onRetry={() => setAttempt((n) => n + 1)} /> : <Loading />}
       </div>
     );
   return (
-    <div>
-      <PageHeader
-        title="Membership"
-        lede="Your preferences and notes to the Librarian and the Publicist. They read all of it on every run."
-      />
-      <AppearanceSetting />
-      <form onSubmit={save} className="stack-form settings">
-        <fieldset aria-label="Librarian" className="stack-form">
-          <legend>The Librarian</legend>
-          <label>
-            Interests (one per line)
-            <br />
-            <textarea
-              rows={3}
-              value={interests}
-              onChange={(e) => setInterestsText(e.target.value)}
-            />
-          </label>
-          <label>
-            Exclusions: subjects, sites or authors never to suggest (one per line)
-            <br />
-            <textarea rows={3} value={exclusions} onChange={(e) => setExclusions(e.target.value)} />
-          </label>
-          <label>
-            How bold the Librarian may be{" "}
-            <select
-              value={boldness}
-              onChange={(e) => setBoldness(e.target.value as MembershipSettings["boldness"])}
-            >
-              <option value="cautious">Cautious</option>
-              <option value="balanced">Balanced</option>
-              <option value="bold">Bold</option>
-            </select>
-          </label>
-          <label>
-            Bulletin frequency{" "}
-            <select
-              value={frequency}
-              onChange={(e) =>
-                setFrequency(e.target.value as MembershipSettings["bulletinFrequency"])
-              }
-            >
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-            </select>
-          </label>
-          <label>
-            <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} /> At
-            most one push notification a day
-          </label>
-          <label>
-            Monthly budget (EUR){" "}
-            <input
-              type="number"
-              min={0}
-              step="0.5"
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-            />
-          </label>
-          <label>
-            Notes to the Librarian
-            <br />
-            <textarea rows={6} value={notes} onChange={(e) => setNotes(e.target.value)} />
-          </label>
-        </fieldset>
-        <fieldset aria-label="Publicist" className="stack-form">
-          <legend>The Publicist</legend>
-          <p className="meta" style={{ margin: 0 }}>
-            <small>
-              Pitches follow how much you read and highlight: none in a quiet week, up to the number
-              below in a busy one.
-            </small>
+    <div className="settings-page">
+      <PageHeader title="Membership" />
+      <div className="settings-layout">
+        <nav aria-label="Membership sections" className="settings-contents">
+          <ul>
+            {SECTIONS.filter(
+              ([id]) => id !== "connectors-section" || membership.connectorSections.length > 0,
+            ).map(([id, label]) => (
+              <li key={id}>
+                <a href={`#${id}`}>{label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="settings-main">
+          <p className="muted settings-intro">
+            Your preferences and notes to the Librarian and the Publicist. They read all of it on
+            every run.
           </p>
-          {(Object.keys(FORMAT_LABEL) as PitchFormat[]).map((format) => (
-            <label key={format}>
-              <input
-                type="checkbox"
-                checked={publicist.formats.includes(format)}
-                disabled={publicist.formats.length === 1 && publicist.formats.includes(format)}
-                onChange={(e) =>
-                  setPublicist((p) => ({
-                    ...p,
-                    formats: e.target.checked
-                      ? [...p.formats, format]
-                      : p.formats.filter((f) => f !== format),
-                  }))
-                }
-              />{" "}
-              {FORMAT_LABEL[format]}
-            </label>
-          ))}
-          <label>
-            Most pitches a week{" "}
-            <input
-              type="number"
-              min={0}
-              max={10}
-              value={publicist.pitchesPerWeek}
-              onChange={(e) =>
-                setPublicist((p) => ({
-                  ...p,
-                  pitchesPerWeek: Math.max(
-                    0,
-                    Math.min(10, Math.round(Number(e.target.value) || 0)),
-                  ),
-                }))
-              }
-            />
-          </label>
-          <label>
-            Notes to the Publicist
-            <br />
-            <textarea
-              rows={3}
-              value={publicist.notes}
-              onChange={(e) => setPublicist((p) => ({ ...p, notes: e.target.value }))}
-            />
-          </label>
-        </fieldset>
-        {membership.connectorSections.map((section) => (
-          <fieldset key={section.kind} className="stack-form">
-            <legend>{section.label}</legend>
-            {section.fields.map((field) => (
-              <label key={field.name}>
-                {field.label}{" "}
+          <div id="appearance-section">
+            <AppearanceSetting />
+          </div>
+          <form onSubmit={save} className="settings">
+            <fieldset aria-label="Librarian" id="librarian-section">
+              <legend>The Librarian</legend>
+              <label>
+                Interests (one per line)
+                <textarea
+                  rows={3}
+                  value={interests}
+                  onChange={(e) => setInterestsText(e.target.value)}
+                />
+              </label>
+              <label>
+                Exclusions: subjects, sites or authors never to suggest (one per line)
+                <textarea
+                  rows={3}
+                  value={exclusions}
+                  onChange={(e) => setExclusions(e.target.value)}
+                />
+              </label>
+              <div className="field-row">
+                <label>
+                  How bold the Librarian may be
+                  <select
+                    value={boldness}
+                    onChange={(e) => setBoldness(e.target.value as MembershipSettings["boldness"])}
+                  >
+                    <option value="cautious">Cautious</option>
+                    <option value="balanced">Balanced</option>
+                    <option value="bold">Bold</option>
+                  </select>
+                </label>
+                <label>
+                  Bulletin frequency
+                  <select
+                    value={frequency}
+                    onChange={(e) =>
+                      setFrequency(e.target.value as MembershipSettings["bulletinFrequency"])
+                    }
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </label>
+              </div>
+              <label className="check">
+                <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} />
+                At most one push notification a day
+              </label>
+              <label>
+                Notes to the Librarian
+                <textarea rows={6} value={notes} onChange={(e) => setNotes(e.target.value)} />
+              </label>
+            </fieldset>
+            <fieldset aria-label="Publicist" id="publicist-section">
+              <legend>The Publicist</legend>
+              <p className="muted">
+                <small>
+                  Pitches follow how much you read and highlight: none in a quiet week, up to the
+                  number below in a busy one.
+                </small>
+              </p>
+              <div className="check-row">
+                {(Object.keys(FORMAT_LABEL) as PitchFormat[]).map((format) => (
+                  <label key={format} className="check">
+                    <input
+                      type="checkbox"
+                      checked={publicist.formats.includes(format)}
+                      disabled={
+                        publicist.formats.length === 1 && publicist.formats.includes(format)
+                      }
+                      onChange={(e) =>
+                        setPublicist((p) => ({
+                          ...p,
+                          formats: e.target.checked
+                            ? [...p.formats, format]
+                            : p.formats.filter((f) => f !== format),
+                        }))
+                      }
+                    />
+                    {FORMAT_LABEL[format]}
+                  </label>
+                ))}
+              </div>
+              <label className="narrow-field">
+                Most pitches a week
                 <input
-                  type={field.type === "url" ? "url" : "text"}
-                  value={connectors[section.kind]?.[field.name] ?? ""}
+                  type="number"
+                  min={0}
+                  max={10}
+                  value={publicist.pitchesPerWeek}
                   onChange={(e) =>
-                    setConnectors((all) => ({
-                      ...all,
-                      [section.kind]: { ...all[section.kind], [field.name]: e.target.value },
+                    setPublicist((p) => ({
+                      ...p,
+                      pitchesPerWeek: Math.max(
+                        0,
+                        Math.min(10, Math.round(Number(e.target.value) || 0)),
+                      ),
                     }))
                   }
                 />
-                {field.help ? <small> {field.help}</small> : null}
               </label>
-            ))}
-          </fieldset>
-        ))}
-        <div className="save-bar">
-          <button type="submit">Save</button>
+              <label>
+                Notes to the Publicist
+                <textarea
+                  rows={3}
+                  value={publicist.notes}
+                  onChange={(e) => setPublicist((p) => ({ ...p, notes: e.target.value }))}
+                />
+              </label>
+            </fieldset>
+            <fieldset aria-label="Budget" id="budget-section">
+              <legend>Budget</legend>
+              <label className="narrow-field">
+                Monthly budget (EUR)
+                <input
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={budget}
+                  onChange={(e) => setBudget(e.target.value)}
+                />
+              </label>
+              <p className="muted">
+                <small>
+                  At the limit, saves are still summarised and Encyclopedia pages wait for the next
+                  month.
+                </small>
+              </p>
+            </fieldset>
+            {membership.connectorSections.length > 0 ? (
+              <div id="connectors-section">
+                {membership.connectorSections.map((section) => (
+                  <fieldset key={section.kind}>
+                    <legend>{section.label}</legend>
+                    {section.fields.map((field) => (
+                      <label key={field.name}>
+                        {field.label}
+                        <input
+                          type={field.type === "url" ? "url" : "text"}
+                          value={connectors[section.kind]?.[field.name] ?? ""}
+                          onChange={(e) =>
+                            setConnectors((all) => ({
+                              ...all,
+                              [section.kind]: {
+                                ...all[section.kind],
+                                [field.name]: e.target.value,
+                              },
+                            }))
+                          }
+                        />
+                        {field.help ? <small className="muted">{field.help}</small> : null}
+                      </label>
+                    ))}
+                  </fieldset>
+                ))}
+              </div>
+            ) : null}
+            <div className={dirty ? "save-bar dirty" : "save-bar"}>
+              {error ? (
+                <p role="alert">{error}</p>
+              ) : status && !dirty ? (
+                <p role="status">{status}</p>
+              ) : (
+                <p className="muted">{dirty ? "Unsaved changes" : "All changes saved"}</p>
+              )}
+              <button type="submit" className="primary" disabled={!dirty}>
+                Save
+              </button>
+            </div>
+          </form>
+          <InterestProfileSection api={api} />
+          <section aria-labelledby="shortcuts" id="shortcuts-section" className="settings-section">
+            <h2 id="shortcuts">Keyboard shortcuts</h2>
+            <p className="muted">
+              <small>They work anywhere except while typing in a field.</small>
+            </p>
+            <dl className="shortcut-list">
+              {SHORTCUTS.map(([keys, what]) => (
+                <div key={keys}>
+                  <dt>
+                    {keys.split(" / ").map((k, i) => (
+                      <span key={k}>
+                        {i > 0 ? " / " : null}
+                        <kbd>{k}</kbd>
+                      </span>
+                    ))}
+                  </dt>
+                  <dd>{what}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section
+            aria-labelledby="about-build"
+            id="about-build-section"
+            className="settings-section"
+          >
+            <h2 id="about-build">About this build</h2>
+            <BuildInfo api={api} webCommit={config.commit} />
+          </section>
         </div>
-        {status ? <p role="status">{status}</p> : null}
-        {error ? <p role="alert">{error}</p> : null}
-      </form>
-      <InterestProfileSection api={api} />
-      <section aria-labelledby="about-build" className="settings-section">
-        <h2 id="about-build">About this build</h2>
-        <BuildInfo api={api} webCommit={config.commit} />
-      </section>
+      </div>
     </div>
   );
 }

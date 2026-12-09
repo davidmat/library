@@ -4,6 +4,7 @@
  */
 import type { Collection, Highlight, HighlightCreated, Note } from "@library/schema";
 import { capturePage } from "./capture";
+import { WEB_URL } from "./config";
 import { findOnPage, paint, readPageText, selectorForRange } from "./live-text";
 import type { Command, PageHighlights, Reply, Request } from "./messages";
 import { PageUi } from "./ui";
@@ -142,6 +143,7 @@ function start(): void {
           suggested: command.suggested ?? [],
           selected: command.collectionIds,
           dismissAfterMs: command.dismissAfterMs,
+          openHref: `${WEB_URL}/items/${encodeURIComponent(saved)}`,
           onCollections: async (collectionIds) => {
             await request({ type: "set-collections", itemId: saved, collectionIds });
           },

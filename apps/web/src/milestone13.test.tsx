@@ -97,7 +97,8 @@ describe("the Bulletin", () => {
     fireEvent.click(within(contradiction).getByRole("button", { name: "Dismiss" }));
     expect(await within(contradiction).findByText("Dismissed")).toBeTruthy();
     expect(dismissCard).toHaveBeenCalledWith("c2");
-  });
+    // Its role queries over several cards are slow in jsdom when the suite runs in parallel.
+  }, 15_000);
 
   it("accepts an Acquisition card, and lists the history on its own tab", async () => {
     const actOnCard = vi.fn(async (id: string, action: string) => ({

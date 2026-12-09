@@ -116,11 +116,11 @@ Each entry names what is wrong in interaction, hierarchy and feel, then the desi
 ### Membership
 
 - Interaction: one long form with a floating Save; the build commits are elsewhere.
-- Design: sections with a contents list on desktop (Appearance, The Librarian, Interest profile, The Publicist, Budget, Connectors, About this build). Save sits in a bar at the bottom of the form, shown when there are changes.
+- Design: sections on hairlines with a contents list beside them on desktop and a chip row on phones (Appearance, The Librarian, The Publicist, Budget, Connectors, Interest profile, Keyboard shortcuts, About this build). Save sits in a bar at the end of the form that says whether anything changed; with changes it stays at the bottom of the screen, without them Save is off (decision 305).
 
 ### Activity
 
-- Design: a timeline of quiet rows: what, who (Librarian, Publicist or an assistant by name), why, when, and Undo; undone rows struck through. Filters by role as chips.
+- Design: a timeline of quiet rows: what, who (Librarian, Publicist or an assistant by name), why, when, and Undo; undone rows struck through. Filters by role as chips, over the changes loaded so far (decision 305).
 
 ### Deleted
 
@@ -129,16 +129,16 @@ Each entry names what is wrong in interaction, hierarchy and feel, then the desi
 ### Admin
 
 - Interaction: each workload is a large card with a form always open.
-- Design: a table of workloads (what it does, the model, changed when and by whom); a row opens its form in place. Invites are a second section.
+- Design: a list of workloads as rows (what it does, the model, changed when); Change opens the row's form in place. Invites are a second section of quiet rows (decision 305).
 
 ### The extension
 
 - Interaction: the popup saves at once and offers Collection chips and a note (capture flow), which is right.
-- Design: the popup gets the same quiet rows and buttons: the saved title, Collections as chips with suggestions first, the note field, and Open in Library. The highlight toolbar on pages uses the pink fill with a single Highlight action and Note.
+- Design: the popup gets the same quiet rows and buttons: the saved title, Collections as chips with suggestions first, the note field, and Open in Library. The highlight button on pages keeps the pink fill and its single Highlight action; notes are written in the reader (decision 305).
 
 ## The five walkthroughs as flows
 
-The concept document's five walkthroughs, designed from the first click to where the item ends up. Each is drawn on the canvas's Flows page, screen by screen.
+The concept document's five walkthroughs, designed from the first click to where the item ends up. Each is drawn on the canvas's Flows page, screen by screen. `pnpm --filter @library/web flows <dir>` draws them from the screen harness, one picture per step.
 
 1. **An article you read, highlight and finish.** Save (extension, Add dialog or drop) → the row appears at the top of Reading with "Saving…" → open it → read; the progress bar moves → select a passage → Highlight, add a note in the rail → press Done in the toolbar → back in the Library the row is gone, with Undo in the notice → the item is in the Encyclopedia as a source and under All.
 2. **An article that, on second thought, isn't interesting.** Save → in Reading, open the row's More menu → Archive → notice "Moved to the Stacks" with Undo → in the Stacks it keeps its progress; Delete is in its menu there.
@@ -148,6 +148,6 @@ The concept document's five walkthroughs, designed from the first click to where
 
 ## Keyboard, focus and contrast
 
-- Every screen is usable with the keyboard alone: skip link to the content, the sidebar in reading order, then the page. Shortcuts: `/` search, `n` Add, `j` and `k` next and previous row in lists, `Enter` opens, `e` Done and `a` Archive on the focused Library row, `Escape` closes menus, dialogs and sheets. Shortcuts are ignored while typing, and Membership will list them (planned, with the Membership design). A row counts as focused when focus is anywhere in it; after a move, focus goes to the row that took its place.
+- Every screen is usable with the keyboard alone: skip link to the content, the sidebar in reading order, then the page. Shortcuts: `/` search, `n` Add, `j` and `k` next and previous row in lists, `Enter` opens, `e` Done and `a` Archive on the focused Library row, `Escape` closes menus, dialogs and sheets. Shortcuts are ignored while typing, and Membership lists them. A row counts as focused when focus is anywhere in it; after a move, focus goes to the row that took its place.
 - Menus and dialogs trap focus while open and return it to what opened them.
-- Contrast is checked by an automated test over every screen in both themes: text at 4.5:1, large text and controls at 3:1.
+- Contrast is checked by an automated test over every screen in both themes: text at 4.5:1, large text and controls at 3:1. `apps/web/test/a11y.test.ts` runs axe (WCAG 2.1 AA) on every harness screen, size, theme and state, and walks Tab on each screen checking the skip link comes first and every stop is visible with a focus ring (decision 306).

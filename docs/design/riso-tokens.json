@@ -88,10 +88,10 @@
       {
         "name": "on-pink",
         "value": {
-          "light": "#1f3fb0",
+          "light": "#10163a",
           "dark": "#10163a"
         },
-        "usage": "Text and icons on a pink fill (3.7:1 light, so 15px semibold or larger; 7.5:1 dark)."
+        "usage": "Text and icons on a pink fill, at any size (7.5:1 in both themes; decision 306)."
       },
       {
         "name": "mark",

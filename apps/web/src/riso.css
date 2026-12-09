@@ -17,7 +17,7 @@
   --ink-muted: #3a55b8;
   --ink-line: #1f3fb0;
   --pink: #ff7fb6;
-  --on-pink: #1f3fb0;
+  --on-pink: #10163a;
   --mark: #ff9cc8;
   --mark-ink: #1a2f80;
   --plate: #2f5ae0;
@@ -1010,7 +1010,7 @@ footer {
 }
 
 .timeline .undone {
-  opacity: 0.6;
+  color: var(--ink-muted);
 }
 
 @media (max-width: 800px) {
@@ -1408,7 +1408,7 @@ textarea.draft-body {
 }
 
 .progress .finished {
-  color: var(--focus);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -1679,7 +1679,7 @@ button.link {
 }
 
 .card-lines > li.undone > span {
-  opacity: 0.6;
+  color: var(--ink-muted);
   text-decoration: line-through;
 }
 
@@ -2807,4 +2807,330 @@ fieldset.chip-row {
     font-size: 22px;
     letter-spacing: -0.01em;
   }
+}
+
+/* Membership, Activity and AI settings (M15 part 7): sections on hairlines, a contents list,
+   quiet rows, and a save bar that says whether there is anything to save. */
+button.small {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 0 10px;
+}
+
+.settings-intro {
+  margin: 0 0 8px;
+  max-width: 60ch;
+}
+
+.settings-layout {
+  align-items: start;
+  display: grid;
+  gap: 40px;
+  grid-template-columns: 200px minmax(0, 720px);
+}
+
+.settings-contents {
+  position: sticky;
+  top: 24px;
+}
+
+.settings-contents ul {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.settings-contents a {
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 12px;
+  text-decoration: none;
+}
+
+.settings-contents a:hover,
+.settings-contents a:focus-visible {
+  background: var(--paper-raised);
+}
+
+.settings-page fieldset,
+.settings-page .settings-section,
+.admin-page .settings-section {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--hairline);
+  box-shadow: none;
+  margin: 0;
+  padding: 24px 0;
+  scroll-margin-top: 16px;
+}
+
+.settings-page fieldset {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-page legend,
+.settings-page .settings-section h2,
+.admin-page .settings-section h2 {
+  float: left;
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 6px;
+  padding: 0;
+  width: 100%;
+}
+
+.settings-page .settings-section h2,
+.admin-page .settings-section h2 {
+  float: none;
+}
+
+.settings-page legend + * {
+  clear: both;
+}
+
+.settings-page label {
+  display: grid;
+  gap: 6px;
+}
+
+.settings-page label.check {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.settings-page fieldset p {
+  margin: 0;
+}
+
+.field-row,
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.field-row > label {
+  flex: 1 1 200px;
+}
+
+.narrow-field input {
+  max-width: 10rem;
+}
+
+.settings-page #appearance-section fieldset label {
+  display: inline-flex;
+}
+
+.settings-page .save-bar {
+  align-items: center;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.settings-page .save-bar p {
+  margin: 0;
+}
+
+.settings-page .save-bar.dirty {
+  border-top: 2px solid var(--ink);
+}
+
+.interest-rows,
+.activity-rows,
+.invite-rows {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.interest-row,
+.activity-row,
+.invite-row {
+  align-items: center;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px 0;
+}
+
+.interest-row .grow,
+.activity-row .grow,
+.invite-row .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.interest-weight {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.interest-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.shortcut-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.shortcut-list > div {
+  align-items: baseline;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 7rem 1fr;
+}
+
+.shortcut-list dd {
+  margin: 0;
+}
+
+kbd {
+  background: var(--paper-raised);
+  border: 1px solid var(--ink-line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  padding: 1px 6px;
+}
+
+.content > .activity-page {
+  max-width: 860px;
+}
+
+.activity-page .chip-row {
+  margin: 0 0 12px;
+}
+
+.activity-summary {
+  font-weight: 700;
+}
+
+.activity-row.undone .activity-summary {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.content > .admin-page {
+  max-width: 900px;
+}
+
+.workload-rows {
+  border-top: 1px solid var(--hairline);
+  margin-bottom: 24px;
+}
+
+.workload-row {
+  border-bottom: 1px solid var(--hairline);
+  padding: 14px 0;
+}
+
+.workload-head {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+}
+
+.workload-head h2 {
+  font-size: 17px;
+  margin: 0 0 2px;
+}
+
+.workload-model {
+  display: grid;
+  margin: 0;
+  text-align: right;
+}
+
+.workload-form > summary {
+  color: var(--ink-muted);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 6px;
+  width: max-content;
+}
+
+.workload-form[open] {
+  background: var(--paper-raised);
+  border: 2px solid var(--ink-line);
+  border-radius: var(--radius-card);
+  margin-top: 8px;
+  padding: 8px 14px 12px;
+}
+
+@media (max-width: 900px) {
+  .settings-layout {
+    display: block;
+  }
+
+  .settings-contents {
+    margin: 0 0 8px;
+    overflow-x: auto;
+    position: static;
+  }
+
+  .settings-contents ul {
+    display: flex;
+    gap: 6px;
+  }
+
+  .settings-contents a {
+    border: 2px solid var(--ink-line);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .workload-model {
+    text-align: left;
+  }
+}
+
+.settings-page .save-bar {
+  position: static;
+}
+
+.settings-page .save-bar.dirty {
+  position: sticky;
+}
+
+.settings-page #appearance-section fieldset {
+  display: block;
+}
+
+.settings-page #appearance-section fieldset label {
+  display: inline-flex;
+  gap: 6px;
+  margin: 8px 20px 8px 0;
+}
+
+@media (max-width: 600px) {
+  .activity-row .grow {
+    flex-basis: 100%;
+  }
+
+  .activity-row time {
+    margin-right: auto;
+  }
+}
+
+/* Text inside a selected (pink) chip takes the chip's own colour, never the muted ink. */
+.chip.filled small,
+.chip.filled .muted {
+  color: inherit;
 }
