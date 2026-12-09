@@ -129,7 +129,7 @@ describe("time-aware claims", () => {
       "published 2024-02-01",
     );
     expect(asOfLabel(asOfOf({ publishedOn: null, savedAt: Date.UTC(2026, 0, 2) }))).toBe(
-      "saved 2026-01-02",
+      "date unknown",
     );
     expect(
       asOfLabel(asOfOf({ publishedOn: "2024-02-01", savedAt: 0, notedAt: Date.UTC(2026, 5, 1) })),

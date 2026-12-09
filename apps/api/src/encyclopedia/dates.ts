@@ -23,12 +23,13 @@ export function asOfOf(source: {
   return null;
 }
 
-/** How a model is shown a source's day. */
+/** How a model is shown a source's day (compile runs and read_page). */
 export function asOfLabel(asOf: CitationAsOf | null): string {
   if (!asOf) return "date unknown";
   if (asOf.basis === "published") return `published ${asOf.day}`;
   if (asOf.basis === "written") return `the owner wrote it ${asOf.day}`;
-  return `saved ${asOf.day}`;
+  // A saved day is only when the owner kept the source, not when what it says was true.
+  return "date unknown";
 }
 
 /** The oldest and newest day among sources, and the days between them. */
