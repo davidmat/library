@@ -91,15 +91,20 @@ The expected values were not made with this project's parser. For the XML feeds 
 
 ## What is tested
 
-`packages/sources/test/feed-corpus.test.ts` reads every feed with the feed connector's own decoding and parser and compares the format, title, site, number of entries, and for every entry its address, title, author, date, key and how its text starts.
+`packages/sources/test/feed-corpus.test.ts` reads every feed with the feed connector's own decoding and parser and compares the format, title, site, number of entries, and for every entry its address, title, author, date, key and how its text starts. It then turns the entry's HTML into blocks, as the API does (`feedBlocks` from `@library/extractor/server`), and checks:
+
+- `words`: the words in the blocks, image captions included, within 5 words or 10% of the expected count. The reference parser splits words a little differently (alt text, punctuation between tags), so an exact match would test the reference, not the reader.
+- `blocks`: the kinds of block among code, heading, image, list, quote and table, exactly.
+- `enclosures`: the number of files, each address once, from RSS `enclosure`, Atom `link rel="enclosure"`, Media RSS `media:content` (also inside `media:group`) and JSON Feed `attachments`.
+- The `content` label against the full, excerpt or none rule ([specification](periodicals-reader.md)): at least 90% of the labelled entries must be classed like their label. The rule is in `packages/sources/src/feed/kind.ts`.
 
 - A feed in `baseline.json` must pass. A change that breaks one fails CI.
 - A feed in `pending.json` is one the parser does not read correctly yet, with what is wrong. CI fails when a listed feed passes, so the list only shrinks.
-- `FEED_CORPUS=report pnpm --filter @library/sources test feed-corpus` prints every mismatch; `FEED_CORPUS=write` rewrites both lists (write the reasons in `pending.json` by hand afterwards).
+- `FEED_CORPUS=report pnpm --filter @library/sources test feed-corpus --silent=false` prints every mismatch and every entry the rule classes unlike its label; `FEED_CORPUS=write` rewrites both lists (write the reasons in `pending.json` by hand afterwards).
 
-On 09/12/2026 the milestone 7 parser reads 108 of the 120 feeds as expected. The 12 pending feeds show five gaps: entities in attribute values are not decoded (a link with `&amp;` gets a wrong address), only the first of several authors is kept, authors in `dc:creator` inside Atom and in `itunes:author` are not read, an author written as "Name (address)" keeps the address, and the description in `media:group` (YouTube) is not read.
+On 09/12/2026 the parser reads all 120 feeds as expected and `pending.json` is empty; the rule classes 864 of the 915 labelled entries like their label (94.4%). The entries it gets wrong are the cases the specification names: abstracts and summaries of the same length that one site means as the whole piece and another as an opening (arXiv against Lilian Weng), whole posts with a "Read more" link, and a few one-line descriptions labelled `none`.
 
-The feed reader epic adds what the test cannot check yet, because the parser does not produce it: `words` and `blocks` against the entry's content as blocks, `enclosures`, and the `content` label against the full or excerpt rule ([specification](periodicals-reader.md), criterion 5).
+Two expected values were corrected by hand where the reference parser was wrong, each checked against the saved feed (decision 447): the `blocks` of entries 2 to 8 of `podcast-syntax`, whose show notes hold headings and lists the reference did not record, and the `words` of entry 8 of `fasterthanlime`, where the reference counted the fallback text of three video elements.
 
 ## Adding a feed
 

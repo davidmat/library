@@ -3,6 +3,7 @@
   "title": "fasterthanli.me",
   "siteUrl": "https://fasterthanli.me",
   "content": "excerpt",
+  "notes": "Entry 8 holds three videos: its words leave out their fallback text (\"Your browser does not support the video tag.\"), which the reference parser counted.",
   "entries": [
     {
       "key": "https://fasterthanli.me/articles/2025-recap",
@@ -101,7 +102,7 @@
       "title": "The science of loudness",
       "author": "Amos Wenger",
       "published": "2025-08-22T20:30:00Z",
-      "words": 77,
+      "words": 53,
       "start": "My watch has a “Noise” app: it shows dB, for decibels. Your browser does not sup",
       "enclosures": 1
     }

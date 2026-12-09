@@ -2,7 +2,7 @@
 
 Last updated: 09/12/2026
 
-This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **planned, not built**: today Periodicals lists entries and links each one to its original page. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
+This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **being built**: the feed parser and the feed corpus are done (decisions 446 to 448); storage, the API and the reader in the web app follow, and until then Periodicals lists entries and links each one to its original page. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
 
 The decisions behind it are numbers 430 to 445 in [decisions](decisions.md). The feeds it must handle are in the [feed corpus](feed-corpus.md).
 
@@ -67,7 +67,7 @@ The feed parser returns an entry's content as HTML, not as text.
 - Identity is unchanged: the feed's id, else the link, else a hash of title and date. The feed corpus pins it (see below).
 - Everything the parser tolerates today stays tolerated; the fixtures in `packages/sources/test/fixtures` keep passing.
 
-The parser must pass the [feed corpus](feed-corpus.md): 120 feeds of the technical sphere, saved in the repository. The milestone 7 parser reads 108 of them as expected; the other 12 are listed in `feed-corpus/pending.json` and show five gaps to close:
+The parser must pass the [feed corpus](feed-corpus.md): 120 feeds of the technical sphere, saved in the repository. The milestone 7 parser read 108 of them as expected; the other 12 showed five gaps, now closed (all 120 pass):
 
 - Entities in attribute values are not decoded, so a link whose `href` holds `&amp;` gets a wrong address (Daring Fireball, Slashdot).
 - Only the first of several authors is kept (several `dc:creator` or Atom `author` elements).
@@ -91,13 +91,17 @@ Today `ON CONFLICT DO NOTHING` keeps the first version for ever. From now on, wh
 
 ### Full or excerpt
 
-Each entry is classed when it is stored (decision 440):
+Each entry is classed when its feed is read (decision 440), by the rule in `packages/sources/src/feed/kind.ts` (decision 446), in this order:
 
-- `none`: the feed sent no content, or fewer than 20 words and no image (Hacker News, Lobsters, feeds of titles only). An entry that is one image, such as a comic, is `full`.
-- `excerpt`: the feed sent a summary and no full-content element, and the summary is under 250 words with no more than two paragraphs and no heading, list, code or image; or the text ends in a truncation mark: an ellipsis (`…`, `[…]`, `...`), "more…", "Continue reading", "Read the full story", "Read full article", or a closing "The post … appeared first on …" after a single paragraph.
-- `full`: everything else.
+- `full`: a post without a title (Mastodon, Bluesky, a micro-blog), however short.
+- `none`: no text and no image, or only aggregator links ("Comments", "Article URL: … Comments URL: …"), or four words or fewer that end without a full stop (a category, a version tag).
+- `full`: an entry with an audio or video enclosure (a podcast, a YouTube video): the media is the piece.
+- `excerpt`: the text ends in a truncation mark: an ellipsis (not one that shortens an address), "Continue reading", "Keep reading", "Read the full story", "Read full article", "best seen on the website", a closing "Source", or a closing "The post … appeared first on …" after at most two paragraphs.
+- `excerpt`: every entry of a feed whose entries were cut to one length: at least four entries with titles, a median of 40 to 300 words, the longest at most 1.35 times the shortest.
+- `excerpt`: a summary without a full-content element, under 90 words in at most two paragraphs, with no heading, list, code, table, quote or image; or full content under 50 words in one paragraph of text with none of those.
+- `full`: everything else, an entry that is one image (a comic) included.
 
-This is a starting rule, and the corpus shows where it is hard: a link blog sends whole posts of 30 words in a summary, a news site sends five opening paragraphs as full content, and one site ends whole posts with a "Read more" link. The rule lives in the feed connector and is measured on the [feed corpus](feed-corpus.md), where every feed is labelled by hand: at least 90% of the corpus entries must be classed like their label. The builder may change the rule to reach that; the labels change only when one is wrong.
+The corpus shows where it is hard: a link blog sends whole posts of 30 words, a news site sends five opening paragraphs as full content, one site ends whole posts with "Read more", and an abstract of 200 words is the whole piece for one site and an opening for another. The rule is measured on the [feed corpus](feed-corpus.md), where every feed is labelled by hand: at least 90% of the corpus entries must be classed like their label, and it classes 94.4%. Changing the rule is fine as long as the corpus test passes; the labels change only when one is wrong.
 
 A wrong class costs little: the toggle in the reader shows the other version, and the source's content setting overrides the rule for good.
 

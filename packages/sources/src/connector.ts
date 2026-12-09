@@ -47,6 +47,16 @@ export type Checked<Raw> =
       marker: Readonly<Record<string, string>>;
     };
 
+/** Whether an entry carries its whole piece, an opening, or nothing to read (decision 440). */
+export type ContentKind = "full" | "excerpt" | "none";
+
+/** A file an entry attaches. */
+export interface EntryEnclosure {
+  url: string;
+  type: string | null;
+  length: number | null;
+}
+
 /** One incoming piece in the common entry format (docs/data-model.md, "Entry"). */
 export interface EntryDraft {
   /** Stable identity within the source: the same piece always maps to the same key. */
@@ -60,6 +70,18 @@ export interface EntryDraft {
   summary: string | null;
   /** Plain text, the whole of what the source sent. */
   content: string | null;
+  /**
+   * The content as HTML, for the API to turn into blocks (decision 431). Never stored or sent to
+   * a client as it is. Connectors that have no markup leave it out.
+   */
+  html?: string | null;
+  /** When the source last changed the piece. */
+  updatedAt?: number | null;
+  /** Full, excerpt or none; connectors that leave it out are taken as full. */
+  contentKind?: ContentKind;
+  /** The lead image's address. */
+  image?: string | null;
+  enclosures?: EntryEnclosure[];
 }
 
 export interface Connector<Raw = unknown, Cursor = unknown> {

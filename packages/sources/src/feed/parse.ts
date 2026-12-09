@@ -5,9 +5,13 @@
  * (linkedom's, in XML mode) recovers from all of those, and each field is read on its own, so one
  * bad entry or field never loses the rest.
  */
+
+import { decodeHTML } from "entities";
 import { DOMParser, parseHTML } from "linkedom";
+import type { ContentKind } from "../connector";
 import { SourceError } from "../connector";
-import { decodeLeftovers, htmlToText, oneLine, tidy } from "../text";
+import { decodeLeftovers, htmlToText, oneLine, textToHtml, tidy } from "../text";
+import { classify } from "./kind";
 
 /**
  * The parts of linkedom's DOM read here. Declared locally because the API Worker compiles
@@ -16,6 +20,7 @@ import { decodeLeftovers, htmlToText, oneLine, tidy } from "../text";
 interface XmlElement {
   tagName: string;
   textContent: string | null;
+  innerHTML: string;
   children: Iterable<XmlElement>;
   getAttribute(name: string): string | null;
   querySelectorAll(selector: string): Iterable<XmlElement>;
@@ -28,7 +33,15 @@ interface XmlDocument {
 
 export type FeedFormat = "rss" | "rdf" | "atom" | "json";
 
-/** One entry as the feed gives it, before mapping. Text fields are plain text. */
+/** A file an entry attaches: podcast audio, a video, an image. */
+export interface Enclosure {
+  url: string;
+  type: string | null;
+  /** Bytes, when the feed gives a positive number. */
+  length: number | null;
+}
+
+/** One entry as the feed gives it, before mapping. `summary` and `content` are plain text. */
 export interface FeedItem {
   /** The guid, Atom id or JSON Feed id. */
   id: string | null;
@@ -36,16 +49,32 @@ export interface FeedItem {
   title: string | null;
   author: string | null;
   published: number | null;
+  /** The entry's own modification time. */
+  updated: number | null;
   /** The feed's short description of the entry. */
   summary: string | null;
   /** The entry's full content, where the feed carries it. */
   content: string | null;
+  /**
+   * The entry's content as HTML: the full content, else the summary, with relative addresses
+   * resolved (decision 431: it is turned into blocks by the API and never sent to a client).
+   */
+  html: string | null;
+  /** Whether `html` came from a full-content element rather than a summary. */
+  fullContent: boolean;
+  /** The lead image. */
+  image: string | null;
+  enclosures: Enclosure[];
+  /** Full, excerpt or none, classed with the feed's other entries (decision 440). */
+  kind: ContentKind;
 }
 
 export interface Feed {
   format: FeedFormat;
   title: string | null;
   siteUrl: string | null;
+  /** The feed's icon or logo. */
+  icon: string | null;
   items: FeedItem[];
 }
 
@@ -65,6 +94,16 @@ const FEED_LINK_TYPES = new Set([
 
 /** Parses a feed; `address` is where it came from, for relative links. */
 export function parseFeed(body: string, address: string): Feed | FeedPage {
+  const feed = readFeed(body, address);
+  if (feed.format === "html") return feed;
+  const kinds = classify(feed.items);
+  feed.items.forEach((item, i) => {
+    item.kind = kinds[i] ?? "full";
+  });
+  return feed;
+}
+
+function readFeed(body: string, address: string): Feed | FeedPage {
   const text = body.replace(/^﻿/, "").trimStart();
   if (text.startsWith("{")) return parseJsonFeed(text, address);
   const start = text.indexOf("<");
@@ -89,10 +128,14 @@ function parseXmlFeed(markup: string, address: string): Feed {
   // Items anywhere under the root: RSS 1.0 puts them next to the channel, and an unclosed
   // <item> makes the next one its child.
   const items = descendants(root, "item");
+  const image = child(channel, "image") ?? child(root, "image");
   return {
     format: tag === "rdf:rdf" ? "rdf" : "rss",
     title: oneLine(text(child(channel, "title"))),
     siteUrl,
+    icon:
+      absolute(text(child(image, "url")), base) ??
+      absolute(attr(child(channel, "itunes:image"), "href"), base),
     items: items.map((item) => rssItem(item, base)),
   };
 }
@@ -104,22 +147,48 @@ function rssItem(item: XmlElement, base: string): FeedItem {
   const url =
     rssLink(item, base) ??
     (permalink ? webAddress(guidText, base) : null) ??
-    absolute(item.getAttribute("rdf:about"), base);
+    absolute(attr(item, "rdf:about"), base);
   const description = text(child(item, "description"));
   const encoded = text(child(item, "content:encoded"));
+  const media = mediaOf(item, base);
+  const summary = description
+    ? htmlToText(decodeLeftovers(description)) || null
+    : (media.description ?? (oneLine(text(child(item, "itunes:summary"))) || null));
+  const content = encoded ? htmlToText(decodeLeftovers(encoded)) || null : null;
+  const contentBase = url ?? base;
+  const fullHtml = markup(encoded, contentBase);
+  const html =
+    fullHtml ?? markup(description, contentBase) ?? (summary ? textToHtml(summary) : null);
+  const enclosures = [
+    ...children(item, "enclosure").map((e) => enclosure(e, "url", base)),
+    ...media.enclosures,
+  ];
   return {
-    id: guidText ?? item.getAttribute("rdf:about") ?? null,
+    id: guidText ?? attr(item, "rdf:about") ?? null,
     url,
     title: oneLine(text(child(item, "title"))),
-    author: rssAuthor(text(child(item, "dc:creator")) ?? text(child(item, "author"))),
+    author:
+      authors(children(item, "dc:creator").map(text)) ??
+      authors(children(item, "author").map(text)) ??
+      authors([text(child(item, "itunes:author"))]),
     published: parseDate(
       text(child(item, "pubDate")) ??
         text(child(item, "dc:date")) ??
         text(child(item, "published")) ??
         text(child(item, "updated")),
     ),
-    summary: description ? htmlToText(decodeLeftovers(description)) || null : null,
-    content: encoded ? htmlToText(decodeLeftovers(encoded)) || null : null,
+    updated: parseDate(
+      text(child(item, "atom:updated")) ??
+        text(child(item, "dcterms:modified")) ??
+        text(child(item, "updated")),
+    ),
+    summary,
+    content,
+    html,
+    fullContent: Boolean(fullHtml),
+    image: media.image ?? imageEnclosure(enclosures),
+    enclosures: unique(enclosures),
+    kind: "full",
   };
 }
 
@@ -131,41 +200,195 @@ function rssLink(element: XmlElement, base: string): string | null {
   const links = children(element, "link");
   const written = links.map((l) => text(l)?.trim()).find((t) => t);
   const href = links
-    .filter((l) => (l.getAttribute("rel") ?? "alternate") === "alternate")
+    .filter((l) => (attr(l, "rel") ?? "alternate") === "alternate")
     .map((l) => attr(l, "href"))
     .find((h) => h);
   return absolute(written ?? href ?? null, base);
 }
 
-/** RSS authors are often "name@example.com (Name)". */
-function rssAuthor(value: string | null): string | null {
+/**
+ * One name per author, joined with a comma. RSS authors are often "name@example.com (Name)" or
+ * "Name (name@example.com)"; an address alone is no name.
+ */
+function authors(values: (string | null)[]): string | null {
+  const names = values.map(authorName).filter((n): n is string => n !== null);
+  return names.length ? [...new Set(names)].join(", ") : null;
+}
+
+function authorName(value: string | null): string | null {
   const author = oneLine(value);
   if (!author) return null;
-  const named = /^\S+@\S+\s+\((.+)\)$/.exec(author);
-  return named?.[1]?.trim() || author;
+  const named = /^\S+@\S+\s+\((.+)\)$/.exec(author)?.[1];
+  if (named) return named.trim();
+  // "Name (address)", also inside a list of names, and addresses spelled "name at example.com".
+  const unaddressed = author
+    .replace(/\s*[(<]\s*[^()<>\s]+(?:@|\s+at\s+)[^()<>\s]+\.[^()<>\s]+\s*[)>]/g, "")
+    .replace(/\s+,/g, ",")
+    .trim();
+  return !unaddressed || /^\S+@\S+$/.test(unaddressed) ? null : unaddressed;
+}
+
+interface Media {
+  description: string | null;
+  image: string | null;
+  enclosures: Enclosure[];
+}
+
+/** Media RSS on an item, directly or in `media:group` (YouTube). */
+function mediaOf(item: XmlElement, base: string): Media {
+  const scopes = [item, ...children(item, "media:group")];
+  const all = (tag: string) => scopes.flatMap((scope) => children(scope, tag));
+  const description = all("media:description")
+    .map((d) => tidy(text(d) ?? ""))
+    .find((d) => d);
+  const contents = all("media:content").filter((c) => attr(c, "url"));
+  const isImage = (c: XmlElement) =>
+    attr(c, "medium") === "image" || (attr(c, "type") ?? "").startsWith("image/");
+  const thumbnail = all("media:thumbnail")
+    .map((t) => absolute(attr(t, "url"), base))
+    .find((u) => u);
+  const pictured = contents.filter(isImage).map((c) => absolute(attr(c, "url"), base));
+  return {
+    description: description ? decodeLeftovers(description) : null,
+    image: pictured.find((u) => u) ?? thumbnail ?? null,
+    enclosures: contents.map((c) => enclosure(c, "url", base)),
+  };
+}
+
+function enclosure(element: XmlElement, attribute: string, base: string): Enclosure {
+  const length = Number(attr(element, "length") ?? attr(element, "fileSize"));
+  return {
+    url: absolute(attr(element, attribute), base) ?? "",
+    type: attr(element, "type")?.trim().toLowerCase() || null,
+    length: Number.isFinite(length) && length > 0 ? length : null,
+  };
+}
+
+/** Enclosures with an address, each address once. */
+function unique(enclosures: Enclosure[]): Enclosure[] {
+  const seen = new Set<string>();
+  return enclosures.filter((e) => e.url && !seen.has(e.url) && seen.add(e.url));
+}
+
+function imageEnclosure(enclosures: Enclosure[]): string | null {
+  return enclosures.find((e) => e.url && e.type?.startsWith("image/"))?.url ?? null;
+}
+
+/**
+ * A feed's HTML as a string to convert. HTML escaped twice (`&amp;lt;p&amp;gt;`) reads as text
+ * holding escaped tags after the first decoding, so it is decoded once more. Relative addresses
+ * are resolved against `base`.
+ */
+function markup(value: string | null, base: string): string | null {
+  if (!value?.trim()) return null;
+  let html = value.trim();
+  if (!/<[a-z!/]/i.test(html) && /&lt;\/?[a-z][\s\S]*?&gt;/i.test(html)) html = decodeHTML(html);
+  // Text without a tag is plain text: its line breaks are its paragraphs.
+  if (!/<[a-z!/]/i.test(html)) {
+    const plain = tidy(decodeHTML(html));
+    return plain ? textToHtml(plain) : null;
+  }
+  if (!htmlToText(html) && !/<(?:img|video|audio|iframe|picture)\b/i.test(html)) return null;
+  return resolveAddresses(html, base);
+}
+
+const ADDRESS_ATTRIBUTE = /(\s(?:href|src|poster|cite)\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi;
+
+/** Makes `href`, `src`, `poster` and `cite` absolute in every tag (text in code is left alone). */
+function resolveAddresses(html: string, base: string): string {
+  return html.replace(/<[a-z][^<>]*>/gi, (tag) =>
+    tag.replace(ADDRESS_ATTRIBUTE, (whole, start: string, double?: string, single?: string) => {
+      const value = (double ?? single ?? "").trim();
+      // Absolute addresses, fragments and other schemes stay as written.
+      if (!value || value.startsWith("#") || /^[a-z][a-z0-9+.-]*:/i.test(value)) return whole;
+      try {
+        const url = new URL(decodeHTML(value), base).href.replace(/"/g, "%22");
+        return `${start}"${url.replace(/&/g, "&amp;")}"`;
+      } catch {
+        return whole;
+      }
+    }),
+  );
 }
 
 function parseAtom(root: XmlElement, address: string): Feed {
-  const base = absolute(root.getAttribute("xml:base"), address) ?? address;
+  const base = absolute(attr(root, "xml:base"), address) ?? address;
   const feedAuthor = atomAuthor(root);
   return {
     format: "atom",
     title: oneLine(atomText(child(root, "title"))),
     siteUrl: atomLink(root, base),
+    icon:
+      absolute(text(child(root, "icon"))?.trim(), base) ??
+      absolute(text(child(root, "logo"))?.trim(), base),
     items: children(root, "entry").map((entry) => {
-      const entryBase = absolute(entry.getAttribute("xml:base"), base) ?? base;
+      const entryBase = absolute(attr(entry, "xml:base"), base) ?? base;
       const id = text(child(entry, "id"))?.trim() || null;
+      const url = atomLink(entry, entryBase) ?? webAddress(id, entryBase);
+      const media = mediaOf(entry, entryBase);
+      const contentElement = child(entry, "content");
+      const summaryElement = child(entry, "summary");
+      const content =
+        contentElement && attr(contentElement, "src") ? null : atomText(contentElement);
+      const summary = atomText(summaryElement) ?? media.description;
+      // Addresses in content resolve against its own xml:base, then the entry's link.
+      const htmlBase = (element: XmlElement) =>
+        absolute(attr(element, "xml:base"), entryBase) ??
+        (attr(entry, "xml:base") ? entryBase : (url ?? entryBase));
+      const fullHtml =
+        contentElement && !attr(contentElement, "src")
+          ? atomHtml(contentElement, htmlBase(contentElement))
+          : null;
+      const html =
+        fullHtml ??
+        (summaryElement ? atomHtml(summaryElement, htmlBase(summaryElement)) : null) ??
+        (summary ? textToHtml(summary) : null);
+      const enclosures = [
+        ...children(entry, "link")
+          .filter((l) => attr(l, "rel") === "enclosure")
+          .map((l) => enclosure(l, "href", entryBase)),
+        ...media.enclosures,
+      ];
+      const updated = parseDate(text(child(entry, "updated")));
       return {
         id,
-        url: atomLink(entry, entryBase) ?? webAddress(id, entryBase),
+        url,
         title: oneLine(atomText(child(entry, "title"))),
-        author: atomAuthor(entry) ?? feedAuthor,
-        published: parseDate(text(child(entry, "published")) ?? text(child(entry, "updated"))),
-        summary: atomText(child(entry, "summary")),
-        content: atomText(child(entry, "content")),
+        author:
+          atomAuthor(entry) ??
+          authors(children(entry, "dc:creator").map(text)) ??
+          authors([text(child(entry, "itunes:author"))]) ??
+          feedAuthor,
+        published: parseDate(text(child(entry, "published"))) ?? updated,
+        updated,
+        summary,
+        content,
+        html,
+        fullContent: Boolean(fullHtml),
+        image: media.image ?? imageEnclosure(enclosures),
+        enclosures: unique(enclosures),
+        kind: "full",
       };
     }),
   };
+}
+
+/** An Atom text construct as HTML: `xhtml` is serialised without its wrapping `div`. */
+function atomHtml(element: XmlElement, base: string): string | null {
+  const type = attr(element, "type")?.toLowerCase() ?? "text";
+  if (type === "xhtml") {
+    const kids = [...element.children];
+    const inner =
+      kids.length === 1 && kids[0] && name(kids[0]).replace(/^xhtml:/, "") === "div"
+        ? kids[0].innerHTML
+        : element.innerHTML;
+    return markup(inner.replace(/<(\/?)xhtml:/g, "<$1"), base);
+  }
+  if (type === "text" || type === "text/plain") {
+    const plain = tidy(decodeLeftovers(element.textContent ?? ""));
+    return plain ? textToHtml(plain) : null;
+  }
+  return markup(element.textContent, base);
 }
 
 /** An Atom text construct as plain text: `html` content is markup to strip, `xhtml` is elements. */
@@ -180,20 +403,20 @@ function atomText(element: XmlElement | null): string | null {
 }
 
 function atomAuthor(element: XmlElement): string | null {
-  return oneLine(text(child(child(element, "author"), "name")));
+  return authors(children(element, "author").map((a) => text(child(a, "name"))));
 }
 
 /** The alternate (page) link of an Atom feed or entry. */
 function atomLink(element: XmlElement, base: string): string | null {
   const links = children(element, "link");
   const alternate =
-    links.find((l) => (l.getAttribute("rel") ?? "alternate") === "alternate" && isHtml(l)) ??
-    links.find((l) => (l.getAttribute("rel") ?? "alternate") === "alternate");
+    links.find((l) => (attr(l, "rel") ?? "alternate") === "alternate" && isHtml(l)) ??
+    links.find((l) => (attr(l, "rel") ?? "alternate") === "alternate");
   return absolute(attr(alternate ?? null, "href"), base);
 }
 
 function isHtml(link: XmlElement): boolean {
-  const type = link.getAttribute("type");
+  const type = attr(link, "type");
   return !type || type.includes("html");
 }
 
@@ -207,6 +430,9 @@ interface JsonFeedItem {
   summary?: unknown;
   date_published?: unknown;
   date_modified?: unknown;
+  image?: unknown;
+  banner_image?: unknown;
+  attachments?: unknown;
   author?: { name?: unknown };
   authors?: { name?: unknown }[];
 }
@@ -216,6 +442,8 @@ function parseJsonFeed(body: string, address: string): Feed {
     version?: unknown;
     title?: unknown;
     home_page_url?: unknown;
+    icon?: unknown;
+    favicon?: unknown;
     items?: unknown;
     author?: { name?: unknown };
     authors?: { name?: unknown }[];
@@ -232,6 +460,7 @@ function parseJsonFeed(body: string, address: string): Feed {
     format: "json",
     title: oneLine(str(feed.title)),
     siteUrl: absolute(str(feed.home_page_url), address),
+    icon: absolute(str(feed.favicon), address) ?? absolute(str(feed.icon), address),
     items: (feed.items as unknown[])
       .filter((item): item is JsonFeedItem => typeof item === "object" && item !== null)
       .map((item) => {
@@ -239,14 +468,44 @@ function parseJsonFeed(body: string, address: string): Feed {
         const plain = str(item.content_text);
         const id =
           typeof item.id === "number" ? String(item.id) : (str(item.id)?.trim() ?? null) || null;
+        const url = absolute(str(item.url), address) ?? absolute(str(item.external_url), address);
+        const summary = str(item.summary)?.trim() || null;
+        const content = (html ? htmlToText(html) : plain?.trim()) || null;
+        const enclosures = (Array.isArray(item.attachments) ? item.attachments : [])
+          .filter((a): a is Record<string, unknown> => typeof a === "object" && a !== null)
+          .map((a) => {
+            const length = Number(a.size_in_bytes);
+            return {
+              url: absolute(str(a.url), address) ?? "",
+              type: str(a.mime_type)?.trim().toLowerCase() || null,
+              length: Number.isFinite(length) && length > 0 ? length : null,
+            };
+          });
+        const updated = parseDate(str(item.date_modified));
         return {
           id,
-          url: absolute(str(item.url), address) ?? absolute(str(item.external_url), address),
+          url,
           title: oneLine(str(item.title)),
           author: jsonAuthor(item) ?? feedAuthor,
-          published: parseDate(str(item.date_published) ?? str(item.date_modified)),
-          summary: str(item.summary)?.trim() || null,
-          content: (html ? htmlToText(html) : plain?.trim()) || null,
+          published: parseDate(str(item.date_published)) ?? updated,
+          updated,
+          summary,
+          content,
+          html:
+            html && content
+              ? markup(html, url ?? address)
+              : content
+                ? textToHtml(content)
+                : summary
+                  ? textToHtml(summary)
+                  : null,
+          fullContent: Boolean(content),
+          image:
+            absolute(str(item.image), address) ??
+            absolute(str(item.banner_image), address) ??
+            imageEnclosure(enclosures),
+          enclosures: unique(enclosures),
+          kind: "full" as const,
         };
       }),
   };
@@ -351,8 +610,13 @@ function text(element: XmlElement | null): string | null {
   return element ? (element.textContent ?? null) : null;
 }
 
+/**
+ * An attribute's value with its entities decoded: the XML parser used here leaves `&amp;` in
+ * attribute values as written.
+ */
 function attr(element: XmlElement | null, attribute: string): string | null {
-  return element?.getAttribute(attribute) ?? null;
+  const value = element?.getAttribute(attribute);
+  return value == null ? null : decodeHTML(value);
 }
 
 function str(value: unknown): string | null {
