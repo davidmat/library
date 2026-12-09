@@ -100,13 +100,19 @@ describe("provision", () => {
     kv: resourcesFor(mcpConfig, "staging").kv,
   };
 
-  const noCopy = async () => {};
+  const noCopy = async () => ({});
 
   it("creates every missing resource, with a 1024-dimension cosine index", async () => {
     const { api, calls } = fakeAccount({ oldD1: true });
     expect(await provision(api, resources, () => {}, noCopy)).toEqual({
       databaseId: "new-id",
       kvIds: { OAUTH_KV: "new-kv" },
+      moved: {
+        name: "library-staging-weur",
+        from: "library-staging",
+        fromId: "west-id",
+        copied: {},
+      },
     });
     expect(calls.filter((c) => c.startsWith("POST"))).toEqual([
       'POST /d1/database {"name":"library-staging-weur","primary_location_hint":"weur"}',
@@ -144,6 +150,7 @@ describe("provision, moving the database (decision 390)", () => {
     const copies: string[] = [];
     const copy = async (_: Api, from: string, to: string) => {
       copies.push(`${from} -> ${to}`);
+      return {};
     };
     expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
     expect(copies).toEqual(["west-id -> new-id"]);
@@ -176,6 +183,7 @@ describe("provision, moving the database (decision 390)", () => {
     const copies: string[] = [];
     const copy = async (_: Api, from: string, to: string) => {
       copies.push(`${from} -> ${to}`);
+      return {};
     };
     expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
     expect(calls).toContain("DELETE /d1/database/old-id");
@@ -187,6 +195,7 @@ describe("provision, moving the database (decision 390)", () => {
     let tries = 0;
     const copy = async () => {
       if (++tries < 3) throw new Error("Copy is incomplete: job_runs (5 rows, copied 4)");
+      return {};
     };
     expect((await provision(api, resources, () => {}, copy)).databaseId).toBe("new-id");
     expect(tries).toBe(3);

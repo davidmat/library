@@ -10,7 +10,9 @@
  * inserting into the virtual table. Indexes and triggers are created after the rows, so triggers
  * do not fire twice for copied rows.
  */
-import type { Api } from "./provision.ts";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { type Api, cloudflareApi } from "./provision.ts";
 
 /** Databases to create by copying another one, by new name. */
 export const MOVES: Record<string, { from: string; location: string }> = {
@@ -88,7 +90,7 @@ export async function copyDatabase(
   fromId: string,
   toId: string,
   log: (line: string) => void,
-) {
+): Promise<Fingerprints> {
   const from = d1(api, fromId);
   const to = d1(api, toId);
   const schema = (
@@ -190,28 +192,15 @@ export async function copyDatabase(
   // Every row compared on both sides, value and type: a row written to the old database while
   // the copy ran, or a value the copy changed, stops the deploy.
   const differing: string[] = [];
+  const fingerprints: Fingerprints = {};
   for (const table of order) {
-    const quoted = ["rowid", ...(await columnsOf(table))]
-      .map((c) => `quote(${c})`)
-      .join(" || ',' || ");
-    const read = async (db: ReturnType<typeof d1>) => {
-      const rows: string[] = [];
-      for (let after = "-9223372036854775808"; ; ) {
-        const page = await db.rows(
-          `SELECT rowid, ${quoted} FROM ${quoteName(table)} WHERE rowid > CAST(? AS INTEGER) ORDER BY rowid LIMIT ${PAGE * 5}`,
-          [after],
-        );
-        for (const row of page.rows) rows.push(String(row[1]));
-        const last = page.rows.at(-1);
-        if (!last || page.rows.length < PAGE * 5) return rows;
-        after = String(last[0]);
-      }
-    };
-    const [a, b] = [await read(from), await read(to)];
+    const columns = await columnsOf(table);
+    const [a, b] = [await readTable(from, table, columns), await readTable(to, table, columns)];
     if (a.length !== b.length) differing.push(`${table} (${a.length} rows, copied ${b.length})`);
     else if (a.some((row, i) => row !== b[i])) differing.push(`${table} (values differ)`);
+    fingerprints[table] = { columns, hash: digest(a) };
   }
-  const counters = async (db: ReturnType<typeof d1>) =>
+  const counters = async (db: D1) =>
     JSON.stringify(
       sequences.length > 0
         ? (await db.rows("SELECT name, CAST(seq AS TEXT) FROM sqlite_sequence ORDER BY name")).rows
@@ -222,4 +211,67 @@ export async function copyDatabase(
   const broken = await to.rows("SELECT count(*) FROM pragma_foreign_key_check");
   if (Number(broken.rows[0]?.[0]) > 0) throw new Error("Copy breaks foreign keys");
   log(`Copied ${order.length} tables`);
+  return fingerprints;
+}
+
+/** Each copied table's columns and a hash of all its rows, as the old database had them. */
+export type Fingerprints = Record<string, { columns: string[]; hash: string }>;
+type D1 = ReturnType<typeof d1>;
+
+const digest = (rows: string[]) => createHash("sha256").update(rows.join("\n")).digest("hex");
+
+/** Every row of a table, quoted with its type, in rowid order. */
+async function readTable(db: D1, table: string, columns: string[]): Promise<string[]> {
+  const quoted = ["rowid", ...columns].map((c) => `quote(${c})`).join(" || ',' || ");
+  const rows: string[] = [];
+  for (let after = "-9223372036854775808"; ; ) {
+    const page = await db.rows(
+      `SELECT rowid, ${quoted} FROM ${quoteName(table)} WHERE rowid > CAST(? AS INTEGER) ORDER BY rowid LIMIT ${PAGE * 5}`,
+      [after],
+    );
+    for (const row of page.rows) rows.push(String(row[1]));
+    const last = page.rows.at(-1);
+    if (!last || page.rows.length < PAGE * 5) return rows;
+    after = String(last[0]);
+  }
+}
+
+/**
+ * The tables of the old database that changed after it was copied: writes the old API took
+ * between the copy and the new API going live, which the move does not carry over.
+ */
+export async function changedSinceCopy(api: Api, fromId: string, copied: Fingerprints) {
+  const from = d1(api, fromId);
+  const changed: string[] = [];
+  for (const [table, { columns, hash }] of Object.entries(copied))
+    if (digest(await readTable(from, table, columns)) !== hash) changed.push(table);
+  return changed;
+}
+
+/** What the deploy that copied writes for the check after the new API is live. */
+export const MOVE_CHECK = "move-check.json";
+export type MoveCheck = { name: string; from: string; fromId: string; copied: Fingerprints };
+
+/**
+ * After the API deploy: warns (a GitHub annotation) when the old database took writes after the
+ * copy, naming the tables, so they can be carried over by hand from the backup.
+ */
+async function check() {
+  if (!existsSync(MOVE_CHECK)) return;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  if (!token || !accountId)
+    throw new Error("CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required");
+  const move = JSON.parse(readFileSync(MOVE_CHECK, "utf8")) as MoveCheck;
+  const changed = await changedSinceCopy(cloudflareApi(token, accountId), move.fromId, move.copied);
+  if (changed.length === 0)
+    console.log(`${move.from} took no writes after it was copied into ${move.name}`);
+  else
+    console.log(
+      `::warning title=Writes after the database copy::${move.from} changed after it was copied into ${move.name}, in: ${changed.join(", ")}. Those changes are only in ${move.from}.`,
+    );
+}
+
+if (import.meta.main && process.argv[2] === "check") {
+  await check();
 }

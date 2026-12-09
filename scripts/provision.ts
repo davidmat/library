@@ -11,7 +11,7 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { applyEdits, modify, parse } from "jsonc-parser";
-import { copyDatabase, MOVES } from "./move-database.ts";
+import { copyDatabase, MOVE_CHECK, MOVES, type MoveCheck } from "./move-database.ts";
 
 /** Decision 80: the index is created before the embedding model is chosen (milestone 5). */
 export const VECTORIZE_DIMENSIONS = 1024;
@@ -97,6 +97,8 @@ type Log = (line: string) => void;
 
 export type Provisioned = {
   databaseId: string | null;
+  /** Set when this run copied a database, for the check after the new API is live. */
+  moved?: MoveCheck;
   /** KV namespace IDs by binding. */
   kvIds: Record<string, string>;
 };
@@ -132,7 +134,7 @@ async function moveDatabase(
   worker: string | null,
   log: Log,
   copy: typeof copyDatabase,
-): Promise<string> {
+): Promise<{ id: string; moved?: MoveCheck }> {
   const old = await findDatabase(api, move.from);
   let existing = await findDatabase(api, name);
   if (existing && old && worker) {
@@ -152,7 +154,7 @@ async function moveDatabase(
   }
   if (existing) {
     log(`D1 ${name}: exists`);
-    return existing;
+    return { id: existing };
   }
   if (!old) throw new Error(`D1 ${move.from} to copy into ${name} does not exist`);
   // The old API keeps writing while the copy runs (the cron trigger's job rows, queue consumers),
@@ -163,8 +165,8 @@ async function moveDatabase(
     ).result as { uuid: string };
     log(`D1 ${name}: created in ${move.location}, copying ${move.from} (attempt ${attempt})`);
     try {
-      await copy(api, old, created.uuid, log);
-      return created.uuid;
+      const copied = await copy(api, old, created.uuid, log);
+      return { id: created.uuid, moved: { name, from: move.from, fromId: old, copied } };
     } catch (error) {
       // No half-made copy is left behind; were this to fail, the next deploy copies again anyway.
       await api("DELETE", `/d1/database/${created.uuid}`).catch((e: unknown) =>
@@ -187,11 +189,14 @@ export async function provision(
   copy: typeof copyDatabase = copyDatabase,
 ): Promise<Provisioned> {
   let databaseId: string | null = null;
+  let moved: MoveCheck | undefined;
   if (resources.d1) {
     const move = MOVES[resources.d1];
-    databaseId = move
-      ? await moveDatabase(api, resources.d1, move, resources.worker, log, copy)
-      : await findOrCreateDatabase(api, resources.d1, log);
+    if (move) {
+      const result = await moveDatabase(api, resources.d1, move, resources.worker, log, copy);
+      databaseId = result.id;
+      moved = result.moved;
+    } else databaseId = await findOrCreateDatabase(api, resources.d1, log);
   }
 
   for (const bucket of resources.r2) {
@@ -245,7 +250,7 @@ export async function provision(
     kvIds[binding] = id;
   }
 
-  return { databaseId, kvIds };
+  return { databaseId, kvIds, ...(moved ? { moved } : {}) };
 }
 
 /** Writes the D1 database ID into the environment's section, keeping comments and formatting. */
@@ -314,7 +319,7 @@ async function main() {
     console.log(`Wrote ${resources.worker}'s live database ID into ${configPath}`);
     return;
   }
-  const { databaseId, kvIds } = await provision(
+  const { databaseId, kvIds, moved } = await provision(
     cloudflareApi(token, accountId),
     resources,
     console.log,
@@ -323,6 +328,7 @@ async function main() {
     ? withDatabaseId(configText, environment, databaseId)
     : configText;
   writeFileSync(configPath, withKvIds(withDatabase, environment, kvIds));
+  if (moved) writeFileSync(MOVE_CHECK, JSON.stringify(moved));
   console.log(`Wrote resource IDs for ${environment} into ${configPath}`);
 }
 
