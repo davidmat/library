@@ -6,7 +6,7 @@
 
 import { Models, REPAIR_PROMPT, type Runner } from "@library/ai";
 import { findMedia } from "@library/extractor/documents";
-import { extract, type Repair } from "@library/extractor/server";
+import { botWall, extract, type Repair } from "@library/extractor/server";
 import { itemTypeForUrl, youtubeVideoId } from "@library/schema";
 import { agentRuntime } from "./agent/runtime";
 import { effectiveConfig, gatewayRunner, modelsFor } from "./ai";
@@ -240,6 +240,9 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   // never runs for an item marked "do not process" (decision 33).
   const repair = item.doNotProcess ? undefined : (deps.repair ?? meteredRepair(models));
   const html = await object.text();
+  // A bot wall the owner's browser was showing when it saved: nothing to extract (decision 352).
+  const wall = botWall(html);
+  if (wall) throw new StageSkipped(blockedMessage(item.url, wall, snapshot.captureMethod));
   const result = await extract({ html, url: item.url, repair });
   // A page whose metadata says it is an audio file (a podcast episode) or a video is one.
   const type = result.type ?? (item.type === "article" ? findMedia(html, item.url).kind : null);
@@ -379,13 +382,26 @@ export async function handleBatch(
   }
 }
 
-/** Plain fetch first; Browser Rendering when the plain response is an error or nearly empty. */
+/** What a blocked item says: who blocked it, and how the owner can still save it. */
+export function blockedMessage(url: string, vendor: string, from: "client" | "server"): string {
+  const site = new URL(url).hostname.replace(/^www\./, "");
+  return from === "server"
+    ? `${site} answered the Library's server with a bot check (${vendor}) instead of the page. Save it with the Chrome extension, which sends the page as you see it, signed in.`
+    : `The page was a bot check (${vendor}) when it was saved. Open it in the browser, pass the check, and save it again.`;
+}
+
+/**
+ * Plain fetch first; Browser Rendering when the plain response is an error, nearly empty or a bot
+ * wall. A wall from both is refused rather than saved as the item (decision 352).
+ */
 export async function fetchPage(
   env: Pick<Env, "BROWSER">,
   url: string,
   fetchImpl = fetch,
 ): Promise<string> {
   let html = "";
+  // A bot wall's body is kept apart: it is never the page, but says who blocked it.
+  let wall: string | null = null;
   try {
     const response = await fetchImpl(url, {
       headers: {
@@ -394,7 +410,9 @@ export async function fetchPage(
       },
       redirect: "follow",
     });
-    if (response.ok) html = await response.text();
+    const text = await response.text();
+    wall = botWall(text);
+    if (response.ok && !wall) html = text;
   } catch {
     // Fall through to Browser Rendering.
   }
@@ -405,13 +423,17 @@ export async function fetchPage(
       gotoOptions: { waitUntil: "networkidle2" },
     });
     const body = (await rendered.json()) as { success: boolean; result?: string };
-    if (rendered.ok && body.success && body.result) return body.result;
-    if (!html) throw new Error(`Browser Rendering returned ${rendered.status}`);
+    if (rendered.ok && body.success && body.result) {
+      const renderedWall = botWall(body.result);
+      if (!renderedWall) return body.result;
+      wall = renderedWall;
+    } else if (!html && !wall) throw new Error(`Browser Rendering returned ${rendered.status}`);
   } catch (error) {
-    if (!html) throw new Error(`could not fetch ${url}: ${(error as Error).message}`);
+    if (!html && !wall) throw new Error(`could not fetch ${url}: ${(error as Error).message}`);
   }
   // Rendering failed, but the plain response had something: keep that.
-  return html;
+  if (html) return html;
+  throw new StageSkipped(blockedMessage(url, wall ?? "unknown", "server"));
 }
 
 export function visibleTextLength(html: string): number {

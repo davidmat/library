@@ -10,5 +10,7 @@ import type { ExtractInput, Extraction } from "./types";
 export declare function extract(input: ExtractInput): Promise<Extraction>;
 /** The page as the repair stage sends it to the model (used by the model test bench). */
 export declare function repairInput(html: string, limit?: number): string;
+/** The bot-protection vendor whose wall (captcha, interstitial) this page is, or null. */
+export declare function botWall(html: string): string | null;
 export declare const DEFUDDLE_VERSION: string;
 export declare const READABILITY_VERSION: string;

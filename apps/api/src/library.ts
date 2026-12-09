@@ -16,6 +16,7 @@ import {
   type PdfLayout,
   type Progress,
   type ProgressUpdate,
+  pageKey,
   type Shelf,
   type ShelfCounts,
   type ShelfMover,
@@ -330,6 +331,47 @@ export class Library {
       ...(options.extra?.(item) ?? []),
     ]);
     return item;
+  }
+
+  /**
+   * An item for the same page that a page sent by the owner's browser should replace rather than
+   * duplicate (decision 352): its only capture is the server's (a fetch that may have hit a paywall
+   * or a bot wall), or it has none because the server could not get the page.
+   */
+  async findRecapturable(url: string): Promise<Item | null> {
+    let site: string;
+    try {
+      site = siteOf(url);
+    } catch {
+      return null;
+    }
+    const key = pageKey(url);
+    const rows = await this.db
+      .prepare(
+        `SELECT i.id, i.url, i.status,
+           (SELECT capture_method FROM snapshots s WHERE s.user_id = i.user_id AND s.item_id = i.id
+              AND s.deleted_at IS NULL ORDER BY s.created_at DESC LIMIT 1) AS capture_method
+         FROM items i WHERE i.user_id = ? AND i.site = ? AND i.deleted_at IS NULL
+         ORDER BY i.created_at DESC LIMIT 200`,
+      )
+      .bind(this.userId, site)
+      .all<{ id: string; url: string; status: ItemStatus; capture_method: string | null }>();
+    const match = rows.results.find(
+      (row) =>
+        pageKey(row.url) === key &&
+        (row.capture_method === "server" ||
+          (row.capture_method === null && row.status === "failed")),
+    );
+    return match ? this.getItem(match.id) : null;
+  }
+
+  /** Puts an item back at the start of the pipeline, for a new capture of its page. */
+  async restartCapture(itemId: string): Promise<void> {
+    const at = now();
+    await this.db.batch([
+      ...this.itemUpdate(itemId, { status: "queued", error: null }, at),
+      this.jobRow(itemId, "snapshot", "queued", at),
+    ]);
   }
 
   async getSnapshot(itemId: string): Promise<SnapshotRecord | null> {

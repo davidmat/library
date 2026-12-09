@@ -175,10 +175,22 @@ api.post("/items", async (c) => {
   const body = SaveRequest.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
   const library = new Library(c.env.DB, c.var.userId);
-  const item = await library.createItem(body.data.url);
+  // The page as the owner's browser shows it replaces the server's capture of the same page
+  // (a paywall, a bot wall) instead of making a second item (decision 352).
+  const existing =
+    body.data.html !== undefined ? await library.findRecapturable(body.data.url) : null;
+  if (existing) await library.restartCapture(existing.id);
+  const item = existing ?? (await library.createItem(body.data.url));
   const failed = await startProcessing(c.env, library, item.id, body.data.html);
   if (failed) return c.json({ error: failed, id: item.id }, 503);
-  return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
+  return c.json(
+    {
+      id: item.id,
+      type: item.type,
+      status: existing ? "queued" : item.status,
+    } satisfies SaveResponse,
+    202,
+  );
 });
 
 /**

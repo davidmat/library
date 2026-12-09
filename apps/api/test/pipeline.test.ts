@@ -1,11 +1,13 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 import { gatewayRunner, modelsFor, workloadConfig } from "../src/ai";
+import { StageSkipped } from "../src/media";
 import { fetchPage, meteredRepair, repairText, visibleTextLength } from "../src/pipeline";
 import recorded from "./fixtures/repair-response.json";
 import { createUser } from "./helpers";
 
 const longPage = `<html><body><article>${"<p>Readable server-rendered text. </p>".repeat(40)}</article></body></html>`;
+const wall = `<html><head><title>example-news.com</title></head><body><script src="https://ct.captcha-delivery.com/c.js"></script><iframe src="https://geo.captcha-delivery.com/captcha/?initialCid=TEST" title="DataDome CAPTCHA"></iframe></body></html>`;
 const shell = `<html><body><div id="root"></div><script>${"x".repeat(5000)}</script></body></html>`;
 
 describe("server fetch", () => {
@@ -47,6 +49,46 @@ describe("server fetch", () => {
       async () => new Response("no", { status: 403 }),
     );
     expect(html).toBe(longPage);
+  });
+});
+
+describe("server fetch behind a bot wall", () => {
+  it("renders the page when the plain fetch gets a captcha", async () => {
+    const browser = {
+      quickAction: vi.fn(async () => Response.json({ success: true, result: longPage, meta: {} })),
+    };
+    const html = await fetchPage(
+      { BROWSER: browser as never },
+      "https://www.example-news.com/a.html",
+      async () => new Response(wall, { status: 403 }),
+    );
+    expect(html).toBe(longPage);
+  });
+
+  it("refuses the page, naming the wall and the extension, when rendering gets one too", async () => {
+    const browser = {
+      quickAction: vi.fn(async () => Response.json({ success: true, result: wall, meta: {} })),
+    };
+    const fetching = fetchPage(
+      { BROWSER: browser as never },
+      "https://www.example-news.com/a.html",
+      async () => new Response(wall, { status: 403 }),
+    );
+    await expect(fetching).rejects.toBeInstanceOf(StageSkipped);
+    await expect(fetching).rejects.toThrow(
+      /example-news\.com answered .* bot check \(DataDome\).*Chrome extension/,
+    );
+  });
+
+  it("never keeps a captcha served with status 200", async () => {
+    const browser = { quickAction: vi.fn(async () => Promise.reject(new Error("rate limited"))) };
+    await expect(
+      fetchPage(
+        { BROWSER: browser as never },
+        "https://www.example-news.com/a.html",
+        async () => new Response(wall),
+      ),
+    ).rejects.toThrow(/bot check/);
   });
 });
 
