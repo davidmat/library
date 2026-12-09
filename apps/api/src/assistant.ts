@@ -1,12 +1,20 @@
 /**
- * What an external assistant can do to one user's library over MCP (docs/product-spec.md,
+ * What an external assistant can do to one user's library over MCP, or the browser's agent over
+ * WebMCP (decision 323) (docs/product-spec.md,
  * "External assistants"; decision 44): read, save, tag, highlight, annotate and add to Collections.
  * Nothing here archives, dismisses or deletes, and there is no method that could.
  *
  * Every change is written to the activity log in the same transaction, with the role `assistant`,
  * its origin (the MCP client the owner authorised) and the steps that undo it (decision 172).
  */
-import type { Highlight, Item, McpOrigin, Note } from "@library/schema";
+import {
+  type Highlight,
+  type Item,
+  type McpOrigin,
+  type Note,
+  WEBMCP_AGENT_NAME,
+  type WebMcpOrigin,
+} from "@library/schema";
 import { acceptAcquisition, saveEntry } from "./acquire";
 import { highlightQuote, type QuoteSelection, startProcessing } from "./actions";
 import { Activities, type ActivityDraft } from "./activity";
@@ -35,15 +43,25 @@ export class AssistantActions {
   constructor(
     private readonly env: Env,
     readonly userId: string,
-    readonly origin: McpOrigin,
+    readonly origin: McpOrigin | WebMcpOrigin,
   ) {
     this.activities = new Activities(env.DB, userId);
     this.library = new Library(env.DB, userId);
   }
 
+  /** Where a saved item came from, kept on the item. */
+  private itemOrigin(): Record<string, string> {
+    return this.origin.via === "mcp"
+      ? { from: "mcp", clientId: this.origin.clientId }
+      : { from: "webmcp" };
+  }
+
   /** The reason recorded when the assistant gave none. */
   private reasonOf(reason: string | undefined): string {
-    return reason?.trim() || `Asked in ${this.origin.clientName}`;
+    return (
+      reason?.trim() ||
+      `Asked in ${this.origin.via === "mcp" ? this.origin.clientName : `${WEBMCP_AGENT_NAME.toLowerCase()} (WebMCP)`}`
+    );
   }
 
   private log(draft: Omit<ActivityDraft, "role" | "origin">, at: number) {
@@ -69,7 +87,7 @@ export class AssistantActions {
     }
     let activityId = "";
     const item = await this.library.createItem(url, {
-      origin: { from: "mcp", clientId: this.origin.clientId },
+      origin: this.itemOrigin(),
       extra: (created) => {
         const { id, statements } = this.log(
           {
@@ -269,7 +287,7 @@ export class AssistantActions {
       this.env,
       this.userId,
       entryId,
-      { clientId: this.origin.clientId },
+      this.origin.via === "mcp" ? { clientId: this.origin.clientId } : { from: "webmcp" },
       (item) => {
         const { id, statements } = this.log(
           {

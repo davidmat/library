@@ -1,0 +1,53 @@
+/**
+ * The web app's WebMCP tools (milestone 17, decision 323): what the browser's own agent may add to
+ * the library through the API. Like an outside assistant over MCP it reads and adds only (decision
+ * 172), and every change is logged with WebMCP as its origin. Reads use the app's own routes.
+ */
+import { z } from "zod";
+import { Highlight, Item, Note } from "./library";
+
+const reason = z.string().trim().max(500).optional();
+
+/** Body of `POST /webmcp/items`: save a link. */
+export const WebMcpSave = z.object({ url: z.string().url().max(2000), reason });
+export type WebMcpSave = z.infer<typeof WebMcpSave>;
+
+export const WebMcpSaved = z.object({ item: Item, existing: z.boolean() });
+export type WebMcpSaved = z.infer<typeof WebMcpSaved>;
+
+/** Body of `POST /webmcp/items/{id}/highlights`: highlight a passage, found by its exact words. */
+export const WebMcpHighlight = z.object({
+  quote: z.string().trim().min(1).max(4000),
+  note: z.string().trim().min(1).max(4000).optional(),
+  reason,
+});
+export type WebMcpHighlight = z.infer<typeof WebMcpHighlight>;
+
+export const WebMcpHighlighted = z.object({ highlight: Highlight, note: Note.nullable() });
+export type WebMcpHighlighted = z.infer<typeof WebMcpHighlighted>;
+
+/** Body of `POST /webmcp/items/{id}/notes`: a note on the item. */
+export const WebMcpNote = z.object({ body: z.string().trim().min(1).max(4000), reason });
+export type WebMcpNote = z.infer<typeof WebMcpNote>;
+
+export const WebMcpNoted = z.object({ note: Note });
+export type WebMcpNoted = z.infer<typeof WebMcpNoted>;
+
+/** Body of `POST /webmcp/pages/{id}/comments`: a comment the Librarian answers. */
+export const WebMcpComment = z.object({
+  kind: z.enum(["correction", "suggestion", "question"]),
+  body: z.string().trim().min(1).max(4000),
+  quote: z.string().trim().min(1).max(1000).optional(),
+  reason,
+});
+export type WebMcpComment = z.infer<typeof WebMcpComment>;
+
+export const WebMcpCommented = z.object({ commentId: z.string() });
+export type WebMcpCommented = z.infer<typeof WebMcpCommented>;
+
+/** Body of `POST /webmcp/ask`: a question for the Librarian, shown in the owner's Chat. */
+export const WebMcpAsk = z.object({ question: z.string().trim().min(1).max(2000) });
+export type WebMcpAsk = z.infer<typeof WebMcpAsk>;
+
+/** The name the browser's agent goes by in Chat and in the activity log. */
+export const WEBMCP_AGENT_NAME = "The browser's agent";

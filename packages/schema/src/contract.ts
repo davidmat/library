@@ -67,6 +67,7 @@ import {
   Interest,
   InterestCorrection,
   InterestProfile,
+  LibrarianAnswer,
   LibrarianRunList,
   Membership,
   MembershipUpdate,
@@ -121,6 +122,17 @@ import {
   PitchList,
   PublishDraft,
 } from "./publicist";
+import {
+  WebMcpAsk,
+  WebMcpComment,
+  WebMcpCommented,
+  WebMcpHighlight,
+  WebMcpHighlighted,
+  WebMcpNote,
+  WebMcpNoted,
+  WebMcpSave,
+  WebMcpSaved,
+} from "./webmcp";
 
 export type Method = "get" | "post" | "put" | "patch" | "delete";
 
@@ -921,6 +933,51 @@ export const CONTRACT: Operation[] = [
     path: "/drafts/{id}/publish",
     summary: "Takes back a draft's published mark",
     response: Draft,
+  }),
+
+  // WebMCP: what the browser's agent may add, logged with WebMCP as the origin (decision 323)
+  op({
+    id: "webmcpSave",
+    method: "post",
+    path: "/webmcp/items",
+    summary: "Saves a link for the browser's agent",
+    body: WebMcpSave,
+    response: WebMcpSaved,
+  }),
+  op({
+    id: "webmcpHighlight",
+    method: "post",
+    path: "/webmcp/items/{id}/highlights",
+    summary: "Highlights a passage of an item for the browser's agent",
+    body: WebMcpHighlight,
+    status: 201,
+    response: WebMcpHighlighted,
+  }),
+  op({
+    id: "webmcpNote",
+    method: "post",
+    path: "/webmcp/items/{id}/notes",
+    summary: "Adds a note to an item for the browser's agent",
+    body: WebMcpNote,
+    status: 201,
+    response: WebMcpNoted,
+  }),
+  op({
+    id: "webmcpComment",
+    method: "post",
+    path: "/webmcp/pages/{id}/comments",
+    summary: "Comments on an Encyclopedia page for the browser's agent",
+    body: WebMcpComment,
+    status: 201,
+    response: WebMcpCommented,
+  }),
+  op({
+    id: "webmcpAsk",
+    method: "post",
+    path: "/webmcp/ask",
+    summary: "Asks the Librarian for the browser's agent; shown in the owner's Chat",
+    body: WebMcpAsk,
+    response: LibrarianAnswer,
   }),
 
   // Admin (decision 179)

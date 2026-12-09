@@ -4,7 +4,14 @@
  * same record on the board and in the answer, so acting on it in one place shows in the other.
  */
 
-import type { Activity, Card, CardRef, ChatMessage, Citation } from "@library/schema";
+import {
+  type Activity,
+  type Card,
+  type CardRef,
+  type ChatMessage,
+  type Citation,
+  WEBMCP_AGENT_NAME,
+} from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { ChatText } from "./ChatText";
@@ -550,8 +557,9 @@ export function ChatPage({ api, cardId }: { api: Api; cardId?: string | undefine
   );
 }
 
-/** Who took an action: an agent role, or an assistant connected over MCP. */
+/** Who took an action: an agent role, an assistant connected over MCP, or the browser's agent. */
 export function actorOf(activity: Activity): string {
+  if (activity.origin?.via === "webmcp") return `${WEBMCP_AGENT_NAME} (WebMCP)`;
   if (activity.role === "assistant")
     return `${activity.origin?.via === "mcp" ? activity.origin.clientName : "An assistant"} (connected assistant)`;
   if (activity.origin?.via === "comment") return "Librarian, as you asked in a comment";

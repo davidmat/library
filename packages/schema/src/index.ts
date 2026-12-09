@@ -11,3 +11,4 @@ export * from "./library";
 export * from "./periodicals";
 export * from "./publicist";
 export * from "./urls";
+export * from "./webmcp";

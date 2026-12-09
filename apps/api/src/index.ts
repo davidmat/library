@@ -104,6 +104,7 @@ import { WritingDesk } from "./publicist";
 import { resurfaceRelated, upNext } from "./review";
 import { librarianRuns } from "./run-scores";
 import { search } from "./search";
+import { webmcp } from "./webmcp";
 
 const app = new Hono<AppEnv>();
 
@@ -1202,6 +1203,7 @@ api.get("/changes", async (c) => {
 });
 
 api.route("/admin", admin);
+api.route("/webmcp", webmcp);
 app.route("/", api);
 
 /** Queues a check of a source. A queue that is down only delays it to the next scheduled run. */
