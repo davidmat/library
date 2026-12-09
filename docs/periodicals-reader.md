@@ -2,7 +2,7 @@
 
 Last updated: 09/12/2026
 
-This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **being built**: the feed parser and the feed corpus (decisions 446 to 448), and storage and the API (decisions 449 to 452), are done; the reader in the web app follows, and until then Periodicals lists entries and links each one to its original page. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
+This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **built**: the feed parser and the feed corpus (decisions 446 to 448), storage and the API (decisions 449 to 452) and the reader in the web app (decisions 453 to 455). Where the build made the specification exact, "As built" below says how. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
 
 The decisions behind it are numbers 430 to 445 in [decisions](decisions.md). The feeds it must handle are in the [feed corpus](feed-corpus.md).
 
@@ -146,10 +146,10 @@ All through `CONTRACT` and the generated client, as for every route.
 
 | Route | What it does |
 |---|---|
-| `GET /entries` | Gains `view` (`unread`, `all`, `saved`; default `all`, so existing callers do not change) and `folder`. An entry gains `readAt`, `contentKind`, `image` and `sourceTitle` |
+| `GET /entries` | Gains `view` (`unread`, `all`, `saved`; default `all`, so existing callers do not change) and `folder`. An entry gains `readAt`, `contentKind`, `image` and `sourceTitle`; the answer gains `asOf`, the server's time |
 | `GET /entries/{id}/content` | The entry's blocks. `origin` is `auto` (the default: the source's setting decides), `feed` or `page`. Answers the blocks, the origin served, the word count, whether the other version exists or can be made, the enclosures, and the reason when the page could not be read |
 | `POST /entries/{id}/read` | Body `{ "read": true }` or `false` |
-| `POST /entries/read` | Marks all as read: optional `source` or `folder`, and `before`, the arrival time of the newest entry the client had loaded |
+| `POST /entries/read` | Marks all as read: optional `source` or `folder`, and `before`, the `asOf` of the list's first page, so entries that arrive while the owner reads are not marked |
 | `PATCH /sources/{id}` | `title`, `folder`, `content` |
 | `POST /sources/import`, `GET /sources/export` | A connector's import and export, by `kind` |
 | `GET /sources` | A source gains `feedTitle`, `folder`, `content`, `iconUrl`; `unreadCount` becomes the owner's unread count |
@@ -186,12 +186,21 @@ The MCP server's `list_entries` returns the new fields because it shares the typ
 
 ## How to build it
 
-Four pull requests, in this order, each green on its own:
+Planned as four pull requests, each green on its own. It was built in three: PR 156 (1), PR 157 (2) and PR 158 (3 and 4 together, because the docs had to change with the reader).
 
 1. **Parser and corpus.** The parser keeps HTML and reads media, icons and modification times; the full or excerpt rule; the corpus test passes with an empty pending list (criterion 5).
 2. **Storage and API.** The migration, blocks from feed HTML, the content route with page extraction, read state, updates in place, source settings, OPML (criteria 2, 3, 6 to 9 and 12 at the API).
 3. **The reader in the web app.** Three panes, the article, the views, the toolbar, the keyboard, the source menu, import and export, the harness screens (criteria 1, 4, 6, 9, 10, 11).
 4. **Docs and close.** The product spec, architecture and data model describe the reader as built; the issue's criteria are ticked.
+
+## As built
+
+- **The rule** classes 864 of the 915 labelled corpus entries like their label (94.4%). It looks at the whole feed: entries cut to one length are excerpts (decision 446).
+- **Opening as the page.** The reader asks for the feed's version and the page at once, shows the feed's version first and replaces it when the page arrives (decision 454). Both versions are kept while the entry is open, so the Feed and Full page toggle needs no request. The reader waits for the sources, so it knows the source's content setting before it asks for anything. An expired entry answers 410, and the reader says the entry has expired.
+- **Updates.** A changed entry keeps its read state. Its stored page, or a remembered failure, is dropped, so the next opening reads the page again.
+- **OPML.** An import writes every new source in a few batched statements and sends the first checks together, so a list of hundreds of feeds fits in one request. A feed listed under several folders takes the first (decision 451). The connector names the format (`listFormat`), so the web app's menu says "Import OPML…" without naming OPML itself.
+- **The web app.** One page serves every Periodicals address, and the child routes only name addresses (decision 453). A row read while the list is shown stays in the list, muted, until the list loads again. The arrows scroll the article when there is no entry to move to, and `Escape` goes back to the list only on a phone (decision 455). Mark all as read sends the server's `asOf` from the list's first page as its cutoff (decision 452). An entry the API does not know says so, with a link back to the list.
+- **The boundary test** counts `"feed"` only where it is used as a connector's kind, because the word also names an entry's feed version (decision 450).
 
 ## Not in this epic
 

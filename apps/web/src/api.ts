@@ -33,6 +33,8 @@ import {
   DraftList,
   type DraftUpdate,
   EncyclopediaIndex,
+  Entry,
+  EntryContent,
   EntryList,
   type EntryQuery,
   EntrySaved,
@@ -59,6 +61,8 @@ import {
   LibrarianAnswer,
   LibrarianRunList,
   LinkList,
+  type MarkAllRead,
+  MarkedRead,
   Me,
   Membership,
   MembershipCard,
@@ -83,7 +87,9 @@ import {
   type Shelf,
   ShelfCounts,
   Source,
+  SourceImport,
   SourceList,
+  type SourceUpdate,
   TopicList,
   UpNext,
   UsageSummary,
@@ -217,6 +223,18 @@ export interface Api {
   entries(query?: Partial<EntryQuery>): Promise<EntryList>;
   /** Saves an entry as an item. */
   saveEntry(id: string): Promise<EntrySaved>;
+  entry(id: string): Promise<Entry>;
+  /** An entry's article as blocks: `auto` lets the source's content setting decide. */
+  entryContent(id: string, origin?: "auto" | "feed" | "page"): Promise<EntryContent>;
+  /** Marks an entry read or unread for the owner. */
+  markEntryRead(id: string, read: boolean): Promise<Entry>;
+  /** Marks a list's unread entries read, up to the newest one the list had loaded. */
+  markAllRead(body: MarkAllRead): Promise<MarkedRead>;
+  updateSource(id: string, update: SourceUpdate): Promise<Source>;
+  /** Subscribes to every source in a connector's list file (OPML for feeds). */
+  importSources(kind: string, file: File): Promise<SourceImport>;
+  /** The subscriptions of one connector as its list file, to download. */
+  exportSources(kind: string): Promise<{ blob: Blob; filename: string }>;
   /** What the Librarian did, newest first, each with its reason. */
   activity(before?: string): Promise<ActivityList>;
   /** Undoes one action of the Librarian. */
@@ -616,6 +634,53 @@ export function createApi(
     },
     async saveEntry(entryId) {
       return EntrySaved.parse(await unwrap(client.POST("/entries/{id}/save", id(entryId))));
+    },
+    async entry(entryId) {
+      return Entry.parse(await unwrap(client.GET("/entries/{id}", id(entryId))));
+    },
+    async entryContent(entryId, origin = "auto") {
+      return EntryContent.parse(
+        await unwrap(
+          client.GET("/entries/{id}/content", {
+            params: { path: { id: entryId }, query: { origin } },
+          }),
+        ),
+      );
+    },
+    async markEntryRead(entryId, read) {
+      return Entry.parse(
+        await unwrap(client.POST("/entries/{id}/read", { ...id(entryId), body: { read } })),
+      );
+    },
+    async markAllRead(body) {
+      return MarkedRead.parse(await unwrap(client.POST("/entries/read", { body: json(body) })));
+    },
+    async updateSource(sourceId, update) {
+      return Source.parse(
+        await unwrap(client.PATCH("/sources/{id}", { ...id(sourceId), body: json(update) })),
+      );
+    },
+    async importSources(kind, file) {
+      return SourceImport.parse(
+        await unwrap(
+          client.POST("/sources/import", {
+            params: { query: { kind } },
+            body: (await file.text()) as never,
+            bodySerializer: (body) => body,
+            headers: { "Content-Type": "text/x-opml" },
+          }),
+        ),
+      );
+    },
+    async exportSources(kind) {
+      const call = client.GET("/sources/export", {
+        params: { query: { kind } },
+        parseAs: "blob",
+      });
+      const { response } = await call;
+      const blob = (await unwrap(call)) as unknown as Blob;
+      const named = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "");
+      return { blob, filename: named?.[1] ?? `${kind}-subscriptions` };
     },
     async activity(before) {
       return ActivityList.parse(

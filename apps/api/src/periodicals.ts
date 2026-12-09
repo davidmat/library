@@ -514,6 +514,9 @@ export class Periodicals {
     return {
       entries: page.map(toEntry),
       next: results.length > query.limit && last ? `${last.sort_at}.${last.id}` : null,
+      // Taken before the query: an entry inserted while it ran is not in the page, so it must
+      // not fall under a Mark all as read that sends this back as its cutoff.
+      asOf: at,
     };
   }
 

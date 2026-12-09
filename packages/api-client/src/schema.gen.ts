@@ -2371,6 +2371,7 @@ export interface components {
         EntryList: {
             entries: components["schemas"]["Entry"][];
             next: string | null;
+            asOf?: number;
         };
         EntryQuery: {
             source?: string;
