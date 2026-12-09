@@ -207,6 +207,7 @@ describe("Library views", () => {
     await act(async () => {});
     expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE, shelf: "done" });
     expect(filterFrom("?shelf=all&in=done&type=nope")).toEqual({ shelf: "done" });
+    expect(filterFrom("?shelf=all&in=constructor&type=toString")).toEqual({});
     // Kept for the All tab, so leaving All and coming back finds the same filters.
     expect(screen.getByRole("link", { name: /^All/ }).getAttribute("href")).toBe(
       "/?shelf=all&in=done",

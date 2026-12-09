@@ -86,8 +86,8 @@ export function filterFrom(search: string): AllFilter {
   const type = params.get("type");
   const collection = params.get("collection");
   return {
-    ...(shelf && shelf in SHELF_LABEL ? { shelf: shelf as Shelf } : {}),
-    ...(type && type in TYPE_LABEL ? { type: type as ItemType } : {}),
+    ...(shelf && Object.hasOwn(SHELF_LABEL, shelf) ? { shelf: shelf as Shelf } : {}),
+    ...(type && Object.hasOwn(TYPE_LABEL, type) ? { type: type as ItemType } : {}),
     ...(collection ? { collection } : {}),
   };
 }
