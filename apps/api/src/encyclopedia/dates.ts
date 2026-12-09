@@ -28,7 +28,7 @@ export function asOfLabel(asOf: CitationAsOf | null): string {
   if (!asOf) return "date unknown";
   if (asOf.basis === "published") return `published ${asOf.day}`;
   if (asOf.basis === "written") return `the owner wrote it ${asOf.day}`;
-  return `saved ${asOf.day}, publication date unknown`;
+  return `saved ${asOf.day}`;
 }
 
 /** The oldest and newest day among sources, and the days between them. */

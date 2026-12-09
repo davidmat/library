@@ -337,7 +337,7 @@ export function compilePrompt(plan: CompilePlan): string {
   const material = plan.items
     .map(
       (item) =>
-        `[item:${item.id}] “${item.title}” (${weightLabel(item)}; ${asOfLabel(item.asOf)}${item.topics.length ? `; Topics: ${item.topics.join(", ")}` : ""})\n${item.evidence
+        `[item:${item.id}] “${item.title}” (${weightLabel(item)}${item.asOf && item.asOf.basis !== "saved" ? `; ${asOfLabel(item.asOf)}` : ""}${item.topics.length ? `; Topics: ${item.topics.join(", ")}` : ""})\n${item.evidence
           .map(
             (e) =>
               `  - [${e.ref}] ${e.label}, weight ${e.weight}: ${e.text.replace(/\n/g, "\n    ")}`,
@@ -368,7 +368,7 @@ Work like this:
 - Create a page (create_page) only when the material supports it: a concept, technology, organisation or person needs several sources about it, not one mention or an author's byline. File a new page under its Topic or parent pages (parents; several are fine) with part_of, and link makers with made_by.
 - Every sentence ends with the citation it rests on: [highlight:<id>], [note:<id>] or [item:<id>] from the material above or from pages you read. Write only what those sources say: nothing from your own knowledge and nothing from the web. Prefer the owner's highlights and notes, then Done items, then Reference, then unread items. Say so when a page rests only on unread sources.
 - Write in English whatever the sources' language; quote word for word, in the original language.
-- Each source shows its day. When a claim can change (a version, a price, a ranking, a count, what is "latest" or "current", who leads something), say when it was true, from the source's day: "As of March 2025, ...". When sources from different times disagree, keep both with their days and say which is newer; never present an older claim as current when a newer source says otherwise.
+- Date a claim that can change (a version, price, count, what is "latest") from its source's day, if shown: "As of March 2025, ...". If sources from different times disagree, keep both with their days.
 - A capture (an image, a PDF region, a video moment) can be shown as a figure: put [figure:<highlight id>] alone on its own line, next to the sentences that cite it. Show one only where it helps the reader.
 - Split a page that would pass the size limit (split_page); merge pages that cover the same thing (merge_pages); retire a page nothing supports (retire_page).
 - Post a card (post_card, kind contradiction or encyclopedia_update, with an honest notability) only when a change is notable: a contradiction between sources, a new page worth reading. Your edits are listed on the day's changes card without your doing anything. Otherwise say nothing.`;
@@ -429,10 +429,11 @@ export async function planUpkeep(
     .bind(userId, ...ids, userId, ...ids)
     .all<{ id: string }>();
   const hasLinks = new Set(linked.map((l) => l.id));
-  // The days of each page's current sources (decision 327).
+  // The publication days of each page's current sources (decision 327). A saved day says nothing
+  // about when a claim was true, so an undated source does not count.
   const { results: days } = await db
     .prepare(
-      `SELECT c.page_id, COALESCE(i.published_on, strftime('%Y-%m-%d', i.created_at / 1000, 'unixepoch')) AS day
+      `SELECT c.page_id, i.published_on AS day
        FROM page_citations c JOIN pages p ON p.id = c.page_id AND p.revision = c.revision
        JOIN items i ON i.id = c.item_id AND i.deleted_at IS NULL
        WHERE c.user_id = ? AND c.target_type <> 'note' AND c.page_id IN (${marks})`,

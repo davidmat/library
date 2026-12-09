@@ -46,6 +46,11 @@ describe("time-aware claims", () => {
       "https://example.com/raft-undated",
       dated("Raft, undated", null),
     );
+    const recent = await saveAndProcess(
+      cookie,
+      "https://example.com/raft-2025",
+      dated("Raft in 2025", "2025-06-01T10:00:00Z"),
+    );
     expect((await json(`/items/${old}`, cookie, Item)).publishedOn).toBe("2021-05-04");
     expect((await json(`/items/${undated}`, cookie, Item)).publishedOn).toBeNull();
 
@@ -53,10 +58,19 @@ describe("time-aware claims", () => {
       kind: "concept",
       title: "Raft",
       summary: "What the library says about Raft.",
-      body: `Raft elects a leader that orders every write [item:${old}]. A follower starts an election after a random timeout [item:${undated}].`,
+      body: `Raft elects a leader that orders every write [item:${old}]. A follower starts an election after a random timeout [item:${undated}]. Most clusters run five servers [item:${recent}].`,
       reason: "test",
     });
     if ("error" in created) throw new Error(created.error);
+    // A saved day says nothing about when a claim was true, so it does not count toward the spread.
+    const undatedOnly = await new EncyclopediaActions(env.DB, userId).createPage({
+      kind: "concept",
+      title: "Raft elections",
+      summary: "How Raft elects a leader.",
+      body: `Raft elects a leader that orders every write [item:${old}]. A follower starts an election after a random timeout [item:${undated}].`,
+      reason: "test",
+    });
+    if ("error" in undatedOnly) throw new Error(undatedOnly.error);
     const page = await json(`/pages/${created.pageId}`, cookie, Page);
     const today = new Date().toISOString().slice(0, 10);
     expect(page.citations.find((c) => c.id === old)?.asOf).toEqual({
@@ -71,10 +85,11 @@ describe("time-aware claims", () => {
     // Upkeep is told the page rests on sources years apart.
     const plan = await planUpkeep(env.DB, userId, 0);
     const checked = plan.pages.find((p) => p.id === created.pageId);
-    expect(checked?.dated).toEqual({ oldest: "2021-05-04", newest: today });
+    expect(checked?.dated).toEqual({ oldest: "2021-05-04", newest: "2025-06-01" });
     expect(upkeepPrompt(plan, 3)).toContain(
-      `its sources run from 2021-05-04 to ${today}: check for claims a newer source supersedes`,
+      "its sources run from 2021-05-04 to 2025-06-01: check for claims a newer source supersedes",
     );
+    expect(plan.pages.find((p) => p.id === undatedOnly.pageId)?.dated).toBeNull();
   });
 
   it("shows each source's day to compile runs, and says how to date a claim", () => {
@@ -100,6 +115,13 @@ describe("time-aware claims", () => {
     const prompt = compilePrompt(plan);
     expect(prompt).toContain("[item:i1] “Raft in 2021” (Done: full weight; published 2021-05-04)");
     expect(prompt).toContain('"As of March 2025, ...".');
+    // A saved day is only when the owner kept the source, so compile runs are not shown it.
+    const [first] = plan.items;
+    if (!first) throw new Error("no item");
+    const saved = { ...first, asOf: { day: "2026-01-02", basis: "saved" as const } };
+    expect(compilePrompt({ ...plan, items: [saved] })).toContain(
+      "[item:i1] “Raft in 2021” (Done: full weight)",
+    );
   });
 
   it("labels days by where they come from", () => {
@@ -107,7 +129,7 @@ describe("time-aware claims", () => {
       "published 2024-02-01",
     );
     expect(asOfLabel(asOfOf({ publishedOn: null, savedAt: Date.UTC(2026, 0, 2) }))).toBe(
-      "saved 2026-01-02, publication date unknown",
+      "saved 2026-01-02",
     );
     expect(
       asOfLabel(asOfOf({ publishedOn: "2024-02-01", savedAt: 0, notedAt: Date.UTC(2026, 5, 1) })),

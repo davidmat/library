@@ -40,7 +40,6 @@ export type PageStatus = z.infer<typeof PageStatus>;
 export const CitationType = z.enum(["item", "highlight", "note"]);
 export type CitationType = z.infer<typeof CitationType>;
 
-/** One source a page cites, with what to show for it. */
 /**
  * When what a source says was true (decision 327): the day its item says it was published, the
  * day it was saved when it gives none, or the day the owner wrote a note.
@@ -51,6 +50,7 @@ export const CitationAsOf = z.object({
 });
 export type CitationAsOf = z.infer<typeof CitationAsOf>;
 
+/** One source a page cites, with what to show for it. */
 export const PageCitation = z.object({
   type: CitationType,
   id: z.string(),
