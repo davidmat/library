@@ -26,7 +26,7 @@ import {
   visualPassAutomatic,
   visualPassItem,
 } from "./media";
-import { describeCapture, type youtubeFrame } from "./media-captures";
+import { describeCapture } from "./media-captures";
 import { type CheckMessage, Periodicals, sourceIo } from "./periodicals";
 import { type ReembedMessage, reembedBatch } from "./reembed";
 import { freshReferences } from "./references";
@@ -73,8 +73,6 @@ export interface StageDeps {
   fetchSource?: (input: string, init?: RequestInit) => Promise<Response>;
   /** Sends model requests for a user; tests replace the gateway with recorded replies. */
   runner?: (userId: string) => Runner;
-  /** Makes a video frame for a capture; tests replace Browser Rendering. */
-  frame?: typeof youtubeFrame;
 }
 
 export function defaultDeps(env: Env): StageDeps {
@@ -180,14 +178,7 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
     if (claim === "claimed") {
       // A capture is described first, so its description is embedded and linked with it.
       const highlight = await new Highlights(env.DB, library.userId).get(message.highlightId);
-      if (highlight?.capture)
-        await describeCapture(
-          env,
-          library,
-          models,
-          highlight,
-          deps.frame ? { frame: deps.frame } : {},
-        );
+      if (highlight?.capture) await describeCapture(env, library, models, highlight);
       await connectHighlight(env.DB, env.VECTORS, library, models, item.id, message.highlightId);
       await notifyReferences(env, library.userId, message.highlightId);
     }

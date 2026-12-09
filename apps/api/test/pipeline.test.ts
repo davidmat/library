@@ -2,7 +2,6 @@ import { env } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
 import { gatewayRunner, modelsFor, workloadConfig } from "../src/ai";
 import { Library, STAGE_LEASE_MS } from "../src/library";
-import { youtubeFrame } from "../src/media-captures";
 import {
   BUSY_RETRY_SECONDS,
   fetchPage,
@@ -277,46 +276,5 @@ describe("stalled stages", () => {
     await env.DB.prepare("UPDATE jobs SET status = 'done' WHERE item_id = ? AND stage = 'enrich'")
       .bind(itemId)
       .run();
-  });
-});
-
-describe("a YouTube moment's frame", () => {
-  it("tells YouTube which site embeds the player, or the frame is its error screen", async () => {
-    const quickAction = vi.fn(
-      async () =>
-        new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/jpeg" } }),
-    );
-    const frame = await youtubeFrame(
-      { BROWSER: { quickAction } as never, WEB_ORIGIN: "https://library.davidmat.com" },
-      { url: "https://www.youtube.com/watch?v=q1Talk" },
-      116.8,
-    );
-    expect(frame?.mediaType).toBe("image/jpeg");
-    expect(quickAction).toHaveBeenCalledWith(
-      "screenshot",
-      expect.objectContaining({
-        url: expect.stringContaining("/embed/q1Talk?start=116"),
-        setExtraHTTPHeaders: { Referer: "https://library.davidmat.com/" },
-      }),
-    );
-  });
-
-  it("waits until the player plays at that moment, and keeps no frame when it never does", async () => {
-    const quickAction = vi.fn(async () => Response.json({ success: false }, { status: 422 }));
-    const frame = await youtubeFrame(
-      { BROWSER: { quickAction } as never, WEB_ORIGIN: "https://library.davidmat.com" },
-      { url: "https://www.youtube.com/watch?v=q1Talk" },
-      600,
-    );
-    // A black picture with subtitles is worse than no picture.
-    expect(frame).toBeNull();
-    expect(quickAction).toHaveBeenCalledWith(
-      "screenshot",
-      expect.objectContaining({
-        waitForSelector: expect.objectContaining({
-          selector: ".html5-video-player.playing-mode:not(.buffering-mode)",
-        }),
-      }),
-    );
   });
 });

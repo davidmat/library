@@ -391,9 +391,9 @@ async function videoItem(userId: string, url = "https://www.youtube.com/watch?v=
 }
 
 describe("capturing a moment in a video", () => {
-  it("keeps the transcript around it, makes a frame and describes it", async () => {
+  it("keeps the time and the transcript around it, and the video model says what is on screen", async () => {
     const { id: userId, cookie } = await createUser();
-    const itemId = await videoItem(userId);
+    const itemId = await videoItem(userId, "https://www.youtube.com/watch?v=q2Talk");
     const made = await capture(cookie, itemId, { kind: "video_moment", at: 45.04 });
     expect(made.status).toBe(201);
     const { highlight } = HighlightCreated.parse(made.body);
@@ -404,20 +404,25 @@ describe("capturing a moment in a video", () => {
       capture: { at: 45, mediaType: null },
     });
 
-    const frames: number[] = [];
-    const deps: StageDeps = {
-      ...noFetch,
-      frame: async (_env, _item, at) => {
-        frames.push(at);
-        return { bytes: PNG, mediaType: "image/png" };
-      },
-    };
-    await drainQueue(deps);
-    expect(frames).toEqual([45]);
+    const asked = describes().length;
+    await drainQueue();
+    // A YouTube moment has no picture on any surface (decision 421): the video model watches the
+    // seconds around it.
+    const watch = gateway.callsFor("watch");
+    expect(watch).toHaveLength(1);
+    expect(JSON.stringify(watch[0]?.body)).toContain('"startOffset":"40s"');
+    expect(JSON.stringify(watch[0]?.body)).toContain('"endOffset":"50s"');
+    expect(describes().length).toBe(asked);
     const [moment] = (await listed(cookie, itemId)).highlights;
-    expect(moment?.capture).toMatchObject({ mediaType: "image/png", descriptionStatus: "done" });
-    const media = await call(`/highlights/${highlight.id}/media`, { cookie });
-    expect(new Uint8Array(await media.arrayBuffer())).toEqual(PNG);
+    expect(moment?.capture).toMatchObject({
+      description: gateway.moment,
+      descriptionStatus: "done",
+      mediaType: null,
+    });
+    expect((await call(`/highlights/${highlight.id}/media`, { cookie })).status).toBe(404);
+    // The description is searched like the transcript.
+    const found = await search(cookie, "backpressure");
+    expect(found.results.some((r) => r.id === highlight.id)).toBe(true);
   });
 
   it("writes nothing back for a capture deleted while it was being described", async () => {
@@ -426,17 +431,17 @@ describe("capturing a moment in a video", () => {
     const { highlight } = HighlightCreated.parse(
       (await capture(cookie, itemId, { kind: "video_moment", at: 45 })).body,
     );
-    const asked = describes().length;
     const deps: StageDeps = {
       ...noFetch,
-      // The owner deletes the capture while its frame is being made.
-      frame: async () => {
-        await call(`/highlights/${highlight.id}`, { method: "DELETE", cookie });
-        return { bytes: PNG, mediaType: "image/png" };
+      // The owner deletes the capture while the video model watches the moment.
+      runner: () => async (model, body, workload) => {
+        if (workload === "watch")
+          await call(`/highlights/${highlight.id}`, { method: "DELETE", cookie });
+        return gateway.runner(model, body, workload);
       },
     };
     await drainQueue(deps);
-    expect(describes().length).toBe(asked);
+    expect(gateway.callsFor("watch")).toHaveLength(1);
     expect(await env.SNAPSHOTS.head(`captures/${userId}/${itemId}/${highlight.id}`)).toBeNull();
     // The delete is the capture's last change, so sync never brings it back.
     const changes = ChangePage.parse(
@@ -447,25 +452,9 @@ describe("capturing a moment in a video", () => {
     expect(found.results.some((r) => r.id === highlight.id)).toBe(false);
   });
 
-  it("asks the video model about the moment when no frame can be made", async () => {
+  it("takes the frame the client drew from a video file", async () => {
     const { id: userId, cookie } = await createUser();
-    const itemId = await videoItem(userId, "https://www.youtube.com/watch?v=q2Talk");
-    const { highlight } = HighlightCreated.parse(
-      (await capture(cookie, itemId, { kind: "video_moment", at: 45 })).body,
-    );
-    await drainQueue({ ...noFetch, frame: async () => null });
-    const watch = gateway.callsFor("watch");
-    expect(watch).toHaveLength(1);
-    expect(JSON.stringify(watch[0]?.body)).toContain('"startOffset":"40s"');
-    expect(JSON.stringify(watch[0]?.body)).toContain('"endOffset":"50s"');
-    const [moment] = (await listed(cookie, itemId)).highlights;
-    expect(moment?.capture).toMatchObject({ description: gateway.moment, mediaType: null });
-    expect((await call(`/highlights/${highlight.id}/media`, { cookie })).status).toBe(404);
-  });
-
-  it("takes the frame the client drew", async () => {
-    const { id: userId, cookie } = await createUser();
-    const itemId = await videoItem(userId, "https://www.youtube.com/watch?v=q3Talk");
+    const itemId = await videoItem(userId, "https://videos.example/q3-talk");
     const made = await capture(cookie, itemId, {
       kind: "video_moment",
       at: 2,
@@ -473,13 +462,12 @@ describe("capturing a moment in a video", () => {
     });
     const { highlight } = HighlightCreated.parse(made.body);
     expect(highlight.capture?.mediaType).toBe("image/png");
-    await drainQueue({
-      ...noFetch,
-      frame: async () => {
-        throw new Error("no frame needed");
-      },
-    });
+    await drainQueue();
+    // The picture is described; the video model is not asked.
     expect(describes()).toHaveLength(1);
+    expect(gateway.callsFor("watch")).toHaveLength(0);
+    const media = await call(`/highlights/${highlight.id}/media`, { cookie });
+    expect(new Uint8Array(await media.arrayBuffer())).toEqual(PNG);
   });
 
   it("finds the transcript around a moment", () => {
@@ -557,7 +545,7 @@ describe("captures and the item they are on", () => {
     const moment = HighlightCreated.parse(
       (await capture(cookie, videoId, { kind: "video_moment", at: 45 })).body,
     );
-    await drainQueue({ ...noFetch, frame: async () => ({ bytes: PNG, mediaType: "image/png" }) });
+    await drainQueue();
 
     // Nothing went to any model: no description, no video model, no embedding.
     expect(gateway.calls).toEqual([]);
@@ -623,7 +611,7 @@ describe("captures as figures on Encyclopedia pages", () => {
         })
       ).json(),
     ).highlight;
-    await drainQueue({ ...noFetch, frame: async () => null });
+    await drainQueue();
 
     const actions = new EncyclopediaActions(env.DB, userId);
     // A figure must show one of the owner's captures, not a text highlight.

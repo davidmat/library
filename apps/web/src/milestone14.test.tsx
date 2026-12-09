@@ -18,7 +18,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { PageBody } from "./Encyclopedia";
 import { ItemPage } from "./ItemPage";
-import { tabFrame } from "./tab-frame";
 import { emptyApi, makeItem } from "./testing";
 
 afterEach(() => {
@@ -234,8 +233,6 @@ const YOUTUBE: ItemMedia = {
   visual: { status: "none", scenes: [], error: null },
 };
 
-vi.mock("./tab-frame", () => ({ tabFrame: vi.fn(async () => null) }));
-
 describe("capturing a moment in a video", () => {
   const video = makeItem({
     id: "item1",
@@ -261,91 +258,14 @@ describe("capturing a moment in a video", () => {
     expect(frame.src).toContain("&start=45");
 
     fireEvent.click(screen.getByText("Capture this moment"));
-    // YouTube's frames cannot be drawn by the page: the server makes the frame.
+    // YouTube's player is not the page's to read: the moment is sent without a picture, and
+    // the browser is asked nothing (decision 421).
     await waitFor(() =>
       expect(createCapture).toHaveBeenCalledWith("item1", { kind: "video_moment", at: 45 }),
     );
     const list = await screen.findByRole("list", { name: "Highlights" });
     expect(within(list).getByText("Video moment")).toBeTruthy();
     expect(within(list).getByLabelText("Play from 0:45")).toBeTruthy();
-  });
-
-  it("takes a YouTube moment's picture from the tab, back at the moment", async () => {
-    const createCapture = vi.fn(async () => ({
-      highlight: highlight({ id: "m3", kind: "video_moment", capture: capture({ at: 45.2 }) }),
-      note: null,
-    }));
-    const api = page(video, TRANSCRIPT, { createCapture, media: vi.fn(async () => YOUTUBE) });
-    render(<ItemPage api={api} itemId="item1" />);
-    const frame = (await screen.findByTitle("Video player")) as HTMLIFrameElement;
-    const player = frame.contentWindow as Window;
-    const posted = vi.spyOn(player, "postMessage").mockImplementation(() => {});
-    const tell = (info: object) =>
-      window.dispatchEvent(
-        new MessageEvent("message", {
-          source: player,
-          data: JSON.stringify({ event: "infoDelivery", info }),
-        }),
-      );
-    // The owner paused on a slide.
-    tell({ currentTime: 45.2, duration: 600, playerState: 2 });
-    // The browser asks; the owner says yes a few seconds later, and the player plays again.
-    vi.mocked(tabFrame).mockImplementationOnce(async (_element, ready) => {
-      const waiting = ready?.();
-      tell({ currentTime: 45.3 });
-      tell({ currentTime: 45.5 });
-      await waiting;
-      return { mediaType: "image/jpeg", data: "VEFC" };
-    });
-    fireEvent.click(screen.getByText("Capture this moment"));
-    expect(screen.getByRole("button", { name: "Capturing…" })).toBeTruthy();
-    await waitFor(() =>
-      expect(createCapture).toHaveBeenCalledWith("item1", {
-        kind: "video_moment",
-        at: 45.2,
-        image: { mediaType: "image/jpeg", data: "VEFC" },
-      }),
-    );
-    const commands = posted.mock.calls
-      .map(([data]) => JSON.parse(String(data)) as { func?: string; args?: unknown[] })
-      .filter((c) => c.func);
-    // Back to the moment for the picture, then paused there again, as the owner had it.
-    expect(commands.map((c) => c.func)).toEqual(["seekTo", "playVideo", "seekTo", "pauseVideo"]);
-    expect(commands[0]?.args).toEqual([45.2, true]);
-    await screen.findByText("Capture this moment");
-  });
-
-  it("pauses the video at the moment again when the picture could not be taken", async () => {
-    const createCapture = vi.fn(async () => ({
-      highlight: highlight({ id: "m4", kind: "video_moment", capture: capture({ at: 45.2 }) }),
-      note: null,
-    }));
-    const api = page(video, TRANSCRIPT, { createCapture, media: vi.fn(async () => YOUTUBE) });
-    render(<ItemPage api={api} itemId="item1" />);
-    const frame = (await screen.findByTitle("Video player")) as HTMLIFrameElement;
-    const player = frame.contentWindow as Window;
-    const posted = vi.spyOn(player, "postMessage").mockImplementation(() => {});
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        source: player,
-        data: JSON.stringify({
-          event: "infoDelivery",
-          info: { currentTime: 45.2, duration: 600, playerState: 2 },
-        }),
-      }),
-    );
-    vi.mocked(tabFrame).mockImplementationOnce(async (_element, ready) => {
-      void ready?.();
-      return null;
-    });
-    fireEvent.click(screen.getByText("Capture this moment"));
-    await waitFor(() =>
-      expect(createCapture).toHaveBeenCalledWith("item1", { kind: "video_moment", at: 45.2 }),
-    );
-    const funcs = posted.mock.calls
-      .map(([data]) => (JSON.parse(String(data)) as { func?: string }).func)
-      .filter(Boolean);
-    expect(funcs.slice(-2)).toEqual(["seekTo", "pauseVideo"]);
   });
 
   it("sends the frame it can draw from a video file", async () => {
