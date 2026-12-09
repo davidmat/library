@@ -121,6 +121,14 @@ describe("specificity", () => {
         topicNames: ["Kubernetes"],
       }),
     ).toBeNull();
+    // An acronym is a distinctive word.
+    const rag = await addItem(userId, "RAG");
+    expect(
+      await specificity(env.DB, userId, {
+        words: "A RAG evaluation that answers your save.",
+        refs: [{ type: "item", id: rag }],
+      }),
+    ).toBeNull();
     // Someone else's item is not an anchor.
     const other = await createUser();
     const theirs = await addItem(other.id, "The Bitter Lesson");
