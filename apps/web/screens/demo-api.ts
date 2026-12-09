@@ -1,0 +1,198 @@
+/**
+ * An `Api` that answers from the fixtures, for drawing every screen without a server.
+ * The screen's state comes from `localStorage["screens.state"]`:
+ * `ready` (the default), `empty`, `loading` (page data never arrives), `error` (page data fails)
+ * or `signed-out`. The account and its Collections always load, so the shell is drawn.
+ */
+import type { Item, Shelf } from "@library/schema";
+import { type Api, ApiError } from "../src/api";
+import * as F from "./fixtures";
+
+type State = "ready" | "empty" | "loading" | "error" | "signed-out";
+const state = (localStorage.getItem("screens.state") ?? "ready") as State;
+
+const never = <T>() => new Promise<T>(() => {});
+const fail = () => Promise.reject(new ApiError(500, "The server did not answer. Try again."));
+
+/** Page data: the fixture, or the state's stand-in for it. */
+function data<T>(ready: T, empty: T): Promise<T> {
+  if (state === "loading") return never();
+  if (state === "error") return fail();
+  return Promise.resolve(state === "empty" ? empty : ready);
+}
+
+const shelfItems = (shelf?: Shelf) => F.ITEMS.filter((i) => (shelf ? i.shelf === shelf : true));
+
+const counts = () => ({
+  reading: shelfItems("reading").length,
+  reference: shelfItems("reference").length,
+  stacks: shelfItems("stacks").length,
+  done: shelfItems("done").length,
+  all: F.ITEMS.length,
+});
+
+const found = (id: string): Item => {
+  const item = F.itemById(id);
+  if (!item) throw new ApiError(404, "Not found");
+  return item;
+};
+
+const ok = <T>(value: T) => Promise.resolve(value);
+
+export const demoApi: Api = {
+  me: () => ok(state === "signed-out" ? null : { id: "u1", name: "David", admin: true }),
+  health: () => ok({ status: "ok", commit: "demo", environment: "local" }),
+  upload: () => ok({ id: "new", type: "pdf", status: "queued" }),
+  save: () => ok({ id: "new", type: "article", status: "queued" }),
+  media: (id) =>
+    data(
+      {
+        itemId: id,
+        player: { kind: "youtube", videoId: "dQw4w9WgXcQ" },
+        transcript: { status: "done", source: "captions", error: null },
+        visual: { status: "none", scenes: [], error: null },
+      },
+      {
+        itemId: id,
+        player: null,
+        transcript: { status: "pending", source: null, error: null },
+        visual: { status: "none", scenes: [], error: null },
+      },
+    ),
+  requestTranscript: () => ok(undefined),
+  requestVisualPass: () => ok(undefined),
+  layout: () => ok({ pages: [] }),
+  file: () => fail(),
+  listItems: (page = {}) =>
+    page.view === "deleted"
+      ? data({ items: F.DELETED, next: null }, { items: [], next: null })
+      : data({ items: shelfItems(page.shelf), next: null }, { items: [], next: null }),
+  shelves: () => data(counts(), { reading: 0, reference: 0, stacks: 0, done: 0, all: 0 }),
+  upNext: () =>
+    data(
+      {
+        entries: [
+          { rank: 1, reason: "You started it and highlighted twice", item: found("a1") },
+          {
+            rank: 2,
+            reason: "Close to “Agent design”, your busiest Collection",
+            item: found("v1"),
+          },
+          { rank: 3, reason: "Kleppmann is one of your most-read authors", item: found("a2") },
+          { rank: 4, reason: "Short, and on a Topic you finish", item: found("t1") },
+          {
+            rank: 5,
+            reason: "Back from the Stacks: related to what you finished",
+            item: { ...found("s2"), resurfaced: true },
+          },
+        ],
+      },
+      { entries: [] },
+    ),
+  moveToShelf: (id, shelf) => ok({ ...found(id), shelf }),
+  deleteItem: () => ok(undefined),
+  restoreItem: (id) => ok(found(id)),
+  deleteItemPermanently: () => ok(undefined),
+  getItem: (id) => (state === "loading" ? never() : state === "error" ? fail() : ok(found(id))),
+  getContent: (id) =>
+    ok({
+      itemId: id,
+      blocks: F.ARTICLE,
+      extractor: { name: "defuddle", version: "1" },
+      quality: 0.9,
+    }),
+  saveProgress: (id) => ok(found(id)),
+  opened: (id) => ok(found(id)),
+  listHighlights: (id) =>
+    ok(
+      id === "a1" && state !== "empty"
+        ? { highlights: F.HIGHLIGHTS, notes: F.NOTES }
+        : { highlights: [], notes: [] },
+    ),
+  createHighlight: () => fail(),
+  createCapture: () => fail(),
+  captureMediaUrl: (id) => `/screens-media/${id}.png`,
+  deleteHighlight: () => ok(undefined),
+  addNote: () => fail(),
+  editNote: () => fail(),
+  deleteNote: () => ok(undefined),
+  updateItem: (id) => ok(found(id)),
+  getEnrichment: (id) =>
+    ok(
+      id === "a1"
+        ? F.ENRICHMENT
+        : { itemId: id, summary: null, keyPoints: [], whyItMatters: null, tags: [], topics: [] },
+    ),
+  itemLinks: (id) => ok({ links: id === "a1" ? F.LINKS : [] }),
+  dismissLink: () => ok(undefined),
+  listCollections: (forItem) =>
+    ok({ collections: state === "empty" ? [] : F.COLLECTIONS, suggested: forItem ? ["c1"] : [] }),
+  createCollection: (name) => ok({ ...(F.COLLECTIONS[0] as F.CollectionT), id: "new", name }),
+  getCollection: (id) =>
+    data(
+      {
+        collection: F.COLLECTIONS.find((c) => c.id === id) ?? (F.COLLECTIONS[0] as F.CollectionT),
+        items: [found("a1"), found("t1"), found("v1"), found("r1")],
+      },
+      {
+        collection: F.COLLECTIONS.find((c) => c.id === id) ?? (F.COLLECTIONS[0] as F.CollectionT),
+        items: [],
+      },
+    ),
+  updateCollection: (id) => ok(F.COLLECTIONS.find((c) => c.id === id) as F.CollectionT),
+  deleteCollection: () => ok(undefined),
+  itemCollections: (id) => ok(id === "a1" ? ["c1"] : []),
+  setItemCollections: (_id, ids) => ok(ids),
+  removeFromCollection: () => ok(undefined),
+  addToCollection: () => ok(undefined),
+  search: () => data({ results: F.SEARCH, meaning: true }, { results: [], meaning: true }),
+  topics: () => ok({ topics: [] }),
+  encyclopedia: () => data(F.ENCYCLOPEDIA, { kinds: [], topics: [], recent: [], total: 0 }),
+  pageKinds: () => ok({ kinds: [] }),
+  pages: () => data({ pages: F.PAGES, next: null }, { pages: [], next: null }),
+  page: () => data(F.PAGE, { ...F.PAGE, body: "", citations: [], links: [], comments: [] }),
+  commentOnPage: () => fail(),
+  replyToComment: () => fail(),
+  usage: () => ok(F.USAGE),
+  connectors: () => ok({ connectors: F.CONNECTORS }),
+  sources: () => data({ sources: F.SOURCES }, { sources: [] }),
+  subscribe: () => fail(),
+  unsubscribe: () => ok(undefined),
+  checkSource: () => ok(undefined),
+  entries: () => data({ entries: F.ENTRIES, next: null }, { entries: [], next: null }),
+  saveEntry: () => fail(),
+  activity: () => data({ activities: F.ACTIVITY, next: null }, { activities: [], next: null }),
+  undo: () => fail(),
+  bulletin: (options) =>
+    data({ cards: options?.history ? [] : F.CARDS, next: null }, { cards: [], next: null }),
+  actOnCard: () => fail(),
+  dismissCard: () => fail(),
+  chat: () => data({ messages: F.CHAT, keepDays: 7 }, { messages: [], keepDays: 7 }),
+  sendChat: () => fail(),
+  followAnswer: () => fail(),
+  saveAnswer: () => fail(),
+  aiSettings: () => data(F.AI_SETTINGS, F.AI_SETTINGS),
+  setAiSetting: () => fail(),
+  resetAiSetting: () => fail(),
+  restartReembed: () => fail(),
+  tryWebSearch: () => fail(),
+  invites: () => data({ invites: F.INVITES }, { invites: [] }),
+  createInvite: () => fail(),
+  revokeInvite: () => fail(),
+  membership: () => data(F.MEMBERSHIP, F.MEMBERSHIP),
+  updateMembership: () => ok(F.MEMBERSHIP),
+  interests: () => ok({ interests: state === "empty" ? [] : F.INTERESTS }),
+  correctInterest: () => fail(),
+  pitches: () => data({ pitches: F.PITCHES }, { pitches: [] }),
+  dismissPitch: () => fail(),
+  requestDraft: () => fail(),
+  drafts: () => data({ drafts: F.DRAFTS }, { drafts: [] }),
+  draft: () => data(F.DRAFTS[0] as F.DraftT, F.DRAFTS[0] as F.DraftT),
+  createDraft: () => fail(),
+  updateDraft: () => ok(F.DRAFTS[0] as F.DraftT),
+  deleteDraft: () => ok(undefined),
+  publishDraft: () => fail(),
+  register: () => fail(),
+  signIn: () => fail(),
+  signOut: () => ok(undefined),
+};

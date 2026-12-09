@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Api } from "./api";
 import { isCurrent, Shell } from "./Shell";
 import { emptyApi } from "./testing";
 
@@ -36,31 +37,87 @@ async function renderShell(path: string, a = api()) {
 }
 
 describe("Shell", () => {
-  it("puts the daily places first, then Collections, then Browse", async () => {
+  it("groups the places as the spec does: Read, Know, Librarian, Write (milestone 15)", async () => {
     await renderShell("/");
     const nav = screen.getByRole("navigation", { name: "Sections" });
     const names = within(nav)
       .getAllByRole("link")
-      .map((a) => a.textContent?.trim());
-    // After the wordmark and the search button come the daily places; the Queue is gone, and
-    // Topics and Concept pages are in the Encyclopedia (milestone 12), Chat joined in milestone 13.
-    expect(names.slice(2, 7)).toEqual([
+      .map((a) => a.textContent?.trim().replace(/\s*\d+\s*\w+$/, ""));
+    // After the wordmark and the search button come the two entry points, Library and Periodicals.
+    expect(names.slice(2)).toEqual([
       "Library",
+      "Periodicals",
       "Encyclopedia",
+      "Collections",
+      "Sync engines",
+      "Essays on memory",
       "Chat",
       "Bulletin",
       "Writing desk",
     ]);
-    expect(names).not.toContain("Queue");
-    expect(names).not.toContain("Stacks");
-    expect(names).not.toContain("Topics");
-    expect(names).not.toContain("Concept pages");
-    expect(names).toContain("Sync engines");
-    expect(names.indexOf("Sync engines")).toBeLessThan(names.indexOf("Periodicals"));
+    expect(
+      within(nav)
+        .getAllByText(/^(Read|Know|Librarian|Write)$/)
+        .map((e) => e.textContent),
+    ).toEqual(["Read", "Know", "Librarian", "Write"]);
     const current = within(nav)
       .getAllByRole("link")
       .filter((a) => a.getAttribute("aria-current") === "page");
     expect(current.map((a) => a.textContent?.trim())).toEqual(["Library"]);
+  });
+
+  it("counts Reading, unread entries and new cards beside their places", async () => {
+    const a = {
+      ...api(),
+      shelves: vi.fn(async () => ({ reading: 12, reference: 0, stacks: 0, done: 0, all: 12 })),
+      sources: vi.fn(async () => ({
+        sources: [{ unreadCount: 3 }, { unreadCount: 4 }] as never,
+      })),
+      bulletin: vi.fn(async () => ({
+        cards: [{ state: "new" }, { state: "seen" }, { state: "new" }] as never,
+        next: null,
+      })),
+    };
+    await renderShell("/", a);
+    expect(await screen.findByRole("link", { name: /^Library\s*12\s*reading$/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Periodicals\s*7\s*unread$/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: /^Bulletin\s*2\s*new$/ })).toBeTruthy();
+  });
+
+  it("shows the welcome screen without the shell when signed out", async () => {
+    await renderShell("/activity", {
+      ...emptyApi(),
+      health: vi.fn(async () => ({
+        status: "ok" as const,
+        commit: "abc",
+        environment: "local" as const,
+      })),
+    } as unknown as ReturnType<typeof api>);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(screen.queryByText("Page")).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign in with a passkey" })).toBeTruthy();
+    expect(screen.getByTestId("api-commit")).toBeTruthy(); // the deploy check reads it here
+  });
+
+  it("opens Add with n, but not while typing", async () => {
+    await renderShell("/");
+    const input = document.createElement("input");
+    document.body.append(input);
+    fireEvent.keyDown(input, { key: "n" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(screen.getByRole("dialog", { name: "Add to your Library" })).toBeTruthy();
+    input.remove();
+  });
+
+  it("closes the account menu on Escape and gives focus back", async () => {
+    await renderShell("/");
+    const button = screen.getByRole("button", { name: /David/ });
+    fireEvent.click(button);
+    expect(screen.getByRole("link", { name: "Membership" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("link", { name: "Membership" })).toBeNull();
+    expect(document.activeElement).toBe(button);
   });
 
   it("keeps settings in the account menu, with Admin only for admins", async () => {

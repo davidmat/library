@@ -11,6 +11,13 @@ const PATHS = {
   more: "M5 12h.01M12 12h.01M19 12h.01",
   close: "M6 6l12 12M18 6L6 18",
   down: "M6 9l6 6 6-6",
+  feed: "M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8M5 18.5h.01",
+  collection: "M4 7h16v12H4zM7 4h10M6 10h12",
+  back: "M15 6l-6 6 6 6",
+  check: "M5 12l5 5 9-10",
+  archive: "M4 7h16M5 7v12h14V7M10 11h4",
+  info: "M12 11v5M12 8h.01M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0",
+  highlight: "M5 19h6M14 4l6 6-9 9H5v-6z",
 } as const;
 
 export type IconName = keyof typeof PATHS;

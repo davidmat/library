@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BuildInfo } from "../BuildInfo";
-import { api, config } from "../config";
+import { api } from "../config";
 import { Home } from "../Home";
 import { viewFrom } from "../Library";
 
@@ -10,13 +9,6 @@ export const Route = createFileRoute("/")({
     typeof search.shelf === "string" ? { shelf: search.shelf } : {},
   component: function Index() {
     const { shelf } = Route.useSearch();
-    return (
-      <>
-        <Home api={api} view={viewFrom(shelf ? `?shelf=${shelf}` : "")} />
-        <footer>
-          <BuildInfo api={api} webCommit={config.commit} />
-        </footer>
-      </>
-    );
+    return <Home api={api} view={viewFrom(shelf ? `?shelf=${shelf}` : "")} />;
   },
 });

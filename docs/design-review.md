@@ -1,0 +1,153 @@
+# Design review and redesign (milestone 15)
+
+Last updated: 09/12/2026
+
+Milestone 15 rethinks every screen and flow of the web app and the extension (decision 233). This file is the review of the app as milestones 11 to 14 left it, and the design that replaces it. The designs are drawn on the "Library design" canvas, https://claude.ai/artifact/XvnCF81E4hUbxXo1hG9Tso, one page per area, for phone and desktop, in light and dark, with the empty, loading and error states. Decisions 290 onwards in `docs/decisions.md` record the choices.
+
+The screens on the canvas are drawn by the screen harness: `pnpm --filter @library/web screens <dir> [screen]` renders every screen of the real web app on demo data (`apps/web/screens/`), at desktop (1440×900) and phone (390×844) size, in both themes and in each state (decision 291).
+
+## What is wrong across the app
+
+These faults run through every screen, so the redesign fixes them once, in shared components.
+
+- **Everything shouts.** Every list row is a card with a 2px border and a hard offset shadow, every page title carries the pink overprint, and every row shows all of its actions as outlined pills. Nothing stands out because everything does. The design system says "one misregistration per screen" and "loud chrome, quiet reading"; the app has loud everything.
+- **Rows are crowded and actions are always on.** A Library row shows Done, Archive and Keep as reference at all times, three pills per row and twenty-seven on a screen. On a phone the pills sit on top of the title (Library, All view), which is a bug as well as noise.
+- **Every page explains itself, every time.** Each screen opens with a two-line lede ("What the Librarian found and did, one card each…"). It helps on day one and is noise on day thirty, and it pushes the content below the fold on a phone.
+- **States are inconsistent.** Loading is the word "Loading…", sometimes shown under an error at the same time. Errors are a red line with no way to try again. Empty states are dashed boxes on some screens and nothing on others (the reader shows "Highlights and notes" when the item failed to load).
+- **The navigation does not follow the information architecture.** The spec groups the sidebar as Read (Library, Periodicals), Know (Encyclopedia, Collections), Librarian (Chat, Bulletin) and Write (Writing desk). The app shows five flat places, then Collections, then Periodicals alone under "Browse". Library and Periodicals are meant to be the two entry points; Periodicals is the last link. Nothing shows a count: the Bulletin's new cards and the unread entries in Periodicals are invisible until opened.
+- **Signed out shows the whole app.** The sign-in screen is the full shell, sidebar and tab bar included, with a sign-in button in an empty page and the build commits under it.
+- **Developer details are in the owner's way.** The build commits sit under the Library list. The Deleted link sits under it too.
+- **The phone layout is the desktop one, narrowed.** Long titles wrap to four lines, chips wrap into piles, the Chat composer sits under the tab bar, and Membership's Save button floats over the form.
+- **Keyboard use is incidental.** Focus rings exist, but there are no shortcuts (search, add, next and previous row), row actions are reached by tabbing through every pill of every row, and the account menu does not close on Escape.
+
+## Screen by screen
+
+Each entry names what is wrong in interaction, hierarchy and feel, then the design.
+
+### The shell (sidebar, top bar, tab bar)
+
+- Interaction: Add and Search are there, but neither has a shortcut. The account menu opens upwards and does not close on Escape or a click outside.
+- Hierarchy: flat list of five places; Periodicals buried under "Browse"; Collections listed but never counted; no badges.
+- Feel: the plate sidebar is the strongest identity element and works; the items are a little loose.
+- Design: the sidebar follows the spec's groups, Read, Know, Librarian and Write, each a small label over its places, with counts where they mean something (Reading count, unread entries, new cards). Add stays the one pink button at the top with Search beside it, both with shortcuts (`n` for Add, `/` for Search). Collections show the six most recently used under Know, like recent chats. The account menu sits at the bottom and closes on Escape and outside clicks. On a phone the tab bar holds Library, Periodicals, Encyclopedia, Librarian and More, the same five as the iOS design (decision 294); Librarian opens Chat with a switch to the Bulletin.
+
+### Sign-in and register
+
+- Interaction: one button, fine. Register asks for a name and a passkey, fine.
+- Hierarchy: the app's navigation shows around it, which promises a library the visitor cannot reach.
+- Feel: an empty page with a small button.
+- Design: a screen of its own without the shell: the wordmark large with its overprint, one line, one primary button. Errors appear under the button with Try again.
+
+### The Library and its tabs
+
+- Interaction: three action pills on every row; no keyboard way to move along rows; Delete only on Stacks rows; the All view has no filters yet (decision 255).
+- Hierarchy: the Up next rail is five big offset cards competing with the list; the list rows are as loud as Up next. Counts are on the tabs, which is right.
+- Feel: busy. GoodLinks and Feedbin both show a list as quiet rows with hairline dividers.
+- Design: rows are plain, separated by hairlines: title, then site, type and age in muted ink, then the thin progress bar. On hover or focus a row shows its one primary move (Done on Reading, Move to Reading on Stacks) and a More menu with the rest (Archive, Keep as reference, Add to Collection, Delete). On a phone the More button is always there and the primary move is in the menu. Up next becomes one quiet rail with numbered entries and its reason; only the first entry gets the offset card. The All view gets the filters of decision 255 as a row of chips (shelf, type) above the list. The build commits move to Membership.
+- States: loading shows six skeleton rows; an error shows a notice with Try again; empty shows one line and the Add button.
+
+### Add (dialog and drop)
+
+- Interaction: works; Save is a dashed button until there is something to save, which reads as disabled but is not labelled.
+- Hierarchy: fine.
+- Feel: the dialog's frame is thin against the dimmed page.
+- Design: a proper modal sheet with the offset shadow, the link field first, the file area second, and Save as the pink primary. Escape closes it, focus starts in the link field and returns to the Add button on close. On a phone it is a bottom sheet.
+
+### The reader
+
+- Interaction: Done, Archive and More are at the top; nothing stays in reach while reading on desktop, and the phone bottom bar the design system describes (Highlight, Mark done) is missing.
+- Hierarchy: the enrichment card (summary, key points, why it matters, tags, Not for publication, Do not process, Collections, links) sits between the title and the first sentence, so the article starts below the fold. Highlights and notes come after the whole article.
+- Feel: the article itself reads well: Spectral at a calm measure, highlights in mark pink.
+- Design: the title and a single meta line, then the text at once. On desktop a right rail holds the item's details in a quiet order: Summary and key points, Why it matters, Highlights and notes (the owner's words first), Collections, Links, then the item settings. On a phone those are a Details sheet opened from the toolbar. A toolbar stays at the top while reading: back, Done, Archive, Collections, More; on a phone it is a bottom bar with Highlight, Details and Done. A failed item shows its site and "Couldn't read this page" with Retry and Open original instead of the raw address as a giant title.
+
+### Media (video, audio, PDF, EPUB)
+
+- Interaction: the player and transcript are stacked, so the transcript scrolls the player away.
+- Hierarchy: Capture this moment and Run visual pass are equal-weight buttons under the player.
+- Design: on desktop the player stays at the top of the column while the transcript scrolls under it; Capture this moment sits on the player's toolbar. PDFs keep their pages with highlights drawn on top, and the toolbar is the same as for articles.
+
+### Periodicals
+
+- Interaction: entries and subscriptions share a page; the subscribe form is always open; each source has three buttons.
+- Hierarchy: entries are big cards; the source list is a second column of cards with buttons; Feedbin, the owner's reference, uses a source list beside an entry list.
+- Design: two panes on desktop, Feedbin's way: sources on the left (All, then each source with its unread count and a status dot for a failing feed), entries on the right as quiet rows (source, title, one line of summary, age, Save). Subscribe is a button that opens a dialog. A source's actions (Check now, Unsubscribe) are in its menu. On a phone the source list is a chip row.
+
+### The Encyclopedia home
+
+- Interaction: search and kind chips work.
+- Hierarchy: the Topics grid is right; Recent changes are cards and look like more Topics.
+- Design: search first, kind chips with counts under it, Topics as a grid of quiet tiles (name, the pages under it, counts), Recent changes as a plain list with the cause and time. Empty explains that pages grow as you save, highlight and finish.
+
+### An Encyclopedia page and its comments
+
+- Interaction: comments are at the end, far from the passage they are about; Part of and implements are lines above the text.
+- Hierarchy: the sources list is long and at full weight, above the comments.
+- Design: on desktop the text column with a right rail: Part of and related pages, then Sources as a compact numbered list, then revisions. Comments sit in the rail beside the passage they quote, with their state; a page-level comment box closes the column. On a phone the rail's content follows the text, sources collapsed.
+
+### Collections
+
+- Interaction: Rename and Remove Collection are pink and red buttons beside the title; Remove from Collection is a pill on every row.
+- Design: Collections is a list of quiet tiles with item counts. A Collection's page uses the Library's rows, with Remove from Collection in the row's menu, and the Collection's own actions (Rename, Not for publication, Delete) in a menu by the title.
+
+### Chat
+
+- Interaction: the composer is at the end of the conversation, not fixed; on a phone it sits under the tab bar. Steps are invisible; Save as a page is a pill on every answer.
+- Hierarchy: owner and Librarian messages have the same weight, told apart by a coloured rule.
+- Feel: the Spectral answers read well.
+- Design: the conversation scrolls in a column with the composer fixed at the bottom (Enter sends, Shift+Enter breaks the line). The owner's messages are compact right-aligned notes; the Librarian's answers are full width with citations as numbered links and a list of sources under them, the steps it took in a collapsed line, the outside part in its dashed box, and Save as a page in a small menu. Phone: Chat and Bulletin share the Librarian tab with a switch at the top.
+
+### The Bulletin
+
+- Interaction: every card has Discuss and Dismiss as large pills; changes lines have no visible Undo until hovered.
+- Hierarchy: the kind is a pink label, the date large; all cards equal.
+- Design: cards stay (the Bulletin is a board), quieter: kind and age in a small line, the body, the references as links, the card's own actions as buttons on the right, and Discuss and Dismiss as quiet text buttons. New cards come first with a dot; changes cards list their lines each with Undo. History is a tab.
+
+### The Writing desk and a draft
+
+- Interaction: the new draft form is always open; pitches show all their claims.
+- Design: pitches are a list (angle, format, why now) with Write a starter draft as the primary action and the claims behind a disclosure; drafts are a list with format and state. New draft is a button. The draft page is a calm editor column with the format's limits shown as a counter and the citations in a side rail.
+
+### Search
+
+- Interaction: works; filters are four selects.
+- Hierarchy: each result is a card with a kind badge.
+- Design: results are quiet rows grouped by kind (pages, highlights and notes, items) with the matching words marked; filters are chips. `/` focuses the search box from anywhere.
+
+### Membership
+
+- Interaction: one long form with a floating Save; the build commits are elsewhere.
+- Design: sections with a contents list on desktop (Appearance, The Librarian, Interest profile, The Publicist, Budget, Connectors, About this build). Save sits in a bar at the bottom of the form, shown when there are changes.
+
+### Activity
+
+- Design: a timeline of quiet rows: what, who (Librarian, Publicist or an assistant by name), why, when, and Undo; undone rows struck through. Filters by role as chips.
+
+### Deleted
+
+- Design: the Library's rows with Restore and Delete permanently; Empty Deleted at the top (the owner's own click, decision 197). Reached from the account menu and from Stacks.
+
+### Admin
+
+- Interaction: each workload is a large card with a form always open.
+- Design: a table of workloads (what it does, the model, changed when and by whom); a row opens its form in place. Invites are a second section.
+
+### The extension
+
+- Interaction: the popup saves at once and offers Collection chips and a note (capture flow), which is right.
+- Design: the popup gets the same quiet rows and buttons: the saved title, Collections as chips with suggestions first, the note field, and Open in Library. The highlight toolbar on pages uses the pink fill with a single Highlight action and Note.
+
+## The five walkthroughs as flows
+
+The concept document's five walkthroughs, designed from the first click to where the item ends up. Each is drawn on the canvas's Flows page, screen by screen.
+
+1. **An article you read, highlight and finish.** Save (extension, Add dialog or drop) → the row appears at the top of Reading with "Saving…" → open it → read; the progress bar moves → select a passage → Highlight, add a note in the rail → press Done in the toolbar → back in the Library the row is gone, with Undo in the notice → the item is in the Encyclopedia as a source and under All.
+2. **An article that, on second thought, isn't interesting.** Save → in Reading, open the row's More menu → Archive → notice "Moved to the Stacks" with Undo → in the Stacks it keeps its progress; Delete is in its menu there.
+3. **A GitHub repo.** Save → the row appears in Reference (the notice says so and links there) → open it → the README in the reader, the toolbar without Done, Archive and Collections in reach.
+4. **A repo that turns out to be deprecated.** Reference tab → open the repo → More → Delete (one step further away than Archive) → notice with Undo → a changes card on the Bulletin lists the revised pages → Deleted holds it with Restore. Or: add a note "deprecated" and Archive.
+5. **The same repo, found through the Encyclopedia.** A technology page → select the passage → Comment → "this repo is deprecated, drop it" → the Librarian answers in the rail: it revised the page and moved the repo to the Stacks, with Delete offered as a button in its reply.
+
+## Keyboard, focus and contrast
+
+- Every screen is usable with the keyboard alone: skip link to the content, the sidebar in reading order, then the page. Shortcuts: `/` search, `n` Add, `j` and `k` next and previous row in lists, `Enter` opens, `e` Done and `a` Archive on the focused Library row, `Escape` closes menus, dialogs and sheets. Shortcuts are listed in Membership and ignored while typing.
+- Menus and dialogs trap focus while open and return it to what opened them.
+- Contrast is checked by an automated test over every screen in both themes: text at 4.5:1, large text and controls at 3:1.

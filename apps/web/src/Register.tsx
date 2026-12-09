@@ -31,17 +31,17 @@ export function Register({ api, hash, onDone }: { api: Api; hash: string; onDone
 
   return (
     <form onSubmit={submit}>
-      <p>You have been invited. Create a passkey to make your account.</p>
+      <p className="welcome-line">You have been invited. Create a passkey to make your account.</p>
       <label>
-        Your name{" "}
+        Your name
         <input
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoComplete="name"
         />
-      </label>{" "}
-      <button type="submit" disabled={busy}>
+      </label>
+      <button type="submit" className="large" disabled={busy}>
         Create passkey
       </button>
       {error && <p role="alert">{error}</p>}

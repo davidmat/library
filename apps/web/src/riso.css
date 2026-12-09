@@ -32,6 +32,8 @@
   --halftone: rgba(255, 255, 255, 0.22);
   --nav-active: #ffffff;
   --on-nav-active: #1f3fb0;
+  --hairline: rgba(31, 63, 176, 0.28);
+  --skeleton: rgba(31, 63, 176, 0.1);
 
   --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", system-ui, sans-serif;
   --font-reading: Spectral, Georgia, serif;
@@ -68,6 +70,8 @@
     --halftone: rgba(255, 255, 255, 0.12);
     --nav-active: #f7f3ea;
     --on-nav-active: #10163a;
+    --hairline: rgba(143, 162, 255, 0.32);
+    --skeleton: rgba(143, 162, 255, 0.14);
     color-scheme: dark;
   }
 }
@@ -92,6 +96,8 @@
   --halftone: rgba(255, 255, 255, 0.12);
   --nav-active: #f7f3ea;
   --on-nav-active: #10163a;
+  --hairline: rgba(143, 162, 255, 0.32);
+  --skeleton: rgba(143, 162, 255, 0.14);
   color-scheme: dark;
 }
 
@@ -129,8 +135,6 @@ h1 {
   letter-spacing: -0.03em;
   line-height: 1;
   margin: 0 0 16px;
-  /* The one misregistration per screen: a pink ghost behind the screen title. */
-  text-shadow: var(--overprint-x) var(--overprint-y) 0 var(--pink);
 }
 
 h2 {
@@ -303,21 +307,41 @@ th {
 
 /* Cards: any list of things (items, entries, sources, results, activity). */
 
+/* Milestone 15 (decision 292): a list is quiet rows on hairlines, GoodLinks' way; a card keeps its
+   border without the offset shadow, which belongs to the one focal element of a screen. */
+
 .cards {
   display: grid;
-  gap: 14px;
+  gap: 0;
   list-style: none;
-  margin: 16px 0 20px;
+  margin: 8px 0 20px;
   padding: 0;
 }
 
-.cards > li,
+.cards > li {
+  border-bottom: 1px solid var(--hairline);
+  padding: 14px 4px;
+}
+
+.cards > li:first-child {
+  border-top: 1px solid var(--hairline);
+}
+
+div.cards {
+  gap: 14px;
+}
+
+div.cards > .card,
 .card {
   background: var(--paper-raised);
   border: 2px solid var(--ink-line);
   border-radius: var(--radius-card);
-  box-shadow: var(--offset);
-  padding: 12px 14px;
+  padding: 14px 16px;
+}
+
+.card.focal,
+.cards > li.first {
+  box-shadow: var(--offset-selected);
 }
 
 .cards > li > :last-child,
@@ -369,7 +393,7 @@ th {
   color: var(--on-plate);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   height: 100vh;
   overflow-y: auto;
   padding: 22px 14px 16px;
@@ -441,10 +465,31 @@ th {
 
 .nav-group {
   color: var(--on-plate-muted);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
+  letter-spacing: 0.06em;
   padding: 0 12px 2px;
   text-decoration: none;
+  text-transform: uppercase;
+}
+
+.nav-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar .count {
+  color: var(--on-plate-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.sidebar .nav[aria-current="page"] .count {
+  color: var(--on-nav-active);
 }
 
 a.nav-group:hover {
@@ -473,7 +518,8 @@ a.nav-group:hover {
 
 .sidebar .nav.sub {
   font-size: 14px;
-  min-height: 32px;
+  min-height: 30px;
+  padding-left: 40px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -786,18 +832,28 @@ footer {
 
 .page-header {
   display: grid;
-  gap: 8px;
-  margin-bottom: 28px;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+
+.page-title {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
 }
 
 .page-header h1 {
-  font-size: clamp(40px, 6vw, 56px);
+  font-size: clamp(32px, 4.5vw, 44px);
   margin: 0;
+  /* The one misregistration per screen: a pink ghost behind the screen title. */
+  text-shadow: var(--overprint-x) var(--overprint-y) 0 var(--pink);
 }
 
 .page-header .lede {
   color: var(--ink-muted);
-  font-size: 16px;
+  font-size: 15px;
   margin: 0;
   max-width: 560px;
 }
@@ -807,15 +863,23 @@ footer {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 6px;
 }
 
 .empty {
   border: 2px dashed var(--ink-line);
   border-radius: var(--radius-card);
   color: var(--ink-muted);
-  padding: 20px;
+  padding: 28px 20px;
   text-align: center;
+}
+
+.empty p {
+  margin: 0 auto;
+  max-width: 420px;
+}
+
+.empty-action {
+  margin-top: 14px;
 }
 
 .chip {
@@ -887,10 +951,6 @@ footer {
   font-weight: 800;
   min-width: 1.6em;
   text-align: right;
-}
-
-.cards > li.first {
-  box-shadow: var(--offset-selected);
 }
 
 .prose {
@@ -1777,4 +1837,218 @@ button.link {
 
 .page-figure .play {
   white-space: nowrap;
+}
+
+/* Milestone 15: shared states, menus, the welcome screen and the skip link (Layout.tsx, Shell.tsx). */
+
+.visually-hidden {
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.skip-link {
+  background: var(--pink);
+  border-radius: var(--radius-pill);
+  color: var(--on-pink);
+  font-weight: 700;
+  left: 12px;
+  padding: 8px 14px;
+  position: fixed;
+  top: -60px;
+  z-index: 50;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.content:focus {
+  outline: none;
+}
+
+/* Loading: halftone bars where rows will be. */
+.loading {
+  display: grid;
+  margin: 8px 0 20px;
+}
+
+.skeleton-row {
+  border-bottom: 1px solid var(--hairline);
+  display: grid;
+  gap: 8px;
+  padding: 16px 4px;
+}
+
+.skeleton-line {
+  background-color: var(--skeleton);
+  background-image: radial-gradient(var(--hairline) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+  border-radius: 6px;
+  display: block;
+  height: 14px;
+}
+
+.skeleton-line.short {
+  height: 10px;
+  width: 30%;
+}
+
+/* A failed load: the message and Try again. */
+.failure {
+  align-items: center;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-card);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  margin: 8px 0 20px;
+  padding: 12px 16px;
+}
+
+.failure [role="alert"] {
+  margin: 0;
+}
+
+/* A menu behind a More button. */
+.menu {
+  display: inline-block;
+  position: relative;
+}
+
+.menu-button.icon-button {
+  border-color: transparent;
+  height: 36px;
+  width: 36px;
+}
+
+.menu-button.icon-button:hover,
+.menu-button[aria-expanded="true"] {
+  background: var(--paper-raised);
+  border-color: var(--ink-line);
+}
+
+.menu-items {
+  background: var(--paper-raised);
+  border: 2px solid var(--ink-line);
+  border-radius: 12px;
+  box-shadow: var(--offset);
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 6px;
+  position: absolute;
+  top: calc(100% + 6px);
+  z-index: 40;
+}
+
+.menu-items.end {
+  right: 0;
+}
+
+.menu-items.start {
+  left: 0;
+}
+
+.menu-items > button,
+.menu-items > a {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink);
+  font: 600 14px / 1.2 var(--font-display);
+  justify-content: flex-start;
+  margin: 0;
+  min-height: 36px;
+  padding: 8px 10px;
+  text-align: left;
+  text-decoration: none;
+}
+
+.menu-items > button:hover,
+.menu-items > a:hover,
+.menu-items > button:focus-visible,
+.menu-items > a:focus-visible {
+  background: var(--paper);
+}
+
+.menu-items > .danger {
+  color: var(--danger);
+}
+
+.menu-items > hr {
+  border-top: 1px solid var(--hairline);
+  margin: 4px 0;
+}
+
+/* Signed out: no shell, a card on the plate (decision 295). */
+.welcome {
+  align-items: center;
+  background-color: var(--plate);
+  background-image: radial-gradient(var(--halftone) 1.2px, transparent 1.4px);
+  background-size: var(--halftone-pitch) var(--halftone-pitch);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+
+.welcome-card {
+  background: var(--paper);
+  border: 2px solid var(--ink-line);
+  border-radius: 20px;
+  box-shadow: 6px 6px 0 #10163a;
+  max-width: 440px;
+  padding: 36px 32px 32px;
+  width: 100%;
+}
+
+.welcome-mark {
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0 0 18px;
+  text-shadow: var(--overprint-x) var(--overprint-y) 0 var(--pink);
+}
+
+.welcome-line {
+  color: var(--ink-muted);
+  font-size: 16px;
+}
+
+.welcome form label {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 16px;
+}
+
+button.large {
+  font-size: 16px;
+  justify-content: center;
+  min-height: 48px;
+  width: 100%;
+}
+
+.welcome-build {
+  color: var(--on-plate-muted);
+  font-size: 11px;
+  margin-top: 16px;
+}
+
+.welcome-build dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.welcome-build dd {
+  margin: 0 8px 0 0;
 }

@@ -62,6 +62,22 @@
         "usage": "Card borders (2px), offset shadows, dividers and outlined buttons."
       },
       {
+        "name": "hairline",
+        "value": {
+          "light": "rgba(31, 63, 176, 0.28)",
+          "dark": "rgba(143, 162, 255, 0.32)"
+        },
+        "usage": "Dividers between rows in a list (1px). Lists are rows on hairlines; cards are for standalone things (decision 292)."
+      },
+      {
+        "name": "skeleton",
+        "value": {
+          "light": "rgba(31, 63, 176, 0.1)",
+          "dark": "rgba(143, 162, 255, 0.14)"
+        },
+        "usage": "The fill of loading bars, printed with a fine halftone (decision 293)."
+      },
+      {
         "name": "pink",
         "value": {
           "light": "#ff7fb6",
