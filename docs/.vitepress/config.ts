@@ -11,6 +11,7 @@ const pages = [
   { text: "Decisions", link: "/decisions" },
   { text: "Roadmap", link: "/roadmap" },
   { text: "Test corpus", link: "/test-corpus" },
+  { text: "Model test bench", link: "/test-bench" },
   { text: "Cloud setup", link: "/cloud-setup" },
 ];
 
