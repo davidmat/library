@@ -108,10 +108,10 @@ describe("model repair through AI Gateway", () => {
       unknown,
     ];
     expect(model).toBe(workloadConfig(env).repair?.model);
-    // Anthropic models take the system prompt apart from the messages (decision 179).
-    const roles = input.messages.map((m) => m.role);
-    if (input.system) expect(roles).toEqual(["user"]);
-    else expect(roles).toEqual(["system", "user"]);
+    // The default is an Anthropic model, which takes the system prompt apart (decision 179).
+    expect(model).toMatch(/^anthropic\//);
+    expect(typeof input.system).toBe("string");
+    expect(input.messages.map((m) => m.role)).toEqual(["user"]);
     expect(options).toEqual({
       gateway: { id: "library", metadata: { userId: user.id, workload: "repair" } },
     });
@@ -119,6 +119,27 @@ describe("model repair through AI Gateway", () => {
       .bind(user.id)
       .all();
     expect(usage.results).toEqual([{ workload: "repair", priority: "essential" }]);
+  });
+
+  it("asks the fallback in its own request shape when the default model fails", async () => {
+    const run = vi.fn(async (model: string) => {
+      if (model === workloadConfig(env).repair?.model) throw new Error("upstream unavailable");
+      return recorded;
+    });
+    const user = await createUser();
+    const ai = { AI: { run } as never, AI_GATEWAY_ID: "library" as const };
+    const repair = meteredRepair(await modelsFor(env, user.id, gatewayRunner(ai, user.id)));
+    expect(
+      await repair({ html: "<ul><li>First link</li></ul>", url: "https://example.com/" }),
+    ).toBe("# Reading list\n\n- First link about extraction\n- Second link about passkeys");
+    const [model, input] = run.mock.calls[1] as unknown as [
+      string,
+      { messages: { role: string }[]; system?: string },
+    ];
+    expect(model).toBe(workloadConfig(env).repair?.fallback);
+    // A Workers AI model keeps the system prompt among the messages.
+    expect(input.system).toBeUndefined();
+    expect(input.messages.map((m) => m.role)).toEqual(["system", "user"]);
   });
 
   it("sends a pinned provider as the only provider the gateway may use", async () => {
