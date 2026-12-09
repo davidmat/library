@@ -55,6 +55,13 @@ jobs:
         working-directory: apps/api
         run: node ../../scripts/retry.ts pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
 
+      # After a deploy that moved the database (decision 410): warns when the old database took
+      # writes between the copy and the new API going live.
+      # The new API is live by now: this step only informs, and never holds production back.
+      - name: Check the old database took no writes after the move
+        continue-on-error: true
+        run: node scripts/move-database.ts check
+
       # After the API: its AssistantService entrypoint is what the MCP Worker's binding calls
       # (decision 183).
       - name: Deploy MCP Worker

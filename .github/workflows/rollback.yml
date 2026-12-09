@@ -6,6 +6,9 @@ name: Roll back
 #
 # D1 migrations are not undone, so a rollback is safe only while migrations only add columns and
 # tables. Run it twice to go back two deploys.
+#
+# A rollback past the deploy that moved the database to Western Europe (decision 410) puts the API
+# back on the old database, which stopped receiving writes at the move: fix forward instead.
 on:
   workflow_dispatch:
     inputs:
