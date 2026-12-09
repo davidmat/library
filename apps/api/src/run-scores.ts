@@ -66,8 +66,9 @@ export async function librarianRuns(
     db
       .prepare(
         `SELECT COUNT(*) AS runs, COALESCE(SUM(cost_micro_eur), 0) AS cost,
-           COALESCE(SUM(items), 0) AS items,
-           COALESCE(SUM(CASE WHEN items > 0 THEN cost_micro_eur END), 0) AS compile_cost,
+           COALESCE(SUM(CASE WHEN kind = 'compile' AND status = 'done' THEN items END), 0) AS items,
+           COALESCE(SUM(CASE WHEN kind = 'compile' AND status = 'done' THEN cost_micro_eur END), 0) AS compile_cost,
+           COALESCE(SUM(CASE WHEN kind = 'compile' AND status <> 'done' THEN cost_micro_eur END), 0) AS failed_cost,
            SUM(support * sentences) AS support_sum, COALESCE(SUM(sentences), 0) AS sentences,
            COALESCE(SUM(unsupported), 0) AS unsupported
          FROM run_scores WHERE user_id = ? AND finished_at >= ?`,
@@ -79,6 +80,7 @@ export async function librarianRuns(
     cost: number;
     items: number;
     compile_cost: number;
+    failed_cost: number;
     support_sum: number | null;
     sentences: number;
     unsupported: number;
@@ -89,8 +91,11 @@ export async function librarianRuns(
       runs: s.runs ?? 0,
       costEur: eur(s.cost ?? 0),
       items: s.items ?? 0,
-      // The runs that took items in: compile runs, whose cost is what an article costs.
-      costPerItemEur: s.items ? eur(s.compile_cost / s.items) : null,
+      // What an article costs: compile runs that finished, plus what failed compile runs spent,
+      // spread over the items the finished ones took in (a retried item pays for its failure).
+      costPerItemEur: s.items
+        ? eur(((s.compile_cost ?? 0) + (s.failed_cost ?? 0)) / s.items)
+        : null,
       support:
         s.sentences && s.support_sum !== null
           ? Math.round((s.support_sum / s.sentences) * 1000) / 1000

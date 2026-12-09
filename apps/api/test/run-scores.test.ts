@@ -13,7 +13,14 @@ import idempotencyHtml from "../../../corpus/brandur-idempotency-keys/source.htm
 import queuesHtml from "../../../corpus/brandur-postgres-queues/source.html?raw";
 import { migrateRuns } from "../src/agent/pi";
 import { agentRuntime } from "../src/agent/runtime";
-import { churn, contentWords, SUPPORT_THRESHOLD, support } from "../src/encyclopedia/scores";
+import {
+  churn,
+  contentWords,
+  SUPPORT_THRESHOLD,
+  support,
+  written,
+} from "../src/encyclopedia/scores";
+import { librarianRuns } from "../src/run-scores";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, saveAndProcess } from "./intelligence";
@@ -55,6 +62,17 @@ describe("the scorers", () => {
       SUPPORT_THRESHOLD,
     );
     expect(support("Anything at all [item:x].", [])).toBe(0);
+  });
+
+  it("score only the sentences a revision wrote or changed", () => {
+    const before = "Queues hold work. [item:a]\nWorkers take it. [item:a]";
+    const after =
+      "Queues hold work. [item:a]\nWorkers take it in order. [item:a]\nA lease stops two takers. [item:b]";
+    expect(written(before, after).map((s) => s.text)).toEqual([
+      expect.stringContaining("in order"),
+      expect.stringContaining("lease"),
+    ]);
+    expect(written(null, after)).toHaveLength(3);
   });
 
   it("measure how much of a page a revision rewrote", () => {
@@ -255,6 +273,24 @@ describe("a scored run", () => {
     });
     expect(await stub.scoreFinished()).toBe(0);
     expect((await runs(cookie)).runs).toEqual([]);
+  });
+
+  it("counts finished compile runs in the cost per article, and charges failed ones to them", async () => {
+    const { id } = await createUser();
+    const at = Date.now();
+    const row = (run: string, kind: string, status: string, cost: number, items: number) =>
+      env.DB.prepare(
+        "INSERT INTO run_scores (run_id, user_id, kind, status, started_at, finished_at, cost_micro_eur, items) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(`${id}:${run}`, id, kind, status, at, at, cost, items);
+    await env.DB.batch([
+      row("ok", "compile", "done", 30_000, 3),
+      row("failed", "compile", "failed", 6_000, 2),
+      row("upkeep", "upkeep", "done", 50_000, 4),
+    ]);
+    const { last30Days } = await librarianRuns(env.DB, id, at);
+    expect(last30Days.items).toBe(3);
+    expect(last30Days.costPerItemEur).toBe(0.012);
+    expect(last30Days.costEur).toBe(0.086);
   });
 
   it("lists only the caller's runs", async () => {

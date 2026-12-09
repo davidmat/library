@@ -1190,7 +1190,10 @@ export class Librarian extends DurableObject<Env> {
       .toArray()[0];
     if (!row) return { status: "missing" };
     const result = await this.harness.session(row.session).wait(row.operation_id);
-    await this.finishRun(runId, result.status);
+    // Scoring is a side record: a failure is logged and leaves the run for scoreFinished.
+    await this.finishRun(runId, result.status).catch((e) =>
+      console.error("scoring a run failed", runId, e),
+    );
     return {
       status: result.status,
       ...(result.reason ? { reason: result.reason } : {}),

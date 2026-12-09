@@ -50,6 +50,15 @@ export function churn(before: string, after: string): number {
   return 1 - kept / size;
 }
 
+/**
+ * The sentences a revision wrote or changed. Sentences it kept from the revision before were
+ * scored by the run that wrote them, so counting them again would dilute this run's score.
+ */
+export function written(before: string | null, after: string) {
+  const kept = new Set(sentencesOf(before ?? "").map((s) => normalise(s.text)));
+  return sentencesOf(after).filter((s) => !kept.has(normalise(s.text)));
+}
+
 /** What a run cost, as the metering hook added it up. */
 export interface RunCost {
   modelCalls: number;
@@ -65,7 +74,7 @@ export interface RunScores extends RunCost {
   revisions: number;
   pages: number;
   sentences: number;
-  /** Mean support of the sentences written (0 to 1), or null when none were written. */
+  /** Mean support of the sentences written or changed (0 to 1), or null when there were none. */
   support: number | null;
   /** Sentences below the support threshold. */
   unsupported: number;
@@ -106,7 +115,7 @@ export async function scoreRun(
   for (const revision of revisions) {
     if (!revision.body.trim()) continue;
     const sources = await pages.resolve(citationsIn(revision.body));
-    for (const sentence of sentencesOf(revision.body)) {
+    for (const sentence of written(revision.before, revision.body)) {
       const texts = sentence.refs
         .map((ref) => sources.get(refKey(ref))?.text)
         .filter((t): t is string => Boolean(t));
