@@ -31,6 +31,17 @@ export const SCREENS: Screen[] = [
       await page.getByRole("button", { name: /^Add/ }).first().click();
     },
   },
+  {
+    name: "account-menu",
+    path: "/",
+    states: ["ready"],
+    act: async (page) => {
+      // On a phone the account button is in the More drawer.
+      const more = page.getByRole("button", { name: "More", exact: true });
+      if (await more.isVisible()) await more.click();
+      await page.locator(".account-button").click();
+    },
+  },
   { name: "reader-article", path: "/items/a1", states: ["ready", "loading", "error"] },
   { name: "reader-video", path: "/items/v1", states: ["ready"] },
   { name: "reader-failed", path: "/items/f1", states: ["ready"] },

@@ -89,47 +89,50 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
   }, [open]);
   return (
     <div className="account" ref={root}>
-      {open ? (
-        <div className="account-menu">
-          <a className="nav" href="/membership" aria-current={current(path, "/membership")}>
-            Membership
-          </a>
-          <a className="nav" href="/activity" aria-current={current(path, "/activity")}>
-            Activity
-          </a>
-          <a className="nav" href="/deleted" aria-current={current(path, "/deleted")}>
-            Deleted
-          </a>
-          {me.admin ? (
-            <a className="nav" href="/admin" aria-current={current(path, "/admin")}>
-              Admin
+      {/* One panel: open, the menu and the button share a surface, so it reads as popping out. */}
+      <div className="account-panel" data-open={open}>
+        {open ? (
+          <div className="account-menu">
+            <a className="nav" href="/membership" aria-current={current(path, "/membership")}>
+              Membership
             </a>
-          ) : null}
-          <button
-            type="button"
-            className="nav"
-            onClick={async () => {
-              await api.signOut();
-              window.location.assign("/");
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      ) : null}
-      <button
-        ref={button}
-        type="button"
-        className="account-button"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span className="avatar" aria-hidden="true">
-          {me.name.slice(0, 1).toUpperCase()}
-        </span>
-        <span className="account-name">{me.name}</span>
-        <Icon name="down" size={16} />
-      </button>
+            <a className="nav" href="/activity" aria-current={current(path, "/activity")}>
+              Activity
+            </a>
+            <a className="nav" href="/deleted" aria-current={current(path, "/deleted")}>
+              Deleted
+            </a>
+            {me.admin ? (
+              <a className="nav" href="/admin" aria-current={current(path, "/admin")}>
+                Admin
+              </a>
+            ) : null}
+            <button
+              type="button"
+              className="nav"
+              onClick={async () => {
+                await api.signOut();
+                window.location.assign("/");
+              }}
+            >
+              Sign out
+            </button>
+          </div>
+        ) : null}
+        <button
+          ref={button}
+          type="button"
+          className="account-button"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span className="avatar" aria-hidden="true">
+            {me.name.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="account-name">{me.name}</span>
+          <Icon name="down" size={16} />
+        </button>
+      </div>
     </div>
   );
 }
