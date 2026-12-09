@@ -190,7 +190,12 @@ export function ItemPage({
       // A drag across the link's text ends in a click too: that is a selection, not a visit, so
       // the page stays and only the selection's own panel shows.
       const selected = document.getSelection();
-      if (selected && !selected.isCollapsed && selected.containsNode(link, true)) return;
+      if (
+        selected?.rangeCount &&
+        !selected.isCollapsed &&
+        selected.getRangeAt(0).intersectsNode(link)
+      )
+        return;
       setLinkTarget({ url: link.href, element: link, state: "idle" });
     };
     let view: ReaderView | PdfView | null = null;
