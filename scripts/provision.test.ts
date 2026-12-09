@@ -210,7 +210,16 @@ describe("provision, moving the database (decision 410)", () => {
       queue: true,
       index: true,
     });
-    expect((await provision(api, resources, () => {}, async () => ({}))).databaseId).toBe("new-id");
+    expect(
+      (
+        await provision(
+          api,
+          resources,
+          () => {},
+          async () => ({}),
+        )
+      ).databaseId,
+    ).toBe("new-id");
     expect(calls).toContain("DELETE /d1/database/old-id");
   });
 
