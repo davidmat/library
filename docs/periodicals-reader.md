@@ -186,7 +186,7 @@ The MCP server's `list_entries` returns the new fields because it shares the typ
 
 ## How to build it
 
-Four pull requests, in this order, each green on its own:
+Planned as four pull requests, each green on its own. It was built in three: PR 156 (1), PR 157 (2) and PR 158 (3 and 4 together, because the docs had to change with the reader).
 
 1. **Parser and corpus.** The parser keeps HTML and reads media, icons and modification times; the full or excerpt rule; the corpus test passes with an empty pending list (criterion 5).
 2. **Storage and API.** The migration, blocks from feed HTML, the content route with page extraction, read state, updates in place, source settings, OPML (criteria 2, 3, 6 to 9 and 12 at the API).
