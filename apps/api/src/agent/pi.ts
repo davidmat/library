@@ -435,12 +435,14 @@ export class Librarian extends DurableObject<Env> {
     // may not have reached its session yet: only runs from before it woke need the fallback.
     const rows = this.ctx.storage.sql
       .exec<{ id: string; session: string; operation_id: string }>(
-        "SELECT id, session, operation_id FROM librarian_runs WHERE scored_at IS NULL AND created_at < ? ORDER BY created_at LIMIT 20",
+        "SELECT id, session, operation_id FROM librarian_runs WHERE scored_at IS NULL AND created_at < ? ORDER BY created_at LIMIT 200",
         this.wokeAt,
       )
       .toArray();
     let scored = 0;
+    // At most 20 a call; a run still busy is passed over, so it never holds back the ones after it.
     for (const row of rows) {
+      if (scored >= 20) break;
       try {
         const session = this.harness.session(row.session);
         if (await session.busy()) continue;
@@ -448,8 +450,14 @@ export class Librarian extends DurableObject<Env> {
         await this.finishRun(row.id, result.status);
         scored++;
       } catch (error) {
-        // One run that cannot be read must not keep the others from being scored.
+        // A run that cannot be read is given up on: marked scored without a score, so it is not
+        // picked again and does not hold back the ones after it.
         console.warn("could not score run", row.id, error);
+        this.ctx.storage.sql.exec(
+          "UPDATE librarian_runs SET scored_at = ? WHERE id = ? AND scored_at IS NULL",
+          now(),
+          row.id,
+        );
       }
     }
     return scored;

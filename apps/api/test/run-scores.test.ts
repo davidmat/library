@@ -177,6 +177,26 @@ describe("a scored run", () => {
     expect((await runs(cookie)).runs).toEqual([]);
   });
 
+  it("gives up on a run it cannot read, so it does not hold back the rest", async () => {
+    const { id, cookie } = await createUser();
+    const stub = librarian(id);
+    await runInDurableObject(stub, (_instance, state) => {
+      state.storage.sql.exec(
+        "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, created_at) VALUES ('lost', 'op:lost', 'lost-session', 'compile', 'normal', 1)",
+      );
+    });
+    expect(await stub.scoreFinished()).toBe(0);
+    await runInDurableObject(stub, (_instance, state) => {
+      const row = state.storage.sql
+        .exec<{ scored_at: number | null }>(
+          "SELECT scored_at FROM librarian_runs WHERE id = 'lost'",
+        )
+        .one();
+      expect(row.scored_at).not.toBeNull();
+    });
+    expect((await runs(cookie)).runs).toEqual([]);
+  });
+
   it("does not score runs from before runs were metered", async () => {
     const { id, cookie } = await createUser();
     const stub = librarian(id);
