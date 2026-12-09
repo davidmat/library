@@ -142,7 +142,7 @@ describe("provision", () => {
   });
 });
 
-describe("provision, moving the database (decision 390)", () => {
+describe("provision, moving the database (decision 410)", () => {
   const resources = resourcesFor(config, "staging");
 
   it("creates the moved database in its region and copies the old one into it", async () => {

@@ -55,7 +55,7 @@ jobs:
         working-directory: apps/api
         run: node ../../scripts/retry.ts pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
 
-      # After a deploy that moved the database (decision 390): warns when the old database took
+      # After a deploy that moved the database (decision 410): warns when the old database took
       # writes between the copy and the new API going live.
       - name: Check the old database took no writes after the move
         run: node scripts/move-database.ts check

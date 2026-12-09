@@ -1,6 +1,6 @@
 # Product specification
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 ## Purpose
 
@@ -212,6 +212,7 @@ A second agent role on the same runtime, with its own instructions and Membershi
 
 ## Membership
 
+- The membership card at the top: the owner's name, the month they joined, their member number and what the library holds (items, highlights and Encyclopedia pages), with a barcode on the back. It catches the light as the pointer or the phone moves, and turns over (decision 390).
 - Structured settings: interests, exclusions, how bold the Librarian may be, push notifications, budget, followed sources, Publicist preferences.
 - A free-text "Notes to the Librarian" box.
 - What the Librarian knows about the owner: facts, events with their dates and tasks with their due dates, kept when the owner mentions them in Chat or a comment (quoting their words) or written here. The owner can mark a task done, and forget any of them. Standing instructions stay in the Notes to the Librarian.

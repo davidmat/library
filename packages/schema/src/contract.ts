@@ -71,6 +71,7 @@ import {
   LibrarianAnswer,
   LibrarianRunList,
   Membership,
+  MembershipCard,
   MembershipUpdate,
   NewOwnerMemory,
   OwnerMemory,
@@ -846,6 +847,13 @@ export const CONTRACT: Operation[] = [
     summary: "Changes Membership",
     body: MembershipUpdate,
     response: Membership,
+  }),
+  op({
+    id: "membershipCard",
+    method: "get",
+    path: "/membership/card",
+    summary: "The membership card: name, member since, member number and the library's counts",
+    response: MembershipCard,
   }),
   op({
     id: "interests",

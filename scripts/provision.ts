@@ -123,7 +123,7 @@ async function findOrCreateDatabase(api: Api, name: string, log: Log): Promise<s
 }
 
 /**
- * A database in MOVES starts as a copy of the one it replaces, in its new region (decision 390).
+ * A database in MOVES starts as a copy of the one it replaces, in its new region (decision 410).
  * The copy is made again on every deploy until the live Worker uses it: a deploy that copied and
  * then failed leaves a copy that the old database has since moved past.
  */
