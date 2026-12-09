@@ -151,12 +151,30 @@ describe("a scored run", () => {
     // Wait for the run to end without `settle`, which would score it itself.
     for (let i = 0; i < 100 && (await stub.runs()).some((r) => r.busy); i++)
       await new Promise((r) => setTimeout(r, 20));
+    // As if the object had been evicted and woken again since the run started.
+    await runInDurableObject(stub, (instance) => {
+      (instance as unknown as { wokeAt: number }).wokeAt = Date.now() + 1000;
+    });
     await stub.scoreFinished();
     const list = await runs(cookie);
     expect(list.runs).toEqual([expect.objectContaining({ kind: "compile", status: "done" })]);
     // Nothing is left to score, and scoring again adds nothing.
     expect(await stub.scoreFinished()).toBe(0);
     expect((await runs(cookie)).runs).toHaveLength(1);
+  });
+
+  it("leaves a run started since the object woke to its own wait", async () => {
+    const { id, cookie } = await createUser();
+    const stub = librarian(id);
+    // A run just written, whose session has not started yet (a second run() racing the first).
+    await runInDurableObject(stub, (_instance, state) => {
+      state.storage.sql.exec(
+        "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, created_at) VALUES ('new', 'op:new', 'not-started', 'compile', 'normal', ?)",
+        Date.now(),
+      );
+    });
+    expect(await stub.scoreFinished()).toBe(0);
+    expect((await runs(cookie)).runs).toEqual([]);
   });
 
   it("does not score runs from before runs were metered", async () => {

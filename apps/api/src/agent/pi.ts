@@ -201,9 +201,13 @@ export class Librarian extends DurableObject<Env> {
 
   readonly lifecycle = Lifecycle.install(this).use(this.harness);
 
+  /** When this object woke: runs created since are watched by their own wait. */
+  private wokeAt = now();
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    migrateRuns(ctx.storage.sql);
+    // In one transaction, so an eviction cannot leave a column added without its backfill.
+    ctx.storage.transactionSync(() => migrateRuns(ctx.storage.sql));
   }
 
   /** The bindings to use: the object's own, or a test's replacements. */
@@ -427,18 +431,26 @@ export class Librarian extends DurableObject<Env> {
    * a run as it ends was lost to an eviction or a deploy. Called whenever a run starts.
    */
   async scoreFinished(): Promise<number> {
+    // Runs this object started since it woke are watched by their own wait (`submit`), and one
+    // may not have reached its session yet: only runs from before it woke need the fallback.
     const rows = this.ctx.storage.sql
       .exec<{ id: string; session: string; operation_id: string }>(
-        "SELECT id, session, operation_id FROM librarian_runs WHERE scored_at IS NULL ORDER BY created_at LIMIT 20",
+        "SELECT id, session, operation_id FROM librarian_runs WHERE scored_at IS NULL AND created_at < ? ORDER BY created_at LIMIT 20",
+        this.wokeAt,
       )
       .toArray();
     let scored = 0;
     for (const row of rows) {
-      const session = this.harness.session(row.session);
-      if (await session.busy()) continue;
-      const result = await session.wait(row.operation_id);
-      await this.finishRun(row.id, result.status);
-      scored++;
+      try {
+        const session = this.harness.session(row.session);
+        if (await session.busy()) continue;
+        const result = await session.wait(row.operation_id);
+        await this.finishRun(row.id, result.status);
+        scored++;
+      } catch (error) {
+        // One run that cannot be read must not keep the others from being scored.
+        console.warn("could not score run", row.id, error);
+      }
     }
     return scored;
   }
