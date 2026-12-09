@@ -16,6 +16,7 @@ import {
   type PdfLayout,
   type Progress,
   type ProgressUpdate,
+  pageKey,
   type Shelf,
   type ShelfCounts,
   type ShelfMover,
@@ -334,6 +335,89 @@ export class Library {
       ...(options.extra?.(item) ?? []),
     ]);
     return item;
+  }
+
+  /**
+   * An item for the same page that a page sent by the owner's browser should replace rather than
+   * duplicate (decision 352): one that failed, or one whose page the server fetched (and may have
+   * hit a paywall). Only a finished item is taken, so no earlier stage is still running on it.
+   */
+  async findRecapturable(url: string): Promise<Item | null> {
+    let site: string;
+    try {
+      site = siteOf(url);
+    } catch {
+      return null;
+    }
+    const key = pageKey(url);
+    const rows = await this.db
+      .prepare(
+        `SELECT i.id, i.url, i.status,
+           (SELECT capture_method || ' ' || content_type FROM snapshots s
+              WHERE s.user_id = i.user_id AND s.item_id = i.id AND s.deleted_at IS NULL
+              ORDER BY s.created_at DESC LIMIT 1) AS capture
+         FROM items i WHERE i.user_id = ? AND i.site = ? AND i.deleted_at IS NULL
+         ORDER BY i.created_at DESC LIMIT 200`,
+      )
+      .bind(this.userId, site)
+      .all<{ id: string; url: string; status: ItemStatus; capture: string | null }>();
+    const match = rows.results.find(
+      (row) =>
+        pageKey(row.url) === key &&
+        // A failed item, however it was captured (a page saved while a bot check showed), or a
+        // ready one whose page the server fetched. A file the server stored (a PDF, an episode's
+        // audio) is kept, and an item still in the pipeline is left alone.
+        (row.status === "failed" ||
+          (row.status === "ready" && row.capture?.startsWith("server text/html") === true)),
+    );
+    return match ? this.getItem(match.id) : null;
+  }
+
+  /**
+   * Puts a finished item back at the start of the pipeline, for a new capture of its page. The
+   * item is claimed with a conditional update, so of two saves at once only one takes it. Returns
+   * false when it was no longer finished.
+   */
+  async restartCapture(itemId: string): Promise<boolean> {
+    const at = now();
+    // The claim and its change row in one batch; the row is written only if the claim took.
+    const [claim] = await this.db.batch([
+      this.db
+        .prepare(
+          "UPDATE items SET status = 'queued', error = NULL, updated_at = ? WHERE user_id = ? AND id = ? AND status IN ('ready', 'failed') RETURNING id",
+        )
+        .bind(at, this.userId, itemId),
+      changeRow(
+        this.db,
+        this.userId,
+        "item",
+        itemId,
+        { status: "queued", error: null, updatedAt: at },
+        "upsert",
+        {
+          sql: "EXISTS (SELECT 1 FROM items WHERE user_id = ? AND id = ? AND status = 'queued' AND updated_at = ?)",
+          bind: [this.userId, itemId, at],
+        },
+      ),
+    ]);
+    if (!claim?.results.length) return false;
+    await this.db.batch([this.jobRow(itemId, "snapshot", "queued", at)]);
+    return true;
+  }
+
+  /** Puts an item back as it was before a restarted capture that could not be started. */
+  async abandonRestart(item: Pick<Item, "id" | "status" | "error">): Promise<void> {
+    const at = now();
+    await this.db.batch([
+      ...this.itemUpdate(item.id, { status: item.status, error: item.error }, at),
+      this.jobUpdate(
+        item.id,
+        "snapshot",
+        item.status === "ready" ? "done" : "failed",
+        item.error,
+        at,
+      ),
+    ]);
   }
 
   async getSnapshot(itemId: string): Promise<SnapshotRecord | null> {

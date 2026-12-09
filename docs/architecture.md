@@ -79,7 +79,7 @@ The web app is a single-page app. Its links are plain `<a href>` elements, and o
 ## Capture and ingestion flow
 
 1. **Capture.** A client calls the save endpoint with a URL and, where available, the rendered page content. The API creates the item immediately and returns. Nothing else is on the request path.
-2. **Snapshot.** A queue consumer stores the original content in R2. If the client sent no content, it fetches the page, using Browser Rendering when plain fetch returns too little.
+2. **Snapshot.** A queue consumer stores the original content in R2. If the client sent no content, it fetches the page, using Browser Rendering when plain fetch returns too little or a bot wall. A bot wall (a captcha or interstitial from DataDome, Cloudflare, HUMAN, Imperva, AWS WAF, Akamai or Vercel) is never stored as the item: the item fails with a message that says to save it with the extension, and a save whose page is a wall is refused. A client save of a page whose item failed, or is ready from a page the server fetched, captures that item again instead of making a second one (decision 352).
 3. **Extract.** The extractor produces the canonical content. Order: site-specific extractor if one matches, then Defuddle, then Readability if the result is thin, then model repair if both fail the quality check.
 4. **Enrich.** Summary, key points, "why this matters to you", tags, Topics, embedding, shelf (Reading or Reference), triage score, and the item's source page in the Encyclopedia.
 5. **Connect.** Candidate related items and highlights are retrieved by embedding; typed links are decided by the cascade described below.
