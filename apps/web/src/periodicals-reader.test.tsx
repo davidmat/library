@@ -437,6 +437,24 @@ describe("Periodicals as a feed reader", () => {
     expect(entryContent).toHaveBeenCalledWith("e1", "auto");
   });
 
+  it("opens an entry by its address when the list fails to load (PR 158 review)", async () => {
+    const one = vi.fn(async () => entry({ id: "e9", title: "Opened alone" }));
+    render(
+      <Periodicals
+        at="/periodicals/entries/e9?view=all"
+        api={api({
+          entries: async () => {
+            throw new Error("The list is unavailable");
+          },
+          entry: one,
+        })}
+      />,
+    );
+    const article = await screen.findByRole("article", { name: "Entry" });
+    await within(article).findByRole("heading", { name: "Opened alone" });
+    expect(one).toHaveBeenCalledWith("e9");
+  });
+
   it("keeps the feed's version with the reason when the page cannot be read", async () => {
     render(
       <Periodicals

@@ -245,7 +245,8 @@ export function PeriodicalsPage({
       setOpened((open) => (open?.id === openId ? open : row));
       return;
     }
-    if (entries === null) return;
+    // Wait for the list (the entry may be in it), unless the list failed: then fetch it alone.
+    if (entries === null && !entriesError) return;
     // Already fetched: a change to the list (marking it read, Save) must not fetch it again.
     if (openedRef.current?.id === openId) return;
     let live = true;
@@ -260,7 +261,7 @@ export function PeriodicalsPage({
     return () => {
       live = false;
     };
-  }, [api, openId, entries, openAttempt]);
+  }, [api, openId, entries, entriesError, openAttempt]);
 
   // Opening an entry marks it read (decision 434), once per opening: an entry marked unread by
   // hand stays unread until it is opened again. The list is loaded first, so the Unread view
