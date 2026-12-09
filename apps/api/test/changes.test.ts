@@ -109,11 +109,10 @@ describe("change log", () => {
         ) ?? [];
       // Server-side columns no client syncs: the Collection chips' order, who set an item's
       // queue flag and type, when upkeep last checked a page, which changes card reported an
-      // activity, and an Acquisition's claim while it is being accepted (decided_at on a pending
-      // one, issue #88).
+      // activity, and an Acquisition's claim while it is being accepted (issue #88).
       const serverOnly =
         text.match(
-          /UPDATE (items|collections|pages|activities|acquisitions) SET (used_at|type_settled|queued_by|checked_at|card_id|decided_at) = [^,]*? WHERE/g,
+          /UPDATE (items|collections|pages|activities|acquisitions) SET (used_at|type_settled|queued_by|checked_at|card_id|claimed_at) = [^,]*? WHERE/g,
         ) ?? [];
       if (writes.length === 0) continue;
       expect(file).toMatch(

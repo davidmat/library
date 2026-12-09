@@ -1,14 +1,21 @@
 /**
  * Two quick taps on Accept save a suggestion once (issue #88): the accept claims the Acquisition
- * before it saves, and the second tap finds it taken or already accepted.
+ * before it saves, only the claim's holder records the outcome, and a decline waits for it.
  */
 import { env } from "cloudflare:test";
+import { Acquisition } from "@library/schema";
 import { describe, expect, it } from "vitest";
 import { Acquisitions } from "../src/bulletin";
 import { LibrarianActions } from "../src/librarian";
 import { call, createUser } from "./helpers";
 
-async function acquisitionOf(userId: string, proposed: unknown, url: string): Promise<string> {
+async function propose(userId: string, url: string): Promise<string> {
+  const proposed = await new LibrarianActions(env.DB, userId).proposeAcquisition({
+    url,
+    title: "Pressed twice",
+    reason: "Test.",
+    origin: "web_search",
+  });
   const row = await env.DB.prepare("SELECT id FROM acquisitions WHERE user_id = ? AND url = ?")
     .bind(userId, url)
     .first<{ id: string }>();
@@ -16,44 +23,64 @@ async function acquisitionOf(userId: string, proposed: unknown, url: string): Pr
   return row.id;
 }
 
+const itemsAt = async (userId: string, url: string) =>
+  (
+    await env.DB.prepare("SELECT COUNT(*) AS n FROM items WHERE user_id = ? AND url = ?")
+      .bind(userId, url)
+      .first<{ n: number }>()
+  )?.n;
+
 describe("accepting an Acquisition", () => {
-  it("saves it once when Accept is pressed twice at the same time", async () => {
+  it("refuses an accept while another holds the claim, and saves nothing", async () => {
     const { id: userId, cookie } = await createUser();
-    const proposed = await new LibrarianActions(env.DB, userId).proposeAcquisition({
-      url: "https://twice.example/once",
-      title: "Pressed twice",
-      reason: "Test.",
-      origin: "web_search",
-    });
-    const id = await acquisitionOf(userId, proposed, "https://twice.example/once");
+    const url = "https://twice.example/held";
+    const id = await propose(userId, url);
+    const claim = await new Acquisitions(env.DB, userId).claim(id);
+    expect(claim).not.toBeNull();
+    const second = await call(`/acquisitions/${id}/accept`, { method: "POST", cookie });
+    expect(second.status).toBe(409);
+    expect(await itemsAt(userId, url)).toBe(0);
+    // A decline waits for the claim too.
+    expect((await call(`/acquisitions/${id}/decline`, { method: "POST", cookie })).status).toBe(
+      409,
+    );
+  });
+
+  it("saves it once when Accept is pressed twice", async () => {
+    const { id: userId, cookie } = await createUser();
+    const url = "https://twice.example/once";
+    const id = await propose(userId, url);
     const [a, b] = await Promise.all([
       call(`/acquisitions/${id}/accept`, { method: "POST", cookie }),
       call(`/acquisitions/${id}/accept`, { method: "POST", cookie }),
     ]);
-    expect([a.status, b.status].sort()).toContain(201);
-    const items = await env.DB.prepare(
-      "SELECT COUNT(*) AS n FROM items WHERE user_id = ? AND url = ?",
-    )
-      .bind(userId, "https://twice.example/once")
-      .first<{ n: number }>();
-    expect(items?.n).toBe(1);
+    // The second tap meets the claim (409) or, if it ran after, the accepted row (200, same item).
+    const [first, second] = [a.status, b.status].sort((x, y) =>
+      x === 201 ? -1 : y === 201 ? 1 : 0,
+    );
+    expect(first).toBe(201);
+    expect([200, 409]).toContain(second);
+    expect(await itemsAt(userId, url)).toBe(1);
   });
 
-  it("gives the claim back when nothing was recorded, and lets a stale claim go", async () => {
+  it("records only the claim's holder; a stale claim can be taken over", async () => {
     const { id: userId } = await createUser();
-    const proposed = await new LibrarianActions(env.DB, userId).proposeAcquisition({
-      url: "https://twice.example/claim",
-      title: "Claimed",
-      reason: "Test.",
-      origin: "web_search",
-    });
-    const claimed = await acquisitionOf(userId, proposed, "https://twice.example/claim");
+    const id = await propose(userId, "https://twice.example/claim");
     const acquisitions = new Acquisitions(env.DB, userId);
     const at = Date.now();
-    expect(await acquisitions.claim(claimed, at)).toBe(true);
-    expect(await acquisitions.claim(claimed, at + 1_000)).toBe(false);
-    expect(await acquisitions.claim(claimed, at + 61_000)).toBe(true);
-    await acquisitions.release(claimed);
-    expect(await acquisitions.claim(claimed, at + 62_000)).toBe(true);
+    const first = await acquisitions.claim(id, at);
+    expect(first).toBe(at);
+    expect(await acquisitions.claim(id, at + 1_000)).toBeNull();
+    const second = await acquisitions.claim(id, at + 61_000);
+    expect(second).toBe(at + 61_000);
+    // The first, slow request finishes after losing its claim: it records nothing.
+    expect(await acquisitions.decide(id, "accepted", null, first as number)).toBe("taken");
+    await acquisitions.release(id, first as number); // leaves the second claim alone
+    expect(await acquisitions.claim(id, at + 62_000)).toBeNull();
+    const decided = await acquisitions.decide(id, "accepted", null, second as number);
+    expect(decided).not.toBe("taken");
+    // The claim is not part of the synced Acquisition.
+    expect(Object.keys(Acquisition.parse(decided))).not.toContain("claimedAt");
+    expect((decided as Acquisition).decidedAt).not.toBeNull();
   });
 });

@@ -21,6 +21,7 @@ import { encyclopediaTools } from "../src/agent/encyclopedia";
 import { AssistantService } from "../src/assistant-service";
 import { KEEP_MS, pruneChat } from "../src/chat";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
+import { Comments } from "../src/encyclopedia/comments";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
@@ -185,6 +186,32 @@ describe("Chat", () => {
     await settleAll(userId);
     const answer = await answered(cookie, sent.answer.id);
     expect(answer).toMatchObject({ status: "done", body: "Here is the answer after all." });
+  });
+
+  it("never answers, and so never closes, an Encyclopedia comment (issue #88)", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://blog.example/retries-comment", RETRIES);
+    const page = await new EncyclopediaActions(env.DB, userId).createPage({
+      kind: "concept",
+      title: "Retries",
+      summary: "What the library says about retries.",
+      body: `Retries need jitter [item:${itemId}].`,
+      reason: "test",
+    });
+    if ("error" in page) throw new Error(page.error);
+    const comment = await new Comments(env.DB, userId).create(page.pageId, {
+      kind: "question",
+      body: "Is this still true?",
+    });
+    if (comment === "missing") throw new Error("missing");
+    const requests = recorded([
+      { tools: [{ name: "read_page", arguments: { pageId: page.pageId } }] },
+      { tools: [{ name: "answer_comment", arguments: { commentId: comment.id, reply: "Yes." } }] },
+      { text: "I read the page." },
+    ]);
+    await say(userId, cookie, "Look at the Retries page.");
+    expect(requests[2]).toContain("Not done: answer only");
+    expect((await new Comments(env.DB, userId).get(comment.id))?.state).not.toBe("answered");
   });
 
   it("keeps 7 days; a standing instruction outlives the message in the Notes", async () => {

@@ -75,26 +75,28 @@ export class Acquisitions {
 
   /**
    * Takes a pending Acquisition for one accept, so two quick taps cannot save it twice (issue
-   * #88): `decided_at` marks it taken until `decide` records the outcome or `release` gives it
-   * back. A claim older than a minute is a crashed request and may be taken again.
+   * #88): `claimed_at` (server-only, never synced) holds it until `decide` records the outcome or
+   * `release` gives it back. A claim older than a minute is a crashed request and may be taken
+   * again. Returns the claim's time, which `decide` must present, or null when it is taken.
    */
-  async claim(id: string, at = now()): Promise<boolean> {
+  async claim(id: string, at = now()): Promise<number | null> {
     const result = await this.db
       .prepare(
-        `UPDATE acquisitions SET decided_at = ? WHERE user_id = ? AND id = ? AND state = 'pending'
-         AND (decided_at IS NULL OR decided_at < ?)`,
+        `UPDATE acquisitions SET claimed_at = ? WHERE user_id = ? AND id = ? AND state = 'pending'
+         AND (claimed_at IS NULL OR claimed_at < ?)`,
       )
       .bind(at, this.userId, id, at - CLAIM_MS)
       .run();
-    return result.meta.changes === 1;
+    return result.meta.changes === 1 ? at : null;
   }
 
-  async release(id: string): Promise<void> {
+  /** Gives back a claim that recorded nothing; a claim taken over since is left alone. */
+  async release(id: string, claim: number): Promise<void> {
     await this.db
       .prepare(
-        "UPDATE acquisitions SET decided_at = NULL WHERE user_id = ? AND id = ? AND state = 'pending'",
+        "UPDATE acquisitions SET claimed_at = NULL WHERE user_id = ? AND id = ? AND claimed_at = ?",
       )
-      .bind(this.userId, id)
+      .bind(this.userId, id, claim)
       .run();
   }
 
@@ -103,16 +105,23 @@ export class Acquisitions {
     id: string,
     state: "accepted" | "declined",
     itemId: string | null,
-  ): Promise<Acquisition | null> {
+    claim?: number,
+  ): Promise<Acquisition | null | "taken"> {
     const current = await this.get(id);
     if (!current) return null;
     const at = now();
+    // Only a pending Acquisition is decided, and only by the request holding its claim: an accept
+    // presents its claim, a decline waits for a live claim to end (issue #88).
+    const decided = await this.db
+      .prepare(
+        `UPDATE acquisitions SET state = ?, item_id = ?, decided_at = ?, claimed_at = NULL, updated_at = ?
+         WHERE user_id = ? AND id = ? AND state = 'pending'
+         AND ${claim === undefined ? "(claimed_at IS NULL OR claimed_at < ?)" : "claimed_at = ?"}`,
+      )
+      .bind(state, itemId, at, at, this.userId, id, claim ?? at - CLAIM_MS)
+      .run();
+    if (decided.meta.changes !== 1) return "taken";
     const statements = [
-      this.db
-        .prepare(
-          "UPDATE acquisitions SET state = ?, item_id = ?, decided_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
-        )
-        .bind(state, itemId, at, at, this.userId, id),
       changeRow(this.db, this.userId, "acquisition", id, { state, itemId, decidedAt: at }),
       this.db
         .prepare(

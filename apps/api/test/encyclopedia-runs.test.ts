@@ -426,6 +426,31 @@ describe("which comments a run may answer (issue #88)", () => {
     expect((await comments.get(other.id))?.state).not.toBe("answered");
     expect((await comments.get(own.id))?.state).toBe("answered");
   });
+
+  it("an upkeep run answers open comments it read on a page, and no others", async () => {
+    const { id, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://example.com/upkeep-comments", ARCHIVING);
+    const read = await concept(id, "Archiving", `Snapshots keep the text [item:${itemId}].`);
+    const unread = await concept(id, "Link decay", `Links stop working [item:${itemId}].`);
+    const comments = new Comments(env.DB, id);
+    const seen = await comments.create(read, { kind: "question", body: "Which snapshots?" });
+    const unseen = await comments.create(unread, { kind: "question", body: "How fast?" });
+    if (seen === "missing" || unseen === "missing") throw new Error("missing");
+    const requests = recorded([
+      { tools: [{ name: "read_page", arguments: { pageId: read } }] },
+      { tools: [{ name: "answer_comment", arguments: { commentId: seen.id, reply: "Daily." } }] },
+      {
+        tools: [{ name: "answer_comment", arguments: { commentId: unseen.id, reply: "Hidden." } }],
+      },
+      { text: "Done." },
+    ]);
+    await runtime.run(id, { kind: "upkeep" }, "upkeep:comments");
+    await settleAll(id);
+    expect(requests[2]).not.toContain("Not done: answer only");
+    expect(requests[3]).toContain("Not done: answer only");
+    expect((await comments.get(seen.id))?.state).toBe("answered");
+    expect((await comments.get(unseen.id))?.state).not.toBe("answered");
+  });
 });
 
 describe("moves the owner asks for in a comment", () => {
