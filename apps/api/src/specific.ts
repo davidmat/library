@@ -259,8 +259,7 @@ export function isPrimer(title: string | null, url: string): boolean {
     )
   )
     return true;
-  if (/\b101\b|\bfor\s+beginners\b|\bbeginner'?s\s+guide\b/i.test(name))
-    return true;
+  if (/\b101\b|\bfor\s+beginners\b|\bbeginner'?s\s+guide\b/i.test(name)) return true;
   try {
     const host = new URL(url).hostname.replace(/^www\./, "");
     if (/(^|\.)wikipedia\.org$|(^|\.)britannica\.com$/.test(host)) return true;

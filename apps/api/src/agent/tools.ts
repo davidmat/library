@@ -17,7 +17,7 @@ import { Library } from "../library";
 import { Members } from "../membership";
 import { upNext } from "../review";
 import { search } from "../search";
-import { quotesPrivateText, specificity, topicNames } from "../specific";
+import { anchorsOf, quotesPrivateText, specificity, topicNames } from "../specific";
 import { instructionOf } from "./cards";
 import type { AgentTaskKind } from "./runtime";
 
@@ -516,7 +516,11 @@ export function librarianTools(host: ToolHost): ToolRegistration[] {
           entryId: entryId ?? null,
           highlightId: origin === "reference" ? (run?.highlightId ?? null) : null,
           chatMessageId,
-          because: because ?? [],
+          // Only the owner's own material that exists goes on the card.
+          because: (await anchorsOf(env.DB, host.userId(), because ?? [])).map(({ type, id }) => ({
+            type,
+            id,
+          })),
         }),
       );
     },
