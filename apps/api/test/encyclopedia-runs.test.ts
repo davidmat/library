@@ -548,6 +548,23 @@ describe("moves the owner asks for in a comment", () => {
     expect(page.comments[0]?.moves[0]).toMatchObject({ itemId, shelf: null });
   });
 
+  it('does not archive when "drop" is about the page (PR 107 review)', async () => {
+    const { id, cookie } = await createUser();
+    const { itemId, pageId } = await sourcePage(cookie, "drop-a-paragraph");
+    await ask(
+      cookie,
+      pageId,
+      "Drop the second paragraph, it repeats the first.",
+      "archive_item",
+      itemId,
+      "Drop the second paragraph",
+    );
+    await settleAll(id);
+    expect((await item(cookie, itemId)).shelf).not.toBe("stacks");
+    const page = await json(`/pages/${pageId}`, cookie, Page);
+    expect(page.comments[0]?.moves).toEqual([]);
+  });
+
   it("moves to Deleted only on the owner's words, and Deleted can be restored", async () => {
     const { id, cookie } = await createUser();
     const { itemId, pageId } = await sourcePage(cookie, "delete-me");

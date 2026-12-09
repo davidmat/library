@@ -41,7 +41,10 @@ export async function restoreItem(
 
 /** What the owner's words must say for each move (decision 227: only on explicit instruction). */
 const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
-  archive: /\b(archive|stacks?|drop|shelve|retire)\b/i,
+  // "drop", "retire" and "shelve" ask only with the item as their object ("drop it", "retire this
+  // repo"): "drop the second paragraph" is about the page, not the item.
+  archive:
+    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (it|this|that|the (repo|repository|item|article|source|link|video|pdf|paper|book|post|tool))\b/i,
   done: /\b(done|finished|mark(ed)? (it |this )?as read)\b/i,
   delete: /\b(delete|remove|trash|bin|get rid of)\b/i,
   collection: /\bcollections?\b/i,
