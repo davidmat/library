@@ -103,7 +103,22 @@ async function open(browser: Browser, path: string): Promise<{ page: Page; calls
         },
         201,
       );
-    if (url.pathname === "/search") return json({ results: [], meaning: true });
+    if (url.pathname === "/search")
+      return json({
+        results: [
+          {
+            kind: "highlight",
+            id: "h1",
+            itemId: "i1",
+            title: "Queues",
+            snippet: "Backpressure",
+            matchedBy: ["keyword"],
+            score: 1,
+          },
+        ],
+        meaning: true,
+      });
+    if (url.pathname === "/bulletin") return json({ cards: [], next: null });
     return json({ error: `unexpected ${request.method()} ${url.pathname}` }, 404);
   });
   await page.goto(`${WEB}${path}`);
@@ -171,6 +186,43 @@ describe("WebMCP in Chromium", () => {
         body: JSON.stringify({ quote: "Backpressure", reason: "The key term" }),
       },
     ]);
+  });
+
+  it("runs a tool with an enum input and one with no input through Chromium", async () => {
+    const { page, calls } = await open(await launch(true), "/items/i1");
+    const results = await page.evaluate(async () => {
+      const context = (
+        document as unknown as {
+          modelContext: {
+            getTools(): Promise<{ name: string }[]>;
+            executeTool(tool: unknown, input: unknown): Promise<unknown>;
+          };
+        }
+      ).modelContext;
+      let tools: { name: string }[] = [];
+      for (let i = 0; i < 50 && tools.length < 9; i++) {
+        tools = await context.getTools();
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      const run = (name: string, input: unknown) =>
+        context.executeTool(
+          tools.find((t) => t.name === name),
+          input,
+        );
+      return [
+        await run("search_library", { query: "backpressure", kind: "highlight" }),
+        await run("read_bulletin", {}),
+      ];
+    });
+    expect(results.map((r) => JSON.parse(String(r)))).toEqual([
+      {
+        results: [
+          { kind: "highlight", id: "h1", itemId: "i1", title: "Queues", snippet: "Backpressure" },
+        ],
+      },
+      { cards: [] },
+    ]);
+    expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /search", "GET /bulletin"]);
   });
 
   it("registers nothing in a browser without WebMCP", async () => {
