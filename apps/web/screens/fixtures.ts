@@ -564,6 +564,7 @@ export const PAGE: Page = {
           createdAt: NOW - DAY + HOUR,
         },
       ],
+      moves: [],
       createdAt: NOW - DAY,
       updatedAt: NOW - DAY + HOUR,
     },

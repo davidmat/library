@@ -19,6 +19,12 @@ export default defineConfig(async () => {
         },
       }),
     ],
-    test: { setupFiles: ["./test/apply-migrations.ts", "./test/agent.ts"], isolate: false },
+    test: {
+      setupFiles: ["./test/apply-migrations.ts", "./test/agent.ts"],
+      isolate: false,
+      // The files share one Workers runtime, and a busy CI runner pushes the slow ones (re-embedding,
+      // PDF captures) just past the 5-second default.
+      testTimeout: 15_000,
+    },
   };
 });
