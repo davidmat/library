@@ -583,7 +583,7 @@ class Converter {
       el.getAttribute("data-src") ??
       el.getAttribute("srcset")?.split(" ")[0];
     const url = absoluteUrl(src ?? null, this.baseUrl);
-    if (!url || url.startsWith("data:")) return null;
+    if (!url || url.startsWith("data:") || isBadge(url)) return null;
     return { type: "image", src: url, alt: (el.getAttribute("alt") ?? "").trim() };
   }
 
@@ -646,4 +646,28 @@ export function inlineContent(el: Element, baseUrl?: string, flattenBlocks = fal
   };
   for (const child of Array.from(el.childNodes)) walk(child, [], undefined);
   return builder.finish();
+}
+
+/** Hosts that serve only status badges. */
+const BADGE_HOSTS = new Set([
+  "img.shields.io",
+  "shields.io",
+  "badgen.net",
+  "flat.badgen.net",
+  "badge.fury.io",
+]);
+
+/**
+ * A status badge (build, version, coverage) in a README's header row: an image that says nothing
+ * about the page and often does not load in the reader, so it is dropped (issue #105).
+ */
+export function isBadge(url: string): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (BADGE_HOSTS.has(parsed.hostname)) return true;
+  return /(^|\/)badges?(\.svg|\.png|\/|$)/i.test(parsed.pathname);
 }

@@ -79,7 +79,7 @@ export async function extract(input: ExtractInput): Promise<Extraction> {
       meta.heading ??
         (meta.hasH1 || candidate.extractor.name.startsWith("site-") ? null : meta.title),
     ),
-    title: candidate.title ?? meta.heading ?? meta.title,
+    title: githubRepo(url.href) ?? candidate.title ?? meta.heading ?? meta.title,
     author: candidate.author ?? meta.author,
     published: meta.published,
     language: meta.language,
@@ -427,4 +427,40 @@ export function repairInput(html: string, limit = 200_000): string {
         el.removeAttribute(attr.name);
   const body = document.body?.innerHTML ?? html;
   return body.replace(/\s+/g, " ").slice(0, limit);
+}
+
+/**
+ * A GitHub repository's home page is titled `owner/name` (issue #105): its page title adds the
+ * description ("request/request: Simplified HTTP request client."), and its README's heading may
+ * be the project's name alone. Null for any other address.
+ */
+export function githubRepo(url: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.hostname !== "github.com" && parsed.hostname !== "www.github.com") return null;
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  if (parts.length !== 2) return null;
+  const [owner, name] = parts as [string, string];
+  const reserved = new Set([
+    "orgs",
+    "settings",
+    "topics",
+    "collections",
+    "explore",
+    "marketplace",
+    "sponsors",
+    "features",
+    "about",
+    "pricing",
+    "login",
+    "search",
+    "notifications",
+    "trending",
+  ]);
+  if (reserved.has(owner.toLowerCase())) return null;
+  return `${owner}/${name.replace(/\.git$/, "")}`;
 }

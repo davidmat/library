@@ -79,7 +79,7 @@ describe("the Deleted page", () => {
         items: [item({ id: "1", title: "Old news" }), item({ id: "2", title: "Duplicate" })],
         next: null,
       })),
-      restoreItem: vi.fn(async (id: string) => item({ id })),
+      restoreItem: vi.fn(async (id: string) => item({ id, title: "Old news", shelf: "stacks" })),
     };
     render(<DeletedPage api={api} />);
     const list = await screen.findByRole("list", { name: "Deleted items" });
@@ -89,6 +89,12 @@ describe("the Deleted page", () => {
     fireEvent.click(within(first as HTMLElement).getByRole("button", { name: "Restore" }));
     await vi.waitFor(() => expect(within(list).queryByText("Old news")).toBeNull());
     expect(api.restoreItem).toHaveBeenCalledWith("1");
+    // Restore says where the item went, with a way to it (issue #105).
+    const notice = screen.getByRole("status");
+    expect(notice.textContent).toContain("Restored “Old news” to Stacks.");
+    expect(within(notice).getByRole("link", { name: "Open it" }).getAttribute("href")).toBe(
+      "/items/1",
+    );
 
     fireEvent.click(
       within(second as HTMLElement).getByRole("button", { name: "Delete permanently" }),

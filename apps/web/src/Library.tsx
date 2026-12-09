@@ -11,7 +11,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { DropZone } from "./DropZone";
 import { libraryChanged } from "./events";
-import { Empty, Failure, Loading, Menu, PageHeader } from "./Layout";
+import { ItemCollections } from "./ItemCollections";
+import { Dialog, Empty, Failure, Loading, Menu, PageHeader } from "./Layout";
 
 const STATUS_LABEL: Record<Item["status"], string> = {
   queued: "Saving…",
@@ -377,6 +378,8 @@ export function Library({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; undo: () => Promise<void> } | null>(null);
+  // The item whose Collections the row's More menu opened (issue #105).
+  const [collecting, setCollecting] = useState<Item | null>(null);
   const list = useRef<HTMLUListElement>(null);
   // Only the latest request may update the list: an older one (another filter, a poll tick) that
   // answers late is dropped.
@@ -575,6 +578,7 @@ export function Library({
                     showShelf={view === "all"}
                     onMove={(to) => void move(item, to)}
                     onDelete={() => void remove(item)}
+                    onCollections={() => setCollecting(item)}
                   />
                 ))}
               </ul>
@@ -592,6 +596,17 @@ export function Library({
           </div>
           {view === "reading" ? <UpNextBlock entries={upNext} /> : null}
         </div>
+        {collecting ? (
+          <Dialog title="Add to Collection" onClose={() => setCollecting(null)}>
+            <p className="meta">{collecting.title ?? collecting.url}</p>
+            <ItemCollections
+              api={api}
+              itemId={collecting.id}
+              className="plain"
+              legendClass="visually-hidden"
+            />
+          </Dialog>
+        ) : null}
       </section>
     </DropZone>
   );
@@ -603,11 +618,13 @@ function LibraryRow({
   showShelf,
   onMove,
   onDelete,
+  onCollections,
 }: {
   item: Item;
   showShelf: boolean;
   onMove: (to: Shelf) => void;
   onDelete: () => void;
+  onCollections: () => void;
 }) {
   const title = item.title ?? item.url;
   const [primary, ...rest] = movesFor(item.shelf);
@@ -684,6 +701,9 @@ function LibraryRow({
               {m.label}
             </button>
           ))}
+          <button type="button" aria-label={`Add to Collection: ${title}`} onClick={onCollections}>
+            Add to Collection…
+          </button>
           {item.url.startsWith("upload:") ? null : (
             <a href={item.url} rel="noopener noreferrer" target="_blank">
               Open original
