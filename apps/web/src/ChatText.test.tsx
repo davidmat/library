@@ -24,3 +24,9 @@ it("lays out a Chat answer's light Markdown as elements, never as HTML", () => {
   expect(container.textContent).toContain("<img src=x onerror=alert(1)>");
   expect(container.textContent).not.toContain("**");
 });
+
+it("keeps underscores inside words, and still reads _emphasis_ (PR 106 review)", () => {
+  const { container } = render(<ChatText text="Open my_file_name.ts, then read _this_ part." />);
+  expect(container.textContent).toBe("Open my_file_name.ts, then read this part.");
+  expect([...container.querySelectorAll("em")].map((em) => em.textContent)).toEqual(["this"]);
+});

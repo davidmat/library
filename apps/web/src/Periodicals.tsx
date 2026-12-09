@@ -1,5 +1,5 @@
 import type { ConnectorInfo, Entry, Source } from "@library/schema";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { Dialog, Empty, Failure, Loading, Menu, PageHeader } from "./Layout";
 
@@ -22,6 +22,8 @@ function statusLine(source: Source): string {
  */
 /** How often the page looks again while a new source is being checked for the first time. */
 export const CHECK_POLL_MS = 3000;
+/** How long the page keeps looking while a check is still pending. */
+export const CHECK_POLL_LIMIT_MS = 2 * 60_000;
 
 export function PeriodicalsPage({ api }: { api: Api }) {
   const [connectors, setConnectors] = useState<ConnectorInfo[]>([]);
@@ -88,13 +90,20 @@ export function PeriodicalsPage({ api }: { api: Api }) {
   const checking = sources?.some((s) => s.status === "pending") ?? false;
   useEffect(() => {
     if (!checking) return;
+    const started = Date.now();
     const timer = setInterval(() => {
-      void loadSources()
-        .then(() => loadEntries())
-        .catch(() => {});
+      // A check that never finishes stops being watched after a while; a reload looks again.
+      if (Date.now() - started > CHECK_POLL_LIMIT_MS) return clearInterval(timer);
+      void loadSources().catch(() => {});
     }, CHECK_POLL_MS);
     return () => clearInterval(timer);
-  }, [checking, loadSources, loadEntries]);
+  }, [checking, loadSources]);
+  // The entries reload once, when the last check finishes, not on every look.
+  const wasChecking = useRef(false);
+  useEffect(() => {
+    if (wasChecking.current && !checking) void loadEntries().catch(() => {});
+    wasChecking.current = checking;
+  }, [checking, loadEntries]);
 
   const connector = connectors.find((c) => c.kind === kind);
 

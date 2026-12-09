@@ -2,7 +2,7 @@ import type { ConnectorInfo, Entry, Source } from "@library/schema";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
-import { CHECK_POLL_MS, PeriodicalsPage } from "./Periodicals";
+import { CHECK_POLL_LIMIT_MS, CHECK_POLL_MS, PeriodicalsPage } from "./Periodicals";
 import { emptyApi } from "./testing";
 
 afterEach(cleanup);
@@ -126,6 +126,34 @@ describe("Periodicals", () => {
       const calls = sources.mock.calls.length;
       await act(() => vi.advanceTimersByTimeAsync(CHECK_POLL_MS * 3));
       expect(sources.mock.calls.length).toBe(calls); // checked: no more looking
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops looking after a while when a check never finishes (PR 106 review)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const sources = vi.fn(async () => ({
+        sources: [source({ status: "pending", title: null })],
+      }));
+      const entries = vi.fn(async () => ({ entries: [], next: null }));
+      render(
+        <PeriodicalsPage
+          api={api({
+            connectors: async () => ({ connectors: [FEED_CONNECTOR] }),
+            sources,
+            entries,
+          })}
+        />,
+      );
+      await screen.findByText("Checking for the first time…");
+      const entryCalls = entries.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(CHECK_POLL_LIMIT_MS + CHECK_POLL_MS * 2));
+      const calls = sources.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(CHECK_POLL_MS * 5));
+      expect(sources.mock.calls.length).toBe(calls);
+      expect(entries.mock.calls.length).toBe(entryCalls); // entries are not reloaded on each look
     } finally {
       vi.useRealTimers();
     }
