@@ -1,5 +1,5 @@
 /**
- * The membership card at the top of the Membership page (decision 400): a Riso-printed library
+ * The membership card at the top of the Membership page (decision 390): a Riso-printed library
  * card with a holographic foil that follows the pointer, or the phone's tilt, and a back side.
  * The tilt, foil and grain are drawn by `membership-card.css` from four custom properties that
  * this component sets on every animation frame: `--mx` and `--my` (where the light comes from,

@@ -82,7 +82,7 @@ export class Members {
   ) {}
 
   /**
-   * The membership card (decision 400). The member number counts every account created up to
+   * The membership card (decision 390). The member number counts every account created up to
    * this one, deleted ones included, so a number is never given twice.
    */
   async card(): Promise<MembershipCard | null> {

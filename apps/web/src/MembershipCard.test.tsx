@@ -34,7 +34,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("membership card (decision 400)", () => {
+describe("membership card (decision 390)", () => {
   it("shows the member and the library's counts on the front, and the terms on the back", async () => {
     renderCard(false);
     const card = within(await screen.findByRole("region", { name: "Your membership card" }));

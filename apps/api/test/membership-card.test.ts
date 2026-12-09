@@ -10,7 +10,7 @@ async function card(cookie: string) {
   return MembershipCard.parse(await response.json());
 }
 
-describe("membership card (decision 400)", () => {
+describe("membership card (decision 390)", () => {
   it("shows the member, their number and what the library holds", async () => {
     const { id, cookie } = await createUser("Ada Reader");
     const library = new Library(env.DB, id);

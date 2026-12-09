@@ -1,5 +1,5 @@
 /*
- * The membership card (decision 400). The one place the app breaks the Riso rule of "no gradients
+ * The membership card (decision 390). The one place the app breaks the Riso rule of "no gradients
  * or translucency": the card is a printed object with a foil on it. `MembershipCard.tsx` sets
  * --mx and --my (-1 to 1, where the light falls) and --hyp (0 to 1) on `.mc` every frame.
  * Sizes are in container units of `.mc`, so the whole card scales with its width.

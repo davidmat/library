@@ -242,7 +242,7 @@ export const Membership = z.object({
 export type Membership = z.infer<typeof Membership>;
 
 /**
- * The membership card on the Membership page (decision 400): who the member is and what their
+ * The membership card on the Membership page (decision 390): who the member is and what their
  * library holds. The member number is the account's place in the order accounts were created.
  */
 export const MembershipCard = z.object({
