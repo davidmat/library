@@ -53,6 +53,9 @@ import {
   ItemMedia,
   type ItemType,
   type ItemUpdate,
+  JobList,
+  type JobName,
+  JobRun,
   LibrarianAnswer,
   LibrarianRunList,
   LinkList,
@@ -239,6 +242,10 @@ export interface Api {
   invites(): Promise<InviteList>;
   createInvite(body: CreateInvite): Promise<CreatedInvite>;
   revokeInvite(id: string): Promise<Invite>;
+  /** Background jobs (admins only, decision 370): each with its last run. */
+  jobs(): Promise<JobList>;
+  /** Queues a run now; fails with 409 while one asked for is unfinished. */
+  runJob(job: JobName): Promise<JobRun>;
   membership(): Promise<Membership>;
   membershipCard(): Promise<MembershipCard>;
   updateMembership(update: MembershipUpdate): Promise<Membership>;
@@ -695,6 +702,14 @@ export function createApi(
     },
     async revokeInvite(inviteId) {
       return Invite.parse(await unwrap(client.DELETE("/admin/invites/{id}", id(inviteId))));
+    },
+    async jobs() {
+      return JobList.parse(await unwrap(client.GET("/admin/jobs")));
+    },
+    async runJob(job) {
+      return JobRun.parse(
+        await unwrap(client.POST("/admin/jobs/{job}/run", { params: { path: { job } } })),
+      );
     },
     async membership() {
       return Membership.parse(await unwrap(client.GET("/membership")));

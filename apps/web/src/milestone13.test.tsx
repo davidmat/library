@@ -143,7 +143,8 @@ describe("the Bulletin", () => {
     expect(await screen.findByText("An old insight.")).toBeTruthy();
     expect(screen.getByText("Faded")).toBeTruthy();
     expect(bulletin).toHaveBeenLastCalledWith({ history: true });
-  });
+    // Like the test above: role queries over several cards are slow in jsdom on a busy runner.
+  }, 15_000);
 
   it("undoes one line of a changes card", async () => {
     const changes = card({

@@ -68,15 +68,14 @@ import { highlightQuote, startProcessing } from "./actions";
 import { Activities } from "./activity";
 import { admin } from "./admin";
 import { AgentBudgetRefused, agentRuntime, DraftNotWritten } from "./agent/runtime";
-import { encyclopediaSchedule, librarianSchedule, publicistSchedule } from "./agent/schedule";
 import { modelsFor } from "./ai";
 import { assistantSignIn } from "./assistant-service";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
 import { benchSignIn } from "./bench-service";
 import { Acquisitions } from "./bulletin";
-import { Cards, fadeCards, reportChanges, usersWithUnreported } from "./cards";
+import { Cards } from "./cards";
 import { changesSince } from "./changes";
-import { Chat, pruneChat } from "./chat";
+import { Chat } from "./chat";
 import { Collections } from "./collections";
 import { Deletion } from "./deletion";
 import {
@@ -95,6 +94,7 @@ import { withdrawMark } from "./encyclopedia/lifecycle";
 import { Encyclopedia } from "./encyclopedia/pages";
 import { itemEnrichment } from "./enrichment";
 import { Highlights } from "./highlights";
+import { handleQueue, type JobMessage, runScheduledJobs } from "./jobs";
 import { Knowledge } from "./knowledge";
 import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
@@ -102,14 +102,8 @@ import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
 import { ASSET_PATH, assetKey, CaptureError, createCapture } from "./media-captures";
 import { Members } from "./membership";
 import { OwnerMemories } from "./memories";
-import { Periodicals, runSchedule } from "./periodicals";
-import {
-  handleBatch,
-  type PipelineMessage,
-  queueVisualPass,
-  recoverStalledJobs,
-  sendTranscribe,
-} from "./pipeline";
+import { Periodicals } from "./periodicals";
+import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
 import { WritingDesk } from "./publicist";
 import { resurfaceRelated, upNext } from "./review";
 import { librarianRuns } from "./run-scores";
@@ -1278,25 +1272,16 @@ async function indexNoteLater(env: Env, userId: string, noteId: string): Promise
 
 export default {
   fetch: app.fetch,
-  queue: (batch, env) => handleBatch(batch as MessageBatch<PipelineMessage>, env),
-  // Periodicals: due source checks and entry expiry (the cron trigger in wrangler.jsonc).
+  // Admins' runs of background jobs share the pipeline's queue, after its messages (decision 370).
+  queue: (batch, env) =>
+    handleQueue((batch as MessageBatch<PipelineMessage | JobMessage>).messages, env, (messages) =>
+      handleBatch({ messages } as unknown as MessageBatch<PipelineMessage>, env),
+    ),
+  // The cron trigger in wrangler.jsonc, every 15 minutes: stalled pipeline stages, Periodicals
+  // checks and expiry, the Librarian's, Publicist's and Encyclopedia's schedules, and the
+  // Bulletin's housekeeping. Each step is recorded for the admin page (decision 370).
   scheduled: async (_controller, env) => {
-    // Pipeline stages that stalled (a transcript or a summary that never arrived) run again.
-    await recoverStalledJobs(env).catch((error) =>
-      console.error("stalled jobs", (error as Error).message),
-    );
-    await runSchedule(env);
-    // The Librarian's daily reviews and Periodicals reading (decision 36).
-    await librarianSchedule(env);
-    // The Publicist's daily look for pitches, and grounding checks that did not finish.
-    await publicistSchedule(env);
-    // The Encyclopedia: source pages, compile runs once activity settles, daily upkeep.
-    await encyclopediaSchedule(env);
-    // The Bulletin and Chat (decisions 228, 229): untouched cards fade after 7 days, the day's
-    // housekeeping goes on its one changes card, and messages older than 7 days are removed.
-    await fadeCards(env.DB);
-    for (const userId of await usersWithUnreported(env.DB)) await reportChanges(env.DB, userId);
-    await pruneChat(env.DB);
+    await runScheduledJobs(env);
   },
 } satisfies ExportedHandler<Env>;
 

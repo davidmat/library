@@ -16,6 +16,7 @@ import type {
 } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { BackgroundJobs } from "./BackgroundJobs";
 import { Failure, Loading, PageHeader } from "./Layout";
 
 /** What each workload is called on the page and what it does, in the product's words. */
@@ -578,6 +579,7 @@ export function AdminPage({ api }: { api: Api }) {
         ))}
       </div>
       <Invites api={api} />
+      <BackgroundJobs api={api} />
     </div>
   );
 }

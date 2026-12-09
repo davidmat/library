@@ -521,7 +521,7 @@ export function ItemPage({
     const player = mediaRef.current;
     if (!player) return;
     const at = Math.max(0, player.position());
-    const image = await player.frame();
+    const image = await player.frame(at);
     await capture({ kind: "video_moment", at, ...(image ? { image } : {}) });
   }
 
@@ -881,9 +881,7 @@ export function ItemPage({
                   onTranscript={reloadContent}
                   onPosition={onPosition}
                   startAt={startAt}
-                  {...(item.type === "video"
-                    ? { onCaptureMoment: () => void captureMoment() }
-                    : {})}
+                  {...(item.type === "video" ? { onCaptureMoment: () => captureMoment() } : {})}
                 />
               </div>
             )}
