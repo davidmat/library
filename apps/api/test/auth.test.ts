@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { env } from "cloudflare:test";
+import { describe, expect, it, vi } from "vitest";
+import { SESSION_CHECK_MS } from "../src/auth";
+import { sha256Hex } from "../src/util";
 import { SoftwareAuthenticator } from "./authenticator";
 import { call, cookieFrom, createInvite, createUser, WEB_ORIGIN } from "./helpers";
 
@@ -142,5 +145,46 @@ describe("passkeys", () => {
       });
     expect((await save("https://evil.example")).status).toBe(403);
     expect((await save(WEB_ORIGIN)).status).toBe(202);
+  });
+});
+
+describe("the session check (decision 412)", () => {
+  const sessionToken = (cookie: string) => cookie.slice(cookie.indexOf("=") + 1);
+
+  it("trusts a checked session for a short while, and never past its expiry", async () => {
+    const { cookie } = await createUser();
+    const hash = await sha256Hex(sessionToken(cookie));
+    expect((await call("/items", { cookie })).status).toBe(200);
+    // Signed out elsewhere (another instance deleted the row): this instance still knows it.
+    await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(hash).run();
+    expect((await call("/items", { cookie })).status).toBe(200);
+    // Until the short wait has passed.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.now() + SESSION_CHECK_MS + 1);
+      expect((await call("/items", { cookie })).status).toBe(401);
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const soon = await createUser();
+    await env.DB.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ?")
+      .bind(Date.now() + 1000, await sha256Hex(sessionToken(soon.cookie)))
+      .run();
+    expect((await call("/items", { cookie: soon.cookie })).status).toBe(200);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.now() + 1001);
+      expect((await call("/items", { cookie: soon.cookie })).status).toBe(401);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("forgets a session at once when it signs out here", async () => {
+    const { cookie } = await createUser();
+    expect((await call("/items", { cookie })).status).toBe(200);
+    expect((await call("/auth/sign-out", { method: "POST", cookie })).status).toBe(204);
+    expect((await call("/items", { cookie })).status).toBe(401);
   });
 });
