@@ -12,6 +12,7 @@ The design was settled in a long decision session. Treat `docs/` as the source o
 - `docs/data-model.md`: read before creating or changing a table, an API resource, or a sync payload.
 - `docs/decisions.md`: read before choosing a dependency or revisiting a design choice. Every settled choice and its reason is there.
 - `docs/test-corpus.md`: read when working on extraction, the reader, or enrichment tests.
+- `docs/periodicals-reader.md` and `docs/feed-corpus.md`: read when working on Periodicals, the feed parser or the feed reader (epic #152).
 - `docs/design-system.md`: read before changing anything visual, in the web app or the Apple apps. Tokens are in `docs/design/riso-tokens.json`.
 
 ## How to work
@@ -49,6 +50,7 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - Threads have no web access: to add corpus pages, list them in `corpus/capture.txt` and add the `capture` label to the pull request; the workflow commits `source.html` and `meta.json`, and `expected.md` is written by hand.
 - `packages/ai` imports with `.ts` extensions and uses only erasable syntax, so scripts can run it under Node's type stripping.
 - PDF and EPUB extraction is exported from `@library/extractor/documents` (types in `src/documents.d.ts`); tests build their PDFs and EPUBs in code (`test/make-pdf.ts`, `test/make-epub.ts`), so no binary fixtures are committed.
+- The feed corpus is `feed-corpus/` (real feeds, `docs/feed-corpus.md`): `FEED_CORPUS=report pnpm --filter @library/sources test feed-corpus` prints every mismatch, `FEED_CORPUS=write` rewrites `baseline.json` and `pending.json`. To add feeds, list them in `feed-corpus/capture.txt` and add the `capture` label to the pull request; `expected.json` is never written from this project's parser.
 - Periodicals connectors live only in `packages/sources` (registry in `src/index.ts`); a boundary test fails if code elsewhere names a connector's kind, so keep the API and web app generic. Saved feed fixtures are in `packages/sources/test/fixtures` (excluded from Biome) and the API tests read them too.
 - The API Worker has a Cron Trigger (every 15 minutes); its steps are `JOB_NAMES` (`packages/schema/src/jobs.ts`) run by `runJob` in `apps/api/src/jobs.ts`, each recorded in `job_runs` and offered as "Run now" on the admin page (decision 370), so a new step goes in both and in `JOBS` in `apps/web/src/BackgroundJobs.tsx`, and must be safe to run twice. Locally, `wrangler dev --test-scheduled` exposes `/__scheduled`.
 - API tests share one Workers runtime (`isolate: false`), so test files must not depend on a fresh database; give each test its own user. The Librarian's model in tests is a faux provider replaying recorded turns (`apps/api/test/agent.ts`); a recording names ids as `@entry(words)`, `@item(words)`, `@highlight(words)`, `@note(words)` or `@page(words)` from the prompt line that shows them, and `@comment` for the comment a comment run answers.

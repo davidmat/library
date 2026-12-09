@@ -82,7 +82,8 @@ function mismatches(slug: string): string[] {
   if (feed.format === "html") return ["read as a web page"];
   const wrong: string[] = [];
   const check = (what: string, got: unknown, want: unknown) => {
-    if (got !== want) wrong.push(`${what}: got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
+    if (got !== want)
+      wrong.push(`${what}: got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`);
   };
   check("format", feed.format, expected.format);
   check("title", feed.title, expected.title);
@@ -98,7 +99,9 @@ function mismatches(slug: string): string[] {
     check(`${at} author`, item.author, want.author);
     check(
       `${at} published`,
-      item.published === null ? null : new Date(item.published).toISOString().replace(/\.\d+Z$/, "Z"),
+      item.published === null
+        ? null
+        : new Date(item.published).toISOString().replace(/\.\d+Z$/, "Z"),
       want.published,
     );
     // The key is the feed's own id, else the entry's address.
