@@ -12,6 +12,8 @@ import { movesFor, ProgressBar, SHELF_LABEL } from "./Library";
 import { type MediaHandle, MediaPanel } from "./Media";
 import { NoteEditor } from "./NoteEditor";
 import { type PageRenderer, PdfView, pdfRenderer } from "./PdfView";
+import { Popover } from "./Popover";
+import { readAutoHighlight } from "./Reading";
 
 /** Quiet time after scrolling before the reading position is saved. */
 export const PROGRESS_SAVE_MS = 1000;
@@ -83,7 +85,19 @@ export function ItemPage({
   /** The highlight just made with "Highlight and add note": its note field opens at once. */
   const [noteFirst, setNoteFirst] = useState<string | null>(null);
   /** An image in the reader the owner clicked, offered for capture. */
-  const [imageTarget, setImageTarget] = useState<{ src: string; alt: string } | null>(null);
+  const [imageTarget, setImageTarget] = useState<{
+    src: string;
+    alt: string;
+    element: HTMLElement;
+  } | null>(null);
+  /** A link in the content the owner clicked: add it to the Library, or open it (decision 362). */
+  const [linkTarget, setLinkTarget] = useState<{
+    url: string;
+    element: HTMLElement;
+    state: "idle" | "saving" | "saved" | "failed";
+  } | null>(null);
+  /** A press that began in the content is still down: the selection is not finished yet. */
+  const [selecting, setSelecting] = useState(false);
   const [capturingRegion, setCapturingRegion] = useState(false);
   const articleRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<ReaderView | PdfView | null>(null);
@@ -156,7 +170,24 @@ export function ItemPage({
     const onImageClick = (event: Event) => {
       const target = event.target as HTMLElement;
       if (!(target instanceof HTMLImageElement) || !target.closest(".reader-image")) return;
-      setImageTarget({ src: target.getAttribute("src") ?? target.src, alt: target.alt });
+      setImageTarget({
+        src: target.getAttribute("src") ?? target.src,
+        alt: target.alt,
+        element: target,
+      });
+    };
+    // Clicking a link offers to add it to the Library or to open it in a new tab, instead of
+    // leaving the item. A click with a modifier key, or on a link within the page, is the
+    // browser's; a link inside a highlight opens the highlight (the reading view sees to that).
+    const onLinkClick = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
+      if (!link || !root.contains(link) || link.closest("mark")) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
+        return;
+      const href = link.getAttribute("href") ?? "";
+      if (!/^https?:\/\//i.test(href)) return;
+      event.preventDefault();
+      setLinkTarget({ url: link.href, element: link, state: "idle" });
     };
     let view: ReaderView | PdfView | null = null;
     let cancelled = false;
@@ -181,6 +212,7 @@ export function ItemPage({
       hideRepeatedTitle(root, title);
       // Clicking an image in the content offers to capture it (decision 217).
       root.addEventListener("click", onImageClick);
+      root.addEventListener("click", onLinkClick);
       viewRef.current = view;
       if (restoreOffset) view.scrollToOffset(restoreOffset);
       setViewReady((n) => n + 1);
@@ -188,6 +220,7 @@ export function ItemPage({
     return () => {
       cancelled = true;
       root.removeEventListener("click", onImageClick);
+      root.removeEventListener("click", onLinkClick);
       view?.destroy();
       viewRef.current = null;
     };
@@ -320,14 +353,23 @@ export function ItemPage({
     [api, itemId],
   );
 
-  async function highlightSelection(withNote: boolean) {
-    if (!selection) return;
+  /**
+   * Highlights the selection. `then` says what follows: nothing, the note field ("Highlight and
+   * add note"), or the highlight's panel next to it (a highlight made by selecting, so the owner
+   * can add a note or take it back at once).
+   */
+  async function highlightSelection(
+    withNote: boolean,
+    selected: Selector | null = selection,
+    open = withNote,
+  ) {
+    if (!selected) return;
     try {
       const created = await api.createHighlight(itemId, {
-        quote: selection.quote,
-        prefix: selection.prefix,
-        suffix: selection.suffix,
-        ...(selection.position ? { position: selection.position } : {}),
+        quote: selected.quote,
+        prefix: selected.prefix,
+        suffix: selected.suffix,
+        ...(selected.position ? { position: selected.position } : {}),
       });
       setHighlights((list) =>
         [...list, created.highlight].sort(
@@ -336,14 +378,76 @@ export function ItemPage({
       );
       document.getSelection()?.removeAllRanges();
       setSelection(null);
-      if (withNote) {
-        setNoteFirst(created.highlight.id);
-        setActive(created.highlight.id);
-      }
+      if (withNote) setNoteFirst(created.highlight.id);
+      if (open) setActive(created.highlight.id);
     } catch (e) {
       fail(e);
     }
   }
+  const highlightRef = useRef(highlightSelection);
+  highlightRef.current = highlightSelection;
+
+  // A selection made with a mouse or pen is highlighted when the button is released, unless the
+  // owner turned that off in Membership. On a touch screen the selection is adjusted with its
+  // handles after the finger lifts, so there the Highlight button next to it is used instead.
+  useEffect(() => {
+    let began = false;
+    const onDown = (event: PointerEvent) => {
+      began = !!articleRef.current?.contains(event.target as Node);
+      if (began) setSelecting(true);
+    };
+    const onUp = (event: PointerEvent) => {
+      if (!began) return;
+      began = false;
+      if (event.pointerType === "touch" || !readAutoHighlight()) return setSelecting(false);
+      // The selection settles after the release (a double click selects its word then). The
+      // Highlight button stays away until the highlight is made, so it does not flash by.
+      setTimeout(() => {
+        const selected = viewRef.current?.currentSelection() ?? null;
+        if (!selected) return setSelecting(false);
+        void highlightRef.current(false, selected, true).finally(() => setSelecting(false));
+      }, 0);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onUp);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onUp);
+    };
+  }, []);
+
+  async function saveLink() {
+    if (!linkTarget) return;
+    const target = linkTarget;
+    setLinkTarget({ ...target, state: "saving" });
+    try {
+      await api.save(target.url);
+      libraryChanged();
+      setLinkTarget((now) => (now?.element === target.element ? { ...now, state: "saved" } : now));
+    } catch {
+      setLinkTarget((now) => (now?.element === target.element ? { ...now, state: "failed" } : now));
+    }
+  }
+
+  /** Where the selection is on screen: its last line, where the pointer or finger ended. */
+  const selectionAnchor = useCallback(() => {
+    const selected = document.getSelection();
+    if (!selected || selected.rangeCount === 0 || selected.isCollapsed) return null;
+    const rects = selected.getRangeAt(0).getClientRects?.();
+    return rects?.length ? (rects[rects.length - 1] as DOMRect) : null;
+  }, []);
+  /** Where a highlight is on screen: its first mark in the text, if it has one. */
+  const highlightAnchor = useCallback(
+    () =>
+      active
+        ? (articleRef.current
+            ?.querySelector(`mark[data-highlight="${active.replace(/["\\]/g, "\\$&")}"]`)
+            ?.getBoundingClientRect() ?? null)
+        : null,
+    [active],
+  );
 
   async function capture(body: CreateCapture, withNote = false) {
     try {
@@ -792,15 +896,11 @@ export function ItemPage({
         </div>
       )}
 
-      {selection && (
-        <div
-          role="toolbar"
-          aria-label="Selection"
-          className="floating"
-          style={{ bottom: "1.5rem", padding: "0.5rem", display: "flex", gap: "0.5rem" }}
-        >
+      {selection && !selecting && (
+        <Popover anchor={selectionAnchor} role="toolbar" label="Selection">
           <button
             type="button"
+            className="primary"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => void highlightSelection(false)}
           >
@@ -808,22 +908,23 @@ export function ItemPage({
           </button>
           <button
             type="button"
+            aria-label="Highlight and add note"
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => void highlightSelection(true)}
           >
-            Highlight and add note
+            Add note
           </button>
-        </div>
+        </Popover>
       )}
 
       {imageTarget && (
-        <div
+        <Popover
+          anchor={() => imageTarget.element.getBoundingClientRect()}
           role="toolbar"
-          aria-label="Image"
-          className="floating"
-          style={{ bottom: "1.5rem", padding: "0.5rem", display: "flex", gap: "0.5rem" }}
+          label="Image"
+          onDismiss={() => setImageTarget(null)}
         >
-          <button type="button" onClick={() => void captureImage(false)}>
+          <button type="button" className="primary" onClick={() => void captureImage(false)}>
             Capture image
           </button>
           <button type="button" onClick={() => void captureImage(true)}>
@@ -832,7 +933,46 @@ export function ItemPage({
           <button type="button" onClick={() => setImageTarget(null)}>
             Cancel
           </button>
-        </div>
+        </Popover>
+      )}
+
+      {linkTarget && (
+        <Popover
+          anchor={() => linkTarget.element.getBoundingClientRect()}
+          role="toolbar"
+          label="Link"
+          onDismiss={() => setLinkTarget(null)}
+        >
+          <span className="popover-about" title={linkTarget.url}>
+            {hostOf(linkTarget.url)}
+          </span>
+          {linkTarget.state === "saved" ? (
+            <span role="status">Added to your Library</span>
+          ) : (
+            <button
+              type="button"
+              className="primary"
+              disabled={linkTarget.state === "saving"}
+              onClick={() => void saveLink()}
+            >
+              {linkTarget.state === "saving"
+                ? "Adding…"
+                : linkTarget.state === "failed"
+                  ? "Try again"
+                  : "Add to Library"}
+            </button>
+          )}
+          <a
+            className="button"
+            href={linkTarget.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setLinkTarget(null)}
+          >
+            Open in new tab
+          </a>
+          {linkTarget.state === "failed" ? <span role="alert">Could not add it.</span> : null}
+        </Popover>
       )}
 
       {capturingRegion && (
@@ -846,40 +986,46 @@ export function ItemPage({
       )}
 
       {activeHighlight && (
-        <aside
+        <Popover
+          anchor={highlightAnchor}
           role="dialog"
-          aria-label="Highlight"
-          className="floating"
-          style={{ bottom: "1rem", width: "min(36rem, calc(100% - 2rem))", padding: "0.9rem" }}
+          label="Highlight"
+          // A press elsewhere closes it, unless a note is being written in it.
+          onDismiss={() => {
+            if (!document.querySelector(".popover textarea")) setActive(null);
+          }}
         >
-          {activeHighlight.capture ? (
-            captureView(activeHighlight)
-          ) : (
-            <blockquote style={{ whiteSpace: "pre-wrap", margin: "0 0 0.5rem" }}>
-              {activeHighlight.quote}
-            </blockquote>
-          )}
-          {playButton(activeHighlight)}
-          <NoteEditor
-            key={activeHighlight.id}
-            note={noteFor(activeHighlight.id)}
-            startEditing={noteFirst === activeHighlight.id}
-            label="Add note"
-            onSave={(body) =>
-              saveNote("highlight", activeHighlight.id, noteFor(activeHighlight.id), body)
-            }
-            onRemove={async () => {
-              const note = noteFor(activeHighlight.id);
-              if (note) await removeNote(note);
-            }}
-          />
-          <button type="button" onClick={() => void removeHighlight(activeHighlight.id)}>
-            {activeHighlight.capture ? "Delete capture" : "Delete highlight"}
-          </button>
-          <button type="button" onClick={() => setActive(null)}>
-            Close
-          </button>
-        </aside>
+          <div className="popover-body">
+            {activeHighlight.capture ? (
+              captureView(activeHighlight)
+            ) : activeHighlight.position ? null : (
+              // A highlight with no place in the text shown (a PDF page) is quoted instead.
+              <blockquote style={{ whiteSpace: "pre-wrap", margin: "0 0 0.5rem" }}>
+                {activeHighlight.quote}
+              </blockquote>
+            )}
+            {playButton(activeHighlight)}
+            <NoteEditor
+              key={activeHighlight.id}
+              note={noteFor(activeHighlight.id)}
+              startEditing={noteFirst === activeHighlight.id}
+              label="Add note"
+              onSave={(body) =>
+                saveNote("highlight", activeHighlight.id, noteFor(activeHighlight.id), body)
+              }
+              onRemove={async () => {
+                const note = noteFor(activeHighlight.id);
+                if (note) await removeNote(note);
+              }}
+            />
+            <button type="button" onClick={() => void removeHighlight(activeHighlight.id)}>
+              {activeHighlight.capture ? "Delete capture" : "Delete highlight"}
+            </button>
+            <button type="button" onClick={() => setActive(null)}>
+              Close
+            </button>
+          </div>
+        </Popover>
       )}
     </article>
   );
@@ -898,6 +1044,16 @@ function hostOf(url: string): string {
  * Most pages open with their own title, which the reader already shows above the text: the
  * repeat is hidden, not removed, so highlight offsets into the text stay the same.
  */
+export function hideRepeatedTitle(root: HTMLElement, title: string | null) {
+  const first = root.querySelector(":scope h1, :scope h2");
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+  if (!first || !title || norm(first.textContent ?? "") !== norm(title)) return;
+  // Only when nothing with text comes before it.
+  const before = (root.textContent ?? "").indexOf(first.textContent ?? "");
+  if ((root.textContent ?? "").slice(0, before).trim()) return;
+  first.setAttribute("hidden", "");
+}
+
 /**
  * A saved YouTube page's content opens with the video's poster ("Watch on YouTube") and a line
  * naming its channel. The item page shows the player and the author above the content, so both
@@ -919,14 +1075,4 @@ export function hideVideoPoster(root: HTMLElement, item: Pick<Item, "type" | "ur
   const byline = poster.nextElementSibling;
   if (byline?.tagName === "P" && /^Video by /.test(byline.textContent ?? ""))
     byline.setAttribute("hidden", "");
-}
-
-export function hideRepeatedTitle(root: HTMLElement, title: string | null) {
-  const first = root.querySelector(":scope h1, :scope h2");
-  const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
-  if (!first || !title || norm(first.textContent ?? "") !== norm(title)) return;
-  // Only when nothing with text comes before it.
-  const before = (root.textContent ?? "").indexOf(first.textContent ?? "");
-  if ((root.textContent ?? "").slice(0, before).trim()) return;
-  first.setAttribute("hidden", "");
 }

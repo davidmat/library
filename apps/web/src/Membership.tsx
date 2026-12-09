@@ -24,6 +24,7 @@ import type { Api } from "./api";
 import { BuildInfo } from "./BuildInfo";
 import { config } from "./config";
 import { Failure, Loading, PageHeader } from "./Layout";
+import { ReadingSetting } from "./Reading";
 
 const lines = (text: string) =>
   text
@@ -407,6 +408,7 @@ const SHORTCUTS: [string, string][] = [
 
 const SECTIONS: [string, string][] = [
   ["appearance-section", "Appearance"],
+  ["reading-section", "Reading"],
   ["librarian-section", "The Librarian"],
   ["publicist-section", "The Publicist"],
   ["budget-section", "Budget"],
@@ -534,6 +536,9 @@ export function MembershipPage({ api }: { api: Api }) {
           </p>
           <div id="appearance-section">
             <AppearanceSetting />
+          </div>
+          <div id="reading-section">
+            <ReadingSetting />
           </div>
           <form onSubmit={save} className="settings">
             <fieldset aria-label="Librarian" id="librarian-section">

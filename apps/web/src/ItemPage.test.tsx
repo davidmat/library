@@ -3,6 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { hideRepeatedTitle, ItemPage, PROCESSING_POLL_MS, PROGRESS_SAVE_MS } from "./ItemPage";
+import { place } from "./Popover";
+import { AUTO_HIGHLIGHT_KEY } from "./Reading";
 import { emptyApi } from "./testing";
 
 const CODE =
@@ -242,6 +244,100 @@ describe("item page", () => {
     const marked = [...reader.querySelectorAll("mark")].map((m) => m.textContent).join("");
     expect(marked).toBe(quote);
     expect(reader.querySelector("pre code")?.textContent).toBe(CODE);
+  });
+
+  it("highlights a selection made with the mouse as soon as the button is released", async () => {
+    const api = fakeApi();
+    const reader = await open(api);
+    fireEvent.pointerDown(reader, { pointerType: "mouse" });
+    selectText(reader, "oldest program", "there is");
+    // While the button is down the selection is not finished: nothing is offered yet.
+    expect(screen.queryByRole("toolbar", { name: "Selection" })).toBeNull();
+    fireEvent.pointerUp(reader, { pointerType: "mouse" });
+    await vi.waitFor(() =>
+      expect(api.createHighlight).toHaveBeenCalledWith(
+        "item1",
+        expect.objectContaining({ quote: "oldest program there is" }),
+      ),
+    );
+    // The highlight's panel opens next to it, to add a note or take the highlight back.
+    const panel = await screen.findByRole("dialog", { name: "Highlight" });
+    expect(within(panel).getByRole("button", { name: "Add note" })).toBeTruthy();
+    fireEvent.click(within(panel).getByRole("button", { name: "Delete highlight" }));
+    await vi.waitFor(() => expect(api.deleteHighlight).toHaveBeenCalledWith("new"));
+  });
+
+  it("offers Highlight next to a selection on a touch screen, or with auto-highlight off", async () => {
+    const api = fakeApi();
+    const reader = await open(api);
+    // A finger: the selection is still adjusted with its handles, so nothing is highlighted.
+    fireEvent.pointerDown(reader, { pointerType: "touch" });
+    selectText(reader, "oldest program", "there is");
+    fireEvent.pointerUp(reader, { pointerType: "touch" });
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    expect(api.createHighlight).not.toHaveBeenCalled();
+    expect(screen.getByRole("toolbar", { name: "Selection" })).toBeTruthy();
+
+    // A mouse, with the Membership setting off.
+    localStorage.setItem(AUTO_HIGHLIGHT_KEY, "off");
+    try {
+      fireEvent.pointerDown(reader, { pointerType: "mouse" });
+      selectText(reader, "Every language", "do it");
+      fireEvent.pointerUp(reader, { pointerType: "mouse" });
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+      expect(api.createHighlight).not.toHaveBeenCalled();
+      fireEvent.click(
+        within(screen.getByRole("toolbar", { name: "Selection" })).getByRole("button", {
+          name: "Highlight",
+        }),
+      );
+      await vi.waitFor(() => expect(api.createHighlight).toHaveBeenCalledTimes(1));
+    } finally {
+      localStorage.removeItem(AUTO_HIGHLIGHT_KEY);
+    }
+  });
+
+  it("offers to add a clicked link to the Library or open it in a new tab", async () => {
+    const save = vi.fn(async () => ({
+      id: "saved1",
+      type: "article" as const,
+      status: "queued" as const,
+    }));
+    const api = fakeApi({
+      save,
+      getContent: vi.fn(async () => ({
+        ...CONTENT,
+        blocks: [
+          {
+            type: "paragraph" as const,
+            content: [
+              { text: "Read " },
+              { text: "the follow-up", href: "https://example.org/follow-up" },
+              { text: " next." },
+            ],
+          },
+          ...BLOCKS,
+        ],
+      })),
+    });
+    const reader = await open(api);
+    const link = within(reader).getByRole("link", { name: "the follow-up" });
+    // A plain click stays on the item and offers the two moves.
+    expect(fireEvent.click(link)).toBe(false);
+    const panel = screen.getByRole("toolbar", { name: "Link" });
+    expect(within(panel).getByText("example.org")).toBeTruthy();
+    const openLink = within(panel).getByRole("link", { name: "Open in new tab" });
+    expect(openLink.getAttribute("href")).toBe("https://example.org/follow-up");
+    expect(openLink.getAttribute("target")).toBe("_blank");
+    fireEvent.click(within(panel).getByRole("button", { name: "Add to Library" }));
+    await vi.waitFor(() => expect(save).toHaveBeenCalledWith("https://example.org/follow-up"));
+    expect(await within(panel).findByText("Added to your Library")).toBeTruthy();
+    // Escape closes it.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("toolbar", { name: "Link" })).toBeNull();
+    // A click with a modifier key is the browser's own (a new tab).
+    expect(fireEvent.click(link, { metaKey: true })).toBe(true);
+    expect(screen.queryByRole("toolbar", { name: "Link" })).toBeNull();
   });
 
   it("adds, edits and removes a note on a highlight", async () => {
@@ -509,5 +605,25 @@ describe("the page's own title", () => {
     other.innerHTML = "<p>Intro</p><h1>How to Do Great Work</h1>";
     hideRepeatedTitle(other, "How to Do Great Work");
     expect(other.querySelector("h1")?.hasAttribute("hidden")).toBe(false);
+  });
+});
+
+describe("a popover's place", () => {
+  const viewport = { width: 1000, height: 800 };
+  const size = { width: 200, height: 50 };
+  it("is below its anchor, centred on it", () => {
+    expect(place({ top: 100, bottom: 120, left: 400, width: 100 }, size, viewport)).toEqual({
+      top: 128,
+      left: 350,
+    });
+  });
+  it("is above when there is no room below, and stays inside the window", () => {
+    expect(place({ top: 760, bottom: 780, left: 0, width: 40 }, size, viewport)).toEqual({
+      top: 702,
+      left: 8,
+    });
+    expect(place({ top: 100, bottom: 120, left: 980, width: 20 }, size, viewport).left).toBe(792);
+    // A selection taller than the window: the panel stays in sight.
+    expect(place({ top: -500, bottom: 1500, left: 400, width: 100 }, size, viewport).top).toBe(742);
   });
 });

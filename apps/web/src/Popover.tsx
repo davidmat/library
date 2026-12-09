@@ -1,0 +1,109 @@
+/**
+ * A small panel shown next to what it is about (a selection, a highlight, a link, an image), so
+ * the owner does not have to travel to the bottom of the window to act on it. It stays inside the
+ * viewport, follows scrolling, and falls back to the bottom centre when its anchor has no place
+ * on screen (a highlight on a PDF page that is not drawn, for instance).
+ */
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+/** The gap between the anchor and the panel, and between the panel and the window's edge. */
+const GAP = 8;
+
+export type Anchor = () => DOMRect | null;
+
+/** Where a panel of this size goes for this anchor: below it when it fits, else above. */
+export function place(
+  anchor: Pick<DOMRect, "top" | "bottom" | "left" | "width">,
+  size: { width: number; height: number },
+  viewport: { width: number; height: number },
+): { top: number; left: number } {
+  const left = Math.max(
+    GAP,
+    Math.min(anchor.left + anchor.width / 2 - size.width / 2, viewport.width - size.width - GAP),
+  );
+  const below = anchor.bottom + GAP;
+  const above = anchor.top - size.height - GAP;
+  const top = below + size.height <= viewport.height - GAP ? below : above >= GAP ? above : below;
+  // An anchor taller than the window, or partly outside it: keep the panel in sight.
+  return { top: Math.max(GAP, Math.min(top, viewport.height - size.height - GAP)), left };
+}
+
+export function Popover({
+  anchor,
+  role,
+  label,
+  onDismiss,
+  children,
+}: {
+  /** The rectangle to sit next to, in viewport coordinates; null puts the panel at the bottom. */
+  anchor: Anchor;
+  role: "toolbar" | "dialog";
+  label: string;
+  /** Called on Escape and on a press outside the panel. */
+  onDismiss?: () => void;
+  children: ReactNode;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const anchorRef = useRef(anchor);
+  anchorRef.current = anchor;
+  const dismiss = useRef(onDismiss);
+  dismiss.current = onDismiss;
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const element = panel.current;
+      const rect = anchorRef.current();
+      if (!element || !rect || (rect.width === 0 && rect.height === 0)) return setPosition(null);
+      // On a phone the tab bar covers the bottom of the window.
+      const bar = document.querySelector<HTMLElement>(".tabbar");
+      const covered = bar?.offsetHeight ? window.innerHeight - bar.getBoundingClientRect().top : 0;
+      const next = place(
+        rect,
+        { width: element.offsetWidth, height: element.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight - Math.max(0, covered) },
+      );
+      setPosition((now) => (now?.top === next.top && now.left === next.left ? now : next));
+    };
+    update();
+    // The panel's size changes with its content (a note being written): place it again.
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => update());
+    if (panel.current) observer?.observe(panel.current);
+    window.addEventListener("scroll", update, { passive: true, capture: true });
+    window.addEventListener("resize", update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("scroll", update, { capture: true });
+      window.removeEventListener("resize", update);
+    };
+  });
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") dismiss.current?.();
+    };
+    const onPress = (event: PointerEvent) => {
+      if (!panel.current?.contains(event.target as Node)) dismiss.current?.();
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPress);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPress);
+    };
+  }, []);
+
+  const className = position ? "floating popover" : "floating popover unanchored";
+  const style = position ? { top: position.top, left: position.left } : undefined;
+  // Two literal roles, so the linter can see that each takes a label.
+  return role === "dialog" ? (
+    <div ref={panel} role="dialog" aria-label={label} className={className} style={style}>
+      {children}
+    </div>
+  ) : (
+    <div ref={panel} role="toolbar" aria-label={label} className={className} style={style}>
+      {children}
+    </div>
+  );
+}
