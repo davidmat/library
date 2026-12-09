@@ -130,10 +130,11 @@ export async function waitForRun(
   deps: WaitDeps,
 ): Promise<Row | undefined> {
   let run: Row | undefined;
-  for (;;) {
+  for (let poll = 0; ; poll++) {
     run = deps.read();
     if (run && TERMINAL.has(String(run.status))) return run;
-    if (!run) {
+    // Each description spawns Wrangler and calls the API: ask every fourth poll (two minutes).
+    if (!run && poll % 4 === 0) {
       const state = deps.describe();
       // Read the run again after the instance: a short run may have been written and finished
       // between the two reads, and only a run still missing then never started.

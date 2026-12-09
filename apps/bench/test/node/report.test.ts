@@ -46,10 +46,12 @@ describe("waiting for a bench run (issue #141)", () => {
   it("keeps waiting while the instance runs or Wrangler cannot say, then returns the run", async () => {
     const done = { status: "done", cases_done: 20, cases_total: 20 };
     const deps = waiting(
-      [undefined, undefined, undefined, done],
+      [...Array.from({ length: 12 }, () => undefined), done],
       [{ status: "queued", error: null }, null, { status: "running", error: null }],
     );
     await expect(waitForRun("r2", 10 * 60_000, deps)).resolves.toEqual(done);
+    // Wrangler is asked every fourth poll, not on every one.
+    expect(deps.describe).toHaveBeenCalledTimes(3);
   });
 
   it("reports a short run written and finished between the two reads", async () => {
