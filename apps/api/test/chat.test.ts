@@ -427,3 +427,37 @@ describe("moves the owner asks for in Chat", () => {
     ]);
   });
 });
+
+describe("Chat asked to write the Encyclopedia (issue #144)", () => {
+  it("starts the compile run with compile_now instead of writing pages itself", async () => {
+    const { id: userId, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://blog.example/retries-compile-now", RETRIES);
+    await settleAll(userId);
+    const before = (await librarian(userId).runs()).filter((r) => r.kind === "compile").length;
+    // The compile run it starts draws from the same recording, so both get the same plain answer.
+    const requests = recorded([
+      { tools: [{ name: "compile_now", arguments: {} }] },
+      { text: "A compile run started; its pages appear in the Encyclopedia in a few minutes." },
+      { text: "A compile run started; its pages appear in the Encyclopedia in a few minutes." },
+    ]);
+    const answer = await say(userId, cookie, "Can you write the pages?");
+    await settleAll(userId);
+    expect(requests[0]).toMatch(/compile_now/);
+    expect(answer).toMatchObject({ status: "done" });
+    expect(answer.body).toMatch(/compile run started/);
+    const compiles = (await librarian(userId).runs()).filter((r) => r.kind === "compile");
+    expect(compiles.length).toBe(before + 1);
+  });
+
+  it("says why when the answer ran out of steps", async () => {
+    const { id: userId, cookie } = await createUser();
+    recorded(
+      Array.from({ length: 16 }, () => ({
+        tools: [{ name: "search_library", arguments: { query: "pages" } }],
+      })),
+    );
+    const answer = await say(userId, cookie, "Can you read everything?");
+    expect(answer.status).toBe("failed");
+    expect(answer.body).toMatch(/took 16 rounds of steps without finishing an answer/);
+  });
+});

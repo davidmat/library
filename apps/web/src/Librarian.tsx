@@ -110,9 +110,16 @@ export function CardView({
   compact?: boolean;
 }) {
   const [shown, setShown] = useState(card);
+  // A new card from the parent replaces what is shown. This is done while rendering, not in an
+  // effect: a mount effect can run after a quick first click has already been answered, and put
+  // the card back as it was before the click (#137).
+  const [given, setGiven] = useState(card);
+  if (card !== given) {
+    setGiven(card);
+    setShown(card);
+  }
   const [note, setNote] = useState<string | null>(null);
   const [error, run] = useAction();
-  useEffect(() => setShown(card), [card]);
   const update = (next: Card) => {
     setShown(next);
     onChange?.(next);
