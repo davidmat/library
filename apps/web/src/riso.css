@@ -546,11 +546,24 @@ a.nav-group:hover {
   padding-top: 12px;
 }
 
+/* Open, the menu and its button are one translucent surface: the menu pops out of the button. */
+.account-panel {
+  border-radius: 22px;
+}
+
+.account-panel[data-open="true"] {
+  background: rgba(255, 255, 255, 0.14);
+}
+
 .account-menu {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-bottom: 8px;
+  padding: 6px 6px 2px;
+}
+
+.account-panel[data-open="true"] .account-button svg {
+  transform: rotate(180deg);
 }
 
 .account-button {
@@ -568,6 +581,10 @@ a.nav-group:hover {
 
 .account-button:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.account-panel[data-open="true"] .account-button:hover {
+  background: transparent;
 }
 
 .account-name {
@@ -2122,9 +2139,18 @@ button.large {
   padding: 0;
 }
 
+/* No rules in the rail, and none around the list: the tabs' rule above and the lines between rows
+   are enough (owner's note, 9 December). */
+.lib-rows > li:first-child {
+  border-top: 0;
+}
+
+.lib-rows > li:last-child {
+  border-bottom: 0;
+}
+
 .up-next-list > li {
   align-items: start;
-  border-bottom: 1px solid var(--hairline);
   display: flex;
   gap: 10px;
   padding: 12px 4px;
