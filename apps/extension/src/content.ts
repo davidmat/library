@@ -153,6 +153,17 @@ function start(): void {
         void load();
         return false;
       }
+      case "image-alt": {
+        const image = Array.from(document.images).find(
+          (img) => img.currentSrc === command.src || img.src === command.src,
+        );
+        respond({ ok: true, value: image?.alt ?? "" } satisfies Reply<string>);
+        return false;
+      }
+      case "captured":
+        ui.showMessage(command.message);
+        if (command.ok) void load();
+        return false;
       case "save-failed":
         ui.showMessage(
           command.reason,

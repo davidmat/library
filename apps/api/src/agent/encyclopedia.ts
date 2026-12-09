@@ -42,7 +42,7 @@ const reasonField = str({
 });
 const bodyField = str({
   description:
-    "Markdown: paragraphs, ## sections and - lists. Every sentence ends with its citation: [highlight:<id>], [note:<id>] or [item:<id>].",
+    "Markdown: paragraphs, ## sections and - lists. Every sentence ends with its citation: [highlight:<id>], [note:<id>] or [item:<id>]. A capture (image, PDF region, video moment) can be shown as a figure: [figure:<highlight id>] alone on its own line.",
   minLength: 1,
   maxLength: MAX_PAGE_CHARS,
 });

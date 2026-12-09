@@ -3,7 +3,8 @@
  * script captures the rendered page, the API stores it, and the page shows the confirmation. It
  * also answers the content script's requests for a page's highlights and for changes.
  */
-import { ApiError, api } from "./api";
+
+import { ApiError, api, pageImage } from "./api";
 import { WEB_URL } from "./config";
 import type { Command, PageHighlights, Reply, Request } from "./messages";
 import { lookup, remember, sync } from "./page-index";
@@ -75,6 +76,60 @@ export async function saveTab(tab: chrome.tabs.Tab): Promise<string | null> {
   }
 }
 
+/** How long a just-saved page may take to be ready for a capture, and how often to look. */
+const CAPTURE_WAIT_MS = 60_000;
+const CAPTURE_RETRY_MS = 2000;
+
+/**
+ * Captures an image on a live page (decision 217): the page is saved first if it is not in the
+ * Library yet, and the image is sent as the extension sees it (so images behind the owner's
+ * sign-in work), or by its address when it cannot be read.
+ */
+export async function captureImage(tab: chrome.tabs.Tab, src: string): Promise<boolean> {
+  const tabId = tab.id;
+  const url = tab.url;
+  if (tabId === undefined || !url || !/^https?:/.test(url) || !src) return false;
+  const tell = (ok: boolean, message: string) =>
+    sendToPage(tabId, { type: "captured", ok, message }).catch(() => {});
+  const itemId = (await lookup(url)) ?? (await saveTab(tab));
+  if (!itemId) return false;
+  const alt = await sendToPage(tabId, { type: "image-alt", src })
+    .then((reply) =>
+      (reply as Reply<string> | undefined)?.ok ? (reply as { value: string }).value : "",
+    )
+    .catch(() => "");
+  const image = await pageImage(src);
+  const body = { kind: "image" as const, source: src, alt, ...(image ? { image } : {}) };
+  const until = Date.now() + CAPTURE_WAIT_MS;
+  for (;;) {
+    try {
+      await api.createCapture(itemId, body as Parameters<typeof api.createCapture>[1]);
+      await tell(true, "Image captured to Library");
+      return true;
+    } catch (error) {
+      // A page saved a moment ago is still being processed: wait for it.
+      if (error instanceof ApiError && error.status === 409 && Date.now() < until) {
+        await new Promise((resolve) => setTimeout(resolve, CAPTURE_RETRY_MS));
+        continue;
+      }
+      const signIn = error instanceof ApiError && error.status === 401;
+      await tell(
+        false,
+        signIn
+          ? "Sign in to your Library to capture."
+          : `Could not capture: ${(error as Error).message}`,
+      );
+      return false;
+    }
+  }
+}
+
+const CAPTURE_MENU = "library-capture-image";
+
+chrome.contextMenus?.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === CAPTURE_MENU && tab && info.srcUrl) void captureImage(tab, info.srcUrl);
+});
+
 async function pageHighlights(url: string): Promise<PageHighlights | null> {
   const itemId = await lookup(url);
   if (!itemId) return null;
@@ -124,8 +179,13 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
 
 chrome.runtime.onInstalled.addListener(() => {
   void chrome.action.setBadgeBackgroundColor({ color: "#3d6b4f" });
+  chrome.contextMenus?.create({
+    id: CAPTURE_MENU,
+    title: "Capture image to Library",
+    contexts: ["image"],
+  });
   sync().catch(() => {});
 });
 
 /** For tests, which cannot click the toolbar button: the same code path as a click. */
-Object.assign(globalThis, { library: { saveTab, sync } });
+Object.assign(globalThis, { library: { saveTab, sync, captureImage } });

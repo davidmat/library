@@ -259,21 +259,57 @@ export const PageRect = z.object({
 export type PageRect = z.infer<typeof PageRect>;
 
 /**
- * A marked passage. `quote` is the exact text from the canonical content (code keeps its line
- * breaks and indentation); `prefix` and `suffix` are the text around it. `position` is null when
- * regenerated content no longer contains the passage: the highlight is kept and listed.
+ * What a highlight is (decision 217): a text passage, or a capture of media, namely an image in the
+ * content or on a live page, a region of a PDF page, or a moment in a video.
+ */
+export const HighlightKind = z.enum(["text", "image", "pdf_region", "video_moment"]);
+export type HighlightKind = z.infer<typeof HighlightKind>;
+
+/** Where a capture's generated description is: waiting, written, not allowed, or failed. */
+export const DescriptionStatus = z.enum(["pending", "done", "skipped", "failed"]);
+export type DescriptionStatus = z.infer<typeof DescriptionStatus>;
+
+/**
+ * What a capture adds to a highlight. Its media (the image, the region drawn from the page, the
+ * frame) is stored in R2 and served by `GET /highlights/:id/media`.
+ */
+export const Capture = z.object({
+  /** The image's address on the page (or in the book) it was captured from. */
+  source: z.string().nullable(),
+  /** The media type of the stored image; null while a video frame is still being made. */
+  mediaType: z.string().nullable(),
+  /** For a video moment: the second it was captured at. */
+  at: z.number().nonnegative().nullable(),
+  /** A model's description of what the capture shows, so it can be searched (decision 217). */
+  description: z.string().nullable(),
+  descriptionStatus: DescriptionStatus,
+});
+export type Capture = z.infer<typeof Capture>;
+
+/**
+ * A marked passage or a capture. `quote` is the exact text from the canonical content (code keeps
+ * its line breaks and indentation); `prefix` and `suffix` are the text around it. `position` is
+ * null when regenerated content no longer contains the passage: the highlight is kept and listed.
+ * For a capture, `quote` is the text that goes with it (an image's caption or alternative text,
+ * the text inside a PDF region, the transcript around a video moment) and may be empty.
  */
 export const Highlight = z.object({
   id: z.string(),
   itemId: z.string(),
-  quote: z.string().min(1),
+  kind: HighlightKind,
+  quote: z.string(),
   prefix: z.string(),
   suffix: z.string(),
   position: Position.nullable(),
-  /** In a video or audio transcript: the part of the media the passage is spoken in. */
+  /**
+   * In a video or audio transcript: the part of the media the passage is spoken in. For a video
+   * moment: the stretch of transcript kept with it.
+   */
   time: TimeRange.nullable(),
-  /** In a PDF: where the passage is drawn on the original pages. */
+  /** In a PDF: where the passage is drawn on the original pages, or the captured region. */
   rects: z.array(PageRect).nullable(),
+  /** For a capture: its media and description; null for a text highlight. */
+  capture: Capture.nullable(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
@@ -288,6 +324,61 @@ export const CreateHighlight = z.object({
   note: z.string().trim().min(1).max(50_000).optional(),
 });
 export type CreateHighlight = z.input<typeof CreateHighlight>;
+
+/** The largest captured image the API takes, in bytes (before base64). */
+export const MAX_CAPTURE_BYTES = 8 * 1024 * 1024;
+/** Image types a capture may be stored as. */
+export const CAPTURE_MEDIA_TYPES = [
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+  "image/svg+xml",
+] as const;
+
+/** A captured image sent by the client: base64 bytes and their media type. */
+export const CaptureImage = z.object({
+  mediaType: z.enum(CAPTURE_MEDIA_TYPES),
+  /** Base64 of the image, without a `data:` prefix. */
+  data: z
+    .string()
+    .min(1)
+    .max(Math.ceil((MAX_CAPTURE_BYTES * 4) / 3) + 4),
+});
+export type CaptureImage = z.infer<typeof CaptureImage>;
+
+const captureNote = z.string().trim().min(1).max(50_000).optional();
+
+/**
+ * Body of `POST /items/:id/captures` (decision 217). An image is captured by its address in the
+ * content or on the live page; the client sends its bytes when it has them, otherwise the server
+ * fetches it. A PDF region is a rectangle on one page, drawn by the client. A video moment is a
+ * second in the video; the client sends the frame when it can draw it, otherwise the server makes
+ * one where it can.
+ */
+export const CreateCapture = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("image"),
+    source: z.string().min(1).max(4000),
+    alt: z.string().max(2000).default(""),
+    image: CaptureImage.optional(),
+    note: captureNote,
+  }),
+  z.object({
+    kind: z.literal("pdf_region"),
+    rect: PageRect.refine((r) => r.w > 0 && r.h > 0, "the region is empty"),
+    image: CaptureImage,
+    note: captureNote,
+  }),
+  z.object({
+    kind: z.literal("video_moment"),
+    at: z.number().nonnegative(),
+    image: CaptureImage.optional(),
+    note: captureNote,
+  }),
+]);
+export type CreateCapture = z.input<typeof CreateCapture>;
 
 /** Response of `POST /items/:id/highlights`. */
 export const HighlightCreated = z.object({

@@ -27,6 +27,7 @@ function objectPrefixes(userId: string, itemId: string): string[] {
     `snapshots/${userId}/${itemId}/`,
     `renditions/${userId}/${itemId}/`,
     `media/${userId}/${itemId}/`,
+    `captures/${userId}/${itemId}/`,
     `incoming/${userId}/${itemId}.html`,
   ];
 }

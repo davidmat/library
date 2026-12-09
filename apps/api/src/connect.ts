@@ -32,17 +32,26 @@ export async function connectHighlight(
   const userId = library.userId;
   const source = await db
     .prepare(
-      `SELECT h.quote, i.title, i.do_not_process, n.body AS note FROM highlights h
+      `SELECT h.quote, h.description, i.title, i.do_not_process, n.body AS note FROM highlights h
        JOIN items i ON i.id = h.item_id
        LEFT JOIN notes n ON n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL
        WHERE h.user_id = ? AND h.id = ? AND h.deleted_at IS NULL`,
     )
     .bind(userId, highlightId)
-    .first<{ quote: string; title: string | null; do_not_process: number; note: string | null }>();
+    .first<{
+      quote: string;
+      description: string | null;
+      title: string | null;
+      do_not_process: number;
+      note: string | null;
+    }>();
   const done = () => library.jobDone(itemId, "connect", now(), highlightId).run();
   if (!source || source.do_not_process === 1) return void (await done());
 
-  const text = source.note ? `${source.quote}\n\n${source.note}` : source.quote;
+  // A capture is known by its text and its description (decision 217).
+  const quote = [source.quote, source.description].filter(Boolean).join("\n\n");
+  if (!quote && !source.note) return void (await done());
+  const text = source.note ? `${quote}\n\n${source.note}` : quote;
   let vector: number[] | undefined;
   try {
     [vector] = await models.embed([text], "standard");
@@ -64,7 +73,7 @@ export async function connectHighlight(
     const relationTypes = await activeRelationTypes(db, userId);
     const { links } = await proposeLinks(
       models,
-      { quote: source.quote, note: source.note, itemTitle: source.title },
+      { quote, note: source.note, itemTitle: source.title },
       candidates,
       relationTypes,
     );

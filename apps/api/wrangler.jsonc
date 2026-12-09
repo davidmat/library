@@ -48,6 +48,8 @@
       "summarise": { "model": "anthropic/claude-haiku-5.5" },
       "relate": { "model": "anthropic/claude-sonnet-5.5" },
       "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+      // Describes captured images, PDF regions and video frames (decision 280): reads images.
+      "describe": { "model": "anthropic/claude-haiku-5.5" },
       "prices": {
         "decide": { "input": 0.1, "output": 0 },
         "embed": { "input": 0.012, "output": 0 },
@@ -57,7 +59,8 @@
         "watch": { "input": 0.5, "output": 3 },
         "transcribe": { "input": 8.55, "output": 0 },
         "websearch": { "input": 7000, "output": 0 },
-        "agent": { "input": 3, "output": 15 }
+        "agent": { "input": 3, "output": 15 },
+        "describe": { "input": 0.1, "output": 0.5 }
       }
     }
   },
@@ -119,6 +122,8 @@
           "summarise": { "model": "anthropic/claude-haiku-5.5" },
           "relate": { "model": "anthropic/claude-sonnet-5.5" },
           "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          // Describes captured images, PDF regions and video frames (decision 280): reads images.
+          "describe": { "model": "anthropic/claude-haiku-5.5" },
           "prices": {
             "decide": { "input": 0.1, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
@@ -128,7 +133,8 @@
             "watch": { "input": 0.5, "output": 3 },
             "transcribe": { "input": 8.55, "output": 0 },
             "websearch": { "input": 7000, "output": 0 },
-            "agent": { "input": 3, "output": 15 }
+            "agent": { "input": 3, "output": 15 },
+            "describe": { "input": 0.1, "output": 0.5 }
           }
         }
       },
@@ -188,6 +194,8 @@
           "summarise": { "model": "anthropic/claude-haiku-5.5" },
           "relate": { "model": "anthropic/claude-sonnet-5.5" },
           "agent": { "model": "@cf/mistralai/mistral-small-3.1-24b-instruct" },
+          // Describes captured images, PDF regions and video frames (decision 280): reads images.
+          "describe": { "model": "anthropic/claude-haiku-5.5" },
           "prices": {
             "decide": { "input": 0.1, "output": 0 },
             "embed": { "input": 0.012, "output": 0 },
@@ -197,7 +205,8 @@
             "watch": { "input": 0.5, "output": 3 },
             "transcribe": { "input": 8.55, "output": 0 },
             "websearch": { "input": 7000, "output": 0 },
-            "agent": { "input": 3, "output": 15 }
+            "agent": { "input": 3, "output": 15 },
+            "describe": { "input": 0.1, "output": 0.5 }
           }
         }
       },

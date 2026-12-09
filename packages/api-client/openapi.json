@@ -631,7 +631,8 @@
               "repair",
               "transcribe",
               "watch",
-              "websearch"
+              "websearch",
+              "describe"
             ]
           },
           "kind": {
@@ -970,6 +971,77 @@
           "balanced",
           "bold"
         ]
+      },
+      "Capture": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "mediaType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "descriptionStatus": {
+            "$ref": "#/components/schemas/DescriptionStatus"
+          }
+        },
+        "required": [
+          "source",
+          "mediaType",
+          "at",
+          "description",
+          "descriptionStatus"
+        ],
+        "additionalProperties": false
+      },
+      "CaptureImage": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif",
+              "image/avif",
+              "image/svg+xml"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 11184815
+          }
+        },
+        "required": [
+          "mediaType",
+          "data"
+        ],
+        "additionalProperties": false
       },
       "Card": {
         "type": "object",
@@ -1792,6 +1864,95 @@
         ],
         "additionalProperties": false
       },
+      "CreateCapture": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "image"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "alt": {
+                "default": "",
+                "type": "string",
+                "maxLength": 2000
+              },
+              "image": {
+                "$ref": "#/components/schemas/CaptureImage"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50000
+              }
+            },
+            "required": [
+              "kind",
+              "source",
+              "alt"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "pdf_region"
+              },
+              "rect": {
+                "$ref": "#/components/schemas/PageRect"
+              },
+              "image": {
+                "$ref": "#/components/schemas/CaptureImage"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50000
+              }
+            },
+            "required": [
+              "kind",
+              "rect",
+              "image"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "video_moment"
+              },
+              "at": {
+                "type": "number",
+                "minimum": 0
+              },
+              "image": {
+                "$ref": "#/components/schemas/CaptureImage"
+              },
+              "note": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50000
+              }
+            },
+            "required": [
+              "kind",
+              "at"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
       "CreateCollection": {
         "type": "object",
         "properties": {
@@ -1985,6 +2146,15 @@
           }
         },
         "additionalProperties": false
+      },
+      "DescriptionStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "done",
+          "skipped",
+          "failed"
+        ]
       },
       "Draft": {
         "type": "object",
@@ -2438,9 +2608,11 @@
           "itemId": {
             "type": "string"
           },
+          "kind": {
+            "$ref": "#/components/schemas/HighlightKind"
+          },
           "quote": {
-            "type": "string",
-            "minLength": 1
+            "type": "string"
           },
           "prefix": {
             "type": "string"
@@ -2481,6 +2653,16 @@
               }
             ]
           },
+          "capture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Capture"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "createdAt": {
             "type": "number"
           },
@@ -2491,12 +2673,14 @@
         "required": [
           "id",
           "itemId",
+          "kind",
           "quote",
           "prefix",
           "suffix",
           "position",
           "time",
           "rects",
+          "capture",
           "createdAt",
           "updatedAt"
         ],
@@ -2524,6 +2708,15 @@
           "note"
         ],
         "additionalProperties": false
+      },
+      "HighlightKind": {
+        "type": "string",
+        "enum": [
+          "text",
+          "image",
+          "pdf_region",
+          "video_moment"
+        ]
       },
       "Inline": {
         "anyOf": [
@@ -3874,6 +4067,48 @@
                 "type": "null"
               }
             ]
+          },
+          "capture": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "image",
+                      "pdf_region",
+                      "video_moment"
+                    ]
+                  },
+                  "at": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "hasMedia": {
+                    "type": "boolean"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "at",
+                  "hasMedia",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -3882,7 +4117,8 @@
           "itemId",
           "title",
           "quote",
-          "shelf"
+          "shelf",
+          "capture"
         ],
         "additionalProperties": false
       },
@@ -6645,6 +6881,58 @@
         }
       }
     },
+    "/items/{id}/assets/{name}": {
+      "get": {
+        "operationId": "getAsset",
+        "summary": "An image kept from the item's file, such as a picture in an EPUB",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/items/{id}/layout": {
       "get": {
         "operationId": "getLayout",
@@ -7003,6 +7291,279 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HighlightCreated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/items/{id}/captures": {
+      "post": {
+        "operationId": "createCapture",
+        "summary": "Captures an image, a region of a PDF page or a moment in a video",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "image"
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      },
+                      "alt": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "image": {
+                        "type": "object",
+                        "properties": {
+                          "mediaType": {
+                            "type": "string",
+                            "enum": [
+                              "image/png",
+                              "image/jpeg",
+                              "image/webp",
+                              "image/gif",
+                              "image/avif",
+                              "image/svg+xml"
+                            ]
+                          },
+                          "data": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 11184815
+                          }
+                        },
+                        "required": [
+                          "mediaType",
+                          "data"
+                        ]
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50000
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "source"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "pdf_region"
+                      },
+                      "rect": {
+                        "type": "object",
+                        "properties": {
+                          "page": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "x": {
+                            "type": "number"
+                          },
+                          "y": {
+                            "type": "number"
+                          },
+                          "w": {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          "h": {
+                            "type": "number",
+                            "minimum": 0
+                          }
+                        },
+                        "required": [
+                          "page",
+                          "x",
+                          "y",
+                          "w",
+                          "h"
+                        ]
+                      },
+                      "image": {
+                        "type": "object",
+                        "properties": {
+                          "mediaType": {
+                            "type": "string",
+                            "enum": [
+                              "image/png",
+                              "image/jpeg",
+                              "image/webp",
+                              "image/gif",
+                              "image/avif",
+                              "image/svg+xml"
+                            ]
+                          },
+                          "data": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 11184815
+                          }
+                        },
+                        "required": [
+                          "mediaType",
+                          "data"
+                        ]
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50000
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "rect",
+                      "image"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "video_moment"
+                      },
+                      "at": {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      "image": {
+                        "type": "object",
+                        "properties": {
+                          "mediaType": {
+                            "type": "string",
+                            "enum": [
+                              "image/png",
+                              "image/jpeg",
+                              "image/webp",
+                              "image/gif",
+                              "image/avif",
+                              "image/svg+xml"
+                            ]
+                          },
+                          "data": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 11184815
+                          }
+                        },
+                        "required": [
+                          "mediaType",
+                          "data"
+                        ]
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 50000
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "at"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightCreated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/highlights/{id}/media": {
+      "get": {
+        "operationId": "getCaptureMedia",
+        "summary": "A capture's stored image",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }

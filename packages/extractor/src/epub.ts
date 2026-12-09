@@ -1,8 +1,9 @@
 /**
  * EPUB extraction (docs/architecture.md, "Media": convert to canonical content blocks). The book's
  * chapters are read in spine order and converted with the same HTML-to-blocks conversion as web
- * pages, so the book reflows in the normal reading view. Images are left out in version one
- * (decision 141); links inside the book are kept as text.
+ * pages, so the book reflows in the normal reading view. Images are kept (decision 217): each is
+ * returned with its bytes, and its block points to it as `epub-image:<name>` until the API stores
+ * it. Links inside the book are kept as text.
  */
 import type { Block, Inline } from "@library/schema";
 import { strFromU8, unzipSync } from "fflate";
@@ -10,10 +11,32 @@ import { DOMParser } from "linkedom";
 import { htmlToBlocks } from "./blocks";
 import { parseDocument } from "./dom";
 
-export const EPUB_EXTRACTOR = { name: "epub", version: "1" } as const;
+export const EPUB_EXTRACTOR = { name: "epub", version: "2" } as const;
+
+/** How an image block of a book names one of its images until the API stores them. */
+export const EPUB_IMAGE_PREFIX = "epub-image:";
+
+/** An image of the book that its content shows. */
+export interface EpubImage {
+  /** A file name, unique in the book: what `epub-image:<name>` names. */
+  name: string;
+  mediaType: string;
+  data: Uint8Array;
+}
+
+const IMAGE_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  svg: "image/svg+xml",
+  avif: "image/avif",
+};
 
 export interface EpubExtraction {
   blocks: Block[];
+  images: EpubImage[];
   title: string | null;
   author: string | null;
   language: string | null;
@@ -30,6 +53,12 @@ function byLocalName(root: Document | Element, name: string): Element[] {
   );
 }
 
+/**
+ * The book's files as addresses, so the HTML converter resolves relative image sources and links;
+ * an address under it is a file inside the book.
+ */
+const BOOK = "https://book.epub.invalid/";
+
 function resolvePath(base: string, href: string): string {
   const parts = base.split("/").slice(0, -1);
   for (const part of decodeURIComponent(href.split("#")[0] ?? "").split("/")) {
@@ -39,27 +68,62 @@ function resolvePath(base: string, href: string): string {
   return parts.join("/");
 }
 
-/** Drops image blocks and links that point inside the book. */
-function clean(blocks: Block[]): Block[] {
+/** Joins neighbouring runs of text with the same marks and link (left apart by a dropped link). */
+function merge(content: Inline[]): Inline[] {
+  const out: Inline[] = [];
+  for (const inline of content) {
+    const last = out.at(-1);
+    if (
+      last &&
+      "text" in last &&
+      "text" in inline &&
+      last.href === inline.href &&
+      (last.marks ?? []).join() === (inline.marks ?? []).join()
+    )
+      out[out.length - 1] = { ...last, text: last.text + inline.text };
+    else out.push(inline);
+  }
+  return out;
+}
+
+/**
+ * Points image blocks at the book's images (`image` gives the new address of an image file, or
+ * null for one that is not in the book) and drops links that point inside the book.
+ */
+function clean(blocks: Block[], image: (src: string) => string | null): Block[] {
   const inlines = (content: Inline[]): Inline[] =>
-    content.map((inline) => {
-      if (!("text" in inline) || !inline.href || /^https?:/i.test(inline.href)) return inline;
-      const { href: _href, ...rest } = inline;
-      return rest;
-    });
+    merge(
+      content.map((inline) => {
+        if (
+          !("text" in inline) ||
+          !inline.href ||
+          (/^https?:/i.test(inline.href) && !inline.href.startsWith(BOOK))
+        )
+          return inline;
+        const { href: _href, ...rest } = inline;
+        return rest;
+      }),
+    );
   return blocks.flatMap((block): Block[] => {
     switch (block.type) {
-      case "image":
+      case "image": {
+        const src = block.src.startsWith(BOOK)
+          ? image(bookPath(block.src))
+          : /^https?:/i.test(block.src)
+            ? block.src
+            : null;
+        if (src) return [{ ...block, src }];
         return block.caption?.length
           ? [{ type: "paragraph", content: inlines(block.caption) }]
           : [];
+      }
       case "paragraph":
       case "heading":
         return [{ ...block, content: inlines(block.content) }];
       case "list":
-        return [{ ...block, items: block.items.map(clean) }];
+        return [{ ...block, items: block.items.map((item) => clean(item, image)) }];
       case "quote":
-        return [{ ...block, blocks: clean(block.blocks) }];
+        return [{ ...block, blocks: clean(block.blocks, image) }];
       case "table":
         return [
           {
@@ -99,18 +163,45 @@ export function extractEpub(data: Uint8Array): EpubExtraction {
       });
   }
   const blocks: Block[] = [];
+  const images = new Map<string, EpubImage>();
+  /** An image file of the book by its path: kept once, under a name unique in the book. */
+  const imageAt = (path: string): string | null => {
+    const data = files[path];
+    const declared = [...manifest.values()].find((m) => m.href === path)?.type;
+    const extension = path.split(".").pop()?.toLowerCase() ?? "";
+    const mediaType = declared?.startsWith("image/") ? declared : IMAGE_TYPES[extension];
+    if (!data || !mediaType) return null;
+    let image = images.get(path);
+    if (!image) {
+      const base = (path.split("/").pop() ?? "image").replace(/[^A-Za-z0-9._-]+/g, "-");
+      image = { name: `${images.size + 1}-${base}`, mediaType, data };
+      images.set(path, image);
+    }
+    return `${EPUB_IMAGE_PREFIX}${image.name}`;
+  };
   for (const ref of byLocalName(opf, "itemref")) {
     if (ref.getAttribute("linear") === "no") continue;
     const entry = manifest.get(ref.getAttribute("idref") ?? "");
     if (!entry || !/html/.test(entry.type) || !files[entry.href]) continue;
     const document = parseDocument(read(entry.href));
     if (!document.body) continue;
-    blocks.push(...clean(htmlToBlocks(document.body)));
+    blocks.push(...clean(htmlToBlocks(document.body, { baseUrl: BOOK + entry.href }), imageAt));
   }
   return {
     blocks,
+    images: [...images.values()],
     title: text("title"),
     author: text("creator"),
     language: text("language"),
   };
+}
+
+/** The archive path of an address inside the book; a bad escape is kept as written (then not found). */
+function bookPath(src: string): string {
+  const path = new URL(src).pathname.slice(1);
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
 }

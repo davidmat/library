@@ -194,6 +194,46 @@ export class Models {
     return parseJsonReply(await this.chat(workload, messages, priority, options));
   }
 
+  /**
+   * The `describe` workload (decision 280): a chat model that reads images describes one captured
+   * image, given what is known around it. Without an image it describes from the text alone. The
+   * image goes in the request shape of the configured model's provider.
+   */
+  describe(
+    image: { mediaType: string; data: Uint8Array } | null,
+    instructions: string,
+    prompt: string,
+    priority: Priority,
+    options: { maxTokens?: number } = {},
+  ): Promise<string> {
+    return this.call("describe", priority, async () => {
+      const configured = chatModel(this.config, "describe");
+      const ask = async (model: string) => {
+        const reply = await this.run(
+          model,
+          imageChatBody(model, image, instructions, prompt, options.maxTokens ?? 400),
+          "describe",
+        );
+        return { reply, text: replyText(reply) };
+      };
+      let answer: { reply: unknown; text: string };
+      try {
+        answer = await ask(this.chatModels.describe ?? configured.model);
+      } catch (error) {
+        if (this.chatModels.describe || !configured.fallback) throw error;
+        answer = await ask(configured.fallback);
+      }
+      return {
+        result: answer.text.trim(),
+        usage: replyUsage(answer.reply) ?? {
+          // About as many tokens as a mid-sized image costs, plus the text.
+          input: estimateTokens(instructions + prompt) + (image ? 1600 : 0),
+          output: estimateTokens(answer.text),
+        },
+      };
+    });
+  }
+
   /** The `decide` workload: answers bounded questions about a case, with a probability each. */
   decide(state: string, questions: Questions, priority: Priority): Promise<Record<string, Answer>> {
     const { model, caseField } = this.config.decide;
@@ -230,17 +270,29 @@ export class Models {
     videoUrl: string,
     prompt: string,
     priority: Priority,
-    options: { json?: boolean; maxTokens?: number; low?: boolean } = {},
+    options: {
+      json?: boolean;
+      maxTokens?: number;
+      low?: boolean;
+      /** Only this stretch of the video, in seconds (a captured moment). */
+      clip?: { start: number; end: number };
+    } = {},
   ): Promise<string> {
     const { model } = this.config.watch;
     return this.call("watch", priority, async () => {
+      const video = {
+        fileData: { fileUri: videoUrl, mimeType: "video/*" },
+        ...(options.clip
+          ? {
+              videoMetadata: {
+                startOffset: `${Math.max(0, Math.floor(options.clip.start))}s`,
+                endOffset: `${Math.ceil(options.clip.end)}s`,
+              },
+            }
+          : {}),
+      };
       const body = {
-        contents: [
-          {
-            role: "user",
-            parts: [{ fileData: { fileUri: videoUrl, mimeType: "video/*" } }, { text: prompt }],
-          },
-        ],
+        contents: [{ role: "user", parts: [video, { text: prompt }] }],
         generationConfig: {
           ...(options.json ? { responseMimeType: "application/json" } : {}),
           ...(options.maxTokens ? { maxOutputTokens: options.maxTokens } : {}),
@@ -375,6 +427,64 @@ export function providerBody(model: string, body: unknown): unknown {
     messages: chat.messages.filter((m) => m.role !== "system"),
     ...(system.length ? { system: system.join("\n\n") } : {}),
     max_tokens: chat.max_tokens ?? 1024,
+  };
+}
+
+/**
+ * A chat request with one image, in the shape its model takes: Anthropic's image block for
+ * Anthropic models, the chat-completions `image_url` part (a data URL) for every other model.
+ */
+export function imageChatBody(
+  model: string,
+  image: { mediaType: string; data: Uint8Array } | null,
+  instructions: string,
+  prompt: string,
+  maxTokens: number,
+): unknown {
+  if (model.startsWith("anthropic/"))
+    return {
+      system: instructions,
+      max_tokens: maxTokens,
+      messages: [
+        {
+          role: "user",
+          content: [
+            ...(image
+              ? [
+                  {
+                    type: "image",
+                    source: {
+                      type: "base64",
+                      media_type: image.mediaType,
+                      data: base64(image.data),
+                    },
+                  },
+                ]
+              : []),
+            { type: "text", text: prompt },
+          ],
+        },
+      ],
+    };
+  return {
+    max_tokens: maxTokens,
+    messages: [
+      { role: "system", content: instructions },
+      {
+        role: "user",
+        content: [
+          ...(image
+            ? [
+                {
+                  type: "image_url",
+                  image_url: { url: `data:${image.mediaType};base64,${base64(image.data)}` },
+                },
+              ]
+            : []),
+          { type: "text", text: prompt },
+        ],
+      },
+    ],
   };
 }
 

@@ -2,7 +2,7 @@
 
 Last updated: 08/12/2026
 
-This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12) and Chat with Bulletin cards (milestone 13). The other parts that changed with it (media captures, WebMCP) are built in milestones 14 and 17 of the roadmap (`docs/roadmap.md`); until a milestone is merged, the app on `main` still works as the earlier decisions describe.
+This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP, the last part that changed with it, is planned for milestone 17 of the roadmap (`docs/roadmap.md`); until it is merged, the app on `main` works as the earlier decisions describe.
 
 ## Principles
 
@@ -80,6 +80,10 @@ Tests keep the three in step: the API's contract test fails when a route is not 
 
 Each stage is idempotent and retryable. A failed stage leaves the item usable with whatever earlier stages produced.
 
+
+### Media captures (milestone 14)
+
+A capture is a highlight with a kind (`image`, `pdf_region`, `video_moment`) and its media (decisions 217, 280 to 289). `POST /items/{id}/captures` stores the image in R2 under `captures/<user>/<item>/<highlight>`, writes the highlight, its search entry and change row, and queues the connect stage. That stage first writes the description with the `describe` workload, then embeds and links the capture like any highlight, so the description is searched too. For a YouTube moment with no image the API takes a frame with Browser Rendering; when that fails, `watch` describes the clip around the moment. An item marked "do not process" gets no description and nothing is sent to a model. The media is served at `GET /highlights/{id}/media`; EPUB images are stored at extraction and served at `GET /items/{id}/assets/{name}`. A capture keeps its media and position when its item is extracted again, and permanent deletion removes the media with the item.
 ## Extraction
 
 - **Core:** Defuddle, because it normalises code blocks, footnotes and math and runs both in the browser and on the server.
@@ -107,6 +111,7 @@ All model calls go through AI Gateway. Application code names a **workload alias
 | `relate` | Low-confidence relation decisions, explanations, evidence quotes | Top-tier generative |
 | `watch` | Video understanding: YouTube transcripts and the visual pass | Gemini multimodal |
 | `transcribe` | Speech to text for audio and video files | Speech recognition model (Whisper) |
+| `describe` | Descriptions of captures (an image, a PDF region, a video frame) so they can be searched | Small multimodal generative |
 | `websearch` | The Librarian's web search on the owner's Topics, through AI Gateway's Web Search API | Search provider (Exa) |
 | `embed` | Embeddings | Multilingual embedding model |
 | `agent` | Librarian and Publicist reasoning, including Chat and writing Encyclopedia pages | Top-tier generative |
@@ -136,6 +141,7 @@ The Encyclopedia is the compiled layer over the immutable sources, after the "LL
 - **Compile (agentic).** A run in the Librarian's Durable Object, started once activity has settled, not per item. It finds the pages and passages the new material involves through hybrid search and links, reads only those, and rewrites only the pages and sections it touches. It creates, splits, merges and retires pages, answers the owner's comments with a new revision, and posts a card when a change is notable.
 - **Upkeep (agentic).** A run that checks what changed plus a rotating slice of the rest for contradictions, stale claims, orphan pages and gaps, and turns gaps into web searches.
 - **Evidence and citations.** Highlights and notes rank first, then the key points, summaries, transcripts and scene descriptions of finished items, then Reference items, then unread items and anything in the Stacks. Pages hold only what the library holds, in English (decisions 226, 231). Deleting an item removes its citations and queues the pages that cited it for revision (decision 224). Every generated sentence cites a highlight, note, capture or item, and the API refuses a page revision with an uncited sentence.
+- **Figures.** A page embeds a capture as a figure with a line `[figure:<highlight id>]` on its own. The line counts as a citation of that capture, and the check refuses it when the highlight is not a capture. The web app shows the image with its description and citation; a video moment links to the item with the player at that second (decisions 280 to 289).
 - **Scale.** Nothing reads an index of everything. The work for one new item is bounded and does not grow with the library; a test holds this at 10,000 items (decision 215).
 - **As built (milestone 12).** Ingest, compile and upkeep are as above, with these bounds and rules (decisions 256 to 263): source pages are written in code from the item's summary and key points, in its own language; new material is marked in `encyclopedia_pending` and the API Worker's 15-minute cron starts a compile once nothing new has arrived for 10 minutes; a compile takes at most 6 items and is shown at most 12 pages as outlines; upkeep runs daily on what changed plus a rotating slice, with at most 3 gap searches; a comment starts a run at once. Every revision passes a check in code (citations resolve, quotes are word for word, English, at most 12,000 characters) before it is stored, with its citations, its search entry and an activity record that undoes it. The code is in `apps/api/src/encyclopedia/` and the Librarian's tools in `apps/api/src/agent/encyclopedia.ts`.
 - **Cards.** The Bulletin holds cards, one record each, with a kind and an origin (automatic or asked in Chat). Automatic runs post only to the Bulletin; a card made for a Chat request is shown in both (decision 212).

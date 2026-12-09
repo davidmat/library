@@ -6,7 +6,9 @@ import { rectsFor } from "@library/reader/layout";
 import { reanchor, type Selector, timeAt } from "@library/reader/text";
 import type {
   Block,
+  Capture,
   Highlight,
+  HighlightKind,
   Note,
   NoteTarget,
   PageRect,
@@ -31,6 +33,12 @@ interface HighlightRow {
   time_start: number | null;
   time_end: number | null;
   rects: string | null;
+  kind: HighlightKind;
+  source: string | null;
+  media_type: string | null;
+  moment: number | null;
+  description: string | null;
+  description_status: Capture["descriptionStatus"] | null;
   created_at: number;
   updated_at: number;
 }
@@ -47,13 +55,14 @@ interface NoteRow {
 }
 
 const HIGHLIGHT_COLUMNS =
-  "id, item_id, quote, prefix, suffix, start_offset, end_offset, time_start, time_end, rects, created_at, updated_at";
+  "id, item_id, quote, prefix, suffix, start_offset, end_offset, time_start, time_end, rects, kind, source, media_type, moment, description, description_status, created_at, updated_at";
 const NOTE_COLUMNS = "id, item_id, target_type, target_id, body, created_at, updated_at";
 
 function toHighlight(row: HighlightRow): Highlight {
   return {
     id: row.id,
     itemId: row.item_id,
+    kind: row.kind,
     quote: row.quote,
     prefix: row.prefix,
     suffix: row.suffix,
@@ -66,6 +75,16 @@ function toHighlight(row: HighlightRow): Highlight {
         ? null
         : { start: row.time_start, end: row.time_end },
     rects: row.rects ? (JSON.parse(row.rects) as PageRect[]) : null,
+    capture:
+      row.kind === "text"
+        ? null
+        : {
+            source: row.source,
+            mediaType: row.media_type,
+            at: row.moment,
+            description: row.description,
+            descriptionStatus: row.description_status ?? "pending",
+          },
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -136,8 +155,10 @@ export class Highlights {
       prefix: selector.prefix,
       suffix: selector.suffix,
       position: selector.position,
+      kind: "text",
       time: place.time ?? null,
       rects: place.rects?.length ? place.rects : null,
+      capture: null,
       createdAt: at,
       updatedAt: at,
     };
@@ -203,6 +224,175 @@ export class Highlights {
     return { highlight, note };
   }
 
+  /**
+   * Creates a capture (decision 217) whose media is already stored at `mediaKey` (or is still to be
+   * made, for a video frame). Like a highlight it is a synced entity, searchable by its text, and
+   * goes to the connect stage, which writes its description first.
+   */
+  async createCapture(
+    id: string,
+    itemId: string,
+    input: {
+      kind: Exclude<HighlightKind, "text">;
+      quote: string;
+      time: TimeRange | null;
+      rects: PageRect[] | null;
+      capture: Capture;
+      mediaKey: string | null;
+    },
+    noteBody?: string,
+  ): Promise<{ highlight: Highlight; note: Note | null }> {
+    const at = now();
+    const highlight: Highlight = {
+      id,
+      itemId,
+      kind: input.kind,
+      quote: input.quote,
+      prefix: "",
+      suffix: "",
+      position: null,
+      time: input.time,
+      rects: input.rects?.length ? input.rects : null,
+      capture: input.capture,
+      createdAt: at,
+      updatedAt: at,
+    };
+    const note: Note | null = noteBody
+      ? {
+          id: newId(),
+          itemId,
+          targetType: "highlight",
+          targetId: id,
+          body: noteBody,
+          createdAt: at,
+          updatedAt: at,
+        }
+      : null;
+    const { capture } = input;
+    await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO highlights (id, user_id, item_id, kind, quote, prefix, suffix, time_start, time_end, rects,
+             source, media_key, media_type, moment, description, description_status, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, '', '', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          id,
+          this.userId,
+          itemId,
+          input.kind,
+          input.quote,
+          highlight.time?.start ?? null,
+          highlight.time?.end ?? null,
+          highlight.rects ? JSON.stringify(highlight.rects) : null,
+          capture.source,
+          input.mediaKey,
+          capture.mediaType,
+          capture.at,
+          capture.description,
+          capture.descriptionStatus,
+          at,
+          at,
+        ),
+      changeRow(this.db, this.userId, "highlight", id, fields(highlight)),
+      ...indexStatements(this.db, this.userId, "highlight", id, itemId, "", input.quote),
+      ...(capture.descriptionStatus === "pending"
+        ? [
+            this.db
+              .prepare(
+                `INSERT INTO jobs (id, user_id, item_id, stage, target_id, status, created_at, updated_at)
+                 VALUES (?, ?, ?, 'connect', ?, 'queued', ?, ?)`,
+              )
+              .bind(newId(), this.userId, itemId, id, at, at),
+          ]
+        : []),
+      ...(note ? this.noteInsert(note) : []),
+      this.db
+        .prepare(
+          "INSERT INTO events (id, user_id, kind, target_type, target_id, created_at) VALUES (?, ?, 'highlighted', 'highlight', ?, ?)",
+        )
+        .bind(newId(), this.userId, id, at),
+      ...touchStatements(this.db, this.userId, itemId, at),
+      ...pendingStatements(this.db, this.userId, "item", itemId, "captured", at),
+    ]);
+    return { highlight, note };
+  }
+
+  /** Where a capture's media is stored, if it has any. */
+  async mediaOf(id: string): Promise<{ key: string; mediaType: string } | null> {
+    const row = await this.db
+      .prepare(
+        "SELECT media_key, media_type FROM highlights WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+      )
+      .bind(this.userId, id)
+      .first<{ media_key: string | null; media_type: string | null }>();
+    return row?.media_key && row.media_type
+      ? { key: row.media_key, mediaType: row.media_type }
+      : null;
+  }
+
+  /**
+   * Statements that record a capture's media and description, and put its search entry in step:
+   * its text and its description are both searchable.
+   */
+  /**
+   * Writes a capture's media or description, unless the capture was deleted meanwhile (a slow
+   * describe can finish after the owner deleted it). False when nothing was written, so no change
+   * row or search entry brings a deleted capture back.
+   */
+  async updateCapture(
+    highlight: Highlight,
+    change: Parameters<Highlights["captureUpdate"]>[1],
+  ): Promise<boolean> {
+    if (!(await this.get(highlight.id))) return false;
+    await this.db.batch(this.captureUpdate(highlight, change));
+    return true;
+  }
+
+  private captureUpdate(
+    highlight: Highlight,
+    change: {
+      mediaKey?: string;
+      mediaType?: string;
+      description?: string | null;
+      descriptionStatus: Capture["descriptionStatus"];
+    },
+  ): D1PreparedStatement[] {
+    const at = now();
+    const capture: Capture = {
+      ...(highlight.capture as Capture),
+      ...(change.mediaType ? { mediaType: change.mediaType } : {}),
+      ...(change.description !== undefined ? { description: change.description } : {}),
+      descriptionStatus: change.descriptionStatus,
+    };
+    return [
+      this.db
+        .prepare(
+          `UPDATE highlights SET media_key = COALESCE(?, media_key), media_type = ?, description = ?,
+             description_status = ?, updated_at = ? WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+        )
+        .bind(
+          change.mediaKey ?? null,
+          capture.mediaType,
+          capture.description,
+          capture.descriptionStatus,
+          at,
+          this.userId,
+          highlight.id,
+        ),
+      changeRow(this.db, this.userId, "highlight", highlight.id, { capture, updatedAt: at }),
+      ...indexStatements(
+        this.db,
+        this.userId,
+        "highlight",
+        highlight.id,
+        highlight.itemId,
+        "",
+        [highlight.quote, capture.description ?? ""].filter(Boolean).join("\n\n"),
+      ),
+    ];
+  }
+
   /** Removes a highlight and its note (soft delete). False if there is no such highlight. */
   async remove(id: string): Promise<boolean> {
     const highlight = await this.get(id);
@@ -237,6 +427,8 @@ export class Highlights {
   ) {
     const statements: D1PreparedStatement[] = [];
     for (const highlight of await this.list(itemId)) {
+      // A capture keeps its media, source and place: re-extraction never moves or loses it.
+      if (highlight.kind !== "text") continue;
       const moved = reanchor(text, highlight);
       const time = moved.position ? timeAt(blocks, moved.position) : null;
       const rects = layout
