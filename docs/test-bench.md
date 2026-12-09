@@ -4,7 +4,7 @@ Last updated: 09/12/2026
 
 The model test bench lets the owner have any model try any AI task the app performs, on material from the test corpus, and compare quality, cost and speed side by side (epic [#77](https://github.com/davidmat/library/issues/77), decision 244). This file is its design. It is planned: until the implementation pull requests are merged, models are scored by the "Evaluate models" workflow (decision 243).
 
-The screens are drawn on the "Model test bench design" canvas: https://claude.ai/artifact/S2ysDmpPLqSGrgiJ99QVNf (decision 307).
+The screens are drawn on the "Model test bench design" canvas: https://claude.ai/artifact/S2ysDmpPLqSGrgiJ99QVNf (decision 330).
 
 ## What the owner can do
 
@@ -17,7 +17,7 @@ The screens are drawn on the "Model test bench design" canvas: https://claude.ai
 
 ## Where it runs
 
-Its own Worker, `apps/bench` (`library-bench`), with its own small web front end, on `bench.library.davidmat.com` (staging `bench.library.stage.davidmat.com`), deployed by the Deploy workflow after the API (decision 308).
+Its own Worker, `apps/bench` (`library-bench`), with its own small web front end, on `bench.library.davidmat.com` (staging `bench.library.stage.davidmat.com`), deployed by the Deploy workflow after the API (decision 331).
 
 | Binding | What it is |
 |---|---|
@@ -33,7 +33,7 @@ The bench calls models with the `Models` class from `packages/ai`, the same code
 
 ## Who can open it
 
-The admin only (decision 182). The bench has no accounts of its own. Sign-in is handed off from the app, like the MCP Worker's (decision 183), with the protections OAuth would give it (decision 309):
+The admin only (decision 182). The bench has no accounts of its own. Sign-in is handed off from the app, like the MCP Worker's (decision 183), with the protections OAuth would give it (decision 332):
 
 1. The bench makes a random `state`, keeps it in a short-lived HttpOnly cookie on the bench host, and sends the browser to the API's `/bench-sign-in?state=<state>`.
 2. The API checks the Library session (signed out: the app's sign-in, then back) and `users.admin`, makes a one-time ticket bound to that `state` (only their SHA-256 are stored, 2 minutes), and redirects to the bench's `/auth` with the ticket and the state. The bench's address is the API's `BENCH_ORIGIN` variable, one per environment, never taken from the request, so the ticket cannot be sent anywhere else.
@@ -46,7 +46,7 @@ Every request checks with `BenchService.isAdmin` at most once a minute, so remov
 
 ## Runs
 
-A run is a set of workloads, a set of models per workload, a budget and the dataset version of each workload. Starting one writes the run to D1 and creates a `BenchRun` Workflow instance with the run's id (decision 310).
+A run is a set of workloads, a set of models per workload, a budget and the dataset version of each workload. Starting one writes the run to D1 and creates a `BenchRun` Workflow instance with the run's id (decision 333).
 
 The Workflow takes the cases one at a time per workload and model, four in parallel, each in its own `step.do`: call the model, score the reply, write the result row. A step is retried by the Workflow if the Worker dies, and its result is kept, so a reload or a deploy loses nothing. A failed model call is a result too (score 0, the error kept), not a retry: the comparison counts failures. `embed` embeds the documents once in a step of its own, then ranks each query as a case.
 
@@ -56,7 +56,7 @@ Each case's step catches a failed model call and records it as a failed result, 
 
 ## Datasets
 
-A dataset is a workload's list of cases. `apps/bench/scripts/datasets.ts` builds every dataset from the repository at deploy and writes them as static assets, one JSON file per workload with its version (a hash of its content). A test fails when a workload in `WORKLOADS` (`packages/ai/src/workloads.ts`) has no dataset or fewer than 20 cases, so a workload added later needs its dataset first (decision 311).
+A dataset is a workload's list of cases. `apps/bench/scripts/datasets.ts` builds every dataset from the repository at deploy and writes them as static assets, one JSON file per workload with its version (a hash of its content). A test fails when a workload in `WORKLOADS` (`packages/ai/src/workloads.ts`) has no dataset or fewer than 20 cases, so a workload added later needs its dataset first (decision 334).
 
 | Workload | Cases | Drawn from |
 |---|---|---|
@@ -75,7 +75,7 @@ The old sets in `packages/ai/eval/` move into the bench's datasets.
 
 ## Scoring
 
-Every case scores from 0 to 1. Where the answer can be checked, it is checked; where quality is a matter of judgement, an LLM judge scores against a fixed rubric (decision 312).
+Every case scores from 0 to 1. Where the answer can be checked, it is checked; where quality is a matter of judgement, an LLM judge scores against a fixed rubric (decision 335).
 
 | Workload | Score |
 |---|---|
@@ -100,7 +100,7 @@ Each result keeps the tokens in and out as the provider reported them (or estima
 
 ## Budget
 
-The bench has its own budget, separate from the app's 50 EUR monthly cap (decision 32): 25 EUR a month and a default of 5 EUR a run, both in the `BENCH` variable. Its calls are metered in the bench's own D1, not in the app's ledger, so a bench run never makes the app refuse a call. The gateway still logs and meters every call (decision 313).
+The bench has its own budget, separate from the app's 50 EUR monthly cap (decision 32): 25 EUR a month and a default of 5 EUR a run, both in the `BENCH` variable. Its calls are metered in the bench's own D1, not in the app's ledger, so a bench run never makes the app refuse a call. The gateway still logs and meters every call (decision 336).
 
 ## Storage
 
@@ -112,4 +112,4 @@ The bench's tests run offline like the rest of the repository: model replies are
 
 ## The "Evaluate models" workflow
 
-It is retired when the bench is deployed: its scorers move to the bench, its sets become the bench's datasets, and runs happen on the bench instead of in Actions logs (decision 314). A "Bench run" workflow (by hand only) can start a run on staging or production with Wrangler and writes the comparison to the job summary, so a run can be recorded in a pull request.
+It is retired when the bench is deployed: its scorers move to the bench, its sets become the bench's datasets, and runs happen on the bench instead of in Actions logs (decision 337). A "Bench run" workflow (by hand only) can start a run on staging or production with Wrangler and writes the comparison to the job summary, so a run can be recorded in a pull request.
