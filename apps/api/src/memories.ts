@@ -84,7 +84,7 @@ export class OwnerMemories {
     const rows = await this.db
       .prepare(
         `SELECT ${COLUMNS} FROM owner_memories WHERE user_id = ? AND deleted_at IS NULL
-         ORDER BY CASE state WHEN 'current' THEN 0 ELSE 1 END, kind, COALESCE(on_date, ''), created_at DESC`,
+         ORDER BY CASE state WHEN 'current' THEN 0 ELSE 1 END, kind, COALESCE(on_date, ''), created_at DESC, rowid DESC`,
       )
       .bind(this.userId)
       .all<MemoryRow>();
@@ -268,7 +268,7 @@ export class OwnerMemories {
              ROW_NUMBER() OVER (PARTITION BY kind ORDER BY
                CASE WHEN kind = 'event' AND on_date < ?1 THEN 1 ELSE 0 END,
                CASE WHEN kind = 'event' AND on_date < ?1 THEN NULL ELSE COALESCE(on_date, '9999') END,
-               on_date DESC, created_at DESC) AS place,
+               on_date DESC, created_at DESC, rowid DESC) AS place,
              COUNT(*) OVER (PARTITION BY kind) AS of_kind
            FROM owner_memories WHERE user_id = ?2 AND deleted_at IS NULL AND state = 'current'
          ) WHERE place <= ?3 ORDER BY kind, place`,
