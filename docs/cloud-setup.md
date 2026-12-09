@@ -1,6 +1,6 @@
 # Claude Code cloud setup
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 For the owner. These steps happen in the owner's Claude and GitHub accounts.
 
@@ -14,14 +14,12 @@ Create a cloud environment named `library` at claude.ai/code with these settings
 | Allowed domains | `developers.cloudflare.com`, `gateway.ai.cloudflare.com`, `github.com`, `raw.githubusercontent.com` |
 | Setup script | `bash scripts/cloud-setup.sh` |
 | Environment variables | none |
-| Network secrets | none until milestone 5 (see below) |
+| Network secrets | none |
 
-Tests run offline from saved fixtures, so Limited access is enough for normal milestone work.
+Tests run offline from saved fixtures, so Limited access is enough for all the work. The two jobs that need the open web happen in GitHub Actions instead:
 
-Two cases need more:
-
-- **Adding pages to the extraction corpus.** Switch the environment to Full network access for that session, then switch back.
-- **Scoring models from milestone 5.** Add an AI Gateway token for the staging gateway as a network secret. Give that token a low spending limit.
+- **Adding pages to the extraction corpus.** List them in `corpus/capture.txt` and add the `capture` label to the pull request; the "Capture corpus pages" workflow fetches them (`docs/test-corpus.md`).
+- **Scoring models.** The model test bench runs models from its own Worker (`docs/test-bench.md`), started from its page or the "Bench run" workflow, so no gateway token goes into the environment.
 
 Keep Cloudflare deployment credentials out of the environment. They live only in GitHub Actions secrets.
 
@@ -66,7 +64,7 @@ The first account of an environment becomes its admin. To make that first invite
 
 Sign in later from the web app's home page with **Sign in with a passkey**.
 
-Model repair needs a dynamic route named `repair` in the `library` AI Gateway (decision 97). Point it at a small generative model.
+Models need no gateway routes: each workload's model is set on the web app's admin page, over the defaults in the API Worker's `WORKLOADS` (decision 179), and the provider keys are stored in the `library` AI Gateway under the alias `default`.
 
 ## 6. WebMCP origin trial
 

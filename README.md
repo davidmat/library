@@ -2,7 +2,7 @@
 
 A personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `library.davidmat.com`.
 
-Status: milestones 1 to 12 are built. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
+Status: milestones 1 to 15 and the model test bench are built; milestones 16 (acceptance, first round) and 17 (AI optimisation) are in progress. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
 
 ## Documents
 
@@ -15,9 +15,11 @@ Status: milestones 1 to 12 are built. The roadmap is on GitHub, one issue per mi
 | `docs/decisions.md` | Every settled decision and its reason |
 | `docs/roadmap.md` | The rules and order of the milestones; each milestone is a GitHub issue |
 | `docs/design-system.md` | The Riso design system that code follows |
+| `docs/design-review.md` | Milestone 15's review of every screen and flow, and the redesign |
 | `docs/test-corpus.md` | Extraction test corpus rules |
 | `docs/test-bench.md` | The model test bench: runs any model on any workload against the corpus |
 | `docs/cloud-setup.md` | Claude Code cloud environment settings and session prompts |
+| `docs/assistants.md` | The Library connector for Claude and ChatGPT, and its Agent Skill |
 
 `docs/` is also published as a site, https://davidmat.github.io/library/, rebuilt on every merge that changes it. `pnpm --filter @library/docs dev` previews it.
 

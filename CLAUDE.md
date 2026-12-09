@@ -35,6 +35,8 @@ Milestone 1 creates the workspace scripts. Find them in the root `package.json`;
 - `pnpm bootstrap` installs, `pnpm dev` runs the API (port 8787, local D1 migrated first) and web app (port 5173), `pnpm test` tests, `pnpm check` lints and type-checks.
 - After changing `apps/api/wrangler.jsonc`, run `pnpm --filter @library/api typegen` and commit the regenerated `worker-configuration.d.ts`.
 - `apps/api/wrangler.jsonc` holds `PROVISIONED_IN_CI` for staging and production D1 IDs on purpose: the deploy job fills them in. Never commit real IDs.
+- A new D1 `database_name` in `apps/api/wrangler.jsonc` makes the next deploy create that database and copy the old one into it (`scripts/move-database.ts`, decision 410); change it only to move the database on purpose.
+- Web app links are plain `<a href>`; `apps/web/src/links.ts` turns same-origin clicks into router navigations (decision 411), so new links need no router component.
 - Scripts in `scripts/` are TypeScript run directly by Node (type stripping), so they may only use erasable syntax and must import with `.ts` extensions.
 - Biome does not touch Markdown; keep docs formatted by hand.
 - `docs/` is also the docs site (`@library/docs`, VitePress, decision 240): `pnpm --filter @library/docs dev` previews it on port 5174, CI builds it and fails on a dead link, and the Docs workflow publishes it to https://davidmat.github.io/library/ on every merge to `main` that touches `docs/` (decision 242). Raw HTML is off, so write plain Markdown. A new file in `docs/` needs a line in `docs/.vitepress/config.ts` and in `docs/index.md`.
