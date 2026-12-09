@@ -155,7 +155,6 @@ function UpNextBlock({ entries }: { entries: UpNextEntry[] }) {
   );
 }
 
-/** The one move a row shows: Done on Reading, Move to Reading elsewhere. The rest are in More. */
 /** The width under which riso.css hides a row's main move (keep the two in step). */
 const NARROW = "(max-width: 800px)";
 
@@ -183,6 +182,7 @@ function hostOf(url: string): string {
   }
 }
 
+/** The one move a row shows: Done on Reading, Move to Reading elsewhere. The rest are in More. */
 export function primaryMove(shelf: Shelf) {
   return movesFor(shelf)[0];
 }

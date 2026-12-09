@@ -2053,7 +2053,7 @@ button.large {
   margin: 0 8px 0 0;
 }
 
-/* The Library (milestone 15, decision 298): quiet rows with the primary move on hover or focus,
+/* The Library (milestone 15, decision 300): quiet rows with the primary move on hover or focus,
    More always there; Up next as a quiet numbered rail with the first entry marked. */
 .view-tabs {
   border-bottom-width: 1px;

@@ -20,11 +20,14 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
 
   // Focus starts in the links field, stays in the dialog while it is open (Tab wraps), and goes
   // back to whatever opened it on close (milestone 15).
+  // onClose is read through a ref so that a new function from the parent does not re-run this.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     field.current?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") close.current();
       if (e.key !== "Tab" || !form.current) return;
       const focusable = [
         ...form.current.querySelectorAll<HTMLElement>("textarea, input, button:not(:disabled)"),
@@ -44,7 +47,7 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
       window.removeEventListener("keydown", onKey);
       opener?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
