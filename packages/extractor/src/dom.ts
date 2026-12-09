@@ -317,6 +317,9 @@ export function normaliseFootnoteBacklinks(document: Document): void {
 /** Ad slot labels news sites print where an ad loads ("Advertisement", "Skip advertisement"). */
 const AD_LABEL = /^(skip\s+)?advertisement$/i;
 
+/** The most text a media player's figure holds outside its caption. */
+const MAX_PLAYER_TEXT = 120;
+
 /**
  * Removes furniture that generic extractors keep on news pages: the labels of ad slots (on a
  * long page, one every few paragraphs) and figures that hold only a media player, whose caption
@@ -329,6 +332,12 @@ export function removeNewsFurniture(document: Document): void {
   }
   for (const figure of Array.from(document.querySelectorAll("figure"))) {
     if (figure.querySelector("img, picture, svg, table, pre, math, blockquote")) continue;
+    // A player's own text is a label or two ("Video", the title, "Listen · 64 min"); a figure
+    // with more text than that outside its caption holds content, whatever its classes say.
+    let own = 0;
+    for (const child of Array.from(figure.children))
+      if (child.tagName !== "FIGCAPTION") own += (child.textContent ?? "").trim().length;
+    if (own > MAX_PLAYER_TEXT) continue;
     const player =
       figure.querySelector(
         'video, audio, [class*="player" i], button[aria-label^="Play" i], button[title^="Play" i]',

@@ -65,6 +65,21 @@ describe("links", () => {
 });
 
 describe("page clean-up", () => {
+  it("drops ad slot labels and figures that only hold a player, and keeps text figures", () => {
+    const text =
+      "A quoted exchange between two players, long enough to be the figure's content. ".repeat(3);
+    const document = prepared(
+      `<div><p>Advertisement</p><a href="#after">SKIP ADVERTISEMENT</a></div>
+       <figure id="video"><span>Video</span><nyt-betamax><span>The episode</span></nyt-betamax><figcaption>Summary</figcaption></figure>
+       <figure id="audio"><div class="nytd-player-container"><button aria-label="Play Audio"></button><span>Listen · 64 min</span></div></figure>
+       <figure id="quote"><div class="player-stats"><p>${text}</p></div></figure>`,
+    );
+    expect(document.body.textContent).not.toMatch(/advertisement/i);
+    expect(document.querySelector("#video")).toBeNull();
+    expect(document.querySelector("#audio")).toBeNull();
+    expect(document.querySelector("#quote")).not.toBeNull();
+  });
+
   it("removes hidden copies of a code block", () => {
     const document = prepared(`<pre hidden>copy</pre><pre><code>shown</code></pre>`);
     expect(Array.from(document.querySelectorAll("pre")).map((pre) => pre.textContent)).toEqual([
