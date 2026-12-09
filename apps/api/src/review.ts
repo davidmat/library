@@ -72,8 +72,9 @@ export async function dailyReview(
   const cardId = moved.length ? await reportChanges(db, userId, at) : null;
   await db
     .prepare("UPDATE users SET librarian_review_at = ? WHERE id = ?")
-    // A full batch may leave more behind: come back on the next scheduled check, not tomorrow.
-    .bind(results.length === AGE_PER_REVIEW ? at : at + DAY, userId)
+    // A batch that fully moved may leave more behind: come back on the next scheduled check, not
+    // tomorrow. Items that failed to move would match again, so a batch with failures waits a day.
+    .bind(moved.length === AGE_PER_REVIEW ? at : at + DAY, userId)
     .run();
   return { moved, cardId };
 }
