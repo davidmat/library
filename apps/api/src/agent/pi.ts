@@ -59,6 +59,7 @@ import { cardTools, instructionOf } from "./cards";
 import { encyclopediaTools } from "./encyclopedia";
 import { questionOnly } from "./gate";
 import { agentHost } from "./host";
+import { withOutputLimit } from "./output-limit";
 import { contextSections, LIBRARIAN_INSTRUCTIONS, OWNER_INSTRUCTIONS } from "./prompts";
 import {
   FORMAT_RULES,
@@ -211,7 +212,7 @@ export class Librarian extends DurableObject<Env> {
     agentName: "librarian",
     harness: async ({ storage, context, instrument }) => {
       const models = createModels();
-      models.setProvider((await this.models()).provider);
+      models.setProvider(withOutputLimit((await this.models()).provider));
       this.installExtension();
       return Harness.open(storage, instrument({ models, registry: this.registry }), context);
     },
