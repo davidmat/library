@@ -4,7 +4,7 @@ Last updated: 10/12/2026
 
 The analysis and the specification for the epic "Modern web standards (PWA and more)" ([#131](https://github.com/davidmat/library/issues/131), decision 380). Nothing on this page is built yet, apart from what "What the web app has today" lists. The build comes after milestone 18, in six pull requests, each with its own issue (see "How to build it").
 
-The owner asked on 09/12/2026 for the web app to adopt modern web standards, "PWA etc.", after an analysis. This page is that analysis: what each standard would give the Library, where it works today, what it costs on Cloudflare Workers, and a recommendation. The scope and the acceptance criteria were decided under the owner's standing instruction to decide on his own (decisions 480 to 493); he can change them before the build starts.
+The owner asked on 09/12/2026 for the web app to adopt modern web standards, "PWA etc.", after an analysis. This page is that analysis: what each standard would give the Library, where it works today, what it costs on Cloudflare Workers, and a recommendation. The scope and the acceptance criteria were decided under the owner's standing instruction to decide on his own (decisions 480 to 493); they are a proposal, each marked "Proposed" in `docs/decisions.md`, and no part of the build starts before the owner has confirmed or changed them.
 
 ## The short version
 
