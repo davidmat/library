@@ -35,7 +35,7 @@
       "key": "https://peps.python.org/pep-0850/",
       "url": "https://peps.python.org/pep-0850/",
       "title": "PEP 850: Wheel Variants: Providers",
-      "author": "Michał Górny , Jonathan Dekhtiar (jonathan@dekhtiar.com), Konstantin Schütze (konstin@mailbox.org), Ralf Gommers (ralf.gommers@gmail.com",
+      "author": "Michał Górny, Jonathan Dekhtiar, Konstantin Schütze, Ralf Gommers",
       "published": "2026-10-15T00:00:00Z",
       "words": 86,
       "start": "This PEP extends PEP 825 by defining how variant properties are governed and how"
@@ -44,7 +44,7 @@
       "key": "https://peps.python.org/pep-0849/",
       "url": "https://peps.python.org/pep-0849/",
       "title": "PEP 849: More Expressive Type Expressions",
-      "author": "Imogen Hergeth (python at imogen.tech)",
+      "author": "Imogen Hergeth",
       "published": "2026-09-20T00:00:00Z",
       "words": 77,
       "start": "Currently, the Python interpreter allows any expression to be used as an annotat"

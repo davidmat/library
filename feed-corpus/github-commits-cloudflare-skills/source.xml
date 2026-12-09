@@ -48,7 +48,7 @@ in place, rule precedence, and counting rules toward the program limit.
 Add the skill to the README and a Programmable Flow Protection row to the
 cloudflare skill.
 
-Co-Authored-By: Claude Opus 5.5 &amp;lt;noreply@anthropic.com&amp;gt;&lt;/pre&gt;
+Co-Authored-By: Claude Opus 5.5 &amp;lt;address@example.com&amp;gt;&lt;/pre&gt;
     </content>
   </entry>
   <entry>
@@ -84,7 +84,7 @@ Default new Workers and supported Vite apps to Vite+&lt;/pre&gt;
     <content type="html">
       &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;Apply suggestion from @MattieTK
 
-Co-authored-by: Matt ‘TK’ Taylor &amp;lt;matttaylor@cloudflare.com&amp;gt;&lt;/pre&gt;
+Co-authored-by: Matt ‘TK’ Taylor &amp;lt;address@example.com&amp;gt;&lt;/pre&gt;
     </content>
   </entry>
   <entry>
@@ -196,8 +196,8 @@ Co-Authored-By: Devin &amp;lt;158243242+devin-ai-integration[bot]@users.noreply.
 
 ---------
 
-Co-authored-by: dkozlov &amp;lt;dkozlov@cloudflare.com&amp;gt;
-Co-authored-by: karlo &amp;lt;karlo@cloudflare.com&amp;gt;
+Co-authored-by: dkozlov &amp;lt;address@example.com&amp;gt;
+Co-authored-by: karlo &amp;lt;address@example.com&amp;gt;
 Co-authored-by: Devin &amp;lt;158243242+devin-ai-integration[bot]@users.noreply.github.com&amp;gt;&lt;/pre&gt;
     </content>
   </entry>

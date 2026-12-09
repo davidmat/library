@@ -12,7 +12,7 @@ A live feed changes every hour. A test against it can fail with no code change, 
 
 ## Rights to the saved feeds
 
-The repository is public. Each feed belongs to its publisher and is kept only as a test fixture, cut to its first entries. A feed is removed on request: contact the repository owner. A licence for this project's code never covers `feed-corpus/`.
+The repository is public. Each feed belongs to its publisher and is kept only as a test fixture, cut to its first entries, with e-mail addresses replaced. A feed is removed on request: contact the repository owner. A licence for this project's code never covers `feed-corpus/`.
 
 ## Layout
 
@@ -44,11 +44,11 @@ feed-corpus/
 | `jsonfeed` | 6 | jsonfeed.org, Daring Fireball, Manton Reece, hnrss | JSON Feed 1.0 and 1.1 |
 | `generated` | 3 | Feeds made by `Olshansk/rss-feeds` | Feeds for sites that have none, served as `text/plain` ([#154](https://github.com/davidmat/library/issues/154)) |
 
-Eight feeds from the first list could not be captured from GitHub Actions and are left out: three Substack feeds refuse it, and five addresses failed or no longer exist. One more was dropped because its entries carry private e-mail addresses.
+Eight feeds from the first list could not be captured from GitHub Actions and are left out: three Substack feeds refuse it, and five addresses failed or no longer exist. One more, a feed of package updates, was dropped because it is mostly private people's addresses.
 
 ## How a feed is saved
 
-`scripts/capture-feeds.ts` fetches each feed once, as the feed connector does (same `Accept` and `User-Agent`, no cookies), and writes the bytes as they arrived: no decoding, no reformatting. The one exception is a signed token (a JWT) in a link, such as a subscriber's gift link that a publisher printed in a post: it is replaced by the word "scrubbed" (decision 445). `meta.json` keeps the response headers a reader depends on (`content-type`, `etag`, `last-modified`, `cache-control`), since the character set often comes from there.
+`scripts/capture-feeds.ts` fetches each feed once, as the feed connector does (same `Accept` and `User-Agent`, no cookies), and writes the bytes as they arrived: no decoding, no reformatting. Two things are replaced first, because the repository is public (decision 445): a signed token (a JWT) in a link, such as a subscriber's gift link that a publisher printed in a post, becomes the word "scrubbed", and every e-mail address becomes `address@example.com`, which keeps the shape of author fields such as "address (Name)". A test in `scripts/capture-feeds.test.ts` fails when a saved feed still holds either. `meta.json` keeps the response headers a reader depends on (`content-type`, `etag`, `last-modified`, `cache-control`), since the character set often comes from there.
 
 A feed is cut to its first 8 entries, or to 3 when those are still over 400 KB. The cut is made in the bytes, after an entry's closing tag, and everything after the last entry is kept, so what remains is exactly what the server sent. Only a JSON Feed that is cut is written again, as JSON. `meta.json` records how many entries were sent and kept.
 

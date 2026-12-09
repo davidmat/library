@@ -15,7 +15,7 @@ Join us live (usually Mondays at 5pm PT) https://discord.gg/gcQxNHAKCB
 Subscribe to our calendar: https://calendar.google.com/calendar/ical/c_318925f4185aa71c4524d0d6127f31058c9e21f29f017d48a0fca6f564969cd0%40group.calendar.google.com/public/basic.ics</description>
     <copyright>Oxide Computer Company</copyright>
     <podcast:guid>e8fef0e2-5ea4-507d-8632-5006f27c8a0a</podcast:guid>
-    <podcast:locked owner="ahl@oxidecomputer.com">no</podcast:locked>
+    <podcast:locked owner="address@example.com">no</podcast:locked>
     <podcast:person role="Host" href="https://ahl.dtrace.org/" img="https://img.transistorcdn.com/FfVMEKTkfKjizXxIVZzVcKPGusXvPPiDHbrUcWFIEO8/rs:fill:0:0:1/w:800/h:800/q:60/mb:500000/aHR0cHM6Ly9pbWct/dXBsb2FkLXByb2R1/Y3Rpb24udHJhbnNp/c3Rvci5mbS8yYjVl/NDY2NWFlOTNkODgz/MGQ5ZjYwZmFkMzdm/MmVmZC5wbmc.jpg">Adam Leventhal</podcast:person>
     <podcast:person role="Host" href="http://dtrace.org/blogs/bmc" img="https://img.transistorcdn.com/LYtBK7XuMLZ9xaR_rpnrXnakYlbZXZt9l9z8oR5QRdo/rs:fill:0:0:1/w:800/h:800/q:60/mb:500000/aHR0cHM6Ly9pbWct/dXBsb2FkLXByb2R1/Y3Rpb24udHJhbnNp/c3Rvci5mbS8yNGMy/MTdhMzVjYjM4N2Y5/ODk0OTZjZmFlN2Uy/ZjE3MS5qcGc.jpg">Bryan Cantrill</podcast:person>
     <language>en</language>

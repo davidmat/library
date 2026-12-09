@@ -7,7 +7,7 @@
   <subtitle>Master feed of news and updates from martinfowler.com</subtitle>
   <author>
     <name>Martin Fowler</name>
-    <email>martin@martinfowler.com</email>
+    <email>address@example.com</email>
     <uri>https://martinfowler.com</uri>
   </author>
   <updated>2026-12-05T20:10:00+05:30</updated>
@@ -18,7 +18,7 @@
     <id>https://martinfowler.com/fragments/2026-12-05.html</id>
     <author>
       <name>Martin Fowler</name>
-      <email>martin@martinfowler.com</email>
+      <email>address@example.com</email>
       <uri>https://martinfowler.com</uri>
     </author>
     <content type="html">&lt;p&gt;I’ve been on vacation for most of the last couple of weeks, enjoying exploring the gardens of Japan. While gazing at the colorful display of Japanese maples, I’ve monitored the growing saga about Jenson Huang and Nvidia and had some thoughts to share. However most of them were excellently expressed in &lt;a href="https://www.programmablemutter.com/p/silicon-valley-got-just-what-it-wanted"&gt;this post from Henry Farrell&lt;/a&gt;&lt;/p&gt;
@@ -130,7 +130,7 @@
     <id>https://martinfowler.com/fragments/2026-11-20.html</id>
     <author>
       <name>Martin Fowler</name>
-      <email>martin@martinfowler.com</email>
+      <email>address@example.com</email>
       <uri>https://martinfowler.com</uri>
     </author>
     <content type="html">&lt;p&gt;Marcus Borg recounts an experiment to investigate &lt;a href="https://codescene.com/blog/does-code-quality-affect-ai-token-costs"&gt;if healthy code was cheaper for agents to review&lt;/a&gt;.&lt;/p&gt;
@@ -253,7 +253,7 @@
     <id>tag:martinfowler.com,2026-11-18:Data-Contracts</id>
     <author>
       <name>Martin Fowler</name>
-      <email>martin@martinfowler.com</email>
+      <email>address@example.com</email>
       <uri>https://martinfowler.com</uri>
     </author>
     <content type="html">
@@ -279,7 +279,7 @@
     <id>tag:martinfowler.com,2026-11-17:Deterministic-Simulation-Testing</id>
     <author>
       <name>Martin Fowler</name>
-      <email>martin@martinfowler.com</email>
+      <email>address@example.com</email>
       <uri>https://martinfowler.com</uri>
     </author>
     <content type="html">
@@ -409,7 +409,7 @@
     <id>tag:martinfowler.com,2026-11-11:Tests-as-data--ensuring-AI-generated-code-does-what-we-want</id>
     <author>
       <name>Martin Fowler</name>
-      <email>martin@martinfowler.com</email>
+      <email>address@example.com</email>
       <uri>https://martinfowler.com</uri>
     </author>
     <content type="html">
@@ -437,7 +437,7 @@
     <id>https://martinfowler.com/fragments/2026-11-10.html</id>
     <author>
       <name>Martin Fowler</name>
-      <email>martin@martinfowler.com</email>
+      <email>address@example.com</email>
       <uri>https://martinfowler.com</uri>
     </author>
     <content type="html">&lt;p&gt;It’s that time of the year when the &lt;a href="https://www.thoughtworks.com/radar"&gt;November Thoughtworks Technology Radar&lt;/a&gt; appears. Again my colleagues have taken a sweep of the technologies that our teams have used in the field, and pulled together a summary of what’s popped up in the last six months. It’s been a busy half-year, one that again has been dominated by AI, and that’s reflected in the many AI blips on the radar.&lt;/p&gt;
@@ -550,7 +550,7 @@
     <id>tag:martinfowler.com,2026-11-10:Long-horizon-agents-and-durable-execution</id>
     <author>
       <name>Martin Fowler</name>
-      <email>martin@martinfowler.com</email>
+      <email>address@example.com</email>
       <uri>https://martinfowler.com</uri>
     </author>
     <content type="html">

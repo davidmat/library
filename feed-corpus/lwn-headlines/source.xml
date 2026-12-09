@@ -11,7 +11,7 @@
         <pubDate>Wed, 09 Dec 2026 16:34:35 +0000</pubDate>
         <lastBuildDate>Wed, 09 Dec 2026 16:34:35 +0000</lastBuildDate>
         <docs>https://www.rssboard.org/rss-specification</docs>
-        <webMaster>lwn@lwn.net</webMaster>
+        <webMaster>address@example.com</webMaster>
         <atom:link href="https://lwn.net/headlines/rss2"
     		rel="self" type="application/rss+xml"/>
     <item>
@@ -28,7 +28,7 @@ undue complexity to the scheduler code. The
 hierarchical constant bandwidth server&lt;/a&gt; is designed to address that problem.
 The patch series was posted by Yuri Andriaccio, although it contains work from
 Luca Abeni as well, and is now in its
-&lt;a href=&quot;https://lwn.net/ml/all/20261109163616.195264-1-yurand2000@gmail.com/&quot;&gt;
+&lt;a href=&quot;https://lwn.net/ml/all/address@example.com/&quot;&gt;
 seventh revision&lt;/a&gt;. It has prompted a lengthy discussion about what the
 user-visible interface for the bandwidth server should look like. There is a
 tradeoff to make between precise control and intuitive clarity; the

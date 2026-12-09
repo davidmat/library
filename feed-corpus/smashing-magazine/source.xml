@@ -148,7 +148,7 @@ More Smashing Books &amp; Goodies
 
 
 ]]></content:encoded>
-            <author>hello@smashingmagazine.com (Cosima Mielke)</author>
+            <author>address@example.com (Cosima Mielke)</author>
             <enclosure url="http://files.smashing.media/articles/maturing-design-systems-release/maturing-design-systems-topple-high-res-opt.png" length="0" type="image/png"/>
         </item>
         <item>
@@ -280,7 +280,7 @@ How Do You Keep It True Once It’s Written?
 <p>Should you throw your existing documentation out the window and restructure the whole thing for agents? Probably not yet. Should you go through it and write down the things you’ve been leaving people to work out for themselves (the props, the keys, the combinations that aren’t allowed)? Definitely. </p>
 <p>Our unloved design system only gets to be the saviour if it can answer the question it’s being asked. The pipe is already laid, so it’s worth an afternoon checking that you’re not serving poop through it. </p>
 ]]></content:encoded>
-            <author>hello@smashingmagazine.com (Luke Murphy)</author>
+            <author>address@example.com (Luke Murphy)</author>
             <enclosure url="http://files.smashing.media/articles/how-make-design-system-documentation-ai-ready/how-make-design-system-documentation-ai-ready.jpg" length="0" type="image/jpg"/>
         </item>
         <item>
@@ -597,7 +597,7 @@ Conclusion
 <p>Start with your own bug tracker. Pull the last five cross-browser bugs that reached users, write each one as a row with a browser, a condition, and a result someone can observe, then add the rows from the table above that apply to your stack.</p>
 <p>Automate the cheapest row first, usually the horizontal-scroll assertion, and run it on every commit in Chrome and Edge on Windows, Firefox, and Safari. The phone rows need real hardware, and TestMu AI runs the same scripts across 3,000+ browser and OS combinations and 50,000+ real devices, so every result in this article can be reproduced from one test suite.</p>
 ]]></content:encoded>
-            <author>hello@smashingmagazine.com (Naima Nasrullah)</author>
+            <author>address@example.com (Naima Nasrullah)</author>
             <enclosure url="http://files.smashing.media/articles/building-personal-cross-browser-testing-checklist/building-personal-cross-browser-testing-checklist.jpg" length="0" type="image/jpg"/>
         </item>
         <item>
@@ -882,7 +882,7 @@ Winter Morning
 Get Featured Next Month
 
 <p>Feeling inspired? We’ll publish the <strong>January wallpapers</strong> on December 31, so if you’d like to be part of the collection, please don’t hesitate to <a href="https://www.smashingmagazine.com/desktop-wallpaper-calendars-join-in/"><strong>submit your design</strong></a>. We are already looking forward to it!</p>]]></content:encoded>
-            <author>hello@smashingmagazine.com (Cosima Mielke)</author>
+            <author>address@example.com (Cosima Mielke)</author>
             <enclosure url="http://archive.smashing.media/assets/344dbf88-fdf9-42bb-adb4-46f01eedd629/a6b9bd64-491c-4be4-bb3e-0295fea6f0c6/dec-19-dear-moon-merry-christmas-preview-opt.png" length="0" type="image/png"/>
         </item>
         <item>
@@ -1138,7 +1138,7 @@ Single Ticket</a></li><li><a href="#">Team ticket</a></li></ul><div><h3>Single T
 
 
 ]]></content:encoded>
-            <author>hello@smashingmagazine.com (Iris Lješnjanin)</author>
+            <author>address@example.com (Iris Lješnjanin)</author>
             <enclosure url="http://files.smashing.media/articles/ai-conf/ai-conf-powered-by.png" length="0" type="image/png"/>
         </item>
         <item>
@@ -1195,7 +1195,7 @@ Keep The Speed: Move The Judgment With It
 <p>According to our data, the opportunity in front of teams is to build the practice around that toolset, so that <strong>human judgment is flagged, embedded, and acted on earlier, and more often</strong>.</p>
 <p>We’ve only scratched the surface of what our data tells us about AI and accessibility. If you’re curious about what else we found, check out the <a href="https://www.levelaccess.com/sodar26/?utm_medium=paidmedia&amp;utm_source=smashing-magazine&amp;utm_campaign=fy26q3-ic-sodar">2026 State of Digital Accessibility Report</a>. There’s plenty more to unpack.</p>
 ]]></content:encoded>
-            <author>hello@smashingmagazine.com (Andrew Chung)</author>
+            <author>address@example.com (Andrew Chung)</author>
             <enclosure url="http://files.smashing.media/articles/ai-sped-up-build-how-can-accessibility-testing-keep-up/ai-sped-up-build-how-can-accessibility-testing-keep-up.jpg" length="0" type="image/jpg"/>
         </item>
         <item>
@@ -1337,7 +1337,7 @@ Bringing The Results Into The Room
 <li>“<a href="https://www.simonandschuster.net/books/Diffusion-of-Innovations-5th-Edition/Everett-M-Rogers/9780743222099?utm_source=chatgpt.com">Diffusion of Innovations</a>”, Rogers, E. M. (2003)</li>
 </ul>
 ]]></content:encoded>
-            <author>hello@smashingmagazine.com (Victor Yocco)</author>
+            <author>address@example.com (Victor Yocco)</author>
             <enclosure url="http://files.smashing.media/articles/should-you-add-au-audit-product-teams/should-you-add-ai-audit-product-teams.jpg" length="0" type="image/jpg"/>
         </item>
         <item>
@@ -1392,9 +1392,9 @@ Join in-house UX community<div></div></a><p>For in-house UX teams. Founder rate 
 <a href="https://agencyacademy.boagworld.com/join?offer=November">
 Join Agency community<div></div></a><p>For freelancers and agency owners. With the Smashing price until the end of November.</p></div></div></div>
 
-<p>Whichever fits, I’d love to see you there. And if you have questions first, just email me at <a href="mailto:paul@boagworld.com">paul@boagworld.com</a>. I read and respond to every one.</p>
+<p>Whichever fits, I’d love to see you there. And if you have questions first, just email me at <a href="mailto:address@example.com">address@example.com</a>. I read and respond to every one.</p>
 ]]></content:encoded>
-            <author>hello@smashingmagazine.com (Paul Boag)</author>
+            <author>address@example.com (Paul Boag)</author>
             <enclosure url="http://files.smashing.media/articles/ux-insiders-community-in-house-ux-people/ux-insiders-community-in-house-ux-people.jpg" length="0" type="image/jpg"/>
         </item>
     </channel>

@@ -1007,7 +1007,7 @@ Users can place the volumetric scene anywhere in their space, and the live link 
 <p>Apple firmly believes user privacy is a fundamental human right. If websites could detect when a user has enabled Adaptive Dark Mode, that would increase the amount of fingerprintable information and weaken privacy protections against trackers.</p>
 <p>As a result, Safari prevents websites from detecting when Adaptive Dark Mode has been applied. JavaScript that queries CSS colors will get the original authored colors, not the transformed ones. Any images drawn into canvas render in their original form.</p>
 <h2>Feedback</h2>
-<p>If you manage a website or web app, and would like to discuss how Adaptive Dark Mode is adapting your project, feel free to reach out at <a href="mailto:web-evangelist@apple.com">web-evangelist@apple.com</a>.</p>
+<p>If you manage a website or web app, and would like to discuss how Adaptive Dark Mode is adapting your project, feel free to reach out at <a href="mailto:address@example.com">address@example.com</a>.</p>
 <p>If you try out Adaptive Dark Mode as a user, and find a site that does not work well, we’d love for you to file a report with <a href="https://feedbackassistant.apple.com/">Feedback Assistant</a>. (Learn more about <a href="https://developer.apple.com/bug-reporting/">filing Feedback</a>).</p>
 ]]></content:encoded>
 					

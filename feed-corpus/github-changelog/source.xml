@@ -195,7 +195,7 @@
 <p>With this release:</p>
 <ul>
 <li>If you add your personal email on GitHub.com or an EMU admin email that matches a verified email on an owner's account for that organization or enterprise, it's verified immediately with no extra steps.</li>
-<li>Billing contacts that haven't been verified, including shared aliases like <code>ap@company.com</code>, show an <strong>Unverified</strong> badge and continue receiving billing emails.</li>
+<li>Billing contacts that haven't been verified, including shared aliases like <code>address@example.com</code>, show an <strong>Unverified</strong> badge and continue receiving billing emails.</li>
 <li>The billing contacts page shows a banner when any contact is unverified, and admins can resend the verification email from there.</li>
 <li>For billing contacts you added before this release, select <strong>Resend verification</strong>. If the address matches a verified email on an owner's account for that organization or enterprise, it's verified right away without sending an email. Otherwise, the contact needs to verify through the email link.</li>
 </ul>

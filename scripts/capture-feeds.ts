@@ -1,7 +1,7 @@
 /**
  * Captures the feeds listed in feed-corpus/capture.txt that have no source file yet
  * (docs/feed-corpus.md, "Adding a feed"). Each feed is fetched once, the way the feed connector
- * fetches it, and saved as the server sent it, byte for byte (signed tokens in links aside, see
+ * fetches it, and saved as the server sent it, byte for byte (signed tokens and e-mail addresses aside, see
  * `scrub`), with the response headers a reader depends on. A long feed is cut to its first entries so the corpus stays small: the cut is made
  * in the bytes, after an entry's closing tag, so everything kept is still exactly what was sent.
  * Feeds that fail are skipped and reported. expected.json is written afterwards.
@@ -79,13 +79,25 @@ export function trimJson(bytes: Buffer, keep: number): Trimmed {
   };
 }
 
+const TOKEN = /eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.[\w-]{8,}/g;
+const ADDRESS = /(?<![@\w.+-])[\w.+-]*[A-Za-z0-9_]@(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}/g;
+/** What looks like an address and is not: `banner@2x.webp`, `git@github.com:owner/repo`. */
+const NOT_AN_ADDRESS = /^git@|@\dx\.|\.(?:png|jpe?g|gif|webp|avif|jxl|svg|mp[34]|css|js)$/i;
+/** What an e-mail address is replaced by: still an address, so author formats keep their shape. */
+export const PLACEHOLDER_ADDRESS = "address@example.com";
+
 /**
- * Replaces signed tokens (JWTs) that publishers leave in links, such as a subscriber's gift link,
- * with the word "scrubbed". Nothing else in a feed is changed.
+ * The two changes made to a feed's bytes before it is saved (decision 445). Signed tokens (JWTs)
+ * that publishers leave in links, such as a subscriber's gift link, become the word "scrubbed",
+ * and every e-mail address becomes `address@example.com`: feeds name their authors, and people
+ * quoted in them, by address, and the repository is public. A fediverse handle (`@name@host`) is
+ * not an address and stays. Nothing else is changed.
  */
 export function scrub(bytes: Buffer): Buffer {
   const text = bytes.toString("latin1");
-  const clean = text.replace(/eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}/g, "scrubbed");
+  const clean = text
+    .replace(TOKEN, "scrubbed")
+    .replace(ADDRESS, (address) => (NOT_AN_ADDRESS.test(address) ? address : PLACEHOLDER_ADDRESS));
   return clean === text ? bytes : Buffer.from(clean, "latin1");
 }
 

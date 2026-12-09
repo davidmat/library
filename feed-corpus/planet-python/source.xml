@@ -76,7 +76,7 @@ dt = datetime(2026, 12, 7, 16, 2, tzinfo=timezone.utc)&lt;/code&gt;&lt;/pre&gt;
 &lt;h2 id=&quot;where-to-start&quot;&gt;Where to start&lt;/h2&gt;
 &lt;p&gt;If you're comfortable with basic Git, try &lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://terminal.belderbos.dev/missions/first-contribution/&quot;&gt;First Contribution&lt;/a&gt;. You find an old port setting with the shell, update the config and docs in Vim, then commit the fix on a branch. It feels like the kind of small ticket you'd get when joining a project.&lt;/p&gt;
 &lt;p&gt;You can also &lt;a rel=&quot;noopener external&quot; target=&quot;_blank&quot; href=&quot;https://terminal.belderbos.dev/missions/&quot;&gt;browse the missions&lt;/a&gt; and start wherever you have a gap. The pilot has beginner exercises as well as an outage that asks you to find failed requests and revert a bad change. There's nothing to install because unkernel runs Linux in your browser via WebAssembly. Your rank grows as you solve missions, even when you play as a guest. Sign in if you want to take your progress and rank with you across browsers.&lt;/p&gt;
-&lt;p&gt;If you try a mission, I'd love to hear where you got stuck and whether the feedback helped you take the next step. &lt;a href=&quot;mailto:bob@belderbos.dev&quot;&gt;Email me&lt;/a&gt;.&lt;/p&gt;</description>
+&lt;p&gt;If you try a mission, I'd love to hear where you got stuck and whether the feedback helped you take the next step. &lt;a href=&quot;mailto:address@example.com&quot;&gt;Email me&lt;/a&gt;.&lt;/p&gt;</description>
 	<pubDate>Tue, 08 Dec 2026 00:00:00 +0000</pubDate>
 </item>
 <item>

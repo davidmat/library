@@ -1,5 +1,15 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { KEEP_ENTRIES, parseFeedList, scrub, trim, trimJson, trimXml } from "./capture-feeds.ts";
+import {
+  KEEP_ENTRIES,
+  PLACEHOLDER_ADDRESS,
+  parseFeedList,
+  scrub,
+  trim,
+  trimJson,
+  trimXml,
+} from "./capture-feeds.ts";
 
 const rss = (items: number, body = "x") =>
   Buffer.from(
@@ -54,17 +64,33 @@ describe("feed capture", () => {
     expect(JSON.parse(cut.body.toString()).items).toEqual([1, 2]);
   });
 
-  it("scrubs signed tokens from links and nothing else", () => {
+  it("scrubs signed tokens and e-mail addresses and nothing else", () => {
     const token = `${"eyJhbGciOiJIUzI1NiJ9"}.${"eyJzb3VyY2UiOiJ4In0"}.${"c2lnbmF0dXJlLXZhbHVl"}`;
     const feed = Buffer.from(
-      `<a href="https://example.com/a?accessToken=${token}&x=1">caf\xe9</a>`,
+      `<author>jo.doe+feeds@mail.example.org (Jo Doe)</author><a href="https://example.com/a?accessToken=${token}&x=1">caf\xe9</a>`,
       "latin1",
     );
     expect(scrub(feed).toString("latin1")).toBe(
-      '<a href="https://example.com/a?accessToken=scrubbed&x=1">caf\xe9</a>',
+      `<author>${PLACEHOLDER_ADDRESS} (Jo Doe)</author><a href="https://example.com/a?accessToken=scrubbed&x=1">caf\xe9</a>`,
     );
-    const plain = Buffer.from("<item>eyJ is not a token</item>");
+    const plain = Buffer.from(
+      "<item>eyJ is not a token, banner@2x.webp is a picture, git@github.com:a/b.git a remote, @jo@mastodon.social a handle</item>",
+    );
     expect(scrub(plain)).toBe(plain);
+  });
+
+  it("finds nothing left to scrub in the saved feeds", () => {
+    const corpus = new URL("../feed-corpus/", import.meta.url).pathname;
+    const dirty: string[] = [];
+    for (const slug of readdirSync(corpus)) {
+      for (const name of ["source.xml", "source.json"]) {
+        const file = join(corpus, slug, name);
+        if (!existsSync(file)) continue;
+        const bytes = readFileSync(file);
+        if (scrub(bytes) !== bytes) dirty.push(`${slug}/${name}`);
+      }
+    }
+    expect(dirty).toEqual([]);
   });
 
   it("keeps fewer entries when the first ones are very large", () => {

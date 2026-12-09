@@ -11,7 +11,7 @@
         <generator>Medium</generator>
         <lastBuildDate>Wed, 09 Dec 2026 16:35:05 GMT</lastBuildDate>
         <atom:link href="https://medium.com/feed/tag/programming" rel="self" type="application/rss+xml"/>
-        <webMaster><![CDATA[yourfriends@medium.com]]></webMaster>
+        <webMaster><![CDATA[address@example.com]]></webMaster>
         <atom:link href="http://medium.superfeedr.com" rel="hub"/>
         <item>
             <title><![CDATA[Why Codex Limits Run Out So Fast in Team Environments: What’s Actually Draining the Quota and How…]]></title>

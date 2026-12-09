@@ -497,7 +497,7 @@ end
 <p>The increased verbosity does nothing to make N+1s less likely, which are still easy to introduce in a loop, especially with layers of indirection. It also makes them harder to fix because there might be a lot of refactoring involved. One of the first bugs I ever fixed coming onto the job was an N+1:</p>
 
 <pre><code class="language-git-commit">commit de58e3552eaef78c9b3d7779ddf9c646d5009985
-Author: Brandur &lt;brandur@brandur.org&gt;
+Author: Brandur &lt;address@example.com&gt;
 Date:   Thu Jun 3 13:06:56 2021 -0700
 
     Fix N+1 query getting replicas on cluster list
@@ -1470,7 +1470,7 @@ func (SortArgs) Kind() string { return &quot;sort&quot; }
 
 <p>And I&rsquo;m sure there&rsquo;s many I&rsquo;ve forgotten. Every new Postgres release brings dozens of small improvements and optimizations, and they add up.</p>
 
-<p>Also exciting is the <a href="https://www.postgresql.org/message-id/CAAhFRxiQsRs2Eq5kCo9nXE3HTugsAAJdSQSmxncivebAxdmBjQ@mail.gmail.com">potential addition of a transaction timeout setting</a>. Postgres has timeouts for individual statements and being idle in a transaction, but not for the total duration of a transaction. Like with many OLTP operations, long-lived transactions are hazardous for job queues, and it&rsquo;ll be a big improvement to be able to put an upper bound them.</p>
+<p>Also exciting is the <a href="https://www.postgresql.org/message-id/address@example.com">potential addition of a transaction timeout setting</a>. Postgres has timeouts for individual statements and being idle in a transaction, but not for the total duration of a transaction. Like with many OLTP operations, long-lived transactions are hazardous for job queues, and it&rsquo;ll be a big improvement to be able to put an upper bound them.</p>
 
 <h2 id="try-it" class="link"><a href="#try-it">Try it</a></h2>
 

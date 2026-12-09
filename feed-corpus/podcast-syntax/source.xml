@@ -22,7 +22,7 @@
     </content:encoded>
     <itunes:owner>
       <itunes:name>Wes Bos</itunes:name>
-      <itunes:email>wes@wesbos.com</itunes:email>
+      <itunes:email>address@example.com</itunes:email>
     </itunes:owner>
     <itunes:image href="https://megaphone-images.spotifycdn.com/podcasts/5197fe5a-42f7-11f0-affd-87d9985a1760/image/c86a54acd72683732c4773e25bf0ae14.png?max-w=3000&amp;max-h=3000&amp;fit=crop&amp;auto=format,compress"/>
     <itunes:category text="Technology">

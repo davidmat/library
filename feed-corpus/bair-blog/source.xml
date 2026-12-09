@@ -2105,12 +2105,12 @@
 &lt;ul&gt;
   &lt;li&gt;&lt;strong&gt;Run it yourself.&lt;/strong&gt; All 48 tasks, evaluators and the judge are public at &lt;a href=&quot;https://github.com/FrontierCS/FrontierCS-2&quot;&gt;github.com/FrontierCS/FrontierCS-2&lt;/a&gt;. It installs into your own AWS account; GPU tasks also use Modal, and any OpenAI-compatible model endpoint works.&lt;/li&gt;
   &lt;li&gt;&lt;strong&gt;Know the cost.&lt;/strong&gt; A full 48-task evaluation of Claude Opus 5.5 runs about &lt;span class=&quot;tex2jax_ignore&quot;&gt;$1,000&lt;/span&gt; in API fees, &lt;span class=&quot;tex2jax_ignore&quot;&gt;$300&lt;/span&gt; in GPU time and &lt;span class=&quot;tex2jax_ignore&quot;&gt;$100&lt;/span&gt; in CPU.&lt;/li&gt;
-  &lt;li&gt;&lt;strong&gt;Get on the leaderboard.&lt;/strong&gt; Email per-task scores to both &lt;a href=&quot;mailto:qmang@berkeley.edu&quot;&gt;qmang@berkeley.edu&lt;/a&gt; and &lt;a href=&quot;mailto:wenhao.chai@princeton.edu&quot;&gt;wenhao.chai@princeton.edu&lt;/a&gt;.&lt;/li&gt;
+  &lt;li&gt;&lt;strong&gt;Get on the leaderboard.&lt;/strong&gt; Email per-task scores to both &lt;a href=&quot;mailto:address@example.com&quot;&gt;address@example.com&lt;/a&gt; and &lt;a href=&quot;mailto:address@example.com&quot;&gt;address@example.com&lt;/a&gt;.&lt;/li&gt;
   &lt;li&gt;&lt;strong&gt;Inspect every run.&lt;/strong&gt; Full trajectories are on &lt;a href=&quot;https://huggingface.co/datasets/FrontierCS2/FrontierCS-2-runs&quot;&gt;Hugging Face&lt;/a&gt; and the Kaggle benchmark page.&lt;/li&gt;
   &lt;li&gt;&lt;strong&gt;A private set is coming.&lt;/strong&gt; Beyond the public 48, we hold more than 100 private tasks, to be announced later, that keep the benchmark ahead of contamination.&lt;/li&gt;
 &lt;/ul&gt;
 
-&lt;p&gt;Blog correspondence: &lt;a href=&quot;mailto:lihanc@berkeley.edu&quot;&gt;lihanc@berkeley.edu&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Blog correspondence: &lt;a href=&quot;mailto:address@example.com&quot;&gt;address@example.com&lt;/a&gt;&lt;/p&gt;
 
 &lt;h2 id=&quot;acknowledgments&quot;&gt;Acknowledgments&lt;/h2&gt;
 
