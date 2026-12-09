@@ -1,8 +1,8 @@
 import type { Item, Me, Shelf, ShelfCounts, UpNextEntry } from "@library/schema";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { DropZone } from "./DropZone";
-import { Empty, PageHeader } from "./Layout";
+import { Empty, Failure, Loading, Menu, PageHeader } from "./Layout";
 
 const STATUS_LABEL: Record<Item["status"], string> = {
   queued: "Saving…",
@@ -31,19 +31,29 @@ export const SHELF_LABEL: Record<Shelf, string> = {
 
 /** The Library's views, as tabs: a shelf each except Done, and All, which includes Done. */
 export type LibraryView = "reading" | "reference" | "stacks" | "all";
-const VIEWS: { view: LibraryView; label: string; lede: string }[] = [
-  { view: "reading", label: "Reading", lede: "What you mean to read, watch or listen to." },
+const VIEWS: { view: LibraryView; label: string; empty: string }[] = [
+  {
+    view: "reading",
+    label: "Reading",
+    empty:
+      "Nothing to read. What you mean to read, watch or listen to lands here: add a link or a file, drop one on this page, or save from the browser extension.",
+  },
   {
     view: "reference",
     label: "Reference",
-    lede: "Repos, tools and pages you use rather than read.",
+    empty: "No reference items. Repos, tools and pages you use rather than read go here.",
   },
   {
     view: "stacks",
     label: "Stacks",
-    lede: "What you archived or left untouched for 30 days. Kept and searchable.",
+    empty:
+      "Nothing in the Stacks. What you archive, or leave untouched for 30 days, is kept here and stays searchable.",
   },
-  { view: "all", label: "All", lede: "Everything, finished items included." },
+  {
+    view: "all",
+    label: "All",
+    empty: "Nothing saved yet. Add a link or a file, or drop one here.",
+  },
 ];
 
 /** The view a Library address asks for: `?shelf=` names it, Reading by default. */
@@ -109,15 +119,27 @@ export function ProgressBar({ item }: { item: Item }) {
   );
 }
 
-/** Up next: the Librarian's five from the Reading shelf, each with its reason. */
+/** "Saved 3 hours ago": how long ago something happened, in the owner's words. */
+export function ago(at: number, now = Date.now()): string {
+  const minutes = Math.round((now - at) / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days} d ago`;
+  return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** Up next: the Librarian's five from the Reading shelf, a quiet rail with the first one marked. */
 function UpNextBlock({ entries }: { entries: UpNextEntry[] }) {
   if (!entries.length) return null;
   return (
     <section className="up-next split-side" aria-label="Up next">
       <h2>Up next</h2>
-      <ol className="cards compact">
+      <ol className="up-next-list">
         {entries.map(({ item, reason, rank }) => (
-          <li key={item.id}>
+          <li key={item.id} className={rank === 1 ? "card focal" : undefined}>
             <span className="rank">{rank}</span>
             <div className="grow item-row">
               <a className="item-title" href={`/items/${encodeURIComponent(item.id)}`}>
@@ -133,10 +155,55 @@ function UpNextBlock({ entries }: { entries: UpNextEntry[] }) {
   );
 }
 
+/** The width under which riso.css hides a row's main move (keep the two in step). */
+const NARROW = "(max-width: 800px)";
+
+/** Whether the screen is narrow enough that a row's main move lives in its menu. */
+function useNarrow(): boolean {
+  const query = () => (typeof window.matchMedia === "function" ? window.matchMedia(NARROW) : null);
+  const [narrow, setNarrow] = useState(() => query()?.matches ?? false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the query is fixed.
+  useEffect(() => {
+    const list = query();
+    if (!list) return;
+    const change = () => setNarrow(list.matches);
+    list.addEventListener("change", change);
+    return () => list.removeEventListener("change", change);
+  }, []);
+  return narrow;
+}
+
+/** The address's host, for items saved without a site name. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+/** The one move a row shows: Done on Reading, Move to Reading elsewhere. The rest are in More. */
+export function primaryMove(shelf: Shelf) {
+  return movesFor(shelf)[0];
+}
+
+/** True when a key press is meant for a field, not a shortcut. */
+function typing(event: KeyboardEvent) {
+  const target = event.target;
+  return (
+    event.metaKey ||
+    event.ctrlKey ||
+    event.altKey ||
+    (target instanceof Element &&
+      !!target.closest("input, textarea, select, [contenteditable='true'], [role='dialog']"))
+  );
+}
+
 /**
  * The signed-in home page: the Library, with a tab per view (Reading, Reference, Stacks, All),
- * newest save first, and Up next beside Reading. Rows carry their progress and the owner's moves.
- * Links and files dropped anywhere on the page are saved.
+ * newest save first, and Up next beside Reading. Rows are quiet (decision 300): title, source,
+ * age and progress, with the primary move on hover or focus and the rest under More. `j` and `k`
+ * move along the rows, `e` marks the focused row Done and `a` archives it.
  */
 export function Library({
   api,
@@ -152,8 +219,10 @@ export function Library({
   const [shown, setShown] = useState(PAGE_SIZE);
   const [counts, setCounts] = useState<ShelfCounts | null>(null);
   const [upNext, setUpNext] = useState<UpNextEntry[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; undo: () => Promise<void> } | null>(null);
+  const list = useRef<HTMLUListElement>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -167,8 +236,9 @@ export function Library({
       setNext(page.next);
       setCounts(shelfCounts);
       setUpNext(ranked.entries);
+      setLoadError(null);
     } catch (e) {
-      setError((e as Error).message);
+      setLoadError((e as Error).message);
     }
   }, [api, shown, view]);
 
@@ -221,11 +291,56 @@ export function Library({
       });
     });
 
-  const current = VIEWS.find((v) => v.view === view) ?? VIEWS[0];
+  // Row shortcuts: j and k move along the rows; e (Done) and a (Archive) act on the focused one.
+  // The focused row is the one holding focus anywhere inside it (title, button or menu); after a
+  // move takes it off the list, focus goes to the row that took its place.
+  const lastRow = useRef(-1);
+  const refocus = useRef<number | null>(null);
+  useEffect(() => {
+    if (refocus.current === null || !list.current || !items) return;
+    const links = list.current.querySelectorAll<HTMLAnchorElement>("a.item-title");
+    links[Math.min(refocus.current, links.length - 1)]?.focus();
+    refocus.current = null;
+  }, [items]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: move reads the latest items.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (typing(event) || !list.current) return;
+      if (!["j", "k", "e", "a"].includes(event.key)) return;
+      const rows = [...list.current.querySelectorAll<HTMLElement>(":scope > li")];
+      const inside = rows.findIndex((row) => row.contains(document.activeElement));
+      if (inside >= 0) lastRow.current = inside;
+      const links = rows.map((row) => row.querySelector<HTMLAnchorElement>("a.item-title"));
+      if (event.key === "j" || event.key === "k") {
+        const at = inside >= 0 ? inside : -1;
+        const to =
+          at < 0
+            ? Math.min(Math.max(lastRow.current, 0), rows.length - 1)
+            : event.key === "j"
+              ? Math.min(at + 1, rows.length - 1)
+              : Math.max(at - 1, 0);
+        links[to]?.focus();
+        lastRow.current = to;
+        event.preventDefault();
+        return;
+      }
+      const item = inside >= 0 ? items?.[inside] : undefined;
+      if (!item) return;
+      const to = event.key === "e" ? "done" : "stacks";
+      if (movesFor(item.shelf).some((m) => m.to === to)) {
+        event.preventDefault();
+        refocus.current = inside;
+        void move(item, to);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [items]);
+
   return (
     <DropZone api={api} onSaved={() => void refresh()}>
       <section>
-        <PageHeader title="Library" lede={current?.lede} />
+        <PageHeader title="Library" />
         <nav className="view-tabs" aria-label="Library views">
           {VIEWS.map((v) => (
             <a
@@ -239,6 +354,7 @@ export function Library({
           ))}
         </nav>
         {error && <p role="alert">{error}</p>}
+        {loadError && items !== null ? <p role="alert">{loadError}</p> : null}
         {notice && (
           <p className="undo-notice" role="status">
             <span>{notice.text}</span>
@@ -257,80 +373,32 @@ export function Library({
         )}
         <div className={view === "reading" && upNext.length ? "split" : undefined}>
           <div>
-            {items === null ? (
-              <p>Loading…</p>
+            {loadError && items === null ? (
+              <Failure message={loadError} onRetry={() => void refresh()} />
+            ) : items === null ? (
+              <Loading rows={6} />
             ) : items.length === 0 ? (
-              <Empty>
-                {view === "reading"
-                  ? "Nothing to read. Add a link or a file, drop one here, or use the browser extension."
-                  : view === "stacks"
-                    ? "Nothing in the Stacks."
-                    : view === "reference"
-                      ? "No reference items. Repos and tools you save go here."
-                      : "Nothing saved yet. Add a link or a file, or drop one here."}
+              <Empty
+                action={
+                  view === "stacks" ? (
+                    <a className="button" href="/deleted">
+                      Open Deleted
+                    </a>
+                  ) : undefined
+                }
+              >
+                {VIEWS.find((v) => v.view === view)?.empty}
               </Empty>
             ) : (
-              <ul aria-label="Saved items" className="cards">
+              <ul aria-label="Saved items" className="cards lib-rows" ref={list}>
                 {items.map((item) => (
-                  <li key={item.id} className="card-row">
-                    <div className="grow item-row">
-                      <a className="item-title" href={`/items/${encodeURIComponent(item.id)}`}>
-                        {item.title ?? item.url}
-                      </a>
-                      <small className="meta">
-                        {item.url.startsWith("upload:") ? (
-                          "Uploaded file"
-                        ) : (
-                          <a href={item.url} rel="noopener noreferrer">
-                            {item.site}
-                          </a>
-                        )}
-                        {item.type !== "article" && (
-                          <>
-                            {" "}
-                            · <span data-testid="type">{TYPE_LABEL[item.type]}</span>
-                          </>
-                        )}
-                        {view === "all" && (
-                          <>
-                            {" "}
-                            · <span data-testid="shelf">{SHELF_LABEL[item.shelf]}</span>
-                          </>
-                        )}
-                        {item.status !== "ready" && (
-                          <>
-                            {" "}
-                            · <span data-testid="status">{STATUS_LABEL[item.status]}</span>
-                          </>
-                        )}
-                        {item.status === "failed" && item.error ? ` (${item.error})` : ""}
-                      </small>
-                      <ProgressBar item={item} />
-                    </div>
-                    <div className="row-actions small">
-                      {movesFor(item.shelf).map((m) => (
-                        <button
-                          key={m.to}
-                          type="button"
-                          className="small"
-                          aria-label={`${m.label}: ${item.title ?? item.url}`}
-                          onClick={() => void move(item, m.to)}
-                        >
-                          {m.label}
-                        </button>
-                      ))}
-                      {item.shelf === "stacks" ? (
-                        <button
-                          type="button"
-                          className="small row-delete"
-                          aria-label={`Delete ${item.title ?? item.url}`}
-                          onClick={() => void remove(item)}
-                        >
-                          Delete
-                        </button>
-                      ) : null}
-                    </div>
-                  </li>
+                  <LibraryRow
+                    key={item.id}
+                    item={item}
+                    showShelf={view === "all"}
+                    onMove={(to) => void move(item, to)}
+                    onDelete={() => void remove(item)}
+                  />
                 ))}
               </ul>
             )}
@@ -339,13 +407,122 @@ export function Library({
                 Show more
               </button>
             )}
+            {view === "stacks" && items?.length ? (
+              <p className="meta list-foot">
+                Deleted items wait in <a href="/deleted">Deleted</a> until you empty it.
+              </p>
+            ) : null}
           </div>
           {view === "reading" ? <UpNextBlock entries={upNext} /> : null}
         </div>
-        <p className="meta">
-          <a href="/deleted">Deleted items</a>
-        </p>
       </section>
     </DropZone>
+  );
+}
+
+/** One quiet row: title, source, age, state and progress; the primary move, then More. */
+function LibraryRow({
+  item,
+  showShelf,
+  onMove,
+  onDelete,
+}: {
+  item: Item;
+  showShelf: boolean;
+  onMove: (to: Shelf) => void;
+  onDelete: () => void;
+}) {
+  const title = item.title ?? item.url;
+  const [primary, ...rest] = movesFor(item.shelf);
+  const narrow = useNarrow();
+  return (
+    <li className="card-row lib-row">
+      <div className="grow item-row">
+        <a className="item-title" href={`/items/${encodeURIComponent(item.id)}`}>
+          {title}
+        </a>
+        <small className="meta">
+          {item.url.startsWith("upload:") ? (
+            "Uploaded file"
+          ) : (
+            <a href={item.url} rel="noopener noreferrer">
+              {item.site ?? hostOf(item.url)}
+            </a>
+          )}
+          {item.type !== "article" && (
+            <>
+              {" "}
+              · <span data-testid="type">{TYPE_LABEL[item.type]}</span>
+            </>
+          )}
+          {showShelf && (
+            <>
+              {" "}
+              · <span data-testid="shelf">{SHELF_LABEL[item.shelf]}</span>
+            </>
+          )}
+          {item.status !== "ready" ? (
+            <>
+              {" "}
+              ·{" "}
+              <span
+                data-testid="status"
+                className={item.status === "failed" ? "failed" : undefined}
+              >
+                {STATUS_LABEL[item.status]}
+              </span>
+            </>
+          ) : (
+            <> · {ago(item.createdAt)}</>
+          )}
+          {item.status === "failed" && item.error ? ` (${item.error})` : ""}
+        </small>
+        <ProgressBar item={item} />
+      </div>
+      <div className="row-actions">
+        {primary ? (
+          <button
+            type="button"
+            className="small row-primary"
+            aria-label={`${primary.label}: ${title}`}
+            onClick={() => onMove(primary.to)}
+          >
+            {primary.label}
+          </button>
+        ) : null}
+        <Menu label={`More for ${title}`}>
+          {/* Phones hide the row's button (riso.css), so the main move leads the menu there. */}
+          {narrow && primary ? (
+            <button type="button" onClick={() => onMove(primary.to)}>
+              {primary.label}
+            </button>
+          ) : null}
+          {rest.map((m) => (
+            <button
+              key={m.to}
+              type="button"
+              aria-label={`${m.label}: ${title}`}
+              onClick={() => onMove(m.to)}
+            >
+              {m.label}
+            </button>
+          ))}
+          {item.url.startsWith("upload:") ? null : (
+            <a href={item.url} rel="noopener noreferrer" target="_blank">
+              Open original
+            </a>
+          )}
+          <hr />
+          <button
+            type="button"
+            className="danger"
+            aria-label={`Delete ${title}`}
+            onClick={onDelete}
+          >
+            Delete
+          </button>
+        </Menu>
+      </div>
+    </li>
   );
 }

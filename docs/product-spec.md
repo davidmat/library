@@ -123,7 +123,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 - **Order:** newest save first.
 - **Progress:** every row shows a thin progress bar. Reaching the end of an item never moves it; the reader then offers Done, and the row shows "Finished?" beside the bar.
 - **Up next:** a block of five beside the list on desktop and above it on a phone, with a one-line reason each. It ranks the Reading shelf, may include a Stacks item worth a second look, and is re-ranked whenever the Library changes. It is never a Bulletin card.
-- **Row actions:** Done, Archive, Keep as reference or Move to Reading, and Delete on Stacks rows; each move can be undone at once. Add to Collection is in the reader for now (decision 255).
+- **Row actions:** the shelf's main move (Done, or Move to Reading) on the row; the other moves (Archive, Keep as reference), Open original and Delete in the row's menu, on every shelf (decision 300); each move can be undone at once. Add to Collection is in the reader for now (decision 255).
 
 ## Reading
 

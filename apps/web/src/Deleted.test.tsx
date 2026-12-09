@@ -56,6 +56,7 @@ describe("deleting from the library", () => {
     };
     render(<Library api={api} view="stacks" />);
     const list = await screen.findByRole("list", { name: "Saved items" });
+    fireEvent.click(within(list).getByRole("button", { name: "More for Delete me" }));
     fireEvent.click(within(list).getByRole("button", { name: "Delete Delete me" }));
     const notice = await screen.findByRole("status");
     expect(notice.textContent).toContain("Deleted “Delete me”");
@@ -95,7 +96,7 @@ describe("the Deleted page", () => {
     fireEvent.click(
       within(second as HTMLElement).getByRole("button", { name: "Yes, delete permanently" }),
     );
-    await screen.findByText("Nothing deleted.");
+    await screen.findByText(/Nothing deleted\./);
     expect(api.deleteItemPermanently).toHaveBeenCalledWith("2");
   });
 });
