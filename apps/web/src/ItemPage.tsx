@@ -712,7 +712,9 @@ export function ItemPage({
                 <ProgressBar item={item} />
               </p>
               {moved ? (
-                <p className="undo-notice" role="status">
+                // Floating, so it is in sight wherever the owner pressed Done or Archive from
+                // (the toolbar stays on screen; the header scrolls away; acceptance round 1).
+                <p className="undo-notice floating moved-notice" role="status">
                   <span>Moved to {SHELF_LABEL[moved.to]}.</span>
                   <button
                     type="button"

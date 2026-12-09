@@ -809,6 +809,13 @@ a.nav-group:hover {
   z-index: 20;
 }
 
+/* The reader's "Moved to …" notice with Undo floats at the bottom, in sight while reading. */
+.floating.moved-notice {
+  bottom: 1.5rem;
+  margin: 0;
+  padding: 0.5rem 0.9rem;
+}
+
 /* A note, pressed onto the page like a sticker. */
 
 .note-body {
