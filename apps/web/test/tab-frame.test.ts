@@ -12,9 +12,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 vi.setConfig({ testTimeout: 30_000 });
 
 const WEB = "https://library.test";
+// The player changes all the time, as a playing video does: a tab that does not change may send
+// no picture at all once it is cut to the element.
 const PAGE = `<!DOCTYPE html><body style="margin:0;background:#fff">
 <div style="height:100px">Above the player</div>
-<div id="player" style="margin-left:120px;width:640px;height:360px;background:rgb(255,0,0)"></div>
+<style>@keyframes play{to{transform:translateX(1px)}}</style>
+<div id="player" style="margin-left:120px;width:640px;height:360px;background:rgb(255,0,0);position:relative">
+<div style="position:absolute;right:4px;bottom:4px;width:2px;height:2px;background:rgb(250,0,0);animation:play .1s steps(2) infinite"></div>
+</div>
 <script type="module" src="/harness.js"></script>`;
 
 let script = "";
