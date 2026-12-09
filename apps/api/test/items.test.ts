@@ -183,6 +183,27 @@ describe("saving", () => {
     await drainQueue();
   });
 
+  it("leaves a ready item as it was when the browser's page cannot be queued", async () => {
+    const { cookie } = await createUser();
+    const url = "https://example.com/kept";
+    const { id } = SaveResponse.parse(await (await save(cookie, { url })).json());
+    await drainQueue({ fetchPage: async () => ARTICLE });
+    const send = vi.spyOn(testEnv.INGEST, "send").mockRejectedValueOnce(new Error("queue down"));
+    const response = await save(cookie, { url, html: ARTICLE });
+    send.mockRestore();
+    expect(response.status).toBe(503);
+    expect(await (await call(`/items/${id}`, { cookie })).json()).toMatchObject({
+      status: "ready",
+      error: null,
+    });
+    const job = await env.DB.prepare(
+      "SELECT status FROM jobs WHERE item_id = ? AND stage = 'snapshot'",
+    )
+      .bind(id)
+      .first<{ status: string }>();
+    expect(job?.status).toBe("done");
+  });
+
   it("makes a new item when the server's capture of the page is still being processed", async () => {
     const { id: userId, cookie } = await createUser();
     const url = "https://example.com/in-flight";
@@ -204,7 +225,7 @@ describe("saving", () => {
 
   it("keeps a file the server stored when the browser saves a page at the same address", async () => {
     const { cookie } = await createUser();
-    const url = "https://example.com/paper.pdf";
+    const url = "https://example.com/report";
     const { id } = SaveResponse.parse(await (await save(cookie, { url })).json());
     // Stands for a fetched PDF: a finished item whose server capture is a file, not a page.
     await env.DB.batch([

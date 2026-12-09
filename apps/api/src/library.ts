@@ -369,12 +369,39 @@ export class Library {
     return match ? this.getItem(match.id) : null;
   }
 
-  /** Puts an item back at the start of the pipeline, for a new capture of its page. */
-  async restartCapture(itemId: string): Promise<void> {
+  /**
+   * Puts a finished item back at the start of the pipeline, for a new capture of its page. The
+   * item is claimed with a conditional update, so of two saves at once only one takes it. Returns
+   * false when it was no longer finished.
+   */
+  async restartCapture(itemId: string): Promise<boolean> {
     const at = now();
+    const claimed = await this.db
+      .prepare(
+        "UPDATE items SET status = 'queued', error = NULL, updated_at = ? WHERE user_id = ? AND id = ? AND status IN ('ready', 'failed') RETURNING id",
+      )
+      .bind(at, this.userId, itemId)
+      .first();
+    if (!claimed) return false;
     await this.db.batch([
       ...this.itemUpdate(itemId, { status: "queued", error: null }, at),
       this.jobRow(itemId, "snapshot", "queued", at),
+    ]);
+    return true;
+  }
+
+  /** Puts an item back as it was before a restarted capture that could not be started. */
+  async abandonRestart(item: Pick<Item, "id" | "status" | "error">): Promise<void> {
+    const at = now();
+    await this.db.batch([
+      ...this.itemUpdate(item.id, { status: item.status, error: item.error }, at),
+      this.jobUpdate(
+        item.id,
+        "snapshot",
+        item.status === "ready" ? "done" : "failed",
+        item.error,
+        at,
+      ),
     ]);
   }
 

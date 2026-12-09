@@ -106,6 +106,7 @@ import { OwnerMemories } from "./memories";
 import { Periodicals, runSchedule } from "./periodicals";
 import {
   handleBatch,
+  incomingKey,
   type PipelineMessage,
   queueVisualPass,
   recoverStalledJobs,
@@ -193,20 +194,32 @@ api.post("/items", async (c) => {
   const library = new Library(c.env.DB, c.var.userId);
   // The page as the owner's browser shows it replaces the server's capture of the same page
   // (a paywall, a bot wall) instead of making a second item (decision 352).
-  const existing =
-    body.data.html !== undefined ? await library.findRecapturable(body.data.url) : null;
-  if (existing) await library.restartCapture(existing.id);
-  const item = existing ?? (await library.createItem(body.data.url));
-  const failed = await startProcessing(c.env, library, item.id, body.data.html);
+  const html = body.data.html;
+  const found = html !== undefined ? await library.findRecapturable(body.data.url) : null;
+  if (found && html !== undefined && (await library.restartCapture(found.id))) {
+    try {
+      await c.env.SNAPSHOTS.put(incomingKey(library.userId, found.id), html, {
+        httpMetadata: { contentType: "text/html; charset=utf-8" },
+      });
+      await c.env.INGEST.send({
+        stage: "snapshot",
+        userId: library.userId,
+        itemId: found.id,
+      } satisfies PipelineMessage);
+    } catch (error) {
+      // The item keeps what it had: a page that could not be taken leaves it as it was.
+      await library.abandonRestart(found);
+      return c.json(
+        { error: `could not start processing: ${(error as Error).message}`, id: found.id },
+        503,
+      );
+    }
+    return c.json({ id: found.id, type: found.type, status: "queued" } satisfies SaveResponse, 202);
+  }
+  const item = await library.createItem(body.data.url);
+  const failed = await startProcessing(c.env, library, item.id, html);
   if (failed) return c.json({ error: failed, id: item.id }, 503);
-  return c.json(
-    {
-      id: item.id,
-      type: item.type,
-      status: existing ? "queued" : item.status,
-    } satisfies SaveResponse,
-    202,
-  );
+  return c.json({ id: item.id, type: item.type, status: item.status } satisfies SaveResponse, 202);
 });
 
 /**
