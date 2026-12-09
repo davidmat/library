@@ -314,7 +314,6 @@ export function normaliseFootnoteBacklinks(document: Document): void {
   }
 }
 
-/** Every normalisation a generic extractor's input gets. */
 /** Ad slot labels news sites print where an ad loads ("Advertisement", "Skip advertisement"). */
 const AD_LABEL = /^(skip\s+)?advertisement$/i;
 
@@ -341,6 +340,7 @@ export function removeNewsFurniture(document: Document): void {
   }
 }
 
+/** Every normalisation a generic extractor's input gets. */
 export function prepareForExtraction(document: Document): void {
   removeNewsFurniture(document);
   normaliseFootnoteBacklinks(document);
