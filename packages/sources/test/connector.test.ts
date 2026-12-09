@@ -9,7 +9,13 @@ import {
   type SourceIo,
   type SourceState,
 } from "../src";
-import { type FeedCursor, feedConnector, MAX_FEED_BYTES } from "../src/feed/connector";
+import {
+  boundHtml,
+  type FeedCursor,
+  feedConnector,
+  HTML_CHARS,
+  MAX_FEED_BYTES,
+} from "../src/feed/connector";
 import type { FeedItem } from "../src/feed/parse";
 import { counterConnector } from "../src/testing";
 import { fixture, fixtureBytes } from "./fixtures";
@@ -235,5 +241,17 @@ describe("connector framework", () => {
       unregister();
     }
     expect(connectorFor("counter")).toBeUndefined();
+  });
+});
+
+describe("entry HTML size", () => {
+  it("cuts a huge entry's HTML at the end of a block, and drops one with no block end", () => {
+    const paragraph = `<p>${"word ".repeat(200)}</p>`;
+    const huge = paragraph.repeat(Math.ceil((HTML_CHARS * 1.5) / paragraph.length));
+    const cut = boundHtml(huge);
+    expect(cut?.length).toBeLessThanOrEqual(HTML_CHARS);
+    expect(cut?.endsWith("</p>")).toBe(true);
+    expect(boundHtml(`<p>${"x".repeat(HTML_CHARS + 10)}`)).toBeNull();
+    expect(boundHtml(paragraph)).toBe(paragraph);
   });
 });

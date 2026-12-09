@@ -48,7 +48,7 @@ export function contentKind(entry: Classed, uniform = false): ContentKind {
   const text = (entry.content ?? entry.summary ?? "").trim();
   const words = countWords(text);
   const image = /<img\b/i.test(html);
-  // A post without a title (Mastodon, Bluesky, a micro-blog) is whole however short.
+  // A post without a title (a social or micro-blog post) is whole however short.
   if (!entry.title && words > 0) return "full";
   if (!image && (words === 0 || LINK_ONLY.test(text))) return "none";
   if (!image && words <= 4 && !/[.!?…]$/u.test(text)) return "none";
