@@ -1,13 +1,14 @@
 name: Docs
 
 # Publishes the docs site to GitHub Pages (decisions 240 and 242): docs/ built with VitePress,
-# on every merge to main that touches it, and by hand. The site is public, at
+# on every merge to main that touches it or the Agent Skill in skills/, and by hand. The site is public, at
 # https://davidmat.github.io/library/. Pull requests only build the site, in ci.yml.
 on:
   push:
     branches: [main]
     paths:
       - docs/**
+      - skills/**
       - pnpm-lock.yaml
       - .github/workflows/docs.yml
   workflow_dispatch:
@@ -44,6 +45,9 @@ jobs:
         run: pnpm --filter @library/docs build
         env:
           DOCS_BASE: ${{ steps.pages.outputs.base_path }}/
+      # The Agent Skill, zipped as Claude's upload expects: the skill's folder at the top level.
+      - name: Package the Library skill
+        run: cd skills && zip -r ../docs/dist/library-skill.zip library
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs/dist
