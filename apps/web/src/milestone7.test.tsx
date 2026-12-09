@@ -1,8 +1,8 @@
 import type { ConnectorInfo, Entry, Source } from "@library/schema";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
-import { PeriodicalsPage } from "./Periodicals";
+import { CHECK_POLL_MS, PeriodicalsPage } from "./Periodicals";
 import { emptyApi } from "./testing";
 
 afterEach(cleanup);
@@ -99,6 +99,36 @@ describe("Periodicals", () => {
     expect(within(list).getByTestId("source-status").textContent).toBe(
       "Checking for the first time…",
     );
+  });
+
+  it("fills in a new subscription once its first check is done, without a reload", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const sources = vi
+        .fn()
+        .mockResolvedValueOnce({ sources: [source({ status: "pending", title: null })] })
+        .mockResolvedValue({ sources: [source({ status: "ok" })] });
+      const entries = vi.fn(async () => ({ entries: [], next: null }));
+      render(
+        <PeriodicalsPage
+          api={api({
+            connectors: async () => ({ connectors: [FEED_CONNECTOR] }),
+            sources,
+            entries,
+          })}
+        />,
+      );
+      await screen.findByText("Checking for the first time…");
+      const before = entries.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(CHECK_POLL_MS));
+      await waitFor(() => expect(screen.queryByText("Checking for the first time…")).toBeNull());
+      expect(entries.mock.calls.length).toBeGreaterThan(before);
+      const calls = sources.mock.calls.length;
+      await act(() => vi.advanceTimersByTimeAsync(CHECK_POLL_MS * 3));
+      expect(sources.mock.calls.length).toBe(calls); // checked: no more looking
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("renders any connector's form without knowing it", async () => {

@@ -55,7 +55,18 @@ const KIND_CHIPS: [SearchKind | "", string][] = [
 
 /** One search box over items, highlights, notes and Encyclopedia pages, with filters. */
 export function Search({ api }: { api: Api }) {
-  const [q, setQ] = useState("");
+  // The query is kept in the address, so Back and a shared link come back to the same results.
+  const [q, setQ] = useState(() =>
+    typeof window === "undefined"
+      ? ""
+      : (new URLSearchParams(window.location.search).get("q") ?? ""),
+  );
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (q.trim()) url.searchParams.set("q", q);
+    else url.searchParams.delete("q");
+    window.history.replaceState(window.history.state, "", url);
+  }, [q]);
   const [type, setType] = useState<ItemType | "">("");
   const [topic, setTopic] = useState("");
   const [collection, setCollection] = useState("");

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
+import { libraryChanged } from "./events";
 import { isCurrent, Shell } from "./Shell";
 import { emptyApi } from "./testing";
 
@@ -90,6 +91,10 @@ describe("Shell", () => {
     expect(await screen.findByRole("link", { name: /^Library\s*12\s*reading$/ })).toBeTruthy();
     expect(await screen.findByRole("link", { name: /^Periodicals\s*7\s*unread$/ })).toBeTruthy();
     expect(await screen.findByRole("link", { name: /^Bulletin\s*2\s*new$/ })).toBeTruthy();
+    // A move elsewhere in the app (Archive, Done, Delete) updates the count at once.
+    a.shelves.mockResolvedValue({ reading: 11, reference: 0, stacks: 1, done: 0, all: 12 });
+    act(() => libraryChanged());
+    expect(await screen.findByRole("link", { name: /^Library\s*11\s*reading$/ })).toBeTruthy();
   });
 
   it("shows the welcome screen without the shell when signed out", async () => {

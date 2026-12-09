@@ -10,6 +10,7 @@ import type {
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { DropZone } from "./DropZone";
+import { libraryChanged } from "./events";
 import { Empty, Failure, Loading, Menu, PageHeader } from "./Layout";
 
 const STATUS_LABEL: Record<Item["status"], string> = {
@@ -421,6 +422,7 @@ export function Library({
     setError(null);
     try {
       await action();
+      libraryChanged();
       await refresh();
     } catch (e) {
       setError((e as Error).message);
