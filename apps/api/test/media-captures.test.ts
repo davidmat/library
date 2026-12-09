@@ -11,6 +11,7 @@ import {
   HighlightCreated,
   ItemContent,
   ItemHighlights,
+  MAX_CAPTURE_BYTES,
   Page,
   SaveResponse,
   SearchResponse,
@@ -21,7 +22,7 @@ import { samplePaper } from "../../../packages/extractor/test/make-pdf";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
 import { citationsIn, figuresIn, sentencesOf, withoutSources } from "../src/encyclopedia/text";
 import { Library } from "../src/library";
-import { regionText, transcriptAround } from "../src/media-captures";
+import { fetchImage, isPublicHost, regionText, transcriptAround } from "../src/media-captures";
 import type { StageDeps } from "../src/pipeline";
 import { call, createUser, drainQueue, noFetch, resetModels } from "./helpers";
 import { clearQueue, saveAndProcess } from "./intelligence";
@@ -160,6 +161,55 @@ describe("capturing an image in the reading view", () => {
     });
     const media = await call(`/highlights/${highlight.id}/media`, { cookie });
     expect(new Uint8Array(await media.arrayBuffer())).toEqual(new Uint8Array([0xff, 0xd8, 0xff]));
+  });
+
+  it("fetches only from public hosts, checks every redirect and stops at the size limit", async () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    const seen: string[] = [];
+    const web = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      seen.push(url);
+      expect(init?.redirect).toBe("manual");
+      if (url === "https://cdn.example.com/hop")
+        return new Response(null, { status: 302, headers: { Location: "/chart.png" } });
+      if (url === "https://cdn.example.com/inside")
+        return new Response(null, {
+          status: 302,
+          headers: { Location: "http://169.254.169.254/x" },
+        });
+      if (url === "https://cdn.example.com/huge")
+        return new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.enqueue(new Uint8Array(1024 * 1024));
+            },
+          }),
+          { headers: { "Content-Type": "image/png" } },
+        );
+      if (url === "https://cdn.example.com/declared")
+        return new Response(png, {
+          headers: { "Content-Type": "image/png", "Content-Length": String(MAX_CAPTURE_BYTES + 1) },
+        });
+      return new Response(png, { headers: { "Content-Type": "image/png" } });
+    }) as typeof fetch;
+    const get = (source: string) => fetchImage({} as never, "u", "i", source, web);
+
+    expect((await get("https://cdn.example.com/hop")).bytes).toEqual(png);
+    expect(seen).toEqual(["https://cdn.example.com/hop", "https://cdn.example.com/chart.png"]);
+    for (const source of [
+      "http://localhost/x.png",
+      "http://127.0.0.1/x.png",
+      "http://10.0.0.8/x.png",
+      "http://[::1]/x.png",
+      "http://printer/x.png",
+      "https://cdn.example.com/inside",
+    ])
+      await expect(get(source)).rejects.toMatchObject({ status: 422 });
+    await expect(get("https://cdn.example.com/huge")).rejects.toMatchObject({ status: 413 });
+    await expect(get("https://cdn.example.com/declared")).rejects.toMatchObject({ status: 413 });
+    expect(isPublicHost("images.example.org")).toBe(true);
+    expect(isPublicHost("192.168.1.4")).toBe(false);
+    expect(isPublicHost("::ffff:10.0.0.1")).toBe(false);
   });
 
   it("refuses what it cannot store", async () => {
