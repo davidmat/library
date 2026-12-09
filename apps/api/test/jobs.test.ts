@@ -3,7 +3,13 @@ import { JobList, JobRun } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AgentRuntime } from "../src/agent/runtime";
 import { isoWeek, librarianSchedule } from "../src/agent/schedule";
-import { type JobMessage, RUN_LOST_AFTER_MS, runQueuedJob, runScheduledJobs } from "../src/jobs";
+import {
+  handleQueue,
+  type JobMessage,
+  RUN_LOST_AFTER_MS,
+  runQueuedJob,
+  runScheduledJobs,
+} from "../src/jobs";
 import { FORCED_CHECK_GAP_MS, runSchedule } from "../src/periodicals";
 import { call, createUser, queued, testEnv } from "./helpers";
 
@@ -88,6 +94,40 @@ describe("background jobs on the admin page", () => {
     expect(state?.last).toMatchObject({ id: run.id, status: "ok", result: { faded: 2 } });
     // Finished, so it can run again.
     expect((await runNow("bulletin", owner.cookie)).status).toBe(202);
+  });
+
+  it("handles the pipeline's messages in a shared batch before a job's run", async () => {
+    const owner = await createAdmin();
+    const run = JobRun.parse(await (await runNow("bulletin", owner.cookie)).json());
+    takeJobs();
+    const order: string[] = [];
+    const message = (body: { stage: string; [key: string]: unknown }) => ({
+      id: crypto.randomUUID(),
+      timestamp: new Date(),
+      attempts: 1,
+      body,
+      ack: () => order.push(`ack ${body.stage}`),
+      retry: () => order.push(`retry ${body.stage}`),
+    });
+    const batch = [
+      message({ stage: "job", job: "bulletin", runId: run.id }),
+      message({ stage: "index" }),
+    ] as unknown as Message<{ stage: string } | JobMessage>[];
+    await handleQueue(
+      batch,
+      testEnv,
+      async (messages) => {
+        for (const m of messages) {
+          order.push(`pipeline ${m.body.stage}`);
+          m.ack();
+        }
+      },
+      async () => {
+        order.push("job");
+        return {};
+      },
+    );
+    expect(order).toEqual(["pipeline index", "ack index", "job", "ack job"]);
   });
 
   it("records a failed run with its reason", async () => {

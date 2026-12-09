@@ -150,19 +150,23 @@ export async function runQueuedJob(env: Env, message: JobMessage, run = runJob):
   }
 }
 
-/** Splits a queue batch: runs the jobs' messages, and returns the pipeline's. */
-export async function takeJobMessages<T extends { stage: string }>(
+/**
+ * The queue consumer: the pipeline's messages first, then the jobs'. A forced run can take
+ * minutes, so pipeline messages sharing its batch are handled and acked before it starts, and an
+ * invocation cut short by its time limit does not spend their retries.
+ */
+export async function handleQueue<T extends { stage: string }>(
   messages: readonly Message<T | JobMessage>[],
   env: Env,
-): Promise<Message<T>[]> {
-  const rest: Message<T>[] = [];
-  for (const message of messages) {
-    if (message.body.stage === "job") {
-      await runQueuedJob(env, message.body as JobMessage);
-      message.ack();
-    } else rest.push(message as Message<T>);
+  pipeline: (messages: Message<T>[]) => Promise<void>,
+  run = runJob,
+): Promise<void> {
+  const jobs = messages.filter((m) => m.body.stage === "job") as Message<JobMessage>[];
+  await pipeline(messages.filter((m) => m.body.stage !== "job") as Message<T>[]);
+  for (const message of jobs) {
+    await runQueuedJob(env, message.body, run);
+    message.ack();
   }
-  return rest;
 }
 
 type RunRow = {

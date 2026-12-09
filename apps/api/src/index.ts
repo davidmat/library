@@ -94,7 +94,7 @@ import { withdrawMark } from "./encyclopedia/lifecycle";
 import { Encyclopedia } from "./encyclopedia/pages";
 import { itemEnrichment } from "./enrichment";
 import { Highlights } from "./highlights";
-import { type JobMessage, runScheduledJobs, takeJobMessages } from "./jobs";
+import { handleQueue, type JobMessage, runScheduledJobs } from "./jobs";
 import { Knowledge } from "./knowledge";
 import { Ledger } from "./ledger";
 import { Library, uploadUrl } from "./library";
@@ -1267,14 +1267,11 @@ async function indexNoteLater(env: Env, userId: string, noteId: string): Promise
 
 export default {
   fetch: app.fetch,
-  queue: async (batch, env) => {
-    // Admins' runs of background jobs share the pipeline's queue (decision 370).
-    const messages = await takeJobMessages(
-      (batch as MessageBatch<PipelineMessage | JobMessage>).messages,
-      env,
-    );
-    await handleBatch({ messages } as unknown as MessageBatch<PipelineMessage>, env);
-  },
+  // Admins' runs of background jobs share the pipeline's queue, after its messages (decision 370).
+  queue: (batch, env) =>
+    handleQueue((batch as MessageBatch<PipelineMessage | JobMessage>).messages, env, (messages) =>
+      handleBatch({ messages } as unknown as MessageBatch<PipelineMessage>, env),
+    ),
   // The cron trigger in wrangler.jsonc, every 15 minutes: stalled pipeline stages, Periodicals
   // checks and expiry, the Librarian's, Publicist's and Encyclopedia's schedules, and the
   // Bulletin's housekeeping. Each step is recorded for the admin page (decision 370).
