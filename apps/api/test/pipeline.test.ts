@@ -104,11 +104,14 @@ describe("model repair through AI Gateway", () => {
     );
     const [model, input, options] = run.mock.calls[0] as unknown as [
       string,
-      { messages: { role: string }[] },
+      { messages: { role: string }[]; system?: string },
       unknown,
     ];
     expect(model).toBe(workloadConfig(env).repair?.model);
-    expect(input.messages.map((m) => m.role)).toEqual(["system", "user"]);
+    // Anthropic models take the system prompt apart from the messages (decision 179).
+    const roles = input.messages.map((m) => m.role);
+    if (input.system) expect(roles).toEqual(["user"]);
+    else expect(roles).toEqual(["system", "user"]);
     expect(options).toEqual({
       gateway: { id: "library", metadata: { userId: user.id, workload: "repair" } },
     });

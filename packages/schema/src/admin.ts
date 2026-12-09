@@ -84,6 +84,11 @@ export const AiCatalogueModel = z.object({
   provider: z.string(),
   kind: AiModelKind,
   price: AiPrice,
+  /**
+   * Measured quality per workload, from 0 to 1: the model test bench's latest run where there is
+   * one, else the older evaluations (decision 380). The admin page ranks a workload's models by it.
+   */
+  scores: z.partialRecord(z.enum(AI_WORKLOADS), z.number().min(0).max(1)).optional(),
   note: z.string().optional(),
   caseField: z.enum(["input", "state"]).optional(),
   protocol: z.enum(["workers-ai", "openai", "gemini"]).optional(),
