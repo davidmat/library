@@ -394,6 +394,10 @@ describe("item page", () => {
     // A click with a modifier key is the browser's own (a new tab).
     expect(fireEvent.click(link, { metaKey: true })).toBe(true);
     expect(screen.queryByRole("toolbar", { name: "Link" })).toBeNull();
+    // Selecting the link's text ends in a click on it: the page stays, and no link panel opens.
+    selectText(reader, "the follow", "-up");
+    expect(fireEvent.click(link)).toBe(false);
+    expect(screen.queryByRole("toolbar", { name: "Link" })).toBeNull();
   });
 
   it("adds, edits and removes a note on a highlight", async () => {
