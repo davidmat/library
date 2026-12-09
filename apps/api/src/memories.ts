@@ -1,7 +1,7 @@
 /**
  * What the Librarian knows about the owner (decision 325): facts, dated events and tasks, kept from
  * the owner's own words in Chat or a comment (`InstructedActions.remember`) or written by the owner
- * in Membership. Current ones are in the prompt of every Librarian run; a replaced fact and a done
+ * in Membership. Current ones are in the prompt of Chat and comment runs that answer the owner; a replaced fact and a done
  * task stay, listed apart, until the owner deletes them. Standing instructions are kept in the
  * Notes to the Librarian instead (decision 228).
  */
