@@ -411,6 +411,34 @@ describe("item page", () => {
     expect(screen.queryByRole("toolbar", { name: "Link" })).toBeNull();
   });
 
+  it("opens the highlight, not the link, for a highlighted link", async () => {
+    const api = fakeApi({
+      getContent: vi.fn(async () => ({
+        ...CONTENT,
+        blocks: [
+          {
+            type: "paragraph" as const,
+            content: [
+              { text: "Read " },
+              { text: "the follow-up", href: "https://example.org/follow-up" },
+              { text: " next." },
+            ],
+          },
+          ...BLOCKS,
+        ],
+      })),
+      listHighlights: vi.fn(async () => ({
+        highlights: [highlight({ id: "h1", quote: "follow-up", position: { start: 9, end: 18 } })],
+        notes: [],
+      })),
+    });
+    const reader = await open(api);
+    await vi.waitFor(() => expect(reader.querySelector("a mark")?.textContent).toBe("follow-up"));
+    fireEvent.click(reader.querySelector("a mark") as HTMLElement);
+    expect(await screen.findByRole("dialog", { name: "Highlight" })).toBeTruthy();
+    expect(screen.queryByRole("toolbar", { name: "Link" })).toBeNull();
+  });
+
   it("adds, edits and removes a note on a highlight", async () => {
     const api = fakeApi({
       editNote: vi.fn(async (id: string, body: string) => note({ id, body, targetId: "new" })),

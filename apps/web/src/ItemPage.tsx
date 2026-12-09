@@ -181,7 +181,11 @@ export function ItemPage({
     // browser's; a link inside a highlight opens the highlight (the reading view sees to that).
     const onLinkClick = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[href]");
-      if (!link || !root.contains(link) || link.closest("mark")) return;
+      // A highlight's mark is drawn around the text inside the link, or around the link: a click
+      // on it opens the highlight (the reading view's own handler), not the link.
+      const target = event.target as Element | null;
+      if (!link || !root.contains(link) || target?.closest?.("mark") || link.closest("mark"))
+        return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)
         return;
       const href = link.getAttribute("href") ?? "";
