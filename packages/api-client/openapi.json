@@ -3312,6 +3312,12 @@
           "shelf": {
             "$ref": "#/components/schemas/Shelf"
           },
+          "type": {
+            "$ref": "#/components/schemas/ItemType"
+          },
+          "collection": {
+            "type": "string"
+          },
           "view": {
             "type": "string",
             "const": "deleted"
@@ -6229,7 +6235,7 @@
       },
       "get": {
         "operationId": "listItems",
-        "summary": "One shelf, every shelf (All) or Deleted, newest save first",
+        "summary": "One shelf, every shelf (All) or Deleted, newest save first, optionally one type",
         "security": [
           {
             "session": []
@@ -6266,6 +6272,32 @@
                 "done",
                 "stacks"
               ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "article",
+                "video",
+                "audio",
+                "tweet",
+                "pdf",
+                "epub",
+                "repo",
+                "tool"
+              ]
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
             }
           },
           {

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { Home } from "./Home";
-import { Library, PAGE_SIZE, POLL_MS, viewFrom } from "./Library";
+import { filterFrom, Library, PAGE_SIZE, POLL_MS, viewFrom } from "./Library";
 import { inviteToken } from "./Register";
 import { emptyApi } from "./testing";
 
@@ -189,6 +189,113 @@ describe("Library views", () => {
     const row = await screen.findByRole("listitem");
     expect(within(row).getByTestId("shelf").textContent).toBe("Done");
     expect(listItems).toHaveBeenCalledWith({ limit: PAGE_SIZE });
+  });
+
+  it("filters All by shelf and type with chips kept in the address (issue #91)", async () => {
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    render(
+      <Library api={fakeApi({ listItems })} me={me} view="all" initialFilter={{ type: "repo" }} />,
+    );
+    await screen.findByText("Nothing here matches these filters.");
+    expect(listItems).toHaveBeenCalledWith({ limit: PAGE_SIZE, type: "repo" });
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await act(async () => {});
+    expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE, type: "repo", shelf: "done" });
+    expect(window.location.search).toBe("?shelf=all&in=done&type=repo");
+    expect(screen.getByRole("button", { name: "Done" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Any type" }));
+    await act(async () => {});
+    expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE, shelf: "done" });
+    expect(filterFrom("?shelf=all&in=done&type=nope")).toEqual({ shelf: "done" });
+    expect(filterFrom("?shelf=all&in=constructor&type=toString")).toEqual({});
+    // Kept for the All tab, so leaving All and coming back finds the same filters.
+    expect(screen.getByRole("link", { name: /^All/ }).getAttribute("href")).toBe(
+      "/?shelf=all&in=done",
+    );
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("drops a late answer for an earlier filter (PR 104 review)", async () => {
+    let answerAny: (v: { items: Item[]; next: null }) => void = () => {};
+    const listItems = vi.fn((query: { shelf?: string }) =>
+      query.shelf === "done"
+        ? Promise.resolve({
+            items: [item({ id: "d", shelf: "done", title: "Finished" })],
+            next: null,
+          })
+        : new Promise<{ items: Item[]; next: null }>((resolve) => {
+            answerAny = resolve;
+          }),
+    );
+    render(<Library api={fakeApi({ listItems: listItems as never })} me={me} view="all" />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    await screen.findByText("Finished");
+    await act(async () => {
+      answerAny({ items: [item({ id: "s", title: "Stale" })], next: null });
+    });
+    expect(screen.queryByText("Stale")).toBeNull();
+    expect(screen.getByText("Finished")).toBeTruthy();
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("drops a Collection filter whose Collection is gone (PR 104 review)", async () => {
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    const listCollections = vi.fn(async () => ({
+      collections: [{ id: "c1", name: "Distributed systems" } as never],
+    }));
+    render(
+      <Library
+        api={fakeApi({ listItems, listCollections })}
+        me={me}
+        view="all"
+        initialFilter={{ collection: "gone" }}
+      />,
+    );
+    await screen.findByRole("option", { name: "Distributed systems" });
+    await act(async () => {});
+    expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE });
+    expect(window.location.search).toBe("?shelf=all");
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("drops a Collection filter when the Collections cannot be loaded (PR 104 review)", async () => {
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    const listCollections = vi.fn(async () => {
+      throw new Error("offline");
+    });
+    render(
+      <Library
+        api={fakeApi({ listItems, listCollections })}
+        me={me}
+        view="all"
+        initialFilter={{ collection: "c1" }}
+      />,
+    );
+    await act(async () => {});
+    await act(async () => {});
+    expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE });
+    expect(window.location.search).toBe("?shelf=all");
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("filters All by Collection", async () => {
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    const listCollections = vi.fn(async () => ({
+      collections: [{ id: "c1", name: "Distributed systems" } as never],
+    }));
+    render(<Library api={fakeApi({ listItems, listCollections })} me={me} view="all" />);
+    const select = await screen.findByRole("combobox", { name: "Collection" });
+    await screen.findByRole("option", { name: "Distributed systems" });
+    fireEvent.change(select, { target: { value: "c1" } });
+    await act(async () => {});
+    expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE, collection: "c1" });
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
   });
 
   it("shows Up next with a reason each beside Reading", async () => {

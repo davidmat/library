@@ -259,7 +259,7 @@ export const CONTRACT: Operation[] = [
     id: "listItems",
     method: "get",
     path: "/items",
-    summary: "One shelf, every shelf (All) or Deleted, newest save first",
+    summary: "One shelf, every shelf (All) or Deleted, newest save first, optionally one type",
     query: ItemQuery,
     response: ItemList,
   }),

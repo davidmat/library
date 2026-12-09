@@ -1,4 +1,12 @@
-import type { Item, Me, Shelf, ShelfCounts, UpNextEntry } from "@library/schema";
+import type {
+  Collection,
+  Item,
+  ItemType,
+  Me,
+  Shelf,
+  ShelfCounts,
+  UpNextEntry,
+} from "@library/schema";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { DropZone } from "./DropZone";
@@ -63,6 +71,131 @@ export function viewFrom(search: string): LibraryView {
 }
 
 const viewHref = (view: LibraryView) => (view === "reading" ? "/" : `/?shelf=${view}`);
+
+/** The All view's filters (issue #91): one shelf, Done included, and one type. */
+export interface AllFilter {
+  shelf?: Shelf;
+  type?: ItemType;
+  collection?: string;
+}
+
+/** The All view's filters an address asks for: `?shelf=all&in=done&type=repo`. */
+export function filterFrom(search: string): AllFilter {
+  const params = new URLSearchParams(search);
+  const shelf = params.get("in");
+  const type = params.get("type");
+  const collection = params.get("collection");
+  return {
+    ...(shelf && Object.hasOwn(SHELF_LABEL, shelf) ? { shelf: shelf as Shelf } : {}),
+    ...(type && Object.hasOwn(TYPE_LABEL, type) ? { type: type as ItemType } : {}),
+    ...(collection ? { collection } : {}),
+  };
+}
+
+function filterHref(filter: AllFilter): string {
+  const params = new URLSearchParams({ shelf: "all" });
+  if (filter.shelf) params.set("in", filter.shelf);
+  if (filter.type) params.set("type", filter.type);
+  if (filter.collection) params.set("collection", filter.collection);
+  return `/?${params}`;
+}
+
+/** The All view's last filters, kept for this tab so the All tab returns to them. */
+const FILTER_KEY = "library:all-filter";
+
+function savedFilterHref(): string {
+  try {
+    return window.sessionStorage.getItem(FILTER_KEY) ?? viewHref("all");
+  } catch {
+    return viewHref("all");
+  }
+}
+
+function keepFilter(filter: AllFilter) {
+  const href = filterHref(filter);
+  window.history.replaceState(null, "", href);
+  try {
+    window.sessionStorage.setItem(FILTER_KEY, href);
+  } catch {}
+}
+
+/** The filter without one key, so optional keys stay absent rather than undefined. */
+function without(filter: AllFilter, key: keyof AllFilter): AllFilter {
+  const { [key]: _gone, ...rest } = filter;
+  return rest;
+}
+
+const SHELF_ORDER: Shelf[] = ["reading", "reference", "stacks", "done"];
+
+/**
+ * Above the All view: chips for Any or one shelf and Any or one type, and a Collection select.
+ * The choice is kept in the address and for the All tab.
+ */
+function AllFilters({
+  filter,
+  collections,
+  onChange,
+}: {
+  filter: AllFilter;
+  collections: Collection[];
+  onChange: (f: AllFilter) => void;
+}) {
+  const choose = (next: AllFilter) => {
+    keepFilter(next);
+    onChange(next);
+  };
+  const chip = (label: string, pressed: boolean, next: AllFilter) => (
+    <button
+      key={label}
+      type="button"
+      className="chip"
+      aria-pressed={pressed}
+      onClick={() => choose(next)}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="search-filters">
+      <fieldset className="plain chip-row">
+        <legend className="visually-hidden">Shelf</legend>
+        {chip("Any shelf", !filter.shelf, without(filter, "shelf"))}
+        {SHELF_ORDER.map((shelf) =>
+          chip(SHELF_LABEL[shelf], filter.shelf === shelf, { ...filter, shelf }),
+        )}
+      </fieldset>
+      <fieldset className="plain chip-row">
+        <legend className="visually-hidden">Type</legend>
+        {chip("Any type", !filter.type, without(filter, "type"))}
+        {(Object.keys(TYPE_LABEL) as ItemType[]).map((type) =>
+          chip(TYPE_LABEL[type], filter.type === type, { ...filter, type }),
+        )}
+      </fieldset>
+      {collections.length ? (
+        <div className="filters">
+          <select
+            aria-label="Collection"
+            value={filter.collection ?? ""}
+            onChange={(e) =>
+              choose(
+                e.target.value
+                  ? { ...filter, collection: e.target.value }
+                  : without(filter, "collection"),
+              )
+            }
+          >
+            <option value="">Any Collection</option>
+            {collections.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 /** How often the list refreshes while any item is still being processed. */
 export const POLL_MS = 2000;
@@ -208,12 +341,33 @@ function typing(event: KeyboardEvent) {
 export function Library({
   api,
   view = viewFrom(typeof window === "undefined" ? "" : window.location.search),
+  initialFilter = filterFrom(typeof window === "undefined" ? "" : window.location.search),
 }: {
   api: Api;
   me?: Me;
   onSignOut?: () => void;
   view?: LibraryView;
+  initialFilter?: AllFilter;
 }) {
+  const [filter, setFilter] = useState<AllFilter>(view === "all" ? initialFilter : {});
+  // null until loaded; [] when there are none or they could not be loaded.
+  const [collections, setCollections] = useState<Collection[] | null>(null);
+  useEffect(() => {
+    if (view !== "all") return;
+    api.listCollections().then(
+      (list) => setCollections(list.collections),
+      () => setCollections([]),
+    );
+  }, [api, view]);
+  // A Collection from the address or the saved filter that no longer exists, or that cannot be
+  // checked because the Collections failed to load, is dropped, so the filters never hide it.
+  useEffect(() => {
+    if (!collections || !filter.collection) return;
+    if (collections.some((c) => c.id === filter.collection)) return;
+    const next = without(filter, "collection");
+    keepFilter(next);
+    setFilter(next);
+  }, [collections, filter]);
   const [items, setItems] = useState<Item[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -223,24 +377,29 @@ export function Library({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ text: string; undo: () => Promise<void> } | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  // Only the latest request may update the list: an older one (another filter, a poll tick) that
+  // answers late is dropped.
+  const latest = useRef(0);
 
   const refresh = useCallback(async () => {
+    const request = ++latest.current;
     try {
       // Refresh everything on screen in one request, so polling keeps pages already loaded.
       const [page, shelfCounts, ranked] = await Promise.all([
-        api.listItems({ limit: shown, ...(view === "all" ? {} : { shelf: view }) }),
+        api.listItems({ limit: shown, ...(view === "all" ? filter : { shelf: view }) }),
         api.shelves(),
         view === "reading" ? api.upNext() : Promise.resolve({ entries: [] }),
       ]);
+      if (request !== latest.current) return;
       setItems(page.items);
       setNext(page.next);
       setCounts(shelfCounts);
       setUpNext(ranked.entries);
       setLoadError(null);
     } catch (e) {
-      setLoadError((e as Error).message);
+      if (request === latest.current) setLoadError((e as Error).message);
     }
-  }, [api, shown, view]);
+  }, [api, shown, view, filter]);
 
   useEffect(() => {
     void refresh();
@@ -349,7 +508,7 @@ export function Library({
           {VIEWS.map((v) => (
             <a
               key={v.view}
-              href={viewHref(v.view)}
+              href={v.view === "all" ? savedFilterHref() : viewHref(v.view)}
               aria-current={v.view === view ? "page" : undefined}
             >
               {v.label}
@@ -357,6 +516,16 @@ export function Library({
             </a>
           ))}
         </nav>
+        {view === "all" ? (
+          <AllFilters
+            filter={filter}
+            collections={collections ?? []}
+            onChange={(next) => {
+              setShown(PAGE_SIZE);
+              setFilter(next);
+            }}
+          />
+        ) : null}
         {error && <p role="alert">{error}</p>}
         {loadError && items !== null ? <p role="alert">{loadError}</p> : null}
         {notice && (
@@ -391,7 +560,9 @@ export function Library({
                   ) : undefined
                 }
               >
-                {VIEWS.find((v) => v.view === view)?.empty}
+                {view === "all" && (filter.shelf || filter.type || filter.collection)
+                  ? "Nothing here matches these filters."
+                  : VIEWS.find((v) => v.view === view)?.empty}
               </Empty>
             ) : (
               <ul aria-label="Saved items" className="cards lib-rows" ref={list}>
