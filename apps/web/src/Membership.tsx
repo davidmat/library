@@ -150,7 +150,8 @@ function OwnerMemorySection({ api }: { api: Api }) {
       <p className="muted">
         <small>
           Facts, events and tasks you mentioned in Chat or a comment, or wrote here. The Librarian
-          reads the current ones on every run. Standing instructions belong in the Notes above.
+          reads the current ones when it answers you in Chat or a comment. Standing instructions
+          belong in the Notes above.
         </small>
       </p>
       {error ? <p role="alert">{error}</p> : null}
@@ -477,8 +478,8 @@ export function MembershipPage({ api }: { api: Api }) {
         </nav>
         <div className="settings-main">
           <p className="muted settings-intro">
-            Your preferences and notes to the Librarian and the Publicist. They read all of it on
-            every run.
+            Your preferences and notes to the Librarian and the Publicist. They read your notes on
+            every run; what the Librarian knows about you, only when it answers you.
           </p>
           <div id="appearance-section">
             <AppearanceSetting />
