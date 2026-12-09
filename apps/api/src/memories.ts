@@ -65,6 +65,17 @@ export class OwnerMemories {
     private readonly userId: string,
   ) {}
 
+  /** The current ones only, for the Librarian's checks. */
+  async current(): Promise<OwnerMemory[]> {
+    const rows = await this.db
+      .prepare(
+        `SELECT ${COLUMNS} FROM owner_memories WHERE user_id = ? AND deleted_at IS NULL AND state = 'current'`,
+      )
+      .bind(this.userId)
+      .all<MemoryRow>();
+    return rows.results.map(memoryOf);
+  }
+
   async list(): Promise<OwnerMemory[]> {
     const rows = await this.db
       .prepare(

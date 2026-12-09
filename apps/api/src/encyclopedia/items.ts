@@ -385,10 +385,13 @@ export class InstructedActions {
     // One memory change at a time, so two calls in one turn cannot both pass the checks.
     return serially(this.userId, async () => {
       const memories = new OwnerMemories(this.db, this.userId);
-      const known = await memories.list();
+      const known = await memories.current();
+      if (known.length >= MAX_CURRENT_MEMORIES && !supersedes)
+        return {
+          error: `the owner has ${MAX_CURRENT_MEMORIES} current memories: replace one (supersedes) instead`,
+        };
       const same = known.find(
-        (m) =>
-          m.state === "current" && m.kind === kind && m.body.toLowerCase() === body.toLowerCase(),
+        (m) => m.kind === kind && m.body.toLowerCase() === body.toLowerCase(),
       );
       if (same) return { error: `already known as [memory:${same.id}]` };
       const old = supersedes ? known.find((m) => m.id === supersedes) : null;
@@ -508,6 +511,9 @@ function meaningful(text: string, aboutOwner = false): string[] {
   ).filter((w) => [...w].length > 2 && !LITTLE.has(w) && !(aboutOwner && THIRD_PERSON.has(w)));
 }
 
+/** Current memories the Librarian may keep; past it, it may only replace one. */
+const MAX_CURRENT_MEMORIES = 200;
+
 /** Memory changes still running, per owner: the Librarian's object runs one owner's tools. */
 const memoryWrites = new Map<string, Promise<unknown>>();
 function serially<T>(userId: string, work: () => Promise<T>): Promise<T> {
@@ -521,16 +527,16 @@ function serially<T>(userId: string, work: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Whether the owner's words are about this memory: at least half of its meaningful words (by their
- * first four letters, so "renew" and "renewed" match), so a word shared with another task is not
- * enough.
+ * Whether the owner's words are about this memory: at least half of its meaningful words, and two
+ * when it has two or more (by their first four letters, so "renew" and "renewed" match), so a word
+ * shared with another task is not enough.
  */
 function mentions(memory: string, quote: string): boolean {
   const stem = (w: string) => [...w].slice(0, 4).join("");
   const said = new Set(meaningful(quote, true).map(stem));
   const words = meaningful(memory, true);
   const kept = words.filter((w) => said.has(stem(w))).length;
-  return kept >= 1 && kept * 2 >= words.length;
+  return kept >= Math.min(2, words.length) && kept * 2 >= words.length;
 }
 
 /**

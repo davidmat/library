@@ -163,6 +163,7 @@ describe("what the Librarian knows about the owner", () => {
     const task = await store.add({ kind: "task", body: "Renew the library card." });
     const dentist = await store.add({ kind: "task", body: "Call the dentist." });
     const postcard = await store.add({ kind: "task", body: "Send a birthday card to Anna." });
+    const passport = await store.add({ kind: "task", body: "Renew the passport." });
     recorded([
       {
         tools: [
@@ -184,6 +185,11 @@ describe("what the Librarian knows about the owner", () => {
             name: "complete_task",
             arguments: { memoryId: dentist.id, words: "I renewed the library card" },
           },
+          // One word in common ("renew") with a two-word task is not enough either.
+          {
+            name: "complete_task",
+            arguments: { memoryId: passport.id, words: "I renewed the library card" },
+          },
           // Nor does one word in common ("card") with a task that is about something else.
           {
             name: "complete_task",
@@ -204,6 +210,7 @@ describe("what the Librarian knows about the owner", () => {
     expect(kept.find((m) => m.id === task.id)?.state).toBe("done");
     expect(kept.find((m) => m.id === dentist.id)?.state).toBe("current");
     expect(kept.find((m) => m.id === postcard.id)?.state).toBe("current");
+    expect(kept.find((m) => m.id === passport.id)?.state).toBe("current");
 
     // A replaced fact and a done task are no longer in the prompt.
     const next = recorded([{ text: "Hello." }]);
@@ -227,6 +234,7 @@ describe("what the Librarian knows about the owner", () => {
     ({ memories: kept } = await memories(cookie));
     expect(kept.map((m) => [m.body, m.state])).toEqual([
       ["The owner lives in Ghent.", "current"],
+      ["Renew the passport.", "current"],
       ["Send a birthday card to Anna.", "current"],
       ["Call the dentist.", "current"],
       ["Renew the library card.", "current"],
