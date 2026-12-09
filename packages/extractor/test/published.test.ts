@@ -28,7 +28,8 @@ describe("the day a page was published", () => {
       url: "https://blog.cloudflare.com/introducing-workers-durable-objects/",
     });
     expect(result.published).toBe("2020-09-28");
-  });
+    // A whole corpus page, extracted cold, takes several seconds on a busy CI runner.
+  }, 30_000);
 
   it("is null when the page gives none", async () => {
     const result = await extract({
