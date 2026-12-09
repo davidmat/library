@@ -21,6 +21,7 @@ import { encyclopediaTools } from "../src/agent/encyclopedia";
 import { AssistantService } from "../src/assistant-service";
 import { KEEP_MS, pruneChat } from "../src/chat";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
+import { Comments } from "../src/encyclopedia/comments";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
@@ -187,6 +188,32 @@ describe("Chat", () => {
     expect(answer).toMatchObject({ status: "done", body: "Here is the answer after all." });
   });
 
+  it("never answers, and so never closes, an Encyclopedia comment (issue #88)", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://blog.example/retries-comment", RETRIES);
+    const page = await new EncyclopediaActions(env.DB, userId).createPage({
+      kind: "concept",
+      title: "Retries",
+      summary: "What the library says about retries.",
+      body: `Retries need jitter [item:${itemId}].`,
+      reason: "test",
+    });
+    if ("error" in page) throw new Error(page.error);
+    const comment = await new Comments(env.DB, userId).create(page.pageId, {
+      kind: "question",
+      body: "Is this still true?",
+    });
+    if (comment === "missing") throw new Error("missing");
+    const requests = recorded([
+      { tools: [{ name: "read_page", arguments: { pageId: page.pageId } }] },
+      { tools: [{ name: "answer_comment", arguments: { commentId: comment.id, reply: "Yes." } }] },
+      { text: "I read the page." },
+    ]);
+    await say(userId, cookie, "Look at the Retries page.");
+    expect(requests[2]).toContain("Not done: answer only");
+    expect((await new Comments(env.DB, userId).get(comment.id))?.state).not.toBe("answered");
+  });
+
   it("keeps 7 days; a standing instruction outlives the message in the Notes", async () => {
     const { id: userId, cookie } = await createUser();
     recorded([
@@ -210,6 +237,23 @@ describe("Chat", () => {
     expect(log.activities.find((a) => a.action === "remember_instruction")).toMatchObject({
       origin: { via: "chat" },
       undoneAt: null,
+    });
+
+    // Undo takes out only the line it added: what the owner wrote in the Notes since stays (#88).
+    await call("/membership", {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ notes: `${membership.notes}\nPrefer long reads.` }),
+    });
+    const kept = log.activities.find((a) => a.action === "remember_instruction");
+    expect((await call(`/activity/${kept?.id}/undo`, { method: "POST", cookie })).ok).toBe(true);
+    const after = await json("/membership", cookie, Membership);
+    expect(after.notes).toContain("Prefer long reads.");
+    expect(after.notes).not.toContain("Never suggest anything about crypto.");
+    await call("/membership", {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ notes: membership.notes }),
     });
 
     // Eight days later the conversation is gone, from Chat and from the Librarian's view.

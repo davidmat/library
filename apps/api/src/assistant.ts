@@ -251,6 +251,7 @@ export class AssistantActions {
       activityId = id;
       return statements;
     });
+    if (accepted === "taken") return { error: "it is already being accepted" };
     if (accepted === "gone") return { error: "the entry it suggested is gone" };
     if ("error" in accepted) return { error: accepted.error };
     return { ok: true, activityId, itemId: accepted.itemId };

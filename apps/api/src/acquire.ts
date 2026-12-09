@@ -44,7 +44,34 @@ export async function acceptAcquisition(
   acquisition: Acquisition,
   extra?: Extra,
 ): Promise<
-  "gone" | { error: string; itemId: string } | { acquisition: Acquisition; itemId: string }
+  | "gone"
+  | "taken"
+  | { error: string; itemId: string }
+  | { acquisition: Acquisition; itemId: string }
+> {
+  const acquisitions = new Acquisitions(env.DB, userId);
+  const claim = await acquisitions.claim(acquisition.id);
+  if (claim === null) return "taken";
+  try {
+    return await accept(env, userId, acquisition, acquisitions, claim, extra);
+  } finally {
+    // Gives the claim back if the accept recorded nothing (a recorded one has cleared it).
+    await acquisitions.release(acquisition.id, claim);
+  }
+}
+
+async function accept(
+  env: Env,
+  userId: string,
+  acquisition: Acquisition,
+  acquisitions: Acquisitions,
+  claim: number,
+  extra?: Extra,
+): Promise<
+  | "gone"
+  | "taken"
+  | { error: string; itemId: string }
+  | { acquisition: Acquisition; itemId: string }
 > {
   const origin = { from: "acquisitions", acquisitionId: acquisition.id };
   let itemId: string;
@@ -64,6 +91,8 @@ export async function acceptAcquisition(
     if (failed) return { error: failed, itemId: item.id };
     itemId = item.id;
   }
-  const decided = await new Acquisitions(env.DB, userId).decide(acquisition.id, "accepted", itemId);
+  const decided = await acquisitions.decide(acquisition.id, "accepted", itemId, claim);
+  // Only after a claim went stale and another request took it over; that one records its item.
+  if (decided === "taken") return "taken";
   return { acquisition: decided ?? acquisition, itemId };
 }

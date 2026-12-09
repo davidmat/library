@@ -206,8 +206,10 @@ export class InstructedActions {
       [{ op: "restore_item", table: "items", id: itemId }],
       at,
     );
-    await deleteItem(this.db, this.userId, itemId);
+    // The record goes first: if the deletion fails part way, the log still shows the move and
+    // its undo (Restore copes with an item that is not in Deleted), never the other way round.
     await this.db.batch(statements);
+    await deleteItem(this.db, this.userId, itemId);
     return { ok: true, activityId: id, summary };
   }
 
@@ -316,7 +318,15 @@ export class InstructedActions {
       this.userId,
       summary,
       this.source.body.slice(0, 400),
-      [{ op: "set", table: "memberships", id: this.userId, values: { notes: membership.notes } }],
+      [
+        {
+          op: "remove_line",
+          table: "memberships",
+          id: this.userId,
+          column: "notes",
+          line: `- ${line}`,
+        },
+      ],
       at,
       "membership",
     );

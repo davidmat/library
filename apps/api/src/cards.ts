@@ -409,10 +409,14 @@ export class Cards {
         if (acquisition.state !== "pending")
           return { error: `the suggestion was already ${acquisition.state}`, status: 409 };
         if (action === "decline") {
-          await acquisitions.decide(acquisition.id, "declined", null);
+          const declined = await acquisitions.decide(acquisition.id, "declined", null);
+          if (declined === "taken")
+            return { error: "the suggestion is being accepted", status: 409 };
           return this.answer(id);
         }
         const accepted = await acceptAcquisition(env, this.userId, acquisition);
+        if (accepted === "taken")
+          return { error: "the suggestion is already being accepted", status: 409 };
         if (accepted === "gone") return { error: "the entry is gone", status: 410 };
         if ("error" in accepted) return { error: accepted.error, status: 503 };
         return this.answer(id, { itemId: accepted.itemId });
