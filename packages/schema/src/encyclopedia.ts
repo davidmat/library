@@ -142,6 +142,21 @@ export const CommentMessage = z.object({
 });
 export type CommentMessage = z.infer<typeof CommentMessage>;
 
+/**
+ * A move the Librarian made on an item because of a comment (archive, Done or Deleted), shown in
+ * the comment's thread with the item as it is now, so the owner can undo it or take the next step.
+ */
+export const CommentMove = z.object({
+  activityId: z.string(),
+  action: z.enum(["archive_item", "mark_done", "move_to_deleted"]),
+  itemId: z.string(),
+  title: z.string(),
+  /** Where the item is now; null once it is in Deleted. */
+  shelf: Shelf.nullable(),
+  undone: z.boolean(),
+});
+export type CommentMove = z.infer<typeof CommentMove>;
+
 /** The owner's comment on a passage, a page or a Topic, with its thread. */
 export const PageComment = z.object({
   id: z.string(),
@@ -161,6 +176,8 @@ export const PageComment = z.object({
   origin: ActivityOrigin.nullable(),
   state: CommentState,
   messages: z.array(CommentMessage),
+  /** The moves the Librarian made on items for this comment, oldest first. */
+  moves: z.array(CommentMove),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

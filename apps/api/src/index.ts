@@ -39,6 +39,8 @@ import {
   MAX_UPLOAD_BYTES,
   Me,
   MembershipUpdate,
+  NewOwnerMemory,
+  OwnerMemoryUpdate,
   type Page,
   type PageKindList,
   PageListQuery,
@@ -99,6 +101,7 @@ import { Library, uploadUrl } from "./library";
 import { fileKey, itemMedia, visualPassAutomatic, youtubeUrl } from "./media";
 import { ASSET_PATH, assetKey, CaptureError, createCapture } from "./media-captures";
 import { Members } from "./membership";
+import { OwnerMemories } from "./memories";
 import { Periodicals, runSchedule } from "./periodicals";
 import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
 import { WritingDesk } from "./publicist";
@@ -1097,6 +1100,41 @@ api.put("/interests", async (c) => {
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
   const { kind, key, correction } = body.data;
   return c.json(await new Members(c.env.DB, c.var.userId).correct(kind, key, correction));
+});
+
+/** What the Librarian knows about the owner (decision 325). */
+api.get("/memories", async (c) =>
+  c.json({ memories: await new OwnerMemories(c.env.DB, c.var.userId).list() }),
+);
+
+api.post("/memories", async (c) => {
+  const body = NewOwnerMemory.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const store = new OwnerMemories(c.env.DB, c.var.userId);
+  if (await store.full())
+    return c.json({ error: "200 current memories kept: forget or finish one first" }, 409);
+  return c.json(await store.add(body.data), 201);
+});
+
+api.patch("/memories/:id", async (c) => {
+  const body = OwnerMemoryUpdate.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const memory = await new OwnerMemories(c.env.DB, c.var.userId).update(
+    c.req.param("id"),
+    body.data,
+  );
+  if (memory === "replaced")
+    return c.json({ error: "this memory was replaced; correct the one that replaced it" }, 409);
+  if (memory === "not a task") return c.json({ error: "only a task can be done or open" }, 409);
+  if (memory === "a fact has no date") return c.json({ error: memory }, 409);
+  if (memory === "full")
+    return c.json({ error: "200 current memories kept: forget or finish one first" }, 409);
+  return memory ? c.json(memory) : c.json({ error: "not found" }, 404);
+});
+
+api.delete("/memories/:id", async (c) => {
+  const removed = await new OwnerMemories(c.env.DB, c.var.userId).remove(c.req.param("id"));
+  return removed ? c.body(null, 204) : c.json({ error: "not found" }, 404);
 });
 
 /** The Writing desk: pitches the Librarian has checked, newest first (decision 45). */

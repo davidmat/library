@@ -1,7 +1,9 @@
 /**
  * Membership: the owner's settings for the Librarian, the Notes to the Librarian, connectors'
- * account-level settings, and the learned interest profile with the owner's corrections.
- * Everything here is loaded on every run of the Librarian.
+ * account-level settings, what the Librarian knows about the owner, and the learned interest
+ * profile with the owner's corrections.
+ * All of it is loaded on every run of the Librarian, except what it knows about the owner, which only
+ * Chat and comment runs answering the owner load.
  */
 import {
   FORMAT_LABEL,
@@ -10,6 +12,9 @@ import {
   type LibrarianRunList,
   type Membership,
   type MembershipSettings,
+  type OwnerMemory,
+  type OwnerMemoryKind,
+  type OwnerMemoryUpdate,
   type PitchFormat,
   type PublicistSettings,
 } from "@library/schema";
@@ -94,6 +99,188 @@ function LibrarianRunsSection({ api }: { api: Api }) {
           ))}
         </ul>
       ) : null}
+    </section>
+  );
+}
+
+const MEMORY_LABEL: Record<OwnerMemoryKind, string> = {
+  fact: "Fact",
+  event: "Event",
+  task: "Task",
+};
+
+/**
+ * What the Librarian knows about the owner (decision 325): kept from their words in Chat or a
+ * comment, or written here. Current ones first; done tasks and replaced facts after, until deleted.
+ */
+function OwnerMemorySection({ api }: { api: Api }) {
+  const [memories, setMemories] = useState<OwnerMemory[] | null>(null);
+  const [kind, setKind] = useState<OwnerMemoryKind>("fact");
+  const [body, setBody] = useState("");
+  const [onDate, setOnDate] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; body: string; onDate: string } | null>(null);
+  const load = useCallback(async () => setMemories((await api.memories()).memories), [api]);
+  useEffect(() => {
+    load().catch((e: Error) => setError(e.message));
+  }, [load]);
+  async function act(change: () => Promise<unknown>) {
+    try {
+      setError(null);
+      await change();
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  async function correct(event: FormEvent, m: OwnerMemory) {
+    event.preventDefault();
+    if (!editing || editing.body.trim().length < 3) return;
+    const change: OwnerMemoryUpdate = {};
+    if (editing.body.trim() !== m.body) change.body = editing.body.trim();
+    if (m.kind !== "fact" && (editing.onDate || null) !== m.onDate)
+      change.onDate = editing.onDate || null;
+    if (Object.keys(change).length > 0) await act(() => api.updateMemory(m.id, change));
+    setEditing(null);
+  }
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    if (body.trim().length < 3) return;
+    await act(() =>
+      api.addMemory({ kind, body: body.trim(), onDate: kind === "fact" ? null : onDate || null }),
+    );
+    setBody("");
+    setOnDate("");
+  }
+  const when = (m: OwnerMemory) =>
+    m.onDate ? (m.kind === "task" ? ` · due ${m.onDate}` : ` · ${m.onDate}`) : "";
+  const status = (m: OwnerMemory) =>
+    m.state === "done" ? " · done" : m.state === "superseded" ? " · replaced" : "";
+  return (
+    <section aria-labelledby="owner-memory" id="owner-memory-section" className="settings-section">
+      <h2 id="owner-memory">What the Librarian knows about you</h2>
+      <p className="muted">
+        <small>
+          Facts, events and tasks you mentioned in Chat or a comment, or wrote here. The Librarian
+          reads the current ones when it answers you in Chat or a comment. Standing instructions
+          belong in the Notes above.
+        </small>
+      </p>
+      {error ? <p role="alert">{error}</p> : null}
+      {memories?.length === 0 ? <p className="muted">Nothing kept yet.</p> : null}
+      {memories && memories.length > 0 ? (
+        <ul className="interest-rows">
+          {memories.map((m) => (
+            <li
+              key={m.id}
+              aria-label={`${MEMORY_LABEL[m.kind]}: ${m.body}`}
+              className="interest-row"
+            >
+              <span className="card-kind">{MEMORY_LABEL[m.kind]}</span>
+              {editing?.id === m.id ? (
+                <form
+                  className="inline-form grow"
+                  aria-label={`Correct: ${m.body}`}
+                  onSubmit={(e) => void correct(e, m)}
+                >
+                  <input
+                    aria-label="Corrected wording"
+                    value={editing.body}
+                    maxLength={500}
+                    onChange={(e) => setEditing({ ...editing, body: e.target.value })}
+                  />
+                  {m.kind !== "fact" ? (
+                    <input
+                      type="date"
+                      aria-label={m.kind === "task" ? "Corrected due date" : "Corrected date"}
+                      value={editing.onDate}
+                      onChange={(e) => setEditing({ ...editing, onDate: e.target.value })}
+                    />
+                  ) : null}
+                  <button type="submit" className="small">
+                    Save
+                  </button>
+                  <button type="button" className="quiet-action" onClick={() => setEditing(null)}>
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <span className={m.state === "current" ? "grow" : "grow muted"}>
+                  {m.body}
+                  <small className="muted">
+                    {when(m)}
+                    {status(m)}
+                    {m.quote ? ` · you said “${m.quote}”` : ""}
+                  </small>
+                </span>
+              )}
+              <span className="interest-actions">
+                {m.state !== "superseded" && editing?.id !== m.id ? (
+                  <button
+                    type="button"
+                    className="quiet-action"
+                    aria-label={`Correct: ${m.body}`}
+                    onClick={() => setEditing({ id: m.id, body: m.body, onDate: m.onDate ?? "" })}
+                  >
+                    Correct
+                  </button>
+                ) : null}
+                {m.kind === "task" && m.state !== "superseded" ? (
+                  <button
+                    type="button"
+                    className="small"
+                    onClick={() =>
+                      void act(() =>
+                        api.updateMemory(m.id, {
+                          state: m.state === "done" ? "current" : "done",
+                        }),
+                      )
+                    }
+                  >
+                    {m.state === "done" ? "Not done" : "Done"}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  className="quiet-action"
+                  aria-label={`Forget: ${m.body}`}
+                  onClick={() => void act(() => api.deleteMemory(m.id))}
+                >
+                  Forget
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <form onSubmit={(e) => void add(e)} className="inline-form" aria-label="Tell the Librarian">
+        <select
+          aria-label="Kind of memory"
+          value={kind}
+          onChange={(e) => setKind(e.target.value as OwnerMemoryKind)}
+        >
+          {(Object.keys(MEMORY_LABEL) as OwnerMemoryKind[]).map((k) => (
+            <option key={k} value={k}>
+              {MEMORY_LABEL[k]}
+            </option>
+          ))}
+        </select>
+        <input
+          aria-label="What the Librarian should know"
+          value={body}
+          maxLength={500}
+          onChange={(e) => setBody(e.target.value)}
+        />
+        {kind !== "fact" ? (
+          <input
+            type="date"
+            aria-label={kind === "task" ? "Due" : "Date"}
+            value={onDate}
+            onChange={(e) => setOnDate(e.target.value)}
+          />
+        ) : null}
+        <button type="submit">Add</button>
+      </form>
     </section>
   );
 }
@@ -224,6 +411,7 @@ const SECTIONS: [string, string][] = [
   ["publicist-section", "The Publicist"],
   ["budget-section", "Budget"],
   ["connectors-section", "Connectors"],
+  ["owner-memory-section", "About you"],
   ["interest-profile-section", "Interest profile"],
   ["librarian-runs-section", "The Librarian's runs"],
   ["shortcuts-section", "Keyboard shortcuts"],
@@ -341,8 +529,8 @@ export function MembershipPage({ api }: { api: Api }) {
         </nav>
         <div className="settings-main">
           <p className="muted settings-intro">
-            Your preferences and notes to the Librarian and the Publicist. They read all of it on
-            every run.
+            Your preferences and notes to the Librarian and the Publicist. They read your notes on
+            every run; what the Librarian knows about you, only when it answers you.
           </p>
           <div id="appearance-section">
             <AppearanceSetting />
@@ -517,6 +705,7 @@ export function MembershipPage({ api }: { api: Api }) {
               </button>
             </div>
           </form>
+          <OwnerMemorySection api={api} />
           <InterestProfileSection api={api} />
           <LibrarianRunsSection api={api} />
           <section aria-labelledby="shortcuts" id="shortcuts-section" className="settings-section">

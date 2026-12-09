@@ -1797,6 +1797,50 @@
         ],
         "additionalProperties": false
       },
+      "CommentMove": {
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "archive_item",
+              "mark_done",
+              "move_to_deleted"
+            ]
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "shelf": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Shelf"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "undone": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "activityId",
+          "action",
+          "itemId",
+          "title",
+          "shelf",
+          "undone"
+        ],
+        "additionalProperties": false
+      },
       "CommentReply": {
         "type": "object",
         "properties": {
@@ -4005,6 +4049,30 @@
         },
         "additionalProperties": false
       },
+      "NewOwnerMemory": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/OwnerMemoryKind"
+          },
+          "body": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "onDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "body"
+        ],
+        "additionalProperties": false
+      },
       "Note": {
         "type": "object",
         "properties": {
@@ -4051,6 +4119,130 @@
           "highlight",
           "page"
         ]
+      },
+      "OwnerMemory": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OwnerMemoryKind"
+          },
+          "body": {
+            "type": "string"
+          },
+          "onDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/OwnerMemoryState"
+          },
+          "supersededBy": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "comment",
+              "owner"
+            ]
+          },
+          "sourceId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quote": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "body",
+          "onDate",
+          "state",
+          "supersededBy",
+          "source",
+          "sourceId",
+          "quote",
+          "createdAt",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "OwnerMemoryKind": {
+        "type": "string",
+        "enum": [
+          "fact",
+          "event",
+          "task"
+        ]
+      },
+      "OwnerMemoryList": {
+        "type": "object",
+        "properties": {
+          "memories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnerMemory"
+            }
+          }
+        },
+        "required": [
+          "memories"
+        ],
+        "additionalProperties": false
+      },
+      "OwnerMemoryState": {
+        "type": "string",
+        "enum": [
+          "current",
+          "superseded",
+          "done"
+        ]
+      },
+      "OwnerMemoryUpdate": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          },
+          "onDate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "current",
+              "done"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "Page": {
         "type": "object",
@@ -4355,6 +4547,12 @@
               "$ref": "#/components/schemas/CommentMessage"
             }
           },
+          "moves": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommentMove"
+            }
+          },
           "createdAt": {
             "type": "number"
           },
@@ -4375,6 +4573,7 @@
           "origin",
           "state",
           "messages",
+          "moves",
           "createdAt",
           "updatedAt"
         ],
@@ -5675,7 +5874,8 @@
           "membership",
           "interest",
           "pitch",
-          "draft"
+          "draft",
+          "memory"
         ]
       },
       "Tag": {
@@ -10702,6 +10902,212 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/memories": {
+      "get": {
+        "operationId": "memories",
+        "summary": "What the Librarian knows about the owner",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerMemoryList"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addMemory",
+        "summary": "The owner writes down something the Librarian should know",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "fact",
+                      "event",
+                      "task"
+                    ]
+                  },
+                  "body": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "onDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerMemory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/memories/{id}": {
+      "patch": {
+        "operationId": "updateMemory",
+        "summary": "Corrects a memory, or marks a task done or open again",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "body": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "onDate": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "state": {
+                    "type": "string",
+                    "enum": [
+                      "current",
+                      "done"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerMemory"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMemory",
+        "summary": "Deletes a memory",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
           },
           "default": {
             "description": "The request failed; `error` says why.",
