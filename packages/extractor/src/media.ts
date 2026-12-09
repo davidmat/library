@@ -4,7 +4,7 @@
  * transcript first and only transcribe when there is none.
  */
 import { youtubeVideoId } from "@library/schema/urls";
-import { parseDocument } from "./dom";
+import { ownMedia, parseDocument } from "./dom";
 
 export interface CaptionTrack {
   url: string;
@@ -100,50 +100,6 @@ function youtubeCaptions(html: string, url: string): CaptionTrack[] {
   });
 }
 
-interface LinkedMedia {
-  type: "video" | "audio";
-  name: string;
-  contentUrl: string | null;
-}
-
-/** VideoObject and AudioObject entries of the page's JSON-LD, at the top level or in a graph. */
-function linkedMedia(document: Document): LinkedMedia[] {
-  const found: LinkedMedia[] = [];
-  const visit = (node: unknown) => {
-    if (Array.isArray(node)) return node.forEach(visit);
-    if (!node || typeof node !== "object") return;
-    const entry = node as Record<string, unknown>;
-    if (Array.isArray(entry["@graph"])) visit(entry["@graph"]);
-    const types = ([] as unknown[]).concat(entry["@type"] ?? []);
-    const type = types.includes("VideoObject")
-      ? "video"
-      : types.includes("AudioObject")
-        ? "audio"
-        : null;
-    if (type && typeof entry.name === "string")
-      found.push({
-        type,
-        name: entry.name,
-        contentUrl: typeof entry.contentUrl === "string" ? entry.contentUrl : null,
-      });
-  };
-  for (const script of Array.from(
-    document.querySelectorAll('script[type="application/ld+json"]'),
-  )) {
-    try {
-      visit(JSON.parse(script.textContent ?? ""));
-    } catch {
-      // A page's broken JSON-LD is ignored.
-    }
-  }
-  return found;
-}
-
-/** Text compared without case, punctuation or spacing ("Bill Gates’s" and "Bill Gates's"). */
-function comparable(text: string): string {
-  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
-}
-
 /** The media and captions a saved page offers. People-written captions come first. */
 export function findMedia(html: string, url: string): PageMedia {
   const document = parseDocument(html);
@@ -153,19 +109,7 @@ export function findMedia(html: string, url: string): PageMedia {
       ?.getAttribute("content");
   const sourceOf = (el: Element | null) =>
     absolute(el?.getAttribute("src") ?? el?.querySelector("source[src]")?.getAttribute("src"), url);
-  // A page is the page of a video or an episode when its JSON-LD names one with the page's own
-  // title (an article that merely embeds a clip names the clip, not itself; decision 470).
-  const headings = [
-    document.querySelector("h1")?.textContent ?? "",
-    meta("og:title") ?? "",
-    document.querySelector("title")?.textContent ?? "",
-  ]
-    .map(comparable)
-    .filter((text) => text.length > 0);
-  const own = linkedMedia(document).filter((media) => {
-    const name = comparable(media.name);
-    return name.length >= 8 && headings.some((heading) => heading.includes(name));
-  });
+  const own = ownMedia(document);
   const ownAudio = own.find((media) => media.type === "audio" && media.contentUrl);
   const audio =
     absolute(meta("og:audio") ?? meta("og:audio:url") ?? meta("og:audio:secure_url"), url) ??
