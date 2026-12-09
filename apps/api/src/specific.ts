@@ -1,6 +1,6 @@
 /**
  * Keeps the Librarian's suggestions and cards specific to the owner's library (issue #160,
- * decisions 450 to 453). Two halves:
+ * decisions 460 to 463). Two halves:
  *
  * - `libraryEvidence` is what a run sees of the owner's own material before it suggests or posts
  *   anything: recent items with their summaries, the owner's highlights and notes, and Encyclopedia
