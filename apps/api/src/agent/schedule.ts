@@ -5,7 +5,7 @@
  * again); a user with unread Periodicals entries gets a reading run at most once an hour.
  * Operation ids make a repeated call the same run.
  */
-import { SETTLE_MS } from "../encyclopedia/pending";
+import { backfillPending, SETTLE_MS } from "../encyclopedia/pending";
 import { backfillSourcePages } from "../encyclopedia/sources";
 import type { PipelineMessage } from "../pipeline";
 import { countCheck, MAX_CHECKS, stalledChecks, withholdUnchecked } from "../publicist";
@@ -147,6 +147,9 @@ export async function encyclopediaSchedule(
     console.error("Source page backfill failed", error);
     return 0;
   });
+  await backfillPending(env.DB, at).catch((error) =>
+    console.error("Pending backfill failed", error),
+  );
   const slot = new Date(at).toISOString().slice(0, 16);
   const day = new Date(at).toISOString().slice(0, 10);
   const [settled, upkeep] = await Promise.all([
