@@ -8,7 +8,7 @@ The screens are drawn on the "Model test bench design" canvas: https://claude.ai
 
 ## What the owner can do
 
-- **Start a run.** Pick workloads, then the models to try on each: from `apps/api/config/models.json`, or any model name the gateway knows, typed in. The model each workload uses now is always included, so every run has a baseline. Set the run's budget; the page shows an estimate from list prices first.
+- **Start a run.** Pick workloads, then the models to try on each: from `apps/api/config/models.json`, or any model name the gateway knows, typed in with its price per million tokens in and out (the form does not start a run with an unpriced model). The model each workload uses now is always included, so every run has a baseline. Set the run's budget; the page shows an estimate from list prices first.
 - **Watch it.** A run works in the background and survives closing the page. Its page shows cases done, money spent against the run's budget, and per workload and model the score so far, cost, median time and failures. Stop ends it after the case in hand.
 - **Compare.** Per workload: each model's score (with its checks and judge parts), cost per case and for the run, median and 95th percentile time, and failures. Below, every case with each model's score, worst first.
 - **Look at one case.** What the models were given, what a good answer has, and each model's output side by side with its score, the judge's reason, tokens, cost and time.
@@ -50,7 +50,7 @@ A run is a set of workloads, a set of models per workload, a budget and the data
 
 The Workflow takes the cases one at a time per workload and model, four in parallel, each in its own `step.do`: call the model, score the reply, write the result row. A step is retried by the Workflow if the Worker dies, and its result is kept, so a reload or a deploy loses nothing. A failed model call is a result too (score 0, the error kept), not a retry: the comparison counts failures. `embed` embeds the documents once in a step of its own, then ranks each query as a case.
 
-Before each case the step reserves the case's highest possible cost (its input's tokens and the reply's token limit at the model's price, and the judge's call when it has one) against both the run's budget and the month's, in one conditional D1 update; a case that does not fit is not started. After the case the reservation is replaced by what it really cost. So parallel cases and runs started together cannot spend past either budget, except where a provider reports more tokens than the limit allowed, or a model has no known price (its cost counts as unknown and is shown as such). A run that cannot reserve its next case stops and is marked "Stopped at its budget"; every result so far is kept. Stop from the page marks the run stopping, and no further case is started.
+Before each case the step reserves the case's highest possible cost (its input's tokens and the reply's token limit at the model's price, and the judge's call when it has one) against both the run's budget and the month's, in one conditional D1 update; a case that does not fit is not started. After the case the reservation is replaced by what it really cost. So parallel cases and runs started together cannot spend past either budget, except where a provider reports more tokens than the limit allowed. Every model in a run has a price, because a typed-in model needs one before the run starts, so every case can be reserved. A run that cannot reserve its next case stops and is marked "Stopped at its budget"; every result so far is kept. Stop from the page marks the run stopping, and no further case is started.
 
 Each case's step catches a failed model call and records it as a failed result, so it does not throw. The step is retried (up to twice) only when the Worker itself fails before the result is written, and it first looks for a result already written for that case, so a retry never calls the model twice for a written result.
 
@@ -96,7 +96,7 @@ A case that every model in a run fails is marked "check the case": the dataset m
 
 ## Cost and speed
 
-Each result keeps the tokens in and out as the provider reported them (or estimated, as the app estimates), the cost in euros from the model's price (`models.json`, or the price typed with a model name; unknown prices show as unknown, not as free), and the time of the model call alone. The run's spend is the sum of its results and judge calls.
+Each result keeps the tokens in and out as the provider reported them (or estimated, as the app estimates), the cost in euros from the model's price (`models.json`, or the price typed with a model name, which is required), and the time of the model call alone. The run's spend is the sum of its results and judge calls.
 
 ## Budget
 
