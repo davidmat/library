@@ -254,12 +254,12 @@ export function distinctiveWords(value: string, alsoEmpty: ReadonlySet<string> =
 export function isPrimer(title: string | null, url: string): boolean {
   const name = (title ?? "").trim();
   if (
-    /^(what\s+(is|are)\b|what's\b|an?\s+(introduction|intro|overview|primer|beginner'?s guide)\b|introduction\s+to\b|intro\s+to\b|overview\s+of\b|the\s+basics\s+of\b|understanding\s+\w+\s*(\||-|–|$))/i.test(
+    /^(what\s+(is|are)\b|what's\b|an?\s+(introduction|intro|overview|primer|beginner'?s guide)\b|introduction\s+to\b|intro\s+to\b|overview\s+of\b|the\s+basics\s+of\b)/i.test(
       name,
     )
   )
     return true;
-  if (/\b101\b|\bfor\s+beginners\b|\bexplained\s*$|\bbeginner'?s\s+guide\b/i.test(name))
+  if (/\b101\b|\bfor\s+beginners\b|\bbeginner'?s\s+guide\b/i.test(name))
     return true;
   try {
     const host = new URL(url).hostname.replace(/^www\./, "");

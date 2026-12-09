@@ -44,6 +44,8 @@ describe("primers", () => {
       ["The Bitter Lesson", "http://www.incompleteideas.net/IncIdeas/BitterLesson.html"],
       ["What we learned running agents in production for a year", "https://example.com/c"],
       ["Rethinking Claude Code best practices", "https://example.com/d"],
+      ["Understanding Raft", "https://example.com/e"],
+      ["Attention Is All You Need, Explained", "https://example.com/f"],
     ] as const)
       expect(isPrimer(title, url), title).toBe(false);
   });
