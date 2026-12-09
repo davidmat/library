@@ -405,6 +405,10 @@ const WATCH_PROMPT =
  * The connect stage's first step for a capture: its frame (a YouTube moment without one) and its
  * description. Returns the capture as it is afterwards, whose text the stage then embeds.
  */
+/** The image types vision models take as images. */
+const VISION_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
+const SVG_MARKUP_CHARS = 12_000;
+
 export async function describeCapture(
   env: Pick<Env, "DB" | "SNAPSHOTS" | "BROWSER">,
   library: Library,
@@ -444,8 +448,18 @@ export async function describeCapture(
     }
   }
 
+  // Vision models read only raster PNG, JPEG, GIF and WebP. An SVG is described from its markup,
+  // and any other image (AVIF) from the text that goes with it.
+  let markup: string | null = null;
+  if (image && !(VISION_TYPES as readonly string[]).includes(image.mediaType)) {
+    if (image.mediaType === "image/svg+xml")
+      markup = new TextDecoder().decode(image.bytes).slice(0, SVG_MARKUP_CHARS);
+    image = null;
+  }
+
   const context = [
     `Captured from: ${item.title ?? item.url}`,
+    markup ? `The image is an SVG drawing. Its markup:\n${markup}` : null,
     highlight.kind === "pdf_region" && highlight.rects?.[0]
       ? `A region of page ${highlight.rects[0].page + 1} of the PDF.`
       : null,
@@ -478,7 +492,7 @@ export async function describeCapture(
           },
         })
       ).trim();
-    } else if (highlight.quote) {
+    } else if (highlight.quote || markup) {
       description = await models.describe(null, DESCRIBE_INSTRUCTIONS, context, "standard");
     } else status = "failed";
   } catch (error) {

@@ -212,6 +212,26 @@ describe("capturing an image in the reading view", () => {
     expect(isPublicHost("::ffff:10.0.0.1")).toBe(false);
   });
 
+  it("describes an SVG from its markup, never sending it to a model as an image", async () => {
+    const { cookie } = await createUser();
+    const itemId = await saveAndProcess(cookie, "https://example.com/pipelines-svg", ARTICLE);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg"><text>Backlog per stage</text></svg>`;
+    const made = await capture(cookie, itemId, {
+      kind: "image",
+      source: "https://example.com/img/stages.svg",
+      image: { mediaType: "image/svg+xml", data: btoa(svg) },
+    });
+    expect(made.status).toBe(201);
+    const { highlight } = HighlightCreated.parse(made.body);
+    await drainQueue();
+    const request = describes().find((c) => JSON.stringify(c.body).includes("Backlog per stage"));
+    expect(request).toBeDefined();
+    expect(JSON.stringify(request?.body)).not.toContain(btoa(svg));
+    expect(JSON.stringify(request?.body)).not.toMatch(/image_url|"type":"image"/);
+    const described = (await listed(cookie, itemId)).highlights.find((h) => h.id === highlight.id);
+    expect(described?.capture?.descriptionStatus).toBe("done");
+  });
+
   it("refuses what it cannot store", async () => {
     const { cookie } = await createUser();
     const itemId = await saveAndProcess(cookie, "https://example.com/pipelines-2", ARTICLE);
