@@ -20,6 +20,7 @@ import { changeRow } from "./changes";
 import { Highlights } from "./highlights";
 import { Library } from "./library";
 import { Members } from "./membership";
+import { anchorRefs } from "./specific";
 import { newId, now } from "./util";
 
 export type ActionResult = { ok: true; activityId: string; summary: string } | { error: string };
@@ -621,6 +622,8 @@ export class LibrarianActions {
       highlightId?: string | null;
       /** The Chat answer that asked for it, when the owner asked in Chat. */
       chatMessageId?: string | null;
+      /** What in the library it builds on, shown on its card (issue #160). */
+      because?: readonly { type: string; id: string }[];
     },
     at = now(),
   ): Promise<ActionResult> {
@@ -688,7 +691,13 @@ export class LibrarianActions {
       {
         kind: "acquisition",
         body: proposal.reason,
-        refs: [{ type: "acquisition", id }],
+        refs: [
+          { type: "acquisition", id },
+          ...anchorRefs([
+            ...(proposal.highlightId ? [{ type: "highlight", id: proposal.highlightId }] : []),
+            ...(proposal.because ?? []),
+          ]),
+        ],
         subject: { type: "acquisition", id },
         origin: proposal.chatMessageId ? "chat" : "automatic",
         chatMessageId: proposal.chatMessageId ?? null,
