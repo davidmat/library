@@ -443,21 +443,28 @@ export class Librarian extends DurableObject<Env> {
     // At most 20 a call; a run still busy is passed over, so it never holds back the ones after it.
     for (const row of rows) {
       if (scored >= 20) break;
+      let status: string;
       try {
         const session = this.harness.session(row.session);
         if (await session.busy()) continue;
-        const result = await session.wait(row.operation_id);
-        await this.finishRun(row.id, result.status);
-        scored++;
+        status = (await session.wait(row.operation_id)).status;
       } catch (error) {
-        // A run that cannot be read is given up on: marked scored without a score, so it is not
-        // picked again and does not hold back the ones after it.
-        console.warn("could not score run", row.id, error);
+        // A run whose session cannot be read is given up on: marked scored without a score, so
+        // it is not picked again and does not hold back the ones after it.
+        console.warn("could not read run", row.id, error);
         this.ctx.storage.sql.exec(
           "UPDATE librarian_runs SET scored_at = ? WHERE id = ? AND scored_at IS NULL",
           now(),
           row.id,
         );
+        continue;
+      }
+      try {
+        await this.finishRun(row.id, status);
+        scored++;
+      } catch (error) {
+        // Writing the score failed (D1 busy, say): it stays unscored and is tried again later.
+        console.warn("could not score run", row.id, error);
       }
     }
     return scored;

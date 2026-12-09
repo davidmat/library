@@ -177,6 +177,40 @@ describe("a scored run", () => {
     expect((await runs(cookie)).runs).toEqual([]);
   });
 
+  it("tries a run again when writing its score failed", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(
+      cookie,
+      "https://example.com/retry",
+      article("Retries", ["A retried write must be safe to apply twice."]),
+    );
+    recorded([{ text: "Nothing to write." }]);
+    await runtime.run(id, { kind: "compile" }, "compile:retry");
+    const stub = librarian(id);
+    for (let i = 0; i < 100 && (await stub.runs()).some((r) => r.busy); i++)
+      await new Promise((r) => setTimeout(r, 20));
+    await runInDurableObject(stub, (instance, state) => {
+      const self = instance as unknown as {
+        wokeAt: number;
+        finishRun: (runId: string, status: string) => Promise<void>;
+        failOnce?: boolean;
+      };
+      self.wokeAt = Date.now() + 1000;
+      // As if its own wait had been lost, and D1 were down for the next try.
+      state.storage.sql.exec("UPDATE librarian_runs SET scored_at = NULL");
+      const real = self.finishRun.bind(instance);
+      self.finishRun = async (runId, status) => {
+        self.finishRun = real;
+        throw new Error("D1 is busy");
+      };
+    });
+    await env.DB.prepare("DELETE FROM run_scores WHERE user_id = ?").bind(id).run();
+    expect(await stub.scoreFinished()).toBe(0);
+    expect((await runs(cookie)).runs).toEqual([]);
+    expect(await stub.scoreFinished()).toBe(1);
+    expect((await runs(cookie)).runs).toHaveLength(1);
+  });
+
   it("gives up on a run it cannot read, so it does not hold back the rest", async () => {
     const { id, cookie } = await createUser();
     const stub = librarian(id);
