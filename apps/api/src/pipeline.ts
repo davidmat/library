@@ -234,7 +234,7 @@ export async function runStage(env: Env, message: PipelineMessage, deps: StageDe
   // never runs for an item marked "do not process" (decision 33).
   const repair = item.doNotProcess ? undefined : (deps.repair ?? meteredRepair(models));
   const html = await object.text();
-  // A bot wall the owner's browser was showing when it saved: nothing to extract (decision 352).
+  // A bot wall the owner's browser was showing when it saved: nothing to extract (decision 466).
   const wall = botWall(html);
   if (wall) throw new StageSkipped(blockedMessage(item.url, wall, snapshot.captureMethod));
   const result = await extract({ html, url: item.url, repair });
@@ -450,7 +450,7 @@ export function blockedMessage(url: string, vendor: string, from: "client" | "se
 
 /**
  * Plain fetch first; Browser Rendering when the plain response is an error, nearly empty or a bot
- * wall. A wall from both is refused rather than saved as the item (decision 352).
+ * wall. A wall from both is refused rather than saved as the item (decision 466).
  */
 export async function fetchPage(
   env: Pick<Env, "BROWSER">,

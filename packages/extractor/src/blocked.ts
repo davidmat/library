@@ -1,7 +1,7 @@
 /**
  * Bot walls: the page a site's bot protection serves instead of the article (a captcha, a
  * "checking your browser" interstitial, an access-denied page). Saving one as the item gives an
- * item called "nytimes.com" with a captcha for content, so the pipeline refuses it (decision 352).
+ * item called "nytimes.com" with a captcha for content, so the pipeline refuses it (decision 466).
  *
  * Only short pages count: the same vendors put their scripts on real pages too, so a page with
  * an article's worth of text is never a wall, whatever scripts it loads.

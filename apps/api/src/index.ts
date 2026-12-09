@@ -199,7 +199,7 @@ api.post("/items", async (c) => {
     );
   const library = new Library(c.env.DB, c.var.userId);
   // The page as the owner's browser shows it replaces the server's capture of the same page
-  // (a paywall, a bot wall) instead of making a second item (decision 352).
+  // (a paywall, a bot wall) instead of making a second item (decision 466).
   const html = body.data.html;
   const found = html !== undefined ? await library.findRecapturable(body.data.url) : null;
   if (found && html !== undefined && (await library.restartCapture(found.id))) {

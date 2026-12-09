@@ -339,7 +339,7 @@ export class Library {
 
   /**
    * An item for the same page that a page sent by the owner's browser should replace rather than
-   * duplicate (decision 352): one that failed, or one whose page the server fetched (and may have
+   * duplicate (decision 466): one that failed, or one whose page the server fetched (and may have
    * hit a paywall). Only a finished item is taken, so no earlier stage is still running on it.
    */
   async findRecapturable(url: string): Promise<Item | null> {
