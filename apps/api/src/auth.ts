@@ -227,13 +227,24 @@ auth.post("/sign-in/verify", async (c) => {
 
 auth.post("/sign-out", async (c) => {
   const token = getCookie(c, SESSION_COOKIE);
-  if (token)
-    await c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?")
-      .bind(await sha256Hex(token))
-      .run();
+  if (token) {
+    const hash = await sha256Hex(token);
+    knownSessions.delete(hash);
+    await c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(hash).run();
+  }
   deleteCookie(c, SESSION_COOKIE, { path: "/", secure: true });
   return c.body(null, 204);
 });
+
+/**
+ * How long this Worker instance trusts a session it has checked (decision 412). Every API call
+ * checks its session before its own work; without this, that is one more database round trip on
+ * each. A session signed out on another instance keeps working here for at most this long.
+ */
+export const SESSION_CHECK_MS = 30_000;
+const SESSION_CHECKS_KEPT = 1000;
+/** Valid sessions this instance checked, by the token's hash. Rights are never kept here. */
+const knownSessions = new Map<string, { user: { id: string; name: string }; until: number }>();
 
 /** The signed-in user a session token belongs to, or null. */
 export async function sessionUser(
@@ -241,13 +252,24 @@ export async function sessionUser(
   token: string | undefined,
 ): Promise<{ id: string; name: string } | null> {
   if (!token) return null;
-  return db
+  const hash = await sha256Hex(token);
+  const at = now();
+  const known = knownSessions.get(hash);
+  if (known && known.until > at) return known.user;
+  knownSessions.delete(hash);
+  const row = await db
     .prepare(
-      `SELECT u.id, u.name FROM sessions s JOIN users u ON u.id = s.user_id AND u.deleted_at IS NULL
+      `SELECT u.id, u.name, s.expires_at FROM sessions s
+       JOIN users u ON u.id = s.user_id AND u.deleted_at IS NULL
        WHERE s.token_hash = ? AND s.expires_at > ?`,
     )
-    .bind(await sha256Hex(token), now())
-    .first<{ id: string; name: string }>();
+    .bind(hash, at)
+    .first<{ id: string; name: string; expires_at: number }>();
+  if (!row) return null;
+  const user = { id: row.id, name: row.name };
+  if (knownSessions.size >= SESSION_CHECKS_KEPT) knownSessions.clear();
+  knownSessions.set(hash, { user, until: Math.min(at + SESSION_CHECK_MS, row.expires_at) });
+  return user;
 }
 
 /** Rejects requests without a valid session; sets `userId` for the handlers that follow. */
