@@ -38,7 +38,7 @@ export function CollectionsPage({ api }: { api: Api }) {
   return (
     <section>
       <PageHeader title="Collections">
-        <form onSubmit={create} className="inline-form" style={{ marginTop: 0 }}>
+        <form onSubmit={create} className="inline-form">
           <input
             aria-label="New Collection name"
             placeholder="Name a new Collection"
