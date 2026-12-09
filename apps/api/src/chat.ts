@@ -14,7 +14,7 @@ import type {
   ChatStatus,
   Citation,
 } from "@library/schema";
-import { withCitations } from "./agent/answer";
+import { splitOutside, withCitations } from "./agent/answer";
 import { Cards } from "./cards";
 import { newId, now } from "./util";
 
@@ -85,21 +85,31 @@ export class Chat {
   }
 
   /**
-   * A cheap fingerprint of a message as it stands: one query, which changes whenever its text,
-   * steps, status or cards change. The stream polls this and reads the whole message only when it
-   * moves, so a long answer stays well under D1's per-request query limit.
+   * A cheap fingerprint of a message as it stands, in one query: `key` changes whenever its
+   * steps, status, page or cards change, and `body` is its text. The stream polls this; it reads
+   * the whole message (several queries) only when `key` moves, and while only the text grows, as
+   * it does word by word (decision 324), it sends the text from this query alone. A long answer
+   * so stays well under D1's per-request query limit (decision 291).
    */
-  async version(id: string): Promise<string | null> {
+  async version(id: string): Promise<{ key: string; body: string } | null> {
     const row = await this.db
       .prepare(
-        `SELECT status, updated_at, length(body) AS body, length(steps) AS steps, page_id,
+        `SELECT status, length(steps) AS steps, page_id,
            (SELECT COUNT(*) || ':' || COALESCE(MAX(c.updated_at), 0) FROM cards c
-            WHERE c.user_id = m.user_id AND c.chat_message_id = m.id AND c.deleted_at IS NULL) AS cards
+            WHERE c.user_id = m.user_id AND c.chat_message_id = m.id AND c.deleted_at IS NULL) AS cards,
+           body
          FROM chat_messages m WHERE m.user_id = ? AND m.id = ?`,
       )
       .bind(this.userId, id)
-      .first<Record<string, string | number | null>>();
-    return row ? Object.values(row).join("|") : null;
+      .first<{
+        status: string;
+        steps: number;
+        page_id: string | null;
+        cards: string;
+        body: string;
+      }>();
+    if (!row) return null;
+    return { key: [row.status, row.steps, row.page_id, row.cards].join("|"), body: row.body };
   }
 
   row(id: string): Promise<MessageRow | null> {
@@ -199,6 +209,22 @@ export class Chat {
       .run();
   }
 
+  /**
+   * Writes the answer as it is being generated, word by word (decision 324): the part from the
+   * library so far, without citation marks (they become citations when the answer is finished)
+   * and without what comes from outside the library. Only while the answer is still being written.
+   */
+  async writePartial(answerId: string, text: string): Promise<void> {
+    const shown = partialText(text);
+    if (!shown) return;
+    await this.db
+      .prepare(
+        "UPDATE chat_messages SET body = ?, status = 'answering', updated_at = ? WHERE user_id = ? AND id = ? AND status IN ('pending', 'answering')",
+      )
+      .bind(shown, now(), this.userId, answerId)
+      .run();
+  }
+
   /** Adds what the Librarian is doing, while it works. */
   async addSteps(answerId: string, steps: string[]): Promise<void> {
     if (!steps.length) return;
@@ -251,4 +277,28 @@ export class Chat {
       .bind(pageId, now(), this.userId, answerId)
       .run();
   }
+}
+
+/**
+ * What of an answer being written is shown: the part from the library, without citation marks
+ * and without a mark or an outside-the-library line still being written at its end.
+ */
+export function partialText(text: string): string {
+  const { library } = splitOutside(text);
+  return library
+    .replace(/\[(?:item|highlight|page):[A-Za-z0-9-]*\]/g, "")
+    .replace(/\[[^\]]*$/, "")
+    .replace(/\n[^\n]*$/, (line) =>
+      "outside the library:".startsWith(
+        line
+          .trim()
+          .replace(/^[*#\s]+/, "")
+          .toLowerCase(),
+      ) && line.trim()
+        ? ""
+        : line,
+    )
+    .replace(/[ \t]+([.,;:!?])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .trimEnd();
 }

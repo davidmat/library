@@ -376,6 +376,7 @@ function Message({
         : `${message.authorName ?? "An assistant"} (connected assistant)`;
   const save = () => run(async () => onChange((await api.saveAnswer(message.id)).message));
   const working = message.status === "pending" || message.status === "answering";
+  const body = useRevealed(message.body, working);
   return (
     <li className={`chat-message from-${message.author}`} aria-label={`${author} said`}>
       <div className="chat-author">
@@ -398,10 +399,14 @@ function Message({
               ))}
             </ul>
           ) : null}
-          <span>Thinking…</span>
+          <span>{message.body ? "Writing…" : "Thinking…"}</span>
         </div>
       ) : null}
-      {message.body ? <ChatText className="prose chat-text" text={plain(message.body)} /> : null}
+      {body ? (
+        <div aria-busy={working || undefined}>
+          <ChatText className="prose chat-text" text={plain(body)} />
+        </div>
+      ) : null}
       {message.status === "failed" && !message.body ? (
         <p role="alert">The Librarian could not answer. Try again.</p>
       ) : null}
@@ -555,6 +560,38 @@ export function ChatPage({ api, cardId }: { api: Api; cardId?: string | undefine
       </form>
     </div>
   );
+}
+
+/** Words revealed per step while an answer is being written, and the step in milliseconds. */
+const REVEAL_WORDS = 2;
+const REVEAL_MS = 40;
+
+/**
+ * The text of an answer being written, revealed a few words at a time as it arrives from the
+ * stream, so it reads word by word between updates (decision 324). A finished answer, a reduced
+ * motion preference or text that changed rather than grew is shown at once.
+ */
+export function useRevealed(text: string, writing: boolean): string {
+  const [shown, setShown] = useState(text);
+  const target = useRef(text);
+  target.current = text;
+  useEffect(() => {
+    const still =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!writing || still || !text.startsWith(shown)) {
+      setShown(text);
+      return;
+    }
+    if (shown === text) return;
+    const timer = setTimeout(() => {
+      const rest = target.current.slice(shown.length);
+      const words = rest.match(new RegExp(`^(?:\\s*\\S+){1,${REVEAL_WORDS}}`))?.[0] ?? rest;
+      setShown(shown + words);
+    }, REVEAL_MS);
+    return () => clearTimeout(timer);
+  }, [text, writing, shown]);
+  return writing ? shown : text;
 }
 
 /** Who took an action: an agent role, an assistant connected over MCP, or the browser's agent. */
