@@ -17,6 +17,7 @@ import NYT_EPISODE from "../../../corpus/nytimes-ezra-klein-gates-transcript/sou
 import { makeEpub, sampleBook } from "../../../packages/extractor/test/make-epub";
 import { samplePaper } from "../../../packages/extractor/test/make-pdf";
 import { workloadConfig } from "../src/ai";
+import { pageTranscript } from "../src/media";
 import type { StageDeps } from "../src/pipeline";
 import {
   call,
@@ -93,6 +94,39 @@ function files(map: Record<string, Response | (() => Response)>): StageDeps {
     },
   };
 }
+
+describe("a page whose text is the transcript", () => {
+  const para = (text: string): Block => ({ type: "paragraph", content: [{ text }] });
+  const heading = (text: string): Block => ({ type: "heading", level: 2, content: [{ text }] });
+  const filler = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      para(`${"Speaker: words said in the episode ".repeat(10)}${i}.`),
+    );
+
+  it("is one when the page says so at the top", () => {
+    expect(pageTranscript([para("This is an edited transcript of the show."), ...filler(20)])).toBe(
+      true,
+    );
+    expect(pageTranscript([para("Below is the full transcript."), ...filler(20)])).toBe(true);
+  });
+
+  it("is one when a Transcript heading is followed by most of the page", () => {
+    expect(pageTranscript([para("Episode notes."), heading("Transcript"), ...filler(20)])).toBe(
+      true,
+    );
+  });
+
+  it("is not long show notes that link to a transcript", () => {
+    const notes = [para("Read the full transcript at example.com/transcripts/12."), ...filler(20)];
+    expect(pageTranscript(notes)).toBe(false);
+    const linked = [...filler(20), heading("Transcript"), para("Available on our website.")];
+    expect(pageTranscript(linked)).toBe(false);
+  });
+
+  it("is not a short page that says it is a transcript", () => {
+    expect(pageTranscript([para("This is a transcript excerpt."), ...filler(2)])).toBe(false);
+  });
+});
 
 describe("video and audio", () => {
   it("a YouTube video gets a transcript from the video model, then enrichment reads it", async () => {

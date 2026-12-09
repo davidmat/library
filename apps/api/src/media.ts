@@ -307,28 +307,46 @@ export function transcriptRendition(
 /** A page transcript is at least this long; a show's notes that mention a transcript are not one. */
 const MIN_PAGE_TRANSCRIPT_WORDS = 800;
 
+/** "This is an edited transcript of…", "Below is the full transcript…": the page says it is one. */
+const SAYS_TRANSCRIPT =
+  /\b(this is|below is|here is|what follows is|the following is)\b[^.]{0,40}\btranscript\b/i;
+
+function words(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
 /**
- * Whether the page's own text is the transcript (decision 470): it says so near the top ("This is
- * an edited transcript of…", or a "Transcript" heading), and it is long enough to be one. Such a
- * page needs no captions or model: its text is already what was said, edited by the publisher.
+ * Whether the page's own text is the transcript (decision 470). Either one of its first two
+ * paragraphs says the page is a transcript ("This is an edited transcript of…"), or a
+ * "Transcript" heading is followed by most of the page's words. Either way it runs to 800 words
+ * or more. Show notes that link to a transcript, or a "Transcript" heading over a link, are not.
  */
 export function pageTranscript(blocks: Block[]): boolean {
   const text = (block: Block) =>
     block.type === "paragraph" || block.type === "heading" ? inlineText(block.content) : "";
-  const opening = blocks.slice(0, 6).map(text).join(" ");
-  const headed = blocks.some(
+  // Paragraphs with timings are a transcript this stage made earlier, not the page's text.
+  const page = blocks.filter((block) => !(block.type === "paragraph" && block.time));
+  const total = words(page.map(text).join(" "));
+  if (total < MIN_PAGE_TRANSCRIPT_WORDS) return false;
+  const opening = page
+    .filter((block) => block.type === "paragraph")
+    .slice(0, 2)
+    .map(text);
+  if (opening.some((paragraph) => SAYS_TRANSCRIPT.test(paragraph))) return true;
+  const heading = page.findIndex(
     (block) =>
       block.type === "heading" && /^(full |episode |edited )?transcript$/i.test(text(block).trim()),
   );
-  if (!headed && !/\b(edited |full |complete )?transcript\b/i.test(opening)) return false;
-  // Paragraphs with timings are a transcript this stage made earlier, not the page's text.
-  const words = blocks
-    .filter((block) => !(block.type === "paragraph" && block.time))
-    .map(text)
-    .join(" ")
-    .split(/\s+/)
-    .filter(Boolean).length;
-  return words >= MIN_PAGE_TRANSCRIPT_WORDS;
+  if (heading < 0) return false;
+  return (
+    words(
+      page
+        .slice(heading + 1)
+        .map(text)
+        .join(" "),
+    ) >=
+    total * 0.8
+  );
 }
 
 /**
