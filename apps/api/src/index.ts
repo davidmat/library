@@ -1081,6 +1081,11 @@ api.post("/acquisitions/:id/decline", async (c) => {
 
 api.get("/membership", async (c) => c.json(await new Members(c.env.DB, c.var.userId).get()));
 
+api.get("/membership/card", async (c) => {
+  const card = await new Members(c.env.DB, c.var.userId).card();
+  return card ? c.json(card) : c.json({ error: "not found" }, 404);
+});
+
 api.patch("/membership", async (c) => {
   const body = MembershipUpdate.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
