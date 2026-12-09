@@ -51,8 +51,16 @@ export async function runJob(env: Env, job: JobName, force: boolean): Promise<Co
   }
 }
 
-/** An admin's run that has not finished in this long did not survive its consumer. */
+/**
+ * An admin's run is lost when it is still queued this long after it was asked for, or still
+ * running this long after it started (longer than a consumer's 15 minutes). A lost run never
+ * starts afterwards, so it cannot run beside the next one.
+ */
 export const RUN_LOST_AFTER_MS = 20 * 60_000;
+
+/** SQL: a run that is queued or running and not lost, given the cut-off as `?{n}`. */
+const live = (n: number) =>
+  `((status = 'queued' AND queued_at > ?${n}) OR (status = 'running' AND COALESCE(started_at, queued_at) > ?${n}))`;
 /** Runs are kept this long. */
 const KEEP_RUNS_MS = 14 * 86_400_000;
 
@@ -112,7 +120,7 @@ export async function startJob(
     `INSERT INTO job_runs (id, job, trigger, requested_by, status, queued_at)
      SELECT ?1, ?2, 'admin', ?3, 'queued', ?4
      WHERE NOT EXISTS (SELECT 1 FROM job_runs WHERE job = ?2 AND trigger = 'admin'
-       AND status IN ('queued', 'running') AND queued_at > ?5)`,
+       AND ${live(5)})`,
   )
     .bind(id, job, userId, at, at - RUN_LOST_AFTER_MS)
     .run();
@@ -135,12 +143,14 @@ export async function startJob(
 
 /** The queue consumer's side of an admin's run. It never throws: a failed run is recorded, not retried. */
 export async function runQueuedJob(env: Env, message: JobMessage, run = runJob): Promise<void> {
+  const at = now();
   const started = await env.DB.prepare(
-    "UPDATE job_runs SET status = 'running', started_at = ? WHERE id = ? AND status = 'queued'",
+    "UPDATE job_runs SET status = 'running', started_at = ? WHERE id = ? AND status = 'queued' AND queued_at > ?",
   )
-    .bind(now(), message.runId)
+    .bind(at, message.runId, at - RUN_LOST_AFTER_MS)
     .run();
-  // A redelivered message for a run that already started or finished does nothing.
+  // A redelivered message for a run that already started or finished does nothing, and nor does
+  // one that waited so long its run counts as lost (another may have started since).
   if (!started.meta.changes) return;
   try {
     await finish(env.DB, message.runId, await run(env, message.job, true), null);
@@ -188,7 +198,8 @@ const RUN_SELECT = `SELECT r.id, r.job, r.trigger, u.name AS by_name, r.status, 
 function toRun(row: RunRow, at: number): JobRun {
   const lost =
     (row.status === "queued" || row.status === "running") &&
-    row.queued_at <= at - RUN_LOST_AFTER_MS;
+    (row.status === "queued" ? row.queued_at : (row.started_at ?? row.queued_at)) <=
+      at - RUN_LOST_AFTER_MS;
   return {
     id: row.id,
     job: row.job,
@@ -196,7 +207,11 @@ function toRun(row: RunRow, at: number): JobRun {
     by: row.by_name,
     status: lost ? "failed" : row.status,
     result: row.result ? (JSON.parse(row.result) as Counts) : null,
-    error: lost ? "it did not finish" : row.error,
+    error: lost
+      ? row.status === "queued"
+        ? "the queue did not start it"
+        : "it did not finish"
+      : row.error,
     queuedAt: row.queued_at,
     startedAt: row.started_at,
     finishedAt: row.finished_at,
@@ -214,10 +229,10 @@ export async function jobStates(db: D1Database): Promise<JobState[]> {
   const { results } = await db
     .prepare(
       `${RUN_SELECT} WHERE r.id IN (
-         SELECT (SELECT id FROM job_runs WHERE job = j.job AND (status IN ('ok', 'failed') OR queued_at <= ?1)
+         SELECT (SELECT id FROM job_runs WHERE job = j.job AND NOT ${live(1)}
                  ORDER BY queued_at DESC LIMIT 1) FROM (SELECT DISTINCT job FROM job_runs) j
          UNION
-         SELECT id FROM job_runs WHERE trigger = 'admin' AND status IN ('queued', 'running') AND queued_at > ?1)`,
+         SELECT id FROM job_runs WHERE trigger = 'admin' AND ${live(1)})`,
     )
     .bind(at - RUN_LOST_AFTER_MS)
     .all<RunRow>();

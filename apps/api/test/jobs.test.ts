@@ -145,7 +145,7 @@ describe("background jobs on the admin page", () => {
     expect(last).toMatchObject({ status: "failed", error: "the feed host is down" });
   });
 
-  it("treats a run that never finished as failed, and lets the admin start another", async () => {
+  it("treats a run the queue never started as failed, and lets the admin start another", async () => {
     const owner = await createAdmin();
     const run = JobRun.parse(await (await runNow("encyclopedia", owner.cookie)).json());
     await env.DB.prepare("UPDATE job_runs SET queued_at = ? WHERE id = ?")
@@ -153,8 +153,39 @@ describe("background jobs on the admin page", () => {
       .run();
     const state = (await jobs(owner.cookie)).find((j) => j.job === "encyclopedia");
     expect(state?.active).toBeNull();
-    expect(state?.last).toMatchObject({ id: run.id, status: "failed", error: "it did not finish" });
+    expect(state?.last).toMatchObject({
+      id: run.id,
+      status: "failed",
+      error: "the queue did not start it",
+    });
     expect((await runNow("encyclopedia", owner.cookie)).status).toBe(202);
+  });
+
+  it("counts a run lost from when it started, and never starts one that waited too long", async () => {
+    const owner = await createAdmin();
+    const run = JobRun.parse(await (await runNow("publicist", owner.cookie)).json());
+    const [message] = takeJobs();
+    const longAgo = Date.now() - RUN_LOST_AFTER_MS - 60_000;
+    // Asked for long ago, but started a moment ago: still under way.
+    await env.DB.prepare(
+      "UPDATE job_runs SET queued_at = ?, status = 'running', started_at = ? WHERE id = ?",
+    )
+      .bind(longAgo, Date.now(), run.id)
+      .run();
+    expect((await jobs(owner.cookie)).find((j) => j.job === "publicist")?.active?.id).toBe(run.id);
+    expect((await runNow("publicist", owner.cookie)).status).toBe(409);
+
+    // Still queued after the cut-off: lost, and its message, delivered late, does nothing.
+    await env.DB.prepare("UPDATE job_runs SET status = 'queued', started_at = NULL WHERE id = ?")
+      .bind(run.id)
+      .run();
+    expect((await jobs(owner.cookie)).find((j) => j.job === "publicist")?.active).toBeNull();
+    let ran = false;
+    await runQueuedJob(testEnv, message as JobMessage, async () => {
+      ran = true;
+      return {};
+    });
+    expect(ran).toBe(false);
   });
 
   it("records every step of the cron trigger; one that fails does not stop the rest", async () => {
