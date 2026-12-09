@@ -509,4 +509,27 @@ describe("what the Librarian knows about the owner", () => {
       /^Today is 2026-12-09 \(UTC\)\.\nFacts:\n- \[memory:[\w-]+\] The owner reads in Dutch and English\.\nEvents:\n- \[memory:[\w-]+\] Trip to Lisbon\. \(2026-12-20\)\nOpen tasks:\n- \[memory:[\w-]+\] File the tax return\. \(due 2026-12-01, overdue\)$/,
     );
   });
+  it("drops the owner's quote when the owner rewords a memory, and keeps it for a new date", async () => {
+    const { id: userId, cookie } = await createUser();
+    const store = new OwnerMemories(env.DB, userId);
+    const talk = await store.add({ kind: "event", body: "Talk in Ghent.", onDate: "2027-01-20" });
+    await env.DB.prepare(
+      "UPDATE owner_memories SET source_type = 'chat', source_id = 'msg', quote = 'my talk in Ghent' WHERE id = ?",
+    )
+      .bind(talk.id)
+      .run();
+    const patch = (body: unknown) =>
+      call(`/memories/${talk.id}`, { cookie, method: "PATCH", body: JSON.stringify(body) });
+    expect((await patch({ onDate: "2027-01-21" })).status).toBe(200);
+    let [kept] = (await memories(cookie)).memories;
+    expect(kept).toMatchObject({ onDate: "2027-01-21", source: "chat", quote: "my talk in Ghent" });
+    expect((await patch({ body: "Talk in Bruges." })).status).toBe(200);
+    [kept] = (await memories(cookie)).memories;
+    expect(kept).toMatchObject({
+      body: "Talk in Bruges.",
+      source: "owner",
+      sourceId: null,
+      quote: null,
+    });
+  });
 });

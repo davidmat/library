@@ -140,7 +140,12 @@ export class OwnerMemories {
   /** The statements that change a memory's columns. */
   set(
     id: string,
-    values: Partial<Pick<MemoryRow, "body" | "on_date" | "state" | "superseded_by">>,
+    values: Partial<
+      Pick<
+        MemoryRow,
+        "body" | "on_date" | "state" | "superseded_by" | "source_type" | "source_id" | "quote"
+      >
+    >,
     at = now(),
   ): D1PreparedStatement[] {
     const columns = Object.keys(values) as (keyof typeof values)[];
@@ -183,7 +188,15 @@ export class OwnerMemories {
     if (row.state === "superseded") return "replaced";
     if (update.state !== undefined && row.kind !== "task") return "not a task";
     const values: Parameters<OwnerMemories["set"]>[1] = {};
-    if (update.body !== undefined) values.body = update.body.replace(/\s+/g, " ");
+    if (update.body !== undefined) {
+      values.body = update.body.replace(/\s+/g, " ");
+      // Reworded by the owner, it no longer stands on the words it was checked against.
+      if (values.body !== row.body) {
+        values.source_type = "owner";
+        values.source_id = null;
+        values.quote = null;
+      }
+    }
     if (update.onDate !== undefined) values.on_date = update.onDate;
     if (update.state !== undefined) {
       values.state = update.state;

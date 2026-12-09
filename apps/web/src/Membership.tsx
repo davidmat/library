@@ -14,6 +14,7 @@ import {
   type MembershipSettings,
   type OwnerMemory,
   type OwnerMemoryKind,
+  type OwnerMemoryUpdate,
   type PitchFormat,
   type PublicistSettings,
 } from "@library/schema";
@@ -118,6 +119,7 @@ function OwnerMemorySection({ api }: { api: Api }) {
   const [body, setBody] = useState("");
   const [onDate, setOnDate] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; body: string; onDate: string } | null>(null);
   const load = useCallback(async () => setMemories((await api.memories()).memories), [api]);
   useEffect(() => {
     load().catch((e: Error) => setError(e.message));
@@ -130,6 +132,16 @@ function OwnerMemorySection({ api }: { api: Api }) {
     } catch (e) {
       setError((e as Error).message);
     }
+  }
+  async function correct(event: FormEvent, m: OwnerMemory) {
+    event.preventDefault();
+    if (!editing || editing.body.trim().length < 3) return;
+    const change: OwnerMemoryUpdate = {};
+    if (editing.body.trim() !== m.body) change.body = editing.body.trim();
+    if (m.kind !== "fact" && (editing.onDate || null) !== m.onDate)
+      change.onDate = editing.onDate || null;
+    if (Object.keys(change).length > 0) await act(() => api.updateMemory(m.id, change));
+    setEditing(null);
   }
   async function add(event: FormEvent) {
     event.preventDefault();
@@ -165,15 +177,54 @@ function OwnerMemorySection({ api }: { api: Api }) {
               className="interest-row"
             >
               <span className="card-kind">{MEMORY_LABEL[m.kind]}</span>
-              <span className={m.state === "current" ? "grow" : "grow muted"}>
-                {m.body}
-                <small className="muted">
-                  {when(m)}
-                  {status(m)}
-                  {m.quote ? ` · you said “${m.quote}”` : ""}
-                </small>
-              </span>
+              {editing?.id === m.id ? (
+                <form
+                  className="inline-form grow"
+                  aria-label={`Correct: ${m.body}`}
+                  onSubmit={(e) => void correct(e, m)}
+                >
+                  <input
+                    aria-label="Corrected wording"
+                    value={editing.body}
+                    maxLength={500}
+                    onChange={(e) => setEditing({ ...editing, body: e.target.value })}
+                  />
+                  {m.kind !== "fact" ? (
+                    <input
+                      type="date"
+                      aria-label={m.kind === "task" ? "Corrected due date" : "Corrected date"}
+                      value={editing.onDate}
+                      onChange={(e) => setEditing({ ...editing, onDate: e.target.value })}
+                    />
+                  ) : null}
+                  <button type="submit" className="small">
+                    Save
+                  </button>
+                  <button type="button" className="quiet-action" onClick={() => setEditing(null)}>
+                    Cancel
+                  </button>
+                </form>
+              ) : (
+                <span className={m.state === "current" ? "grow" : "grow muted"}>
+                  {m.body}
+                  <small className="muted">
+                    {when(m)}
+                    {status(m)}
+                    {m.quote ? ` · you said “${m.quote}”` : ""}
+                  </small>
+                </span>
+              )}
               <span className="interest-actions">
+                {m.state !== "superseded" && editing?.id !== m.id ? (
+                  <button
+                    type="button"
+                    className="quiet-action"
+                    aria-label={`Correct: ${m.body}`}
+                    onClick={() => setEditing({ id: m.id, body: m.body, onDate: m.onDate ?? "" })}
+                  >
+                    Correct
+                  </button>
+                ) : null}
                 {m.kind === "task" && m.state !== "superseded" ? (
                   <button
                     type="button"
