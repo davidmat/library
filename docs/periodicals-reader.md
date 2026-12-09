@@ -2,7 +2,7 @@
 
 Last updated: 09/12/2026
 
-This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **being built**: the feed parser and the feed corpus (decisions 446 to 448), and storage and the API (decisions 449 to 452), and the reader in the web app (decisions 453 to 455) are done; the last step brings the product spec, architecture and data model up to date. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
+This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **built**: the feed parser and the feed corpus (decisions 446 to 448), storage and the API (decisions 449 to 452) and the reader in the web app (decisions 453 to 455). Where the build made the specification exact, "As built" below says how. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
 
 The decisions behind it are numbers 430 to 445 in [decisions](decisions.md). The feeds it must handle are in the [feed corpus](feed-corpus.md).
 
@@ -192,6 +192,15 @@ Four pull requests, in this order, each green on its own:
 2. **Storage and API.** The migration, blocks from feed HTML, the content route with page extraction, read state, updates in place, source settings, OPML (criteria 2, 3, 6 to 9 and 12 at the API).
 3. **The reader in the web app.** Three panes, the article, the views, the toolbar, the keyboard, the source menu, import and export, the harness screens (criteria 1, 4, 6, 9, 10, 11).
 4. **Docs and close.** The product spec, architecture and data model describe the reader as built; the issue's criteria are ticked.
+
+## As built
+
+- **The rule** classes 864 of the 915 labelled corpus entries like their label (94.4%). It looks at the whole feed: entries cut to one length are excerpts (decision 446).
+- **Opening as the page.** The reader asks for the feed's version and the page at once, shows the feed's version first and replaces it when the page arrives (decision 454). An expired entry answers 410, and the reader says the entry has expired.
+- **Updates.** A changed entry keeps its read state. Its stored page, or a remembered failure, is dropped, so the next opening reads the page again.
+- **OPML.** An import writes every new source in a few batched statements and sends the first checks together, so a list of hundreds of feeds fits in one request. A feed listed under several folders takes the first (decision 451). The connector names the format (`listFormat`), so the web app's menu says "Import OPML…" without naming OPML itself.
+- **The web app.** One page serves every Periodicals address, and the child routes only name addresses (decision 453). A row read while the list is shown stays in the list, muted, until the list loads again. The arrows scroll the article when there is no entry to move to, and `Escape` goes back to the list only on a phone (decision 455).
+- **The boundary test** counts `"feed"` only where it is used as a connector's kind, because the word also names an entry's feed version (decision 450).
 
 ## Not in this epic
 
