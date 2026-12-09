@@ -518,11 +518,17 @@ function serially<T>(userId: string, work: () => Promise<T>): Promise<T> {
   return next;
 }
 
-/** Whether the owner's words name something the memory is about: one meaningful word in common. */
+/**
+ * Whether the owner's words are about this memory: at least half of its meaningful words (by their
+ * first four letters, so "renew" and "renewed" match), so a word shared with another task is not
+ * enough.
+ */
 function mentions(memory: string, quote: string): boolean {
   const stem = (w: string) => [...w].slice(0, 4).join("");
   const said = new Set(meaningful(quote, true).map(stem));
-  return meaningful(memory, true).some((w) => said.has(stem(w)));
+  const words = meaningful(memory, true);
+  const kept = words.filter((w) => said.has(stem(w))).length;
+  return kept >= 1 && kept * 2 >= words.length;
 }
 
 /**

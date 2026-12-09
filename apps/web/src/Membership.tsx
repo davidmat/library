@@ -2,7 +2,8 @@
  * Membership: the owner's settings for the Librarian, the Notes to the Librarian, connectors'
  * account-level settings, what the Librarian knows about the owner, and the learned interest
  * profile with the owner's corrections.
- * Everything here is loaded on every run of the Librarian.
+ * All of it is loaded on every run of the Librarian, except what it knows about the owner, which only
+ * Chat and comment runs answering the owner load.
  */
 import {
   FORMAT_LABEL,
