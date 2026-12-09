@@ -180,6 +180,15 @@ export const CONTRACT: Operation[] = [
     response: "redirect",
     status: 302,
   }),
+  op({
+    id: "benchSignIn",
+    method: "get",
+    path: "/bench-sign-in",
+    summary: "The sign-in hand-off for the model test bench (decision 332)",
+    auth: false,
+    response: "redirect",
+    status: 302,
+  }),
 
   // Sign-in
   op({

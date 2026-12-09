@@ -7,6 +7,7 @@ on:
       api-url: { type: string, required: true }
       web-url: { type: string, required: true }
       mcp-url: { type: string, required: true }
+      bench-url: { type: string, required: true }
 
 jobs:
   deploy:
@@ -36,9 +37,15 @@ jobs:
         run: |
           node scripts/provision.ts ${{ inputs.environment }} apps/api/wrangler.jsonc
           node scripts/provision.ts ${{ inputs.environment }} apps/mcp/wrangler.jsonc
+          node scripts/provision.ts ${{ inputs.environment }} apps/bench/wrangler.jsonc
 
       - name: Apply D1 migrations
         working-directory: apps/api
+        run: pnpm exec wrangler d1 migrations apply DB --env ${{ inputs.environment }} --remote
+
+      # The model test bench has its own database (decision 331).
+      - name: Apply the bench's D1 migrations
+        working-directory: apps/bench
         run: pnpm exec wrangler d1 migrations apply DB --env ${{ inputs.environment }} --remote
 
       # Deploys go through scripts/retry.ts, which runs a call again only when Cloudflare's
@@ -54,6 +61,12 @@ jobs:
         working-directory: apps/mcp
         run: node ../../scripts/retry.ts pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
 
+      # After the API too: its BenchService entrypoint is what the bench's binding calls. The
+      # Wrangler build step builds the datasets from the repository first (decision 334).
+      - name: Deploy the model test bench
+        working-directory: apps/bench
+        run: node ../../scripts/retry.ts pnpm exec wrangler deploy --env ${{ inputs.environment }} --var COMMIT:${COMMIT}
+
       - name: Build and deploy web app
         working-directory: apps/web
         env:
@@ -67,8 +80,8 @@ jobs:
       - name: Install Chromium for the browser check
         run: pnpm --filter @library/scripts exec playwright install --with-deps chromium
 
-      - name: Check the API, the MCP Worker and the web app in a browser report this commit
-        run: node scripts/check-deploy.ts "${{ inputs.api-url }}" "${{ inputs.web-url }}" "${COMMIT}" "${{ inputs.mcp-url }}"
+      - name: Check the API, the MCP Worker, the bench and the web app in a browser report this commit
+        run: node scripts/check-deploy.ts "${{ inputs.api-url }}" "${{ inputs.web-url }}" "${COMMIT}" "${{ inputs.mcp-url }}" "${{ inputs.bench-url }}"
 
       # The Chrome extension is not published to a store: each deploy attaches a build for this
       # environment to the run, to load unpacked in Chrome (decision 123).

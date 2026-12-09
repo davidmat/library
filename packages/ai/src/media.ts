@@ -102,3 +102,10 @@ export async function visualPass(
   );
   return cleanCues(reply.scenes);
 }
+
+/**
+ * What the `describe` workload is asked about a captured image (decision 280). The bench asks the
+ * same, so its scores hold for the app.
+ */
+export const DESCRIBE_INSTRUCTIONS =
+  "You describe an image the owner of a personal library captured from something they read or watched, so they can find it again by searching. Say in two to four plain sentences what it shows: the subject, any text, numbers or labels that matter, and what a chart, diagram or code shows. Write in English. Do not guess beyond what is visible and given; do not start with 'This image'.";

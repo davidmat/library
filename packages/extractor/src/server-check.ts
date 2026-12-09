@@ -5,6 +5,7 @@ import type * as Declared from "./server";
 
 export const extract: typeof Declared.extract = Implemented.extract;
 export const STAGES: typeof Declared.STAGES = Implemented.STAGES;
+export const repairInput: typeof Declared.repairInput = Implemented.repairInput;
 
 import * as Documents from "./documents";
 import type * as DeclaredDocuments from "./documents.d";

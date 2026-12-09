@@ -3,15 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Workload definitions, prompts, decision cascade and evaluation sets.",
+  "description": "Workload definitions, prompts and the decision cascade.",
   "exports": {
-    ".": "./src/index.ts",
-    "./eval": "./src/eval/index.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -p .",
-    "test": "vitest run",
-    "eval": "node scripts/eval.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "zod": "^4.6.7"

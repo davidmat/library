@@ -1,7 +1,4 @@
-import { spawnSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { evalModels, providerBody, recordingRunner, runEvaluation } from "../scripts/eval.ts";
 import { admits, budgetLevel } from "../src/budget.ts";
 import { cascade } from "../src/cascade.ts";
 import { applySettings, settingOf, type WorkloadConfig } from "../src/config.ts";
@@ -14,6 +11,7 @@ import {
   normaliseAnswer,
   parseJsonReply,
   parseVtt,
+  providerBody,
   type Runner,
   replyText,
   requestQuestions,
@@ -201,121 +199,6 @@ describe("models", () => {
   it("finds quotes despite whitespace and quotation-mark differences", () => {
     expect(findQuote("it’s  a  test", "Well, it's a test.")).toBe("it's a test");
     expect(findQuote("not there", "Well, it's a test.")).toBeNull();
-  });
-});
-
-describe("evaluation", () => {
-  it("runs under Node's type stripping", () => {
-    // The command runs as plain Node (no build step), so its imports must be erasable TypeScript.
-    const script = fileURLToPath(new URL("../scripts/eval.ts", import.meta.url));
-    const run = spawnSync(process.execPath, [script], { encoding: "utf8" });
-    expect(run.stderr).toContain("usage: eval");
-    expect(run.status).toBe(2);
-  });
-
-  it("records replies and replays them offline", async () => {
-    const recorded: Record<string, unknown> = {};
-    const live: Runner = async (_model, body) => {
-      const texts = (body as { text: string[] }).text;
-      return { data: texts.map((t) => [t.length % 7, 1, t.includes("SQL") ? 3 : 0]) };
-    };
-    const first = await runEvaluation(
-      "embed",
-      evalModels("embed", "candidate", recordingRunner(live, recorded, true), { dimensions: 3 }),
-      "candidate",
-    );
-    expect(Object.keys(recorded).length).toBeGreaterThan(0);
-    const replayed = await runEvaluation(
-      "embed",
-      evalModels("embed", "candidate", recordingRunner(null, recorded, false), { dimensions: 3 }),
-      "candidate",
-    );
-    expect(replayed).toEqual(first);
-    await expect(
-      runEvaluation(
-        "embed",
-        evalModels("embed", "other", recordingRunner(null, recorded, false), { dimensions: 3 }),
-        "other",
-      ),
-    ).rejects.toThrow(/no recorded reply/);
-  });
-
-  it("scores the decide set from the decision model's answers", async () => {
-    // A model that answers every question with full confidence in the first option.
-    const runner: Runner = async (_model, body) => {
-      const qs = (
-        body as { questions: Record<string, { type: string; criteria?: Record<string, string> }> }
-      ).questions;
-      return {
-        answers: Object.fromEntries(
-          Object.entries(qs).map(([name, q]) => [
-            name,
-            q.type === "noul"
-              ? { noul: 1 }
-              : q.type === "choice"
-                ? { choice: Object.keys(q.criteria ?? {})[0], confidence: 1 }
-                : { score: 0, confidence: 1 },
-          ]),
-        ),
-      };
-    };
-    const score = await runEvaluation("decide", evalModels("decide", "m", runner), "m");
-    expect(score.cases).toBeGreaterThanOrEqual(30);
-    expect(score.score).toBeGreaterThan(0);
-    expect(score.score).toBeLessThan(1);
-  });
-
-  it("scores a failed or malformed reply as a lost case instead of ending the run", async () => {
-    let calls = 0;
-    const broken: Runner = async () => {
-      calls++;
-      if (calls === 1) throw new Error("2021: Insufficient credits");
-      return calls === 2 ? { result: "no answers here" } : { answers: {} };
-    };
-    const decide = await runEvaluation("decide", evalModels("decide", "m", broken), "m");
-    expect(calls).toBeGreaterThanOrEqual(30);
-    expect(decide.score).toBe(0);
-    expect(decide.failures[0]).toMatch(/no answers \(2021: Insufficient credits\)/);
-    expect(decide.failures).toContainEqual(
-      expect.stringMatching(/no answers \(decide returned no answers: \{"result"/),
-    );
-
-    const empty: Runner = async () => ({ choices: [{ message: { content: "" } }] });
-    const relate = await runEvaluation("relate", evalModels("relate", "m", empty), "m");
-    expect(relate.score).toBeLessThan(0.2);
-    expect(relate.failures.some((f) => f.includes("invalid classification"))).toBe(true);
-
-    const failing: Runner = async () => {
-      throw new Error("upstream 500");
-    };
-    const embed = await runEvaluation("embed", evalModels("embed", "m", failing), "m");
-    expect(embed).toMatchObject({ score: 0, failures: ["no vectors (upstream 500)"] });
-    const summarise = await runEvaluation("summarise", evalModels("summarise", "m", failing), "m");
-    expect(summarise.score).toBe(0);
-  });
-
-  it("reads answers wrapped in a completed result, as Google's Decisions API sends them", async () => {
-    const runner: Runner = async () => ({
-      state: "Completed",
-      result: { answers: { keep: { type: "noul", noul: 0.99, confidence: 0.99 } } },
-    });
-    const models = new Models(config, runner, gate().gate);
-    const answers = await models.decide("case", { keep: { type: "noul" } } as never, "essential");
-    expect(answers.keep?.value).toBe(true);
-  });
-
-  it("passes --provider on as the candidate author's pinned provider", async () => {
-    const routes: unknown[] = [];
-    const runner: Runner = async (_model, _body, _workload, route) => {
-      routes.push(route);
-      return { answers: {} };
-    };
-    await runEvaluation(
-      "decide",
-      evalModels("decide", "google/decider", runner, { provider: "google-ai-studio" }),
-      "google/decider",
-    );
-    expect(routes[0]).toEqual({ provider: "google-ai-studio" });
   });
 });
 

@@ -2,7 +2,7 @@
 
 Last updated: 09/12/2026
 
-The model test bench lets the owner have any model try any AI task the app performs, on material from the test corpus, and compare quality, cost and speed side by side (epic [#77](https://github.com/davidmat/library/issues/77), decision 244). This file is its design. It is planned: until the implementation pull requests are merged, models are scored by the "Evaluate models" workflow (decision 243).
+The model test bench lets the owner have any model try any AI task the app performs, on material from the test corpus, and compare quality, cost and speed side by side (epic [#77](https://github.com/davidmat/library/issues/77), decision 244). It is built in `apps/bench` (decisions 330 to 343) and replaces the "Evaluate models" workflow.
 
 The screens are drawn on the "Model test bench design" canvas: https://claude.ai/artifact/S2ysDmpPLqSGrgiJ99QVNf (decision 330).
 
@@ -12,7 +12,7 @@ The screens are drawn on the "Model test bench design" canvas: https://claude.ai
 - **Watch it.** A run works in the background and survives closing the page. Its page shows cases done, money spent against the run's budget, and per workload and model the score so far, cost, median time and failures. Stop ends it after the case in hand.
 - **Compare.** Per workload: each model's score (with its checks and judge parts), cost per case and for the run, mean time per call, and failures. Below, every case with each model's score, worst first.
 - **Look at one case.** What the models were given, what a good answer has, and each model's output side by side with its score, the judge's reason, tokens, cost and time.
-- **Make a model the default.** From a comparison row. `BenchService.makeDefault` calls the same save the admin page uses (decision 179): it writes the `ai_settings` row and, when the `embed` model changes, starts the re-embedding of every library as the admin page does. The implementation adds a log of model changes, the API table `ai_settings_changes` (planned, with migration `0020_bench.sql`, in `docs/data-model.md` with it), which the admin page's changes go to as well; a bench change is recorded there with the run, its score, its case count and the dataset version as the source. It is offered only for a model that finished every case of the dataset in a run where the model in use finished them too, so the two are compared on the same cases.
+- **Make a model the default.** From a comparison row. `BenchService.makeDefault` calls the same save the admin page uses (decision 179): it writes the `ai_settings` row and, when the `embed` model changes, starts the re-embedding of every library as the admin page does. Every change of a workload's model, from the admin page or the bench, goes to the API table `ai_settings_changes` (decision 338); a bench change is recorded there with the run, its score, its case count and the dataset version as the source. It is offered only for a model that finished every case of the dataset in a run where the model in use finished them too, so the two are compared on the same cases.
 - **See history.** Per workload: its dataset, and every model's score over the runs that used it, one line per model, compared only within the same dataset version.
 
 ## Where it runs
@@ -64,16 +64,16 @@ The build reads only the repository, so it runs offline and spends nothing. Mate
 |---|---|---|
 | `summarise` | 24 corpus pages across categories and languages, plus the 15 hand cases of the old set | `corpus/<page>/expected.md` as the item's text; language from the page |
 | `repair` | 24 corpus pages that fit one reply | The page's HTML as the repair stage sends it; anchors from `expected.md` (issue #78) |
-| `relate` | 26 passage pairs and 4 concepts | `packages/ai/eval/relate.json` |
-| `decide` | 30 bounded choices | `packages/ai/eval/decide.json` |
-| `embed` | 46 queries over 41 passages | `packages/ai/eval/embed.json` |
+| `relate` | 26 passage pairs and 4 concepts | `apps/bench/data/sets/relate.json` |
+| `decide` | 30 bounded choices | `apps/bench/data/sets/decide.json` |
+| `embed` | 46 queries over 41 passages | `apps/bench/data/sets/embed.json` |
 | `watch` | 20 public talks on YouTube | A list of addresses with phrases each talk says |
 | `transcribe` | 20 corpus paragraphs read aloud, and the 2 public-domain recordings of the old set | Paragraphs of `expected.md`, read by the `BENCH` voices the first time a run needs them and kept in `MEDIA`, paid from that run's budget (the hold includes it); the recordings have no reference text and are scored on phrases they say, like `watch` |
 | `describe` | 20 figures with captions from corpus pages | The image's address in the page, its caption and alt text; the image is fetched by the bench Worker the first time a run needs it and kept in `MEDIA` |
 | `websearch` | 20 questions a corpus page answers | The page's title and subject; the page's address is the expected result |
-| `agent` | 20 questions over a shelf of 8 corpus pages | Hand-written questions with the pages to cite and phrases the answer needs |
+| `agent` | 20 questions over a shelf of 12 short items | Hand-written questions with the items to cite and phrases the answer needs (`apps/bench/data/agent.json`) |
 
-The old sets in `packages/ai/eval/` move into the bench's datasets.
+The old sets of `packages/ai/eval/` that the bench still draws on are in `apps/bench/data/sets/`.
 
 ## Scoring
 
@@ -106,12 +106,20 @@ The bench has its own budget, separate from the app's 50 EUR monthly cap (decisi
 
 ## Storage
 
-The bench's D1 holds `runs` (workloads, models, budget, dataset versions, state, spend), `results` (one row per case and model: output, score, score parts, judge reason, tokens, cost, time, error), `sessions` and `spend` (per month). Outputs are kept whole, up to 64 KB each.
+The bench's D1 holds `runs` (workloads, models, budget, dataset versions, state, spend), `results` (one row per case and model: output, score, score parts, judge reason, tokens, cost, time, error), `sessions` and `spend` (per month). Outputs are kept up to 64,000 characters each. `reservations` holds the money held for cases in flight. The API's database keeps the sign-in tickets (`bench_sign_ins`) and the log of model changes (`ai_settings_changes`).
 
 ## Tests
 
-The bench's tests run offline like the rest of the repository: model replies are replayed from recordings, and the judge is a recorded reply too. They cover every scorer, the dataset rule above, the Workflow (with the Workers Vitest integration's Workflow introspection), the budget stop, the sign-in hand-off and `makeDefault`.
+The bench's tests run offline like the rest of the repository: model replies are replayed from recordings, and the judge is a recorded reply too. They cover every scorer and the dataset rule above (`apps/bench/test/node`, plain Vitest), and in the Workers runtime (`apps/bench/test/bench.test.ts`) the sign-in hand-off and sessions, a run driven step by step as the Workflow drives it (rotation, the budget stop, the month's budget, Stop, a retried step, failed calls, a changed dataset, a run started from Actions), the New run form and "make default". The API's side is in `apps/api/test/bench-service.test.ts`.
 
 ## The "Evaluate models" workflow
 
-It is retired when the bench is deployed: its scorers move to the bench, its sets become the bench's datasets, and runs happen on the bench instead of in Actions logs (decision 337). A "Bench run" workflow (by hand only) can start a run on staging or production with Wrangler and writes the comparison to the job summary, so a run can be recorded in a pull request.
+It is retired: its scorers moved to the bench, its sets became the bench's datasets, and runs happen on the bench instead of in Actions logs (decision 337). The "Bench run" workflow (`.github/workflows/bench-run.yml`, by hand only) starts a run on staging or production and writes the comparison to the job summary, so a run can be recorded in a pull request. It triggers the `BenchRun` Workflow with Wrangler, passing the run's request (workloads, models, budget, judge on or off); the Workflow's first step plans the run with `BenchService.configuration`, as the New run form does, so no extra secret is needed (decision 341). The job then waits for the run and reads its results from the bench's D1 (`apps/bench/scripts/report.ts`).
+
+For example, to compare three models on `summarise`, with the judge:
+
+```json
+{ "workloads": { "summarise": { "models": ["anthropic/claude-sonnet-5.5"], "typed": "openai/gpt-5.5 5 30" } }, "budgetEur": 5, "judged": true }
+```
+
+The model in use is always added. A model in `apps/api/config/models.json` is named alone; any other is typed with its price in and out, in dollars per million.
