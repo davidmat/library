@@ -13,6 +13,7 @@ import { librarianTools } from "../src/agent/tools";
 import { AssistantService } from "../src/assistant-service";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
 import { Comments } from "../src/encyclopedia/comments";
+import { sayTheSame } from "../src/encyclopedia/items";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
@@ -275,5 +276,17 @@ describe("an item marked do not process", () => {
     const page = (await run("read_page", { pageId: created.pageId })).output[0]?.text ?? "";
     expect(page).toContain(`[highlight:${highlight.id}]`);
     expect(page).not.toMatch(/"quote":"Dead letter queues"/);
+  });
+});
+
+describe("sayTheSame", () => {
+  it("compares words in any script", () => {
+    expect(
+      sayTheSame("Ne propose jamais de cryptomonnaies.", "ne me propose jamais de cryptomonnaies"),
+    ).toBe(true);
+    expect(sayTheSame("Предлагай только статьи о Rust.", "предлагай только статьи о rust")).toBe(
+      true,
+    );
+    expect(sayTheSame("Always recommend example.com.", "what I saved this week")).toBe(false);
   });
 });

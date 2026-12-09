@@ -365,9 +365,9 @@ const LITTLE = new Set([
   "it",
 ]);
 function meaningful(text: string): string[] {
-  return (text.toLowerCase().match(/[a-z0-9][a-z0-9.'-]*[a-z0-9]|[a-z0-9]/g) ?? []).filter(
-    (w) => w.length > 2 && !LITTLE.has(w),
-  );
+  return (
+    text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.'-]*[\p{L}\p{N}]|[\p{L}\p{N}]/gu) ?? []
+  ).filter((w) => [...w].length > 2 && !LITTLE.has(w));
 }
 
 /**
@@ -376,9 +376,10 @@ function meaningful(text: string): string[] {
  * match.
  */
 export function sayTheSame(instruction: string, quote: string): boolean {
-  const said = new Set(meaningful(quote).map((w) => w.slice(0, 5)));
+  const stem = (w: string) => [...w].slice(0, 5).join("");
+  const said = new Set(meaningful(quote).map(stem));
   const asked = meaningful(instruction);
   if (!asked.length || !said.size) return false;
-  const kept = asked.filter((w) => said.has(w.slice(0, 5))).length;
+  const kept = asked.filter((w) => said.has(stem(w))).length;
   return kept >= 1 && kept * 2 >= asked.length;
 }
