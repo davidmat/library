@@ -6,9 +6,9 @@ This is the analysis and specification for the epic "Periodicals as a feed reade
 
 The decisions behind it are numbers 430 to 445 in [decisions](decisions.md). The feeds it must handle are in the [feed corpus](feed-corpus.md).
 
-## What Periodicals is today
+## What Periodicals was before this epic
 
-Built in milestone 7 and restyled in milestone 15:
+Built in milestone 7 and restyled in milestone 15. This section describes the starting point; the parser, storage and API parts of it no longer hold (see the status above):
 
 - **Feeds are read as plain text.** The parser (`packages/sources/src/feed/parse.ts`) reads RSS 0.9x, 1.0 and 2.0, Atom and JSON Feed, and turns every entry's content into plain text (`htmlToText`). Code blocks, images, links, lists and headings are lost at that point.
 - **Entries keep a short summary and 20,000 characters of text.** The text is in `entries.content`; nothing shows it. No route returns an entry's content.
