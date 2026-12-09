@@ -193,6 +193,11 @@ describe("what the Librarian knows about the owner", () => {
             name: "complete_task",
             arguments: { memoryId: task.id, words: "I renewed the library card" },
           },
+          // Words that say a task is not done do not close it.
+          {
+            name: "complete_task",
+            arguments: { memoryId: passport.id, words: "I didn't renew the passport yet" },
+          },
           // Words about another task do not close this one.
           {
             name: "complete_task",
@@ -212,7 +217,11 @@ describe("what the Librarian knows about the owner", () => {
       },
       { text: "Noted." },
     ]);
-    await say(userId, cookie, "We moved to Antwerp last month. Also, I renewed the library card.");
+    await say(
+      userId,
+      cookie,
+      "We moved to Antwerp last month. Also, I renewed the library card. I didn't renew the passport yet.",
+    );
     let { memories: kept } = await memories(cookie);
     const antwerp = kept.find((m) => m.body === "The owner moved to Antwerp.");
     expect(antwerp?.state).toBe("current");

@@ -559,6 +559,12 @@ const LITTLE = new Set([
 ]);
 /** A memory says “the owner” where the owner said “I” (decision 325): only memories skip these. */
 const THIRD_PERSON = new Set(["owner", "owner's", "their", "they", "them"]);
+const NEGATIONS =
+  /\b(?:not|no|never|none|nothing|nobody|nowhere|neither|nor|cannot)\b|n['\u2019]t\b/giu;
+/** Whether a sentence is negated: an odd number of negations, so "not never" says yes. */
+function negated(text: string): boolean {
+  return (text.match(NEGATIONS)?.length ?? 0) % 2 === 1;
+}
 function meaningful(text: string, aboutOwner = false): string[] {
   return (
     text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.'-]*[\p{L}\p{N}]|[\p{L}\p{N}]/gu) ?? []
@@ -586,6 +592,8 @@ function serially<T>(userId: string, work: () => Promise<T>): Promise<T> {
  * shared with another task is not enough.
  */
 function mentions(memory: string, quote: string): boolean {
+  // "I didn't renew it" mentions the task but does not say it is done.
+  if (negated(memory) !== negated(quote)) return false;
   const stem = (w: string) => [...w].slice(0, 4).join("");
   const said = new Set(meaningful(quote, true).map(stem));
   const words = meaningful(memory, true);
@@ -603,6 +611,9 @@ export function sayTheSame(instruction: string, quote: string, aboutOwner = fals
   const stem = (w: string) =>
     [...(aboutOwner ? w.replace(/(?:ing|ed|es|s|e)$/u, "") : w)].slice(0, 5).join("");
   const said = new Set(meaningful(quote, aboutOwner).map(stem));
+  // Negations are too short or too common to count as meaningful words, yet they flip what a
+  // sentence says: "The owner does not live in Antwerp" is not what "I live in Antwerp" says.
+  if (negated(instruction) !== negated(quote)) return false;
   // Kept word for word (as in scripts written without spaces), it says what the owner said.
   const bare = (t: string) => t.toLowerCase().replace(/[\s\p{P}]+/gu, "");
   if (bare(instruction).length >= 3 && bare(quote).includes(bare(instruction))) return true;
