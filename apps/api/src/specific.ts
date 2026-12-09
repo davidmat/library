@@ -89,12 +89,23 @@ export async function libraryEvidence(
     db
       .prepare(
         `SELECT h.id, h.item_id, h.quote, COALESCE(NULLIF(TRIM(i.title), ''), i.url) AS title,
-           (SELECT n.body FROM notes n WHERE n.user_id = h.user_id AND n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL LIMIT 1) AS note
+           (SELECT n.body FROM notes n WHERE n.user_id = h.user_id AND n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL LIMIT 1) AS note,
+           (SELECT json_extract(r.data, '$') FROM renditions r WHERE r.user_id = i.user_id AND r.item_id = i.id AND r.kind = 'summary' AND r.deleted_at IS NULL) AS summary,
+           (SELECT group_concat(t.name, ', ') FROM item_topics it JOIN topics t ON t.id = it.topic_id AND t.deleted_at IS NULL
+              WHERE it.item_id = i.id AND it.deleted_at IS NULL) AS topics
          FROM highlights h JOIN items i ON i.id = h.item_id AND i.deleted_at IS NULL
          WHERE h.user_id = ? AND h.deleted_at IS NULL ORDER BY h.created_at DESC LIMIT ?`,
       )
       .bind(userId, EVIDENCE_HIGHLIGHTS * 3)
-      .all<{ id: string; item_id: string; quote: string; title: string; note: string | null }>(),
+      .all<{
+        id: string;
+        item_id: string;
+        quote: string;
+        title: string;
+        note: string | null;
+        summary: string | null;
+        topics: string | null;
+      }>(),
     db
       .prepare(
         `SELECT id, title, kind, summary FROM pages WHERE user_id = ? AND deleted_at IS NULL AND status = 'active' AND kind <> 'source'
@@ -110,7 +121,7 @@ export async function libraryEvidence(
     items.results.filter((i) => !clean(i.title, i.summary, i.topics)).map((i) => i.id),
   );
   const shownHighlights = highlights.results
-    .filter((h) => !hidden.has(h.item_id) && clean(h.title, h.quote, h.note))
+    .filter((h) => !hidden.has(h.item_id) && clean(h.title, h.quote, h.note, h.summary, h.topics))
     .slice(0, EVIDENCE_HIGHLIGHTS);
   const shownPages = pages.results.filter((p) => clean(p.title, p.summary));
   const sections: string[] = [];

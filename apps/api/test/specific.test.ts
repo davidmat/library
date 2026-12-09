@@ -205,6 +205,19 @@ describe("evidence", () => {
     expect(hidden).not.toContain(item);
     expect(hidden).not.toContain(highlight);
     expect(hidden).toMatch(/avoids or excludes/);
+    // A highlight on an item outside the recent window is checked against its item's Topics.
+    const topic = newId();
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO topics (id, user_id, name, created_at, updated_at) VALUES (?, ?, 'Crypto', ?, ?)",
+      ).bind(topic, userId, at, at),
+      env.DB.prepare(
+        "INSERT INTO item_topics (id, user_id, item_id, topic_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+      ).bind(newId(), userId, item, topic, at, at),
+    ]);
+    for (let i = 0; i < 50; i++) await addItem(userId, `Newer item ${i}`);
+    const crypto = await libraryEvidence(env.DB, userId, ["crypto"]);
+    expect(crypto).not.toContain(highlight);
   });
 
   it("keeps the owner's passages out of web searches", async () => {
