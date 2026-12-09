@@ -129,6 +129,10 @@ describe("what the Librarian knows about the owner", () => {
       origin: { via: "chat" },
       targetType: "memory",
     });
+    // The date the Librarian read from the owner's words is in the log, to check and undo.
+    expect(log.activities.map((a) => a.summary)).toContainEqual(
+      expect.stringMatching(/Send the tree chapter to the editor\.”, due 2026-12-18$/),
+    );
 
     const next = recorded([{ text: "Here are some pieces on street trees." }]);
     await say(userId, cookie, "What should I read this week?");

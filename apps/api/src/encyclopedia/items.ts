@@ -414,9 +414,11 @@ export class InstructedActions {
           id: old.id,
           values: { state: "current", superseded_by: null },
         });
-      const summary = old
+      const kept = old
         ? `Updated what it knows about the owner: “${body.slice(0, 200)}” (was “${old.body.slice(0, 120)}”)`
         : `Kept ${kind === "task" ? "a task" : kind === "event" ? "an event" : "a fact"} about the owner: “${body.slice(0, 200)}”`;
+      // The date is the Librarian's reading of the owner's words, so the log shows it to check.
+      const summary = onDate ? `${kept}, ${kind === "task" ? "due" : "on"} ${onDate}` : kept;
       const recorded = this.record("remember", row.id, summary, quoted, undo, at, "memory");
       await this.db.batch([
         ...statements,
