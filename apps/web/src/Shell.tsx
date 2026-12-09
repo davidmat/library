@@ -1,5 +1,5 @@
 /**
- * The app shell (milestone 15, decision 294). On desktop the plate sidebar follows the spec's
+ * The app shell (milestone 15, decision 296). On desktop the plate sidebar follows the spec's
  * groups: Read (Library, Periodicals), Know (Encyclopedia, Collections), Librarian (Chat,
  * Bulletin) and Write (Writing desk), with counts where they mean something. On phones a top bar
  * and a tab bar of Library, Periodicals, Encyclopedia, Librarian and More, as on iOS. Signed out,
@@ -207,7 +207,7 @@ export function Shell({
     } else window.location.assign("/search");
   }, []);
 
-  // Shortcuts: `/` searches and `n` adds, from anywhere but a field (decision 296).
+  // Shortcuts: `/` searches and `n` adds, from anywhere but a field (decision 298).
   useEffect(() => {
     if (!me) return;
     const onKey = (event: KeyboardEvent) => {

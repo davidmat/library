@@ -57,7 +57,7 @@ export function Home({
   return <SignIn api={api} next={next} onSignedIn={setMe} initialError={error} />;
 }
 
-/** The welcome screen's form: one passkey button (decision 295). */
+/** The welcome screen's form: one passkey button (decision 297). */
 export function SignIn({
   api,
   next = continueTo(window.location.search),

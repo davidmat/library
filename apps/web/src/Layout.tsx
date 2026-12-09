@@ -1,5 +1,5 @@
 /**
- * Page structure and states shared by every section (milestone 15, decisions 292 and 293): a page
+ * Page structure and states shared by every section (milestone 15, decisions 294 and 295): a page
  * header, the loading, error and empty states, and the menu behind a row's or a page's More button.
  */
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";

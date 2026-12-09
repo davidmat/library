@@ -194,7 +194,10 @@ describe("Chat", () => {
         tools: [
           {
             name: "remember_instruction",
-            arguments: { instruction: "Never suggest anything about crypto." },
+            arguments: {
+              instruction: "Never suggest anything about crypto.",
+              words: "never suggest crypto to me",
+            },
           },
         ],
       },

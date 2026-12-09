@@ -307,7 +307,7 @@ th {
 
 /* Cards: any list of things (items, entries, sources, results, activity). */
 
-/* Milestone 15 (decision 292): a list is quiet rows on hairlines, GoodLinks' way; a card keeps its
+/* Milestone 15 (decision 294): a list is quiet rows on hairlines, GoodLinks' way; a card keeps its
    border without the offset shadow, which belongs to the one focal element of a screen. */
 
 .cards {
@@ -1986,7 +1986,7 @@ button.link {
   margin: 4px 0;
 }
 
-/* Signed out: no shell, a card on the plate (decision 295). */
+/* Signed out: no shell, a card on the plate (decision 297). */
 .welcome {
   align-items: center;
   background-color: var(--plate);

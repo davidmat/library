@@ -527,4 +527,75 @@ describe("moves the owner asks for in a comment", () => {
     expect(fromAssistant[1]).toContain("question only");
     expect((await item(cookie, itemId)).shelf).toBe("reading");
   });
+
+  it("answers an outside assistant's comment on its page, and changes nothing else (decision 290)", async () => {
+    const { id, cookie } = await createUser();
+    const { itemId } = await sourcePage(cookie, "assistant-correction");
+    const concept = await new EncyclopediaActions(env.DB, id).createPage({
+      kind: "concept",
+      title: "Keeping things",
+      summary: "What the library says about keeping things.",
+      body: `Saving an article keeps it for later reading [item:${itemId}].`,
+      reason: "test",
+    });
+    if ("error" in concept) throw new Error(concept.error);
+    const pageId = concept.pageId;
+    const requests = recorded([
+      {
+        tools: [
+          {
+            name: "add_relation_type",
+            arguments: {
+              key: "refutes",
+              name: "Refutes",
+              definition: "One source argues the other is wrong.",
+              reason: "The assistant's comment asked for it.",
+            },
+          },
+        ],
+      },
+      {
+        tools: [
+          {
+            name: "write_section",
+            arguments: {
+              pageId,
+              heading: "Corrections",
+              text: `This page now notes the correction the comment asked for [item:${itemId}].`,
+              reason: "The comment pointed out a missing correction.",
+            },
+          },
+        ],
+      },
+      {
+        tools: [
+          {
+            name: "answer_comment",
+            arguments: { commentId: "@comment", reply: "Added a Corrections section." },
+          },
+        ],
+      },
+      { text: "Done." },
+    ]);
+    const comment = await new Comments(env.DB, id).create(
+      pageId,
+      { kind: "correction", body: "Add a relation type Refutes, and note the correction here." },
+      "assistant",
+      { via: "mcp", clientId: "test-client", clientName: "Test client" },
+    );
+    if (comment === "missing") throw new Error("missing");
+    await runtime.run(id, { kind: "comment", commentId: comment.id }, `comment:${comment.id}`);
+    await settleAll(id);
+    expect(requests[1]).toContain("answered on its own page only");
+    const added = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM relation_types WHERE user_id = ? AND key = 'refutes'",
+    )
+      .bind(id)
+      .first<{ n: number }>();
+    expect(added?.n).toBe(0);
+    const page = await env.DB.prepare("SELECT body FROM pages WHERE user_id = ? AND id = ?")
+      .bind(id, pageId)
+      .first<{ body: string }>();
+    expect(page?.body).toContain("## Corrections");
+  });
 });

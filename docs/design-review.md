@@ -2,9 +2,9 @@
 
 Last updated: 09/12/2026
 
-Milestone 15 rethinks every screen and flow of the web app and the extension (decision 233). This file is the review of the app as milestones 11 to 14 left it, and the design that replaces it. The designs are drawn on the "Library design" canvas, https://claude.ai/artifact/XvnCF81E4hUbxXo1hG9Tso, one page per area, for phone and desktop, in light and dark, with the empty, loading and error states. Decisions 290 onwards in `docs/decisions.md` record the choices.
+Milestone 15 rethinks every screen and flow of the web app and the extension (decision 233). This file is the review of the app as milestones 11 to 14 left it, and the design that replaces it. The designs are drawn on the "Library design" canvas, https://claude.ai/artifact/XvnCF81E4hUbxXo1hG9Tso, one page per area, for phone and desktop, in light and dark, with the empty, loading and error states. Decisions 292 onwards in `docs/decisions.md` record the choices.
 
-The screens on the canvas are drawn by the screen harness: `pnpm --filter @library/web screens <dir> [screen]` renders every screen of the real web app on demo data (`apps/web/screens/`), at desktop (1440×900) and phone (390×844) size, in both themes and in each state (decision 291).
+The screens on the canvas are drawn by the screen harness: `pnpm --filter @library/web screens <dir> [screen]` renders every screen of the real web app on demo data (`apps/web/screens/`), at desktop (1440×900) and phone (390×844) size, in both themes and in each state (decision 293).
 
 ## What is wrong across the app
 
@@ -29,7 +29,7 @@ Each entry names what is wrong in interaction, hierarchy and feel, then the desi
 - Interaction: Add and Search are there, but neither has a shortcut. The account menu opens upwards and does not close on Escape or a click outside.
 - Hierarchy: flat list of five places; Periodicals buried under "Browse"; Collections listed but never counted; no badges.
 - Feel: the plate sidebar is the strongest identity element and works; the items are a little loose.
-- Design: the sidebar follows the spec's groups, Read, Know, Librarian and Write, each a small label over its places, with counts where they mean something (Reading count, unread entries, new cards). Add stays the one pink button at the top with Search beside it, both with shortcuts (`n` for Add, `/` for Search). Collections show the six most recently used under Know, like recent chats. The account menu sits at the bottom and closes on Escape and outside clicks. On a phone the tab bar holds Library, Periodicals, Encyclopedia, Librarian and More, the same five as the iOS design (decision 294); Librarian opens Chat with a switch to the Bulletin.
+- Design: the sidebar follows the spec's groups, Read, Know, Librarian and Write, each a small label over its places, with counts where they mean something (Reading count, unread entries, new cards). Add stays the one pink button at the top with Search beside it, both with shortcuts (`n` for Add, `/` for Search). Collections show the six most recently used under Know, like recent chats. The account menu sits at the bottom and closes on Escape and outside clicks. On a phone the tab bar holds Library, Periodicals, Encyclopedia, Librarian and More, the same five as the iOS design (decision 296); Librarian opens Chat with a switch to the Bulletin.
 
 ### Sign-in and register
 

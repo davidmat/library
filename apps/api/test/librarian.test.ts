@@ -182,7 +182,7 @@ describe("the agent runtime", () => {
     });
     for (const [file, text] of Object.entries(sources)) {
       if (
-        /\/agent\/(pi|tools|publicist|host|encyclopedia|cards)\.ts$/.test(file) ||
+        /\/agent\/(pi|tools|publicist|host|encyclopedia|cards|gate)\.ts$/.test(file) ||
         file.endsWith("/index.ts")
       )
         continue;
