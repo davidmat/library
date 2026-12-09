@@ -2105,6 +2105,17 @@ button.large {
   font-size: 15px;
 }
 
+/* A row still titled by its address (before extraction) breaks anywhere rather than push the
+   rail off the screen (acceptance round 1). */
+.up-next-list .item-title,
+.lib-rows .item-title {
+  overflow-wrap: anywhere;
+}
+
+.up-next-list > li > * {
+  min-width: 0;
+}
+
 @media (max-width: 1000px) {
   /* On one column, Up next is a horizontal strip above the list. */
   .up-next-list {

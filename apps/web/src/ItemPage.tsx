@@ -3,6 +3,7 @@ import "@library/reader/reader.css";
 import type { CreateCapture, Highlight, Item, ItemContent, Note } from "@library/schema";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
+import { libraryChanged } from "./events";
 import { Icon } from "./Icon";
 import { ItemDetails } from "./ItemDetails";
 import { Failure, Loading, Menu } from "./Layout";
@@ -427,6 +428,7 @@ export function ItemPage({
   async function removeItem() {
     try {
       await api.deleteItem(itemId);
+      libraryChanged();
       setDeleted(true);
     } catch (e) {
       fail(e);
@@ -436,6 +438,7 @@ export function ItemPage({
   async function undoDelete() {
     try {
       await api.restoreItem(itemId);
+      libraryChanged();
       setDeleted(false);
       reloadContent();
     } catch (e) {
@@ -452,6 +455,7 @@ export function ItemPage({
     const from = item.shelf;
     try {
       setItem(await api.moveToShelf(itemId, shelf));
+      libraryChanged();
       setMoved({ from, to: shelf });
     } catch (e) {
       fail(e);
