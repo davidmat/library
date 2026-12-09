@@ -51,6 +51,16 @@ describe("OPML", () => {
     );
   });
 
+  it("refuses a list longer than it takes, rather than cutting it", () => {
+    const outlines = (n: number) =>
+      Array.from(
+        { length: n },
+        (_, i) => `<outline xmlUrl="https://f${i}.example.org/feed"/>`,
+      ).join("");
+    expect(read(`<opml><body>${outlines(2000)}</body></opml>`)).toHaveLength(2000);
+    expect(() => read(`<opml><body>${outlines(2001)}</body></opml>`)).toThrow(/more than 2000/);
+  });
+
   it("refuses a file that is not OPML", () => {
     expect(() => read("<rss><channel/></rss>")).toThrow(SourceError);
   });

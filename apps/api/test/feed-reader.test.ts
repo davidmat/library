@@ -509,5 +509,14 @@ describe("expiry", () => {
     expect(await stored(toExpire?.id)).toBe(0);
     expect(await stored(toSave?.id)).toBe(0);
     expect((await content(cookie, toExpire?.id ?? "")).status).toBe(410);
+    // A saved entry past its 30 days has left Periodicals: its page is not read again
+    // (PR 157 review).
+    await env.DB.prepare("UPDATE entries SET expires_at = ? WHERE id = ?")
+      .bind(Date.now() - 1, toSave?.id)
+      .run();
+    const before = fetched.length;
+    expect((await content(cookie, toSave?.id ?? "")).status).toBe(410);
+    expect(fetched.length).toBe(before);
+    expect(await stored(toSave?.id)).toBe(0);
   });
 });

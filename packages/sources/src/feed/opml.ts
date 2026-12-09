@@ -34,12 +34,17 @@ export function readOpml(text: string): ListedSource[] {
     const address = attribute(outline, "xmlUrl") ?? attribute(outline, "xmlurl");
     if (!address || seen.has(address)) continue;
     seen.add(address);
+    // A longer list is refused whole rather than cut without a word (PR 157 review).
+    if (listed.length === MAX_OPML_SOURCES)
+      throw new SourceError(
+        `the list has more than ${MAX_OPML_SOURCES} subscriptions; split it into smaller files`,
+        false,
+      );
     listed.push({
       settings: { address },
       title: name(outline),
       folder: folderOf(outline),
     });
-    if (listed.length === MAX_OPML_SOURCES) break;
   }
   return listed;
 }

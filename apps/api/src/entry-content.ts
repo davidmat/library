@@ -39,6 +39,7 @@ interface EntryRow {
   summary: string | null;
   enclosures: string;
   setting: SourceContent;
+  expires_at: number;
 }
 
 interface ContentRow {
@@ -72,14 +73,16 @@ export async function entryContent(
   const entry = await db
     .prepare(
       `SELECT e.id, e.url, e.title, e.state, e.content_kind, e.content, e.summary, e.enclosures,
-         s.content AS setting
+         e.expires_at, s.content AS setting
        FROM entries e JOIN sources s ON s.id = e.source_id
        WHERE e.user_id = ? AND e.id = ? AND e.deleted_at IS NULL`,
     )
     .bind(userId, entryId)
     .first<EntryRow>();
   if (!entry) return "missing";
-  if (entry.state === "expired") return "expired";
+  // Past its 30 days, a saved or promoted entry has left Periodicals too, and its content with it
+  // (PR 157 review): it is not fetched again.
+  if (entry.state === "expired" || entry.expires_at <= now()) return "expired";
   const { results } = await db
     .prepare(
       "SELECT origin, blocks, words, error, created_at FROM entry_contents WHERE entry_id = ? AND user_id = ?",
