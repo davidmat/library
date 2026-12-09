@@ -5,6 +5,7 @@ export * from "./bench";
 export * from "./content";
 export * from "./encyclopedia";
 export * from "./health";
+export * from "./jobs";
 export * from "./knowledge";
 export * from "./librarian";
 export * from "./library";

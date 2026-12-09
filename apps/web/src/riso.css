@@ -3315,3 +3315,52 @@ kbd {
     padding-inline: 16px;
   }
 }
+
+/* Background jobs on the admin page (decision 370): spacing, not rules, between the jobs. */
+.job-rows {
+  display: grid;
+  gap: 18px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.job-row {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.job-row > .grow {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.job-row h3 {
+  font-size: 16px;
+  margin: 0 0 2px;
+}
+
+.job-row p {
+  margin: 0;
+}
+
+.job-row .job-does {
+  font-size: 13px;
+}
+
+.job-row .job-last {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.job-row .job-last.failed {
+  color: var(--danger);
+}
+
+.job-row > button {
+  flex: 0 0 auto;
+  min-width: 7.5rem;
+}

@@ -1,5 +1,5 @@
 /**
- * Moves a D1 database to another region (decision 380). D1 cannot change a database's location
+ * Moves a D1 database to another region (decision 390). D1 cannot change a database's location
  * once it exists, so a move is a new database, created with a location hint, and a copy of every
  * row. `provision.ts` calls it when the Wrangler config names a database from `MOVES` that does
  * not exist yet: the deploy that first names it creates it, copies the old one into it, and

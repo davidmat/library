@@ -39,6 +39,7 @@ import {
   PageListQuery,
 } from "./encyclopedia";
 import { Health } from "./health";
+import { JobList, JobRun } from "./jobs";
 import {
   ItemEnrichment,
   ItemsOfTopic,
@@ -1083,6 +1084,24 @@ export const CONTRACT: Operation[] = [
     summary: "Withdraws an invite",
     admin: true,
     response: Invite,
+  }),
+  // Background jobs on the admin page (decision 370)
+  op({
+    id: "jobs",
+    method: "get",
+    path: "/admin/jobs",
+    summary: "Each background job with its last run",
+    admin: true,
+    response: JobList,
+  }),
+  op({
+    id: "runJob",
+    method: "post",
+    path: "/admin/jobs/{job}/run",
+    summary: "Queues a run of a background job now; 409 while one is unfinished",
+    admin: true,
+    status: 202,
+    response: JobRun,
   }),
 ];
 

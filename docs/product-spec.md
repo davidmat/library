@@ -74,7 +74,7 @@ The web app's sidebar has four groups. Library and Periodicals are the two entry
 | Librarian | Chat | One continuing conversation |
 | Librarian | Bulletin | The board of cards |
 | Write | Writing desk | Pitches and drafts |
-| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings |
+| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings, invites and background jobs |
 
 There is no Queue, Acquisitions, Stacks, Topics or Concepts screen: Up next, Bulletin cards, a Library view and Encyclopedia pages replace them.
 
@@ -138,7 +138,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 ## Highlights and notes
 
 - One highlight style with an optional note. No colours and no manual tags.
-- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (a frame at a timestamp, with the transcript around it). A capture gets a generated description so it can be searched.
+- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (a frame at a timestamp, with the transcript around it). A capture gets a generated description so it can be searched. On the web, the frame of a YouTube moment is taken from the owner's own browser tab: the browser asks to let Library see the tab, the video goes back to the moment, and the picture is cut to the player (Chrome and Edge; elsewhere, or when the owner says no, a moment after the start of the video keeps its time, transcript and description without a picture).
 - The snapshot is the canonical text. Each highlight stores the quoted text and its surrounding context.
 - In Chrome, the extension lets the owner highlight on the live page and shows existing highlights there by re-finding the quoted text.
 - Highlights inside code blocks keep line breaks and indentation.

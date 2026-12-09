@@ -29,7 +29,7 @@ Everything runs on Cloudflare.
 | Pages that need a real browser | Browser Rendering |
 | All model calls | AI Gateway |
 
-The library's D1 databases (`library-staging-weur`, `library-production-weur`) have their primary in Western Europe, where the owner is (decision 380). Every query is a round trip from the Worker to the primary, so the database's region sets the floor of every API answer. D1 cannot move a database, so a move is a new database that the deploy creates and fills from the old one (`scripts/move-database.ts`); the old database stays, untouched, as a backup.
+The library's D1 databases (`library-staging-weur`, `library-production-weur`) have their primary in Western Europe, where the owner is (decision 390). Every query is a round trip from the Worker to the primary, so the database's region sets the floor of every API answer. D1 cannot move a database, so a move is a new database that the deploy creates and fills from the old one (`scripts/move-database.ts`); the old database stays, untouched, as a backup.
 
 Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyperdrive) is the documented escape route if D1 limits are reached. Do not adopt it without a decision record.
 
@@ -157,6 +157,8 @@ The Encyclopedia is the compiled layer over the immutable sources, after the "LL
 A connector implements three operations: check for new entries, map them to the common entry format, and report a cursor for the next check. The feed connector (RSS, Atom, JSON Feed) is the only one in version one. Connector settings and credentials appear as a section in Membership.
 
 A Cron Trigger on the API Worker runs every 15 minutes: it queues a check message on the pipeline queue for each source that is due and expires entries older than 30 days. Checks are conditional and back off when a source fails (decisions 147 to 150). The same trigger queues pipeline stages that stalled again: a stage queued or running for 20 minutes without a change, because its consumer died or its message was lost (decision 361).
+
+The trigger's six steps are, in order: stalled pipeline stages, Periodicals checks and expiry, the Librarian's schedule, the Publicist's, the Encyclopedia's, and the Bulletin and Chat housekeeping (`apps/api/src/jobs.ts`). Each run of a step is a row in `job_runs`, and a step that fails no longer stops the ones after it. The admin page lists each step with its last run and has "Run now": the run is queued on the pipeline queue as a `job` message and done by the consumer, at most one per step at a time; it treats what waits for a due time as due (every source not checked in the last 5 minutes and not backing off, every account's Librarian, Publicist and Encyclopedia runs), while the operation ids keep each agent run to once a day, week or hour as on schedule (decision 370).
 
 ## Search
 
