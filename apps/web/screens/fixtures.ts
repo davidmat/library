@@ -18,6 +18,7 @@ import type {
   Invite,
   Item,
   ItemEnrichment,
+  JobState,
   LibrarianRunList,
   Link,
   Membership,
@@ -1275,3 +1276,55 @@ export const AI_SETTINGS: AiSettings = {
 
 export type CollectionT = Collection;
 export type DraftT = Draft;
+
+/** Background jobs on the admin page (decision 370): one run asked for, one that failed. */
+const cronRun = (job: JobState["job"], minutes: number, result: Record<string, number>) => ({
+  id: `run-${job}`,
+  job,
+  trigger: "cron" as const,
+  by: null,
+  status: "ok" as const,
+  result,
+  error: null,
+  queuedAt: NOW - minutes * 60_000,
+  startedAt: NOW - minutes * 60_000,
+  finishedAt: NOW - minutes * 60_000 + 2_000,
+});
+
+export const JOBS: JobState[] = [
+  { job: "stalled", last: cronRun("stalled", 4, { requeued: 1, failed: 0 }), active: null },
+  {
+    job: "periodicals",
+    last: {
+      ...cronRun("periodicals", 34, { queued: 12, expired: 3 }),
+      trigger: "admin",
+      by: "David",
+    },
+    active: null,
+  },
+  {
+    job: "librarian",
+    last: {
+      ...cronRun("librarian", 4, {}),
+      status: "failed",
+      result: null,
+      error: "the Librarian did not answer",
+    },
+    active: null,
+  },
+  { job: "publicist", last: cronRun("publicist", 4, { pitchRuns: 0, rechecks: 0 }), active: null },
+  {
+    job: "encyclopedia",
+    last: cronRun("encyclopedia", 4, { sources: 2, compiles: 1, upkeeps: 0 }),
+    active: {
+      ...cronRun("encyclopedia", 0, {}),
+      id: "run-now",
+      trigger: "admin",
+      by: "David",
+      status: "running",
+      result: null,
+      finishedAt: null,
+    },
+  },
+  { job: "bulletin", last: null, active: null },
+];

@@ -21,6 +21,7 @@ import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import { z } from "zod";
 import catalogueFile from "../config/models.json";
+import { adminJobs } from "./admin-jobs";
 import { effectiveConfig, forgetSettings, modelsFor, storedSettings, workloadConfig } from "./ai";
 import type { AppEnv } from "./auth";
 import { reembedProgress, startReembed } from "./reembed";
@@ -76,6 +77,7 @@ const isAiWorkload = (name: string): name is AiWorkload =>
 
 export const admin = new Hono<AppEnv>();
 admin.use("*", requireAdmin);
+admin.route("/jobs", adminJobs);
 
 admin.get("/ai", async (c) => c.json(await aiSettings(c.env)));
 

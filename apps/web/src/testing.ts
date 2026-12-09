@@ -52,6 +52,8 @@ export function emptyApi(): Api {
     invites: vi.fn(async () => ({ invites: [] })),
     createInvite: fail("createInvite"),
     revokeInvite: fail("revokeInvite"),
+    jobs: vi.fn(async () => ({ jobs: [] })),
+    runJob: fail("runJob"),
     upload: fail("upload"),
     shelves: vi.fn(async () => ({ reading: 0, reference: 0, done: 0, stacks: 0, all: 0 })),
     upNext: vi.fn(async () => ({ entries: [] })),

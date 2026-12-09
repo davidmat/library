@@ -1,0 +1,263 @@
+/**
+ * Background jobs (decision 370): the steps of the cron trigger, each recorded in `job_runs`, and
+ * "Run now" on the admin page. An admin's run goes through the pipeline queue, so it has the
+ * consumer's fifteen minutes and the request answers at once; only one run a job may be
+ * unfinished at a time. Every step is safe to run twice: each does only what is due, a source or
+ * a pipeline stage being worked on is held by its lease, and the agents' runs carry operation ids
+ * that make a second call in the same day (week, hour) the same run.
+ */
+import { JOB_NAMES, type JobName, type JobRun, type JobState } from "@library/schema";
+import { encyclopediaSchedule, librarianSchedule, publicistSchedule } from "./agent/schedule";
+import { fadeCards, reportChanges, usersWithUnreported } from "./cards";
+import { pruneChat } from "./chat";
+import { runSchedule } from "./periodicals";
+import { recoverStalledJobs } from "./pipeline";
+import { newId, now } from "./util";
+
+/** The queue message for an admin's run. */
+export type JobMessage = { stage: "job"; job: JobName; runId: string };
+
+type Counts = Record<string, number>;
+
+/**
+ * Runs one step. `force` is the admin's "Run now": steps that work on what is due treat it as due
+ * now (see each function); the stalled-stage sweep and the Bulletin's housekeeping run as they do
+ * on schedule, since running them early would undo their waiting.
+ */
+export async function runJob(env: Env, job: JobName, force: boolean): Promise<Counts> {
+  const at = now();
+  switch (job) {
+    case "stalled":
+      return recoverStalledJobs(env, at);
+    case "periodicals":
+      return runSchedule(env, at, { force });
+    case "librarian":
+      return librarianSchedule(env, undefined, at, { force });
+    case "publicist":
+      return publicistSchedule(env, undefined, at, { force });
+    case "encyclopedia":
+      return encyclopediaSchedule(env, undefined, at, { force });
+    case "bulletin": {
+      // Untouched cards fade after 7 days, the day's housekeeping goes on its one changes card,
+      // and Chat messages older than 7 days are removed (decisions 228, 229).
+      const faded = await fadeCards(env.DB, at);
+      let reported = 0;
+      for (const userId of await usersWithUnreported(env.DB)) {
+        await reportChanges(env.DB, userId);
+        reported++;
+      }
+      return { faded, reported, pruned: await pruneChat(env.DB, at) };
+    }
+  }
+}
+
+/**
+ * An admin's run is lost when it is still queued this long after it was asked for, or still
+ * running this long after it started (longer than a consumer's 15 minutes). A lost run never
+ * starts afterwards, so it cannot run beside the next one.
+ */
+export const RUN_LOST_AFTER_MS = 20 * 60_000;
+
+/** SQL: a run that is queued or running and not lost, given the cut-off as `?{n}`. */
+const live = (n: number) =>
+  `((status = 'queued' AND queued_at > ?${n}) OR (status = 'running' AND COALESCE(started_at, queued_at) > ?${n}))`;
+/** Runs are kept this long. */
+const KEEP_RUNS_MS = 14 * 86_400_000;
+
+function errorText(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).slice(0, 500);
+}
+
+async function finish(db: D1Database, id: string, result: Counts | null, error: string | null) {
+  await db
+    .prepare("UPDATE job_runs SET status = ?, result = ?, error = ?, finished_at = ? WHERE id = ?")
+    .bind(error ? "failed" : "ok", result ? JSON.stringify(result) : null, error, now(), id)
+    .run();
+}
+
+/**
+ * The cron trigger: every step in order, each recorded. A step that fails is recorded and does
+ * not hold up the ones after it.
+ */
+export async function runScheduledJobs(env: Env, run = runJob): Promise<void> {
+  for (const job of JOB_NAMES) {
+    const id = newId();
+    const at = now();
+    await env.DB.prepare(
+      `INSERT INTO job_runs (id, job, trigger, status, queued_at, started_at)
+       VALUES (?, ?, 'cron', 'running', ?, ?)`,
+    )
+      .bind(id, job, at, at)
+      .run()
+      .catch(() => {});
+    try {
+      await finish(env.DB, id, await run(env, job, false), null);
+    } catch (error) {
+      console.error("job", job, errorText(error));
+      await finish(env.DB, id, null, errorText(error)).catch(() => {});
+    }
+  }
+  await env.DB.prepare("DELETE FROM job_runs WHERE queued_at < ?")
+    .bind(now() - KEEP_RUNS_MS)
+    .run()
+    .catch(() => {});
+}
+
+/**
+ * Queues an admin's run. Returns the new run, or `{ busy }` with the unfinished one when a run of
+ * this job asked for on the admin page is still queued or running.
+ */
+export async function startJob(
+  env: Env,
+  job: JobName,
+  userId: string,
+  retried = false,
+): Promise<{ run: JobRun } | { busy: JobRun }> {
+  const id = newId();
+  const at = now();
+  // One statement, so two presses at the same moment cannot both start a run.
+  const inserted = await env.DB.prepare(
+    `INSERT INTO job_runs (id, job, trigger, requested_by, status, queued_at)
+     SELECT ?1, ?2, 'admin', ?3, 'queued', ?4
+     WHERE NOT EXISTS (SELECT 1 FROM job_runs WHERE job = ?2 AND trigger = 'admin'
+       AND ${live(5)})`,
+  )
+    .bind(id, job, userId, at, at - RUN_LOST_AFTER_MS)
+    .run();
+  if (!inserted.meta.changes) {
+    const active = (await jobStates(env.DB)).find((s) => s.job === job)?.active;
+    // It finished in between: try once more.
+    if (active) return { busy: active };
+    if (!retried) return startJob(env, job, userId, true);
+    throw new Error("the run could not be started");
+  }
+  try {
+    await env.INGEST.send({ stage: "job", job, runId: id } satisfies JobMessage);
+  } catch (error) {
+    const reason = `could not be queued: ${errorText(error)}`;
+    // Recorded when the database allows; the admin is told either way. A row left queued
+    // counts as lost after RUN_LOST_AFTER_MS.
+    await finish(env.DB, id, null, reason).catch(() => {});
+    const stored = await runById(env.DB, id).catch(() => null);
+    const failed: JobRun = stored ?? {
+      id,
+      job,
+      trigger: "admin",
+      by: null,
+      status: "failed",
+      result: null,
+      error: reason,
+      queuedAt: at,
+      startedAt: null,
+      finishedAt: now(),
+    };
+    return { run: { ...failed, status: "failed", error: reason } };
+  }
+  const run = await runById(env.DB, id);
+  if (!run) throw new Error("the run was not stored");
+  return { run };
+}
+
+/** The queue consumer's side of an admin's run. It never throws: a failed run is recorded, not retried. */
+export async function runQueuedJob(env: Env, message: JobMessage, run = runJob): Promise<void> {
+  const at = now();
+  const started = await env.DB.prepare(
+    "UPDATE job_runs SET status = 'running', started_at = ? WHERE id = ? AND status = 'queued' AND queued_at > ?",
+  )
+    .bind(at, message.runId, at - RUN_LOST_AFTER_MS)
+    .run();
+  // A redelivered message for a run that already started or finished does nothing, and nor does
+  // one that waited so long its run counts as lost (another may have started since).
+  if (!started.meta.changes) return;
+  try {
+    await finish(env.DB, message.runId, await run(env, message.job, true), null);
+  } catch (error) {
+    console.error("job", message.job, errorText(error));
+    await finish(env.DB, message.runId, null, errorText(error)).catch(() => {});
+  }
+}
+
+/**
+ * The queue consumer: the pipeline's messages first, then the jobs'. A forced run can take
+ * minutes, so pipeline messages sharing its batch are handled and acked before it starts, and an
+ * invocation cut short by its time limit does not spend their retries.
+ */
+export async function handleQueue<T extends { stage: string }>(
+  messages: readonly Message<T | JobMessage>[],
+  env: Env,
+  pipeline: (messages: Message<T>[]) => Promise<void>,
+  run = runJob,
+): Promise<void> {
+  const jobs = messages.filter((m) => m.body.stage === "job") as Message<JobMessage>[];
+  await pipeline(messages.filter((m) => m.body.stage !== "job") as Message<T>[]);
+  for (const message of jobs) {
+    await runQueuedJob(env, message.body, run);
+    message.ack();
+  }
+}
+
+type RunRow = {
+  id: string;
+  job: JobName;
+  trigger: "cron" | "admin";
+  by_name: string | null;
+  status: JobRun["status"];
+  result: string | null;
+  error: string | null;
+  queued_at: number;
+  started_at: number | null;
+  finished_at: number | null;
+};
+
+const RUN_SELECT = `SELECT r.id, r.job, r.trigger, u.name AS by_name, r.status, r.result, r.error,
+  r.queued_at, r.started_at, r.finished_at FROM job_runs r LEFT JOIN users u ON u.id = r.requested_by`;
+
+function toRun(row: RunRow, at: number): JobRun {
+  const lost =
+    (row.status === "queued" || row.status === "running") &&
+    (row.status === "queued" ? row.queued_at : (row.started_at ?? row.queued_at)) <=
+      at - RUN_LOST_AFTER_MS;
+  return {
+    id: row.id,
+    job: row.job,
+    trigger: row.trigger,
+    by: row.by_name,
+    status: lost ? "failed" : row.status,
+    result: row.result ? (JSON.parse(row.result) as Counts) : null,
+    error: lost
+      ? row.status === "queued"
+        ? "the queue did not start it"
+        : "it did not finish"
+      : row.error,
+    queuedAt: row.queued_at,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+  };
+}
+
+async function runById(db: D1Database, id: string): Promise<JobRun | null> {
+  const row = await db.prepare(`${RUN_SELECT} WHERE r.id = ?`).bind(id).first<RunRow>();
+  return row ? toRun(row, now()) : null;
+}
+
+/** Each job's latest finished run and its unfinished admin run, in the cron trigger's order. */
+export async function jobStates(db: D1Database): Promise<JobState[]> {
+  const at = now();
+  const { results } = await db
+    .prepare(
+      `${RUN_SELECT} WHERE r.id IN (
+         SELECT (SELECT id FROM job_runs WHERE job = j.job AND NOT ${live(1)}
+                 ORDER BY queued_at DESC LIMIT 1) FROM (SELECT DISTINCT job FROM job_runs) j
+         UNION
+         SELECT id FROM job_runs WHERE trigger = 'admin' AND ${live(1)})`,
+    )
+    .bind(at - RUN_LOST_AFTER_MS)
+    .all<RunRow>();
+  const runs = results.map((row) => toRun(row, at));
+  return JOB_NAMES.map((job) => ({
+    job,
+    last: runs.find((r) => r.job === job && (r.status === "ok" || r.status === "failed")) ?? null,
+    active:
+      runs.find((r) => r.job === job && (r.status === "queued" || r.status === "running")) ?? null,
+  }));
+}

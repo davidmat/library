@@ -74,7 +74,7 @@ The web app's sidebar has four groups. Library and Periodicals are the two entry
 | Librarian | Chat | One continuing conversation |
 | Librarian | Bulletin | The board of cards |
 | Write | Writing desk | Pitches and drafts |
-| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings |
+| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings, invites and background jobs |
 
 There is no Queue, Acquisitions, Stacks, Topics or Concepts screen: Up next, Bulletin cards, a Library view and Encyclopedia pages replace them.
 
