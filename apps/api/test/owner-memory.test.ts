@@ -354,6 +354,17 @@ describe("what the Librarian knows about the owner", () => {
     expect((await memories(cookie)).memories).toEqual([]);
   });
 
+  it("keeps one memory when two calls in one turn say the same", async () => {
+    const { id: userId, cookie } = await createUser();
+    const call = {
+      name: "remember_about_owner",
+      arguments: { kind: "fact", memory: "The owner keeps bees.", words: "I keep bees" },
+    };
+    recorded([{ tools: [call, call] }, { text: "Noted." }]);
+    await say(userId, cookie, "I keep bees.");
+    expect((await memories(cookie)).memories.map((m) => m.body)).toEqual(["The owner keeps bees."]);
+  });
+
   it("brings back what a deleted correction had replaced", async () => {
     const { id: userId, cookie } = await createUser();
     const store = new OwnerMemories(env.DB, userId);

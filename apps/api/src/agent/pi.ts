@@ -39,6 +39,7 @@ import { Ledger } from "../ledger";
 import { excludedBy } from "../librarian";
 import { Library } from "../library";
 import { interestWeight, Members } from "../membership";
+import { OwnerMemories } from "../memories";
 import {
   describeSource,
   MATERIAL_WINDOW_MS,
@@ -58,7 +59,7 @@ import { cardTools, instructionOf } from "./cards";
 import { encyclopediaTools } from "./encyclopedia";
 import { questionOnly } from "./gate";
 import { agentHost } from "./host";
-import { contextSections, LIBRARIAN_INSTRUCTIONS } from "./prompts";
+import { contextSections, LIBRARIAN_INSTRUCTIONS, OWNER_INSTRUCTIONS } from "./prompts";
 import {
   FORMAT_RULES,
   GROUNDING_INSTRUCTIONS,
@@ -351,7 +352,13 @@ export class Librarian extends DurableObject<Env> {
       // own words, so compile and upkeep runs pay nothing for it and it never feeds a page.
       owner: defineExtension({
         name: "owner",
-        sections: [{ key: "about_the_owner", render: async () => (await sections()).owner }],
+        sections: [
+          {
+            key: "about_the_owner",
+            render: async () =>
+              `${OWNER_INSTRUCTIONS}\n\n${await new OwnerMemories(db(), this.userId()).promptSection()}`,
+          },
+        ],
         tools: librarianToolset.filter((t) => OWNER_TOOLS.has(t.name)),
       }),
       publicist: defineExtension({

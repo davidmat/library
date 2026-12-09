@@ -382,72 +382,81 @@ export class InstructedActions {
       };
     if (onDate !== null && !isDay(onDate))
       return { error: "give the date as YYYY-MM-DD, a real day" };
-    const memories = new OwnerMemories(this.db, this.userId);
-    const known = await memories.list();
-    const same = known.find(
-      (m) =>
-        m.state === "current" && m.kind === kind && m.body.toLowerCase() === body.toLowerCase(),
-    );
-    if (same) return { error: `already known as [memory:${same.id}]` };
-    const old = supersedes ? known.find((m) => m.id === supersedes) : null;
-    if (supersedes && (!old || old.state !== "current"))
-      return { error: "supersedes must name a current memory" };
-    const at = now();
-    const { row, statements } = memories.insert(
-      {
-        kind,
-        body,
-        on_date: onDate,
-        source_type: this.source.via,
-        source_id: this.source.id,
-        quote: quoted.slice(0, 400),
-      },
-      at,
-    );
-    const undo: UndoStep[] = [{ op: "remove", table: "owner_memories", id: row.id }];
-    if (old)
-      undo.push({
-        op: "set",
-        table: "owner_memories",
-        id: old.id,
-        values: { state: "current", superseded_by: null },
-      });
-    const summary = old
-      ? `Updated what it knows about the owner: “${body.slice(0, 200)}” (was “${old.body.slice(0, 120)}”)`
-      : `Kept ${kind === "task" ? "a task" : kind === "event" ? "an event" : "a fact"} about the owner: “${body.slice(0, 200)}”`;
-    const recorded = this.record("remember", row.id, summary, quoted, undo, at, "memory");
-    await this.db.batch([
-      ...statements,
-      ...(old ? memories.set(old.id, { state: "superseded", superseded_by: row.id }, at) : []),
-      ...recorded.statements,
-    ]);
-    return { ok: true, activityId: recorded.id, summary };
+    // One memory change at a time, so two calls in one turn cannot both pass the checks.
+    return serially(this.userId, async () => {
+      const memories = new OwnerMemories(this.db, this.userId);
+      const known = await memories.list();
+      const same = known.find(
+        (m) =>
+          m.state === "current" && m.kind === kind && m.body.toLowerCase() === body.toLowerCase(),
+      );
+      if (same) return { error: `already known as [memory:${same.id}]` };
+      const old = supersedes ? known.find((m) => m.id === supersedes) : null;
+      if (supersedes && (!old || old.state !== "current"))
+        return { error: "supersedes must name a current memory" };
+      const at = now();
+      const { row, statements } = memories.insert(
+        {
+          kind,
+          body,
+          on_date: onDate,
+          source_type: this.source.via,
+          source_id: this.source.id,
+          quote: quoted.slice(0, 400),
+        },
+        at,
+      );
+      const undo: UndoStep[] = [{ op: "remove", table: "owner_memories", id: row.id }];
+      if (old)
+        undo.push({
+          op: "set",
+          table: "owner_memories",
+          id: old.id,
+          values: { state: "current", superseded_by: null },
+        });
+      const summary = old
+        ? `Updated what it knows about the owner: “${body.slice(0, 200)}” (was “${old.body.slice(0, 120)}”)`
+        : `Kept ${kind === "task" ? "a task" : kind === "event" ? "an event" : "a fact"} about the owner: “${body.slice(0, 200)}”`;
+      const recorded = this.record("remember", row.id, summary, quoted, undo, at, "memory");
+      await this.db.batch([
+        ...statements,
+        ...(old ? memories.set(old.id, { state: "superseded", superseded_by: row.id }, at) : []),
+        ...recorded.statements,
+      ]);
+      return { ok: true, activityId: recorded.id, summary };
+    });
   }
 
   /** Marks a task the owner says is done (decision 325). Undo opens it again. */
   async completeTask(memoryId: string, words: string): Promise<ActionResult> {
     const quoted = this.quote(words, "a change to a memory");
     if (typeof quoted !== "string") return quoted;
-    const memories = new OwnerMemories(this.db, this.userId);
-    const task = await memories.row(memoryId);
-    if (!task || task.kind !== "task") return { error: "no such task" };
-    if (task.state !== "current") return { error: "that task is not open" };
-    // The owner's words must be about this task, not another one in the same message.
-    if (!mentions(task.body, quoted))
-      return { error: "quote the owner's words that say this task is done" };
-    const at = now();
-    const summary = `Marked the owner's task done: “${task.body.slice(0, 200)}”`;
-    const recorded = this.record(
-      "complete_task",
-      task.id,
-      summary,
-      quoted,
-      [{ op: "set", table: "owner_memories", id: task.id, values: { state: "current" } }],
-      at,
-      "memory",
-    );
-    await this.db.batch([...memories.set(task.id, { state: "done" }, at), ...recorded.statements]);
-    return { ok: true, activityId: recorded.id, summary };
+    // One memory change at a time, so two calls in one turn cannot both pass the checks.
+    return serially(this.userId, async () => {
+      const memories = new OwnerMemories(this.db, this.userId);
+      const task = await memories.row(memoryId);
+      if (!task || task.kind !== "task") return { error: "no such task" };
+      if (task.state !== "current") return { error: "that task is not open" };
+      // The owner's words must be about this task, not another one in the same message.
+      if (!mentions(task.body, quoted))
+        return { error: "quote the owner's words that say this task is done" };
+      const at = now();
+      const summary = `Marked the owner's task done: “${task.body.slice(0, 200)}”`;
+      const recorded = this.record(
+        "complete_task",
+        task.id,
+        summary,
+        quoted,
+        [{ op: "set", table: "owner_memories", id: task.id, values: { state: "current" } }],
+        at,
+        "memory",
+      );
+      await this.db.batch([
+        ...memories.set(task.id, { state: "done" }, at),
+        ...recorded.statements,
+      ]);
+      return { ok: true, activityId: recorded.id, summary };
+    });
   }
 }
 
@@ -493,6 +502,18 @@ function meaningful(text: string, aboutOwner = false): string[] {
   return (
     text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.'-]*[\p{L}\p{N}]|[\p{L}\p{N}]/gu) ?? []
   ).filter((w) => [...w].length > 2 && !LITTLE.has(w) && !(aboutOwner && THIRD_PERSON.has(w)));
+}
+
+/** Memory changes still running, per owner: the Librarian's object runs one owner's tools. */
+const memoryWrites = new Map<string, Promise<unknown>>();
+function serially<T>(userId: string, work: () => Promise<T>): Promise<T> {
+  const before = memoryWrites.get(userId) ?? Promise.resolve();
+  const next = before.then(work, work);
+  memoryWrites.set(
+    userId,
+    next.catch(() => {}),
+  );
+  return next;
 }
 
 /** Whether the owner's words name something the memory is about: one meaningful word in common. */
