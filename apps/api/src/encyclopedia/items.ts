@@ -59,7 +59,13 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
 const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
 /** A sentence whose subject is the item: "This repo is deprecated", "The old article was wrong". */
 const ITEM_SUBJECT =
-  /(^|[.!?;]\s+)(the|this|that)\s+([\w-]+\s+)?(repo|repository|item|article|video|pdf|paper|book)\s+(is|are|was|were|has|seems|looks|feels)\b/i;
+  /^(the|this|that)\s+([\w-]+\s+)?(repo|repository|item|article|video|pdf|paper|book)\s+(is|are|was|were|has|seems|looks|feels)\b/i;
+
+/** The sentence of `body` that holds the character at `at`, trimmed. */
+function sentenceAt(body: string, at: number): string {
+  const start = Math.max(...[".", "!", "?"].map((end) => body.lastIndexOf(end, at - 1))) + 1;
+  return body.slice(start).trim();
+}
 
 /** Where the owner's words came from: a comment on a page, or a message in Chat. */
 export type Instruction =
@@ -114,7 +120,7 @@ export class InstructedActions {
     const pronoun =
       kind === "archive" &&
       PRONOUN_ARCHIVE.test(words) &&
-      ITEM_SUBJECT.test(this.source.body.trim()) &&
+      ITEM_SUBJECT.test(sentenceAt(this.source.body, at)) &&
       !(this.source.via === "comment" && this.source.onPassage);
     if (
       !ASKS[kind].test(words) &&

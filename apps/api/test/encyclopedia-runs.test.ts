@@ -567,6 +567,10 @@ describe("moves the owner asks for in a comment", () => {
       { body: "The article's second paragraph is wrong, drop it.", instruction: "drop it" },
       { body: "The repo link in the intro is dead, drop it.", instruction: "drop it" },
       { body: "Drop the paper trail section.", instruction: "Drop the paper" },
+      {
+        body: "This article is too long. The intro paragraph repeats the summary, drop it.",
+        instruction: "drop it",
+      },
     ];
     for (const c of cases) {
       recorded([
@@ -591,7 +595,7 @@ describe("moves the owner asks for in a comment", () => {
       expect((await item(cookie, itemId)).shelf, c.body).not.toBe("stacks");
     }
     const page = await json(`/pages/${pageId}`, cookie, Page);
-    expect(page.comments).toHaveLength(9);
+    expect(page.comments).toHaveLength(10);
     expect(page.comments.flatMap((c) => c.moves)).toEqual([]);
   });
 
