@@ -445,8 +445,9 @@ describe("Periodicals as a feed reader", () => {
     open.mockRestore();
   });
 
-  it("marks all as read after a confirmation naming the count, up to the newest entry loaded", async () => {
-    const markAllRead = vi.fn(async () => ({ marked: 2 }));
+  it("marks all as read after a confirmation naming the count, up to when the list was loaded", async () => {
+    const loaded = Date.now();
+    const markAllRead = vi.fn(async (_: { before: number; source?: string }) => ({ marked: 2 }));
     const sources = vi
       .fn()
       .mockResolvedValueOnce({ sources: [source()] })
@@ -459,9 +460,36 @@ describe("Periodicals as a feed reader", () => {
     const dialog = await screen.findByRole("dialog");
     expect(dialog.textContent).toContain("Mark 2 entries in Field Notes as read?");
     fireEvent.click(within(dialog).getByRole("button", { name: "Mark as read" }));
-    await waitFor(() => expect(markAllRead).toHaveBeenCalledWith({ before: 10, source: "s1" }));
+    await waitFor(() => expect(markAllRead).toHaveBeenCalledTimes(1));
+    // Not the newest row's time (10): unread entries the view does not show are marked too.
+    const [sent] = markAllRead.mock.calls[0] ?? [];
+    expect(sent?.source).toBe("s1");
+    expect(sent?.before).toBeGreaterThanOrEqual(loaded);
     const list = screen.getByRole("list", { name: "Entries" });
     await waitFor(() => expect(within(list).queryAllByText("Unread:")).toHaveLength(0));
+  });
+
+  it("marks all as read from the Saved view up to when the list was loaded (PR 158 review)", async () => {
+    const loaded = Date.now();
+    const markAllRead = vi.fn(async (_: { before: number; source?: string }) => ({ marked: 2 }));
+    render(
+      <Periodicals
+        at="/periodicals/sources/s1?view=saved"
+        api={api({
+          markAllRead,
+          entries: async () => ({
+            entries: [entry({ state: "saved", itemId: "i1", readAt: 5, createdAt: 1 })],
+            next: null,
+          }),
+        })}
+      />,
+    );
+    await screen.findByRole("list", { name: "Entries" });
+    key("A", { shiftKey: true });
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Mark as read" }));
+    await waitFor(() => expect(markAllRead).toHaveBeenCalledTimes(1));
+    expect(markAllRead.mock.calls[0]?.[0].before).toBeGreaterThanOrEqual(loaded);
   });
 
   it("checks the list's sources for new entries with r", async () => {

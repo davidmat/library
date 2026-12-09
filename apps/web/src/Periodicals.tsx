@@ -146,9 +146,12 @@ export function PeriodicalsPage({
     }),
     [list],
   );
+  // When the list's first page arrived: Mark all as read takes what had arrived by then.
+  const [loadedAt, setLoadedAt] = useState(0);
   const loadEntries = useCallback(
     async (before?: string) => {
       const page = await api.entries({ ...query, ...(before ? { before } : {}) });
+      if (!before) setLoadedAt(Date.now());
       setEntries((shown) => (before && shown ? [...shown, ...page.entries] : page.entries));
       setEntriesOf(list);
       setNext(page.next);
@@ -308,8 +311,12 @@ export function PeriodicalsPage({
     });
   };
 
-  // Mark all as read takes the entries that had arrived when the list was loaded (decision 452).
-  const newest = rows.reduce((n, e) => Math.max(n, e.createdAt), 0);
+  // Mark all as read takes the entries that had arrived when the list was loaded (decision 452),
+  // in every view: the rows shown (Saved, or All with old entries) may be older than unread ones.
+  const newest = Math.max(
+    loadedAt,
+    rows.reduce((n, e) => Math.max(n, e.createdAt), 0),
+  );
   async function markAllRead() {
     setConfirmAll(false);
     await run(async () => {
