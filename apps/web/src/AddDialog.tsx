@@ -151,7 +151,13 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
         </div>
         {result ? (
           <p role="status">
-            {result} {toReference ? <a href="/?shelf=reference">Open Reference</a> : null}
+            {result}
+            {toReference ? (
+              <>
+                {" "}
+                <a href="/?shelf=reference">Open Reference</a>
+              </>
+            ) : null}
           </p>
         ) : null}
         <div className="page-actions">
