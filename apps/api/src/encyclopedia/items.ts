@@ -51,10 +51,14 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
 };
 
 /**
- * "drop it", "retire this", "shelve that" with nothing after the pronoun. It names the item only on
- * a comment about the whole page or in Chat: on a quoted passage, "it" is the passage.
+ * "drop it", "retire this", "shelve that" with nothing after the pronoun. It names the item only when
+ * the comment or message names one ("the request repo is deprecated, drop it"), and only on a
+ * comment about the whole page or in Chat: on a quoted passage, "it" is the passage.
  */
 const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
+/** The kind of thing a bare "it" must point at: the comment or message names an item. */
+const ITEM_NOUN =
+  /\b(repo|repository|item|article|source|link|video|pdf|paper|book|post|tool|library|package)\b/i;
 
 /** Where the owner's words came from: a comment on a page, or a message in Chat. */
 export type Instruction =
@@ -102,6 +106,7 @@ export class InstructedActions {
     const pronoun =
       kind === "archive" &&
       PRONOUN_ARCHIVE.test(words) &&
+      ITEM_NOUN.test(this.source.body) &&
       !(this.source.via === "comment" && this.source.onPassage);
     if (
       !ASKS[kind].test(words) &&
