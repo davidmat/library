@@ -44,6 +44,8 @@ textarea {
 }
 button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .status { font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 1em; }
+.foot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.foot a { font-size: 12px; font-weight: 700; white-space: nowrap; }
 a { color: var(--ink); }
 button.highlight {
   position: absolute; z-index: 2147483647; border: 2px solid var(--line); border-radius: 999px; padding: 5px 12px;
@@ -103,6 +105,8 @@ export class PageUi {
     onCollections: (ids: string[]) => Promise<void>;
     onCreateCollection: (name: string) => Promise<Collection>;
     onNote: (body: string) => Promise<void>;
+    /** The item in the web app, linked as "Open in Library". */
+    openHref?: string;
   }): void {
     this.mount();
     this.confirmation?.remove();
@@ -191,7 +195,20 @@ export class PageUi {
       ),
       chips,
       note,
-      status,
+      this.el(
+        "div",
+        { className: "foot" },
+        status,
+        ...(options.openHref
+          ? [
+              this.el(
+                "a",
+                { href: options.openHref, target: "_blank", rel: "noopener" },
+                "Open in Library",
+              ),
+            ]
+          : []),
+      ),
     );
     card.setAttribute("role", "status");
     this.root.append(card);

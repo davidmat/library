@@ -66,7 +66,52 @@ describe("the activity log", () => {
   });
 });
 
+describe("the activity log's filters", () => {
+  it("shows one role's changes with the role chips", async () => {
+    const api: Api = {
+      ...emptyApi(),
+      activity: vi.fn(async () => ({
+        activities: [
+          activity({ id: "l1", summary: "Archived one" }),
+          activity({ id: "p1", role: "publicist", summary: "Pitched one" }),
+        ],
+        next: null,
+      })),
+    };
+    render(<ActivityPage api={api} />);
+    expect(await screen.findByText("Pitched one")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Publicist" }));
+    expect(screen.queryByText("Archived one")).toBeNull();
+    expect(screen.getByText("Pitched one")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Everyone" }));
+    expect(screen.getByText("Archived one")).toBeTruthy();
+  });
+});
+
 describe("Membership", () => {
+  it("saves only when something changed, and lists the shortcuts", async () => {
+    const api: Api = {
+      ...emptyApi(),
+      membership: vi.fn(async () => membership()),
+      updateMembership: vi.fn(async () => membership({ notes: "Short answers." })),
+    };
+    render(<MembershipPage api={api} />);
+    const save = (await screen.findByRole("button", { name: "Save" })) as HTMLButtonElement;
+    await waitFor(() => expect(screen.getByText("All changes saved")).toBeTruthy());
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Notes to the Librarian"), {
+      target: { value: "Short answers." },
+    });
+    expect(screen.getByText("Unsaved changes")).toBeTruthy();
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+    expect(await screen.findByRole("status")).toBeTruthy();
+    await waitFor(() => expect(save.disabled).toBe(true));
+    const contents = screen.getByRole("navigation", { name: "Membership sections" });
+    expect(within(contents).getByRole("link", { name: "Keyboard shortcuts" })).toBeTruthy();
+    expect(screen.getByText("Open the focused row")).toBeTruthy();
+  });
+
   it("edits settings, Notes to the Librarian and connector account settings", async () => {
     const updateMembership = vi.fn(async () => membership({ notes: "Prefer primary sources." }));
     const api: Api = {

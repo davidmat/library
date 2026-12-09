@@ -557,6 +557,13 @@ export function actorOf(activity: Activity): string {
   return activity.role === "publicist" ? "Publicist" : "Librarian";
 }
 
+const ROLE_CHIPS: [Activity["role"] | "", string][] = [
+  ["", "Everyone"],
+  ["librarian", "Librarian"],
+  ["publicist", "Publicist"],
+  ["assistant", "Assistants"],
+];
+
 /** Every action the Librarian, the Publicist or a connected assistant took, with its reason and one-tap undo. */
 export function ActivityPage({ api }: { api: Api }) {
   const [activities, setActivities] = useState<Activity[] | null>(null);
@@ -575,46 +582,77 @@ export function ActivityPage({ api }: { api: Api }) {
   useEffect(() => {
     void run(() => load());
   }, [run, load]);
+  const [role, setRole] = useState<Activity["role"] | "">("");
   const undo = (id: string) =>
     run(async () => {
       const undone = await api.undo(id);
       setActivities((shown) => shown?.map((a) => (a.id === id ? undone : a)) ?? null);
     });
+  const shown = activities?.filter((a) => !role || a.role === role) ?? null;
   return (
-    <div>
-      <PageHeader
-        title="Activity"
-        lede="Everything the Librarian, the Publicist and connected assistants changed, with the reason. Any of it can be undone."
-      />
-      {error ? <p role="alert">{error}</p> : null}
-      {activities === null ? <p>Loading…</p> : null}
-      {activities?.length === 0 ? <Empty>Nothing has been changed for you yet.</Empty> : null}
-      <ul className="timeline">
-        {activities?.map((a) => (
-          <li key={a.id} className={a.undoneAt ? "undone" : undefined}>
-            <time>{DATE.format(a.createdAt)}</time>
-            <div>
-              <div style={{ fontWeight: 600 }}>{a.summary}</div>
-              <small>
-                {actorOf(a)}: {a.reason}
-              </small>
-            </div>
-            {a.undoneAt ? (
-              <small>Undone</small>
-            ) : (
-              <button
-                type="button"
-                aria-label={`Undo: ${a.summary}`}
-                onClick={() => void undo(a.id)}
-              >
-                Undo
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+    <div className="activity-page">
+      <PageHeader title="Activity" />
+      {activities && activities.length > 0 ? (
+        <fieldset className="plain chip-row">
+          <legend className="visually-hidden">Who</legend>
+          {ROLE_CHIPS.map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              className="chip"
+              aria-pressed={role === value}
+              onClick={() => setRole(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </fieldset>
+      ) : null}
+      {error ? (
+        <Failure message={error} onRetry={() => void run(() => load())} />
+      ) : activities === null ? (
+        <Loading />
+      ) : null}
+      {activities?.length === 0 ? (
+        <Empty>
+          Everything the Librarian, the Publicist and connected assistants change appears here, with
+          the reason, and any of it can be undone. Nothing has been changed for you yet.
+        </Empty>
+      ) : null}
+      {shown && shown.length === 0 && activities && activities.length > 0 ? (
+        <p className="muted">Nothing by this role among the changes shown.</p>
+      ) : null}
+      {shown && shown.length > 0 ? (
+        <ul className="activity-rows" aria-label="Changes">
+          {shown.map((a) => (
+            <li key={a.id} className={a.undoneAt ? "activity-row undone" : "activity-row"}>
+              <div className="grow">
+                <div className="activity-summary">{a.summary}</div>
+                <small className="muted">
+                  {actorOf(a)}: {a.reason}
+                </small>
+              </div>
+              <time className="card-time" dateTime={new Date(a.createdAt).toISOString()}>
+                {DATE.format(a.createdAt)}
+              </time>
+              {a.undoneAt ? (
+                <small className="muted">Undone</small>
+              ) : (
+                <button
+                  type="button"
+                  className="small"
+                  aria-label={`Undo: ${a.summary}`}
+                  onClick={() => void undo(a.id)}
+                >
+                  Undo
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {next ? (
-        <button type="button" onClick={() => void run(() => load(next))}>
+        <button type="button" className="quiet-action" onClick={() => void run(() => load(next))}>
           More
         </button>
       ) : null}

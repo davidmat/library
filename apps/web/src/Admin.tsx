@@ -16,7 +16,7 @@ import type {
 } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
-import { PageHeader } from "./Layout";
+import { Failure, Loading, PageHeader } from "./Layout";
 
 /** What each workload is called on the page and what it does, in the product's words. */
 export const FEATURES: Record<AiWorkload, { name: string; does: string }> = {
@@ -232,190 +232,197 @@ function FeatureSection({
   }
 
   return (
-    <section aria-label={feature.name} className="card">
-      <h2 style={{ margin: "0 0 4px" }}>{feature.name}</h2>
-      <p style={{ marginTop: 0 }}>
-        <small>{feature.does}</small>
-      </p>
-      <p>
-        Uses{" "}
-        <strong>
-          {settings.catalogue.find((m) => m.model === state.current.model)?.label ??
-            state.current.model}
-        </strong>
-        {state.changed ? (
-          <small> · changed {new Date(state.changed.at).toLocaleString()}</small>
-        ) : (
-          <small> · the default</small>
-        )}
-      </p>
+    <section aria-label={feature.name} className="workload-row">
+      <div className="workload-head">
+        <div className="grow">
+          <h2>{feature.name}</h2>
+          <small className="muted">{feature.does}</small>
+        </div>
+        <p className="workload-model">
+          <strong>
+            {settings.catalogue.find((m) => m.model === state.current.model)?.label ??
+              state.current.model}
+          </strong>
+          <small className="muted">
+            {state.changed
+              ? `changed ${new Date(state.changed.at).toLocaleString()}`
+              : "the default"}
+          </small>
+        </p>
+      </div>
       {error ? <p role="alert">{error}</p> : null}
-      <Row>
-        <ModelPicker label="Model" value={draft.model} models={models} onPick={pick} />
-        {entry?.note ? <small style={{ display: "block" }}>{entry.note}</small> : null}
-      </Row>
-      {draft.kind === "chat" && state.workload !== "agent" ? (
+      <details className="workload-form" open={changed || undefined}>
+        <summary>Change{changed ? " (unsaved)" : ""}</summary>
         <Row>
-          <ModelPicker
-            label="Fallback"
-            value={draft.fallback}
-            models={models.filter((m) => m.model !== draft.model)}
-            allowNone
-            onPick={(fallback) => {
-              const { fallback: _old, ...rest } = draft;
-              setDraft(fallback ? { ...rest, fallback } : rest);
-            }}
-          />
-          <small style={{ display: "block" }}>Answers when the model fails.</small>
+          <ModelPicker label="Model" value={draft.model} models={models} onPick={pick} />
+          {entry?.note ? <small style={{ display: "block" }}>{entry.note}</small> : null}
         </Row>
-      ) : null}
-      {draft.kind === "decision" && !entry ? (
-        <Row>
-          <label>
-            Request shape{" "}
-            <select
-              value={draft.caseField}
-              onChange={(e) =>
-                setDraft({ ...draft, caseField: e.target.value as "input" | "state" })
-              }
-            >
-              <option value="state">SystemOne (case in “state”)</option>
-              <option value="input">Google Decisions (case in “input”)</option>
-            </select>
-          </label>
-        </Row>
-      ) : null}
-      {draft.kind === "embedding" ? (
-        <>
-          {!entry ? (
+        {draft.kind === "chat" && state.workload !== "agent" ? (
+          <Row>
+            <ModelPicker
+              label="Fallback"
+              value={draft.fallback}
+              models={models.filter((m) => m.model !== draft.model)}
+              allowNone
+              onPick={(fallback) => {
+                const { fallback: _old, ...rest } = draft;
+                setDraft(fallback ? { ...rest, fallback } : rest);
+              }}
+            />
+            <small style={{ display: "block" }}>Answers when the model fails.</small>
+          </Row>
+        ) : null}
+        {draft.kind === "decision" && !entry ? (
+          <Row>
+            <label>
+              Request shape{" "}
+              <select
+                value={draft.caseField}
+                onChange={(e) =>
+                  setDraft({ ...draft, caseField: e.target.value as "input" | "state" })
+                }
+              >
+                <option value="state">SystemOne (case in “state”)</option>
+                <option value="input">Google Decisions (case in “input”)</option>
+              </select>
+            </label>
+          </Row>
+        ) : null}
+        {draft.kind === "embedding" ? (
+          <>
+            {!entry ? (
+              <Row>
+                <label>
+                  Request shape{" "}
+                  <select
+                    value={draft.protocol}
+                    onChange={(e) =>
+                      setDraft({ ...draft, protocol: e.target.value as "workers-ai" | "openai" })
+                    }
+                  >
+                    <option value="workers-ai">Workers AI</option>
+                    <option value="openai">OpenAI embeddings</option>
+                  </select>
+                </label>{" "}
+                <label>
+                  Dimensions{" "}
+                  <input
+                    type="number"
+                    value={draft.dimensions}
+                    onChange={(e) => setDraft({ ...draft, dimensions: Number(e.target.value) })}
+                    style={{ width: "6rem" }}
+                  />
+                </label>
+              </Row>
+            ) : null}
             <Row>
               <label>
-                Request shape{" "}
-                <select
-                  value={draft.protocol}
-                  onChange={(e) =>
-                    setDraft({ ...draft, protocol: e.target.value as "workers-ai" | "openai" })
-                  }
-                >
-                  <option value="workers-ai">Workers AI</option>
-                  <option value="openai">OpenAI embeddings</option>
-                </select>
-              </label>{" "}
-              <label>
-                Dimensions{" "}
+                Least similarity for a match{" "}
                 <input
                   type="number"
-                  value={draft.dimensions}
-                  onChange={(e) => setDraft({ ...draft, dimensions: Number(e.target.value) })}
-                  style={{ width: "6rem" }}
+                  step="0.01"
+                  min="-1"
+                  max="1"
+                  value={draft.minSimilarity}
+                  onChange={(e) => setDraft({ ...draft, minSimilarity: Number(e.target.value) })}
+                  style={{ width: "5rem" }}
                 />
               </label>
             </Row>
-          ) : null}
+          </>
+        ) : null}
+        {draft.kind === "speech" && !entry ? (
           <Row>
             <label>
-              Least similarity for a match{" "}
+              Bytes of audio per request{" "}
               <input
                 type="number"
-                step="0.01"
-                min="-1"
-                max="1"
-                value={draft.minSimilarity}
-                onChange={(e) => setDraft({ ...draft, minSimilarity: Number(e.target.value) })}
-                style={{ width: "5rem" }}
+                value={draft.chunkBytes}
+                onChange={(e) => setDraft({ ...draft, chunkBytes: Number(e.target.value) })}
               />
             </label>
           </Row>
-        </>
-      ) : null}
-      {draft.kind === "speech" && !entry ? (
-        <Row>
-          <label>
-            Bytes of audio per request{" "}
-            <input
-              type="number"
-              value={draft.chunkBytes}
-              onChange={(e) => setDraft({ ...draft, chunkBytes: Number(e.target.value) })}
-            />
-          </label>
-        </Row>
-      ) : null}
-      {draft.kind === "search" ? (
-        <Row>
-          <label>
-            Results per search{" "}
-            <input
-              type="number"
-              min="1"
-              max="10"
-              value={draft.limit}
-              onChange={(e) => setDraft({ ...draft, limit: Number(e.target.value) })}
-              style={{ width: "4rem" }}
-            />
-          </label>
-        </Row>
-      ) : null}
-      <Row>
-        <fieldset className="plain">
-          <legend>
-            <small>Price, in {PRICE_UNIT[state.kind]}, for the monthly budget</small>
-          </legend>
-          <label>
-            In{" "}
-            <input
-              type="number"
-              step="any"
-              min="0"
-              value={draft.price.input}
-              onChange={(e) =>
-                setDraft({ ...draft, price: { ...draft.price, input: Number(e.target.value) } })
-              }
-              style={{ width: "6rem" }}
-            />
-          </label>{" "}
-          {state.kind === "speech" || state.kind === "search" ? null : (
+        ) : null}
+        {draft.kind === "search" ? (
+          <Row>
             <label>
-              Out{" "}
+              Results per search{" "}
+              <input
+                type="number"
+                min="1"
+                max="10"
+                value={draft.limit}
+                onChange={(e) => setDraft({ ...draft, limit: Number(e.target.value) })}
+                style={{ width: "4rem" }}
+              />
+            </label>
+          </Row>
+        ) : null}
+        <Row>
+          <fieldset className="plain">
+            <legend>
+              <small>Price, in {PRICE_UNIT[state.kind]}, for the monthly budget</small>
+            </legend>
+            <label>
+              In{" "}
               <input
                 type="number"
                 step="any"
                 min="0"
-                value={draft.price.output}
+                value={draft.price.input}
                 onChange={(e) =>
-                  setDraft({ ...draft, price: { ...draft.price, output: Number(e.target.value) } })
+                  setDraft({ ...draft, price: { ...draft.price, input: Number(e.target.value) } })
                 }
                 style={{ width: "6rem" }}
               />
-            </label>
-          )}
-        </fieldset>
-      </Row>
-      {wrongSize ? <p role="alert">{wrongSize}</p> : null}
-      {reindex && !wrongSize ? (
-        <p role="note">
-          Vectors from two models cannot be compared, so saving re-embeds every library with the new
-          model. Search uses keywords only until that is done.
-        </p>
-      ) : null}
-      <Row>
-        <button
-          type="button"
-          disabled={!changed || busy || Boolean(wrongSize) || !draft.model.trim()}
-          onClick={() => void run(() => onSave(draft))}
-        >
-          {reindex ? "Save and re-embed the library" : "Save"}
-        </button>{" "}
-        {changed ? (
-          <button type="button" disabled={busy} onClick={() => setDraft(state.current)}>
-            Undo changes
-          </button>
-        ) : null}{" "}
-        {state.changed ? (
-          <button type="button" disabled={busy} onClick={() => void run(onReset)}>
-            Reset to default
-          </button>
+            </label>{" "}
+            {state.kind === "speech" || state.kind === "search" ? null : (
+              <label>
+                Out{" "}
+                <input
+                  type="number"
+                  step="any"
+                  min="0"
+                  value={draft.price.output}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      price: { ...draft.price, output: Number(e.target.value) },
+                    })
+                  }
+                  style={{ width: "6rem" }}
+                />
+              </label>
+            )}
+          </fieldset>
+        </Row>
+        {wrongSize ? <p role="alert">{wrongSize}</p> : null}
+        {reindex && !wrongSize ? (
+          <p role="note">
+            Vectors from two models cannot be compared, so saving re-embeds every library with the
+            new model. Search uses keywords only until that is done.
+          </p>
         ) : null}
-      </Row>
+        <Row>
+          <button
+            type="button"
+            disabled={!changed || busy || Boolean(wrongSize) || !draft.model.trim()}
+            onClick={() => void run(() => onSave(draft))}
+          >
+            {reindex ? "Save and re-embed the library" : "Save"}
+          </button>{" "}
+          {changed ? (
+            <button type="button" disabled={busy} onClick={() => setDraft(state.current)}>
+              Undo changes
+            </button>
+          ) : null}{" "}
+          {state.changed ? (
+            <button type="button" disabled={busy} onClick={() => void run(onReset)}>
+              Reset to default
+            </button>
+          ) : null}
+        </Row>
+      </details>
     </section>
   );
 }
@@ -519,15 +526,32 @@ export function AdminPage({ api }: { api: Api }) {
     return () => clearInterval(timer);
   }, [running, load]);
 
-  if (error) return <p role="alert">{error}</p>;
-  if (!settings) return <p>Loading…</p>;
+  if (error || !settings)
+    return (
+      <div className="admin-page">
+        <PageHeader title="AI settings" />
+        {error ? (
+          <Failure
+            message={error}
+            onRetry={() => {
+              setError(null);
+              load().catch((e: Error) => setError(e.message));
+            }}
+          />
+        ) : (
+          <Loading />
+        )}
+      </div>
+    );
   return (
-    <div>
-      <PageHeader
-        title="AI settings"
-        lede="Which model each AI feature uses, for every account. A change is in use within seconds, no deploy needed. Every call still goes through AI Gateway, which holds the provider keys and meters it."
-      />
-      <div className="cards">
+    <div className="admin-page">
+      <PageHeader title="AI settings" />
+      <p className="muted settings-intro">
+        Which model each AI feature uses, for every account. A change is in use within seconds, no
+        deploy needed. Every call still goes through AI Gateway, which holds the provider keys and
+        meters it.
+      </p>
+      <div className="workload-rows">
         {settings.workloads.map((state) => (
           <div key={state.workload}>
             <FeatureSection
@@ -618,9 +642,9 @@ export function Invites({ api }: { api: Api }) {
 
   const at = Date.now();
   return (
-    <section aria-label="Invites" className="card" style={{ marginTop: 24 }}>
-      <h2 style={{ margin: "0 0 4px" }}>Invites</h2>
-      <p style={{ marginTop: 0 }}>
+    <section aria-label="Invites" className="settings-section">
+      <h2>Invites</h2>
+      <p className="muted">
         <small>
           A one-time link that lets one person create an account with a passkey. Send it yourself;
           it is shown only once.
@@ -673,17 +697,20 @@ export function Invites({ api }: { api: Api }) {
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
       {invites && invites.length > 0 ? (
-        <ul style={{ marginTop: 12 }}>
+        <ul className="invite-rows">
           {invites.map((invite) => (
-            <li key={invite.id}>
-              {invite.note ?? "No note"} · {inviteState(invite, at)}
+            <li key={invite.id} className="invite-row">
+              <span className="grow">
+                {invite.note ?? "No note"} · {inviteState(invite, at)}
+              </span>
               {invite.usedAt === null && !invite.revoked && invite.expiresAt > at ? (
-                <>
-                  {" "}
-                  <button type="button" onClick={() => void revoke(invite.id)}>
-                    Withdraw
-                  </button>
-                </>
+                <button
+                  type="button"
+                  className="quiet-action"
+                  onClick={() => void revoke(invite.id)}
+                >
+                  Withdraw
+                </button>
               ) : null}
             </li>
           ))}
