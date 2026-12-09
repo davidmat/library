@@ -289,10 +289,9 @@ describe("item page", () => {
   });
 
   it("makes one highlight when the button is released twice before the first is stored", async () => {
-    let store: (value: { highlight: Highlight }) => void = () => {};
-    const createHighlight = vi.fn(
-      () => new Promise<{ highlight: Highlight }>((resolve) => (store = resolve)),
-    );
+    type Created = Awaited<ReturnType<Api["createHighlight"]>>;
+    let store: (value: Created) => void = () => {};
+    const createHighlight = vi.fn(() => new Promise<Created>((resolve) => (store = resolve)));
     const api = fakeApi({ createHighlight });
     const reader = await open(api);
     for (let i = 0; i < 2; i++) {
@@ -303,7 +302,7 @@ describe("item page", () => {
     }
     expect(createHighlight).toHaveBeenCalledTimes(1);
     await act(async () =>
-      store({ highlight: highlight({ id: "new", position: { start: 38, end: 61 } }) }),
+      store({ highlight: highlight({ id: "new", position: { start: 38, end: 61 } }), note: null }),
     );
   });
 
