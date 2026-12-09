@@ -224,6 +224,20 @@ describe("shelves", () => {
     expect(await ids("?shelf=reference")).toEqual([tool]);
     expect(await ids("?shelf=stacks")).toEqual([stacked]);
     expect(await ids("")).toEqual([tool, stacked, newer, done, older]);
+    // The All view's filters (issue #91): one type, and one shelf with it.
+    expect(await ids("?type=tool")).toEqual([tool]);
+    expect(await ids("?type=article&shelf=done")).toEqual([done]);
+    expect((await call("/items?type=podcast", { cookie })).status).toBe(400);
+    const collection = (await (
+      await call("/collections", { method: "POST", cookie, body: JSON.stringify({ name: "Kept" }) })
+    ).json()) as { id: string };
+    await call(`/collections/${collection.id}/items`, {
+      method: "POST",
+      cookie,
+      body: JSON.stringify({ itemId: older }),
+    });
+    expect(await ids(`?collection=${collection.id}`)).toEqual([older]);
+    expect(await ids(`?collection=${collection.id}&shelf=done`)).toEqual([]);
     expect(await json("/shelves", cookie, ShelfCounts)).toEqual({
       reading: 2,
       reference: 1,

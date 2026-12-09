@@ -163,7 +163,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One shelf, every shelf (All) or Deleted, newest save first */
+        /** One shelf, every shelf (All) or Deleted, newest save first, optionally one type */
         get: operations["listItems"];
         put?: never;
         /** Saves a link, with the page as the client saw it when it has one */
@@ -2187,6 +2187,8 @@ export interface components {
             limit?: number;
             before?: string;
             shelf?: components["schemas"]["Shelf"];
+            type?: components["schemas"]["ItemType"];
+            collection?: string;
             /** @constant */
             view?: "deleted";
         };
@@ -3046,6 +3048,8 @@ export interface operations {
                 limit?: number;
                 before?: string;
                 shelf?: "reading" | "reference" | "done" | "stacks";
+                type?: "article" | "video" | "audio" | "tweet" | "pdf" | "epub" | "repo" | "tool";
+                collection?: string;
                 view?: "deleted";
             };
             header?: never;

@@ -208,11 +208,16 @@ export type ProgressUpdate = z.infer<typeof ProgressUpdate>;
 export const ShelfMove = z.object({ shelf: Shelf });
 export type ShelfMove = z.infer<typeof ShelfMove>;
 
-/** Query of `GET /items`: a shelf, Deleted, or every shelf (All) without either. */
+/**
+ * Query of `GET /items`: a shelf, Deleted, or every shelf (All) without either; `type` narrows
+ * any of them to one kind of item, `collection` to the items in one Collection.
+ */
 export const ItemQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).optional(),
   before: z.string().optional(),
   shelf: Shelf.optional(),
+  type: ItemType.optional(),
+  collection: z.string().optional(),
   view: z.literal("deleted").optional(),
 });
 export type ItemQuery = z.infer<typeof ItemQuery>;
