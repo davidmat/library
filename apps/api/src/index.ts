@@ -1,3 +1,4 @@
+import { botWall } from "@library/extractor/server";
 import {
   type AcquisitionAccepted,
   type AcquisitionList,
@@ -180,6 +181,15 @@ api.get("/me", async (c) => {
 api.post("/items", async (c) => {
   const body = SaveRequest.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  // A page sent while a bot check showed is refused before it can replace or become an item.
+  const wall = body.data.html !== undefined ? botWall(body.data.html) : null;
+  if (wall)
+    return c.json(
+      {
+        error: `The page was a bot check (${wall}), not the page. Pass the check in the browser, then save again.`,
+      },
+      422,
+    );
   const library = new Library(c.env.DB, c.var.userId);
   // The page as the owner's browser shows it replaces the server's capture of the same page
   // (a paywall, a bot wall) instead of making a second item (decision 352).

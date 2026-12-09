@@ -498,14 +498,18 @@ export async function fetchPage(
       return html;
     }
     renderError = `Browser Rendering returned ${rendered.status}`;
+    // Rendering answered and could not load the page (not a rate limit or an outage): after a
+    // wall from the plain fetch, trying again would only meet the wall again.
+    const transient = rendered.status === 429 || rendered.status >= 500;
+    if (!html && wall && !transient) throw new StageSkipped(blockedMessage(url, wall, "server"));
   } catch (error) {
     if (error instanceof StageSkipped) throw error;
     renderError = (error as Error).message;
   }
   // Rendering failed, but the plain response had something: keep that.
   if (html) return html;
-  // A plain-fetch wall with rendering not tried successfully: an ordinary error, so the queue
-  // tries again, and the last attempt's message still says what blocked the page.
+  // A plain-fetch wall while rendering was rate limited, down or unreachable: an ordinary error,
+  // so the queue tries again, and the last attempt's message still says what blocked the page.
   if (wall)
     throw new Error(`${blockedMessage(url, wall, "server")} (Browser Rendering: ${renderError})`);
   throw new Error(`could not fetch ${url}: ${renderError}`);

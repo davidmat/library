@@ -335,9 +335,8 @@ export class Library {
 
   /**
    * An item for the same page that a page sent by the owner's browser should replace rather than
-   * duplicate (decision 352): its only capture is the server's (a fetch that may have hit a paywall
-   * or a bot wall), or it has none because the server could not get the page. Only a finished
-   * (ready or failed) item is taken, so no earlier stage is still running on it.
+   * duplicate (decision 352): one that failed, or one whose page the server fetched (and may have
+   * hit a paywall). Only a finished item is taken, so no earlier stage is still running on it.
    */
   async findRecapturable(url: string): Promise<Item | null> {
     let site: string;
@@ -350,19 +349,22 @@ export class Library {
     const rows = await this.db
       .prepare(
         `SELECT i.id, i.url, i.status,
-           (SELECT capture_method FROM snapshots s WHERE s.user_id = i.user_id AND s.item_id = i.id
-              AND s.deleted_at IS NULL ORDER BY s.created_at DESC LIMIT 1) AS capture_method
+           (SELECT capture_method || ' ' || content_type FROM snapshots s
+              WHERE s.user_id = i.user_id AND s.item_id = i.id AND s.deleted_at IS NULL
+              ORDER BY s.created_at DESC LIMIT 1) AS capture
          FROM items i WHERE i.user_id = ? AND i.site = ? AND i.deleted_at IS NULL
          ORDER BY i.created_at DESC LIMIT 200`,
       )
       .bind(this.userId, site)
-      .all<{ id: string; url: string; status: ItemStatus; capture_method: string | null }>();
+      .all<{ id: string; url: string; status: ItemStatus; capture: string | null }>();
     const match = rows.results.find(
       (row) =>
         pageKey(row.url) === key &&
-        // An item still in the pipeline is left alone: its stages may still be running.
-        (row.status === "ready" || row.status === "failed") &&
-        (row.capture_method === "server" || row.capture_method === null),
+        // A failed item, however it was captured (a page saved while a bot check showed), or a
+        // ready one whose page the server fetched. A file the server stored (a PDF, an episode's
+        // audio) is kept, and an item still in the pipeline is left alone.
+        (row.status === "failed" ||
+          (row.status === "ready" && row.capture?.startsWith("server text/html") === true)),
     );
     return match ? this.getItem(match.id) : null;
   }

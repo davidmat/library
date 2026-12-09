@@ -94,6 +94,19 @@ describe("server fetch behind a bot wall", () => {
     );
   });
 
+  it("fails at once when rendering answers that it could not load the page", async () => {
+    const browser = {
+      quickAction: vi.fn(async () => Response.json({ success: false }, { status: 422 })),
+    };
+    await expect(
+      fetchPage(
+        { BROWSER: browser as never },
+        "https://www.example-news.com/a.html",
+        async () => new Response(wall, { status: 403 }),
+      ),
+    ).rejects.toBeInstanceOf(StageSkipped);
+  });
+
   it("never keeps a captcha served with status 200, and retries when rendering fails", async () => {
     const browser = { quickAction: vi.fn(async () => Promise.reject(new Error("rate limited"))) };
     const fetching = fetchPage(

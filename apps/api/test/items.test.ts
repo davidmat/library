@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { ItemContent, ItemHighlights, ItemList, SaveResponse } from "@library/schema";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StageSkipped } from "../src/media";
-import { runStage, StageBusy, snapshotKey } from "../src/pipeline";
+import { incomingKey, runStage, StageBusy, snapshotKey } from "../src/pipeline";
 import { sha256Hex } from "../src/util";
 import { ARTICLE, call, createUser, drainQueue, queued, testEnv } from "./helpers";
 
@@ -184,31 +184,69 @@ describe("saving", () => {
   });
 
   it("makes a new item when the server's capture of the page is still being processed", async () => {
-    const { cookie } = await createUser();
+    const { id: userId, cookie } = await createUser();
     const url = "https://example.com/in-flight";
     const first = SaveResponse.parse(await (await save(cookie, { url })).json());
-    // The server's snapshot is stored and extraction is still to come.
-    const snapshot = queued.shift();
-    if (snapshot) queued.push(snapshot);
-    await drainQueue({ fetchPage: async () => ARTICLE }).catch(() => {});
-    await env.DB.prepare("UPDATE items SET status = 'extracting' WHERE id = ?")
-      .bind(first.id)
-      .run();
+    // Only the snapshot stage runs: the server's page is stored and extraction is still to come.
+    queued.length = 0;
+    await runStage(
+      testEnv,
+      { stage: "snapshot", userId, itemId: first.id },
+      { fetchPage: async () => ARTICLE },
+    );
+    expect(await (await call(`/items/${first.id}`, { cookie })).json()).toMatchObject({
+      status: "extracting",
+    });
     const second = SaveResponse.parse(await (await save(cookie, { url, html: ARTICLE })).json());
     expect(second.id).not.toBe(first.id);
     await drainQueue({ fetchPage: async () => ARTICLE });
   });
 
-  it("fails a page the browser saved while it showed a bot wall", async () => {
+  it("keeps a file the server stored when the browser saves a page at the same address", async () => {
+    const { cookie } = await createUser();
+    const url = "https://example.com/paper.pdf";
+    const { id } = SaveResponse.parse(await (await save(cookie, { url })).json());
+    // Stands for a fetched PDF: a finished item whose server capture is a file, not a page.
+    await env.DB.batch([
+      env.DB.prepare("UPDATE items SET status = 'ready' WHERE id = ?").bind(id),
+      env.DB.prepare(
+        "INSERT INTO snapshots (id, user_id, item_id, r2_key, capture_method, content_hash, content_type, size, created_at, updated_at) SELECT ?, user_id, id, 'k', 'server', 'h', 'application/pdf', 1, 1, 1 FROM items WHERE id = ?",
+      ).bind(crypto.randomUUID(), id),
+    ]);
+    queued.length = 0;
+    const page = SaveResponse.parse(await (await save(cookie, { url, html: ARTICLE })).json());
+    expect(page.id).not.toBe(id);
+    await drainQueue();
+  });
+
+  it("refuses a page the browser sent while it showed a bot wall", async () => {
     const { cookie } = await createUser();
     const wall = `<html><head><title>example-news.com</title></head><body><script src="https://ct.captcha-delivery.com/c.js"></script><iframe title="DataDome CAPTCHA" src="https://geo.captcha-delivery.com/captcha/"></iframe></body></html>`;
-    const { id } = SaveResponse.parse(
-      await (await save(cookie, { url: "https://example-news.com/b", html: wall })).json(),
-    );
+    const response = await save(cookie, { url: "https://example-news.com/b", html: wall });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toEqual({
+      error: expect.stringMatching(/bot check \(DataDome\).*save again/),
+    });
+    expect(queued).toEqual([]);
+  });
+
+  it("fails a browser page that reached extraction as a bot wall, and the next save takes it", async () => {
+    const { id: userId, cookie } = await createUser();
+    const url = "https://example-news.com/c";
+    const wall = `<html><head><title>example-news.com</title></head><body><iframe title="DataDome CAPTCHA" src="https://geo.captcha-delivery.com/captcha/"></iframe></body></html>`;
+    // A wall that reached the pipeline another way than the save route (a stored client page).
+    const { id } = SaveResponse.parse(await (await save(cookie, { url, html: ARTICLE })).json());
+    await env.SNAPSHOTS.put(incomingKey(userId, id), wall);
     await drainQueue();
     expect(await (await call(`/items/${id}`, { cookie })).json()).toMatchObject({
       status: "failed",
       error: expect.stringMatching(/bot check \(DataDome\).*save it again/),
+    });
+    const again = SaveResponse.parse(await (await save(cookie, { url, html: ARTICLE })).json());
+    expect(again.id).toBe(id);
+    await drainQueue();
+    expect(await (await call(`/items/${id}`, { cookie })).json()).toMatchObject({
+      status: "ready",
     });
   });
 
