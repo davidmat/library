@@ -245,10 +245,13 @@ describe("Periodicals as a feed reader", () => {
     expect(
       within(version).getByRole("button", { name: "Full page" }).getAttribute("aria-pressed"),
     ).toBe("true");
-    // The toggle shows the feed's version again.
+    // The toggle shows the feed's version again, and back, from what was fetched: no request.
+    expect(entryContent).toHaveBeenCalledTimes(2);
     fireEvent.click(within(version).getByRole("button", { name: "Feed" }));
-    await waitFor(() => expect(entryContent).toHaveBeenLastCalledWith("e1", "feed"));
     await waitFor(() => expect(reader.textContent).toContain("Only the opening."));
+    fireEvent.click(within(version).getByRole("button", { name: "Full page" }));
+    await waitFor(() => expect(reader.textContent).toContain("The whole piece, from its page."));
+    expect(entryContent).toHaveBeenCalledTimes(2);
   });
 
   it("ignores a page that answers after the next entry opened (PR 158 review)", async () => {

@@ -105,6 +105,12 @@ export function PeriodicalsArticle({
   // answers after the owner moved on must not replace the next article.
   const openEntry = useRef(entryId);
   openEntry.current = entryId;
+  // Both versions of the open entry, once fetched, so Feed and Full page switch without a request.
+  const versions = useRef(new Map<string, EntryContent>());
+  const keep = useCallback((c: EntryContent) => {
+    versions.current.set(`${c.entryId}:${c.origin}`, c);
+    return c;
+  }, []);
 
   const setting = source?.content;
   const kind = entry?.contentKind;
@@ -116,6 +122,7 @@ export function PeriodicalsArticle({
     if (!known || !kind) return;
     let live = true;
     let pageDone = false;
+    versions.current.clear();
     setContent(null);
     setLoadError(null);
     setExpired(false);
@@ -132,7 +139,9 @@ export function PeriodicalsArticle({
       // request decides what is shown (it reports its own failure, expiry included).
       api.entryContent(entryId, "feed").then(
         (feed) => {
-          if (live && !pageDone) setContent(feed);
+          if (!live) return;
+          keep(feed);
+          if (!pageDone) setContent(feed);
         },
         () => {},
       );
@@ -140,17 +149,17 @@ export function PeriodicalsArticle({
         .entryContent(entryId, "auto")
         .then((page) => {
           pageDone = true;
-          if (live) setContent(page);
+          if (live) setContent(keep(page));
         }, failed)
         .finally(() => live && setFetchingPage(false));
     } else {
       setFetchingPage(false);
-      api.entryContent(entryId, "auto").then((c) => live && setContent(c), failed);
+      api.entryContent(entryId, "auto").then((c) => live && setContent(keep(c)), failed);
     }
     return () => {
       live = false;
     };
-  }, [api, entryId, known, kind, setting, attempt]);
+  }, [api, entryId, known, kind, setting, attempt, keep]);
 
   // The content is drawn by the item reader's view; links open in a new tab.
   useEffect(() => {
@@ -217,11 +226,13 @@ export function PeriodicalsArticle({
   const showOrigin = useCallback(
     (origin: ContentOrigin) => {
       if (!content || content.origin === origin) return;
+      const kept = versions.current.get(`${entryId}:${origin}`);
+      if (kept) return setContent(kept);
       if (origin === "page") setFetchingPage(true);
       void act(async () => {
         try {
           const next = await api.entryContent(entryId, origin);
-          if (openEntry.current === entryId) setContent(next);
+          if (openEntry.current === entryId) setContent(keep(next));
         } catch (error) {
           if (openEntry.current === entryId) throw error;
         } finally {
@@ -229,7 +240,7 @@ export function PeriodicalsArticle({
         }
       });
     },
-    [act, api, content, entryId],
+    [act, api, content, entryId, keep],
   );
   const canFeed = content?.origin === "page" && content.feed;
   const canPage = content?.origin === "feed" && content.page !== "failed";
