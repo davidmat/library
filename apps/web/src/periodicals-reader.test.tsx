@@ -293,6 +293,30 @@ describe("Periodicals as a feed reader", () => {
     expect(screen.queryByText("Reading the full page…")).toBeNull();
   });
 
+  it("shows the page when the feed's version of it fails (PR 158 review)", async () => {
+    const entryContent = vi.fn((_id: string, origin?: string) =>
+      origin === "feed"
+        ? Promise.reject(new ApiError(422, "This entry has no text in its feed"))
+        : Promise.resolve(
+            content({ origin: "page", blocks: [paragraph("The page, read.")], page: "ready" }),
+          ),
+    );
+    render(
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
+        api={api({
+          sources: async () => ({ sources: [source({ content: "page" })] }),
+          entries: async () => ({ entries: [entry({ readAt: 5 })], next: null }),
+          entryContent,
+        })}
+      />,
+    );
+    const reader = await screen.findByTestId("reader");
+    await waitFor(() => expect(reader.textContent).toContain("The page, read."));
+    expect(entryContent).toHaveBeenCalledWith("e1", "feed");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
   it("keeps the feed's version with the reason when the page cannot be read", async () => {
     render(
       <Periodicals

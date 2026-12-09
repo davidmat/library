@@ -123,9 +123,14 @@ export function PeriodicalsArticle({
     };
     if (firstOrigin(setting, kind) === "page") {
       setFetchingPage(true);
-      api.entryContent(entryId, "feed").then((feed) => {
-        if (live && !pageDone) setContent(feed);
-      }, failed);
+      // The feed's version is only a stand-in while the page is read: if it fails, the page
+      // request decides what is shown (it reports its own failure, expiry included).
+      api.entryContent(entryId, "feed").then(
+        (feed) => {
+          if (live && !pageDone) setContent(feed);
+        },
+        () => {},
+      );
       api
         .entryContent(entryId, "auto")
         .then((page) => {
