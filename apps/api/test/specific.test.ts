@@ -112,6 +112,15 @@ describe("specificity", () => {
         refs: [{ type: "item", id: notes }],
       }),
     ).toMatch(/never says which/);
+    // An item named only by a Topic's words is mentioned by naming it.
+    const kube = await addItem(userId, "Kubernetes");
+    expect(
+      await specificity(env.DB, userId, {
+        words: "Your Kubernetes save now has a counterpoint.",
+        refs: [{ type: "item", id: kube }],
+        topicNames: ["Kubernetes"],
+      }),
+    ).toBeNull();
     // Someone else's item is not an anchor.
     const other = await createUser();
     const theirs = await addItem(other.id, "The Bitter Lesson");

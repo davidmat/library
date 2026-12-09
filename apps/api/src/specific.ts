@@ -296,6 +296,12 @@ export async function specificity(
     // Material with no distinctive word in Latin script (a Chinese or Japanese title and no
     // summary yet) cannot be matched against an English card, so it is not held against it.
     if (/\p{L}/u.test(a.text) && !LATIN.test(a.text)) return true;
+    // Material named only by a Topic's words (an item titled "Kubernetes" on that Topic) is
+    // mentioned by naming it.
+    if (!words.length) {
+      const plain = distinctiveWords(input.words);
+      return [...distinctiveWords(a.text)].some((w) => plain.has(w));
+    }
     return words.some((w) => said.has(w));
   });
   if (mentions.length < need)
