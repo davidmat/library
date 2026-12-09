@@ -317,6 +317,12 @@ describe("Library views", () => {
       fireEvent.keyDown(document, { key: "a" });
     });
     expect(moveToShelf).toHaveBeenCalledWith("1", "stacks");
+    // Focus on the row's menu button still counts as that row.
+    screen.getByRole("button", { name: "More for Second" }).focus();
+    await act(async () => {
+      fireEvent.keyDown(document, { key: "e" });
+    });
+    expect(moveToShelf).toHaveBeenLastCalledWith("2", "done");
   });
 
   it("archives to the Stacks, where rows offer Move to Reading and Delete", async () => {

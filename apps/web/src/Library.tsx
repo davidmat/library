@@ -292,23 +292,44 @@ export function Library({
     });
 
   // Row shortcuts: j and k move along the rows; e (Done) and a (Archive) act on the focused one.
+  // The focused row is the one holding focus anywhere inside it (title, button or menu); after a
+  // move takes it off the list, focus goes to the row that took its place.
+  const lastRow = useRef(-1);
+  const refocus = useRef<number | null>(null);
+  useEffect(() => {
+    if (refocus.current === null || !list.current || !items) return;
+    const links = list.current.querySelectorAll<HTMLAnchorElement>("a.item-title");
+    links[Math.min(refocus.current, links.length - 1)]?.focus();
+    refocus.current = null;
+  }, [items]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: move reads the latest items.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (typing(event) || !list.current) return;
-      const links = [...list.current.querySelectorAll<HTMLAnchorElement>("a.item-title")];
-      const at = links.indexOf(document.activeElement as HTMLAnchorElement);
+      if (!["j", "k", "e", "a"].includes(event.key)) return;
+      const rows = [...list.current.querySelectorAll<HTMLElement>(":scope > li")];
+      const inside = rows.findIndex((row) => row.contains(document.activeElement));
+      if (inside >= 0) lastRow.current = inside;
+      const links = rows.map((row) => row.querySelector<HTMLAnchorElement>("a.item-title"));
       if (event.key === "j" || event.key === "k") {
-        const to = event.key === "j" ? Math.min(at + 1, links.length - 1) : Math.max(at - 1, 0);
-        links[at < 0 ? 0 : to]?.focus();
+        const at = inside >= 0 ? inside : -1;
+        const to =
+          at < 0
+            ? Math.min(Math.max(lastRow.current, 0), rows.length - 1)
+            : event.key === "j"
+              ? Math.min(at + 1, rows.length - 1)
+              : Math.max(at - 1, 0);
+        links[to]?.focus();
+        lastRow.current = to;
         event.preventDefault();
         return;
       }
-      const item = at >= 0 ? items?.[at] : undefined;
+      const item = inside >= 0 ? items?.[inside] : undefined;
       if (!item) return;
-      const to = event.key === "e" ? "done" : event.key === "a" ? "stacks" : null;
-      if (to && movesFor(item.shelf).some((m) => m.to === to)) {
+      const to = event.key === "e" ? "done" : "stacks";
+      if (movesFor(item.shelf).some((m) => m.to === to)) {
         event.preventDefault();
+        refocus.current = inside;
         void move(item, to);
       }
     };

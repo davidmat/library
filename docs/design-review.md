@@ -148,6 +148,6 @@ The concept document's five walkthroughs, designed from the first click to where
 
 ## Keyboard, focus and contrast
 
-- Every screen is usable with the keyboard alone: skip link to the content, the sidebar in reading order, then the page. Shortcuts: `/` search, `n` Add, `j` and `k` next and previous row in lists, `Enter` opens, `e` Done and `a` Archive on the focused Library row, `Escape` closes menus, dialogs and sheets. Shortcuts are listed in Membership and ignored while typing.
+- Every screen is usable with the keyboard alone: skip link to the content, the sidebar in reading order, then the page. Shortcuts: `/` search, `n` Add, `j` and `k` next and previous row in lists, `Enter` opens, `e` Done and `a` Archive on the focused Library row, `Escape` closes menus, dialogs and sheets. Shortcuts are ignored while typing, and Membership will list them (planned, with the Membership design). A row counts as focused when focus is anywhere in it; after a move, focus goes to the row that took its place.
 - Menus and dialogs trap focus while open and return it to what opened them.
 - Contrast is checked by an automated test over every screen in both themes: text at 4.5:1, large text and controls at 3:1.
