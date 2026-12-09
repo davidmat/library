@@ -184,25 +184,38 @@ describe("background jobs on the admin page", () => {
 });
 
 describe("a forced Periodicals run", () => {
-  it("checks sources that are not due yet, but not one checked a moment ago", async () => {
+  it("checks sources that are not due yet, but not one checked a moment ago or backing off", async () => {
     const { id: userId } = await createUser();
     const at = Date.now();
-    const insert = (id: string, lastChecked: number) =>
+    const insert = (id: string, lastChecked: number, failures = 0) =>
       env.DB.prepare(
-        `INSERT INTO sources (id, user_id, kind, address, status, last_checked_at, next_check_at, created_at, updated_at)
-         VALUES (?, ?, 'rss', ?, 'ok', ?, ?, ?, ?)`,
+        `INSERT INTO sources (id, user_id, kind, address, status, failures, last_checked_at, next_check_at, created_at, updated_at)
+         VALUES (?, ?, 'rss', ?, ?, ?, ?, ?, ?, ?)`,
       )
-        .bind(id, userId, `https://example.com/${id}.xml`, lastChecked, at + 3600_000, at, at)
+        .bind(
+          id,
+          userId,
+          `https://example.com/${id}.xml`,
+          failures ? "failing" : "ok",
+          failures,
+          lastChecked,
+          at + (failures ? 86_400_000 : 3600_000),
+          at,
+          at,
+        )
         .run();
     const idle = crypto.randomUUID();
     const fresh = crypto.randomUUID();
     await insert(idle, at - FORCED_CHECK_GAP_MS - 1);
     await insert(fresh, at - 1000);
+    // Backing off after failed checks: a forced run leaves its back-off alone.
+    const failing = crypto.randomUUID();
+    await insert(failing, at - FORCED_CHECK_GAP_MS - 1, 3);
     const checked = () =>
       queued
         .filter((m) => m.stage === "check")
         .map((m) => (m as { sourceId: string }).sourceId)
-        .filter((id) => id === idle || id === fresh);
+        .filter((id) => id === idle || id === fresh || id === failing);
 
     queued.length = 0;
     await runSchedule(testEnv, at);
