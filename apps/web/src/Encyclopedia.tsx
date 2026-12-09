@@ -17,6 +17,7 @@ import type {
   PageSummary,
   Shelf,
 } from "@library/schema";
+import { WEBMCP_AGENT_NAME } from "@library/schema";
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { DropZone } from "./DropZone";
@@ -499,7 +500,13 @@ function CommentThread({
       <p className="meta">
         <strong>{label ?? comment.kind}</strong>
         {comment.author === "assistant"
-          ? ` · from ${comment.origin?.via === "mcp" ? comment.origin.clientName : "an outside assistant"}`
+          ? ` · from ${
+              comment.origin?.via === "mcp"
+                ? comment.origin.clientName
+                : comment.origin?.via === "webmcp"
+                  ? WEBMCP_AGENT_NAME.toLowerCase()
+                  : "an outside assistant"
+            }`
           : ""}{" "}
         · {comment.state === "answered" ? "answered" : "waiting for the Librarian"}
       </p>
