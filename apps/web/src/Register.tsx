@@ -21,6 +21,8 @@ export function Register({ api, hash, onDone }: { api: Api; hash: string; onDone
     setError(null);
     try {
       await api.register(token, name.trim());
+      // The shell loads the account again on this event, as after a sign-in.
+      window.dispatchEvent(new Event("library:signed-in"));
       onDone();
     } catch (e) {
       setError((e as Error).message);
