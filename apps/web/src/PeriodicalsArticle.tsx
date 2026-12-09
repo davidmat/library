@@ -96,6 +96,10 @@ export function PeriodicalsArticle({
   const [attempt, setAttempt] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLElement>(null);
+  // The entry on screen now: a switch between Feed and Full page that
+  // answers after the owner moved on must not replace the next article.
+  const openEntry = useRef(entryId);
+  openEntry.current = entryId;
 
   const setting = source?.content;
   const kind = entry?.contentKind;
@@ -206,9 +210,12 @@ export function PeriodicalsArticle({
       if (origin === "page") setFetchingPage(true);
       void act(async () => {
         try {
-          setContent(await api.entryContent(entryId, origin));
+          const next = await api.entryContent(entryId, origin);
+          if (openEntry.current === entryId) setContent(next);
+        } catch (error) {
+          if (openEntry.current === entryId) throw error;
         } finally {
-          setFetchingPage(false);
+          if (openEntry.current === entryId) setFetchingPage(false);
         }
       });
     },

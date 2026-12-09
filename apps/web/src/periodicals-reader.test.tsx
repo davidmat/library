@@ -250,6 +250,49 @@ describe("Periodicals as a feed reader", () => {
     await waitFor(() => expect(reader.textContent).toContain("Only the opening."));
   });
 
+  it("ignores a page that answers after the next entry opened (PR 158 review)", async () => {
+    let finishPage: (c: EntryContent) => void = () => {};
+    const entryContent = vi.fn((id: string, origin?: string) =>
+      id === "e1" && origin === "page"
+        ? new Promise<EntryContent>((resolve) => {
+            finishPage = resolve;
+          })
+        : Promise.resolve(
+            content({ entryId: id, blocks: [paragraph(`The feed's text of ${id}.`)] }),
+          ),
+    );
+    render(
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
+        api={api({
+          entries: async () => ({
+            entries: [
+              entry({ readAt: 5 }),
+              entry({ id: "e2", title: "The second one", readAt: 5 }),
+            ],
+            next: null,
+          }),
+          entryContent,
+        })}
+      />,
+    );
+    const reader = await screen.findByTestId("reader");
+    await waitFor(() => expect(reader.textContent).toContain("The feed's text of e1."));
+    const version = screen.getByRole("group", { name: "Version" });
+    fireEvent.click(within(version).getByRole("button", { name: "Full page" }));
+    await waitFor(() => expect(entryContent).toHaveBeenLastCalledWith("e1", "page"));
+    key("j");
+    await waitFor(() => expect(address()).toBe("/periodicals/entries/e2?view=all"));
+    await waitFor(() =>
+      expect(screen.getByTestId("reader").textContent).toContain("The feed's text of e2."),
+    );
+    await act(async () =>
+      finishPage(content({ origin: "page", blocks: [paragraph("The page of e1.")] })),
+    );
+    expect(screen.getByTestId("reader").textContent).toContain("The feed's text of e2.");
+    expect(screen.queryByText("Reading the full page…")).toBeNull();
+  });
+
   it("keeps the feed's version with the reason when the page cannot be read", async () => {
     render(
       <Periodicals
