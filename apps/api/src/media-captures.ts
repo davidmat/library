@@ -364,12 +364,14 @@ export async function createCapture(
 
 /**
  * YouTube's player marks itself as playing, and not buffering, once the video runs at the moment
- * asked for. A fixed wait is not enough: far into a video the picture is still black (with only
- * the subtitles drawn) while the player fetches that part.
+ * asked for. YouTube gives a browser like this one only the start of a video (about the first
+ * half minute, measured on 09/12/2026): further in the player buffers for ever, its picture black
+ * with only the subtitles drawn. So this frame is the fallback for the start of a video; the web
+ * app sends the frame of any moment from the owner's own tab (decision 363).
  */
 const FRAME_PLAYING = ".html5-video-player.playing-mode:not(.buffering-mode)";
 /** How long the player gets to start playing; past that the moment keeps no frame. */
-const FRAME_PLAYING_MS = 25_000;
+const FRAME_PLAYING_MS = 10_000;
 /** A short wait after that, for the first pictures to be drawn. */
 const FRAME_WAIT_MS = 1500;
 
