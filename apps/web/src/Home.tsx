@@ -6,18 +6,18 @@ import { Loading } from "./Layout";
 import { Library, type LibraryView } from "./Library";
 
 /**
- * Where to go after signing in, from `?continue=`: only the API's sign-in hand-off, which takes the
- * owner back to the consent page of the MCP client that asked to connect (decision 183). Anything
- * else is ignored.
+ * Where to go after signing in, from `?continue=`: only the API's sign-in hand-offs, which take the
+ * owner back to the consent page of the MCP client that asked to connect (decision 183) or to the
+ * model test bench (decision 332). Anything else is ignored.
  */
+const HAND_OFFS = new Set(["/assistant-sign-in", "/bench-sign-in"]);
+
 export function continueTo(search: string, apiUrl = config.apiUrl): string | null {
   const target = new URLSearchParams(search).get("continue");
   if (!target) return null;
   try {
     const url = new URL(target);
-    return url.origin === new URL(apiUrl).origin && url.pathname === "/assistant-sign-in"
-      ? url.href
-      : null;
+    return url.origin === new URL(apiUrl).origin && HAND_OFFS.has(url.pathname) ? url.href : null;
   } catch {
     return null;
   }

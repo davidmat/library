@@ -1,0 +1,31 @@
+{
+  "name": "@library/bench",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The model test bench: runs any model on any workload against datasets from the corpus (docs/test-bench.md).",
+  "scripts": {
+    "datasets": "esbuild scripts/datasets.ts --bundle --platform=node --format=esm --log-level=warning --outfile=.build/datasets.mjs && node .build/datasets.mjs",
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev --port 8791",
+    "build": "wrangler deploy --dry-run --outdir dist/worker",
+    "typegen": "wrangler types",
+    "typecheck": "tsc -p .",
+    "test": "vitest run --config vitest.node.config.ts && pnpm run datasets && vitest run"
+  },
+  "dependencies": {
+    "@library/ai": "workspace:*",
+    "@library/schema": "workspace:*",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.4",
+    "@fontsource-variable/bricolage-grotesque": "5.3.0",
+    "@library/extractor": "workspace:*",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.1"
+  }
+}

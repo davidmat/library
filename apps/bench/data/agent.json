@@ -1,0 +1,187 @@
+{
+  "description": "Questions over a shelf of short notes on corpus pages and two outside articles. An answer must cite the right items as [id] and contain the phrases; a question the shelf does not answer must be answered that way.",
+  "shelf": [
+    {
+      "id": "i1",
+      "title": "Circuit Breaker (Martin Fowler)",
+      "text": "A circuit breaker wraps a protected function call and monitors it for failures. Once failures reach a threshold, the breaker trips and further calls return an error immediately, without making the protected call. After a timeout it goes half-open and lets a trial call through."
+    },
+    {
+      "id": "i2",
+      "title": "Exponential backoff and jitter (AWS Architecture Blog)",
+      "text": "Clients that retry failed calls at fixed intervals tend to retry together and overload a recovering service. Adding exponential backoff with full jitter spreads retries out and cut total calls by more than half in our simulation."
+    },
+    {
+      "id": "i3",
+      "title": "Do Things that Don't Scale (Paul Graham)",
+      "text": "The most common unscalable thing founders have to do at the start is to recruit users manually. Stripe's founders would install their product on the spot rather than send a link. Airbnb's founders went door to door in New York photographing listings."
+    },
+    {
+      "id": "i4",
+      "title": "Learning a few things about running SQLite (Julia Evans)",
+      "text": "I run a Django site on SQLite. I turned on WAL mode so reads don't block writes, and I back up the database with VACUUM INTO into a separate file every hour, then copy that file to object storage."
+    },
+    {
+      "id": "i5",
+      "title": "The WITH Clause (SQLite docs)",
+      "text": "Common table expressions act like temporary views that exist only for a single SQL statement. A recursive common table expression can be used to walk a tree or a graph, such as an org chart."
+    },
+    {
+      "id": "i6",
+      "title": "Errors are values (Rob Pike)",
+      "text": "Errors are values, and values can be programmed. Instead of repeating if err != nil after every write, an errWriter records the first error and turns later writes into no-ops, so the error is checked once at the end."
+    },
+    {
+      "id": "i7",
+      "title": "Bloom filter (Wikipedia)",
+      "text": "A Bloom filter is a space-efficient probabilistic data structure that tests whether an element is a member of a set. False positive matches are possible, but false negatives are not: a query returns either possibly in set or definitely not in set. Elements can be added but not removed in the basic version. With k hash functions and m bits, the false positive rate grows as more elements are added."
+    },
+    {
+      "id": "i8",
+      "title": "Raft (Wikipedia)",
+      "text": "Raft is a consensus algorithm designed to be easier to understand than Paxos. A cluster elects one leader; the leader accepts log entries from clients and replicates them to followers. If followers stop hearing heartbeats from the leader within an election timeout, one becomes a candidate and asks for votes. An entry is committed once a majority of servers store it."
+    },
+    {
+      "id": "i9",
+      "title": "Maker's Schedule, Manager's Schedule (Paul Graham)",
+      "text": "Managers work in one-hour slots and can move between meetings easily. Makers, such as programmers and writers, need units of at least half a day to get anything done. A single meeting in the middle of the afternoon can break a maker's afternoon into two pieces too small to do anything hard in. Graham suggests office hours at the end of the day."
+    },
+    {
+      "id": "i10",
+      "title": "Parse, don't validate (Alexis King)",
+      "text": "Instead of checking data and throwing the result away, parse it into a more precise type that makes the illegal states unrepresentable. A function that turns a list into a NonEmpty list proves the property once, at the boundary, and the rest of the program can rely on it without checking again. Validation that returns nothing invites shotgun parsing."
+    },
+    {
+      "id": "i11",
+      "title": "Write-Ahead Logging (SQLite docs)",
+      "text": "In WAL mode, changes are appended to a separate write-ahead log file instead of the database file. Readers do not block writers and a writer does not block readers. A checkpoint moves the log's pages back into the database, by default when the log reaches 1000 pages. WAL does not work over a network filesystem, because all processes must share memory."
+    },
+    {
+      "id": "i12",
+      "title": "The Joel Test (Joel Spolsky)",
+      "text": "Twelve yes-or-no questions rate a software team: Do you use source control? Can you make a build in one step? Do you make daily builds? Do you have a bug database? Do you fix bugs before writing new code? Do you have an up-to-date schedule? A score of 12 is perfect, 11 is tolerable, and 10 or lower means serious problems."
+    }
+  ],
+  "cases": [
+    {
+      "id": "retries",
+      "question": "How should my service behave when a dependency keeps failing, and how should clients retry?",
+      "cite": ["i1", "i2"],
+      "mentions": ["half-open", "jitter"]
+    },
+    {
+      "id": "first-users",
+      "question": "What did founders in my library do to get their first users?",
+      "cite": ["i3"],
+      "mentions": ["Stripe", "Airbnb"]
+    },
+    {
+      "id": "sqlite-backup",
+      "question": "How do I back up a SQLite database that is in use?",
+      "cite": ["i4"],
+      "mentions": ["VACUUM INTO", "WAL"]
+    },
+    {
+      "id": "tree-sql",
+      "question": "How can I query a hierarchy like an org chart in SQL?",
+      "cite": ["i5"],
+      "mentions": ["recursive"]
+    },
+    {
+      "id": "go-errors",
+      "question": "Is there a way to avoid repeating error checks in Go?",
+      "cite": ["i6"],
+      "mentions": ["errWriter"]
+    },
+    {
+      "id": "bloom-false-negative",
+      "question": "Can a Bloom filter tell me an item is missing when it was actually added?",
+      "cite": ["i7"],
+      "mentions": ["false negative"]
+    },
+    {
+      "id": "bloom-remove",
+      "question": "Can I delete entries from a Bloom filter?",
+      "cite": ["i7"],
+      "mentions": ["removed"]
+    },
+    {
+      "id": "raft-commit",
+      "question": "When does Raft consider a log entry committed?",
+      "cite": ["i8"],
+      "mentions": ["majority"]
+    },
+    {
+      "id": "raft-election",
+      "question": "What happens in Raft when the leader goes quiet?",
+      "cite": ["i8"],
+      "mentions": ["election timeout", "candidate"]
+    },
+    {
+      "id": "makers-meetings",
+      "question": "Why do afternoon meetings hurt programmers more than managers?",
+      "cite": ["i9"],
+      "mentions": ["half a day"]
+    },
+    {
+      "id": "makers-office-hours",
+      "question": "What does my library suggest for holding meetings without breaking up a programmer's day?",
+      "cite": ["i9"],
+      "mentions": ["office hours"]
+    },
+    {
+      "id": "parse-validate",
+      "question": "What is wrong with validating input and then carrying on with the original data?",
+      "cite": ["i10"],
+      "mentions": ["type"]
+    },
+    {
+      "id": "parse-nonempty",
+      "question": "Which example does my library use to show parsing into a more precise type?",
+      "cite": ["i10"],
+      "mentions": ["NonEmpty"]
+    },
+    {
+      "id": "wal-readers",
+      "question": "Does SQLite's WAL mode let readers and a writer work at the same time?",
+      "cite": ["i11"],
+      "mentions": ["do not block"]
+    },
+    {
+      "id": "wal-network",
+      "question": "Can I use SQLite in WAL mode on a network filesystem?",
+      "cite": ["i11"],
+      "mentions": ["network"]
+    },
+    {
+      "id": "wal-checkpoint",
+      "question": "When does SQLite move the write-ahead log back into the database file?",
+      "cite": ["i11"],
+      "mentions": ["checkpoint", "1000"]
+    },
+    {
+      "id": "joel-score",
+      "question": "How many points of the Joel Test should a team score to be in good shape?",
+      "cite": ["i12"],
+      "mentions": ["12", "11"]
+    },
+    {
+      "id": "joel-build",
+      "question": "What does my library say about builds?",
+      "cite": ["i12"],
+      "mentions": ["one step", "daily"]
+    },
+    {
+      "id": "sqlite-concurrency",
+      "question": "I run a site on SQLite: how do I keep reads from blocking writes?",
+      "cite": ["i4", "i11"],
+      "mentions": ["WAL"]
+    },
+    {
+      "id": "not-in-library",
+      "question": "What does my library say about Kubernetes autoscaling?",
+      "cite": [],
+      "mentions": ["does not"]
+    }
+  ]
+}

@@ -16,6 +16,7 @@ Status: milestones 1 to 12 are built. The roadmap is on GitHub, one issue per mi
 | `docs/roadmap.md` | The rules and order of the milestones; each milestone is a GitHub issue |
 | `docs/design-system.md` | The Riso design system that code follows |
 | `docs/test-corpus.md` | Extraction test corpus rules |
+| `docs/test-bench.md` | The model test bench: runs any model on any workload against the corpus |
 | `docs/cloud-setup.md` | Claude Code cloud environment settings and session prompts |
 
 `docs/` is also published as a site, https://davidmat.github.io/library/, rebuilt on every merge that changes it. `pnpm --filter @library/docs dev` previews it.
@@ -27,7 +28,7 @@ These need the owner's accounts and cannot be done by an agent.
 - [x] Cloudflare account with Workers, D1, R2, Queues, Vectorize, Durable Objects and AI Gateway enabled
 - [x] GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 - [x] Model access in AI Gateway: provider keys stored in the gateway under the alias `default`
-- [x] `davidmat.com` as a Cloudflare zone, so Workers custom domains can serve `library.davidmat.com`, `api.library.davidmat.com` and `mcp.library.davidmat.com`, and the same three under `library.stage.davidmat.com`
+- [x] `davidmat.com` as a Cloudflare zone, so Workers custom domains can serve `library.davidmat.com`, `api.library.davidmat.com` `mcp.library.davidmat.com` and `bench.library.davidmat.com`, and the same four under `library.stage.davidmat.com`
 - [x] GitHub environment `production`, deploys from `main` only (decision 69)
 - [x] `main` protected: pull request and the `Lint, type-check and test` check required
 - [ ] Optional: more URLs that current tools parse badly, to grow the extraction corpus

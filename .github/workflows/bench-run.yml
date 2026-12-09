@@ -1,0 +1,60 @@
+name: Bench run
+
+# Starts a run on the model test bench (docs/test-bench.md; decision 337) and reports its
+# comparison in the job summary. It replaces the retired "Evaluate models" workflow. The run is a
+# Workflow instance of the bench Worker: this job only starts it and reads its results, so the run
+# goes on if the job ends, and shows on the bench's Runs page like any other.
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to run (the bench of that environment, with its app's models)
+        type: choice
+        options: [staging, production]
+        default: staging
+      request:
+        description: >-
+          The run as JSON: {"workloads": {"summarise": {"models": ["catalogue/model"], "typed":
+          "provider/model 0.5 3"}}, "budgetEur": 5, "judged": true}
+        required: true
+      wait:
+        description: Minutes to wait for the run before reporting what it has
+        default: "300"
+
+concurrency:
+  group: bench-run-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Writes the bench database's ID into this workspace's copy of its Wrangler config.
+      - run: node scripts/provision.ts ${{ inputs.environment }} apps/bench/wrangler.jsonc
+      - name: Start the run
+        working-directory: apps/bench
+        env:
+          REQUEST: ${{ inputs.request }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          id=$(node -e 'console.log(crypto.randomUUID())')
+          echo "RUN_ID=$id" >> "$GITHUB_ENV"
+          params=$(jq -c --arg id "$id" '{runId: $id, request: .}' <<< "$REQUEST")
+          pnpm exec wrangler workflows trigger "library-bench-run-$ENVIRONMENT" "$params" --id "$id"
+      - name: Wait and report
+        working-directory: apps/bench
+        env:
+          ENVIRONMENT: ${{ inputs.environment }}
+          WAIT: ${{ inputs.wait }}
+        run: node scripts/report.ts "$ENVIRONMENT" "$RUN_ID" "$WAIT" >> "$GITHUB_STEP_SUMMARY"

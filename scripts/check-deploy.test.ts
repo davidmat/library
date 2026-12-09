@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { ATTEMPTS, check, RETRY_DELAY_MS } from "./check-deploy.ts";
 
-function site(apiCommit: string, webCommit: string, mcpCommit = apiCommit) {
+function site(
+  apiCommit: string,
+  webCommit: string,
+  mcpCommit = apiCommit,
+  benchCommit = apiCommit,
+) {
   return async (input: string | URL | Request) => {
+    if (String(input) === "https://bench.test/health")
+      return Response.json({ ok: true, commit: benchCommit });
     if (String(input) === "https://mcp.test/health")
       return Response.json({ status: "ok", commit: mcpCommit });
     if (String(input).endsWith("/health"))
@@ -48,6 +55,21 @@ describe("check with the MCP Worker", () => {
         "https://mcp.test",
       ),
     ).rejects.toThrow(/MCP Worker reports commit old/);
+  });
+});
+
+describe("check with the model test bench", () => {
+  it("fails when it runs another commit", async () => {
+    await expect(
+      check(
+        "https://api.test",
+        "https://web.test",
+        "abc",
+        site("abc", "abc", "abc", "old"),
+        "https://mcp.test",
+        "https://bench.test",
+      ),
+    ).rejects.toThrow(/Model test bench reports commit old/);
   });
 });
 

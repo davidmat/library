@@ -69,6 +69,7 @@ import { encyclopediaSchedule, librarianSchedule, publicistSchedule } from "./ag
 import { modelsFor } from "./ai";
 import { assistantSignIn } from "./assistant-service";
 import { type AppEnv, auth, requireUser, sameOrigin } from "./auth";
+import { benchSignIn } from "./bench-service";
 import { Acquisitions } from "./bulletin";
 import { Cards, fadeCards, reportChanges, usersWithUnreported } from "./cards";
 import { changesSince } from "./changes";
@@ -128,6 +129,8 @@ app.get("/openapi.json", (c) => {
 
 /** The sign-in hand-off for an assistant connecting through the MCP Worker (decision 183). */
 app.get("/assistant-sign-in", assistantSignIn);
+/** The sign-in hand-off for the model test bench (decision 332). */
+app.get("/bench-sign-in", benchSignIn);
 
 /**
  * The MCP server and its OAuth server moved to their own Worker (decision 183). A connector still
@@ -1227,4 +1230,5 @@ export default {
 
 export { Librarian } from "./agent/pi";
 export { AssistantService } from "./assistant-service";
+export { BenchService } from "./bench-service";
 export { app };

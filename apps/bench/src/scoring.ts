@@ -1,0 +1,673 @@
+/**
+ * Scoring one case (docs/test-bench.md, "Scoring"; decision 335). Every case gets a score from 0
+ * to 1, the parts it is made of, and the output to show beside the other models'. A model call
+ * that fails is an outcome too ("failed", score 0), so the comparison counts failures; material
+ * the bench could not load is "unavailable" and leaves the case out of the scores.
+ */
+import {
+  BudgetRefused,
+  conceptQuestions,
+  DESCRIBE_INSTRUCTIONS,
+  enrichmentQuestions,
+  escalationMessages,
+  explainMessages,
+  findQuote,
+  type LinkCandidate,
+  type LinkSource,
+  linkQuestions,
+  type Models,
+  parseExplanations,
+  parseJsonReply,
+  type Questions,
+  REPAIR_PROMPT,
+  Renditions,
+  STARTER_RELATION_TYPES,
+  summariseMessages,
+  watchTranscript,
+  writeConceptPage,
+} from "@library/ai";
+import type {
+  AgentCase,
+  BenchWorkload,
+  CaseOf,
+  DecideCase,
+  DescribeCase,
+  EmbedCase,
+  RelateCase,
+  RepairCase,
+  SharedOf,
+  SummariseCase,
+  TranscribeCase,
+  WatchCase,
+  WebSearchCase,
+} from "./cases";
+import type { JudgedWorkload, Verdict } from "./judge";
+
+export type Status = "ok" | "failed" | "unavailable";
+
+export interface Outcome {
+  status: Status;
+  score: number;
+  parts: Record<string, number>;
+  /** What the model gave, as text to show (JSON for structured replies). */
+  output: string;
+  /** Why the case lost points, or why it failed, in one line. */
+  note: string | null;
+  verdict: Verdict | null;
+}
+
+/** The case's material could not be loaded (an image or recording gone): not the model's fault. */
+export class Unavailable extends Error {}
+
+export interface Media {
+  /** The audio of a transcribe case: read aloud by a voice, or the recording. */
+  audio(c: TranscribeCase): Promise<Uint8Array>;
+  /** The image of a describe case. */
+  image(c: DescribeCase): Promise<{ mediaType: string; data: Uint8Array }>;
+}
+
+export interface ScoreContext<W extends BenchWorkload> {
+  models: Models;
+  shared: SharedOf[W];
+  /** Marks a reply against the workload's rubric; null in a run without a judge. */
+  judge: ((workload: JudgedWorkload, reference: string, reply: string) => Promise<Verdict>) | null;
+  media: Media;
+  /** embed: the documents' vectors, made once per model before the queries. */
+  documentVectors?: number[][];
+}
+
+const round = (n: number) => Math.round(n * 1000) / 1000;
+const mean = (values: number[]) =>
+  values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+
+/** One line from an error, for a result row. */
+export function reason(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error))
+    .replace(/\s+/g, " ")
+    .slice(0, 300);
+}
+
+function failed(error: unknown, output = ""): Outcome {
+  // A refused budget is not the model's failure; the run stops on it (see run.ts).
+  if (error instanceof BudgetRefused) throw error;
+  if (error instanceof Unavailable)
+    return {
+      status: "unavailable",
+      score: 0,
+      parts: {},
+      output,
+      note: reason(error),
+      verdict: null,
+    };
+  return { status: "failed", score: 0, parts: {}, output, note: reason(error), verdict: null };
+}
+
+function ok(
+  score: number,
+  parts: Record<string, number>,
+  output: string,
+  note: string | null,
+  verdict: Verdict | null = null,
+): Outcome {
+  const rounded = Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, round(v)]));
+  return { status: "ok", score: round(score), parts: rounded, output, note, verdict };
+}
+
+export function normaliseText(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFKC")
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/\\([\\.#()[\]-])/g, "$1")
+    .replace(/[*_`#>]/g, "")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** The share of phrases the text contains, and the ones it misses. */
+export function coverage(text: string, phrases: string[]): { share: number; missing: string[] } {
+  if (!phrases.length) return { share: 1, missing: [] };
+  const haystack = normaliseText(text);
+  const missing = phrases.filter((p) => !haystack.includes(normaliseText(p)));
+  return { share: 1 - missing.length / phrases.length, missing };
+}
+
+const missingNote = (missing: string[]) =>
+  missing.length
+    ? `missing ${missing
+        .slice(0, 3)
+        .map((m) => JSON.stringify(m.slice(0, 60)))
+        .join(", ")}${missing.length > 3 ? ` and ${missing.length - 3} more` : ""}`
+    : null;
+
+// ---------------------------------------------------------------------------------------------
+
+export function decideQuestions(c: DecideCase): { state: string; questions: Questions } {
+  if (c.kind === "enrichment")
+    return enrichmentQuestions(
+      { ...c.item, site: new URL(c.item.url).hostname, language: null },
+      { summary: c.summary, keyPoints: c.keyPoints, tags: c.tags },
+      c.topics,
+      { topics: c.ownerTopics ?? [] },
+    );
+  if (c.kind === "links") return linkQuestions(c.source, c.candidates, STARTER_RELATION_TYPES);
+  return conceptQuestions(c.passage, c.concepts);
+}
+
+async function decide(c: DecideCase, ctx: ScoreContext<"decide">): Promise<Outcome> {
+  const { state, questions } = decideQuestions(c);
+  let answers: Awaited<ReturnType<Models["decide"]>>;
+  try {
+    answers = await ctx.models.decide(state, questions, "standard");
+  } catch (error) {
+    return failed(error);
+  }
+  const wrong: string[] = [];
+  const right = Object.entries(c.expected).map(([name, expected]) => {
+    const answer = answers[name];
+    const correct = answer !== undefined && answer.value === expected;
+    if (!correct) wrong.push(`${name}: expected ${String(expected)}, got ${String(answer?.value)}`);
+    return correct ? 1 : 0;
+  });
+  const accuracy = mean(right);
+  return ok(
+    accuracy,
+    { accuracy },
+    JSON.stringify(answers),
+    wrong.length ? wrong.join("; ") : null,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+export function cosine(a: number[], b: number[]): number {
+  let dot = 0;
+  let na = 0;
+  let nb = 0;
+  for (let i = 0; i < a.length; i++) {
+    dot += (a[i] ?? 0) * (b[i] ?? 0);
+    na += (a[i] ?? 0) ** 2;
+    nb += (b[i] ?? 0) ** 2;
+  }
+  return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
+}
+
+/** The documents' vectors for one model, 16 a request. */
+export async function embedDocuments(
+  models: Models,
+  documents: { id: string; text: string }[],
+): Promise<number[][]> {
+  const vectors: number[][] = [];
+  for (let i = 0; i < documents.length; i += 16)
+    vectors.push(
+      ...(await models.embed(
+        documents.slice(i, i + 16).map((d) => d.text),
+        "standard",
+      )),
+    );
+  return vectors;
+}
+
+async function embed(c: EmbedCase, ctx: ScoreContext<"embed">): Promise<Outcome> {
+  const documents = ctx.shared.documents;
+  if (!ctx.documentVectors) return failed(new Error("the documents could not be embedded"));
+  let query: number[];
+  try {
+    query = (await ctx.models.embed([c.text], "standard"))[0] as number[];
+  } catch (error) {
+    return failed(error);
+  }
+  const ranked = documents
+    .map((d, i) => ({ id: d.id, similarity: cosine(query, ctx.documentVectors?.[i] ?? []) }))
+    .sort((a, b) => b.similarity - a.similarity);
+  const first = ranked.findIndex((r) => c.relevant.includes(r.id));
+  const rr = first >= 0 ? 1 / (first + 1) : 0;
+  const relevant = ranked.filter((r) => c.relevant.includes(r.id)).map((r) => r.similarity);
+  const other = ranked.filter((r) => !c.relevant.includes(r.id)).map((r) => r.similarity);
+  return ok(
+    rr,
+    {
+      rr,
+      "recall@1": first === 0 ? 1 : 0,
+      "recall@3": first >= 0 && first < 3 ? 1 : 0,
+      // For the run's cut-off suggestion: the lowest relevant and the highest other similarity.
+      "similarity.relevant.min": relevant.length ? Math.min(...relevant) : 0,
+      "similarity.other.max": other.length ? Math.max(...other) : 0,
+    },
+    ranked
+      .slice(0, 5)
+      .map((r) => `${r.id} ${round(r.similarity)}`)
+      .join("\n"),
+    first === 0 ? null : `first relevant at rank ${first + 1}, top was ${ranked[0]?.id}`,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+const ADDRESSED = /\byou(r)?\b|\bje\b|\bjouw\b|\bvous\b|\bdu\b|\bdein|\btu\b|\busted\b|\bsie\b/i;
+
+async function summarise(c: SummariseCase, ctx: ScoreContext<"summarise">): Promise<Outcome> {
+  const input = {
+    ...c.item,
+    site: new URL(c.item.url).hostname,
+    typeSettled: true,
+    language: null,
+  };
+  let text = "";
+  let parsed: Renditions;
+  try {
+    text = await ctx.models.chat("summarise", summariseMessages(input, c.owner), "standard", {
+      maxTokens: 1200,
+    });
+    parsed = Renditions.parse(parseJsonReply(text));
+  } catch (error) {
+    return failed(error, text);
+  }
+  const rendered = `${parsed.summary}\n${parsed.keyPoints.join("\n")}`;
+  const parts: Record<string, number> = {
+    valid: 1,
+    language: parsed.language.toLowerCase().startsWith(c.expect.language.toLowerCase()) ? 1 : 0,
+    keyPoints: parsed.keyPoints.length >= 3 && parsed.keyPoints.length <= 7 ? 1 : 0,
+    addressed: ADDRESSED.test(parsed.whyItMatters) ? 1 : 0,
+  };
+  const covered = coverage(rendered, c.expect.mentions);
+  if (c.expect.mentions.length) parts.coverage = covered.share;
+  const checks = mean(Object.values(parts));
+  const output = [
+    parsed.summary,
+    "",
+    ...parsed.keyPoints.map((p) => `- ${p}`),
+    "",
+    `Why it matters: ${parsed.whyItMatters}`,
+    `Language: ${parsed.language}`,
+  ].join("\n");
+  const notes = [
+    parts.language ? null : `language ${parsed.language}, expected ${c.expect.language}`,
+    parts.keyPoints ? null : `${parsed.keyPoints.length} key points`,
+    parts.addressed ? null : "why it matters is not addressed to the owner",
+    missingNote(covered.missing),
+  ].filter(Boolean);
+  return judged(
+    ctx,
+    "summarise",
+    `Title: ${c.item.title}\n\n${c.item.text}`,
+    output,
+    checks,
+    parts,
+    notes.join("; ") || null,
+  );
+}
+
+/** Half checks, half judge; without a judge (or when it fails) the checks alone. */
+async function judged<W extends BenchWorkload>(
+  ctx: ScoreContext<W>,
+  workload: JudgedWorkload,
+  reference: string,
+  output: string,
+  checks: number,
+  parts: Record<string, number>,
+  note: string | null,
+  weight = 0.5,
+): Promise<Outcome> {
+  if (!ctx.judge) return ok(checks, { ...parts, checks }, output, note);
+  let verdict: Verdict;
+  try {
+    verdict = await ctx.judge(workload, reference, output);
+  } catch (error) {
+    if (error instanceof BudgetRefused) throw error;
+    return ok(
+      checks,
+      { ...parts, checks },
+      output,
+      [note, `judge failed: ${reason(error)}`].filter(Boolean).join("; "),
+    );
+  }
+  const score = (1 - weight) * checks + weight * verdict.score;
+  return ok(
+    score,
+    { ...parts, checks, judge: verdict.score },
+    output,
+    [note, verdict.reason].filter(Boolean).join("; ") || null,
+    verdict,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+async function relate(c: RelateCase, ctx: ScoreContext<"relate">): Promise<Outcome> {
+  const relationTypes = ctx.shared.relationTypes;
+  if (c.kind === "concept") {
+    let body = "";
+    try {
+      body = await writeConceptPage(
+        ctx.models,
+        { title: c.title, description: "" },
+        c.passages.map((quote, i) => ({ id: `${c.id}-${i}`, quote, note: null, itemTitle: null })),
+      );
+    } catch (error) {
+      return failed(error);
+    }
+    const cited =
+      c.passages.filter((_, i) => body.includes(`[${i + 1}]`)).length / c.passages.length;
+    return ok(
+      cited,
+      { citations: cited },
+      body,
+      cited < 1 ? `cited ${Math.round(cited * 100)}% of passages` : null,
+    );
+  }
+  const source: LinkSource = { quote: c.a, note: null, itemTitle: null };
+  const target: LinkCandidate = { kind: "highlight", id: c.id, title: null, text: c.b };
+  const { state, questions } = linkQuestions(source, [target], relationTypes);
+  let reply: Record<string, { answer: unknown } | undefined>;
+  let text = "";
+  try {
+    text = await ctx.models.chat("relate", escalationMessages(state, questions), "standard", {
+      maxTokens: 300,
+    });
+    reply = parseJsonReply(text) as Record<string, { answer: unknown }>;
+  } catch (error) {
+    return failed(error, text);
+  }
+  const related = reply.related_0?.answer === true || reply.related_0?.answer === "true";
+  const relation = reply.relation_0?.answer;
+  const correct = c.relation === null ? !related : related && relation === c.relation;
+  const got = related ? String(relation) : "no link";
+  if (c.relation === null)
+    return ok(
+      correct ? 1 : 0,
+      { classification: correct ? 1 : 0 },
+      got,
+      correct ? null : `expected no link, got ${got}`,
+    );
+  const name = relationTypes.find((t) => t.key === c.relation)?.name ?? c.relation;
+  let explanation = "";
+  let quotes = 0;
+  let sentence = 0;
+  try {
+    const entry = parseExplanations(
+      await ctx.models.chatJson(
+        "relate",
+        explainMessages(source, [{ pair: 0, relation: name, target }]),
+        "standard",
+        { maxTokens: 550 },
+      ),
+    ).links.find((l) => l.pair === 0);
+    if (entry) {
+      explanation = entry.explanation;
+      quotes = findQuote(entry.sourceQuote, c.a) && findQuote(entry.targetQuote, c.b) ? 1 : 0;
+      sentence =
+        entry.explanation
+          .trim()
+          .split(/(?<=[.!?])\s+/)
+          .filter(Boolean).length === 1
+          ? 1
+          : 0;
+    }
+  } catch (error) {
+    if (error instanceof BudgetRefused) throw error;
+    explanation = `(no explanation: ${reason(error)})`;
+  }
+  const classification = correct ? 1 : 0;
+  // Weights as before (decision 243's set): classification 0.4, quotes 0.3, one sentence 0.1,
+  // scaled to this case's 0.8.
+  const score = (0.4 * classification + 0.3 * quotes + 0.1 * sentence) / 0.8;
+  const notes = [
+    correct ? null : `expected ${c.relation}, got ${got}`,
+    quotes ? null : "evidence quotes not found in the passages",
+  ].filter(Boolean);
+  return ok(
+    score,
+    { classification, quotes, sentence },
+    `${got}\n${explanation}`,
+    notes.join("; ") || null,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+async function repair(c: RepairCase, ctx: ScoreContext<"repair">): Promise<Outcome> {
+  let text = "";
+  try {
+    text = await ctx.models.chat(
+      "repair",
+      [
+        { role: "system", content: REPAIR_PROMPT },
+        { role: "user", content: `URL: ${c.url}\n\n${c.html}` },
+      ],
+      "standard",
+      { maxTokens: 4000 },
+    );
+  } catch (error) {
+    return failed(error);
+  }
+  const { share, missing } = coverage(text, c.anchors);
+  return ok(share, { anchors: share }, text, missingNote(missing));
+}
+
+// ---------------------------------------------------------------------------------------------
+
+async function watch(c: WatchCase, ctx: ScoreContext<"watch">): Promise<Outcome> {
+  let text = "";
+  try {
+    text = (await watchTranscript(ctx.models, c.url, "standard")).cues.map((q) => q.text).join(" ");
+  } catch (error) {
+    return failed(error);
+  }
+  const { share, missing } = coverage(text, c.mentions);
+  return ok(share, { mentions: share }, text, missingNote(missing));
+}
+
+/** Word error rate: word-level edit distance over the reference's length. */
+export function wordErrorRate(reference: string, hypothesis: string): number {
+  const words = (text: string) =>
+    text
+      .toLowerCase()
+      .normalize("NFKC")
+      .split(/[^\p{L}\p{N}']+/u)
+      .filter(Boolean);
+  const ref = words(reference);
+  const hyp = words(hypothesis);
+  if (!ref.length) return hyp.length ? 1 : 0;
+  let previous = Array.from({ length: hyp.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= ref.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= hyp.length; j++)
+      row[j] = Math.min(
+        (previous[j] ?? 0) + 1,
+        (row[j - 1] ?? 0) + 1,
+        (previous[j - 1] ?? 0) + (ref[i - 1] === hyp[j - 1] ? 0 : 1),
+      );
+    previous = row;
+  }
+  return (previous[hyp.length] ?? 0) / ref.length;
+}
+
+async function transcribe(c: TranscribeCase, ctx: ScoreContext<"transcribe">): Promise<Outcome> {
+  let audio: Uint8Array;
+  try {
+    audio = await ctx.media.audio(c);
+  } catch (error) {
+    return failed(error instanceof Unavailable ? error : new Unavailable(reason(error)));
+  }
+  let text = "";
+  try {
+    const piece = audio.subarray(0, ctx.models.transcribeChunkBytes);
+    const result = await ctx.models.transcribe(
+      piece,
+      "standard",
+      c.kind === "spoken" ? { language: c.language } : {},
+    );
+    text = result.cues.map((q) => q.text).join(" ");
+  } catch (error) {
+    return failed(error);
+  }
+  if (c.kind === "recording") {
+    const { share, missing } = coverage(text, c.mentions);
+    return ok(share, { mentions: share }, text, missingNote(missing));
+  }
+  const wer = wordErrorRate(c.text, text);
+  const score = Math.max(0, 1 - wer);
+  return ok(score, { wer }, text, wer > 0 ? `word error rate ${round(wer)}` : null);
+}
+
+// ---------------------------------------------------------------------------------------------
+
+/** What the app asks the describe workload (apps/api/src/media-captures.ts), with the page's title only. */
+async function describe(c: DescribeCase, ctx: ScoreContext<"describe">): Promise<Outcome> {
+  let image: { mediaType: string; data: Uint8Array };
+  try {
+    image = await ctx.media.image(c);
+  } catch (error) {
+    return failed(error instanceof Unavailable ? error : new Unavailable(reason(error)));
+  }
+  let text = "";
+  try {
+    text = await ctx.models.describe(
+      image,
+      DESCRIBE_INSTRUCTIONS,
+      `Captured from: ${c.pageTitle}`,
+      "standard",
+    );
+  } catch (error) {
+    return failed(error);
+  }
+  const { share, missing } = coverage(text, c.keywords);
+  return judged(
+    ctx,
+    "describe",
+    `Page: ${c.pageTitle}\nThe image's caption on the page: ${c.caption}`,
+    text,
+    share,
+    { keywords: share },
+    missingNote(missing),
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+/** An address compared without scheme, `www.`, query, fragment or a trailing slash. */
+export function comparableUrl(url: string): string {
+  try {
+    const u = new URL(url);
+    return `${u.hostname.replace(/^www\./, "")}${u.pathname.replace(/\/+$/, "").replace(/\.html?$/, "")}`.toLowerCase();
+  } catch {
+    return url.toLowerCase();
+  }
+}
+
+async function websearch(c: WebSearchCase, ctx: ScoreContext<"websearch">): Promise<Outcome> {
+  let results: Awaited<ReturnType<Models["webSearch"]>>;
+  try {
+    results = await ctx.models.webSearch(c.query, "standard");
+  } catch (error) {
+    return failed(error);
+  }
+  const expected = comparableUrl(c.expectUrl);
+  const host = expected.split("/")[0];
+  const rank = results.findIndex((r) => comparableUrl(r.url) === expected);
+  const site = results.some((r) => comparableUrl(r.url).split("/")[0] === host);
+  const score = rank >= 0 ? 1 : site ? 0.5 : 0;
+  return ok(
+    score,
+    { found: rank >= 0 ? 1 : 0, site: site ? 1 : 0 },
+    results.map((r) => `${r.title}\n${r.url}`).join("\n\n"),
+    rank >= 0
+      ? null
+      : site
+        ? "only another page of the site"
+        : `${c.expectUrl} not among ${results.length} results`,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+/** The Librarian's answering rules for the shelf, as the old evaluation set asked them. */
+export function agentMessages(
+  shelf: { id: string; title: string; text: string }[],
+  question: string,
+) {
+  const books = shelf.map((item) => `[${item.id}] ${item.title}\n${item.text}`).join("\n\n");
+  return [
+    {
+      role: "system" as const,
+      content: `You are the Librarian of the owner's personal library. Answer from the library only, citing items as [id] after each claim. If the library does not say, say so.\n\nThe library:\n${books}`,
+    },
+    { role: "user" as const, content: question },
+  ];
+}
+
+async function agent(c: AgentCase, ctx: ScoreContext<"agent">): Promise<Outcome> {
+  const shelf = ctx.shared.shelf;
+  let text = "";
+  try {
+    text = await ctx.models.chat("agent", agentMessages(shelf, c.question), "standard", {
+      maxTokens: 800,
+    });
+  } catch (error) {
+    return failed(error);
+  }
+  const cited = new Set([...text.matchAll(/\[(i\d+)\]/g)].map((m) => m[1]));
+  const citations = c.cite.length
+    ? c.cite.filter((id) => cited.has(id)).length / c.cite.length -
+      // Citing items that do not answer the question costs as much as missing one.
+      [...cited].filter((id) => id && !c.cite.includes(id)).length / Math.max(c.cite.length, 1) / 2
+    : cited.size === 0
+      ? 1
+      : 0;
+  const { share, missing } = coverage(text, c.mentions);
+  const checks = Math.max(0, (0.4 * Math.max(0, citations) + 0.3 * share) / 0.7);
+  const reference = `Question: ${c.question}\n\nThe shelf:\n${shelf.map((i) => `[${i.id}] ${i.title}: ${i.text}`).join("\n")}`;
+  return judged(
+    ctx,
+    "agent",
+    reference,
+    text,
+    checks,
+    { citations: Math.max(0, citations), mentions: share },
+    [
+      Math.max(0, citations) < 1
+        ? `cited ${[...cited].join(", ") || "nothing"}, expected ${c.cite.join(", ") || "nothing"}`
+        : null,
+      missingNote(missing),
+    ]
+      .filter(Boolean)
+      .join("; ") || null,
+    0.3,
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+
+type Scorer<W extends BenchWorkload> = (c: CaseOf[W], ctx: ScoreContext<W>) => Promise<Outcome>;
+
+const SCORERS: { [W in BenchWorkload]: Scorer<W> } = {
+  decide,
+  embed,
+  summarise,
+  relate,
+  repair,
+  watch,
+  transcribe,
+  describe,
+  websearch,
+  agent,
+};
+
+/** Runs and scores one case. Throws only `BudgetRefused`. */
+export function scoreCase<W extends BenchWorkload>(
+  workload: W,
+  c: CaseOf[W],
+  ctx: ScoreContext<W>,
+): Promise<Outcome> {
+  return (SCORERS[workload] as Scorer<W>)(c, ctx);
+}
+
+/** The workloads a judge marks. */
+export const JUDGED: readonly BenchWorkload[] = ["summarise", "describe", "agent"];
+
+export function hasScorer(workload: string): workload is BenchWorkload {
+  return workload in SCORERS;
+}

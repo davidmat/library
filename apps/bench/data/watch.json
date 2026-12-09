@@ -1,0 +1,125 @@
+{
+  "description": "Public talks on YouTube, each with phrases the speaker says. The first three are the old evaluation set's.",
+  "cases": [
+    {
+      "id": "jobs-stanford-2005",
+      "title": "Steve Jobs, Stanford commencement address (2005)",
+      "url": "https://www.youtube.com/watch?v=UF8uR6Z6KLc",
+      "mentions": ["Reed College", "connect", "Apple", "Pixar", "death", "Stay hungry"]
+    },
+    {
+      "id": "pausch-last-lecture",
+      "title": "Randy Pausch, The Last Lecture (2007)",
+      "url": "https://www.youtube.com/watch?v=ji5_MqicxSo",
+      "mentions": ["childhood dreams", "brick wall", "Carnegie Mellon", "Disney"]
+    },
+    {
+      "id": "rosling-best-stats",
+      "title": "Hans Rosling, The best stats you've ever seen (TED 2006)",
+      "url": "https://www.youtube.com/watch?v=hVimVzgtD6w",
+      "mentions": ["child mortality", "Gapminder", "Sweden", "bubbles"]
+    },
+    {
+      "id": "robinson-schools-creativity",
+      "title": "Ken Robinson, Do schools kill creativity? (TED 2006)",
+      "url": "https://www.youtube.com/watch?v=iG9CE55wbtY",
+      "mentions": ["creativity", "education", "literacy", "Gillian Lynne"]
+    },
+    {
+      "id": "sinek-golden-circle",
+      "title": "Simon Sinek, How great leaders inspire action (TEDx 2009)",
+      "url": "https://www.youtube.com/watch?v=qp0HIF3SfI4",
+      "mentions": ["why", "Apple", "Wright brothers", "Martin Luther King"]
+    },
+    {
+      "id": "brown-vulnerability",
+      "title": "Brené Brown, The power of vulnerability (TEDx 2010)",
+      "url": "https://www.youtube.com/watch?v=iCvmsMzlF7o",
+      "mentions": ["vulnerability", "connection", "shame", "worthy"]
+    },
+    {
+      "id": "cuddy-body-language",
+      "title": "Amy Cuddy, Your body language may shape who you are (TED 2012)",
+      "url": "https://www.youtube.com/watch?v=Ks-_Mh1QhMc",
+      "mentions": ["power poses", "testosterone", "cortisol", "fake it"]
+    },
+    {
+      "id": "urban-procrastinator",
+      "title": "Tim Urban, Inside the mind of a master procrastinator (TED 2016)",
+      "url": "https://www.youtube.com/watch?v=arj7oStGLkU",
+      "mentions": ["Instant Gratification Monkey", "Panic Monster", "thesis", "deadline"]
+    },
+    {
+      "id": "treasure-speak",
+      "title": "Julian Treasure, How to speak so that people want to listen (TED 2013)",
+      "url": "https://www.youtube.com/watch?v=eIho2S0ZahI",
+      "mentions": ["gossip", "HAIL", "honesty", "register"]
+    },
+    {
+      "id": "pink-motivation",
+      "title": "Dan Pink, The puzzle of motivation (TED 2009)",
+      "url": "https://www.youtube.com/watch?v=rrkrvAUbU9Y",
+      "mentions": ["candle problem", "autonomy", "mastery", "purpose"]
+    },
+    {
+      "id": "gates-outbreak",
+      "title": "Bill Gates, The next outbreak? We're not ready (TED 2015)",
+      "url": "https://www.youtube.com/watch?v=6Af6b_wyiwI",
+      "mentions": ["Ebola", "virus", "epidemic", "not ready"]
+    },
+    {
+      "id": "gilbert-creative-genius",
+      "title": "Elizabeth Gilbert, Your elusive creative genius (TED 2009)",
+      "url": "https://www.youtube.com/watch?v=86x-u-tz0MA",
+      "mentions": ["Eat, Pray, Love", "genius", "Ruth Stone", "Olé"]
+    },
+    {
+      "id": "cutts-30-days",
+      "title": "Matt Cutts, Try something new for 30 days (TED 2011)",
+      "url": "https://www.youtube.com/watch?v=UNP03fDSj1U",
+      "mentions": ["30 days", "Kilimanjaro", "novel", "sugar"]
+    },
+    {
+      "id": "taylor-stroke-insight",
+      "title": "Jill Bolte Taylor, My stroke of insight (TED 2008)",
+      "url": "https://www.youtube.com/watch?v=UyyjU8fzEYU",
+      "mentions": ["brain", "stroke", "right hemisphere", "left hemisphere"]
+    },
+    {
+      "id": "achor-happy-secret",
+      "title": "Shawn Achor, The happy secret to better work (TEDx 2011)",
+      "url": "https://www.youtube.com/watch?v=fLJsdqxnZb0",
+      "mentions": ["happiness", "Harvard", "unicorn", "positive"]
+    },
+    {
+      "id": "sivers-movement",
+      "title": "Derek Sivers, How to start a movement (TED 2010)",
+      "url": "https://www.youtube.com/watch?v=V74AxCqOTvg",
+      "mentions": ["lone nut", "first follower", "leader", "dancing"]
+    },
+    {
+      "id": "duckworth-grit",
+      "title": "Angela Lee Duckworth, Grit: the power of passion and perseverance (TED 2013)",
+      "url": "https://www.youtube.com/watch?v=H14bBuluwB8",
+      "mentions": ["grit", "IQ", "growth mindset", "West Point"]
+    },
+    {
+      "id": "khan-video-education",
+      "title": "Salman Khan, Let's use video to reinvent education (TED 2011)",
+      "url": "https://www.youtube.com/watch?v=nTFEUsudhfs",
+      "mentions": ["cousins", "YouTube", "classroom", "self-paced"]
+    },
+    {
+      "id": "3b1b-neural-network",
+      "title": "3Blue1Brown, But what is a neural network? (2017)",
+      "url": "https://www.youtube.com/watch?v=aircAruvnKk",
+      "mentions": ["neurons", "layers", "weights", "bias"]
+    },
+    {
+      "id": "karpathy-intro-llms",
+      "title": "Andrej Karpathy, Intro to Large Language Models (2023)",
+      "url": "https://www.youtube.com/watch?v=zjkBMFhNj_g",
+      "mentions": ["parameters", "Llama", "next word", "fine-tuning"]
+    }
+  ]
+}
