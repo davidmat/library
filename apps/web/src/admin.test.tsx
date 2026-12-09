@@ -1,7 +1,7 @@
 import type { AiSetting, AiSettings } from "@library/schema";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AdminPage, Invites } from "./Admin";
+import { AdminPage, Invites, modelOption, rankedModels } from "./Admin";
 import { emptyApi } from "./testing";
 
 afterEach(cleanup);
@@ -322,5 +322,37 @@ describe("invites on the admin page", () => {
     );
     expect(await screen.findByText("for Ada · Used by Ada")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+  });
+});
+
+describe("the model picker", () => {
+  it("lists a workload's models best first, with score and price, unscored ones last by price", () => {
+    const chat = (model: string, input: number, scores?: Record<string, number>) => ({
+      model,
+      label: model,
+      provider: "P",
+      kind: "chat" as const,
+      price: { input, output: input * 5 },
+      ...(scores ? { scores } : {}),
+    });
+    const catalogue = [
+      chat("cheap-unscored", 0.1),
+      chat("good", 2, { summarise: 0.96, relate: 0.9 }),
+      chat("dear-unscored", 5),
+      chat("fair", 0.1, { summarise: 0.89, relate: 0.95 }),
+    ];
+    expect(rankedModels(catalogue, "chat", "summarise").map((m) => m.model)).toEqual([
+      "good",
+      "fair",
+      "cheap-unscored",
+      "dear-unscored",
+    ]);
+    expect(rankedModels(catalogue, "chat", "relate")[0]?.model).toBe("fair");
+    expect(modelOption(catalogue[1] as never, "summarise")).toBe(
+      "good (P) · scored 0.96 · $2 in, $10 out per M tokens",
+    );
+    expect(modelOption(catalogue[0] as never, "summarise")).toBe(
+      "cheap-unscored (P) · not scored · $0.1 in, $0.5 out per M tokens",
+    );
   });
 });

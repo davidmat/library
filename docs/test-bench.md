@@ -134,6 +134,20 @@ Run `98b4745e` (summarise, 72 cases, €1.31 of €3), adding a third summarise 
 | summarise | anthropic/claude-haiku-5.5 | 0.886 | 2 of 24 | €0.0006 | 3.8 s |
 | summarise | @cf/mistralai/mistral-small-3.1-24b-instruct | 0.858 | 1 of 24 | €0.0009 | 6.2 s |
 
+Run `ed58e8d9` (agent, repair and describe, 196 cases, €2.78 of €8), for the model choices of decisions 400 and 401. Staging's repair model was Inkling 2 Small (set on its admin page), so it ran as the baseline:
+
+| Workload | Model | Score | Failed | Cost a case | Time a case |
+| --- | --- | --- | --- | --- | --- |
+| agent | anthropic/claude-sonnet-5.5 | 0.945 | 0 of 20 | €0.0042 | 1.9 s |
+| agent | anthropic/claude-haiku-5.5 | 0.944 | 0 of 20 | €0.0002 | 1.6 s |
+| agent | @cf/mistralai/mistral-small-3.1-24b-instruct | 0.863 | 0 of 20 | €0.0003 | 1.5 s |
+| repair | anthropic/claude-sonnet-5.5 | 0.981 | 0 of 24 | €0.0678 | 12.2 s |
+| repair | anthropic/claude-haiku-5.5 | 0.954 | 0 of 24 | €0.0035 | 8.6 s |
+| repair | @cf/mistralai/mistral-small-3.1-24b-instruct | 0.931 | 0 of 24 | €0.0071 | 55.1 s |
+| repair | @cf/thinkingmachines/inkling-2-small (in use) | 0.855 | 1 of 24 | €0.0087 | 12.6 s |
+
+`describe` measured nothing: 16 of its 20 figures could not be fetched by the bench Worker and count as unavailable, and both Claude models scored 0.25 on the other four. A first attempt at this run never started, because its request left out `typed`; the plan step now takes a request without it.
+
 What they showed:
 
 - The judge varies a little between runs: Sonnet 5.5 scored 0.953 and 0.967 in the first run (a bug ran it twice there, fixed since) and 0.963 in the second, and Mistral 0.887 and 0.858. Read differences under about 0.03 as noise.
