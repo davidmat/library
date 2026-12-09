@@ -612,8 +612,9 @@ export function sayTheSame(instruction: string, quote: string, aboutOwner = fals
     [...(aboutOwner ? w.replace(/(?:ing|ed|es|s|e)$/u, "") : w)].slice(0, 5).join("");
   const said = new Set(meaningful(quote, aboutOwner).map(stem));
   // Negations are too short or too common to count as meaningful words, yet they flip what a
-  // sentence says: "The owner does not live in Antwerp" is not what "I live in Antwerp" says.
-  if (negated(instruction) !== negated(quote)) return false;
+  // sentence says: "The owner does not live in Antwerp" is not what "I live in Antwerp" says. Only
+  // for a memory: an instruction often turns "don't suggest podcasts" into "Avoid podcasts".
+  if (aboutOwner && negated(instruction) !== negated(quote)) return false;
   // Kept word for word (as in scripts written without spaces), it says what the owner said.
   const bare = (t: string) => t.toLowerCase().replace(/[\s\p{P}]+/gu, "");
   if (bare(instruction).length >= 3 && bare(quote).includes(bare(instruction))) return true;

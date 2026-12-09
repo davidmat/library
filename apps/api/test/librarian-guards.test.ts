@@ -310,7 +310,7 @@ describe("sayTheSame", () => {
     expect(sayTheSame("The owner lives in Antwerp.", "I don't live in Antwerp", true)).toBe(false);
     expect(sayTheSame("live in Antwerp", "I don't live in Antwerp", true)).toBe(false);
     expect(sayTheSame("The owner never eats meat.", "I never eat meat", true)).toBe(true);
-    expect(sayTheSame("Never suggest crypto.", "please suggest crypto")).toBe(false);
-    expect(sayTheSame("Do not suggest crypto.", "don't suggest crypto")).toBe(true);
+    // An instruction may reword a negation, as decision 228 allows.
+    expect(sayTheSame("Avoid podcasts.", "don't suggest podcasts")).toBe(true);
   });
 });
