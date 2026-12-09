@@ -1,6 +1,6 @@
 # Decisions
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 Every settled design choice, with its reason. Add new entries at the end with the next number, the date, the decision, the reason and the alternative considered. Change an existing decision only with the owner's agreement, and record the change as a new entry that names the one it replaces.
 
