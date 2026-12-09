@@ -47,6 +47,7 @@ const collection = (over: Partial<Collection>): Collection => ({
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  window.history.replaceState(null, "", "/"); // Search keeps its query in the address
 });
 
 const flush = () => act(async () => {});
@@ -162,6 +163,16 @@ describe("search", () => {
     });
     expect(search).toHaveBeenCalledTimes(3);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("keeps the query in the address and starts from it", async () => {
+    window.history.replaceState(null, "", "/search?q=retries");
+    const search = vi.fn(async () => ({ results: [], semantic: true }) as never);
+    render(<Search api={{ ...emptyApi(), search }} />);
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("retries");
+    await vi.waitFor(() => expect(search).toHaveBeenCalledWith({ q: "retries" }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+    expect(window.location.search).toBe("");
   });
 
   it("shows a starting point before anything is typed", () => {

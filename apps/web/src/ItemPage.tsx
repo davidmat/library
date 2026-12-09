@@ -3,6 +3,7 @@ import "@library/reader/reader.css";
 import type { CreateCapture, Highlight, Item, ItemContent, Note } from "@library/schema";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "./api";
+import { libraryChanged } from "./events";
 import { Icon } from "./Icon";
 import { ItemDetails } from "./ItemDetails";
 import { Failure, Loading, Menu } from "./Layout";
@@ -78,6 +79,8 @@ export function ItemPage({
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selector | null>(null);
   const [active, setActive] = useState<string | null>(null);
+  /** The highlight just made with "Highlight and add note": its note field opens at once. */
+  const [noteFirst, setNoteFirst] = useState<string | null>(null);
   /** An image in the reader the owner clicked, offered for capture. */
   const [imageTarget, setImageTarget] = useState<{ src: string; alt: string } | null>(null);
   const [capturingRegion, setCapturingRegion] = useState(false);
@@ -98,11 +101,14 @@ export function ItemPage({
     let timer: ReturnType<typeof setTimeout> | undefined;
     // An item opened while it is still being processed is checked again until it is ready or
     // has failed, then its content is loaded.
-    const showWhenReady = async (loaded: Item) => {
+    // The content is asked for at once, beside the item: most items opened are ready, and
+    // waiting for the item first left the page blank for a round trip (acceptance round 1).
+    const early = api.getContent(itemId).catch(() => null);
+    const showWhenReady = async (loaded: Item, first = false) => {
       if (cancelled) return;
       setItem(loaded);
       if (loaded.status === "ready") {
-        const body = await api.getContent(itemId);
+        const body = (first ? await early : null) ?? (await api.getContent(itemId));
         if (!cancelled) setContent(body);
       } else if (loaded.status !== "failed") {
         timer = setTimeout(
@@ -121,6 +127,7 @@ export function ItemPage({
         setNotes(annotations.notes);
         await showWhenReady(
           opened ? { ...loaded, shelf: opened.shelf, resurfaced: opened.resurfaced } : loaded,
+          true,
         );
       })
       .catch(fail);
@@ -132,6 +139,7 @@ export function ItemPage({
 
   // Render the content once, then restore the reading position.
   const restoreOffset = item?.readingOffset ?? null;
+  const title = item?.title ?? null;
   const isPdf = item?.type === "pdf";
   const [viewReady, setViewReady] = useState(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: restore only when the content first renders
@@ -169,6 +177,7 @@ export function ItemPage({
         onHighlightClick,
         onTimeClick: (seconds) => mediaRef.current?.seek(seconds),
       });
+      hideRepeatedTitle(root, title);
       // Clicking an image in the content offers to capture it (decision 217).
       root.addEventListener("click", onImageClick);
       viewRef.current = view;
@@ -317,7 +326,10 @@ export function ItemPage({
       );
       document.getSelection()?.removeAllRanges();
       setSelection(null);
-      if (withNote) setActive(created.highlight.id);
+      if (withNote) {
+        setNoteFirst(created.highlight.id);
+        setActive(created.highlight.id);
+      }
     } catch (e) {
       fail(e);
     }
@@ -416,6 +428,7 @@ export function ItemPage({
   async function removeItem() {
     try {
       await api.deleteItem(itemId);
+      libraryChanged();
       setDeleted(true);
     } catch (e) {
       fail(e);
@@ -425,6 +438,7 @@ export function ItemPage({
   async function undoDelete() {
     try {
       await api.restoreItem(itemId);
+      libraryChanged();
       setDeleted(false);
       reloadContent();
     } catch (e) {
@@ -441,6 +455,7 @@ export function ItemPage({
     const from = item.shelf;
     try {
       setItem(await api.moveToShelf(itemId, shelf));
+      libraryChanged();
       setMoved({ from, to: shelf });
     } catch (e) {
       fail(e);
@@ -611,7 +626,7 @@ export function ItemPage({
     );
   }
 
-  const title = item.title ?? item.site ?? hostOf(item.url);
+  const heading = item.title ?? item.site ?? hostOf(item.url);
   const canOpenOriginal = !item.url.startsWith("upload:");
   const bar = movesFor(item.shelf)
     // Reading and Reference swap from the More menu.
@@ -686,7 +701,7 @@ export function ItemPage({
         <div className={item.status === "ready" ? "reader-layout" : undefined}>
           <div className="reader-main">
             <header className="item-header">
-              <h1>{title}</h1>
+              <h1>{heading}</h1>
               <p className="meta-line">
                 {canOpenOriginal ? (
                   <a href={item.url} rel="noopener noreferrer">
@@ -701,7 +716,9 @@ export function ItemPage({
                 <ProgressBar item={item} />
               </p>
               {moved ? (
-                <p className="undo-notice" role="status">
+                // Floating, so it is in sight wherever the owner pressed Done or Archive from
+                // (the toolbar stays on screen; the header scrolls away; acceptance round 1).
+                <p className="undo-notice floating moved-notice" role="status">
                   <span>Moved to {SHELF_LABEL[moved.to]}.</span>
                   <button
                     type="button"
@@ -742,6 +759,8 @@ export function ItemPage({
               <p className="muted" role="status">
                 Still processing…
               </p>
+            ) : content === null && item.type !== "video" && item.type !== "audio" ? (
+              <Loading rows={8} label="Loading the text…" />
             ) : null}
             <div ref={articleRef} data-testid="reader" />
             {item.progress === "finished" && item.shelf !== "done" ? (
@@ -834,6 +853,7 @@ export function ItemPage({
           <NoteEditor
             key={activeHighlight.id}
             note={noteFor(activeHighlight.id)}
+            startEditing={noteFirst === activeHighlight.id}
             label="Add note"
             onSave={(body) =>
               saveNote("highlight", activeHighlight.id, noteFor(activeHighlight.id), body)
@@ -862,4 +882,18 @@ function hostOf(url: string): string {
   } catch {
     return url;
   }
+}
+
+/**
+ * Most pages open with their own title, which the reader already shows above the text: the
+ * repeat is hidden, not removed, so highlight offsets into the text stay the same.
+ */
+export function hideRepeatedTitle(root: HTMLElement, title: string | null) {
+  const first = root.querySelector(":scope h1, :scope h2");
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase();
+  if (!first || !title || norm(first.textContent ?? "") !== norm(title)) return;
+  // Only when nothing with text comes before it.
+  const before = (root.textContent ?? "").indexOf(first.textContent ?? "");
+  if ((root.textContent ?? "").slice(0, before).trim()) return;
+  first.setAttribute("hidden", "");
 }

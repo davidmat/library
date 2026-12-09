@@ -75,3 +75,43 @@ export async function takePending(
     .bind(at, userId, ...ids)
     .run();
 }
+
+/**
+ * Items saved before the Encyclopedia existed were never marked, so the compile run never took
+ * them in (acceptance round 1: production had source pages but no concept page). Each cron marks
+ * a batch of items that have never had a mark, as if just saved; items saved since are marked by
+ * the pipeline and are left alone.
+ */
+export async function backfillPending(db: D1Database, at: number, limit = 200): Promise<number> {
+  const { results } = await db
+    .prepare(
+      `SELECT i.user_id, i.id FROM items i
+       WHERE i.deleted_at IS NULL AND i.status = 'ready' AND i.do_not_process = 0
+         AND NOT EXISTS (SELECT 1 FROM encyclopedia_pending p
+                         WHERE p.user_id = i.user_id AND p.target_type = 'item' AND p.target_id = i.id)
+       LIMIT ?`,
+    )
+    .bind(limit)
+    .all<{ user_id: string; id: string }>();
+  if (!results.length) return 0;
+  const users = [...new Set(results.map((r) => r.user_id))];
+  await db.batch([
+    ...results.map((row) =>
+      db
+        .prepare(
+          `INSERT INTO encyclopedia_pending (id, user_id, target_type, target_id, reason, created_at)
+           VALUES (?, ?, 'item', ?, 'saved before the Encyclopedia', ?) ON CONFLICT DO NOTHING`,
+        )
+        .bind(newId(), row.user_id, row.id, at),
+    ),
+    // Settled already unless the owner is active right now, so the next schedule takes them in.
+    ...users.map((userId) =>
+      db
+        .prepare(
+          "UPDATE users SET encyclopedia_activity_at = COALESCE(encyclopedia_activity_at, ?) WHERE id = ?",
+        )
+        .bind(at - SETTLE_MS, userId),
+    ),
+  ]);
+  return results.length;
+}
