@@ -369,7 +369,7 @@ export class InstructedActions {
     if (typeof quoted !== "string") return quoted;
     const body = memory.trim().replace(/\s+/g, " ");
     if (body.length < 3) return { error: "write the memory out" };
-    if (!sayTheSame(body, quoted))
+    if (!sayTheSame(body, quoted, true))
       return {
         error:
           "the memory must say what the owner's words say: quote the words that say it, and keep it to them",
@@ -444,12 +444,6 @@ export class InstructedActions {
 
 /** Words that carry meaning, for comparing an instruction with the owner's words. */
 const LITTLE = new Set([
-  // A memory says “the owner” where the owner said “I” (decision 325).
-  "owner",
-  "owner's",
-  "their",
-  "they",
-  "them",
   "the",
   "and",
   "for",
@@ -484,10 +478,12 @@ const LITTLE = new Set([
   "is",
   "it",
 ]);
-function meaningful(text: string): string[] {
+/** A memory says “the owner” where the owner said “I” (decision 325): only memories skip these. */
+const THIRD_PERSON = new Set(["owner", "owner's", "their", "they", "them"]);
+function meaningful(text: string, aboutOwner = false): string[] {
   return (
     text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}.'-]*[\p{L}\p{N}]|[\p{L}\p{N}]/gu) ?? []
-  ).filter((w) => [...w].length > 2 && !LITTLE.has(w));
+  ).filter((w) => [...w].length > 2 && !LITTLE.has(w) && !(aboutOwner && THIRD_PERSON.has(w)));
 }
 
 /**
@@ -495,13 +491,13 @@ function meaningful(text: string): string[] {
  * at least one) appear in the quote, by their first five letters so "suggest" and "suggestions"
  * match.
  */
-export function sayTheSame(instruction: string, quote: string): boolean {
+export function sayTheSame(instruction: string, quote: string, aboutOwner = false): boolean {
   const stem = (w: string) => [...w].slice(0, 5).join("");
-  const said = new Set(meaningful(quote).map(stem));
+  const said = new Set(meaningful(quote, aboutOwner).map(stem));
   // Kept word for word (as in scripts written without spaces), it says what the owner said.
   const bare = (t: string) => t.toLowerCase().replace(/[\s\p{P}]+/gu, "");
   if (bare(instruction).length >= 3 && bare(quote).includes(bare(instruction))) return true;
-  const asked = meaningful(instruction);
+  const asked = meaningful(instruction, aboutOwner);
   if (!asked.length || !said.size) return false;
   const kept = asked.filter((w) => said.has(stem(w))).length;
   return kept >= 1 && kept * 2 >= asked.length;

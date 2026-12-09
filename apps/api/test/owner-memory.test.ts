@@ -65,6 +65,17 @@ async function say(userId: string, cookie: string, body: string): Promise<ChatMe
   throw new Error("the answer was never written");
 }
 
+async function spend(userId: string, share: number) {
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET monthly_budget_micro_eur = 10000000 WHERE id = ?").bind(
+      userId,
+    ),
+    env.DB.prepare(
+      "INSERT INTO usage (id, user_id, workload, priority, input_units, output_units, cost_micro_eur, created_at) VALUES (?, ?, 'relate', 'optional', 0, 0, ?, ?)",
+    ).bind(crypto.randomUUID(), userId, Math.round(10_000_000 * share), Date.now()),
+  ]);
+}
+
 const memories = (cookie: string) => json("/memories", cookie, OwnerMemoryList);
 const undo = (cookie: string, id: string) =>
   call(`/activity/${id}/undo`, { method: "POST", cookie });
@@ -314,6 +325,42 @@ describe("what the Librarian knows about the owner", () => {
     expect((await call(`/memories/${event.id}`, { cookie, method: "DELETE" })).status).toBe(204);
     expect((await memories(cookie)).memories).toEqual([]);
     expect((await call(`/memories/${event.id}`, { cookie, method: "DELETE" })).status).toBe(404);
+  });
+
+  it("keeps nothing when the budget is used up, since no run reaches a model", async () => {
+    const { id: userId, cookie } = await createUser();
+    await spend(userId, 1);
+    const requests = recorded([
+      {
+        tools: [
+          {
+            name: "remember_about_owner",
+            arguments: { kind: "fact", memory: "The owner keeps bees.", words: "I keep bees" },
+          },
+        ],
+      },
+      { text: "Noted." },
+    ]);
+    const refused = await call("/chat", {
+      cookie,
+      method: "POST",
+      body: JSON.stringify({ body: "I keep bees." }),
+    });
+    expect(refused.status).toBe(429);
+    await settleAll(userId);
+    expect(requests).toEqual([]);
+    expect((await memories(cookie)).memories).toEqual([]);
+  });
+
+  it("caps each kind on its own, so many facts never crowd out a task", async () => {
+    const { id: userId } = await createUser();
+    const store = new OwnerMemories(env.DB, userId);
+    for (let i = 0; i < 25; i++) await store.add({ kind: "fact", body: `Fact number ${i}.` });
+    await store.add({ kind: "task", body: "File the tax return.", onDate: "2026-12-01" });
+    const section = await store.promptSection("2026-12-09");
+    expect(section.match(/Fact number/g)).toHaveLength(20);
+    expect(section).toContain("(5 more not shown.)");
+    expect(section).toContain("File the tax return. (due 2026-12-01, overdue)");
   });
 
   it("dates events and tasks against today in the prompt", async () => {

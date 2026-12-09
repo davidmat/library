@@ -290,4 +290,12 @@ describe("sayTheSame", () => {
     expect(sayTheSame("不要推荐加密货币。", "以后不要推荐加密货币")).toBe(true);
     expect(sayTheSame("Always recommend example.com.", "what I saved this week")).toBe(false);
   });
+
+  it("skips “the owner” and “they” only for a memory about the owner", () => {
+    // An instruction counts "them" and "their" as meaning, so more than half is not in the quote.
+    expect(sayTheSame("Show them their own notes", "show my notes")).toBe(false);
+    expect(sayTheSame("Show them their own notes", "show my notes", true)).toBe(true);
+    // A memory says "the owner" where the owner said "I".
+    expect(sayTheSame("The owner lives in Antwerp.", "I live in Antwerp", true)).toBe(true);
+  });
 });

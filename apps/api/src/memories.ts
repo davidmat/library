@@ -29,8 +29,8 @@ export interface MemoryRow {
   updated_at: number;
 }
 
-/** Current memories in a prompt at most, so a long life story does not crowd out the library. */
-export const PROMPT_MEMORIES = 60;
+/** Current memories of each kind in a prompt at most, so a long life story does not crowd out the library. */
+export const PROMPT_MEMORIES_PER_KIND = 20;
 
 const COLUMNS =
   "id, kind, body, on_date, state, superseded_by, source_type, source_id, quote, created_at, updated_at";
@@ -201,13 +201,18 @@ export class OwnerMemories {
    * Librarian can tell what is past, near or overdue.
    */
   async promptSection(today = new Date().toISOString().slice(0, 10)): Promise<string> {
+    // Each kind is capped on its own, soonest date first, so many facts never crowd out tasks.
     const rows = await this.db
       .prepare(
-        `SELECT ${COLUMNS} FROM owner_memories WHERE user_id = ? AND deleted_at IS NULL AND state = 'current'
-         ORDER BY kind, COALESCE(on_date, '9999'), created_at DESC LIMIT ?`,
+        `SELECT * FROM (
+           SELECT ${COLUMNS},
+             ROW_NUMBER() OVER (PARTITION BY kind ORDER BY COALESCE(on_date, '9999'), created_at DESC) AS place,
+             COUNT(*) OVER (PARTITION BY kind) AS of_kind
+           FROM owner_memories WHERE user_id = ? AND deleted_at IS NULL AND state = 'current'
+         ) WHERE place <= ? ORDER BY kind, place`,
       )
-      .bind(this.userId, PROMPT_MEMORIES)
-      .all<MemoryRow>();
+      .bind(this.userId, PROMPT_MEMORIES_PER_KIND)
+      .all<MemoryRow & { of_kind: number }>();
     if (!rows.results.length) return `Today is ${today}. (Nothing kept about the owner yet.)`;
     const group = (kind: OwnerMemoryKind, title: string) => {
       const lines = rows.results
@@ -220,7 +225,10 @@ export class OwnerMemories {
             : "";
           return `- [memory:${r.id}] ${r.body}${when}`;
         });
-      return lines.length ? `${title}:\n${lines.join("\n")}` : null;
+      if (!lines.length) return null;
+      const all = rows.results.find((r) => r.kind === kind)?.of_kind ?? lines.length;
+      const more = all > lines.length ? `\n(${all - lines.length} more not shown.)` : "";
+      return `${title}:\n${lines.join("\n")}${more}`;
     };
     return [
       `Today is ${today}.`,
