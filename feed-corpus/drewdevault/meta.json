@@ -1,0 +1,13 @@
+{
+  "url": "https://drewdevault.com/blog/index.xml",
+  "capturedAt": "2026-12-09T16:37:34Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "text/xml; charset=utf-8",
+    "last-modified": "Mon, 07 Dec 2026 09:54:13 GMT"
+  },
+  "bytesSent": 259732,
+  "entriesSent": 32,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

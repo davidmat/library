@@ -1,0 +1,14 @@
+{
+  "url": "https://www.schneier.com/feed/atom/",
+  "capturedAt": "2026-12-09T16:37:36Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/atom+xml; charset=UTF-8",
+    "etag": "W/\"a26091695c81a5523e68c20421831c50\"",
+    "last-modified": "Wed, 09 Dec 2026 12:03:33 GMT"
+  },
+  "bytesSent": 74098,
+  "entriesSent": 10,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

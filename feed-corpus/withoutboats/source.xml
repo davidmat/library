@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Without boats, dreams dry up</title><link>https://without.boats/</link><description>Recent content on Without boats, dreams dry up</description><generator>Hugo -- gohugo.io</generator><lastBuildDate>Fri, 25 Oct 2024 00:00:00 +0000</lastBuildDate><atom:link href="https://without.boats/index.xml" rel="self" type="application/rss+xml"/><item><title>Generators with UnpinCell</title><link>https://without.boats/blog/generators-with-unpin-cell/</link><pubDate>Fri, 25 Oct 2024 00:00:00 +0000</pubDate><guid>https://without.boats/blog/generators-with-unpin-cell/</guid><description>&lt;p>In July, I described a way to make pinning &lt;a href="https://without.boats/blog/pinned-places">more ergonomic&lt;/a> by integrating it more
+fully into the language. Last week, I develoepd that idea &lt;a href="https://without.boats/blog/unpin-cell">further&lt;/a> with the notion of
+&lt;code>UnpinCell&lt;/code>: a wrapper type that lets a user take an &lt;code>&amp;amp;pin mut UnpinCell&amp;lt;T&amp;gt;&lt;/code> and produce an &lt;code>&amp;amp;mut T&lt;/code>, similar to how other cells let a user take a shared reference to the cell and produce a mutable
+reference to its contents. I believe that this notion can also solve the biggest outstanding issues
+facing &lt;a href="https://without.boats/blog/generators">generators&lt;/a>: the fact that the &lt;code>Iterator&lt;/code> interface does not permit
+self-referential values.&lt;/p>
+&lt;p>As I wrote in my &lt;a href="https://without.boats/blog/pin">explanation&lt;/a> of Pin&amp;rsquo;s design, the biggest advantage that Pin had over other
+design ideas was that it was a trivially backward compatible way of introducing a contract that an
+object will never be moved. But this meant that a trait could only opt into that contract using the
+new interface; traits that existed before Pin and don&amp;rsquo;t opt into that contract cannot be implemented
+by types that have self-referential values. The most problematic trait here is &lt;code>Iterator&lt;/code>, because
+generators (functions that evaluate to iterators in the same way async functions evaluate to
+futures) would ideally support self-referential values just like async functions do. So long as the
+interface for &lt;code>Iterator&lt;/code> takes a mutable reference and not a pinned mutable reference, implementers
+must assume the iterator can be moved around and therefore can&amp;rsquo;t be self-referential.&lt;/p></description></item><item><title>UnpinCell</title><link>https://without.boats/blog/unpin-cell/</link><pubDate>Wed, 16 Oct 2024 00:00:00 +0000</pubDate><guid>https://without.boats/blog/unpin-cell/</guid><description>&lt;p>A variation on my previous design for &lt;a href="https://without.boats/blog/pinned-places">pinned places&lt;/a> has occurred to me that would
+be more consistent with Rust&amp;rsquo;s existing feature set.&lt;/p>
+&lt;p>The most outlandish aspect of the previous design was the notion of &amp;ldquo;pinned fields,&amp;rdquo; which support
+pinned projection. This is quite different from how field projection normally works in Rust: if you
+have a mutable reference to a struct, you can get a mutable reference to its field, period. (I know
+Niko Matsakis has recently explored ideas that would change this; this post won&amp;rsquo;t go into any deep
+consideration of that proposal.) I&amp;rsquo;ve come up with a design which would have similar properties,
+instead of introducing a kind of field marker.&lt;/p></description></item><item><title>Pinned places</title><link>https://without.boats/blog/pinned-places/</link><pubDate>Tue, 23 Jul 2024 00:00:00 +0000</pubDate><guid>https://without.boats/blog/pinned-places/</guid><description>&lt;p>In the previous &lt;a href="https://without.boats/blog/pin">post&lt;/a>, I described the goal of Rust&amp;rsquo;s &lt;code>Pin&lt;/code> type and the history of how it
+came to exist. When we were initially developing this API in 2018, one of our explicit goals was the
+limit the number of changes we would make to Rust, because we wanted to ship a &amp;ldquo;minimum viable
+product&amp;rdquo; of async/await syntax as soon as possible. This meant that &lt;code>Pin&lt;/code> is a type defined in the
+standard library, without any syntactic or language support except for the ability to use it as a
+method receiver. As I wrote in my previous post, in my opinion this is the source of a &amp;ldquo;complexity
+cliff&amp;rdquo; when users have to interact with &lt;code>Pin&lt;/code>.&lt;/p>
+&lt;p>We knew when we made this choice that pinned references would be harder to use and more confusing
+than ordinary references, though I think we did underestimate just how much more challenging they
+would be for most users. Our initial hope was that with async/await, pinning would disappear into
+the background, because the &lt;code>await&lt;/code> operator and the runtime&amp;rsquo;s &lt;code>spawn&lt;/code> function would pin your
+futures for you and you wouldn&amp;rsquo;t have to encounter it directly. As things played out, there are
+still some cases where users must interact with pinned references, even when using async/await. And
+sometimes users do need to &amp;ldquo;drop down&amp;rdquo; into a lower-level &lt;a href="https://without.boats/blog/the-registers-of-rust">register&lt;/a> to implement
+&lt;code>Future&lt;/code> themselves; this is when they truly encounter a huge complexity cliff: both the essential
+complexity of implementing a state machine &amp;ldquo;by hand&amp;rdquo; and the additional complexity of understanding
+the APIs to do with &lt;code>Pin&lt;/code>.&lt;/p>
+&lt;p>My contention in my previous post was that the difficulties involved in this have very little to do
+with the complexity inherent in the pinned typestate as a concept, or in pinned references as a way
+of representing it, but instead arises from the fact that &lt;code>Pin&lt;/code> is a pure library type without
+support from the language. Users who deal with &lt;code>Pin&lt;/code> are almost always doing something that is
+totally memory safe, the problem is just that the idioms to do so with &lt;code>Pin&lt;/code> are different from and
+less clear than the idioms for doing so with ordinary references.&lt;/p>
+&lt;p>In this post, I want to propose a set of language changes - completely backward compatible with the
+language as it exists and the async ecosystem built on &lt;code>Pin&lt;/code> - which will make interacting with
+pinned references much more similar to interacting with ordinary references.&lt;/p></description></item><item><title>Pin</title><link>https://without.boats/blog/pin/</link><pubDate>Fri, 19 Jul 2024 00:00:00 +0000</pubDate><guid>https://without.boats/blog/pin/</guid><description>&lt;p>The &lt;code>Pin&lt;/code> type (and the concept of &lt;em>pinning&lt;/em> in general) is a foundational building block on which
+the rest of the the Rust async ecosystem stands. Unfortunately, it has also been one of the least
+accessible and most misunderstood elements of async Rust. This post is meant to explain what &lt;code>Pin&lt;/code>
+achieves, how it came to be, and what the current problem with &lt;code>Pin&lt;/code> is.&lt;/p>
+&lt;p>There was an interesting &lt;a href="https://www.modular.com/blog/mojo-vs-rust-is-mojo-faster-than-rust">post&lt;/a> a few months ago on the blog of the company Modular, which is
+developing a new language called Mojo. In a brief section discussing &lt;code>Pin&lt;/code> in Rust, I found that it
+very succinctly captured the zeitgeist of the public discussion of the subject:&lt;/p>
+&lt;blockquote>
+&lt;p>In Rust, there is no concept of value identity. For a self-referential struct pointing to its own
+member, that data can become invalid if the object moves, as it&amp;rsquo;ll be pointing to the old location
+in memory. This creates a complexity spike, particularly in parts of async Rust where futures need
+to be self-referential and store state, so you must wrap Self with Pin to guarantee it&amp;rsquo;s not going
+to move. In Mojo, objects have an identity so referring to self.foo will always return the correct
+location in memory, without any additional complexity required for the programmer.&lt;/p>
+&lt;/blockquote>
+&lt;p>Some aspects of these remarks confuse me. The term &amp;ldquo;value identity&amp;rdquo; is not defined anywhere in this
+post, nor can I find it elsewhere in Mojo&amp;rsquo;s documentation, so I&amp;rsquo;m not clear on how Modular claims
+that Mojo solves the problem that &lt;code>Pin&lt;/code> is meant to solve. Despite this, I do think the criticism of
+&lt;code>Pin&lt;/code>&amp;rsquo;s usability is well stated: there is indeed a &amp;ldquo;complexity spike&amp;rdquo; when a user is forced to
+interact with it. The phrase I would use is actually a &amp;ldquo;complexity cliff,&amp;rdquo; as in the user suddenly
+finds themself thrown off a cliff into a sea of complex, unidiomatic APIs they don&amp;rsquo;t understand.
+This is a problem and it would be very valuable to Rust users if the problem were solved.&lt;/p>
+&lt;p>As it happens, this little corner of Rust is my mess; adding &lt;code>Pin&lt;/code> to Rust to support
+self-referential types was my idea. I have ideas of how this complexity spike could be resolved,
+which I will elaborate in a subsequent post. Before I can get there though I need to first try to
+explain, as efficiently as I know how, what &lt;code>Pin&lt;/code> accomplishes, how it came to exist, and why it is
+currently difficult to use.&lt;/p></description></item><item><title>Ownership</title><link>https://without.boats/blog/ownership/</link><pubDate>Sat, 22 Jun 2024 00:00:00 +0000</pubDate><guid>https://without.boats/blog/ownership/</guid><description>&lt;p>This post is meant as an explainer about how substructural type theory can be applied in programming
+language design. Terms like &amp;ldquo;substructural type theory&amp;rdquo; tend to scare and confuse programmers who
+don&amp;rsquo;t write Haskell on the weekends, so one thing programming language designers should do when
+thinking about how they will present their language is invent metaphors, even slightly misleading
+ones, to help more ordinary programmers understand how their language works. One such term is
+&amp;ldquo;ownership.&amp;rdquo;&lt;/p>
+&lt;p>Not infrequently, objects in a program come to represent something outside of themselves; they are
+not &amp;ldquo;pure data&amp;rdquo; but some kind of resource with identity. A classic example of this might be a
+sort of handle granting exclusive access to a resource. For this to really work well you want to
+know that to get that object you had to execute certain code (a &amp;ldquo;constructor&amp;rdquo;), that when the object
+is no longer used some other code will be executed (a &amp;ldquo;destructor&amp;rdquo;), and that while the object is in
+scope, no concurrently executing code also has an object representing the same exclusive resource
+(that it is not &amp;ldquo;aliased&amp;rdquo;). This is what ownership (as presented in Rust, at least) is all about.&lt;/p>
+&lt;p>I want to demystify ownership and substructural types in the hopes that this will become more common
+knowledge. Nothing in this post is really groundbreaking - if you&amp;rsquo;re already &amp;ldquo;in the know,&amp;rdquo; it will
+contain no new information - but it does contain some notes on aspects of Rust&amp;rsquo;s implementation that
+I think are incorrect (one of which would even be easy to change).&lt;/p></description></item><item><title>References are like jumps</title><link>https://without.boats/blog/references-are-like-jumps/</link><pubDate>Mon, 13 May 2024 00:00:00 +0000</pubDate><guid>https://without.boats/blog/references-are-like-jumps/</guid><description>&lt;blockquote>
+&lt;p>In a high-level language, the programmer is deprived of the dangerous power to update his own
+program while it is running. Even more valuable, he has the power to split his machine into a
+number of separate variables, arrays, files, etc.; when he wishes to update any of these he must
+quote its name explicitly on the left of the assignment, so that the identity of the part of the
+machine subject to change is immediately apparent; and, finally, a high-level language can
+guarantee that all variables are disjoint, and that updating any one of them cannot possibly have
+any effect on any other.&lt;/p>
+&lt;p>Unfortunately, many of these advantages are not maintained in the design of procedures and
+parameters in ALGOL 60 and other languages. But instead of mending these minor faults, many
+language designers have preferred to extend them throughout the whole language by introducing the
+concept of reference, pointer, or indirect address into the language as an assignable item of
+data. This immediately gives rise in a high-level language to one of the most notorious confusions
+of machine code, namely that between an address and its contents. Some languages attempt to solve
+this by even more confusing automatic coercion rules. Worst still, an indirect assignment through
+a pointer, just as in machine code, can update any store location whatsoever, and the damage is no
+longer confined to the variable explicitly named as the target of assignment&amp;hellip;&lt;/p>
+&lt;p>Unlike all other values (integers, strings, arrays, files, etc.) references have no meaning
+independent of a particular run of a program. They cannot be input as data, and they cannot be
+output as results. If either data or references to data have to be stored on files or backing
+stores, the problems are immense. And on many machines they have a surprising overhead on
+performance, for example they will clog up instruction pipelines, data lookahead, slave stores,
+and even paging systems. &lt;strong>References are like jumps, leading wildly from one part of a data
+structure to another. Their introduction into high-level languages has been a step backward from
+which we may never recover.&lt;/strong>&lt;/p>
+&lt;/blockquote>
+&lt;p>— C.A.R. Hoare, &lt;em>Hints on programming-language design&lt;/em> 1974&lt;/p>
+&lt;p>How embarrassing it is for the practice of software development that, when it comes to the subject
+of references, we have spent half a century creating an enormous object proof that Sir Tony was
+correct. Null pointers may have been his &lt;a href="https://www.infoq.com/presentations/Null-References-The-Billion-Dollar-Mistake-Tony-Hoare/">billion dollar mistake&lt;/a>, but the decision to
+ignore his remarks about the problem of pointers in general was a trillion dollar mistake that
+everyone else made.&lt;/p>
+&lt;p>What Tony Hoare was writing about when he said that references are like jumps was the problem of
+&lt;em>mutable, aliased state.&lt;/em> If you have in a language the ability to alias two variables so that they
+refer to the same location in memory, and also the ability to assign values to variables as
+execution progresses, your ability to locally reason about the behavior of a component of your
+system becomes badly inhibited. Depriving the user of the ability to mutate aliased state
+by accident is critical to enabling the user to easily create correctly functioning systems.&lt;/p></description></item><item><title>Coroutines and effects</title><link>https://without.boats/blog/coroutines-and-effects/</link><pubDate>Sat, 20 Apr 2024 00:00:00 +0000</pubDate><guid>https://without.boats/blog/coroutines-and-effects/</guid><description>&lt;p>For the past few months I&amp;rsquo;ve been mulling over some things that Russell Johnston made me realize
+about the relationship between effect systems and coroutines. You can read more of his thoughts on
+this subject &lt;a href="https://www.abubalay.com/blog/2024/01/14/rust-effect-lowering">here&lt;/a>, but he made me realize that effect systems (like that found in Koka)
+and coroutines (like Rust&amp;rsquo;s async functions or generators) are in some ways isomorphic to one
+another. I&amp;rsquo;ve been pondering the differences between them, trying to figuring out the advantages and
+disadvantages of each.&lt;/p>
+&lt;p>A few weeks ago, Will Crichton posted something on &lt;a href="https://twitter.com/tonofcrates/status/1770560175835058573">Twitter&lt;/a> that helped bring the
+contrast into sharper focus for me:&lt;/p>
+&lt;blockquote>
+&lt;p>The entire field of PL right now: what if it was dynamically scoped&amp;hellip;. but statically
+typed&amp;hellip;&amp;hellip;&amp;hellip;&amp;hellip;..? (effects, capabilities, contexts, metavariables&amp;hellip;)&lt;/p>
+&lt;/blockquote>
+&lt;p>I&amp;rsquo;m just a humble language designer (and not a theorist of anything, especially not PL), so my
+focus is the difference in user experience and affordance. But this seems like a cutting insight and
+this property of effect handlers - static typing but dynamic scoping - seems to me to be a good
+jumping off point for understanding the difference between effect handlers and coroutines from a
+user perspective.&lt;/p></description></item><item><title>Iterators and traversables</title><link>https://without.boats/blog/iterators-and-traversables/</link><pubDate>Wed, 13 Mar 2024 00:00:00 +0000</pubDate><guid>https://without.boats/blog/iterators-and-traversables/</guid><description>&lt;p>This is a brief note about the definition of &lt;em>iterator&lt;/em>.&lt;/p></description></item></channel></rss>

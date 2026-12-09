@@ -1,0 +1,1959 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xml:lang="en-US" xmlns="http://www.w3.org/2005/Atom">
+  <title>Articles — brandur.org</title>
+  <id>tag:brandur.org,2013:/articles</id>
+  <updated>2026-05-31T12:41:38+02:00</updated>
+  <link rel="self" type="application/atom+xml" href="https://brandur.org/articles.atom"></link>
+  <link rel="alternate" type="text/html" href="https://brandur.org"></link>
+  <entry>
+    <title>The Minimum Viable Unit of Saleable Software</title>
+    <summary>LLMs made software cheaper to build, but not free. A look at the new buy-vs-build math of the LLM age, and the pricing zone where small software businesses can still survive.</summary>
+    <content type="html"><![CDATA[<p>Last week I wrote about <a href="/nanoglyphs/051-that-was-fast">leaving Stainless</a> and my intention to work on building my side project <a href="https://riverqueue.com">River</a> into a small, sustainable business. When I sent that letter, a few people asked about my thought process in trying to run a software company in the age of AI: &ldquo;Are you crazy?! Anything you ship can be instantly displaced by an internal package built by an LLM!&rdquo; Having become as much of an LLM convert as anyone at this point, I acknowledge that it&rsquo;s a very fair question. Indeed I might be crazy, but I&rsquo;ll talk through my thought process, and you can decide.</p>
+
+<p>Let me start with an anecdote. This morning I was browsing the internet&rsquo;s most wretched hive of engagement farmers and master solicitors of fake information and fictional anecdotes, LinkedIn. One user there posted about how his company had been spending $400/mo on Atlassian&rsquo;s Jira. He&rsquo;d felt personally slighted by this outrageous bill, so he&rsquo;d had his team build a new internal task tracker using Claude. Gone was Jira and the $400/mo spend, replaced by a custom package that could be tooled out in any way they needed via continued refinement by an LLM.</p>
+
+<p>We&rsquo;ve been talking about buy vs. build in software circles for years, but last year the calculus changed. It used to be that build was a <em>very</em> expensive proposition, especially given the state of engineering salaries and scarcity of great people. One could expect huge upfront cost, schedule overruns, and an infinitely deep rabbit hole to slide down. The general wisdom had always been to build only inside your core domain and avoid getting sidetracked by peripheral projects. Once your company reached enormous size, and the cost of those distractions disappeared comfortably into its margins, then maybe they&rsquo;d be worth doing.</p>
+
+<p>But LLMs changed all of that. Suddenly it was quite possible to produce substantial pieces of software by getting models to do the work.</p>
+
+<hr />
+
+<h2 id="cheap-ne-zero" class="link"><a href="#cheap-ne-zero">Cheap != zero</a></h2>
+
+<p>While LLMs have made software considerably cheaper to build, they haven&rsquo;t brought it to zero. Good LLM-built systems still involve a feedback loop, where an operator has the model work for a while, makes adjustments based on results, asks for another pass, refines further, and so on, taking dozens of loops to get to a satisfactory result that&rsquo;s an optimal compromise between time spent and quality.</p>
+
+<p>And like before, maintenance will be an ongoing cost. Especially for more complex packages, there&rsquo;s always going to be a feature to add or bug to fix. LLMs will make those changes easier to make, but don&rsquo;t make them free, with the most expensive element being the part-time labor of the human in the equation who oversees and verifies results.</p>
+
+<p>Back to our $400/mo Atlassian anecdote above: after considering the initial build effort, including refinement passes, and the ongoing LLM-driven maintenance, does it pass the smell test, like at all? A task tracker&rsquo;s still a complex piece of software, and even with gratuitous use of LLMs, you&rsquo;d expect to spend at a minimum a few weeks on the initial push (charitably). From there, its internal owner will switch to bug fixes and feature development.</p>
+
+<p>Let&rsquo;s try to come up with some rough numbers to quantify the situation. Let&rsquo;s say we have an engineer making $200k/year and working 40 hours a week (pretend for a second 9/9/6 was blessedly never conceived). That&rsquo;s $16.7k/mo, $3,850/week, or $96/hour:</p>
+
+<pre><code class="language-ruby">salary = 200_000.0
+
+{
+  month: salary / 12,
+  week:  salary / 52,
+  hour:  salary / 52 / 40,
+}.each { |k, v| puts &quot;%-6s $%0.2f&quot; % [&quot;#{k}:&quot;, v] }
+</code></pre>
+
+<pre><code class="language-txt">month: $16666.67
+week:  $3846.15
+hour:  $96.15
+</code></pre>
+
+<p>To counterbalance the $400/mo that would&rsquo;ve been paid to Atlassian, the engineer can spend <em>no more</em> than 4 hours a month (400 / 96) prompting features/fixes on their homegrown Jira clone, or looking after its database, or whatever, not including context switching overhead. Even with LLM help, that&rsquo;s completely unrealistic already, but let&rsquo;s be charitable and say they can get it down to 2 hours a month. It&rsquo;d still take <em>37 months</em> to break even after those initial 2 weeks of effort (number of months to make back Atlassian&rsquo;s $400/mo minus 2 hours/mo maintenance effort = 2 * 3846.15 / (400 - 2 * 96.15)).</p>
+
+<p>Don&rsquo;t get me wrong, I hate Jira just as much as anyone who&rsquo;s ever used it and have a nearly uncontrollable urge to want to rebuild it too, but the math here doesn&rsquo;t pencil out <sup id="footnote-1-source"><a href="#footnote-1">1</a></sup>.</p>
+
+<h3 id="build-threshold" class="link"><a href="#build-threshold">The build threshold</a></h3>
+
+<p>But does that always hold true? Let&rsquo;s take the other side for a second by examining a much higher-priced SaaS product. Gemini reports that the price of a fully loaded Salesforce seat is ~$500/mo. Say you need 50 seats, that&rsquo;s $25k/mo!</p>
+
+<p>For that price you could have 1.5x engineering resources (25 / 16.7) working on your clone full time. Once again, a CRM&rsquo;s a reasonably complex piece of software and a rebuild wouldn&rsquo;t be trivial, but no matter how you construe it, this is closer to a &ldquo;build&rdquo; decision, even for a smaller company. (And with Salesforce down 30% YTD, the markets seem to believe it too.)</p>
+
+<hr />
+
+<h2 id="zone-of-viability" class="link"><a href="#zone-of-viability">The zone of viability</a></h2>
+
+<p>I&rsquo;m contending (and/or hoping) that for a software package of arbitrary complexity, there&rsquo;s a <strong>zone of viability</strong> in which when priced within reason, it&rsquo;ll make sense to buy over build, even given the existence of the powerful LLMs that&rsquo;ve become our daily companions:</p>
+
+<p><img src="/assets/images/minimum-viable-unit/zone-of-viability.svg" alt="Zone of viability in a sweetspot between cost and complexity"></p>
+
+<p>Software in the zone of viability satisfies two conditions:</p>
+
+<ul>
+<li><p>There&rsquo;s sufficient novelty as to make a rebuild-by-LLM non-trivial, and with some ongoing maintenance burden.</p></li>
+
+<li><p>Pricing is not so exorbitant as to strongly encourage rebuild-by-LLM.</p></li>
+</ul>
+
+<p>As long as continued pricing within reason keeps software within the zone of viability, the total paid in licensing is less than the cumulative expense of prompting its initial push and sustaining its continued existence.</p>
+
+<p>Somewhere along the zone of viability is the <strong>minimum viable unit of saleable software</strong>, below which a rebuild is the same or less effort compared to going through the purchasing process for a third party and not cost-effective over the long run.</p>
+
+<table>
+<thead>
+<tr>
+<th></th>
+<th align="right">Ongoing price</th>
+<th align="right">Ongoing spend</th>
+<th align="right">Engineer equivalent hours/mo</th>
+<th align="right">Equivalent engineering resources</th>
+<th align="center">Buy</th>
+<th align="center">Build</th>
+</tr>
+</thead>
+
+<tbody>
+<tr>
+<td><strong>Jira</strong></td>
+<td align="right">$400/mo</td>
+<td align="right">$400/mo</td>
+<td align="right">4.2 hours</td>
+<td align="right">0.02 engineers</td>
+<td align="center">✔</td>
+<td align="center"></td>
+</tr>
+
+<tr>
+<td><strong>Salesforce</strong></td>
+<td align="right">$500/seat/mo</td>
+<td align="right">$25k/mo</td>
+<td align="right">260 hours</td>
+<td align="right">1.5 engineers</td>
+<td align="center"></td>
+<td align="center">✔</td>
+</tr>
+</tbody>
+</table>
+
+<hr />
+
+<h2 id="river" class="link"><a href="#river">River as a plausible business</a></h2>
+
+<p>For the last few years Blake&rsquo;s worked on a small business based on our <a href="https://riverqueue.com">open-source project River</a>, a job queue for Go and Postgres, and for at least the next few months, I&rsquo;ll be taking over full-time. This self-serving blog post is a long way of saying that I hope that despite the world having crossed the LLM horizon, River comes in over the minimum viable unit of saleable software and is still a plausible company in the modern age.</p>
+
+<p>In terms of novelty, River&rsquo;s an open-source project that makes almost all job-related features (periodic jobs, scheduled jobs, unique jobs, web UI, &hellip;) available for free, but reserves some advanced features (workflows, sequential jobs, concurrently-limited jobs, &hellip;) and billing capability (billing by invoice) for a <a href="https://riverqueue.com/pro">Pro version</a> that we charge for. An LLM could reproduce the latter features, but we&rsquo;ve put enough thought into their API design and performance properties that it&rsquo;d take some work to get back to something of similar fidelity.</p>
+
+<p>In terms of price, we used a sublinearly scaling pricing model based on team size rather than headcount, starting at $125/mo for up to 20 developers, and scaling up to a multiple of that for an unlimited site license. So for a small-to-medium development team, $125/mo is the all-in cost across everyone.</p>
+
+<p>So back to the question at the top: did I get this right? Who knows. For now I&rsquo;m betting my livelihood on it, and the coming months will tell.</p>
+
+<hr />
+
+<p><em>A note on the photo at the top:</em> This is a natural feature called &ldquo;Zlatnite Mostove&rdquo; (&ldquo;The Golden Bridges&rdquo;) in the Vitosha mountains near Sofia, Bulgaria where I hiked recently after attending <a href="https://balkanruby.com/">Balkan Ruby</a>. The field of rocks is called a &ldquo;bridge&rdquo; because it covers an active river underneath it. This post is partly about River and that&rsquo;s a river, so I&rsquo;m banking on enough of a connection to be justifiable.</p>
+
+
+]]></content>
+    <published>2026-05-31T12:41:38+02:00</published>
+    <updated>2026-05-31T12:41:38+02:00</updated>
+    <link href="https://brandur.org/minimum-viable-unit"></link>
+    <id>tag:brandur.org,2026-05-31:minimum-viable-unit</id>
+    <author>
+      <name>Brandur Leach</name>
+      <uri>https://brandur.org</uri>
+    </author>
+  </entry>
+  <entry>
+    <title>The Second Wave of the API-first Economy</title>
+    <summary>APIs were meant to make the web programmable and interoperable. A combination of revenue chasing, security concern, and abuse reversed the trend for a decade as walls went up instead of down. Today, LLMs are changing the equation. People want agents that act on their behalf, and the services that ship APIs will have a decisive edge over those that don&amp;rsquo;t.</summary>
+    <content type="html"><![CDATA[<p>Fifteen years ago, when some colleagues and I were building Heroku&rsquo;s V3 API, we set an ambitious goal: the public API should be powerful enough to run our own dashboard. No private endpoints, no escape hatches.</p>
+
+<p>It was a stretch, but it worked. A new version of the company&rsquo;s dashboard shipped on V3, and an unaffiliated developer who we&rsquo;d never met before built Heroku&rsquo;s first iOS app on it, without a single feature request sent our way.</p>
+
+<hr />
+
+<h2 id="first-wave" class="link"><a href="#first-wave">The first wave</a></h2>
+
+<p>Our dashboard-on-public-APIs-only seems needlessly idealistic nowadays, but it was an objective born of the time. The year was 2011, and the optimism around the power of APIs was palpable. A new world was opening up. One of openness, interconnectivity, unbounded possibility.</p>
+
+<p>And we weren&rsquo;t the only ones thinking that way:</p>
+
+<ul>
+<li><p>Only a year before (2010) Facebook released its original Open Graph API, providing immensely powerful insights into its platform data.</p></li>
+
+<li><p>Twitter&rsquo;s API at the time was almost completely open. You didn&rsquo;t even need an OAuth token &mdash; just authenticate on API endpoints with your username/password and get access to just about anything.</p></li>
+
+<li><p>GitHub was doing really impressive API design work, providing an expansive, feature-complete API with access to anything developers could need, and playing with forward-thinking ideas like hypermedia APIs/HATEOAS.</p></li>
+</ul>
+
+<p>You can still find traces of this bygone era, standing like some cyclopean ruins from a previous age. Hit the root GitHub API and you&rsquo;ll find an artifact over a decade old &mdash; a list of links that were intended to be followed as <a href="https://en.wikipedia.org/wiki/HATEOAS">hypermedia</a>:</p>
+
+<pre><code class="language-sh">$ curl https://api.github.com | jq
+
+{
+  &quot;current_user_url&quot;: &quot;https://api.github.com/user&quot;,
+  &quot;current_user_authorizations_html_url&quot;: &quot;https://github.com/settings/connections/applications{/client_id}&quot;,
+  &quot;authorizations_url&quot;: &quot;https://api.github.com/authorizations&quot;,
+  &quot;code_search_url&quot;: &quot;https://api.github.com/search/code?q={query}{&amp;page,per_page,sort,order}&quot;,
+  &quot;commit_search_url&quot;: &quot;https://api.github.com/search/commits?q={query}{&amp;page,per_page,sort,order}&quot;,
+  &quot;emails_url&quot;: &quot;https://api.github.com/user/emails&quot;,
+  &quot;emojis_url&quot;: &quot;https://api.github.com/emojis&quot;,
+  &quot;events_url&quot;: &quot;https://api.github.com/events&quot;,
+  ...
+</code></pre>
+
+<p>This wasn&rsquo;t a pre-planned, stack-ranked feature that a product team spent half a year putting together. It was one or two early engineers who got really excited about an API idea, and shipped it, probably without even asking for permission.</p>
+
+<hr />
+
+<p>Part of the push for open APIs was simple good will towards the rest of the world. The engineers building them were brought up in the earliest days of the internet, steeped in its original counterculture, and had an innate bias for radical openness.</p>
+
+<p>There was also a feeling from the companies involved that the APIs would be beneficial for their bottom lines. Users and third parties would use APIs to supplement the core product with add-ons and extensions that&rsquo;d drive growth and increase product retention and satisfaction.</p>
+
+<p>Sites like the now defunct ProgrammableWeb popped up to discuss and catalog the newly appearing APIs, and the &ldquo;programmable web&rdquo; wasn&rsquo;t only a website, it was a principle.</p>
+
+<p>In the near future, <em>all</em> platforms would be API-first, providing full programmatic access and opening a new wave of interoperability across the web that&rsquo;d let any service talk to any other service and massively accelerate the scope and reach of the internet. APIs would help expand everything from freedom to communication to commerce. An overwhelming force for good in the world.</p>
+
+<hr />
+
+<h2 id="api-winter" class="link"><a href="#api-winter">API winter</a></h2>
+
+<p>Of course, it didn&rsquo;t last. The programmable web went through a phase of expansion, reached its maximum extent, and began to contract.</p>
+
+<ul>
+<li><p>Twitter&rsquo;s famous API, which used to be an API tinkerer&rsquo;s dream, leveled off and began to dip as the company struggled to find ways to generate revenue. New features no longer got first-class API treatment. Access to the firehose was closed. Third-party Twitter clients were restricted and eventually locked out.</p></li>
+
+<li><p>The power of Facebook&rsquo;s Graph API was hugely constricted post-Cambridge Analytica where a single rogue app was able to suck up data on millions of users and put it up for sale. Strict app review procedures were implemented. The API went from open access to a walled garden.</p></li>
+
+<li><p>Even more extreme, Instagram&rsquo;s previously public API was deprecated totally. Realizing they had a real money maker on their hands, they saw no reason to share ad revenue with anyone else. Use Instagram through the first-party app or not at all.</p></li>
+
+<li><p>Even APIs like GitHub&rsquo;s that stayed quite open had to crack down to a degree. Endpoints became authenticated by necessity and aggressive rate limiting was put in to curb abuse and reduce operational toil. And even when APIs were still largely accessible, using them to build a full-scale third-party app became more difficult as limiters flattened heavy (even if legitimate) use.</p></li>
+</ul>
+
+<p>The rationale for why APIs were being declawed or disappearing completely varied&mdash;abuse, monetization pressure, competitive risk, privacy, etc.&mdash;but the pattern was clear. Walls were going up across the world.</p>
+
+<p>APIs didn&rsquo;t disappear, but it was a cold winter for them. The expectation of an API became more limited to developer-focused platforms whose users paid them &mdash; Stripe, Twilio, Slack, etc. When new consumer products appeared on the market (e.g. TikTok), no one expected them to have much in the way of an API.</p>
+
+<hr />
+
+<h2 id="second-wave" class="link"><a href="#second-wave">The coming second wave</a></h2>
+
+<p>For many years this was the status quo. If you were using Twitter, you&rsquo;d use it from Twitter.com. Facebook, from Facebook.com. Instagram or TikTok, from their respective iOS/Android apps. Developer products like GitHub and Stripe continued strong, but elsewhere, APIs weren&rsquo;t enough of a competitive advantage for anyone who didn&rsquo;t have one to suffer.</p>
+
+<p>But around mid-2025, the world changed. The last half year especially has been distinguished by the rise of indescribably powerful LLMs, which now dominate discourse as the most useful new tool in a generation.</p>
+
+<p>They&rsquo;re already useful enough as incredible trivia machines or code generators, but they really start to shine when they integrate with things. It&rsquo;s pretty neat having one generate a valid Kubernetes configuration for your new app, but it&rsquo;s <em>really</em> neat watching it provision an <acronym title="Amazon Elastic Kubernetes Service">EKS</acronym> cluster via <code>awscli</code> and send out its first production deploy on your behalf.</p>
+
+<p>Suddenly, an API is no longer liability, but a major saleable vector to give users what they want: a way into the services they use and pay for so that an agent can carry out work on their behalf. Especially given a field of relatively undifferentiated products, in the near future the availability of an API might just be the crucial deciding factor that leads to one choice winning the field.</p>
+
+<h3 id="my-future-bank" class="link"><a href="#my-future-bank">Picking my future bank</a></h3>
+
+<p>Let&rsquo;s think about banks. I have a couple bank accounts, each offering a standard set of features largely unchanged since the 60s. If I call them, they&rsquo;ll send me some checks. I can request a transfer between two internal accounts and they will transfer the money &hellip; in 1-5 business days. Nowadays, they even offer ultra-modern features (from 2010) like <em>gasp</em>, MFA, just as long as it&rsquo;s through a provider that&rsquo;s paid them off (Symantec VIP). Suffice it to say, they&rsquo;re comfortable in the status quo. My banks do not have good APIs.</p>
+
+<p>So far this has worked out okay for them. People aren&rsquo;t known to migrate banks often, and even if they did, regulatory moats make new incumbents rare.</p>
+
+<p>But in the modern age, can it last? When I want to move $100 from one bank to another, my banks put me through a humiliating ritual of logging into both accounts, and bypassing multiple security checks and captchas before I can perform any operation. All this despite me having just logged into both accounts from this exact location and biometrically-secured computer the day before.</p>
+
+<p>The world I <em>want</em> is to instruct an LLM: &ldquo;move $100 from Wells Fargo checking to Charles Schwab brokerage&rdquo; and it will just <em>happen</em>. And to be fair, LLMs are already so absurdly good at reverse engineering things that this might already work today. But you know what&rsquo;d work better? If both banks shipped with APIs, LLM-friendly usage instructions (through MCP or the like), and a strong auth layer to give me confidence that the whole process is secure.</p>
+
+<p>If I were choosing a bank today, some considerations would be the same as they&rsquo;ve always been&mdash;competent security, free checking, no foreign transaction fees&mdash;but I&rsquo;d also futureproof the choice by picking one that&rsquo;s established technical bona fides by providing an API. Even if I&rsquo;m not quite ready to trust my banking credentials to an agent quite yet, I assume that this day is coming.</p>
+
+<h3 id="ubiquitous-again" class="link"><a href="#ubiquitous-again">Ubiquitous again</a></h3>
+
+<p>Now apply the same principle to every service you use during the course of a week, or ever:</p>
+
+<ul>
+<li><p><strong>Online marketplaces:</strong> Robot, schedule my normal Amazon Fresh order for the first available slot tomorrow morning.</p></li>
+
+<li><p><strong>Office co-working:</strong> Robot, book me a desk at Embarcadero Center today.</p></li>
+
+<li><p><strong>Ski resorts:</strong> Robot, buy me a day pass for tomorrow and load it to my resort card. Confirm the price with me first.</p></li>
+
+<li><p><strong>Restaurants:</strong> Robot, put in my usual lunch order at Musubi Kai. Get me the unadon!</p></li>
+</ul>
+
+<p>Where <em>wouldn&rsquo;t</em> you want an API?</p>
+
+<p>Forecasting the future is infamously hazardous, but based on the adoption patterns of myself and the people around me, I expect the demand to interact with services through LLMs is going to be overwhelming, and services aiming to provide a good product experience or which face competitive pressure (i.e. someone else could provide that experience instead) will offer APIs.</p>
+
+<p>I used to wish that we&rsquo;d gone down an alternative branch of web technology and adopted a protocol like <a href="https://en.wikipedia.org/wiki/Gopher_(protocol)">Gopher</a> so we&rsquo;d have a more standardized web experience instead of every product you use producing its own unique UX, most bad. I think we will see more standardization, just not in the form I expected. The convention of the future will be human language, fed into what looks a lot like a terminal, and fulfilled via API.</p>
+
+<h3 id="on-behalf-of-people" class="link"><a href="#on-behalf-of-people">On behalf of people</a></h3>
+
+<p>Notably, this is different than the first wave of APIs that I described above. Instead of APIs being to offer infinitely flexible access for inter-service communication, scrape data, or build apps on top of someone else&rsquo;s platform, their primary use will be to fulfill requests on behalf of a primary user. Exactly like what they&rsquo;d be doing through a first-party app, but in a programmatic way.</p>
+
+<figure>
+    <img alt="During the first wave, APIs were largely aimed at third parties who'd use them to extend and augment the underlying platform to provide additional features for users." class="overflowing" loading="lazy" src="/assets/images/second-wave-api-first/first-wave.svg">
+    <figcaption>During the first wave, APIs were largely aimed at third parties who'd use them to extend and augment the underlying platform to provide additional features for users.</figcaption>
+</figure>
+
+<figure>
+    <img alt="In the second wave, APIs map cleanly to normal product capabilities. They provide programmatic access for agents that act on behalf of people." class="overflowing" loading="lazy" src="/assets/images/second-wave-api-first/second-wave.svg">
+    <figcaption>In the second wave, APIs map cleanly to normal product capabilities. They provide programmatic access for agents that act on behalf of people.</figcaption>
+</figure>
+
+<p>It may seem like a subtle distinction, but there are considerable differences. The second model better incentivizes APIs to exist:</p>
+
+<ul>
+<li><p>APIs aren&rsquo;t for building a product that aims to displace the offerings of the underlying platform, but rather for giving users an alternative way to access it.</p></li>
+
+<li><p>Security models are simplified because they&rsquo;re the same ones used by the product itself. Users have the same visibility that they&rsquo;d have through a first-party app, and no more.</p></li>
+
+<li><p>Aiming to support access patterns for a single person, platforms can rate limit much more aggressively to curb expenses and operational problems associated with offering an API.</p></li>
+</ul>
+
+<p>APIs should aim to provide a little more leeway than they would for a human, but only nominally so. An agent acting on my behalf should be able to occasionally poll LinkedIn for old colleagues that I should be reconnecting with and send them connect requests, but if someone&rsquo;s set up their ClawBot to scrape the entire social graph on their behalf, platforms should feel more than free to throttle the hell out of them and give them a strike towards a permanent ban.</p>
+
+<p><a href="https://docs.slack.dev/ai/slack-mcp-server/#rate-limits">Slack&rsquo;s rate limits</a> are a good example of this, supporting numbers like 50 channel or 100 profile reads per minute. You can&rsquo;t build a multi-user app with 50 channel reads per minute, but it&rsquo;s plenty for a single user to access their own account.</p>
+
+<h3 id="limits-of-the-model" class="link"><a href="#limits-of-the-model">Limits of the model</a></h3>
+
+<p>While can expect many products and services to offer APIs for good agentic interoperability, it won&rsquo;t be forthcoming everywhere.</p>
+
+<p>Don&rsquo;t expect much out of Instagram, TikTok, or other platforms that power themselves with ads. Neither from monopolies that won&rsquo;t feel any serious pressure to change &mdash; you won&rsquo;t be reliably paying your Xfinity bill via agent anytime soon.</p>
+
+<h3 id="future-today" class="link"><a href="#future-today">Hints of the future, today</a></h3>
+
+<p>In this section I figured I&rsquo;d call out a few services that are already pulling this future forward:</p>
+
+<ul>
+<li><p>As I was in the middle of writing this essay, I got a <a href="https://world.hey.com/dhh/basecamp-becomes-agent-accessible-3ae6b949">note from Basecamp</a> that they&rsquo;d revamped themselves for LLM accessibility, including <a href="https://github.com/basecamp/bc3-api">new API</a>, <a href="https://github.com/basecamp/basecamp-cli">new CLI</a>, and <a href="https://github.com/basecamp/basecamp-cli/blob/main/skills/basecamp/SKILL.md">bundled skill</a> to instruct agents on their use.</p></li>
+
+<li><p>Salesforce introduced their <a href="https://www.salesforce.com/news/stories/salesforce-headless-360-announcement/">&ldquo;Headless 360&rdquo; initiative</a>, which purports to have made every Salesforce feature accessible by API, MCP, or CLI command.</p></li>
+</ul>
+
+<h2 id="api-spring" class="link"><a href="#api-spring">API spring</a></h2>
+
+<p>Fifteen years ago, us API maximalists thought that APIs were going to eat the world, ushering in a new paradigm of interoperability that would vastly expand our capabilities as users, and even change the world for the better.</p>
+
+<p>What we got instead was an API winter. As useful as APIs were in some situations, that usefulness was outweighed by concerns around revenue, privacy, and abuse.</p>
+
+<p>But as scary of a thought as it was that this might be the end, it wasn&rsquo;t. We&rsquo;re at the beginning of a new spring of APIs that&rsquo;ll appear to support use by agents acting on behalf of people. As this mode of operation gets more popular, expect the availability of an API to be a competitive edge that differentiates a service from its competitors. The result will be a global proliferation of APIs and expanding product capability like never before seen.</p>
+]]></content>
+    <published>2026-03-27T08:11:08-07:00</published>
+    <updated>2026-03-27T08:11:08-07:00</updated>
+    <link href="https://brandur.org/second-wave-api-first"></link>
+    <id>tag:brandur.org,2026-03-27:second-wave-api-first</id>
+    <author>
+      <name>Brandur Leach</name>
+      <uri>https://brandur.org</uri>
+    </author>
+  </entry>
+  <entry>
+    <title>Eradicating N+1s: The Two-phase Data Load and Render Pattern in Go</title>
+    <summary>Using a two-phase data load and render pattern to prevent N+1 queries in a generalized way. Especially useful in Go, but applicable in any language.</summary>
+    <content type="html"><![CDATA[<p><em>Author’s note:</em> This is a longer piece that starts off with exposition into the nature of the N+1 query problem. If you&rsquo;re already well familiar with it, you may want to skip my description of N+1 to a story involving a creative use of <a href="#fibers-and-intents">Ruby fibers at Stripe</a> to try and plug this hole, or the <a href="#two-phase">two-phase load and render</a> that I&rsquo;ve put in my current company&rsquo;s Go codebase, a pattern we&rsquo;ve been using for two years now that&rsquo;s rid of us N+1s, and for which I&rsquo;d have trouble citing any deficiency (aside from Go&rsquo;s normal trouble with verbosity). It works.</p>
+
+<hr />
+
+<h2 id="n-plus-one" class="link"><a href="#n-plus-one">N+1 in a nutshell</a></h2>
+
+<p>Let&rsquo;s say we have a model <code>Product</code> that can render a public-facing API resource for itself by implementing <code>#render</code>. I&rsquo;ll be talking about API resources a lot because that&rsquo;s what I&rsquo;m used, but keep in mind that this could also be an object that&rsquo;s used to render an HTML view and all the same concepts apply.</p>
+
+<pre><code class="language-ruby">class Product &lt; ApplicationRecord
+  belongs_to :owner # needs to lazy load an owner
+
+  def render
+    {
+      id:          self.id,
+      name:        self.name,
+      owner_id:    self.owner_id,
+      owner_email: self.owner.email,
+    }
+  end
+end
+</code></pre>
+
+<p>Some of the properties in <code>#render</code> like <code>id</code> or <code>name</code> come directly from the model itself, and nothing beyond the initial model needs to be loaded from the database. But some, like <code>owner_email</code> must be accessed through an associated record (<code>product.owner</code>), which the data framework (ActiveRecord in this case) will happily lazy load.</p>
+
+<p>Now, say ten products are rendered in a loop:</p>
+
+<pre><code class="language-ruby">Product.limit(10).map do |product|
+  product.render
+end
+</code></pre>
+
+<p>In this naive loop, the number of database queries issued to render all products is one (<code>Product.limit(10)</code>) plus ten as <code>owner</code> is lazily loaded on each product. That&rsquo;s where we get &ldquo;N+1&rdquo; &ndash; one initial fetch, and N as its objects are iterated and do their own loading.</p>
+
+<p>This practically invisible problem is probably number two to only forgotten indexes as the most common reason for poor performance of web apps around. It&rsquo;s an easy mistake to make, and there&rsquo;s a broad lack of guard rails to protect against it.</p>
+
+<p><img src="/assets/images/two-phase-render/n_plus_one.svg" alt="N+1."></p>
+
+<h3 id="n-m-plus-one" class="link"><a href="#n-m-plus-one">N*M+1 and more</a></h3>
+
+<p>11 queries doesn&rsquo;t sound like much, but in the real world it never stops there. Let&rsquo;s look at a more complicated example where <code>Product</code> now has multiple associated resources along with a <code>Widget</code> subresource that has its own associations.</p>
+
+<pre><code class="language-ruby">class Product &lt; ApplicationRecord
+  belongs_to :owner
+  belongs_to :team
+  has_many :widgets # has many widgets
+
+  def render
+    {
+      id:          self.id,
+      name:        self.name,
+      owner_id:    self.owner_id,
+      owner_email: self.owner.email,
+      team_id:     self.team_id,
+      team_name:   self.team.name,
+      widget:      self.widgets.map { |w| w.render },
+    }
+  end
+end
+
+class Widget &lt; ApplicationRecord
+  belongs_to :factory # needs to lazy load a factory
+
+  def render
+    {
+      id:           self.id,
+      factory_id:   self.factory_id,
+      factory_name: self.factory.name,
+      name:         self.name,
+    }
+  end
+end
+</code></pre>
+
+<p>We&rsquo;re now at more like N*M+1. This is the more realistic example, and in real life it just keeps snowballing from there. Models have dozens of associations, and their subresources have subresources which have subresources. Rendering a single API resource/web page might take hundreds, or even thousands, of database queries.</p>
+
+<p><img src="/assets/images/two-phase-render/n_times_m_plus_one.svg" alt="N*M+1."></p>
+
+<p>Luckily for all of us, databases are pretty fast, and even when abused in this fashion can still tend get the job done in a timely manner. ORMs like ActiveRecord also have features like <a href="https://guides.rubyonrails.org/active_record_querying.html#eager-loading-associations">eager loading</a>, that can be used to prefetch what otherwise would&rsquo;ve been loaded lazily.</p>
+
+<pre><code class="language-ruby">Product.includes(owner: [], team: [], widget: [:factory]).limit(10)
+</code></pre>
+
+<p>But even these sophisticated strategies have their own problems. In a large application with lots of layers, it&rsquo;s not obvious from any particular query if the right prefetching is happening, and it&rsquo;s easy to forget eager loads or put them in the wrong place.</p>
+
+<hr />
+
+<h2 id="fibers-and-intents" class="link"><a href="#fibers-and-intents">A digression: Fibers and intents</a></h2>
+
+<p>Sometimes you have to get creative to solve N+1s.</p>
+
+<p>A story from Stripe: due to an architecture built around Mongo, records were almost always point loaded by nothing more complex than a point index lookup (i.e. no fancy joins, eager loading, or anything else, just the equivalent of <code>WHERE id = @id</code>). N+1s were the rule, not the exception, but with fast hardware and modest performance expectations, it’s amazing how far you can get with this brute force approach. An API request could easily run thousands of database ops.</p>
+
+<p>It’s a good example of how pernicious N+1s can be. Databases are fast, and especially in the beginning, you can have the least sophisticated internal practices imaginable and they’ll still be viable. A request might be making 50 database calls, 45 of which would be unnecessary in a better-designed system, but with each taking only 1-2 ms, everything’s still done in 50-100 ms.</p>
+
+<p>But over the years 50 calls becomes 1,000, and users start to notice that things are slow. And once things are this far gone, there’s no obvious fix. The latency isn’t due to only one factor, it’s a confluence of years worth of haphazardly written code, and now there&rsquo;s millions of lines of it.</p>
+
+<p>With no easy solutions in sight, one of my colleagues came up with what to this day is still the most novel and effective hack I&rsquo;ve ever seen work in production.</p>
+
+<p>API endpoints mapped to an API resource that they render. API resources were backed by a database model. Sometimes properties on the API resource mapped directly 1:1 to properties on the model, but especially over time, these representations tended to diverge, and custom overrides were required to map internal schema to public representation.</p>
+
+<pre><code class="language-ruby">class Charge &lt; APIResource
+  prop :amount_total                               # maps to model directly
+  prop :refund_total, render: :render_refund_total # renders with custom function
+  prop :user_email, render :render_user_email      # renders with custom function
+  
+  def render_refund_total
+    @model.refunds.sum { |r| r.amount_total }
+  end
+  
+  def render_user_email
+    @model.user.email
+  end
+end
+</code></pre>
+
+<p>It was these custom overrides where N+1s were most pervasive. Models used an ORM similar to ActiveRecord or Sequel that lazily loaded related records, and rendering would more often than not require loading relations. Custom overrides often rendered subresources of their own, each of which might have its own N+1s, amplifying expense to unbounded proportions.</p>
+
+<h3 id="dynamic-aggregates" class="link"><a href="#dynamic-aggregates">Dynamic aggregates</a></h3>
+
+<p>This is where the innovation came in. Ruby has a construct called <a href="https://docs.ruby-lang.org/en/master/Fiber.html">fibers</a> which are coroutines with a smaller memory footprint than a thread (using only small 4 kB stacks), and which can be paused and started again. The devised scheme:</p>
+
+<ul>
+<li>Every custom <code>#render_*</code> override would be wrapped in a fiber during invocation.</li>
+<li>If the fiber called into the database layer, it&rsquo;d be paused. Its &ldquo;intent&rdquo; to query was recorded, and the next fiber started.</li>
+<li>After every fiber was either paused or completed, paused fibers were examined and their database intents aggregated into batch operations.</li>
+<li>Batch operations were invoked. Their results were disaggregated, and the appropriate data distributed back to each parked fiber.</li>
+<li>Paused fibers were continued. If new database calls were made, the sequence would start over again.</li>
+</ul>
+
+<p>So from the example above, if 10 charges were rendered that mapped to 10 separate users, the users were bulked loaded with <code>user_id IN (?, ?, ?, ...)</code> instead of a single <code>user_id = ?</code>, but each fiber would get back a single account as if it&rsquo;d performed a point load.</p>
+
+<pre><code class="language-ruby">class Charge &lt; APIResource
+  ...
+  
+  def render_user_email
+    #
+    # fiber paused, N charge renders become `user_id IN (?, ?, ?)`, results
+    # disaggregated and handed to fibers, which are then continued
+    #
+    @model.user.email   
+  end
+end
+</code></pre>
+
+<p><img src="/assets/images/two-phase-render/fibers.svg" alt="Loading data via fibers."></p>
+
+<p>The system had broad limitations (e.g. only point loads could be aggregated; no complex queries were supported), but despite some gnarly code, it worked, and helped knock considerable latency off API calls.</p>
+
+<p>Importantly, options were limited and this was one of the few ways to have a large effect across millions of lines of code. The time where the situation could&rsquo;ve been rescued with a prettier/more optimal abstraction was long since past.</p>
+
+<hr />
+
+<h2 id="rails-strict-loading" class="link"><a href="#rails-strict-loading">Rails strict loading</a></h2>
+
+<p>N+1s are a constant threat in frameworks like ActiveRecord where lazy loading is common. Lazy loading is preventable with eager loading like <code>#includes</code> / <code>#eager_load</code> / <code>#preload</code>, but is difficult to guarantee because even if all relations were eager loaded initially, it’s easy to accidentally regress as a new lazy load is introduced.</p>
+
+<p>To help ratchet down on the problem, <a href="https://rubyonrails.org/2020/12/9/Rails-6-1-0-release#strict-loading-associations">Rails 6.1 introduced <strong>strict loading</strong></a>, wherein lazy loading becomes an error. The idea is that tests will exercise code which will fail if it performs a lazy load, allowing all instances of it to be banished before deployment.</p>
+
+<pre><code class="language-ruby">config.active_record.strict_loading_by_default = true
+</code></pre>
+
+<pre><code class="language-ruby">class Article &lt; ApplicationRecord
+  self.strict_loading_by_default = true
+
+  has_many :comments
+end
+</code></pre>
+
+<p>Strict loading is an important feature and <em>major</em> innovation in this area, but not a panacea. Test coverage needs to be substantial to make sure problems are caught before hitting production.</p>
+
+<hr />
+
+<h2 id="go-verbosity" class="link"><a href="#go-verbosity">Loading data in Go, exceptional verbosity</a></h2>
+
+<p>This brings us to Go, where loading data is hard even without considering N+1s.</p>
+
+<p>Go can aptly be described as a newer, safer C, but with even less flexibility. You couldn’t write a good ORM for the language if you wanted to (they do exist, but rely on a lot of untyped <code>any</code> shenanigans, which defeats the type advantages of Go in the first place since problems are only caught at runtime), and in the absence of one, the Go philosophy is to avoid abstraction. If you need something like an API resource, piece it together query-by-query, with requisite <code>if err != nil { ... }</code> blocks after every statement.</p>
+
+<p>For larger applications with dozens or hundreds of associations, the default result is a breathtaking amount of boilerplate to accomplish what would be a modest amount of code in a language with more succinct syntax and a dynamic ORM.</p>
+
+<p>The increased verbosity does nothing to make N+1s less likely, which are still easy to introduce in a loop, especially with layers of indirection. It also makes them harder to fix because there might be a lot of refactoring involved. One of the first bugs I ever fixed coming onto the job was an N+1:</p>
+
+<pre><code class="language-git-commit">commit de58e3552eaef78c9b3d7779ddf9c646d5009985
+Author: Brandur &lt;brandur@brandur.org&gt;
+Date:   Thu Jun 3 13:06:56 2021 -0700
+
+    Fix N+1 query getting replicas on cluster list
+
+    We currently have an N+1 situation when listing clusters wherein we query
+    replicas for every cluster picked up in the original list. This leads to
+    poor performance where a user has many clusters.
+
+    Here we fix the problem by introducing a new query that's able to select
+    replicas based on a set of input IDs, and after fetching them, we assign
+    them to cluster objects appropriately.
+</code></pre>
+
+<p>It was about as classic of a mistake as is possible. A query in a loop:</p>
+
+<pre><code class="language-go">for _, cluster := range clusters {
+    replicas, err := svc.getReplicasByClusterID(ctx, svc.executor(), cluster.ID)
+
+    if err != nil {
+        plog.Logger(ctx).Errorf(&quot;could not retrieve replicas for cluster id=[%s]: %s&quot;,
+            cluster.ID, err.Error())
+        continue
+    }
+
+    cluster.Replicas = replicas
+}
+</code></pre>
+
+<p>This one&rsquo;s is easy to spot, but once queries are folded into functions and other abstractions, they get less visible and harder to address.</p>
+
+<p>The fix was to query many clusters at once before the loop, and piece them together inside of it, requiring an impressive amount of code for quite a commonplace operation. (This was before generics arrived in 1.18, so even basic tasks like mapping a slice to a keyed map wasn&rsquo;t possible with less than four lines of code.)</p>
+
+<pre><code class="language-go">// Code in this block retrieves any replicas for these clusters and assigns
+// them appropriately. All replicas are selected in one query to avoid an N+1
+// problem. It would be nice to generalize this pattern because it's not pretty.
+{
+    clusterIDs := make([]pgtype.UUID, len(clusters))
+    for i, cluster := range clusters {
+        clusterIDs[i] = db.MakeUUID(cluster.ID).UUID
+    }
+
+    replicas, err := svc.getReplicasByClusterIDs(ctx, svc.executor(), clusterIDs)
+    if err != nil {
+        return nil, err
+    }
+
+    clusterMap := make(map[string]*dbops.Cluster)
+    for _, cluster := range clusters {
+        clusterMap[cluster.ID] = cluster
+    }
+
+    for _, replica := range replicas {
+        cluster := clusterMap[replica.ClusterID]
+        cluster.Replicas = append(cluster.Replicas, replica)
+    }
+}
+</code></pre>
+
+<p>Beyond the eyesore, this case-by-case approach doesn&rsquo;t scale well code wise either. Even this example for a single API resource with one sub-list is already messy. What would happen for one with dozens of subresources, each of which might have dozen of subresources of their own? Then add a half dozen different developers into the equation, none of whom will have perfect insight into or understanding of code that anyone else wrote.</p>
+
+<p>Despite Go&rsquo;s ad nauseum verbosity, it&rsquo;s no less susceptible to N+1s than a language heavy in metaprogramming like Ruby.</p>
+
+<hr />
+
+<h2 id="two-phase" class="link"><a href="#two-phase">Two-phase load and render</a></h2>
+
+<p>This is where our generalized data loading pattern comes in. It doesn&rsquo;t make N+1s impossible, but it forces developers to break convention to introduce them, making adding a new one harder than not doing so.</p>
+
+<p>As the name suggests, it&rsquo;s broken down into two distinct render phases:</p>
+
+<ol>
+<li><p><strong>Load phase:</strong> Generates a <strong>load bundle</strong> from the database containing everything needed to render an <strong>arbitrary number</strong> of resources. Load phases always load data for N resources, even if only a single one is being rendered.</p></li>
+
+<li><p><strong>Render phase:</strong> Using a load bundle, renders a single resource. No database access is allowed.</p></li>
+</ol>
+
+<p>The key insight is that the load phase knows how to load data to a bundle that&rsquo;s sufficient to render N resources. For a list endpoint, render may then be called using that bundle for N resources in the list. For a point retrieval endpoint, it&rsquo;ll render only one resource. Either way, the process is the same.</p>
+
+<p><img src="/assets/images/two-phase-render/render_load_bundle.svg" alt="Rendering a load bundle."></p>
+
+<p>Let&rsquo;s look at a basic example. A product API resource, each of which has one admin and belongs to a team:</p>
+
+<pre><code class="language-go">package apiresourcekind
+
+type Product struct {
+    apiresource.APIResourceBase
+
+    ID         uuid.UUID `json:&quot;id&quot;`
+    Name       string    `json:&quot;name&quot;`
+    OwnerID    uuid.UUID `json:&quot;owner_id&quot;`
+    OwnerEmail string    `json:&quot;owner_email&quot;`
+    TeamID     uuid.UUID `json:&quot;team_id&quot;`
+    TeamName   string    `json:&quot;team_email&quot;`
+}
+</code></pre>
+
+<pre><code class="language-go">//
+// Phase 1: Load data into a bundle
+//
+
+type ProductLoadBundle struct {
+    accounts map[uuid.UUID]*dbsqlc.Account // account ID -&gt; account
+    teams    map[uuid.UUID]*dbsqlc.Team    // team ID -&gt; team
+}
+
+func (_ *Product) LoadBundle(
+    ctx context.Context, e db.Executor, baseParams *pbaseparam.BaseParams, products []*dbsqlc.Product
+) (*ProductLoadBundle, error) {
+    var (
+        bundle  = &amp;ProductLoadBundle{}
+        queries = dbsqlc.New(e)
+    )
+
+    // Load owners for all products, map them in bundle by ID.
+    {
+        accounts, err := queries.AccountGetByIDMany(ctx,
+            sliceutil.Map(products, func(p *dbsqlc.Product) uuid.UUID { return p.OwnerID }))
+        if err != nil {
+            return nil, xerrors.Errorf(&quot;error getting accounts: %w&quot;, err)
+        }
+        bundle.accounts = sliceutil.KeyBy(accounts, func(a *dbsqlc.Account) uuid.UUID { return a.ID })
+    }
+
+    // Load teams for all products, map them in bundle by ID.
+    {
+        teams, err := queries.TeamGetByIDMany(ctx,
+            sliceutil.Map(products, func(p *dbsqlc.Product) uuid.UUID { return p.TeamID }))
+        if err != nil {
+            return nil, xerrors.Errorf(&quot;error getting teams: %w&quot;, err)
+        }
+        bundle.teams = sliceutil.KeyBy(teams, func(t *dbsqlc.Team) uuid.UUID { return t.ID })
+    }
+
+    return bundle, nil
+}
+</code></pre>
+
+<p>(Once again, please forgive the verbosity &ndash; there is literally no way to make this code more succinct in Go. It&rsquo;s already boiled down as far as possible.)</p>
+
+<p><img src="/assets/images/two-phase-render/product_load_bundle.svg" alt="Product load bundle."></p>
+
+<pre><code class="language-go">//
+// Phase 2: Use a bundle to render a single resource
+//
+
+func (_ *Product) Render(
+    ctx context.Context, baseParams *pbaseparam.BaseParams, bundle *ProductLoadBundle, product *dbsqlc.Product
+) (*Product, error) {
+    return &amp;Product{
+        ID:         product.ID,
+        Name:       product.Name,
+        OwnerID:    product.OwnerID,
+        OwnerEmail: bundle.accounts[product.OwnerID].Email,
+        TeamID:     product.TeamID,
+        TeamName:   bundle.teams[product.TeamID].Name,
+    }, nil
+}
+</code></pre>
+
+<p>A <code>Product</code> is rendered from a <code>ProductLoadBundle</code> bundle and <code>dbsqlc.Product</code> database model. Some properties like <code>ID</code> and <code>Name</code> are inherent to the product itself and are reflected directly into the API resource, but others like <code>OwnerEmail</code> and <code>TeamName</code> are only accessible by loading other database records and accessing their properties.</p>
+
+<p>So, the full render process is:</p>
+
+<ol>
+<li><code>LoadBundle</code> is invoked once (regardless of the number of products being rendered).
+
+<ul>
+<li>Owner and team records are loaded in bulk for every product (e.g. <code>queries.AccountGetByIDMany</code> is generated by <a href="/sqlc">sqlc</a>, and maps to roughly <code>SELECT * FROM account WHERE id = any(@id::uuid[])</code>).</li>
+<li>Owners and teams are placed into maps on <code>ProductLoadBundle</code> key to their IDs.</li>
+</ul></li>
+<li><code>Render</code> is invoked for each product individually, but reusing the same load bundle from (1).
+
+<ul>
+<li>Properties like <code>ID</code> and <code>Name</code> map directly from model to API resource.</li>
+<li>Indirect properties like <code>OwnerEmail</code> and <code>TeamName</code> are pulled off the records added to the load bundle in (1).</li>
+</ul></li>
+</ol>
+
+<h3 id="renderable" class="link"><a href="#renderable">Renderable</a></h3>
+
+<p>Implementing a full two-phase render involves a fair bit of code (again, it&rsquo;s Go), but once it&rsquo;s done, that type of API resource can easily be rendered from anywhere else:</p>
+
+<pre><code class="language-go">resource, err := apiresource.Render[*apiresourcekind.Product](
+    ctx, tx, svc.BaseParams, product
+)
+if err != nil {
+    return nil, err
+}
+</code></pre>
+
+<p>And rendering many API resources at once (like on a list endpoint) looks like:</p>
+
+<pre><code class="language-go">resources, err := apiresource.RenderMany[*apiresourcekind.Product](
+    ctx, tx, svc.BaseParams, products
+)
+if err != nil {
+    return nil, err
+}
+</code></pre>
+
+<p>Returned API resources implement <code>Renderable</code>, which holds types for bundle, model, and API resource:</p>
+
+<pre><code class="language-go">package apiresource
+
+// Renderable is an API resource that can be rendered by Render or RenderMany.
+type Renderable[TLoadBundle any, TModel any, TResource any] interface {
+    // LoadBundle loads a load bundle for the given models, usually from a
+    // database, which can then be used along with a model to render a full API
+    // resource.
+    //
+    // It may seem odd that this takes a slice of models instead of a model, but
+    // this is for a good reason: it lets us batch load all data dependencies
+    // all at once instead of loading them one-by-one, causing an N+1 problem.
+    LoadBundle(ctx context.Context, e db.Executor, baseParams *pbaseparam.BaseParams, models []TModel) (TLoadBundle, error)
+
+    // Render renders an API resource using a load bundle and model as input.
+    Render(ctx context.Context, baseParams *pbaseparam.BaseParams, bundle TLoadBundle, model TModel) (TResource, error)
+}
+</code></pre>
+
+<p>From there, implementations for <code>Render</code> and <code>RenderMany</code> are trivial, each loading a bundle once, and then rendering either a single or slice of API resources:</p>
+
+<pre><code class="language-go">package apiresource
+
+// Render renders an API resource.
+//
+// The type parameters may appear to be in a weird order as you might expect
+// TModel before TRenderable, but it's like this for a good reason. Type
+// parameters that can be inferred can be omitted, and in general use of Render
+// only TRenderable needs to be included. Both TModel and TRenderable are
+// inferred and should be omitted.
+func Render[TRenderable Renderable[TLoadBundle, TModel, TRenderable], TLoadBundle any, TModel any](
+    ctx context.Context, e db.Executor, baseParams *pbaseparam.BaseParams, model TModel,
+) (TRenderable, error) {
+    var renderable TRenderable
+
+    bundle, err := renderable.LoadBundle(ctx, e, baseParams, []TModel{model})
+    if err != nil {
+        return renderable, xerrors.Errorf(&quot;error loading bundle: %w&quot;, err)
+    }
+
+    resource, err := renderable.Render(ctx, baseParams, bundle, model)
+    if err != nil {
+        return renderable, xerrors.Errorf(&quot;error rendering resource: %w&quot;, err)
+    }
+
+    return resource, nil
+}
+
+// RenderMany is similar to Render, but renders many API resources at once.
+func RenderMany[TRenderable Renderable[TLoadBundle, TModel, TRenderable], TLoadBundle any, TModel any](
+    ctx context.Context, e db.Executor, baseParams *pbaseparam.BaseParams, models [TModel,
+) ([]TRenderable, error) {
+    var renderable TRenderable
+
+    bundle, err := renderable.LoadBundle(ctx, e, baseParams, models)
+    if err != nil {
+        return nil, xerrors.Errorf(&quot;error loading bundle: %w&quot;, err)
+    }
+
+    resources := make([]TRenderable, len(models))
+
+    for i := range resources {
+        resources[i], err = renderable.Render(ctx, baseParams, bundle, models[i])
+        if err != nil {
+            return nil, xerrors.Errorf(&quot;error rendering resource: %w&quot;, err)
+        }
+    }
+
+    return resources, nil
+}
+</code></pre>
+
+<p><strong>Edit (2024/06/14):</strong> This section was updated after <a href="https://github.com/roman-vanesyan">Roman</a> <a href="https://github.com/brandur/sorg/issues/368">pointed out</a> that by swapping the positions of two generic parameters, most of them can be inferred by the compiler, and <code>Render</code> can be called with only a single generic parameter.</p>
+
+<h3 id="nested-resources" class="link"><a href="#nested-resources">Nested resources</a></h3>
+
+<p>But what about subresources? If we need to call <code>apiresource.Render</code> inside the <code>Render</code> implementation of another resource, N+1s boomerang right back.</p>
+
+<p>This is where the pattern shines. N+1s are avoided by composing load bundles onto <em>other load bundles</em> so the <code>Load</code> implementation of a resource invokes <code>Load</code> for its subresources as well, always ensuring that there is never more than one <code>Load</code> per resource type.</p>
+
+<p>This is best demonstrated by example. Let&rsquo;s augment <code>Product</code> above so that it renders a list of <code>Widget</code> subresources. Widgets need to do some data loading of their own, to get the location of the factory they&rsquo;re produced at. <code>Widget</code>&rsquo;s <code>Renderable</code> implementation (widget is a leaf resource so there&rsquo;s nothing exotic here):</p>
+
+<pre><code class="language-go">package apiresourcekind
+
+type Widget struct {
+	apiresource.APIResourceBase
+
+	ID              uuid.UUID `json:&quot;id&quot;`
+	FactoryID       uuid.UUID `json:&quot;factory_id&quot;`
+	FactoryLocation string    `json:&quot;factory_location&quot;`
+	Name            string    `json:&quot;name&quot;`
+}
+
+//
+// Renderable implementation
+//
+
+type WidgetLoadBundle struct {
+	factories map[uuid.UUID]*dbsqlc.Factory // factory ID -&gt; factory
+}
+
+func (_ *Widget) LoadBundle(ctx context.Context, e db.Executor, baseParams *pbaseparam.BaseParams, widgets []*dbsqlc.Widget) (*WidgetLoadBundle, error) {
+	var (
+		bundle  = &amp;WidgetLoadBundle{}
+		queries = dbsqlc.New(e)
+	)
+
+	// Load factories for all widgets, map them in bundle by ID.
+	{
+		factories, err := queries.FactoryGetByIDMany(ctx,
+			sliceutil.Map(widgets, func(w *dbsqlc.Widget) uuid.UUID { return w.FactoryID }))
+		if err != nil {
+			return nil, xerrors.Errorf(&quot;error getting factories: %w&quot;, err)
+		}
+		bundle.factories = sliceutil.KeyBy(factories, func(f *dbsqlc.Factory) uuid.UUID { return f.ID })
+	}
+
+	return bundle, nil
+}
+
+func (_ *Widget) Render(ctx context.Context, baseParams *pbaseparam.BaseParams, bundle *WidgetLoadBundle, widget *dbsqlc.Widget) (*Widget, error) {
+	return &amp;Widget{
+		ID:              widget.ID,
+		FactoryID:       widget.FactoryID,
+		FactoryLocation: bundle.factories[widget.FactoryID].Location,
+		Name:            widget.Name,
+	}, nil
+}
+</code></pre>
+
+<p><img src="/assets/images/two-phase-render/product_load_bundle_with_widget.svg" alt="Product load bundle with internalized widget load bundle."></p>
+
+<p>Now, back to product&rsquo;s (the parent resource) <code>Renderable</code> implementation, now modified to include widgets. <code>WidgetLoadBundle</code> is embedded on <code>ProductLoadBundle</code> and populated on <code>Load</code>. Product&rsquo;s <code>Render</code> invokes <code>Render</code> for each of its embedded widgets, passing through the common load bundle:</p>
+
+<pre><code class="language-go">package apiresourcekind
+
+type Product struct {
+	apiresource.APIResourceBase
+
+	ID         uuid.UUID `json:&quot;id&quot;`
+	Name       string    `json:&quot;name&quot;`
+	OwnerID    uuid.UUID `json:&quot;owner_id&quot;`
+	OwnerEmail string    `json:&quot;owner_email&quot;`
+	TeamID     uuid.UUID `json:&quot;team_id&quot;`
+	TeamName   string    `json:&quot;team_email&quot;`
+	Widgets    []*Widget `json:&quot;widget&quot;`     // NEW!!
+}
+
+//
+// Renderable implementation
+//
+
+type ProductLoadBundle struct {
+	accounts     map[uuid.UUID]*dbsqlc.Account  // account ID -&gt; account
+	teams        map[uuid.UUID]*dbsqlc.Team     // team ID -&gt; team
+	widgetBundle *WidgetLoadBundle              // &lt;-- the product load bundle has a widget load bundle!
+	widgets      map[uuid.UUID][]*dbsqlc.Widget // product ID -&gt; widgets
+}
+
+func (_ *Product) LoadBundle(ctx context.Context, e db.Executor, baseParams *pbaseparam.BaseParams, products []*dbsqlc.Product) (*ProductLoadBundle, error) {
+	var (
+		bundle  = &amp;ProductLoadBundle{}
+		queries = dbsqlc.New(e)
+	)
+
+    ...
+
+	// Load widgets for all products, group them in bundle by product ID, and load widget bundle.
+	{
+		widgets, err := queries.WidgetGetByProductIDMany(ctx,
+			sliceutil.Map(products, func(p *dbsqlc.Product) uuid.UUID { return p.ID }))
+		if err != nil {
+			return nil, xerrors.Errorf(&quot;error getting widgets: %w&quot;, err)
+		}
+		bundle.widgets = sliceutil.GroupBy(widgets, func(w *dbsqlc.Widget) uuid.UUID { return w.ProductID })
+
+		bundle.widgetBundle, err = (&amp;Widget{}).LoadBundle(ctx, e, baseParams, widgets)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	return bundle, nil
+}
+
+func (_ *Product) Render(ctx context.Context, baseParams *pbaseparam.BaseParams, bundle *ProductLoadBundle, product *dbsqlc.Product) (*Product, error) {
+	// Render widget subresources.
+	var widgetResources []*Widget
+	if widgets, ok := bundle.widgets[product.ID]; ok {
+		widgetResources := make([]*Widget, len(widgets))
+		for i, widget := range widgets {
+			var err error
+			widgetResources[i], err = (&amp;Widget{}).Render(ctx, baseParams, bundle.widgetBundle, widget)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	return &amp;Product{
+		ID:         product.ID,
+		Name:       product.Name,
+		OwnerID:    product.OwnerID,
+		OwnerEmail: bundle.accounts[product.OwnerID].Email,
+		TeamID:     product.TeamID,
+		TeamName:   bundle.teams[product.TeamID].Name,
+		Widgets:    widgetResources,
+	}, nil
+}
+</code></pre>
+
+<p>The beauty of this approach is that even if your resources which have subresources <em>which have subresources</em>, it&rsquo;s still okay. All load bundles map 1:1:1, and regardless of number of resources or hierarchy, we still perform a constant number of database operations. Predictable performance is always maintained.</p>
+
+<h3 id="beyond-go" class="link"><a href="#beyond-go">Beyond Go</a></h3>
+
+<p>Go is special because of its overwhelming verbosity and total lack of dynamic features. Even if we hadn&rsquo;t designed a framework to avoid N+1s, we would&rsquo;ve had to build one to help with basic data loading, so with the two-phase load and render approach we kill two birds with one stone.</p>
+
+<p>With that said, Rails&rsquo; strict loading feature is a bit of an abberation. Many ORMs offer similar dynamic APIs that perform lazy loading, but without safety rails, which practically makes N+1s the default. Common practice is to live with them, and if a particular hot spot becomes a performance problem, to go in and whack-a-mole N+1s one at a time.</p>
+
+<p>The two-phase approach could be extended to other languages to help make N+1s less common and more easily addressable. The syntax above looks intimidating, but once again that&rsquo;s mostly a Go verbosity problem. In most languages, you could do something similar with half the lines of code.</p>
+
+<p>The specific code above is meant more for inspiration than anything else, and I&rsquo;m not providing any particular package prescriptions. But it involves only a few plain Go structs, one interface, and two functions, so it&rsquo;s easy to reproduce.</p>
+]]></content>
+    <published>2024-05-28T20:50:47+02:00</published>
+    <updated>2024-05-28T20:50:47+02:00</updated>
+    <link href="https://brandur.org/two-phase-render"></link>
+    <id>tag:brandur.org,2024-05-28:two-phase-render</id>
+    <author>
+      <name>Brandur Leach</name>
+      <uri>https://brandur.org</uri>
+    </author>
+  </entry>
+  <entry>
+    <title>The Notifier Pattern for Applications That Use Postgres</title>
+    <summary>Maximizing Postgres connection economy by using a single connection per program to receive and distribute all listen/notify notifications.</summary>
+    <content type="html"><![CDATA[<p><a href="https://www.postgresql.org/docs/current/sql-listen.html">Listen/notify in Postgres</a> is an incredible feature that makes itself useful in all kinds of situations. I&rsquo;ve been using it a long time, started taking it for granted long ago, and was somewhat shocked recently looking into MySQL and SQLite to learn that even in 2024, no equivalent exists.</p>
+
+<p>In a basic sense, listen/notify is such a simple concept that it needs little explanation. Clients subscribe on topics and other clients can send on topics, passing a message to each subscribed client. The idea takes only three seconds to demonstrate using nothing more than a psql shell:</p>
+
+<pre><code class="language-sql">=# LISTEN test_topic;
+LISTEN
+Time: 2.828 ms
+
+=# SELECT pg_notify('test_topic', 'test_message');
+ pg_notify
+-----------
+
+(1 row)
+
+Time: 17.892 ms
+Asynchronous notification &quot;test_topic&quot; with payload &quot;test_message&quot; received from server process with PID 98481.
+</code></pre>
+
+<p>But despite listen/notify&rsquo;s relative simplicity, when it comes to applications built on top of Postgres, it&rsquo;s common to use it less than optimally, eating through scarce Postgres connections and with little regard to failure cases.</p>
+
+<hr />
+
+<p>Here&rsquo;s where the <strong>notifier pattern for Postgres</strong> comes in. It&rsquo;s an extremely simple idea, but in my experience, one that&rsquo;s rarely seen in practice. Let&rsquo;s start with these axioms:</p>
+
+<ul>
+<li><p><code>LISTEN</code>s are affixed to specific connections. After listening, the original connection must still be available somewhere to successfully receive messages.</p></li>
+
+<li><p>There may be many components within an application that&rsquo;d like to listen on topics for completely orthogonal uses.</p></li>
+
+<li><p>Despite optimizations over the years, connections in Postgres are still somewhat of a precious, limited resource, and should be conserved. We&rsquo;d like to minimize the number of them required for listen/notify use.</p></li>
+
+<li><p>A single connection can listen on any number of topics.</p></li>
+</ul>
+
+<p>With those stated, we can explain the role of the notifier. Its job is to <strong>hold a single Postgres connection per process, allow other components in the same program to use it to subscribe to any number of topics, wait for notifications, and distribute them to listening components as they&rsquo;re received</strong>.</p>
+
+<p>The &ldquo;single Postgres connection per process&rdquo; piece is key. Use of a notifier keeps the number of Postgres connections dedicated to use with listen/notify down to <strong>one per program</strong>, a major advantage compared to the naive version, which is <em>one connection per topic per program</em>. Especially for languages like Go that make a in-process concurrency easy and cheap, the notifier reduces listen/notify connection overhead to practically nil.</p>
+
+<p><img src="/assets/images/notifier/notifier.svg" alt="Notifier distributing notifications to program components"></p>
+
+<h2 id="implementation" class="link"><a href="#implementation">A few implementation details</a></h2>
+
+<p>From a conceptual standpoint, the notifier&rsquo;s not difficult to understand, and with only this high level description, most readers would be able to implement it themselves. I&rsquo;m not going to go through an implementation in full detail, but let&rsquo;s look at a few important aspects of one. (For a complete reference, you can take a look <a href="https://github.com/riverqueue/river/tree/master/internal/notifier">at River&rsquo;s notifier</a>, which is quite well vetted.)</p>
+
+<p>Here&rsquo;s a listen function to establish a new subscription:</p>
+
+<pre><code class="language-go">// Listen returns a subscription that lets a caller receive values from a
+// notification channel.
+func (l *Notifier) Listen(channel string) *Subscription {
+    l.mu.Lock()
+    defer l.mu.Unlock()
+
+    existingSubs := l.subscriptions[channel]
+
+    sub := &amp;Subscription{
+        channel:        channel,
+        listenChan:     make(chan string, 100),
+        notifyListener: l,
+    }
+    l.subscriptions[channel] = append(existingSubs, sub)
+
+    if len(existingSubs) &gt; 0 {
+        // If there's already another subscription for this channel, reuse its
+        // established channel. It may already be closed (to indicate that the
+        // connection is established), but that's okay.
+        sub.establishedChan = existingSubs[0].establishedChan
+        sub.establishedChanClose = func() {} // no op since not channel owner
+
+        return sub
+    }
+
+    // The notifier will close this channel after it's successfully established
+    // `LISTEN` for the given channel. Gives subscribers a way to confirm a
+    // listen before moving on, which is especially useful in tests.
+    sub.establishedChan = make(chan struct{})
+    sub.establishedChanClose = sync.OnceFunc(func() { close(sub.establishedChan) })
+
+    l.channelChanges = append(l.channelChanges,
+        channelChange{channel, sub.establishedChanClose, channelChangeOperationListen})
+
+    // Cancel out of blocking on WaitForNotification so changes can be processed
+    // immediately.
+    l.waitForNotificationCancel() 
+
+    return sub
+}
+</code></pre>
+
+<p>A few key details to notice:</p>
+
+<ul>
+<li><p>Subscriptions use a <strong>buffered channel</strong> like <code>make(chan string, 100)</code> and <strong>non-blocking sends</strong> (using <code>select</code> with <code>default</code>). A notifier may receive a high volume of notifications, and if it were to block on every component successfully receiving and processing each one, it could easily fall behind. Instead, a received notification is sent into the channel using a non-blocking send. The non-blocking send means that the send operation will never block: instead the notification is discarded if the channel is full. The buffer provides a tunable amount of slack to make sure this won&rsquo;t happen too easily. It&rsquo;s each component&rsquo;s job to make sure its processing its inbox in a timely manner. This is important because even in the event of one component falling behind, the system as a whole stays healthy.</p></li>
+
+<li><p>Multiple components may want to subscribe to the same topic. Since only one connection is in use, the notifier only needs to issue one <code>LISTEN</code> per topic. Internally, it organizes subscriptions by topic, and if it notices that a topic already exists, a new subscription is added without issuing <code>LISTEN</code>.</p></li>
+
+<li><p>Subscriptions provide an <strong>established channel</strong> that&rsquo;s closed when a <code>LISTEN</code> has been successfully issued and the notifier is up and listening. This isn&rsquo;t strictly necessary for most production uses, but it&rsquo;s invaluable for use in testing. If a test case issues <code>pg_notify</code> before the notifier has started listening, that notification is lost &ndash; a problem that can lead to tortuous test intermittency <sup id="footnote-1-source"><a href="#footnote-1">1</a></sup>. Instead, a test case tells the notifier to listen, <em>waits for the listen to succeed</em>, then moves on to send <code>pg_notify</code>.</p></li>
+</ul>
+
+<pre><code class="language-go">// EstablishedC is a channel that's closed after the notifier's successfully
+// established a connection. This is especially useful in test cases, where it
+// can be used to wait for confirmation that not only that the listener is
+// started, but that it's successfully established started listening on a
+// channel before continuing. For a new subscription on an already established
+// channel, EstablishedC is already closed, so it's always safe to wait on it.
+//
+// There's no full guarantee that the notifier can ever successfully establish a
+// listen, so callers will usually want to `select` on it combined with a
+// context done, a stop channel, and/or a timeout.
+//
+// The channel is always closed as a notifier is stopping.
+func (s *Subscription) EstablishedC() &lt;-chan struct{} { return s.establishedChan }
+</code></pre>
+
+<h3 id="interruptible-receives" class="link"><a href="#interruptible-receives">Interruptible receives</a></h3>
+
+<p>There&rsquo;s no standard SQL for waiting for a notification. Typically, it&rsquo;s accomplished using a special driver-level function like <a href="https://pkg.go.dev/github.com/jackc/pgx/v5#Conn.WaitForNotification">Pgx&rsquo;s <code>WaitForNotification</code></a>.</p>
+
+<p>These commonly block until receiving a notification, which can be problem since we&rsquo;re only using a single connection. What if the notifier is in a blocking receive loop, but another component wants to add a new subscription that requires <code>LISTEN</code> be issued?</p>
+
+<p>You&rsquo;ll want to handle this case by making sure that the wait loop is interruptible. Here&rsquo;s one way to accomplish that in Go:</p>
+
+<pre><code class="language-go">func (l *Notifier) runOnce(ctx context.Context) error {
+    if err := l.processChannelChanges(ctx); err != nil {
+        return err
+    }
+
+    // WaitForNotification is a blocking function, but since we want to wake
+    // occasionally to process new `LISTEN`/`UNLISTEN` operations, we put a
+    // context deadline on the listen, and as it expires don't treat it as an
+    // error unless it's unrelated to context expiration.
+    notification, err := func() (*pgconn.Notification, error) {
+        const listenTimeout = 30 * time.Second
+
+        ctx, cancel := context.WithTimeout(ctx, listenTimeout)
+        defer cancel()
+
+        // Provides a way for the blocking wait to be cancelled in case a new
+        // subscription change comes in.
+        l.mu.Lock()
+        l.waitForNotificationCancel = cancel
+        l.mu.Unlock()
+
+        notification, err := l.conn.WaitForNotification(ctx)
+        if err != nil {
+            return nil, xerrors.Errorf(&quot;error waiting for notification: %w&quot;, err)
+        }
+
+        return notification, nil
+    }()
+    if err != nil {
+        // If the error was a cancellation or the deadline being exceeded but
+        // there's no error in the parent context, return no error.
+        if (errors.Is(err, context.Canceled) ||
+            errors.Is(err, context.DeadlineExceeded)) &amp;&amp; ctx.Err() == nil {
+            return nil
+        }
+
+        return err
+    }
+
+    l.mu.RLock()
+    defer l.mu.RUnlock()
+
+    // Notify subscribers (this is a no-op if no subs/empty slice).
+    for _, sub := range l.subscriptions[notification.Channel] {
+        sub.listenChan &lt;- notification.Payload
+    }
+
+    return nil
+}
+</code></pre>
+
+<p>The inner closure calls into <code>WaitForNotification</code>, but has a default context timeout of 30 seconds that automatically cycles the function periodically. It also stores the special context cancellation function <code>l.waitForNotificationCancel</code>.</p>
+
+<p>When <code>Listen</code> is invoked and a new subscription needs to be added, <code>l.waitForNotificationCancel</code> is called. The wait is cancelled immediately, new subscriptions are processed, and the closure is reentered to wait anew.</p>
+
+<h3 id="let-it-crash" class="link"><a href="#let-it-crash">Let it crash</a></h3>
+
+<p>Given there&rsquo;s now a single master connection that&rsquo;s handling all notifications for a program, it&rsquo;s fairly critical that its health be monitored, and the notifier reacts appropriately. If not, all uses of listen/notify would degrade simultaneously.</p>
+
+<p>The obvious way to react would be to close the connection, use a connection pool to procure a new connection, reissue <code>LISTEN</code>s for each active subscription, then reenter the wait loop.</p>
+
+<p>It can be a little tricky sometimes to guarantee that state is reset cleanly, so another possibility is to adhere to the &ldquo;let it crash&rdquo; school of thought. If the connection becomes irreconcilably unhealthy, stop the program, and have it come back to a healthy state by virtue of its normal start up.</p>
+
+<pre><code class="language-go">// If the notifier gets unhealthy, restart the worker. This will generally
+// never happen as the notifier has a built-in retry loop that try its best
+// to keep established before giving up.
+notifier.AddUnhealthyCallback(closeShutdown)
+</code></pre>
+
+<p>We&rsquo;ve found this sort of edge to be so rare (I&rsquo;ve only seen it happen once in a year+ of use) that letting the program crash when it does happen hasn&rsquo;t produced any undue disruption.</p>
+
+<h2 id="pgbouncer" class="link"><a href="#pgbouncer">PgBouncer</a></h2>
+
+<p>Using <a href="https://www.pgbouncer.org/features.html">PgBouncer</a>, <code>LISTEN</code> is only supported using session pooling (as opposed to transaction pooling) because notifications are only sent to the original session that issued a <code>LISTEN</code> for them.</p>
+
+<p>Use of a notifier requires an app to dedicate a single connection per program for listen/notify, but every other part of the application is free to use PgBouncer in transaction pooling or statement pooling mode, thereby maximizing the efficiency of connection use.</p>
+
+
+]]></content>
+    <published>2024-05-06T07:54:07+02:00</published>
+    <updated>2024-05-06T07:54:07+02:00</updated>
+    <link href="https://brandur.org/notifier"></link>
+    <id>tag:brandur.org,2024-05-06:notifier</id>
+    <author>
+      <name>Brandur Leach</name>
+      <uri>https://brandur.org</uri>
+    </author>
+  </entry>
+  <entry>
+    <title>Web APIs: Enriched DX By Disallowing Unknown Fields</title>
+    <summary>Using Go&amp;rsquo;s &lt;code&gt;DisallowUnknownFields&lt;/code&gt; option to improve an API&amp;rsquo;s integration experience by making paramter naming mistakes faster to resolve.</summary>
+    <content type="html"><![CDATA[<p>Go&rsquo;s JSON library provides the <a href="https://pkg.go.dev/encoding/json#Decoder.DisallowUnknownFields">option <code>DisallowUnknownFields</code></a> which even if not intuitively obvious, is handy for adding a layer of improved DX to web APIs. As the name would suggest, it causes a decoder to error when encountering a property in a JSON object being decoded that&rsquo;s not present in the struct being decoded to.</p>
+
+<pre><code class="language-go">type Request struct {
+    Message string `json:&quot;message&quot;`
+}
+
+data := `{&quot;message&quot;:&quot;Hello.&quot;,&quot;unknown&quot;:&quot;Not a field on the struct.&quot;}`
+
+decoder := json.NewDecoder(bytes.NewReader([]byte(data)))
+decoder.DisallowUnknownFields()
+
+var req Request
+if err := decoder.Decode(&amp;req); err != nil {
+    log.Fatal(err) // json: unknown field &quot;unknown&quot;
+}
+</code></pre>
+
+<hr />
+
+<p>When a user is integrating a web API, especially in the beginning, it&rsquo;s common for the initial prototype to be written by a human, and humans are prone to making mistakes. Say you&rsquo;re trying to programmatically procure an access token against <code>POST /access-tokens</code>. The endpoint takes an optional parameter called <code>expires_in</code> which is a number of seconds after which the new access token will expire automatically. By virtue of reading the documentation slightly wrong, you&rsquo;re accidentally sending <code>expires: 3600</code> instead of <code>expires_in: 3600</code>. The result is that your requested expiry time is silently ignored, not only producing the wrong result, but possibly even a security leak as your account accidentally amasses access tokens that never expire.</p>
+
+<p><code>DisallowUnknownFields</code> widely fixes this class of mistake for all an API&rsquo;s users. Some code extracted from our API:</p>
+
+<pre><code class="language-go">decoder := json.NewDecoder(bytes.NewReader(rawPayload))
+
+// Balks if finding fields in the request payload that don't map to anything
+// in the target request structure. Acts as a small DX aid for users who may
+// have accidentally misnamed a field.
+//
+// Specific API endpoints can invert this behavior through and option while
+// defining the endpoint.
+if !allowUnknownJSONFields {
+        decoder.DisallowUnknownFields()
+}
+
+if err := decoder.Decode(v); err != nil {
+    apierror.NewBadRequestError(
+        r.Context(),
+        fmt.Sprintf(&quot;Invalid JSON in request body: %s.&quot;, err),
+    ).Write(r.Context(), w)
+    return nil, false
+}
+</code></pre>
+
+<p>Now, sending <code>expires</code> instead of <code>expires_in</code> is an error that tells the user exactly what&rsquo;s wrong:</p>
+
+<pre><code class="language-sh">$ curl -i -H &quot;Authorization: Bearer $CRUNCHY_API_KEY&quot; \
+    -H &quot;Content-Type: application/json&quot;
+    -X POST $CRUNCHY_API_URL/access-tokens -d '{&quot;expires&quot;:3600}'
+
+HTTP/2 400
+{
+    &quot;message&quot;:&quot;Invalid JSON in request body: json: unknown field \&quot;expires\&quot;.&quot;,
+    &quot;request_id&quot;:&quot;5d2078fe-6ea5-4f41-816e-4717cf6c22b7&quot;
+}
+</code></pre>
+
+<p>It&rsquo;s a feature that&rsquo;s not needed every day, but it&rsquo;s easy to implement, and the day it is, it&rsquo;ll save hours worth of time and frustration.</p>
+
+<h2 id="caveats-and-edges" class="link"><a href="#caveats-and-edges">Caveats and edges</a></h2>
+
+<p>There are a few sharp edges to be aware of. They&rsquo;re easy to avoid once you know about them, but aren&rsquo;t totally apparent for those integrating the pattern for the first time.</p>
+
+<h3 id="safely-on" class="link"><a href="#safely-on">Turning it on safely</a></h3>
+
+<p>If you have an existing API with existing users, <code>DisallowUnknownFields</code> isn&rsquo;t universally safe to turn on because there may be integrations out there that have been sending invalid JSON fields for years, but which was never a problem before. Those previously happy users become unhappy when disallowing unknown fields suddenly breaks all their requests.</p>
+
+<p>You can still turn it on, but doing so takes a few more steps:</p>
+
+<ul>
+<li><p>Start by organizing the API by pre and post <code>DisallowUnknownFields</code>. New API endpoints get the check automatically while existing ones default to it off.</p></li>
+
+<li><p>Add logging probes to existing endpoints that fire when they encounter an unknown parameter. Search your logs for these later to see what unknown parameters are present, if any, and how many.</p></li>
+</ul>
+
+<pre><code class="language-go">if err := decoder.Decode(v); err != nil {
+    if strings.Contains(err.Error(), &quot;unknown field&quot;) {
+        plog.Logger(ctx).WithFields(logrus.Fields{
+            &quot;api_endpoint_method&quot;: r.Method,
+            &quot;api_endpoint_path&quot;:   r.URL.Path,
+        }).Warnf(&quot;Unknown field error: %s.&quot;, err)
+
+        decoderAllowingUnknown := json.NewDecoder(bytes.NewReader(rawPayload))
+        err = decoderAllowingUnknown.Decode(v)
+    }
+
+    if err != nil {
+        apierror.NewBadRequestError(
+            r.Context(),
+            fmt.Sprintf(&quot;Invalid JSON in request body: %s.&quot;, err),
+        ).Write(r.Context(), w)
+        return nil, false
+    }
+}
+</code></pre>
+
+<ul>
+<li>Reaching out to individual users and asking them to correct bad parameters is possible, but probably more trouble than it&rsquo;s worth. A cheaper solution is to grandfather in existing errors by adding hidden fields to JSON structs that&rsquo;ll let <code>DisallowUnknownFields</code> be enabled for the endpoint, but keep existing integrations compatible.</li>
+</ul>
+
+<pre><code class="language-go">// Request parameters for creating a new access token.
+type AccessTokenCreateRequest struct {
+    ...
+
+    // When activating strict JSON parameter validation we found that Customer X
+    // was accidentally sending `expires` instead of `expires_in`. We've asked
+    // them to stop, but in the meantime we allow this parameter so we don't
+    // break them.
+    Expires int `json:&quot;expires&quot; openapi:&quot;hide&quot; validate:&quot;-&quot;`
+}
+</code></pre>
+
+<p>There&rsquo;s a point where doing this for too many unknown fields becomes impractical, but for all but the largest APIs, unknown fields will be an edge that with a little luck, isn&rsquo;t that common.</p>
+
+<h3 id="deprecating-fields" class="link"><a href="#deprecating-fields">Deprecating fields carefully</a></h3>
+
+<p>When removing an old field from the API it might be tempting to strip it out request structs completely. It just makes sense right? If it&rsquo;s ignored anyway and not used anywhere then why should it be in there.</p>
+
+<p><code>DisallowUnknownFields</code> will require more care in deprecating fields. Even if the parameter hasn&rsquo;t been doing anything useful in years, it may still be sent by users, and if it&rsquo;s removed, those existing integrations break.</p>
+
+<p>The workaround is to keep deprecated parameters passed their expiration date, but mark them as such in a way that bubbles up to public documentation and generated bindings that makes it clear that they&rsquo;re not useful and should no longer be used.</p>
+
+<pre><code class="language-go">// Request parameters for creating a new access token.
+type AccessTokenCreateRequest struct {
+    ...
+
+    // Client ID is the unique identifier of the API key that the new access
+    // token should be associated with.
+    //
+    // Deprecated: This field used to be required, but an associated access
+    // token is now inferred automatically using the secret included as part of
+    // the `Authorization` header. This parameter is now ignored.
+    ClientID *eid.EID `json:&quot;client_id&quot; validate:&quot;-&quot;`
+}
+</code></pre>
+
+<p>Once again, logging probes come in handy here. Add a unique string like <code>access_token_client_id_received</code> that&rsquo;s easily searchable in logs, and some time later once it hasn&rsquo;t been seen in a long time, do a clean up pass and strip the old parameter out.</p>
+
+<h3 id="escape-hatch" class="link"><a href="#escape-hatch">Prepare an escape hatch</a></h3>
+
+<p>Use of <code>DisallowUnknownFields</code> is suitable for most API endpoints, but an escape hatch <em>will</em> be required, so prepare for it.</p>
+
+<p>A common place where <code>DisallowUnknownFields</code> should not be applied are webhook receive endpoints. Although in a fashion they&rsquo;re technically part of your API&rsquo;s surface area, they&rsquo;re really more like the <em>push</em> API of another vendor, and because adding a new field to an API is widely considered to not be a breaking change, that vendor may add new parameters to their webhook pushes anytime.</p>
+
+<p>The problem can be especially insidious because the webhook APIs of many large vendors are quite stable, so your receiver will be working fine with <code>DisallowUnknownFields</code> for many months or years, before suddenly every request starts failing overnight as a new parameter is added.</p>
+
+<p>Our in house API endpoint framework takes the option <code>AllowUnknownJSONFields</code> to indicate that JSON requests should not ban unknown fields:</p>
+
+<pre><code class="language-go">// Webhook endpoint where Stripe broadcasts asynchronous message about customer
+// payment information.
+type StripeWebhookEndpoint struct{}
+
+func (e *StripeWebhookEndpoint) Materialize() apiendpoint.APIEndpointer {
+    return &amp;apiendpoint.APIEndpoint[StripeWebhookRequest, StripeWebhookResponse]{
+        Extras: apiendpoint.APIEndpointExtras{
+            AllowUnknownJSONFields: true, // &lt;-- unknown fields allowed
+        },
+        Method: http.MethodPost,
+        Route:  &quot;/webhook&quot;,
+        ServiceHandler: func(svc any) func(ctx context.Context, req *StripeWebhookRequest) (*StripeWebhookResponse, error) {
+            return svc.(StripeService).Webhook
+        },
+        SuccessStatusCode: http.StatusOK,
+        Title:             &quot;Stripe webhook receiver&quot;,
+    }
+}
+</code></pre>
+
+<h2 id="outside-go" class="link"><a href="#outside-go">Use outside Go</a></h2>
+
+<p><code>DisallowUnknownFields</code> is obviously an option specific to Go, but this pattern is widely reusable in other languages, and easy to implement yourself if it&rsquo;s not built into the ecosystem&rsquo;s dominant JSON package.</p>
+
+<h2 id="levenshtein" class="link"><a href="#levenshtein">Augmentation with Levenshtein distance</a></h2>
+
+<p>An obvious next augmentation is not only to indicate that a parameter name doesn&rsquo;t exist, but to use the <a href="https://en.wikipedia.org/wiki/Levenshtein_distance">Levenshtein distance</a> to known parameter names to suggest one. So a user who sends <code>expires</code> is told that they probably meant <code>expires_in</code>, giving them a path to resolution that takes seconds instead of minutes.</p>
+
+<pre><code class="language-sh">Invalid JSON in request body: unknown field &quot;expires&quot;. Did you mean &quot;expires_in&quot;?&quot;
+</code></pre>
+]]></content>
+    <published>2024-05-05T08:21:27+02:00</published>
+    <updated>2024-05-05T08:21:27+02:00</updated>
+    <link href="https://brandur.org/disallow-unknown-fields"></link>
+    <id>tag:brandur.org,2024-05-05:disallow-unknown-fields</id>
+    <author>
+      <name>Brandur Leach</name>
+      <uri>https://brandur.org</uri>
+    </author>
+  </entry>
+  <entry>
+    <title>River: a Fast, Robust Job Queue for Go + Postgres</title>
+    <summary>Introducing River, a Postgres-based job queue designed for resilience and correctness through strong transactional guarantees.</summary>
+    <content type="html"><![CDATA[<p>Years ago I wrote about <a href="/postgres-queues">my trouble with a job queue in Postgres</a>, in which table bloat caused by long-running queries slowed down the workers&rsquo; capacity to lock jobs as they hunted across millions of dead tuples trying to find a live one.</p>
+
+<p>A job queue in a database can have sharp edges, but I&rsquo;d understated in that writeup the benefits that came with it. When used well, transactions and background jobs are a match made in heaven and completely sidestep a whole host of distributed systems problems that otherwise don&rsquo;t have easy remediations.</p>
+
+<p>Consider:</p>
+
+<ul>
+<li>In a transaction, a job is emitted to a Redis-based queue and picked up for work, but the transaction that emitted it isn&rsquo;t yet committed, so none of the data it needs is available. The job fails and will need to be retried later.</li>
+</ul>
+
+<div class="ml-auto w-10/12"><img src="/assets/images/river/data-not-visible.svg" alt="Job failure because data is not yet visible"></div>
+
+<hr />
+
+<ul>
+<li>A job is emitted from a transaction which then rolls back. The job fails and will also fail every subsequent retry, pointlessly eating resources despite never being able to succeed, eventually landing the dead letter queue.</li>
+</ul>
+
+<div class="ml-auto w-10/12"><img src="/assets/images/river/data-roll-back.svg" alt="Job failure because data rolled back"></div>
+
+<hr />
+
+<ul>
+<li>In an attempt to work around the data visibility problem, a job is emitted to Redis <em>after</em> the transaction commits. But there&rsquo;s a brief moment between the commit and job emit where if the process crashes or there&rsquo;s a bug, the job is gone, requiring manual intervention to resolve (if it&rsquo;s even noticed).</li>
+</ul>
+
+<div class="ml-auto w-10/12"><img src="/assets/images/river/job-emit-failure.svg" alt="Job post-transaction emit failure"></div>
+
+<hr />
+
+<ul>
+<li>If both queue and store are non-transactional, all of the above and more. Instead of data not being visible, it may be that it&rsquo;s in a partially ready state. If a job runs in the interim, all bets are off.</li>
+</ul>
+
+<div class="ml-auto w-10/12"><img src="/assets/images/river/data-not-complete.svg" alt="Job failure because data is not complete"></div>
+
+<hr />
+
+<p>Work in a transaction has other benefits too. Postgres&rsquo; <a href="https://www.postgresql.org/docs/current/sql-notify.html"><code>NOTIFY</code></a> respects transactions, so the moment a job is ready to work a job queue can wake a worker to work it, bringing the mean delay before work happens down to the sub-millisecond level.</p>
+
+<p>Despite our operational trouble, we never did replace our database job queue at Heroku. The price of switching would&rsquo;ve been high, and despite blemishes, the benefits still outweighed the costs. I then spent the next six years staring into a maelstrom of pure chaos as I worked on a non-transactional data store. No standard for data consistency was too low. Code was a morass of conditional statements to protect against a million possible (and probable) edges where actual state didn&rsquo;t line up with expected state. Job queues &ldquo;worked&rdquo; by brute force, bludgeoning jobs through until they could reach a point that could be tacitly called &ldquo;successful&rdquo;.</p>
+
+<p>I also picked up a Go habit to the point where it&rsquo;s now been my language of choice for years now. Working with it professionally during that time, there&rsquo;s been more than a few moments where I wished I had a good framework for transactional background jobs, but didn&rsquo;t find any that I particularly loved to use.</p>
+
+<h2 id="river-is-born" class="link"><a href="#river-is-born">River is born</a></h2>
+
+<p>So a few months ago, <a href="https://github.com/bgentry">Blake</a> and I did what one should generally never do, and started writing a new job queue project built specifically around Postgres, Go, and our favorite Go driver, <a href="https://github.com/jackc/pgx">pgx</a>. And finally, after long discussions and much consternation around API shapes and implementation approaches, it&rsquo;s ready for beta use.</p>
+
+<p>I&rsquo;d like to introduce River (<a href="https://github.com/riverqueue/river">GitHub link</a>), a job queue for building fast, airtight applications.</p>
+
+<p><a href="https://riverqueue.com"><img src="/assets/images/river/river-home.png" srcset="/assets/images/river/river-home@2x.png 2x, /assets/images/river/river-home.png 1x" alt="Screen shot of River home page" class="rounded-3xl"></a></p>
+
+<h3 id="generics" class="link"><a href="#generics">Designed for generics</a></h3>
+
+<p>One of the relatively new features in Go (since 1.18) that we really wanted to take full advantage of was the use of generics. A river worker takes a <code>river.Job[JobArgs]</code> parameter that provides strongly typed access to the arguments within:</p>
+
+<pre><code class="language-go">type SortWorker struct {
+    river.WorkerDefaults[SortArgs]
+}
+
+func (w *SortWorker) Work(ctx context.Context, job *river.Job[SortArgs]) error {
+    sort.Strings(job.Args.Strings)
+    fmt.Printf(&quot;Sorted strings: %+v\n&quot;, job.Args.Strings)
+    return nil
+}
+</code></pre>
+
+<p>No raw JSON blobs. No <code>json.Unmarshal</code> boilerplate in every job. No type conversions. 100% reflect-free.</p>
+
+<p>Jobs are raw Go structs with no embeds, magic, or shenanigans. Only a <code>Kind</code> implementation that provides a unique, stable string to identify the job as it round trips to and from the database:</p>
+
+<pre><code class="language-go">type SortArgs struct {
+    // Strings is a slice of strings to sort.
+    Strings []string `json:&quot;strings&quot;`
+}
+
+func (SortArgs) Kind() string { return &quot;sort&quot; }
+</code></pre>
+
+<p>Beyond the basics, River supports batch insertion, error and panic handlers, periodic jobs, subscription hooks for telemetry, unique jobs, and a host of other features.</p>
+
+<p>Job queues are never really done, but we&rsquo;re pretty proud of the API design and initial feature set. Check out <a href="https://github.com/riverqueue/river">the project&rsquo;s README</a> and <a href="https://riverqueue.com/docs">getting started guide</a>.</p>
+
+<h3 id="performance" class="link"><a href="#performance">With performance in mind</a></h3>
+
+<p>One of the reasons we like to write things in Go is that it&rsquo;s fast. We wanted River to be a good citizen of the ecosystem and designed it to use fast techniques where we could:</p>
+
+<ul>
+<li><p>It takes advantage of pgx&rsquo;s implementation of Postgres&rsquo; binary protocol, avoiding a lot marshaling to and parsing from strings.</p></li>
+
+<li><p>It minimizes round trips to the database, performing batch selects and updates to amalgamate work.</p></li>
+
+<li><p>Operations like bulk job insertions make use of <a href="https://www.postgresql.org/docs/current/sql-copy.html"><code>COPY FROM</code></a> for efficiency.</p></li>
+</ul>
+
+<p>We haven&rsquo;t even begun to optimize it so I won&rsquo;t be showing any benchmarks (which tend to be misleading anyway), but on my commodity MacBook Air it works ~10k trivial jobs a second. It&rsquo;s not slow.</p>
+
+<h2 id="whats-different" class="link"><a href="#whats-different">What's different now?</a></h2>
+
+<p>You might be thinking: Brandur, you&rsquo;ve had trouble with job queues in databases before. Now you&rsquo;re promoting one. Why?</p>
+
+<p>A few reasons. The first is, as described above, transactions are really <em>just a really good idea</em>. Maybe <em>the best</em> idea in robust service design. For the last few years I&rsquo;ve been putting my money where my mouth is and building a service modeled entirely around transactions and strong data constraints. Data inconsistencies are still possible, but especially in a relative sense, they functionally don&rsquo;t exist. The amount of time this saves operators from having to manually mess around in consoles fixing things cannot be overstated. It&rsquo;s the difference between night and day.</p>
+
+<h3 id="single-dependency-stacks" class="link"><a href="#single-dependency-stacks">Single dependency stacks</a></h3>
+
+<p>Another reason is that dependency minimization is great. I&rsquo;ve written previously about how at work <a href="/fragments/single-dependency-stacks">we run a single dependency stack</a>. No ElastiCache, no Redis, no bespoke queueing components, just Postgres. If there&rsquo;s a problem with Postgres, we can fix it. No need to develop expertise in how to operate rarely used, black box systems.</p>
+
+<p>This idea isn&rsquo;t unique. An interesting development in Ruby on Rails 7.1 is the addition of <a href="https://github.com/rails/solid_cache">Solid Cache</a>, which 37 Signals uses to cache in the same database that they use for the rest of their data (same database, but different instances of it of course). Ten years ago this would&rsquo;ve made little sense because you&rsquo;d want a hot cache that&rsquo;d serve content from memory only, but advancements in disks (SSDs) has been so great that they measured a real world difference in the double digits (25-50%) moving their cache from Redis to MySQL, but with a huge increase in cache hits because a disk-based system allows cache space to widen expansively.</p>
+
+<h3 id="ruby-non-parallelism" class="link"><a href="#ruby-non-parallelism">Ruby non-parallelism</a></h3>
+
+<p>A big part of our queue problem at Heroku was the design of the specific job system we were using, and Ruby deployment. Because Ruby doesn&rsquo;t support real parallelism, it&rsquo;s commonly deployed with a <a href="/nanoglyphs/027-15-minutes">process forking model</a> to maximize performance, and this was the case for us. Every worker was its own Ruby process operating independently.</p>
+
+<p>This produced a lot of contention and unnecessary work. Running independently, every worker was separately competing to lock every new job. So for <em>every</em> new job to work, <em>every</em> worker contended with <em>every other</em> worker and iterated millions of dead job rows <em>every</em> time. That&rsquo;s a lot of inefficiency.</p>
+
+<p>A River cluster may run with many processes, but there&rsquo;s orders of magnitude more parallel capacity within each as individual jobs are run on goroutines. A producer inside each process consolidates work and locks jobs for all its internal executors, saving a lot of grief. Separate Go processes may still contend with each other, but many fewer of them are needed thanks to superior intra-process concurrency.</p>
+
+<h3 id="postgres-improvements" class="link"><a href="#postgres-improvements">Improvements in Postgres</a></h3>
+
+<p>During my last queue problems we would&rsquo;ve been using Postgres 9.4. We have the benefits of nine new major versions since then, which have brought a lot of optimizations around performance and indexes.</p>
+
+<ul>
+<li><p>The most important for a queue was the addition of <a href="https://www.2ndquadrant.com/en/blog/what-is-select-skip-locked-for-in-postgresql-9-5/"><code>SKIP LOCKED</code></a> in 9.5, which lets transactions find rows to lock with less effort by skipping rows that are already locked. This feature is old (although no less useful) now, but we didn&rsquo;t have it at the time.</p></li>
+
+<li><p>Postgres 12 brought in <code>REINDEX CONCURRENTLY</code>, allowing queue indexes to be rebuilt periodically to remove detritus and bloat.</p></li>
+
+<li><p>Postgres 13 added <a href="https://www.postgresql.org/docs/13/btree-implementation.html#BTREE-DEDUPLICATION">B-tree deduplication</a>, letting indexes with low cardinality (of which a job queue has multiple of) be stored much more efficiently.</p></li>
+
+<li><p>Postgres 14 brought in an optimization to <a href="https://www.postgresql.org/docs/14/btree-implementation.html#BTREE-DELETION">skip B-tree splits</a> by removing expired entries as new ones are added. Very helpful for indexes with a lot of churn like a job queue&rsquo;s.</p></li>
+</ul>
+
+<p>And I&rsquo;m sure there&rsquo;s many I&rsquo;ve forgotten. Every new Postgres release brings dozens of small improvements and optimizations, and they add up.</p>
+
+<p>Also exciting is the <a href="https://www.postgresql.org/message-id/CAAhFRxiQsRs2Eq5kCo9nXE3HTugsAAJdSQSmxncivebAxdmBjQ@mail.gmail.com">potential addition of a transaction timeout setting</a>. Postgres has timeouts for individual statements and being idle in a transaction, but not for the total duration of a transaction. Like with many OLTP operations, long-lived transactions are hazardous for job queues, and it&rsquo;ll be a big improvement to be able to put an upper bound them.</p>
+
+<h2 id="try-it" class="link"><a href="#try-it">Try it</a></h2>
+
+<p>Anyway, <a href="https://riverqueue.com/">check out River</a> (see also the <a href="https://github.com/riverqueue/river">GitHub repo</a> and <a href="https://riverqueue.com/docs">docs</a>) and we&rsquo;d appreciate it if you helped kick the tires a bit. We prioritized getting the API as polished as we could (we&rsquo;re <em>really</em> trying to avoid a <code>/v2</code>), but are still doing a lot of active development as we refactor internals, optimize, and generally nicen things up.</p>
+]]></content>
+    <published>2023-11-20T06:18:48-08:00</published>
+    <updated>2023-11-20T06:18:48-08:00</updated>
+    <link href="https://brandur.org/river"></link>
+    <id>tag:brandur.org,2023-11-20:river</id>
+    <author>
+      <name>Brandur Leach</name>
+      <uri>https://brandur.org</uri>
+    </author>
+  </entry>
+  <entry>
+    <title>On Using Go&#39;s `t.Parallel()`</title>
+    <summary>How and why we started annotating all our Go tests with &lt;code&gt;t.Parallel()&lt;/code&gt;, and why you might want to consider doing so too.</summary>
+    <content type="html"><![CDATA[<p>One of Go&rsquo;s best features is not only that it does parallelism well, but that it&rsquo;s deeply baked in. It&rsquo;s best exemplified by primitives like goroutines and their dead simple ease of use, but extends all the way up the chain to the built-in tooling. When running tests for many packages with <code>go test ./...</code>, packages automatically run in parallel up to a maximum equal to the number of CPUs on the machine. Between that and the language&rsquo;s famously fast compilation, test suites are fast <em>by default</em> instead of something that needs to be painstakingly optimized later on.</p>
+
+<p>Within any specific package, tests run sequentially, and as long as packages aren&rsquo;t too mismatched in test suite size, that&rsquo;s generally good enough.</p>
+
+<p>But having uniformly sized package test suites isn&rsquo;t always a given, and some packages can grow to be quite large. We have a <code>./server/api</code> package that contains the majority of our product&rsquo;s API and ~200 tests to exercise it, and it&rsquo;s measurably slower than most packages in the project.</p>
+
+<p>For cases like this, Go has another useful parallel facility: <a href="https://pkg.go.dev/testing#T.Parallel"><code>t.Parallel()</code></a>, which lets specific tests <em>within a package</em> be flagged to run in parallel with each other. When applied to our large package, it reduced the time needed for a single run by 30-40% or by 2-3x for ten consecutive runs.</p>
+
+<p>Before <code>t.Parallel()</code>:</p>
+
+<pre><code class="language-sh">$ go test ./server/api -count=1
+ok      github.com/crunchydata/priv-all-platform/server/api     1.486s
+$ go test ./server/api -count=10
+ok      github.com/crunchydata/priv-all-platform/server/api     11.786s
+</code></pre>
+
+<p>After <code>t.Parallel()</code>:</p>
+
+<pre><code class="language-sh">$ go test ./server/api -count=1
+ok      github.com/crunchydata/priv-all-platform/server/api     0.966s
+$ go test ./server/api -count=10
+ok      github.com/crunchydata/priv-all-platform/server/api     3.959s
+</code></pre>
+
+<p>These tests were already pretty fast (to beat a dead horse again: running <em>every</em> API test for this project is 3-5x+ faster than it took to run <em>a single test case</em> during my time at Stripe; language choice and infrastructure design makes a big difference), but this is one of the packages that we run tests on most frequently, so a 30-40% speed up makes a noticeable difference in DX when iterating.</p>
+
+<p>After adding <code>t.Parallel()</code> to this one package, we then went through and added it to every test in every package, and then put in a ratchet with <a href="https://golangci-lint.run/usage/linters/#paralleltest">the <code>paralleltest</code> linter</a> to mandate it for future additions.</p>
+
+<p>Should you bother adding <code>t.Parallel()</code> like we did? Maybe. It&rsquo;s a pretty easy standard to adhere to when starting from scratch, and for existing ones it&rsquo;ll be easier to add it today than at any point later on, so it&rsquo;s worth considering.</p>
+
+<h2 id="section-0" class="link"><a href="#section-0">Is `t.Parallel()` broadly recommended practice?</a></h2>
+
+<p>As far as I can tell, no.</p>
+
+<p>I like to use the Go language&rsquo;s own source code to glean convention, and by my rough measurement only about 1/10th of its test suite uses <code>t.Parallel()</code>:</p>
+
+<pre><code class="language-sh"># total number of tests
+$ ag --no-filename --nobreak 'func Test' | wc -l
+    7786
+    
+# total number of uses of `t.Parallel()`
+$ ag --no-filename --nobreak 't\.Parallel\(\)' | wc -l
+     620
+</code></pre>
+
+<p>This isn&rsquo;t too surprising. As discussed above, parallelism across packages is usually good enough, and when iterating tests in one specific package, Go&rsquo;s already pretty fast. For smaller packages adding parallelism is probably a wash, and for very small ones the extra overhead probably makes them slower (although trivially so).</p>
+
+<p>Still, it might not be a bad idea. As some packages grow to be large, parallel testing will keep them fast, and annotating tests with <code>t.Parallel()</code> from the beginning is a lot easier than going back to add it to every test case and fix parallelism problems later on.</p>
+
+<h2 id="sharp-edges" class="link"><a href="#sharp-edges">Sharp edges</a></h2>
+
+<h3 id="test-tx" class="link"><a href="#test-tx">Sharing a database with test transactions</a></h3>
+
+<p>The biggest difficulty for many projects will be to have a strategy for the test database that can support parallelism. It&rsquo;s easy to build a system where multiple tests target the same test database and insert data that conflicts with each other.</p>
+
+<p>We use <a href="/fragments/go-test-tx-using-t-cleanup">test transactions</a> to avoid this. Each test opens a transaction, runs everything inside it, and rolls the transaction back as it finishes up. A simplified test helper looks like:</p>
+
+<pre><code class="language-go">func TestTx(ctx context.Context, t *testing.T) pgx.Tx {
+    tx, err := getPool().Begin(ctx)
+    require.NoError(t, err)
+
+    t.Cleanup(func() {
+        err := tx.Rollback(ctx)
+        if !errors.Is(err, pgx.ErrTxClosed) {
+            require.NoError(t, err)
+        }
+    })
+
+    return tx
+}
+</code></pre>
+
+<p>Invocations of the helper share a package-level pgx pool that&rsquo;s automatically parallel-safe (but still has a mutex to make sure that only one test case initializes it):</p>
+
+<pre><code class="language-go">var (
+    dbPool   *pgxpool.Pool
+    dbPoolMu sync.RWMutex
+)
+</code></pre>
+
+<p>Usage is succinct and idiot-proof thanks to Go&rsquo;s test <code>Cleanup</code> hook:</p>
+
+<pre><code class="language-go">tx := TestTx(ctx, t)
+</code></pre>
+
+<h3 id="deadlocks" class="link"><a href="#deadlocks">Deadlocks across transactions</a></h3>
+
+<p>The trickiest problem I had to fix while enabling <code>t.Parallel()</code> involved Postgres upsert. We have a number of places where we seed data with an upsert to guarantee that it&rsquo;s always in the database regardless of whether the program has run before or is starting for the first time. In the test suite, individual test cases would upsert a &ldquo;known&rdquo; resource:</p>
+
+<pre><code class="language-go">plan := dbfactory.Plan_AWS_Hobby2(ctx, t, tx)
+</code></pre>
+
+<p>Implemented as:</p>
+
+<pre><code class="language-go">func Plan(ctx context.Context, t *testing.T, e db.Executor, opts *PlanOpts) *dbsqlc.Plan {
+    validateOpts(t, opts)
+
+    configPlan := providers.Default.MustGet(opts.ProviderID).MustGetPlan(opts.PlanID, true)
+
+    plan, err := dbsqlc.New(e).PlanUpsert(ctx, dbsqlc.PlanUpsertParams{
+        CPU:         int32(configPlan.CPU),
+        Disabled:    configPlan.Disabled,
+        DisplayName: configPlan.DisplayName,
+        Instance:    configPlan.Instance,
+        Memory:      configPlan.Memory,
+        ProviderID:  opts.ProviderID,
+        PlanID:      configPlan.ID,
+        Rate:        int32(configPlan.Rate),
+    })
+    require.NoError(t, err)
+    return &amp;plan
+}
+</code></pre>
+
+<p>To my surprise, adding <code>t.Parallel()</code> would fail many tests at these invocations. Despite every test case running in its own transaction, it&rsquo;s still possible for them to deadlock against other as they tried to upsert exactly the same data.</p>
+
+<p>We resolved the problem by moving to a fixture seeding model, so when the test database is being created, in addition to loading a schema and running migrations, we also load a common set of test data in it that all tests will share (test transactions ensure that any changes to it are rolled back):</p>
+
+<pre><code class="language-make">.PHONY: db/test
+db/test:
+    psql --echo-errors --quiet -c '\timing off' -c &quot;DROP DATABASE IF EXISTS platform_main_test WITH (FORCE);&quot;
+    psql --echo-errors --quiet -c '\timing off' -c &quot;CREATE DATABASE platform_main_test;&quot;
+    psql --echo-errors --quiet -c '\timing off' -f sql/main_schema.sql
+    go run ./apps/pmigrate
+    go run ./tools/src/seed-test-database/main.go
+            
+</code></pre>
+
+<p>So the implementation becomes a lookup instead:</p>
+
+<pre><code class="language-go">func Plan(ctx context.Context, t *testing.T, e db.Executor, opts *PlanOpts) *dbsqlc.Plan {
+    validateOpts(t, opts)
+
+    _ = providers.Default.MustGet(opts.ProviderID).MustGetPlan(opts.PlanID, true)
+
+    // Requires test data is seeded.
+    provider, err := dbsqlc.New(e).PlanGetByID(ctx, dbsqlc.PlanGetByIDParams{
+        PlanID:     opts.PlanID,
+        ProviderID: opts.ProviderID,
+    })
+    require.NoError(t, err)
+
+    return &amp;provider
+}
+</code></pre>
+
+<h3 id="logging" class="link"><a href="#logging">Logging and `t.Log`</a></h3>
+
+<p>We make fairly extensive use of logging, and previously we&rsquo;d just log to everything in tests to stdout. This is fine because Go automatically suppresses output to stdout without an additional <code>-test.v</code> verbose flag, and because tests ran sequentially, even when testing verbosely the output looked fine, with logs for each test case correctly appearing within their begin/end banners.</p>
+
+<p>But with <code>t.Parallel()</code>, everything became mixed together into a big log soup:</p>
+
+<pre><code>=== RUN   TestClusterCreateRequest/StorageTooSmall
+--- PASS: TestClusterCreateRequest (0.00s)
+    --- PASS: TestClusterCreateRequest/StorageTooSmall (0.00s)
+=== CONT  TestMultiFactorServiceList
+=== RUN   TestMultiFactorServiceList/Success
+=== RUN   TestMultiFactorServiceUpdate/SuccessWebAuthn
+time=&quot;2023-08-20T22:26:28Z&quot; level=info msg=&quot;password_hash_line: Match result: success [account: eee5c815-b7c6-4f19-8e1d-92428eed32ab] [hash time: 0.000496s]&quot; account_id=eee5c815-b7c6-4f19-8e1d-92428eed32ab hash_duration=0.000496s hash_match=true
+=== RUN   TestClusterServiceDelete/Owl410Gone
+=== RUN   TestMultiFactorServiceList/Pagination
+time=&quot;2023-08-20T22:26:28Z&quot; level=info msg=&quot;sessionService: password_hash_upgrade_line: Upgraded password from \&quot;argon2id\&quot; to \&quot;argon2id\&quot; [account: eee5c815-b7c6-4f19-8e1d-92428eed32ab] [hash time: 0.000435s]&quot; account_id=eee5c815-b7c6-4f19-8e1d-92428eed32ab new_algorithm=argon2id new_argon2id_memory=1024 new_argon2id_parallelism=4 new_argon2id_time=1 new_hash_duration=0.000435s old_algorithm=argon2id old_hash_iterations=0
+=== RUN   TestClusterUpgradeServiceCreate/HobbyMaximum100GB
+=== RUN   TestClusterServiceCreate/WithPostgresVersionID
+=== RUN   TestMultiFactorServiceUpdate/WrongAccountNotFoundError
+=== RUN   TestClusterServiceForkCreate/WithTargetTime
+--- PASS: TestMultiFactorServiceList (0.01s)
+    --- PASS: TestMultiFactorServiceList/Success (0.00s)
+    --- PASS: TestMultiFactorServiceList/Pagination (0.00s)
+=== CONT  TestClusterServiceActionTailscaleDisconnect
+=== RUN   TestClusterServiceActionTailscaleDisconnect/Success
+time=&quot;2023-08-20T22:26:28Z&quot; level=info msg=&quot;password_hash_line: Match result: success [account: eee5c815-b7c6-4f19-8e1d-92428eed32ab] [hash time: 0.000828s]&quot; account_id=eee5c815-b7c6-4f19-8e1d-92428eed32ab hash_duration=0.000828s hash_match=true
+</code></pre>
+
+<p>This isn&rsquo;t usually a problem because you&rsquo;re not reading the logs anyway, but quickly becomes one if you get a test failure, and only have senseless noise around it to help you debug.</p>
+
+<p>The fix for this is <a href="https://pkg.go.dev/testing?#T.Logf"><code>t.Logf</code></a>, which makes sure to collate log output for to the particular test case that emitted it. This will generally require a shim to use with a logging library like:</p>
+
+<pre><code class="language-go">// tlogWriter is an adapter between Logrus and Go's testing package,
+// which lets us send all output to `t.Log` so that it's correctly
+// collated with the test that emitted it. This helps especially when
+// using parallel testing where output would otherwise be interleaved
+// and make debugging extremely difficult.
+type tlogWriter struct {
+    tb testing.TB
+}
+
+func (lw *tlogWriter) Write(p []byte) (n int, err error) {
+    // Unfortunately, even with this call to `t.Helper()` there's no
+    // way to correctly attribute the log location to where it's
+    // actually emitted in our code (everything shows up under
+    // `entry.go`). A good explanation of this problem and possible
+    // future solutions here:
+    //
+    // https://github.com/neilotoole/slogt#deficiency
+    lw.tb.Helper()
+
+    lw.tb.Logf((string)(p))
+    return len(p), nil
+}
+</code></pre>
+
+<p>Then with Logrus for example:</p>
+
+<pre><code class="language-go">func Logger(tb testing.TB) *logrus.Entry {
+    logger := logrus.New()
+    logger.SetOutput(&amp;tlogWriter{tb})
+    return logrus.NewEntry(logger)
+}
+</code></pre>
+
+<p>Now when a test fails, any logs it produced are grouped correctly:</p>
+
+<pre><code class="language-go">--- FAIL: TestSessionServiceCreate (0.05s)
+    --- FAIL: TestSessionServiceCreate/PasswordHashAlgorithmUpgrade (0.05s)
+        entry.go:294: time=&quot;2023-08-20T22:34:15Z&quot; level=info msg=&quot;password_hash_line: Match result: success [account: 81b967f7-4f5c-4ab4-b1d7-3c455db35767] [hash time: 0.000694s]&quot; account_id=81b967f7-4f5c-4ab4-b1d7-3c455db35767 hash_duration=0.000694s hash_match=true
+        entry.go:294: time=&quot;2023-08-20T22:34:15Z&quot; level=info msg=&quot;sessionService: password_hash_upgrade_line: Upgraded password from \&quot;argon2id\&quot; to \&quot;argon2id\&quot; [account: 81b967f7-4f5c-4ab4-b1d7-3c455db35767] [hash time: 0.011716s]&quot; account_id=81b967f7-4f5c-4ab4-b1d7-3c455db35767 new_algorithm=argon2id new_argon2id_memory=19456 new_argon2id_parallelism=4 new_argon2id_time=2 new_hash_duration=0.011716s old_algorithm=argon2id old_hash_iterations=0
+        session_service_test.go:197:
+                Error Trace:    /Users/brandur/Documents/crunchy/platform/server/api/session_service_test.go:197
+                                                        /Users/brandur/Documents/crunchy/platform/server/api/session_service_test.go:158
+                Error:          artificial failure
+                Test:           TestSessionServiceCreate/PasswordHashAlgorithmUpgrade
+</code></pre>
+
+<p>Bridges for common loggers like slog are usually available as public packages. <a href="https://github.com/neilotoole/slogt">Slogt</a>, for example.</p>
+
+<h3 id="goleak" class="link"><a href="#goleak">goleak</a></h3>
+
+<p>Our tests use <a href="https://github.com/uber-go/goleak">goleak</a> to detect any accidentally leaked goroutines, a practice that I&rsquo;d recommend since leaking goroutines without realizing it is easily one of Go&rsquo;s top footguns.</p>
+
+<p>Previously, we had a pattern in which every test case would check itself for goroutine leaks, but adding <code>t.Parallel()</code> broke the pattern because test cases running in parallel would detect each other&rsquo;s goroutines as leaks.</p>
+
+<p>The fix was to use goleak&rsquo;s built-in <code>TestMain</code> wrapper:</p>
+
+<pre><code class="language-go">func TestMain(m *testing.M) {
+    goleak.VerifyTestMain(m)
+}
+</code></pre>
+
+<p>Leaked goroutines are only detected at package-level granularity, but as long as you&rsquo;re starting off from a baseline of no leaks, that&rsquo;s good enough to detect regressions.</p>
+
+<h2 id="other-notes" class="link"><a href="#other-notes">Other notes</a></h2>
+
+<h3 id="tests-not-subtests" class="link"><a href="#tests-not-subtests">Requiring `t.Parallel()` in tests, but not subtests</a></h3>
+
+<p>By default the <code>paralleltest</code> lint will not only require that every test case define <code>t.Parallel()</code>, but that every subtest (i.e. <code>t.Run(&quot;Subtest&quot;, func(t *testing.T) { ... })</code>) define it as well. This is generally the right thing to do because it means that parallelism has better granularity and therefore more likely to produce more optimal throughput and lower the total runtime.</p>
+
+<p>Due to a historical tech decision made long ago, we were ubiquitously using a testing convention within test cases where we had plenty of subtests, but subtests were not parallel safe because they were all sharing a single <code>var</code> block.</p>
+
+<p>Refactoring to total parallel-safety would&rsquo;ve taken dozens of hours and wasn&rsquo;t a good use of time, so we declared <code>t.Parallel()</code> at the granularity of test cases but <em>not</em> subtests to be &ldquo;good enough&rdquo;. I added an <a href="https://github.com/kunwardeep/paralleltest/pull/32"><code>ignoremissingsubtests</code> option to <code>paralleltest</code></a> to support that, and if your set up is anything like ours, maybe that&rsquo;ll help you:</p>
+
+<pre><code class="language-yaml">linters-settings:
+  paralleltest:
+    # Ignore missing calls to `t.Parallel()` in subtests. Top-level
+    # tests are still required to have `t.Parallel`, but subtests are
+    # allowed to skip it.
+    #
+    # Default: false
+    ignore-missing-subtests: true
+</code></pre>
+
+<h2 id="takeaways" class="link"><a href="#takeaways">Takeaways</a></h2>
+
+<p>As noted above, it&rsquo;s not exactly Go convention to make ubiquitous use of <code>t.Parallel()</code>. That said, it&rsquo;s reduced our test iteration time for large packages by 30-40%, and that&rsquo;s enough of a development win that I personally intend to use it for future Go projects.</p>
+
+<p>And although increased test speed is its main benefit, when combined with <code>go test . -race</code> it&rsquo;s actually managed to help suss out some tricky parallel safety bugs that weren&rsquo;t being caught with sequential-only test runs. That&rsquo;s a big advantage because that whole class of bug is <em>very</em> difficult to debug in production.</p>
+
+<p>Activating <code>t.Parallel()</code> everywhere for an existing project could be a big deal, but integrating it from the beginning has very little ongoing cost, and might yield substantials benefits later on.</p>
+]]></content>
+    <published>2023-08-26T13:48:45-07:00</published>
+    <updated>2023-08-26T13:48:45-07:00</updated>
+    <link href="https://brandur.org/t-parallel"></link>
+    <id>tag:brandur.org,2023-08-26:t-parallel</id>
+    <author>
+      <name>Brandur Leach</name>
+      <uri>https://brandur.org</uri>
+    </author>
+  </entry>
+  <entry>
+    <title>Soft Deletion Probably Isn&#39;t Worth It</title>
+    <summary>The traditional soft deletion pattern using &lt;code&gt;deleted_at&lt;/code&gt; columns leaks into code, curbs the usefulness of foreign keys, and makes data removal difficult. Luckily, there&amp;rsquo;s an alternative.</summary>
+    <content type="html"><![CDATA[<p>Anyone who&rsquo;s seen a couple different production database environments is likely familiar with the &ldquo;soft deletion&rdquo; pattern &ndash; instead of deleting data directly via <code>DELETE</code> statement, tables get an extra <code>deleted_at</code> timestamp and deletion is performed with an update statement instead:</p>
+
+<pre><code class="language-sql">UPDATE foo SET deleted_at = now() WHERE id = $1;
+</code></pre>
+
+<p>The concept behind soft deletion is to make deletion safer, and reversible. Once a record&rsquo;s been hit by a hard <code>DELETE</code>, it may technically still be recoverable by digging down into the storage layer, but suffice it to say that it&rsquo;s really hard to get back. Theoretically with soft deletion, you just set <code>deleted_at</code> back to <code>NULL</code> and you&rsquo;re done:</p>
+
+<pre><code class="language-sql">-- and like magic, it's back!!
+UPDATE foo SET deleted_at = NULL WHERE id = $1;
+</code></pre>
+
+<h2 id="code-leakage" class="link"><a href="#code-leakage">Downsides: Code leakage</a></h2>
+
+<p>But this technique has some major downsides. The first is that soft deletion logic bleeds out into all parts of your code. All our selects look something like this:</p>
+
+<pre><code class="language-sql">SELECT *
+FROM customer
+WHERE id = @id
+    AND deleted_at IS NULL;
+</code></pre>
+
+<p>And forgetting that extra predicate on <code>deleted_at</code> can have dangerous consequences as it accidentally returns data that&rsquo;s no longer meant to be seen.</p>
+
+<p>Some ORMs or ORM plugins make this easier by automatically chaining the extra <code>deleted_at</code> clause onto every query (see <a href="https://github.com/ActsAsParanoid/acts_as_paranoid"><code>acts_as_paranoid</code></a> for example), but just because it&rsquo;s hidden doesn&rsquo;t necessarily make things better. If an operator ever queries the database directly they&rsquo;re even more likely to forget <code>deleted_at</code> because normally the ORM does the work for them.</p>
+
+<h3 id="foreign-keys" class="link"><a href="#foreign-keys">Losing foreign keys</a></h3>
+
+<p>Another consequence of soft deletion is that foreign keys are effectively lost.</p>
+
+<p>The major benefit of foreign keys is that they guarantee referential integrity. For example, say you have customers in one table that may refer to a number of invoices in another. Without foreign keys, you could delete a customer, but forget to remove its invoices, thereby leaving a bunch of orphaned invoices that reference a customer that&rsquo;s gone.</p>
+
+<p>With foreign keys, trying to remove that customer without removing the invoices first is an error:</p>
+
+<pre><code class="language-sql">ERROR:  update or delete on table &quot;customer&quot; violates
+    foreign key constraint &quot;invoice_customer_id_fkey&quot; on table &quot;invoice&quot;
+
+DETAIL:  Key (id)=(64977e2b-40cc-4261-8879-1c1e6243699b) is still
+    referenced from table &quot;invoice&quot;.
+</code></pre>
+
+<p>As with other relational database features like predefined schemas, types, and check constraints, the database is helping to keep data valid.</p>
+
+<p>But with soft deletion, this goes out the window. A customer may be soft deleted with its <code>deleted_at</code> flag set, but we&rsquo;re now back to being able to forget to do the same for its invoices. Their foreign keys are still valid because the customer record is technically still there, but there&rsquo;s no equivalent check that the invoices are also soft deleted, so you can be left with your customer being &ldquo;deleted&rdquo;, but its invoices still live.</p>
+
+<h3 id="pruning" class="link"><a href="#pruning">Pruning data is hard</a></h3>
+
+<p>The last few years have seen major advances in terms of consumer data protection like the roll out of <a href="https://en.wikipedia.org/wiki/General_Data_Protection_Regulation">GDPR</a> in Europe. As such, it&rsquo;s generally frowned upon for data to be retained infinitely, which by default would be the case for soft deleted rows.</p>
+
+<p>So you may eventually find yourself writing a hard deletion process which looks at soft deleted records beyond a certain horizon and permanently deletes them from the database.</p>
+
+<p>But the same foreign keys that soft deletion rendered mostly useless now make this job more difficult because a record can&rsquo;t be removed without also making sure that all its dependencies are removed as well (<code>ON DELETE CASCADE</code> could do this automatically, but use of cascade is fairly dangerous and not recommended for higher fidelity data).</p>
+
+<p>Luckily, you can still do this in systems that support CTEs like Postgres, but you end up with some pretty elaborate queries. Here&rsquo;s a snippet from one that I wrote recently which keeps all foreign keys satisfied by removing everything as part of a single operation:</p>
+
+<pre><code class="language-sql">WITH team_deleted AS (
+    DELETE FROM team
+    WHERE (
+        team.archived_at IS NOT NULL
+        AND team.archived_at &lt; @archived_at_horizon::timestamptz
+    )
+    RETURNING *
+),
+
+--
+-- team resources
+--
+cluster_deleted AS (
+    DELETE FROM cluster
+    WHERE team_id IN (
+        SELECT id FROM team_deleted
+    )
+    OR (
+        archived_at IS NOT NULL
+        AND archived_at &lt; @archived_at_horizon::timestamptz
+    )
+    RETURNING *
+),
+invoice_deleted AS (
+    DELETE FROM invoice
+    WHERE team_id IN (
+        SELECT id FROM team_deleted
+    )
+    OR (
+        archived_at IS NOT NULL
+        AND archived_at &lt; @archived_at_horizon::timestamptz
+    )
+    RETURNING *
+),
+
+--
+-- cluster + team resources
+--
+subscription_deleted AS (
+    DELETE FROM subscription
+    WHERE cluster_id IN (
+        SELECT id FROM cluster_deleted
+    ) OR team_id IN (
+        SELECT id FROM team_deleted
+    )
+    RETURNING *
+)
+
+SELECT 'cluster', array_agg(id) FROM cluster_deleted
+UNION ALL
+SELECT 'invoice', array_agg(id) FROM invoice_deleted
+UNION ALL
+SELECT 'subscription', array_agg(id) FROM subscription_deleted
+UNION ALL
+SELECT 'team', array_agg(id) FROM team_deleted;
+</code></pre>
+
+<p>The unabridged version of this is five times as long and includes a full 30 separate tables. It&rsquo;s cool that this works, but is so overly elaborate as to be a liability.</p>
+
+<p>And even with liberal testing, this kind of query can still end up being a reliability problem because in case a new dependency is added in the future but an update to the query is forgotten, it&rsquo;ll suddenly start failing after a year&rsquo;s (or whatever the hard delete horizon is) delay.</p>
+
+<h3 id="undelete" class="link"><a href="#undelete">Does undelete really work?</a></h3>
+
+<p>Once again, soft deletion is theoretically a hedge against accidental data loss. As a last argument against it, I&rsquo;d ask you to consider, realistically, whether undeletion is something that&rsquo;s ever actually done.</p>
+
+<p>When I worked at Heroku, we used soft deletion.</p>
+
+<p>When I worked at Stripe, we used soft deletion.</p>
+
+<p>At my job right now, we use soft deletion.</p>
+
+<p>As far as I&rsquo;m aware, never <em>once</em>, in ten plus years, did anyone at any of these places ever actually use soft deletion to undelete something. <sup id="footnote-1-source"><a href="#footnote-1">1</a></sup></p>
+
+<p>The biggest reason for this is that almost always, <strong>data deletion also has non-data side effects</strong>. Calls may have been made to foreign systems to archive records there, objects may have been removed in blob stores, or servers spun down. The process can&rsquo;t simply be reversed by setting <code>NULL</code> on <code>deleted_at</code> &ndash; equivalent undos need to exist for all those other operations too, and they rarely do.</p>
+
+<p>We had a couple cases at Heroku where an important user deleted an app by accident and wanted to recover it. We had soft deletion, and theoretically other delete side effects could&rsquo;ve been reversed, but we still made the call not to try because no one had ever done it before, and trying to do it in an emergency was exactly the wrong time to figure it out &ndash; we&rsquo;d almost certainly get something wrong and leave the user in a bad state. Instead, we rolled forward by creating a new app, and helping them copy environment and data from the deleted app to it. So even where soft deletion was theoretically most useful, we still didn&rsquo;t use it.</p>
+
+<h2 id="deleted-records" class="link"><a href="#deleted-records">Alternative: A deleted records table</a></h2>
+
+<p>Although I&rsquo;ve never seen an undelete work in practice, soft deletion wasn&rsquo;t completely useless because we would occasionally use it to refer to deleted data &ndash; usually a manual process where someone wanted to see to a deleted object for purposes of assisting with a support ticket or trying to squash a bug.</p>
+
+<p>And while I&rsquo;d argue against the traditional soft deletion pattern due to the downsides listed above, luckily there&rsquo;s a compromise.</p>
+
+<p>Instead of keeping deleted data in the same tables from which it was deleted, there can be a new relation specifically for storing all deleted data, and with a flexible <code>jsonb</code> column so that it can capture the properties of any other table:</p>
+
+<pre><code class="language-sql">CREATE TABLE deleted_record (
+    id uuid PRIMARY KEY DEFAULT gen_ulid(),
+    deleted_at timestamptz NOT NULL default now(),
+    original_table varchar(200) NOT NULL,
+    original_id uuid NOT NULL,
+    data jsonb NOT NULL
+);
+</code></pre>
+
+<p>A deletion then becomes this:</p>
+
+<pre><code class="language-sql">WITH deleted AS (
+    DELETE FROM customer
+    WHERE id = @id
+    RETURNING *
+)
+INSERT INTO deleted_record
+		(original_table, original_id, data)
+SELECT 'foo', id, to_jsonb(deleted.*)
+FROM deleted
+RETURNING *;
+</code></pre>
+
+<p>This does have a downside compared to <code>deleted_at</code> &ndash; the process of selecting columns into <code>jsonb</code> isn&rsquo;t easily reversible. While it&rsquo;s possible to do so, it would likely involve building one-off queries and manual intervention. But again, that might be okay &ndash; consider how often you&rsquo;re really going to be trying to undelete data.</p>
+
+<p>This technique solves all the problems outlined above:</p>
+
+<ul>
+<li><p>Queries for normal, non-deleted data no longer need to include <code>deleted_at IS NULL</code> everywhere.</p></li>
+
+<li><p>Foreign keys still work. Attempting to remove a record without also getting its dependencies is an error.</p></li>
+
+<li><p>Hard deleting old records for regulatory requirements gets really, really easy: <code>DELETE FROM deleted_record WHERE deleted_at &lt; now() - '1 year'::interval</code>.</p></li>
+</ul>
+
+<p>Deleted data is a little harder to get at, but not by much, and is still kept around in case someone needs to look at it.</p>
+
+
+]]></content>
+    <published>2022-07-19T16:49:13Z</published>
+    <updated>2022-07-19T16:49:13Z</updated>
+    <link href="https://brandur.org/soft-deletion"></link>
+    <id>tag:brandur.org,2022-07-19:soft-deletion</id>
+    <author>
+      <name>Brandur Leach</name>
+      <uri>https://brandur.org</uri>
+    </author>
+  </entry>
+</feed>

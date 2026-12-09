@@ -1,0 +1,15 @@
+{
+  "url": "https://www.swyx.io/rss.xml",
+  "finalUrl": "https://swyx.io/rss.xml",
+  "capturedAt": "2026-12-09T16:37:39Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/rss+xml",
+    "last-modified": "Tue, 08 Dec 2026 19:50:00 GMT",
+    "cache-control": "private, max-age=0, no-store"
+  },
+  "bytesSent": 166677,
+  "entriesSent": 433,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

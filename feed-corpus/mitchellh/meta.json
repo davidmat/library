@@ -1,0 +1,14 @@
+{
+  "url": "https://mitchellh.com/feed.xml",
+  "capturedAt": "2026-12-09T16:37:37Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8",
+    "etag": "W/\"1f25197e6642401cef4ebf6f3d96ac51\"",
+    "cache-control": "public, max-age=0, must-revalidate"
+  },
+  "bytesSent": 15209,
+  "entriesSent": 55,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

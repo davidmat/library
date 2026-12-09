@@ -1,0 +1,14 @@
+{
+  "url": "https://buttondown.com/hillelwayne/rss",
+  "capturedAt": "2026-12-09T16:37:48Z",
+  "category": "newsletter",
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8",
+    "last-modified": "Thu, 19 Nov 2026 15:40:32 GMT",
+    "cache-control": "public, max-age=14400, s-maxage=300"
+  },
+  "bytesSent": 225751,
+  "entriesSent": 30,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

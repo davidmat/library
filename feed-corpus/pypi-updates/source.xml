@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>PyPI recent updates</title>
+    <link>https://pypi.org/</link>
+    <description>Recent updates to the Python Package Index</description>
+    <language>en</language>    <item>
+      <title>evigauge-trace 1.0.1</title>
+      <link>https://pypi.org/project/evigauge-trace/1.0.1/</link>
+      <description>Pluggable reasoning-trace observability for LLM applications</description>
+      <pubDate>Wed, 09 Dec 2026 16:36:33 GMT</pubDate>
+    </item>    <item>
+      <title>mailhops 0.1.0</title>
+      <link>https://pypi.org/project/mailhops/0.1.0/</link>
+      <description>Show the relay path of an e-mail: parse Received headers into hops with timestamps and delays</description>
+<author>adrian.wilczynski.p6@mail.strp.space</author>      <pubDate>Wed, 09 Dec 2026 16:36:16 GMT</pubDate>
+    </item>    <item>
+      <title>futu-algo 3.0.0</title>
+      <link>https://pypi.org/project/futu-algo/3.0.0/</link>
+      <description>See what a trading strategy keeps on Hong Kong stocks after stamp duty, fees and slippage, beside just holding. TDX formulas, the Hang Seng Index as it was, and paper trading on Futu OpenAPI.</description>
+<author>billpwchan@hotmail.com</author>      <pubDate>Wed, 09 Dec 2026 16:36:02 GMT</pubDate>
+    </item>    <item>
+      <title>reamer-py 4.20.3</title>
+      <link>https://pypi.org/project/reamer-py/4.20.3/</link>
+      <description>Python and C++ backtesting and live trading engine with visual trade diagnostics</description>
+      <pubDate>Wed, 09 Dec 2026 16:35:59 GMT</pubDate>
+    </item>    <item>
+      <title>lilproof 0.1.23</title>
+      <link>https://pypi.org/project/lilproof/0.1.23/</link>
+      <description>Prove properties of Python functions in Lean 4</description>
+      <pubDate>Wed, 09 Dec 2026 16:35:50 GMT</pubDate>
+    </item>    <item>
+      <title>aimm-unitysvc 0.1.3</title>
+      <link>https://pypi.org/project/aimm-unitysvc/0.1.3/</link>
+      <description>UnitySVC AI, notifications and email for AI Marketplace Monitor</description>
+<author>ben.bob@gmail.com</author>      <pubDate>Wed, 09 Dec 2026 16:35:50 GMT</pubDate>
+    </item>    <item>
+      <title>scikit-kinematics 0.12.3</title>
+      <link>https://pypi.org/project/scikit-kinematics/0.12.3/</link>
+      <description>Python utilites for movements in 3d space</description>
+<author>thomas.haslwanter@fh-ooe.at</author>      <pubDate>Wed, 09 Dec 2026 16:35:44 GMT</pubDate>
+    </item>    <item>
+      <title>taralog 1.0.0</title>
+      <link>https://pypi.org/project/taralog/1.0.0/</link>
+      <description>Python logging with sensible defaults</description>
+<author>marc@taram.ca</author>      <pubDate>Wed, 09 Dec 2026 16:35:41 GMT</pubDate>
+    </item>  </channel>
+</rss>

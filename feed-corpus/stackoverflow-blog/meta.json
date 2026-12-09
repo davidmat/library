@@ -1,0 +1,14 @@
+{
+  "url": "https://stackoverflow.blog/feed/",
+  "capturedAt": "2026-12-09T16:37:44Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/rss+xml; charset=UTF-8",
+    "etag": "W/\"f68ca45cccce052dea6cfaf2cbbd797f-ssl\"",
+    "cache-control": "public,max-age=0,must-revalidate"
+  },
+  "bytesSent": 36382,
+  "entriesSent": 40,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

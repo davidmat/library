@@ -1,0 +1,13 @@
+{
+  "url": "https://pypi.org/rss/updates.xml",
+  "capturedAt": "2026-12-09T16:38:01Z",
+  "category": "releases",
+  "headers": {
+    "content-type": "text/xml; charset=UTF-8",
+    "etag": "\"LGnu8D/ZBQYogdSFYkBJ9A\""
+  },
+  "bytesSent": 32300,
+  "entriesSent": 100,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

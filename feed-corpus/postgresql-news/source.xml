@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>PostgreSQL news</title><link>https://www.postgresql.org/</link><description>PostgreSQL news</description><atom:link href="https://www.postgresql.org/news.rss" rel="self"/><language>en-us</language><lastBuildDate>Mon, 07 Dec 2026 00:00:00 +0000</lastBuildDate><item><title>Pgpool-II 4.8 beta1 released
+</title><link>https://www.postgresql.org/about/news/pgpool-ii-48-beta1-released-3462/</link><description>
+&lt;p&gt;Pgpool Global Development Group is pleased to announce the availability of Pgpool-II 4.8 beta1. 
+This is not intended to be used in production but it is close to the release version. So users are encouraged to test it out.&lt;/p&gt;
+&lt;p&gt;Pgpool-II is a tool to add useful features to PostgreSQL, including:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;connection pooling&lt;/li&gt;
+&lt;li&gt;load balancing&lt;/li&gt;
+&lt;li&gt;automatic fail over and more.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;For more information, please see the &lt;a href="https://www.pgpool.net/"&gt;website&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;V4.8 contains new features and enhancements, including:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;Import the PostgreSQL 19 SQL parser.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Track recent table writes across sessions to control load balancing.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Obtain replication delay from an external command.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Reload SSL certificates without restarting Pgpool-II.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Send extended-query Sync only to participating backends.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Remove frontend/backend protocol version 2 support.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;You can download it from &lt;a href="https://www.pgpool.net/download/"&gt;here&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;Please take a look at &lt;a href="https://www.pgpool.net/docs/4.8/en/html/release-4-8-0.html"&gt;release notes&lt;/a&gt;.&lt;/p&gt;
+</description><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.postgresql.org/about/news/pgpool-ii-48-beta1-released-3462/</guid></item><item><title>HypoPG 1.4.6 is out!
+</title><link>https://www.postgresql.org/about/news/hypopg-146-is-out-3472/</link><description>
+&lt;p&gt;Tainan, Taiwan - Sun  6 Dec 2026&lt;/p&gt;
+&lt;h1&gt;HypoPG 1.4.6&lt;/h1&gt;
+&lt;p&gt;I'm pleased to announce the release of the version 1.4.6 of HypoPG, an
+extension adding support for Hypothetical Indexes, compatible with PostgreSQL
+9.2 and above.&lt;/p&gt;
+&lt;h2&gt;Changelog&lt;/h2&gt;
+&lt;p&gt;&lt;strong&gt;New features&lt;/strong&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Remove all hypothetical indexes during DISCARD ALL (Julien Rouhaud)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Bug fixes&lt;/strong&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Fix use after close in hypothetical index size estimation (Julien Rouhaud,
+    per report from Devrim Gündüz)&lt;/li&gt;
+&lt;li&gt;Prevent hypothetical indexes from exposing protected data (Julien Rouhaud)&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h1&gt;Links &amp;amp; Credits&lt;/h1&gt;
+&lt;p&gt;Thank to the users who reported bugs, they are all cited in the CHANGELOG file.&lt;/p&gt;
+&lt;p&gt;HypoPG is an open project. Any contribution to build a better tool is welcome.
+You just have to send your ideas, features requests or patches using the github
+repository at &lt;a href="https://github.com/HypoPG/hypopg"&gt;github.com/HypoPG/hypopg&lt;/a&gt;.&lt;/p&gt;
+&lt;h1&gt;Links&lt;/h1&gt;
+&lt;ul&gt;
+&lt;li&gt;Download: &lt;a href="https://github.com/HypoPG/hypopg/releases"&gt;github.com/HypoPG/hypopg/releases&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Bug tracker: &lt;a href="https://github.com/HypoPG/hypopg/issues"&gt;github.com/HypoPG/hypopg/issues&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+</description><pubDate>Mon, 07 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.postgresql.org/about/news/hypopg-146-is-out-3472/</guid></item><item><title>pg_dbms_job v2.1 released
+</title><link>https://www.postgresql.org/about/news/pg_dbms_job-v21-released-3466/</link><description>
+&lt;p&gt;Jonkoping, Sweden - December 04, 2026&lt;/p&gt;
+&lt;h2&gt;PostgreSQL DBMS_JOB compatibility extension&lt;/h2&gt;
+&lt;p&gt;pg_dbms_job is a new PostgreSQL extension to create, manage and use Oracle-style DBMS_JOB scheduled job. The use and behavior is just like with the DBMS_JOB Oracle package.&lt;/p&gt;
+&lt;p&gt;Release v2.1 fixes the following issue:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Restart the scheduler when it is terminated while the server is running.
+  The scheduler exited with code 0 on SIGTERM, which unregisters the
+  background worker. After a &lt;code&gt;pg_terminate_backend()&lt;/code&gt; or a &lt;code&gt;DROP DATABASE ... WITH (FORCE)&lt;/code&gt;
+  on the jobs database no job was executed anymore
+  until the next server restart. Exit with code 1 so that the postmaster
+  restarts it after bgw_restart_time, the postmaster never restarts
+  background workers during a server shutdown.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Complete list of changes is available &lt;a href="https://github.com/HexaCluster/pg_dbms_job/blob/v2.1/ChangeLog"&gt;here&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;This PostgreSQL extension allows to manage scheduled jobs from a job queue or to execute immediately jobs asynchronously. A job definition consist on a code to execute, the next date of execution and how often the job is to be run. A job runs a SQL command, plpgsql code or an existing stored procedure.&lt;/p&gt;
+&lt;p&gt;If the submit stored procedure is called without the next_date (when) and interval (how often) attributes, the job is executed immediately in an asynchronous process. If interval is NULL and that next_date is lower or equal to current timestamp the job is also executed immediately as an asynchronous process. In all other cases the job is to be started when appropriate but if interval is NULL the job is executed only once and the job is deleted.&lt;/p&gt;
+&lt;p&gt;If a scheduled job completes successfully, then its new execution date is placed in next_date. The new date is calculated by evaluating the SQL expression defined as interval. The interval parameter must evaluate to a time in the future.&lt;/p&gt;
+&lt;p&gt;This extension consist in a SQL script to create all the objects related to its operation and a daemon that must be run attached to the database where jobs are defined. The daemon is responsible to execute the queued asynchronous jobs and the scheduled ones. It can be run on the same host of the database, where the jobs are defined, or on any other host. The schedule time is taken from the database host not where the daemon is running.&lt;/p&gt;
+&lt;p&gt;The number of jobs that can be executed at the same time is limited to 1000 by default. If this limit is reached the daemon will wait that a process ends to run a new one.&lt;/p&gt;
+&lt;p&gt;The use of an external scheduler daemon instead of a background worker is a choice, being able to fork thousands of sub-processes from a background worker is not a good idea.&lt;/p&gt;
+&lt;p&gt;The job execution is caused by a NOTIFY event received by the scheduler when a new job is submitted or modified. The notifications are polled every 0.1 second. When there is no notification the scheduler polls every job_queue_interval seconds (5 seconds by default) the tables where job definition are stored. This mean that at worst a job will be executed job_queue_interval seconds after the next execution date defined.&lt;/p&gt;
+&lt;h2&gt;Links &amp;amp; Credits&lt;/h2&gt;
+&lt;p&gt;pg_dbms_job is an open project under the PostgreSQL license created by Gilles Darold at &lt;a href="https://hexacluster.ai/"&gt;Hexacluster Corp.&lt;/a&gt;
+as part of the improvement of Ora2Pg.  Any contribution to build a better tool is welcome. You can
+send your ideas, features requests or patches using the GitHub tools.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Links :&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Download:  &lt;a href="https://github.com/HexaCluster/pg_dbms_job/releases/"&gt;https://github.com/HexaCluster/pg_dbms_job/releases/&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Support: use GitHub report tool at &lt;a href="https://github.com/HexaCluster/pg_dbms_job/issues"&gt;https://github.com/HexaCluster/pg_dbms_job/issues&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;About pg_dbms_job&lt;/h2&gt;
+&lt;p&gt;The pg_dbms_job extension is an original work of &lt;a href="https://hexacluster.ai/"&gt;Hexacluster Corp.&lt;/a&gt;, a canadian company specialized in migration to PostgreSQL and PostgreSQL support. If you need more information please &lt;a href="https://hexacluster.ai/contact-us/"&gt;contact us&lt;/a&gt;&lt;/p&gt;
+&lt;p&gt;Documentation at &lt;a href="https://github.com/HexaCluster/pg_dbms_job#readme"&gt;https://github.com/HexaCluster/pg_dbms_job#readme&lt;/a&gt;&lt;/p&gt;
+</description><pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.postgresql.org/about/news/pg_dbms_job-v21-released-3466/</guid></item><item><title>HOW 2027 Call for Proposals Is Open
+</title><link>https://www.postgresql.org/about/news/how-2027-call-for-proposals-is-open-3465/</link><description>
+&lt;p&gt;HOW 2027 is accepting proposals for its PostgreSQL and IvorySQL conference through February 18, 2027. HOW 2027 is also listed in the &lt;a href="https://www.postgresql.org/about/event/how-2027-postgresql-ivorysql-ecosystem-conference-2620/"&gt;PostgreSQL Events calendar&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;HOW is a community-driven technical conference focused on PostgreSQL, IvorySQL, and related open source database technologies. After two editions in Jinan, the conference will hold its third edition in Beijing, China, on April 16–18, 2027. It brings together developers, database administrators, and open source contributors to share what they have learned building, extending, and operating PostgreSQL.&lt;/p&gt;
+&lt;p&gt;Suggested topics include PostgreSQL internals and extensions, query performance, high availability, production operations, AI and vector search, IvorySQL and database migration, and open source contributions. We welcome first-time speakers as well as experienced presenters.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Presentation languages:&lt;/strong&gt; Mandarin Chinese or English&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Submission deadline:&lt;/strong&gt; February 18, 2027, at 23:59 Beijing time (UTC+8)&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;How to submit:&lt;/strong&gt; &lt;a href="https://ivorysql.io/cfp"&gt;Submit a proposal on the HOW 2027 website&lt;/a&gt;. No account is required.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;CFP questions:&lt;/strong&gt; contact@ivorysql.io&lt;/li&gt;
+&lt;/ul&gt;
+</description><pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.postgresql.org/about/news/how-2027-call-for-proposals-is-open-3465/</guid></item><item><title>pgbadger v13.4 has been released
+</title><link>https://www.postgresql.org/about/news/pgbadger-v134-has-been-released-3463/</link><description>
+&lt;p&gt;Jonkoping, Sweden - December 04, 2026&lt;/p&gt;
+&lt;h2&gt;pgBadger&lt;/h2&gt;
+&lt;p&gt;pgBadger is a PostgreSQL performance analyzer, built for speed with
+fully detailed reports based on your PostgreSQL log files.&lt;/p&gt;
+&lt;p&gt;pgBadger 13.4 was released today, this is a maintenance release that fixes
+issues and applied patches reported by users since last release. It also adds
+some new features:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;Add time series of connections per host.&lt;/p&gt;
+&lt;p&gt;The "Connections per host" report only had a pie chart and a table of
+the total number of connections per host, it was not possible to see
+when a host was responsible of a spike of connections.&lt;/p&gt;
+&lt;p&gt;A time series graph is added below the chart and table: the number of
+connections of each host per period (--average minutes, 5 by default).
+To reduce noise with many client hosts, only the hosts with the most
+connections are drawn, the connections of the other hosts are summed in
+an "Others" serie, so the sum of the series is the total number of
+connections. New option --top-hosts sets the number of hosts drawn,
+default 10, 0 disables the graph.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Make histograms of query and session times adapt to the logged durations.
+    With log_min_duration_statement = 1000 the histogram of query times only
+    had 2 useful bars (1000-10000ms and &amp;gt; 10000ms) because of the fixed
+    default inbounds.
+    The default inbounds are now finer and leading and trailing empty ranges
+    are not reported, so the histograms adapt to the durations found in the
+    logs without any configuration.
+    Options --histogram-query and --histogram-session are kept for custom
+    inbounds, all their ranges are reported as before.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Add support for Google Cloud Logging exports of AlloyDB and CloudSQL logs.
+    AlloyDB (and CloudSQL) PostgreSQL logs exported from Google Cloud Logging
+    were not or only partially parsed.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Add support for the logs of Azure Database for PostgreSQL archived to a
+    storage account through Diagnostic Settings (PostgreSQLLogs category,
+    PT1H.json blobs in JSON Lines format, one record per line).
+    Until now these logs gave an empty report and users had to convert them
+    to stderr format with jq. The format is now autodetected as jsonlog. The
+    message property holds the full log line with the log_line_prefix, it is
+    parsed using the --prefix given at command line to extract user, database,
+    client and application. The detail, hint, context and statement properties
+    are attached to the message, so bind parameters are applied and error
+    details reported. When no prefix is given, or it does not match,
+    timestamp, processId, errorLevel and sqlerrcode properties are used.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Add permalink anchors to query and error entries in HTML report
+    Each entry of the top queries and top errors lists already has a unique
+    id on its details cell. Add a small link pointing to that id so a
+    specific entry can be linked. The link is placed before the query block,
+    floated to the right.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;Report durations with 3 decimals instead of rounding to milliseconds
+    Min/max/avg durations were rounded to an integer number of milliseconds
+    by convert_time() because of the use of sprintf("%.3d"), so all
+    sub-millisecond values were reported as 0ms. For example the average
+    query duration (15000 + 696) / 300281 = 0.0522 was displayed as 0ms.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;For the complete list of changes, please checkout the release note
+on &lt;a href="https://github.com/darold/pgbadger/releases"&gt;https://github.com/darold/pgbadger/releases&lt;/a&gt;&lt;/p&gt;
+&lt;h2&gt;Links &amp;amp; Credits&lt;/h2&gt;
+&lt;p&gt;I would like to thank all users who submitted patches and users
+who reported bugs and feature requests, they are all cited
+the ChangeLog file.&lt;/p&gt;
+&lt;p&gt;pgBadger is an open project. Any contribution to build a better tool is
+welcome. You just have to send your ideas, features requests or patches
+using the GitHub tools or directly to pgbadger@darold.net.&lt;/p&gt;
+&lt;p&gt;Links :&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Download:  &lt;a href="http://pgbadger.darold.net/"&gt;http://pgbadger.darold.net/&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Support: use GitHub report tool at &lt;a href="https://github.com/darold/pgbadger/issues"&gt;https://github.com/darold/pgbadger/issues&lt;/a&gt;
+  or contact pgbadger@darold.net.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;For a complete list of commercial support near of your place take a look
+at the &lt;a href="http://www.postgresql.org/support/professional_support"&gt;PostgreSQL Professional Services&lt;/a&gt; page,
+they all do great job and most of them can help you.&lt;/p&gt;
+&lt;hr&gt;
+&lt;p&gt;&lt;strong&gt;About pgBadger&lt;/strong&gt; :&lt;/p&gt;
+&lt;p&gt;pgBagder is a new generation log analyzer for PostgreSQL, created by
+Gilles Darold (also author of ora2pg, the powerful migration tool).
+pgBadger is a fast and easy tool to analyze your SQL traffic and create
+HTML5 reports with dynamics graphs. pgBadger is the perfect tool to
+understand the behavior of your PostgreSQL servers and identify which
+SQL queries need to be optimized.&lt;/p&gt;
+&lt;p&gt;Docs, Download &amp;amp; Demo at &lt;a href="http://pgbadger.darold.net/"&gt;http://pgbadger.darold.net/&lt;/a&gt;&lt;/p&gt;
+</description><pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.postgresql.org/about/news/pgbadger-v134-has-been-released-3463/</guid></item><item><title>IvorySQL 6.0 Released - Based on PostgreSQL 19.0 with new Oracle Compatibility Features and Real-time Query Analytics
+</title><link>https://www.postgresql.org/about/news/ivorysql-60-released-based-on-postgresql-190-with-new-oracle-compatibility-features-and-real-time-query-analytics-3464/</link><description>
+&lt;p&gt;Dear Community,&lt;/p&gt;
+&lt;p&gt;We are pleased to announce the release of IvorySQL 6.0, based on PostgreSQL 19.0. This major release expands Oracle compatibility, introduces real-time query analytics capabilities, broadens ecosystem component support, and adds automated CLA signing and verification. IvorySQL 6.0 is also now available on PGNexus, making it easier to explore new features and test changes in an AI-assisted cloud sandbox.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;IvorySQL 6.0 Highlights:&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;PostgreSQL 19.0 Foundation:&lt;/strong&gt; IvorySQL 6.0 upgrades its kernel to PostgreSQL 19.0, inheriting the new REPACK command, the pg_plan_advice and pg_stash_advice planner extensions, automatic scaling of I/O worker processes, quicker foreign-key checks, logical replication without a server restart, logical replication of sequence values, the WAIT command for read-your-writes consistency on standbys, and parallel autovacuum of table indexes. See the &lt;a href="https://www.postgresql.org/docs/release/19.0/"&gt;PostgreSQL 19.0 release notes&lt;/a&gt; for details.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Object Types and Typed References:&lt;/strong&gt; Define object types with CREATE TYPE ... AS OBJECT, attribute-value constructors, and member calls; define typed REF columns and resolve them with DEREF. Dump and restore preserve row identities.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;PL/iSQL Improvements:&lt;/strong&gt; Autonomous transactions, user-defined exceptions, package record types, implicit cursor-loop records, transaction control in AUTHID DEFINER procedures, and local routines in Oracle-style WITH clauses.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Built-in Packages:&lt;/strong&gt; DBMS_LOCK, DBMS_OUTPUT, DBMS_RANDOM, DBMS_SCHEDULER, DBMS_SESSION.RESET_PACKAGE, DBMS_TRANSACTION, DBMS_UTILITY, UTL_ENCODE, UTL_FILE, UTL_MATCH, UTL_RAW, and UTL_URL.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Oracle-Compatible SQL Functions:&lt;/strong&gt; LISTAGG, STRAGG, LNNVL, NANVL, RAWTOHEX, VSIZE, TO_BINARY_FLOAT, TO_BINARY_DOUBLE, DBTIMEZONE, and LENGTHC, plus expanded ASCII overloads and more flexible TO_NUMBER input parsing.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Oracle-Style DDL and Query Features:&lt;/strong&gt; ROWNUM, # in unquoted identifiers, CREATE INDEX ... ONLINE, ALTER INDEX ... REBUILD and ... UNUSABLE, ALTER TABLE ... MODIFY ... NOT NULL, and CREATE VIEW ... WITH READ ONLY.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;New Compatibility Views:&lt;/strong&gt; SYS.V$SESSION, SYS.V$PROCESS, SYS.V$PARAMETER, SYS.ALL_CONS_COLUMNS, SYS.USER_CONS_COLUMNS, SYS.DBA_CONS_COLUMNS, and SYS.ALL_TAB_COLUMNS.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Client and Configuration Usability:&lt;/strong&gt; The psql prompt displays an [ORA] marker with &lt;code&gt;%o&lt;/code&gt; in Oracle mode, and SET and RESET of unrecognized &lt;code&gt;ivorysql.*&lt;/code&gt; parameters is rejected.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Oracle Compatibility Fixes:&lt;/strong&gt; Fixes across data types, built-in functions, PL/iSQL packages, data dictionary views, DDL operations, and backup and restore, including FORCE VIEW invalidation during concurrent DDL, LLVM JIT execution of ROWNUM and OUT parameter callbacks, and quadratic-work avoidance in UTL_MATCH.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Real-time Query and Analytics Engine:&lt;/strong&gt; Analytical queries on transactional tables and synchronized Apache Iceberg columnar mirrors. ivy_duckdb updates to pg_duckdb v1.2.2 with DuckDB 2.0.1, ivy_mooncake to pg_mooncake v0.3, and ivy_moonlink to Moonlink v0.3 with logical-replication-based synchronization.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;PGNexus Now Supports IvorySQL 6.0:&lt;/strong&gt; PGNexus is a knowledge and experimentation platform offering AI-assisted database sandboxes in the cloud. Create an IvorySQL 6.0 environment with one click, with no local installation required. Apply patches, run tests, and validate changes across standalone, streaming replication, logical replication, and high-availability cluster topologies. PGNexus helps universities, enterprises, and developers collaborate and explore new features. &lt;a href="https://pgnexus.ai/"&gt;Learn more about PGNexus&lt;/a&gt; or &lt;a href="https://pgnexus.ai/sandboxes"&gt;try the IvorySQL 6.0 sandbox&lt;/a&gt;.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;IvorySQL 6.0 Online Experience:&lt;/strong&gt; Explore and evaluate IvorySQL 6.0 directly in your browser with no installation required. Try the &lt;a href="http://trial.ivorysql.org/"&gt;online experience&lt;/a&gt;.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Automated CLA Signing and Verification:&lt;/strong&gt; Pull requests are automatically checked against the Contributor License Agreement. Sign directly from the pull request at &lt;a href="https://cla.ivorysql.org"&gt;cla.ivorysql.org&lt;/a&gt;; a PDF copy is delivered by email.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Packaging for All Platforms:&lt;/strong&gt; Provides packages for x86, ARM, MIPS, and LoongArch architectures.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;Containerized Deployment Support:&lt;/strong&gt; Supports quick deployment of standalone or highly available IvorySQL 6.0 clusters via Docker Compose, Podman, Swarm, Helm, and the Operator.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;IvorySQL Cloud 6.0 (Visual Database Lifecycle Management Platform):&lt;/strong&gt; Offers a fully managed, graphical control plane for IvorySQL 6.0 database subscriptions, end-to-end lifecycle operations, and integration with surrounding ecosystem services.&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;strong&gt;34 Supported Extensions and Tools:&lt;/strong&gt; AGE, ddlx, ivy_duckdb, ivy_mooncake, ivy_moonlink, pgagent, pgaudit, pgBackRest, pg_bigm, pgBouncer, pg_cron, pg_curl, PgDog, pg_hint_plan, pg_jieba, pg_partman, pg_profile, pg_readonly, pg_repack, PGroonga, pgRouting, pg_show_plans, pgsql-http, pg_stat_monitor, pg_textsearch, pg_track_settings, pgtt, plpgsql_check, PostGIS, redis_fdw, set_user, system_stats, wal2json, and zhparser.&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;For a detailed list of updates, please visit our &lt;a href="https://docs.ivorysql.org/"&gt;documentation site&lt;/a&gt; and the &lt;a href="https://github.com/IvorySQL/IvorySQL/compare/IvorySQL_5.6...IvorySQL_6.0"&gt;complete changelog from IvorySQL 5.6 to 6.0&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Acknowledgments and Contributions:&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;A huge thank you to all the patch authors, committers, reviewers, testers, and issue reporters who contributed to this release. The names of all contributors are listed in the release notes.&lt;/p&gt;
+&lt;p&gt;IvorySQL thrives on community contributions. We warmly welcome your ideas, feature requests, and patches. Please share your contributions on our &lt;a href="https://github.com/IvorySQL/IvorySQL"&gt;GitHub page&lt;/a&gt;.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Source Code:&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://github.com/IvorySQL/IvorySQL"&gt;IvorySQL database&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://github.com/IvorySQL/Ivory-www"&gt;IvorySQL official website&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://github.com/IvorySQL/IvorySQL_docs"&gt;IvorySQL documentation&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://github.com/IvorySQL/docker_library"&gt;IvorySQL Docker&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;&lt;strong&gt;Useful Links:&lt;/strong&gt;&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://ivorysql.org/"&gt;Homepage&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://docs.ivorysql.org/"&gt;Documentation&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://pgnexus.ai/"&gt;PGNexus&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://pgnexus.ai/sandboxes"&gt;IvorySQL 6.0 Sandbox on PGNexus&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="http://trial.ivorysql.org/"&gt;Online Experience&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://cla.ivorysql.org"&gt;CLA Signing&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li&gt;
+&lt;p&gt;&lt;a href="https://github.com/IvorySQL/IvorySQL/issues"&gt;Support: Report issues on GitHub&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;We look forward to your feedback on IvorySQL 6.0 and your continued support in making IvorySQL even better.&lt;/p&gt;
+&lt;p&gt;Best regards,&lt;/p&gt;
+&lt;p&gt;IvorySQL Dev Team&lt;/p&gt;
+&lt;hr&gt;
+&lt;p&gt;&lt;strong&gt;About IvorySQL&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;IvorySQL is an open-source database initiated by Highgo Software that extends PostgreSQL with Oracle compatibility features, providing a practical migration path from Oracle while drawing on PostgreSQL's performance and reliability. Designed for applications ranging from small projects to enterprise systems, IvorySQL is driven by community contributions and adapts to the evolving needs of its users.&lt;/p&gt;
+</description><pubDate>Sat, 05 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.postgresql.org/about/news/ivorysql-60-released-based-on-postgresql-190-with-new-oracle-compatibility-features-and-real-time-query-analytics-3464/</guid></item><item><title>pg_kpart version 2.0 released
+</title><link>https://www.postgresql.org/about/news/pg_kpart-version-20-released-3461/</link><description>
+&lt;p&gt;Goteburg, Sweden - December 03, 2026&lt;/p&gt;
+&lt;h2&gt;pg_kpart - Reject queries that scan all partitions without using the partition key&lt;/h2&gt;
+&lt;p&gt;&lt;code&gt;pg_kpart&lt;/code&gt; is a PostgreSQL extension that rejects queries which would scan every partition of a partitioned table without a usable predicate on the partition key. It prevents accidental full-hierarchy scans caused by missing WHERE/JOIN conditions on the partition key.&lt;/p&gt;
+&lt;p&gt;New release v2.0 have been published. This realease adds support to PG19 and a new feature to disable partition creation during peak hours.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Add new GUC: &lt;code&gt;pg_kpart.deny_partition_creation&lt;/code&gt; to allow to forbid the
+    creation of partitions during given time-of-day windows, to avoid taking
+    locks on busy partitioned tables during peak hours. Default: empty, no
+    restriction.
+    The value is a comma-separated list of &lt;code&gt;HH:MM[:SS]-HH:MM[:SS]&lt;/code&gt; windows,
+    start included and end excluded, for example '08:00-12:00, 14:00-18:00'.
+    A window may wrap around midnight ('22:00-06:00') and 24:00 is accepted
+    as end of window. Invalid values are rejected by a check hook.&lt;/li&gt;
+&lt;li&gt;Add new GUC: &lt;code&gt;pg_kpart.nouser_change&lt;/code&gt;. Default: off. When set to on, it
+    will prevent non superuser roles to mofidy the settings of the pg_kpart
+    extension.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;See complete list of changes &lt;a href="https://github.com/HexaCluster/pg_kpart/releases"&gt;here&lt;/a&gt;.&lt;/p&gt;
+&lt;h2&gt;Links &amp;amp; Credits&lt;/h2&gt;
+&lt;p&gt;pg_kpart is an open project. Any contribution to build a better
+tool is welcome. You just have to send your ideas, features requests
+or patches using the GitHub tools.&lt;/p&gt;
+&lt;p&gt;Thank to the developers who submitted patches and users who reported
+bugs and feature requests, they are all cited in the ChangeLog file.&lt;/p&gt;
+&lt;p&gt;Links:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;Documentation: &lt;a href="https://github.com/HexaCluster/pg_kpart/blob/main/README.md"&gt;https://github.com/HexaCluster/pg_kpart/blob/main/README.md&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Download: &lt;a href="https://github.com/hexacluster/pg_kpart/releases"&gt;https://github.com/hexacluster/pg_kpart/releases&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Development: &lt;a href="https://github.com/hexacluster/pg_kpart"&gt;https://github.com/hexacluster/pg_kpart&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Changelog: &lt;a href="[https://github.com/hexacluster/pg_kpart/blob/master/ChangeLog"&gt;https://github.com/hexacluster/pg_kpart/blob/master/ChangeLog&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;Blog post for more information: &lt;a href="https://hexacluster.ai/blog/pg-kpart-postgresql-extension"&gt;https://hexacluster.ai/blog/pg-kpart-postgresql-extension&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;hr&gt;
+&lt;p&gt;&lt;strong&gt;About pg_kpart&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;The objective of pg_kpart is to have a tool to help PostgreSQL
+DBAs to enforce the correct use of PostgreSQL partitioning. &lt;/p&gt;
+&lt;p&gt;Tool created at HexaCluster Corp and maintained by Gilles Darold.&lt;/p&gt;
+&lt;p&gt;pg_kpart works on Linux platform and is available under the PostgreSQL license.&lt;/p&gt;
+</description><pubDate>Fri, 04 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.postgresql.org/about/news/pg_kpart-version-20-released-3461/</guid></item><item><title>pg-cve-mcp 2.0.1 Released
+</title><link>https://www.postgresql.org/about/news/pg-cve-mcp-201-released-3459/</link><description>
+&lt;p&gt;We are pleased to announce the release of pg-cve-mcp 2.0.1, an MCP server that
+gives AI assistants direct access to curated PostgreSQL security intelligence —
+CVEs, yanked releases, known exploits and EOL-aware upgrade paths.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;pg-cve-mcp&lt;/strong&gt; exposes the manually curated PG_CVE dataset as five agent-callable
+tools, so assistants such as opencode, Claude Desktop, and Cursor can answer
+questions like "is PostgreSQL 15.8 safe?" or "what is the upgrade path from
+14.10?" by querying structured data instead of browsing pages.&lt;/p&gt;
+&lt;p&gt;Install with: pip install pg-cve-mcp&lt;/p&gt;
+&lt;h2&gt;Key Features &amp;amp; Highlights:&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Five agent-first tools (&lt;code&gt;get_cves&lt;/code&gt;, &lt;code&gt;compare_versions&lt;/code&gt;, &lt;code&gt;get_upgrade_path&lt;/code&gt;, &lt;code&gt;get_exploits&lt;/code&gt;, &lt;code&gt;get_summary&lt;/code&gt;) returning structured JSON, with CVE lists sorted by CVSS.&lt;/li&gt;
+&lt;li&gt;Manually curated PG_CVE data: real yanked-release reasons, confirmed exploits, no false positives from automated scraping.&lt;/li&gt;
+&lt;li&gt;Built on the MCP Python SDK v2, with stdio and self-hosted Streamable HTTP transports.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Version 2.0.1 Contents:&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;Bundled dataset refreshed from PG_CVE v1.1.3 (&lt;code&gt;last_updated&lt;/code&gt; 2026-11-30): 122 unique CVEs and 14 known exploits, including CVE-2026-19385 newly flagged as exploitable. PostgreSQL 19 is the newest active major; 14 is end-of-life.&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;get_upgrade_path&lt;/code&gt; now gives DBA-style major advice: it recommends the previous, already-hardened major (N-1, e.g. 18.7) rather than the brand-new one, falling back to the newest active major when only one is supported.&lt;/li&gt;
+&lt;li&gt;Version bumped to 2.0.1 in all manifests (&lt;code&gt;pyproject.toml&lt;/code&gt;, &lt;code&gt;server.json&lt;/code&gt;, &lt;code&gt;glama.yaml&lt;/code&gt;, &lt;code&gt;mcphosting.json&lt;/code&gt;) and published to PyPI and the official MCP registry.&lt;/li&gt;
+&lt;li&gt;Packaging metadata moved to the SPDX license expression (&lt;code&gt;Apache-2.0&lt;/code&gt;), dropping the deprecated setuptools license fields.&lt;/li&gt;
+&lt;li&gt;README now links both human-facing dashboards for quick cross-checks.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2&gt;Links &amp;amp; Resources:&lt;/h2&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Source Code &amp;amp; Documentation:&lt;/strong&gt; &lt;a href="https://github.com/meob/PG_CVE-MCP"&gt;https://github.com/meob/PG_CVE-MCP&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;PyPI:&lt;/strong&gt; &lt;a href="https://pypi.org/project/pg-cve-mcp/"&gt;https://pypi.org/project/pg-cve-mcp/&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Official MCP Registry:&lt;/strong&gt; https://registry.modelcontextprotocol.io/v0.1/servers/io.github.meob%2Fpg-cve-mcp/versions/latest&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Dashboards:&lt;/strong&gt; &lt;a href="https://meob.github.io/PG_CVE/?version=17.11"&gt;PostgreSQL CVE Dashboard&lt;/a&gt; · &lt;a href="https://www.meobogliolo.name/white/oracle/pg_cve.htm?version=13.16"&gt;Meo's CVE Dashboard&lt;/a&gt;&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Note: the .../versions/latest link returns raw JSON in a browser; acceptable as a registry reference, just not pretty for readers.&lt;/p&gt;
+</description><pubDate>Fri, 04 Dec 2026 00:00:00 +0000</pubDate><guid>https://www.postgresql.org/about/news/pg-cve-mcp-201-released-3459/</guid></item></channel></rss>

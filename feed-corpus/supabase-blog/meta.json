@@ -1,0 +1,15 @@
+{
+  "url": "https://supabase.com/rss.xml",
+  "capturedAt": "2026-12-09T16:37:44Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "W/\"e16ae5132a9a955269bac4f7d0bf16ba\"",
+    "last-modified": "Wed, 09 Dec 2026 16:20:23 GMT",
+    "cache-control": "public, max-age=0, must-revalidate"
+  },
+  "bytesSent": 174064,
+  "entriesSent": 453,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

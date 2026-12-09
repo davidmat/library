@@ -1,0 +1,13 @@
+{
+  "url": "https://www.postgresql.org/news.rss",
+  "capturedAt": "2026-12-09T16:37:44Z",
+  "category": "engineering",
+  "headers": {
+    "content-type": "application/rss+xml; charset=utf-8",
+    "last-modified": "Mon, 07 Dec 2026 00:00:00 GMT"
+  },
+  "bytesSent": 41837,
+  "entriesSent": 10,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

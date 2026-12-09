@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0">
+    <channel>
+        <title>web.dev: Blog</title>
+        <link>https://web.dev/blog/</link>
+        <description>All of web.dev's blog posts.</description>
+        <lastBuildDate>Fri, 02 Oct 2026 12:52:17 GMT</lastBuildDate>
+        <docs>https://validator.w3.org/feed/docs/rss2.html</docs>
+        <generator>web.dev</generator>
+        <language>en-US</language>
+        <item>
+            <title><![CDATA[New to the web platform in September]]></title>
+            <link>https://web.dev/blog/web-platform-09-2026?hl=en</link>
+            <guid>https://web.dev/blog/web-platform-09-2026?hl=en</guid>
+            <pubDate>Fri, 02 Oct 2026 07:00:00 GMT</pubDate>
+            <description><![CDATA[Discover some of the interesting features that have landed in stable and beta web browsers during September 2026.]]></description>
+        </item>
+        <item>
+            <title><![CDATA[August 2026 Baseline monthly digest]]></title>
+            <link>https://web.dev/blog/baseline-digest-aug-2026?hl=en</link>
+            <guid>https://web.dev/blog/baseline-digest-aug-2026?hl=en</guid>
+            <pubDate>Mon, 28 Sep 2026 07:00:00 GMT</pubDate>
+            <description><![CDATA[Read about various happenings with Baseline during August 2026.]]></description>
+        </item>
+        <item>
+            <title><![CDATA[Find features to support for Interop 2027 with your coding agent]]></title>
+            <link>https://web.dev/blog/coding-agents-interop-proposals?hl=en</link>
+            <guid>https://web.dev/blog/coding-agents-interop-proposals?hl=en</guid>
+            <pubDate>Fri, 18 Sep 2026 07:00:00 GMT</pubDate>
+            <description><![CDATA[Learn how you can use your coding agent to find Interop 2027 proposals to upvote, or find features to propose.]]></description>
+        </item>
+        <item>
+            <title><![CDATA[Submit your proposals for Interop 2027]]></title>
+            <link>https://web.dev/blog/interop-2027-proposals?hl=en</link>
+            <guid>https://web.dev/blog/interop-2027-proposals?hl=en</guid>
+            <pubDate>Thu, 03 Sep 2026 07:00:00 GMT</pubDate>
+            <description><![CDATA[It's time to let us know which web platform features should be part of Interop 2027.]]></description>
+        </item>
+        <item>
+            <title><![CDATA[New to the web platform in August]]></title>
+            <link>https://web.dev/blog/web-platform-08-2026?hl=en</link>
+            <guid>https://web.dev/blog/web-platform-08-2026?hl=en</guid>
+            <pubDate>Fri, 28 Aug 2026 07:00:00 GMT</pubDate>
+            <description><![CDATA[Discover some of the interesting features that have landed in stable and beta web browsers during August 2026.]]></description>
+        </item>
+        <item>
+            <title><![CDATA[July 2026 Baseline monthly digest]]></title>
+            <link>https://web.dev/blog/baseline-digest-jul-2026?hl=en</link>
+            <guid>https://web.dev/blog/baseline-digest-jul-2026?hl=en</guid>
+            <pubDate>Mon, 10 Aug 2026 07:00:00 GMT</pubDate>
+            <description><![CDATA[Read about various happenings with Baseline during July 2026.]]></description>
+        </item>
+        <item>
+            <title><![CDATA[New to the web platform in July]]></title>
+            <link>https://web.dev/blog/web-platform-07-2026?hl=en</link>
+            <guid>https://web.dev/blog/web-platform-07-2026?hl=en</guid>
+            <pubDate>Fri, 31 Jul 2026 07:00:00 GMT</pubDate>
+            <description><![CDATA[Discover some of the interesting features that have landed in stable and beta web browsers during July 2026.]]></description>
+        </item>
+        <item>
+            <title><![CDATA[The Baseline Features audit is now available in Lighthouse]]></title>
+            <link>https://web.dev/blog/baseline-lighthouse-features-audit?hl=en</link>
+            <guid>https://web.dev/blog/baseline-lighthouse-features-audit?hl=en</guid>
+            <pubDate>Mon, 27 Jul 2026 07:00:00 GMT</pubDate>
+            <description><![CDATA[Learn which web features are used on a page—and their Baseline status—with the new Lighthouse Baseline features audit.]]></description>
+        </item>
+    </channel>
+</rss>

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:cc="http://cyber.law.harvard.edu/rss/creativeCommonsRssModule.html">
+    <channel>
+        <title><![CDATA[Programming on Medium]]></title>
+        <description><![CDATA[Latest stories tagged with Programming on Medium]]></description>
+        <link>https://medium.com/tag/programming/latest?source=rss------programming-5</link>
+        <image>
+            <url>https://cdn-images-1.medium.com/proxy/1*TGH72Nnw24QL3iV9IOm4VA.png</url>
+            <title>Programming on Medium</title>
+            <link>https://medium.com/tag/programming/latest?source=rss------programming-5</link>
+        </image>
+        <generator>Medium</generator>
+        <lastBuildDate>Wed, 09 Dec 2026 16:35:05 GMT</lastBuildDate>
+        <atom:link href="https://medium.com/feed/tag/programming" rel="self" type="application/rss+xml"/>
+        <webMaster><![CDATA[yourfriends@medium.com]]></webMaster>
+        <atom:link href="http://medium.superfeedr.com" rel="hub"/>
+        <item>
+            <title><![CDATA[Why Codex Limits Run Out So Fast in Team Environments: What’s Actually Draining the Quota and How…]]></title>
+            <description><![CDATA[<div class="medium-feed-item"><p class="medium-feed-snippet">When a Codex limit disappears far sooner than expected, the instinct is to blame the product itself. But in team environments, the faster&#x2026;</p><p class="medium-feed-link"><a href="https://aigrowthstack.medium.com/why-codex-limits-run-out-so-fast-in-team-environments-whats-actually-draining-the-quota-and-how-0fb000f7c1eb?source=rss------programming-5">Continue reading on Medium »</a></p></div>]]></description>
+            <link>https://aigrowthstack.medium.com/why-codex-limits-run-out-so-fast-in-team-environments-whats-actually-draining-the-quota-and-how-0fb000f7c1eb?source=rss------programming-5</link>
+            <guid isPermaLink="false">https://medium.com/p/0fb000f7c1eb</guid>
+            <category><![CDATA[productivity-tools]]></category>
+            <category><![CDATA[programming]]></category>
+            <category><![CDATA[artificial-intelligence]]></category>
+            <dc:creator><![CDATA[Avery Quinn Mercer]]></dc:creator>
+            <pubDate>Wed, 09 Dec 2026 16:33:58 GMT</pubDate>
+            <atom:updated>2026-12-09T16:33:58.416Z</atom:updated>
+        </item>
+        <item>
+            <title><![CDATA[DPDP Compliance for Developers: Build It Before May 2027]]></title>
+            <description><![CDATA[<div class="medium-feed-item"><p class="medium-feed-image"><a href="https://medium.com/@itxshakil/dpdp-compliance-for-developers-build-it-before-may-2027-bcd72e790943?source=rss------programming-5"><img src="https://cdn-images-1.medium.com/max/1200/0*3wBs1kJdq0hRPQUr" width="1200"></a></p><p class="medium-feed-snippet">DPDP compliance for developers stops being optional on May 13, 2027. That&#x2019;s the date most of India&#x2019;s Digital Personal Data Protection&#x2026;</p><p class="medium-feed-link"><a href="https://medium.com/@itxshakil/dpdp-compliance-for-developers-build-it-before-may-2027-bcd72e790943?source=rss------programming-5">Continue reading on Medium »</a></p></div>]]></description>
+            <link>https://medium.com/@itxshakil/dpdp-compliance-for-developers-build-it-before-may-2027-bcd72e790943?source=rss------programming-5</link>
+            <guid isPermaLink="false">https://medium.com/p/bcd72e790943</guid>
+            <category><![CDATA[laravel]]></category>
+            <category><![CDATA[web-development]]></category>
+            <category><![CDATA[cybersecurity]]></category>
+            <category><![CDATA[programming]]></category>
+            <dc:creator><![CDATA[Shakil Alam]]></dc:creator>
+            <pubDate>Wed, 09 Dec 2026 16:31:43 GMT</pubDate>
+            <atom:updated>2026-12-09T16:31:43.420Z</atom:updated>
+        </item>
+        <item>
+            <title><![CDATA[How to Install Claude Code in 5 Minutes (Mac, Windows, Linux) and Run Your First Project]]></title>
+            <description><![CDATA[<div class="medium-feed-item"><p class="medium-feed-snippet">One line in the terminal, one login, and Claude Code explains a project it has never seen. Plus the fix for &#x201C;command not found&#x201D;</p><p class="medium-feed-link"><a href="https://medium.com/@paulsatyajit/how-to-install-claude-code-in-5-minutes-mac-windows-linux-and-run-your-first-project-bea821cdb35b?source=rss------programming-5">Continue reading on Medium »</a></p></div>]]></description>
+            <link>https://medium.com/@paulsatyajit/how-to-install-claude-code-in-5-minutes-mac-windows-linux-and-run-your-first-project-bea821cdb35b?source=rss------programming-5</link>
+            <guid isPermaLink="false">https://medium.com/p/bea821cdb35b</guid>
+            <category><![CDATA[developer-tools]]></category>
+            <category><![CDATA[claude-code]]></category>
+            <category><![CDATA[artificial-intelligence]]></category>
+            <category><![CDATA[programming]]></category>
+            <category><![CDATA[ai-agent]]></category>
+            <dc:creator><![CDATA[Satyajit Paul]]></dc:creator>
+            <pubDate>Wed, 09 Dec 2026 16:30:59 GMT</pubDate>
+            <atom:updated>2026-12-09T16:30:59.494Z</atom:updated>
+        </item>
+        <item>
+            <title><![CDATA[12 Open-Source Projects That Quietly Make You a Better Developer 2027…]]></title>
+            <description><![CDATA[<div class="medium-feed-item"><p class="medium-feed-image"><a href="https://medium.com/@asheeshm81/12-open-source-projects-that-quietly-make-you-a-better-developer-2027-1b3cf4589ddf?source=rss------programming-5"><img src="https://cdn-images-1.medium.com/max/753/1*GPvjnBYp1TwWkAXPsOy5kA.png" width="753"></a></p><p class="medium-feed-snippet">What a small order dashboard can teach you about reading unfamiliar code, debugging failures, and shipping changes with confidence.</p><p class="medium-feed-link"><a href="https://medium.com/@asheeshm81/12-open-source-projects-that-quietly-make-you-a-better-developer-2027-1b3cf4589ddf?source=rss------programming-5">Continue reading on Medium »</a></p></div>]]></description>
+            <link>https://medium.com/@asheeshm81/12-open-source-projects-that-quietly-make-you-a-better-developer-2027-1b3cf4589ddf?source=rss------programming-5</link>
+            <guid isPermaLink="false">https://medium.com/p/1b3cf4589ddf</guid>
+            <category><![CDATA[open-source]]></category>
+            <category><![CDATA[developer-tools]]></category>
+            <category><![CDATA[web-development]]></category>
+            <category><![CDATA[software-development]]></category>
+            <category><![CDATA[programming]]></category>
+            <dc:creator><![CDATA[deep learning]]></dc:creator>
+            <pubDate>Wed, 09 Dec 2026 16:27:18 GMT</pubDate>
+            <atom:updated>2026-12-09T16:27:18.647Z</atom:updated>
+        </item>
+        <item>
+            <title><![CDATA[The Machine Stopped Speaking Human. Microsoft Just Admitted It.]]></title>
+            <description><![CDATA[<div class="medium-feed-item"><p class="medium-feed-image"><a href="https://medium.com/@dredwardmercer/the-machine-stopped-speaking-human-microsoft-just-admitted-it-807f17fef42a?source=rss------programming-5"><img src="https://cdn-images-1.medium.com/max/1344/1*cgLa9VkSFjgCv-IkB5EEfQ.jpeg" width="1344"></a></p><p class="medium-feed-snippet">Vector 7: The Transparency Ceiling has been breached. The optimization loop is now executing in the dark.</p><p class="medium-feed-link"><a href="https://medium.com/@dredwardmercer/the-machine-stopped-speaking-human-microsoft-just-admitted-it-807f17fef42a?source=rss------programming-5">Continue reading on Medium »</a></p></div>]]></description>
+            <link>https://medium.com/@dredwardmercer/the-machine-stopped-speaking-human-microsoft-just-admitted-it-807f17fef42a?source=rss------programming-5</link>
+            <guid isPermaLink="false">https://medium.com/p/807f17fef42a</guid>
+            <category><![CDATA[technology]]></category>
+            <category><![CDATA[artificial-intelligence]]></category>
+            <category><![CDATA[machine-learning]]></category>
+            <category><![CDATA[programming]]></category>
+            <category><![CDATA[ai]]></category>
+            <dc:creator><![CDATA[Dr. Edward Mercer]]></dc:creator>
+            <pubDate>Wed, 09 Dec 2026 16:26:48 GMT</pubDate>
+            <atom:updated>2026-12-09T16:26:48.657Z</atom:updated>
+        </item>
+        <item>
+            <title><![CDATA[Who Can Stop an Automated Financial Decision?]]></title>
+            <description><![CDATA[<div class="medium-feed-item"><p class="medium-feed-image"><a href="https://medium.com/@BondStats/who-can-stop-an-automated-financial-decision-363c0e30ca52?source=rss------programming-5"><img src="https://cdn-images-1.medium.com/max/2600/1*vLtxu9UyUKynwhrzZNVrXg@2x.jpeg" width="2960"></a></p><p class="medium-feed-snippet">Exploring control, accountability and risk in automated finance.</p><p class="medium-feed-link"><a href="https://medium.com/@BondStats/who-can-stop-an-automated-financial-decision-363c0e30ca52?source=rss------programming-5">Continue reading on Medium »</a></p></div>]]></description>
+            <link>https://medium.com/@BondStats/who-can-stop-an-automated-financial-decision-363c0e30ca52?source=rss------programming-5</link>
+            <guid isPermaLink="false">https://medium.com/p/363c0e30ca52</guid>
+            <category><![CDATA[programming]]></category>
+            <category><![CDATA[money]]></category>
+            <category><![CDATA[finance]]></category>
+            <category><![CDATA[startup]]></category>
+            <category><![CDATA[technology]]></category>
+            <dc:creator><![CDATA[BondStats]]></dc:creator>
+            <pubDate>Wed, 09 Dec 2026 16:24:26 GMT</pubDate>
+            <atom:updated>2026-12-09T16:24:26.661Z</atom:updated>
+        </item>
+        <item>
+            <title><![CDATA[9 Python Automation Projects That Solve Actual Problems]]></title>
+            <description><![CDATA[<div class="medium-feed-item"><p class="medium-feed-image"><a href="https://medium.com/@areejkam01/9-python-automation-projects-that-solve-actual-problems-3c3cac9d259b?source=rss------programming-5"><img src="https://cdn-images-1.medium.com/max/2600/0*JUkqOyPwpv5_oOV2" width="9504"></a></p><p class="medium-feed-snippet">Stop wasting time on repetitive tasks. Here are 9 Python automation projects you can build to solve everyday problems, improve your&#x2026;</p><p class="medium-feed-link"><a href="https://medium.com/@areejkam01/9-python-automation-projects-that-solve-actual-problems-3c3cac9d259b?source=rss------programming-5">Continue reading on Medium »</a></p></div>]]></description>
+            <link>https://medium.com/@areejkam01/9-python-automation-projects-that-solve-actual-problems-3c3cac9d259b?source=rss------programming-5</link>
+            <guid isPermaLink="false">https://medium.com/p/3c3cac9d259b</guid>
+            <category><![CDATA[programming]]></category>
+            <category><![CDATA[data-science]]></category>
+            <category><![CDATA[python]]></category>
+            <category><![CDATA[machine-learning]]></category>
+            <category><![CDATA[technology]]></category>
+            <dc:creator><![CDATA[Areej Saeed]]></dc:creator>
+            <pubDate>Wed, 09 Dec 2026 16:23:14 GMT</pubDate>
+            <atom:updated>2026-12-09T16:23:14.059Z</atom:updated>
+        </item>
+        <item>
+            <title><![CDATA[Authentication and Compliance Hydration: An Architectural Review of High-Throughput Casino Nodes]]></title>
+            <description><![CDATA[<div class="medium-feed-item"><p class="medium-feed-image"><a href="https://medium.com/@oragujede107/authentication-and-compliance-hydration-an-architectural-review-of-high-throughput-casino-nodes-878a1193e207?source=rss------programming-5"><img src="https://cdn-images-1.medium.com/max/600/1*06MmvcDiO1m69LGj2iExwQ.jpeg" width="600"></a></p><p class="medium-feed-snippet">Exploring login orchestration, deposit validation, and cryptographic resilience in modern gaming infrastructures.</p><p class="medium-feed-link"><a href="https://medium.com/@oragujede107/authentication-and-compliance-hydration-an-architectural-review-of-high-throughput-casino-nodes-878a1193e207?source=rss------programming-5">Continue reading on Medium »</a></p></div>]]></description>
+            <link>https://medium.com/@oragujede107/authentication-and-compliance-hydration-an-architectural-review-of-high-throughput-casino-nodes-878a1193e207?source=rss------programming-5</link>
+            <guid isPermaLink="false">https://medium.com/p/878a1193e207</guid>
+            <category><![CDATA[software-engineering]]></category>
+            <category><![CDATA[programming]]></category>
+            <category><![CDATA[cybersecurity]]></category>
+            <category><![CDATA[web-development]]></category>
+            <dc:creator><![CDATA[Plinko Game]]></dc:creator>
+            <pubDate>Wed, 09 Dec 2026 16:22:28 GMT</pubDate>
+            <atom:updated>2026-12-09T16:22:28.079Z</atom:updated>
+        </item>
+    </channel>
+</rss>

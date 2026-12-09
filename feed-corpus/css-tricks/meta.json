@@ -1,0 +1,15 @@
+{
+  "url": "https://css-tricks.com/feed/",
+  "capturedAt": "2026-12-09T16:37:56Z",
+  "category": "news",
+  "headers": {
+    "content-type": "application/rss+xml; charset=UTF-8",
+    "etag": "W/\"836f437744740ae795c4eb7798210885\"",
+    "last-modified": "Wed, 09 Dec 2026 15:23:31 GMT",
+    "cache-control": "max-age=3600, s-maxage=2592000"
+  },
+  "bytesSent": 22109,
+  "entriesSent": 15,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

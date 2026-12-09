@@ -1,0 +1,14 @@
+{
+  "url": "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_ollama.xml",
+  "capturedAt": "2026-12-09T16:38:13Z",
+  "category": "generated",
+  "headers": {
+    "content-type": "text/plain; charset=utf-8",
+    "etag": "W/\"f86ad14d5473cd5cda32b59c681ce61717dcf1c655fd8e3e97c13661575997e0\"",
+    "cache-control": "max-age=300"
+  },
+  "bytesSent": 30852,
+  "entriesSent": 64,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

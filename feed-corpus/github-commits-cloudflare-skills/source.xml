@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xml:lang="en-US">
+  <id>tag:github.com,2008:/cloudflare/skills/commits/main</id>
+  <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commits/main"/>
+  <link type="application/atom+xml" rel="self" href="https://github.com/cloudflare/skills/commits/main.atom"/>
+  <title>Recent Commits to skills:main</title>
+  <updated>2026-12-08T13:05:54Z</updated>
+  <entry>
+    <id>tag:github.com,2008:Grit::Commit/a1a43d22585ad23bc4e51dc45dd70be030315939</id>
+    <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commit/a1a43d22585ad23bc4e51dc45dd70be030315939"/>
+    <title>
+        Merge pull request #309 from massigori/programmable-flow-protection
+    </title>
+    <updated>2026-12-08T13:05:54Z</updated>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/125273?s=30&amp;v=4"/>
+    <author>
+      <name>MattieTK</name>
+      <uri>https://github.com/MattieTK</uri>
+    </author>
+    <content type="html">
+      &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;Merge pull request #309 from massigori/programmable-flow-protection
+
+feat: add programmable-flow-protection skill&lt;/pre&gt;
+    </content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Grit::Commit/a2a6b8909fefcc5324a6f62ffe7b8909a7e602fa</id>
+    <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commit/a2a6b8909fefcc5324a6f62ffe7b8909a7e602fa"/>
+    <title>
+        feat: add programmable-flow-protection skill
+    </title>
+    <updated>2026-12-03T17:07:26Z</updated>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/100278053?s=30&amp;v=4"/>
+    <author>
+      <name>massigori</name>
+      <uri>https://github.com/massigori</uri>
+    </author>
+    <content type="html">
+      &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;feat: add programmable-flow-protection skill
+
+Route agents to the Programmable Flow Protection docs and the pfp-tools
+examples, and list the pitfalls that pass verification but give wrong
+verdicts or reach more traffic than intended: passing when set_challenge is
+rate limited (-6), limiting per source IP under spoofed floods or shared
+addresses, testing a challenge program in monitoring mode, updating a program
+in place, rule precedence, and counting rules toward the program limit.
+
+Add the skill to the README and a Programmable Flow Protection row to the
+cloudflare skill.
+
+Co-Authored-By: Claude Opus 5.5 &amp;lt;noreply@anthropic.com&amp;gt;&lt;/pre&gt;
+    </content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Grit::Commit/47dfc2ce969bf62acf8bc231198ade4bb02712e0</id>
+    <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commit/47dfc2ce969bf62acf8bc231198ade4bb02712e0"/>
+    <title>
+        Merge pull request #253 from cloudflare/codex/viteplus-project-defaults
+    </title>
+    <updated>2026-12-02T22:39:46Z</updated>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1221592?s=30&amp;v=4"/>
+    <author>
+      <name>irvinebroque</name>
+      <uri>https://github.com/irvinebroque</uri>
+    </author>
+    <content type="html">
+      &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;Merge pull request #253 from cloudflare/codex/viteplus-project-defaults
+
+Default new Workers and supported Vite apps to Vite+&lt;/pre&gt;
+    </content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Grit::Commit/be98b66c35f11289bcf989dd43b116806dd151e3</id>
+    <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commit/be98b66c35f11289bcf989dd43b116806dd151e3"/>
+    <title>
+        Apply suggestion from @MattieTK
+    </title>
+    <updated>2026-12-02T22:39:31Z</updated>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1221592?s=30&amp;v=4"/>
+    <author>
+      <name>irvinebroque</name>
+      <uri>https://github.com/irvinebroque</uri>
+    </author>
+    <content type="html">
+      &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;Apply suggestion from @MattieTK
+
+Co-authored-by: Matt ‘TK’ Taylor &amp;lt;matttaylor@cloudflare.com&amp;gt;&lt;/pre&gt;
+    </content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Grit::Commit/2487fd59c1c1dea517350e38d0a80ec13e03ee30</id>
+    <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commit/2487fd59c1c1dea517350e38d0a80ec13e03ee30"/>
+    <title>
+        Merge pull request #291 from tommaso-moro/docs/gh-skill-install
+    </title>
+    <updated>2026-12-02T15:57:54Z</updated>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/125273?s=30&amp;v=4"/>
+    <author>
+      <name>MattieTK</name>
+      <uri>https://github.com/MattieTK</uri>
+    </author>
+    <content type="html">
+      &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;Merge pull request #291 from tommaso-moro/docs/gh-skill-install
+
+Add GitHub CLI skill installation command to README&lt;/pre&gt;
+    </content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Grit::Commit/42a677cd3f0f328da03c1ccd5e00254120028543</id>
+    <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commit/42a677cd3f0f328da03c1ccd5e00254120028543"/>
+    <title>
+        Merge pull request #295 from cloudflare/codex/agent-feedback-discovery
+    </title>
+    <updated>2026-12-02T13:53:46Z</updated>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/125273?s=30&amp;v=4"/>
+    <author>
+      <name>MattieTK</name>
+      <uri>https://github.com/MattieTK</uri>
+    </author>
+    <content type="html">
+      &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;Merge pull request #295 from cloudflare/codex/agent-feedback-discovery
+
+Point agents to Cloudflare product feedback&lt;/pre&gt;
+    </content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Grit::Commit/140b8daa06273c10a7498b10e26af3b32aed0a20</id>
+    <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commit/140b8daa06273c10a7498b10e26af3b32aed0a20"/>
+    <title>
+        Point agents to Cloudflare product feedback
+    </title>
+    <updated>2026-11-25T19:34:01Z</updated>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/1221592?s=30&amp;v=4"/>
+    <author>
+      <name>irvinebroque</name>
+      <uri>https://github.com/irvinebroque</uri>
+    </author>
+    <content type="html">
+      &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;Point agents to Cloudflare product feedback&lt;/pre&gt;
+    </content>
+  </entry>
+  <entry>
+    <id>tag:github.com,2008:Grit::Commit/ff191de7d903788eceaf516a514ae7d3b56b924a</id>
+    <link type="text/html" rel="alternate" href="https://github.com/cloudflare/skills/commit/ff191de7d903788eceaf516a514ae7d3b56b924a"/>
+    <title>
+        Add Flagship and Artifacts skills (#292)
+    </title>
+    <updated>2026-11-24T17:10:12Z</updated>
+    <media:thumbnail height="30" width="30" url="https://avatars.githubusercontent.com/u/25252238?s=30&amp;v=4"/>
+    <author>
+      <name>karloper</name>
+      <uri>https://github.com/karloper</uri>
+    </author>
+    <content type="html">
+      &lt;pre style=&#39;white-space:pre-wrap;width:81ex&#39;&gt;Add Flagship and Artifacts skills (#292)
+
+* Add Flagship skill
+
+Adds a flagship skill that routes agents to the Flagship docs and the generated binding types, and lists the documented behaviours agents most often get wrong: silent fallback to defaults, the empty local flag store, rollout bucketing and rule fall-through, propagation delay, and rule replacement in Wrangler. Points the cloudflare skill&amp;#39;s Flagship row at it.
+
+* Address Flagship skill review feedback
+
+Scope default fallback to known binding failures, note that rollout and split replace the whole rule set, cover Rust Read tokens, local pull/cf/--persist-to caveats, disabled-flag behaviour, and correct the API reference row.
+
+Generated with [Devin](https://devin.ai)
+
+Co-Authored-By: Devin &amp;lt;158243242+devin-ai-integration[bot]@users.noreply.github.com&amp;gt;
+
+* Add Artifacts skill
+
+Adds an artifacts skill that routes agents to the Artifacts docs and the generated binding types, and lists the binding behaviours agents most often get wrong. Points the cloudflare skill&amp;#39;s Artifacts row at it and updates the beta status.
+
+* Address Artifacts skill review feedback
+
+Align the Artifacts gotchas with what the docs state: frame token reuse as a recommendation, point error shape and info() fields at the generated types, name the documented *_IN_PROGRESS codes, note that get() also throws while a repo is not ready, and mark the concurrent-push and state bullets as general guidance. Fix the docs table (TTL range, import retries, error page contents), drop the fixed token prefix the Git protocol page warns against, and add the Local development page for the local simulator and resetting local repos.
+
+Generated with [Devin](https://devin.ai)
+
+Co-Authored-By: Devin &amp;lt;158243242+devin-ai-integration[bot]@users.noreply.github.com&amp;gt;
+
+* Address second Flagship skill review
+
+Read tokens apply to local evaluation in every server SDK, name the .wrangler/state and .cloudflare/state stores so pull seeds cf dev and Vite 2.0, flag that the REST update is a full-replacement PUT, note that missing attributes fail negative operators too, and scope the Date note to the binding.
+
+Generated with [Devin](https://devin.ai)
+
+Co-Authored-By: Devin &amp;lt;158243242+devin-ai-integration[bot]@users.noreply.github.com&amp;gt;
+
+* Align Artifacts token and Verify guidance with the docs
+
+Mint a short-lived token when pushing, citing Best practices for its per-session guidance rather than implying a stricter per-operation rule, and scope the Verify note to the local simulator with persistence on, since Vite plugin 1.x can default to deployed repos and persistence can be off.
+
+Generated with [Devin](https://devin.ai)
+
+Co-Authored-By: Devin &amp;lt;158243242+devin-ai-integration[bot]@users.noreply.github.com&amp;gt;
+
+---------
+
+Co-authored-by: dkozlov &amp;lt;dkozlov@cloudflare.com&amp;gt;
+Co-authored-by: karlo &amp;lt;karlo@cloudflare.com&amp;gt;
+Co-authored-by: Devin &amp;lt;158243242+devin-ai-integration[bot]@users.noreply.github.com&amp;gt;&lt;/pre&gt;
+    </content>
+  </entry>
+</feed>

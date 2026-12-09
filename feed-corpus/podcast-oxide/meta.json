@@ -1,0 +1,15 @@
+{
+  "url": "https://feeds.transistor.fm/oxide-and-friends",
+  "capturedAt": "2026-12-09T16:38:03Z",
+  "category": "media",
+  "headers": {
+    "content-type": "text/xml; charset=utf-8",
+    "etag": "W/\"79639add99e196d3b1bf313cbf5714b5\"",
+    "last-modified": "Thu, 03 Dec 2026 15:01:24 GMT",
+    "cache-control": "public, max-age=10, stale-while-revalidate=0"
+  },
+  "bytesSent": 2307642,
+  "entriesSent": 194,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

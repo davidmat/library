@@ -1,0 +1,1282 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>WebKit</title>
+	<atom:link href="https://webkit.org/feed/" rel="self" type="application/rss+xml" />
+	<link>https://webkit.org</link>
+	<description>Open Source Web Browser Engine</description>
+	<lastBuildDate>Tue, 01 Dec 2026 17:49:00 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.2</generator>
+	<item>
+		<title>Global Privacy Control (GPC) WebKit API</title>
+		<link>https://webkit.org/blog/18646/global-privacy-control-gpc-webkit-api/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Wed, 18 Nov 2026 23:25:25 +0000</pubDate>
+				<category><![CDATA[Standards]]></category>
+		<guid isPermaLink="false">https://webkit.org/?p=18646</guid>
+
+					<description><![CDATA[As of iOS, iPadOS, visionOS, and macOS 27, there is now a WebKit API to enable Global Privacy Control (GPC), an emerging web standard.]]></description>
+										<content:encoded><![CDATA[<p>As of iOS, iPadOS, visionOS, and macOS 27, there is now a WebKit API to enable <a href="https://www.w3.org/TR/gpc/">Global Privacy Control (GPC)</a>, an emerging web standard. As a developer using WebKit APIs like WKWebView, or WebPage for SwiftUI, you can add your own user setting to control it.</p>
+<p>The <a href="https://www.w3.org/TR/gpc/">specification</a> as of November 10, 2026, says:</p>
+<blockquote><p>
+  “Global Privacy Control is designed to allow users to express a preference to opt out of sharing and cross-context targeted advertising”
+</p></blockquote>
+<p>According to the California Office of the Attorney General’s <a href="https://www.oag.ca.gov/privacy/ccpa">webpage</a> for the California Consumer Privacy Act (CCPA) as of November 10, 2026:</p>
+<blockquote><p>
+  “This landmark law secures new privacy rights for California consumers, including: (…) The right to opt-out of the sale or sharing of their personal information including via the <a href="https://www.oag.ca.gov/privacy/ccpa/gpc">GPC</a>”
+</p></blockquote>
+<h2>API</h2>
+<p>There is a new <code>WKWebpagePreferences</code> property, <code>globalPrivacyControlEnabled</code>. Setting it to <code>YES</code> on the preferences object handed back from the navigation-policy delegate opts that navigation into GPC. This applies to the whole document tree produced by the navigation. Once enabled, both <code>navigator.globalPrivacyControl</code> and the <code>Sec-GPC: 1</code> request header are active for the main frame, its subframes, and their subresources.</p>
+<p>The Swift <code>WebPage</code> API exposes the same capability through a <code>WebPage.NavigationPreferences</code> property, <code>isGlobalPrivacyControlEnabled</code>.</p>
+<h3>Apple Developer Documentation Links</h3>
+<ul>
+<li><a href="https://developer.apple.com/documentation/webkit/wkwebpagepreferences/globalprivacycontrolenabled">WKWebpagePreferences / globalPrivacyControlEnabled</a></li>
+<li><a href="https://developer.apple.com/documentation/webkit/webpage/navigationpreferences/isglobalprivacycontrolenabled">WebPage.NavigationPreferences / isGlobalPrivacyControlEnabled</a></li>
+</ul>
+<h2>Example Usage</h2>
+<h3>Swift (WKWebView)</h3>
+<pre><code class="swift"><span class="keyword declaration">func</span> webView(
+        _ webView<span class="operator">:</span> WKWebView,
+        decidePolicyFor navigationAction<span class="operator">:</span> WKNavigationAction,
+        preferences<span class="operator">:</span> WKWebpagePreferences
+    ) async <span class="operator">-</span><span class="operator">&gt;</span> (WKNavigationActionPolicy, WKWebpagePreferences) {
+        preferences.globalPrivacyControlEnabled <span class="operator">=</span> userPrefersGlobalPrivacyControl
+        <span class="keyword control">return</span> (.allow, preferences)
+}
+</code></pre>
+<h3>Swift (WebPage)</h3>
+<pre><code class="swift"><span class="keyword declaration">func</span> decidePolicy(
+        <span class="keyword control">for</span> action<span class="operator">:</span> WebPage.NavigationAction,
+        preferences<span class="operator">:</span> inout WebPage.NavigationPreferences
+    ) async <span class="operator">-</span><span class="operator">&gt;</span> WKNavigationActionPolicy {
+        preferences.isGlobalPrivacyControlEnabled <span class="operator">=</span> userPrefersGlobalPrivacyControl
+        <span class="keyword control">return</span> .allow
+}
+</code></pre>
+<h3>Objective-C</h3>
+<pre><code>- (void)webView:(WKWebView *)webView
+        decidePolicyForNavigationAction:(WKNavigationAction *)navigationAction
+        preferences:(WKWebpagePreferences *)preferences
+        decisionHandler:(void (^)(WKNavigationActionPolicy, WKWebpagePreferences *))decisionHandler
+{
+    preferences.globalPrivacyControlEnabled = self.userPrefersGlobalPrivacyControl;
+    decisionHandler(WKNavigationActionPolicyAllow, preferences);
+}
+</code></pre>
+]]></content:encoded>
+					
+		
+		
+			</item>
+		<item>
+		<title>Release Notes for Safari Technology Preview 257</title>
+		<link>https://webkit.org/blog/18652/release-notes-for-safari-technology-preview-257/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Wed, 18 Nov 2026 22:31:35 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<category><![CDATA[Safari Technology Preview]]></category>
+		<guid isPermaLink="false">https://webkit.org/?p=18652</guid>
+
+					<description><![CDATA[Safari Technology Preview Release 257 is now available for download for macOS Golden Gate and macOS Tahoe.]]></description>
+										<content:encoded><![CDATA[<p><a href="https://webkit.org/blog/6017/introducing-safari-technology-preview/">Safari Technology Preview</a> Release 257 is now <a href="https://developer.apple.com/safari/resources/">available for download</a> for macOS Golden Gate and macOS Tahoe. If you already have Safari Technology Preview installed, you can update it in System Settings under General → Software Update.</p>
+<p>This release includes WebKit changes between: <a href="https://github.com/WebKit/WebKit/compare/590746c297667e9a2cffff7e359ae8c67a3b72eb...b7e4f1ae76f66dd30c14c27d46770d7e3f2795f5">324654@main&#8230;326096@main</a>.</p>
+<h3>Animations</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed content overlapping a running accelerated filter animation (such as a blur) being painted below the animated element. (<a href="https://commits.webkit.org/325784@main">325784@main</a>)  (190763952)</li>
+<li>Fixed an issue where a view transition kept running with a stale <code>::view-transition-new()</code> when the new element became hidden by <code>content-visibility: hidden</code>; the transition is now skipped. (<a href="https://commits.webkit.org/325900@main">325900@main</a>)  (191543407)</li>
+<li>Fixed an issue where a rendering update was not scheduled after changing an animation&#8217;s timeline to a <code>ViewTimeline</code>, which could prevent the animation from updating. (<a href="https://commits.webkit.org/325449@main">325449@main</a>)  (191570099)</li>
+<li>Fixed an issue where <code>backdrop-filter</code> blur did not animate correctly when threaded animations were enabled. (<a href="https://commits.webkit.org/325591@main">325591@main</a>)  (191605067)</li>
+</ul>
+<h3>CSS</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>::first-letter</code> and <code>::first-line</code> to allow only the properties the CSS Pseudo-Elements specification permits, made both pseudo-elements animatable, and fixed <code>getComputedStyle()</code> for them on non-block elements. (<a href="https://commits.webkit.org/325393@main">325393@main</a>)  (100561733)</li>
+<li>Fixed <code>insertRule()</code> not working when inserting <code>@scope</code> rules. (<a href="https://commits.webkit.org/325468@main">325468@main</a>)  (142005371)</li>
+<li>Fixed named style container queries on <code>:host</code> not applying to slotted elements. (<a href="https://commits.webkit.org/325470@main">325470@main</a>)  (167244007)</li>
+<li>Fixed fixed table layout ignoring the border and padding of percentage-width cells. (<a href="https://commits.webkit.org/325373@main">325373@main</a>)  (179489436)</li>
+<li>Fixed <code>vertical-align: top</code> and <code>vertical-align: bottom</code> on the last child of a nested inline box so that following content is no longer included in its aligned subtree. (<a href="https://commits.webkit.org/324989@main">324989@main</a>)  (189071684)</li>
+<li>Fixed an ancestor&#8217;s overflow clip ignoring <code>corner-shape</code> changes and clipping square corners as rounded. (<a href="https://commits.webkit.org/324753@main">324753@main</a>)  (189340250)</li>
+<li>Fixed <code>overflow-wrap: anywhere</code> not treating the boundary between adjacent <code>white-space: nowrap</code> inline elements as a soft wrap opportunity. (<a href="https://commits.webkit.org/325882@main">325882@main</a>)  (190264355)</li>
+<li>Fixed forgiving selector list recovery splitting on commas inside blocks of an invalid selector. (<a href="https://commits.webkit.org/325466@main">325466@main</a>)  (190298284)</li>
+<li>Fixed the max-content width of a multi-line column flex container to be its widest item rather than the sum of its lines. (<a href="https://commits.webkit.org/324662@main">324662@main</a>)  (190313974)</li>
+<li>Fixed resolving the definite height of a flex item with an <code>aspect-ratio</code> in a column flexbox. (<a href="https://commits.webkit.org/325691@main">325691@main</a>)  (190464363)</li>
+<li>Fixed an issue where text in a closed <code>&lt;details&gt;</code> element with a <code>display: grid</code> <code>::details-content</code> kept its fallback font widths after a web font loaded. (<a href="https://commits.webkit.org/325819@main">325819@main</a>)  (190574679)</li>
+<li>Fixed a flex container&#8217;s intrinsic width growing each time it was computed when it used a percentage <code>gap</code>. (<a href="https://commits.webkit.org/324665@main">324665@main</a>)  (190776762)</li>
+<li>Fixed a <code>flex-flow: column wrap</code> flex container keeping a stale <code>max-content</code> width after its height changed. (<a href="https://commits.webkit.org/324706@main">324706@main</a>)  (190780038)</li>
+<li>Fixed a column-flow grid with <code>auto-fill</code> rows keeping a stale <code>max-content</code> width after its height changed. (<a href="https://commits.webkit.org/324711@main">324711@main</a>)  (190784633)</li>
+<li>Fixed the baseline of an <code>inline-block</code> containing a block with <code>overflow: hidden</code> inside an inline box. (<a href="https://commits.webkit.org/324661@main">324661@main</a>)  (190786587)</li>
+<li>Fixed out-of-flow boxes in a grid container ignoring the gutters of collapsed <code>auto-fit</code> tracks. (<a href="https://commits.webkit.org/324960@main">324960@main</a>)  (191002910)</li>
+<li>Fixed an out-of-flow flex item with <code>align-self: last baseline</code> being placed at the cross-start edge instead of the cross-end edge. (<a href="https://commits.webkit.org/324873@main">324873@main</a>)  (191117031)</li>
+<li>Fixed <code>text-box-trim</code> on inline boxes trimmed to <code>cap</code>, <code>ex</code> or <code>alphabetic</code> being offset in vertical writing modes. (<a href="https://commits.webkit.org/324974@main">324974@main</a>)  (191117213)</li>
+<li>Fixed flex containers with distributed <code>align-content</code> space leaving the last line up to 1/64 of a pixel short of the end edge. (<a href="https://commits.webkit.org/325040@main">325040@main</a>)  (191118046)</li>
+<li>Fixed flex items with auto margins on the main axis ending up to 1/64 of a pixel short of the end edge of the flex container. (<a href="https://commits.webkit.org/325109@main">325109@main</a>)  (191118159)</li>
+<li>Fixed flex items distributed with <code>justify-content</code> space values ending up to 1/64 of a pixel short of the end edge of the flex container. (<a href="https://commits.webkit.org/324975@main">324975@main</a>)  (191118729)</li>
+<li>Fixed flexible items overflowing the flex container by up to 1/64 of a pixel because each item rounded its share of the free space separately. (<a href="https://commits.webkit.org/324987@main">324987@main</a>)  (191128611)</li>
+<li>Fixed an issue where the inline content of a fixed-width block could report stale min-content and max-content sizes. (<a href="https://commits.webkit.org/325059@main">325059@main</a>)  (191215004)</li>
+<li>Fixed an issue where a flex item with <code>max-width</code> could shrink below its <code>max-width</code> while its siblings stayed too wide. (<a href="https://commits.webkit.org/325332@main">325332@main</a>)  (191225991)</li>
+<li>Fixed <code>text-box-trim</code> incorrectly trimming the line-over side of inline boxes in <code>vertical-lr</code> writing mode when using <code>trim-start</code>. (<a href="https://commits.webkit.org/325139@main">325139@main</a>)  (191239706)</li>
+<li>Fixed <code>text-box-trim</code> so that trimming at the start propagates through the border and padding of a block container that sets <code>text-box-trim</code>. (<a href="https://commits.webkit.org/325206@main">325206@main</a>)  (191254988)</li>
+<li>Fixed an issue where the overline of a trimmed inline box with <code>text-box-trim</code> was not drawn at the trimmed edge. (<a href="https://commits.webkit.org/325187@main">325187@main</a>)  (191255274)</li>
+<li>Fixed a table with <code>min-width</code> and borders or padding overflowing its shrink-to-fit container. (<a href="https://commits.webkit.org/325368@main">325368@main</a>)  (191255444)</li>
+<li>Fixed <code>min-width</code> and <code>max-width</code> being ignored on MathML elements. (<a href="https://commits.webkit.org/325249@main">325249@main</a>)  (191258079)</li>
+<li>Fixed the selection highlight on an ellipsis in the first line being sized and colored using the <code>::first-line</code> style. (<a href="https://commits.webkit.org/325151@main">325151@main</a>)  (191296114)</li>
+<li>Fixed a stretched image in a narrow flex container not shrinking below its natural width. (<a href="https://commits.webkit.org/325274@main">325274@main</a>)  (191301942)</li>
+<li>Fixed printing to lay out page content at 96 CSS pixels per inch instead of 90, matching the CSS specification. (<a href="https://commits.webkit.org/325364@main">325364@main</a>)  (191312592)</li>
+<li>Fixed a <code>min-content</code> or <code>max-content</code> <code>max-width</code> incorrectly capping the minimum width transferred through <code>aspect-ratio</code>. (<a href="https://commits.webkit.org/325240@main">325240@main</a>)  (191330680)</li>
+<li>Fixed a table&#8217;s <code>aspect-ratio</code> not transferring its <code>min-height</code> to its intrinsic width contributions. (<a href="https://commits.webkit.org/325241@main">325241@main</a>)  (191331239)</li>
+<li>Fixed <code>text-overflow: ellipsis</code> hiding more of the first line than needed when <code>::first-line</code> sets a larger font size. (<a href="https://commits.webkit.org/325279@main">325279@main</a>)  (191352930)</li>
+<li>Fixed a multi-column flex item being baseline aligned by the wrong column. (<a href="https://commits.webkit.org/325367@main">325367@main</a>)  (191399721)</li>
+<li>Fixed <code>line-clamp</code> counting an outside list marker as a line, which clamped list items one line too early. (<a href="https://commits.webkit.org/325385@main">325385@main</a>)  (191419440)</li>
+<li>Fixed <code>text-overflow</code> not applying to a <code>line-clamp</code> block ellipsis that overflows the line. (<a href="https://commits.webkit.org/325356@main">325356@main</a>)  (191466391)</li>
+<li>Fixed a table with <code>aspect-ratio</code> being as tall as its aspect ratio makes it plus its rows. (<a href="https://commits.webkit.org/325774@main">325774@main</a>)  (191485863)</li>
+<li>Fixed <code>conic-gradient()</code> color stops breaking when <code>max()</code> with percentages is used. (<a href="https://commits.webkit.org/325849@main">325849@main</a>)  (191498204)</li>
+<li>Fixed changing <code>widows</code> or <code>orphans</code> not triggering layout. (<a href="https://commits.webkit.org/325425@main">325425@main</a>)  (191514148)</li>
+<li>Fixed <code>box-decoration-break: clone</code> not painting a full <code>border-image</code> on each fragment of a split inline. (<a href="https://commits.webkit.org/325426@main">325426@main</a>)  (191514468)</li>
+<li>Fixed a <code>filter</code> on an <code>overflow: hidden</code> rounded element dropping its border when an ancestor also has <code>overflow: hidden</code> and <code>border-radius</code>. (<a href="https://commits.webkit.org/325901@main">325901@main</a>)  (191519236)</li>
+<li>Fixed line layout for text inside <code>display: contents</code> elements so the line height of the parent box is used, and the text&#8217;s font only stretches the line when that line height is <code>normal</code>, matching Firefox. (<a href="https://commits.webkit.org/325558@main">325558@main</a>)  (191578085)</li>
+<li>Fixed <code>getComputedStyle()</code> so the <code>font-size</code> value includes text zoom again. (<a href="https://commits.webkit.org/325600@main">325600@main</a>)  (191629138)</li>
+<li>Fixed <code>text-overflow: ellipsis</code> truncating text that runs opposite to the line direction so that it removes whole user-perceived characters instead of splitting surrogate pairs or grapheme clusters. (<a href="https://commits.webkit.org/325687@main">325687@main</a>)  (191760915)</li>
+<li>Fixed a <code>line-clamp</code> string block ellipsis being painted horizontally in vertical writing modes. (<a href="https://commits.webkit.org/325821@main">325821@main</a>)  (191873016)</li>
+<li>Fixed <code>text-combine-upright</code> text so <code>innerText</code>, copy, and accessibility return the combined text instead of U+FFFC. (<a href="https://commits.webkit.org/325946@main">325946@main</a>)  (191972461)</li>
+<li>Fixed <code>cqi</code> units not updating when the padding of a <code>box-sizing: border-box</code> container changes. (<a href="https://commits.webkit.org/325933@main">325933@main</a>)  (191984223)</li>
+<li>Fixed an issue where upright text in a monospace font with a vertical <code>writing-mode</code> was measured too narrow, causing incorrect line breaking and line clamping. (<a href="https://commits.webkit.org/325951@main">325951@main</a>)  (192081282)</li>
+<li>Fixed <code>border-image</code> with a fractional <code>image-set()</code> resolution to compute the correct slices instead of truncating the scale factor. (<a href="https://commits.webkit.org/326068@main">326068@main</a>)  (192132215)</li>
+</ul>
+<h3>Canvas</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed root font relative units in canvas <code>ctx.font</code> resolving against the canvas element instead of the root element. (<a href="https://commits.webkit.org/325391@main">325391@main</a>)  (184337961)</li>
+<li>Fixed drawing after reset() if the transform was non-invertible. (<a href="https://commits.webkit.org/329203@main">329203@main</a>)  (191171984)</li>
+<li>Fixed path after canvas transform becomes non-invertible. (<a href="https://commits.webkit.org/329548@main">329548@main</a>)  (191385929)</li>
+<li>Fixed clipping in drawImage() when the source rect extends outside the source image. (<a href="https://commits.webkit.org/329650@main">329650@main</a>)  (191456271)</li>
+<li>Fixed globalCompositeOperation for videos, VideoFrames, and gradient/pattern text. (<a href="https://commits.webkit.org/330047@main">330047@main</a>)  (191742230)</li>
+<li>Fixed an issue where changing a canvas drop shadow caused content to draw fully opaque instead of respecting <code>globalAlpha</code>. (<a href="https://commits.webkit.org/326029@main">326029@main</a>)  (192039068)</li>
+<li>Fixed an issue where color font glyphs drawn with a shadow in canvas ignored <code>globalAlpha</code>. (<a href="https://commits.webkit.org/326030@main">326030@main</a>)  (192039073)</li>
+</ul>
+<h3>Editing</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed a line of text not re-wrapping back onto the previous line after text that caused it to wrap was removed. (<a href="https://commits.webkit.org/325384@main">325384@main</a>)  (191399419)</li>
+</ul>
+<h3>Forms</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added support for rendering <code>&lt;select multiple size="1"&gt;</code> as a dropdown box on macOS. (<a href="https://commits.webkit.org/325870@main">325870@main</a>)  (191933576)</li>
+<li>Added preview support, off by default, for the enhanced <code>&lt;select&gt;</code> element with the <code>multiple</code> attribute and list box rendering, and for cloning every selected option into <code>selectedcontent</code> elements. (<a href="https://commits.webkit.org/326015@main">326015@main</a>)  (191940389)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>&lt;input type="file"&gt;</code> activation so that clicking it is accepted with transient user activation, in the same way as <code>showPicker()</code>, which fixes file pickers failing to open on some sites. (<a href="https://commits.webkit.org/325539@main">325539@main</a>)  (190758283)</li>
+<li>Fixed a <code>&lt;select&gt;</code> whose form state was restored continuing to show the previously selected option. (<a href="https://commits.webkit.org/324821@main">324821@main</a>)  (190877013)</li>
+<li>Fixed <code>&lt;selectedcontent&gt;</code> elements of a <code>&lt;select&gt;</code> not all being updated when one of them is moved. (<a href="https://commits.webkit.org/324903@main">324903@main</a>)  (191118813)</li>
+<li>Fixed the baseline alignment of listbox <code>&lt;select&gt;</code> elements to match <code>vertical-align: text-bottom</code>, consistent with other browsers. (<a href="https://commits.webkit.org/324997@main">324997@main</a>)  (191125523)</li>
+<li>Fixed an issue where removing the first of two forms sharing an ID fired <code>formAssociatedCallback</code> twice on a form-associated custom element that uses the <code>form</code> attribute. (<a href="https://commits.webkit.org/325660@main">325660@main</a>)  (191734804)</li>
+<li>Fixed an issue where the scroll position of a scrollable <code>&lt;textarea&gt;</code> jumped on the first edit made below the visible area. (<a href="https://commits.webkit.org/325991@main">325991@main</a>)  (191743391)</li>
+</ul>
+<h3>Images</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed an issue where an image with <code>object-fit: contain</code> left stale pixels from the previous image when its <code>src</code> changed to a smaller image. (<a href="https://commits.webkit.org/325038@main">325038@main</a>)  (190735629)</li>
+<li>Fixed <code>image-orientation: none</code> being ignored for same-origin images used as repeating backgrounds or border images, and wrongly honored for cross-origin images. (<a href="https://commits.webkit.org/325213@main">325213@main</a>)  (191363848)</li>
+</ul>
+<h3>JavaScript</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed function calls that spread too many arguments to consistently throw a <code>RangeError</code>. (<a href="https://commits.webkit.org/325701@main">325701@main</a>)  (191778715)</li>
+<li>Fixed the <code>Array.prototype.flat()</code> error message to state the correct limit of 2^53 &#8211; 1. (<a href="https://commits.webkit.org/326008@main">326008@main</a>)  (191983165)</li>
+</ul>
+<h3>Media</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed audio files served over HTTP with the <code>application/ogg</code> MIME type failing to play on macOS. (<a href="https://commits.webkit.org/325783@main">325783@main</a>)  (40512703)</li>
+<li>Fixed <code>VideoDecoder</code> closing with an error when decoding VP8 frames that are not shown, such as alternate reference frames. (<a href="https://commits.webkit.org/324769@main">324769@main</a>)  (138819149)</li>
+<li>Fixed inline videos sometimes showing a black screen after playing while off-screen. (<a href="https://commits.webkit.org/325855@main">325855@main</a>)  (177400156)</li>
+<li>Fixed muted autoplaying looping WebM video stopping playback at the second loop boundary. (<a href="https://commits.webkit.org/324855@main">324855@main</a>)  (189626414)</li>
+<li>Fixed an issue where a media element&#8217;s <code>readyState</code> did not return to <code>HAVE_METADATA</code> when seeking to an unbuffered position, which caused playback to stall after scrubbing. (<a href="https://commits.webkit.org/325111@main">325111@main</a>)  (190448987)</li>
+<li>Fixed an issue where a video briefly shrank within the page after exiting fullscreen by clicking in Safari. (<a href="https://commits.webkit.org/325830@main">325830@main</a>)  (190550400)</li>
+<li>Fixed captions being overlapped by media controls on sites that use video.js. (<a href="https://commits.webkit.org/325540@main">325540@main</a>)  (190832118)</li>
+<li>Fixed WebCodecs <code>AudioDecoder</code> to return audio channels in Web Audio channel order. (<a href="https://commits.webkit.org/324993@main">324993@main</a>)  (190905240)</li>
+<li>Fixed WebCodecs <code>VideoEncoder</code> to reject configurations with a zero bitrate in <code>configure()</code> and <code>isConfigSupported()</code>. (<a href="https://commits.webkit.org/324824@main">324824@main</a>)  (191117654)</li>
+<li>Fixed an issue where WebVTT <code>STYLE</code> block rules from one text track applied to the cues of other tracks, and corrected their cascade order relative to page styles. (<a href="https://commits.webkit.org/325291@main">325291@main</a>)  (191130060)</li>
+<li>Fixed MIME sniffing of MPEG-1 MP3 files that computed the wrong frame size. (<a href="https://commits.webkit.org/325857@main">325857@main</a>)  (191819608)</li>
+</ul>
+<h3>Networking</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed relative <code>tls-certificate-binding</code> <code>Link</code> header references being ignored by resolving them against the response URL. (<a href="https://commits.webkit.org/324709@main">324709@main</a>)  (190868689)</li>
+<li>Fixed JSON documents and web application manifests to always be decoded as UTF-8. (<a href="https://commits.webkit.org/324849@main">324849@main</a>)  (191010594)</li>
+<li>Fixed <code>Link</code> response headers on subresources (such as CSS, scripts, and fonts) incorrectly triggering <code>rel=preload</code> and <code>rel=preconnect</code>. Only the main resource now does. (<a href="https://commits.webkit.org/325035@main">325035@main</a>)  (191196085)</li>
+<li>Fixed removing disk cache data not canceling pending cache writes. (<a href="https://commits.webkit.org/325116@main">325116@main</a>)  (191303133)</li>
+<li>Fixed beacons sent from <code>pagehide</code> being lost when a page is closed and its process shuts down. (<a href="https://commits.webkit.org/325866@main">325866@main</a>)  (191507608)</li>
+<li>Fixed <code>Cache</code>&#8216;s <code>match()</code> and <code>matchAll()</code> to queue Reporting API Cross-Origin-Resource-Policy violation reports when a cross-origin opaque response is blocked. (<a href="https://commits.webkit.org/325722@main">325722@main</a>)  (191769480)</li>
+</ul>
+<h3>Performance</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed sluggish, stuttering scrolling on 60Hz Mac displays. (<a href="https://commits.webkit.org/325736@main">325736@main</a>)  (187724904)</li>
+<li>Fixed slow rendering and laggy scrolling on pages with many gradients affected by Adaptive Dark Mode color filters. (<a href="https://commits.webkit.org/324781@main">324781@main</a>)  (190976194)</li>
+<li>Fixed high memory usage from elements with <code>will-change</code> that cover a very large area by limiting the compositing layers created for them. (<a href="https://commits.webkit.org/325986@main">325986@main</a>)  (191108775)</li>
+</ul>
+<h3>Rendering</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed scrollbars in iframes disappearing after switching to another tab and back. (<a href="https://commits.webkit.org/325789@main">325789@main</a>)  (184796310)</li>
+<li>Fixed the macOS titlebar becoming translucent when revealed during element fullscreen. (<a href="https://commits.webkit.org/324908@main">324908@main</a>)  (186354937)</li>
+<li>Fixed a <code>position: sticky</code> element jiggling by a pixel or two while scrolling when it is inside a container with <code>overflow-x: clip</code>. (<a href="https://commits.webkit.org/325813@main">325813@main</a>)  (187137709)</li>
+<li>Fixed text measured with <code>unicode-bidi: bidi-override</code> reusing cached widths from the same text without the override, which could produce incorrect text widths and layout. (<a href="https://commits.webkit.org/325039@main">325039@main</a>)  (189140386)</li>
+<li>Fixed text with glyphs extending beyond the line box, such as zalgo text, being painted over during repaint. (<a href="https://commits.webkit.org/325354@main">325354@main</a>)  (190149105)</li>
+<li>Fixed an issue where the text selection highlight was not visible on some pages, such as github.com. (<a href="https://commits.webkit.org/325357@main">325357@main</a>)  (190440739)</li>
+<li>Fixed viewport units such as <code>vw</code> and <code>vh</code> growing and squishing page content during two-finger zoom on macOS. (<a href="https://commits.webkit.org/324759@main">324759@main</a>)  (190690179)</li>
+<li>Fixed text selection highlighting being positioned too close to the top of the line instead of covering the text evenly. (<a href="https://commits.webkit.org/325186@main">325186@main</a>)  (190765820)</li>
+<li>Fixed the PDF viewer&#8217;s heads-up display buttons appearing far too small. (<a href="https://commits.webkit.org/325149@main">325149@main</a>)  (190915095)</li>
+<li>Fixed glyph overflow being added to the wrong sides of a text box&#8217;s ink overflow in vertical and <code>horizontal-bt</code> writing modes. (<a href="https://commits.webkit.org/325776@main">325776@main</a>)  (191485780)</li>
+<li>Fixed an issue where a fixed-position element kept stale size and position after its ancestor stopped being its containing block, such as when <code>transform</code>, <code>filter</code>, or <code>contain: paint</code> was removed. (<a href="https://commits.webkit.org/325610@main">325610@main</a>)  (191609323)</li>
+</ul>
+<h3>SVG</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed SVG <code>&lt;a&gt;</code>, <code>&lt;g&gt;</code>, and nested <code>&lt;svg&gt;</code> elements not rendering <code>outline</code>, including the default <code>:focus</code> ring. (<a href="https://commits.webkit.org/325259@main">325259@main</a>)  (97642031)</li>
+<li>Fixed fragment URLs for SVG documents in <code>object</code>, <code>embed</code>, or <code>iframe</code> incorrectly scrolling the page. (<a href="https://commits.webkit.org/324862@main">324862@main</a>)  (186468177)</li>
+<li>Fixed SVG filters appearing blurry on high-DPI displays when the SVG is drawn as an image. (<a href="https://commits.webkit.org/325456@main">325456@main</a>)  (188890391)</li>
+<li>Fixed SVG point parsing to reject values with trailing invalid characters after the point. (<a href="https://commits.webkit.org/325447@main">325447@main</a>)  (190341099)</li>
+<li>Fixed removing or retargeting an active <code>&lt;animateMotion&gt;</code> leaving its previous target, and the target&#8217;s <code>&lt;use&gt;</code> instances, displaced. (<a href="https://commits.webkit.org/325015@main">325015@main</a>)  (191010745)</li>
+<li>Fixed stale pixels when an animated SVG <code>&lt;img&gt;</code> with <code>object-view-box</code> is partially repainted. (<a href="https://commits.webkit.org/325405@main">325405@main</a>)  (191531146)</li>
+<li>Fixed SVG text so <code>vector-effect: non-scaling-stroke</code> measures stroke width in the same coordinate system as SVG shapes, relative to the outermost <code>&lt;svg&gt;</code>. (<a href="https://commits.webkit.org/325461@main">325461@main</a>)  (191578423)</li>
+<li>Fixed SVG fonts to honor the <code>font-variant</code> attribute. (<a href="https://commits.webkit.org/325698@main">325698@main</a>)  (191773904)</li>
+</ul>
+<h3>Scrolling</h3>
+<h4>New Features</h4>
+<ul>
+<li>Scrolling to the edge of the document on macOS is now animated with a spring animation. (<a href="https://commits.webkit.org/325876@main">325876@main</a>)  (191909106)</li>
+</ul>
+<h3>Security</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed an issue where a fragment-only (same-document) navigation could trigger a page reload when Enhanced Security is enabled. (<a href="https://commits.webkit.org/325769@main">325769@main</a>)  (191208475)</li>
+</ul>
+<h3>Web API</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added <code>AudioWorklet.port</code> and <code>AudioWorkletGlobalScope.port</code>, allowing a page and its audio worklet to exchange messages without creating a processor node. (<a href="https://commits.webkit.org/325762@main">325762@main</a>)  (161670776)</li>
+<li>Added support for the WebAuthn cross-device fallback URL extension. (<a href="https://commits.webkit.org/324658@main">324658@main</a>)  (190635008)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>window.print()</code> waiting for active <code>XMLHttpRequest</code> requests, such as long-polling, to finish; the print dialog now appears after the <code>load</code> event. (<a href="https://commits.webkit.org/325938@main">325938@main</a>)  (35035119)</li>
+<li>Fixed events not being dispatched to nodes inside a sandboxed <code>iframe</code>. (<a href="https://commits.webkit.org/325977@main">325977@main</a>)  (88820311)</li>
+<li>Fixed mouse events on macOS sometimes reaching the page out of order, such as <code>mouseup</code> before <code>mousedown</code>, when using an input method like Baidu. (<a href="https://commits.webkit.org/325795@main">325795@main</a>)  (102126328)</li>
+<li>Fixed an issue where an <code>AudioWorklet</code> thread kept running after its document stopped, causing out-of-memory errors when creating <code>WebAssembly.Memory</code> after repeated reloads. (<a href="https://commits.webkit.org/325251@main">325251@main</a>)  (108873396)</li>
+<li>Fixed the <code>duration</code> argument of <code>AudioBufferSourceNode.start()</code> being measured against the <code>AudioContext</code> clock instead of the source data when <code>loop</code> is <code>true</code>. (<a href="https://commits.webkit.org/325805@main">325805@main</a>)  (166168368)</li>
+<li>Fixed Back navigation skipping a valid session history entry that is still traversable through the Navigation API. (<a href="https://commits.webkit.org/325340@main">325340@main</a>)  (186603812)</li>
+<li>Fixed <code>element.focus()</code> dispatching <code>focusin</code> but not <code>focus</code> while the page is not focused. (<a href="https://commits.webkit.org/325635@main">325635@main</a>)  (189962933)</li>
+<li>Fixed a <code>MessageChannel</code> whose ports stay within one page permanently ceasing to deliver messages after the Networking process disconnects. (<a href="https://commits.webkit.org/325343@main">325343@main</a>)  (190069996)</li>
+<li>Fixed the <code>MouseEvent</code> constructor and <code>initMouseEvent()</code> remapping a <code>button</code> value of -2 to 0. (<a href="https://commits.webkit.org/325341@main">325341@main</a>)  (190182026)</li>
+<li>Fixed an issue where previously buffered audio was heard when resuming an <code>AudioContext</code> after it was suspended. (<a href="https://commits.webkit.org/325183@main">325183@main</a>)  (190634066)</li>
+<li>Fixed <code>Cache.put()</code> so it replaces the stored request, not only the response, when overwriting an existing entry. (<a href="https://commits.webkit.org/324795@main">324795@main</a>)  (190659952)</li>
+<li>Fixed an issue where concurrent <code>CacheStorage</code> operations failed with an error on an origin that had no existing cache data. (<a href="https://commits.webkit.org/324794@main">324794@main</a>)  (190660037)</li>
+<li>Fixed <code>requestIdleCallback</code> dropping the <code>timeout</code> when the callback was already in the list of runnable idle callbacks. (<a href="https://commits.webkit.org/325318@main">325318@main</a>)  (190685362)</li>
+<li>Fixed an issue where only the first navigation of an iframe was reported in the parent document&#8217;s Resource Timing entries. Every navigation initiated by the parent document is now reported. (<a href="https://commits.webkit.org/325284@main">325284@main</a>)  (191225392)</li>
+<li>Fixed <code>FileSystemWritableFileStream.close()</code> resolving its promise before the file was committed. (<a href="https://commits.webkit.org/325091@main">325091@main</a>)  (191280663)</li>
+<li>Fixed File System Access operations reporting success when the operation had not actually completed. (<a href="https://commits.webkit.org/325131@main">325131@main</a>)  (191312739)</li>
+<li>Fixed <code>navigator.credentials.get()</code> dropping OpenID4VP requests when a page also offered an <code>org-iso-mdoc</code> request; all requests are now presented together. (<a href="https://commits.webkit.org/325322@main">325322@main</a>)  (191358037)</li>
+<li>Fixed the async clipboard API to UTF-8 decode text blobs it writes. (<a href="https://commits.webkit.org/325398@main">325398@main</a>)  (191377836)</li>
+<li>Fixed an unreferenced <code>AbortSignal.any()</code> signal being garbage collected while its sources could still abort, which left listeners added with it as their <code>signal</code> option from being removed. (<a href="https://commits.webkit.org/325360@main">325360@main</a>)  (191425913)</li>
+<li>Fixed cloned documents to keep the base URL of the original document, so relative URLs resolve correctly. (<a href="https://commits.webkit.org/325914@main">325914@main</a>)  (191815349)</li>
+<li>Fixed an issue where going back during a pending cross-site navigation left the back/forward list on the wrong item. (<a href="https://commits.webkit.org/326047@main">326047@main</a>)  (191848075)</li>
+<li>Fixed an issue where a dedicated worker started from a blob URL that was revoked immediately got a new opaque origin, which prevented it from reading <code>Blob</code> objects or importing other blob URLs. (<a href="https://commits.webkit.org/325843@main">325843@main</a>)  (191852940)</li>
+<li>Fixed <code>ReportingObserver</code> reports and their bodies to be plain objects, so they can be structured-cloned and posted, and removed their <code>toJSON()</code> methods. (<a href="https://commits.webkit.org/326027@main">326027@main</a>)  (191919096)</li>
+<li>Fixed <code>AudioBufferSourceNode</code> so that it fires the <code>ended</code> event when it is started with a null buffer. (<a href="https://commits.webkit.org/325902@main">325902@main</a>)  (192021071)</li>
+<li>Fixed <code>ReportingObserver</code> invoking its callback with no reports after <code>takeRecords()</code> was called. (<a href="https://commits.webkit.org/326014@main">326014@main</a>)  (192066128)</li>
+<li>Fixed <code>SubtleCrypto.deriveBits()</code> to enforce the range of its <code>length</code> argument, as the specification requires. (<a href="https://commits.webkit.org/326024@main">326024@main</a>)  (192131498)</li>
+<li>Fixed XPath so that <code>/</code> evaluated from an attribute node selects the document root instead of the attribute. (<a href="https://commits.webkit.org/326066@main">326066@main</a>)  (192142816)</li>
+</ul>
+<h3>Web Extensions</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added a warning when a manifest V2 extension defines <code>action</code> without <code>browser_action</code>, or a manifest V3 extension defines <code>browser_action</code> without <code>action</code>. (<a href="https://commits.webkit.org/324852@main">324852@main</a>)  (148339024)</li>
+<li>Added enum types such as <code>cookies.SameSiteStatus</code>, <code>declarativeNetRequest.ResourceType</code>, <code>extension.ViewType</code>, and <code>menus.ContextType</code> to the <code>browser.*</code> namespaces. (<a href="https://commits.webkit.org/324948@main">324948@main</a>)  (191146181)</li>
+<li>Added a <code>windowId</code> property to <code>runtime.MessageSender</code>. (<a href="https://commits.webkit.org/325024@main">325024@main</a>)  (191158045)</li>
+<li>Added support for <code>"message_serialization": "structured_clone"</code> in the extension manifest, so messages sent with <code>runtime.sendMessage()</code> can carry values such as <code>ArrayBuffer</code> and <code>Blob</code> between content scripts and the background page. (<a href="https://commits.webkit.org/325948@main">325948@main</a>)  (191800053)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>tabs.update()</code> allowing web extensions to navigate a tab to <code>javascript:</code> URLs, or to <code>file:</code> URLs when the extension does not have file access. (<a href="https://commits.webkit.org/325101@main">325101@main</a>)  (114831180)</li>
+<li>Fixed <code>tabs.connect()</code> also connecting to the opener or opened window of the target tab. (<a href="https://commits.webkit.org/325232@main">325232@main</a>)  (140626378)</li>
+<li>Fixed <code>declarativeNetRequest</code> <code>modifyHeaders</code> rules rejecting custom header names. (<a href="https://commits.webkit.org/325082@main">325082@main</a>)  (148430468)</li>
+<li>Fixed <code>dom.openOrClosedShadowRoot</code> returning user-agent shadow roots; it now returns only open or closed shadow roots. (<a href="https://commits.webkit.org/324878@main">324878@main</a>)  (160845916)</li>
+<li>Fixed <code>Content-Security-Policy-Report-Only</code> incorrectly blocking Safari extension scripts from loading. (<a href="https://commits.webkit.org/324793@main">324793@main</a>)  (168472819)</li>
+<li>Fixed <code>icon_variants</code> so that an icon block containing unknown properties is ignored entirely instead of having only the unknown properties ignored. (<a href="https://commits.webkit.org/324981@main">324981@main</a>)  (169804881)</li>
+<li>Fixed <code>runtime.lastError</code> not being exposed to content scripts. (<a href="https://commits.webkit.org/324858@main">324858@main</a>)  (176784505)</li>
+<li>Fixed <code>action.setIcon()</code> with <code>windowId</code> only taking effect after switching tabs. (<a href="https://commits.webkit.org/324800@main">324800@main</a>)  (177792323)</li>
+<li>Fixed the generated extension background page to declare UTF-8, so non-ASCII characters in JavaScript source files without a byte order mark are decoded correctly. (<a href="https://commits.webkit.org/325533@main">325533@main</a>)  (181818327)</li>
+<li>Fixed extension action popups not scrolling to the newly focused element when moving focus with the keyboard. (<a href="https://commits.webkit.org/325064@main">325064@main</a>)  (183935725)</li>
+<li>Fixed excessive memory use in web extensions by registering each event listener only once and delivering runtime and port messages without keeping a copy per listener. (<a href="https://commits.webkit.org/325757@main">325757@main</a>)  (190248545)</li>
+<li>Fixed incorrect popup size and positioning for extensions when <code>scrollbar-gutter: stable both</code> is used. (<a href="https://commits.webkit.org/326031@main">326031@main</a>)  (190521334)</li>
+<li>Fixed the <code>declarativeNetRequest</code> quota check for <code>updateDynamicRules</code> and <code>updateSessionRules</code> counting existing rules twice. (<a href="https://commits.webkit.org/325096@main">325096@main</a>)  (190609107)</li>
+<li>Fixed <code>background.page</code> to take precedence over <code>background.scripts</code> when both are specified and <code>preferred_environment</code> does not decide. (<a href="https://commits.webkit.org/325001@main">325001@main</a>)  (191041367)</li>
+<li>Fixed an issue where a manifest <code>icons</code> or <code>default_icon</code> value that was not an object was silently ignored instead of reporting an error. (<a href="https://commits.webkit.org/325022@main">325022@main</a>)  (191169296)</li>
+<li>Fixed an issue where malformed <code>icon_variants</code> values in a manifest were not validated. (<a href="https://commits.webkit.org/325023@main">325023@main</a>)  (191169365)</li>
+<li>Fixed an issue where <code>icon_variants</code> selection compared sizes in points instead of pixels, which could choose a smaller icon over a larger one on 2x displays. (<a href="https://commits.webkit.org/325021@main">325021@main</a>)  (191169568)</li>
+<li>Fixed an issue where an extension action popup clipped its scrollbar when scroll bars were set to always show. (<a href="https://commits.webkit.org/325159@main">325159@main</a>)  (191227048)</li>
+<li>Fixed <code>action.enable()</code>, <code>action.disable()</code>, and <code>action.isEnabled()</code> to each accept either a tab identifier or a details object with <code>tabId</code> or <code>windowId</code>. (<a href="https://commits.webkit.org/325102@main">325102@main</a>)  (191262757)</li>
+<li>Fixed <code>alarms.create()</code> to reject alarm names longer than 1024 bytes and new alarms once an extension has 500 alarms. (<a href="https://commits.webkit.org/325100@main">325100@main</a>)  (191263640)</li>
+<li>Fixed <code>action.getPopup()</code> to return a full extension URL instead of the path as it was given. (<a href="https://commits.webkit.org/325107@main">325107@main</a>)  (191274316)</li>
+<li>Fixed <code>action.setIcon()</code> and <code>action.setPopup()</code> to reject with an error and leave the action unchanged when given a path to a file that does not exist in the extension. (<a href="https://commits.webkit.org/325104@main">325104@main</a>)  (191291358)</li>
+<li>Fixed resource paths with a query, fragment, or percent-encoding, such as <code>icons/toolbar.png?v=2#x</code> or <code>my%20icon.png</code>, not being found for web extensions created from in-memory resources. (<a href="https://commits.webkit.org/325504@main">325504@main</a>)  (191294631)</li>
+<li>Fixed <code>Port.disconnect()</code> firing <code>onDisconnect</code> on the port that called it; it now fires only on the other end of the connection. (<a href="https://commits.webkit.org/325256@main">325256@main</a>)  (191316639)</li>
+<li>Fixed <code>action.setIcon()</code> to resolve and change nothing when called without a known property, and made options dictionaries optional when all of their properties are optional. (<a href="https://commits.webkit.org/325532@main">325532@main</a>)  (191351377)</li>
+<li>Fixed <code>declarativeNetRequest</code> redirect rules of equal priority from the same extension that only remove query parameters with <code>queryTransform.removeParams</code> so they all apply instead of only the first. (<a href="https://commits.webkit.org/325510@main">325510@main</a>)  (191496188)</li>
+<li>Fixed <code>icon_variants</code> to prefer an explicit icon size that is large enough before falling back to an <code>any</code> size icon. (<a href="https://commits.webkit.org/326078@main">326078@main</a>)  (192098547)</li>
+</ul>
+<h3>Web Inspector</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed the SVG preview in the Sources tab being blank when the SVG references a <code>&lt;symbol&gt;</code> from <code>&lt;defs&gt;</code>. (<a href="https://commits.webkit.org/325289@main">325289@main</a>)  (151300634)</li>
+<li>Fixed &#8220;Pause on next statement&#8221; stopping in internal scripts, default class constructors, and at the end of blackboxed scripts instead of in the page&#8217;s own code. (<a href="https://commits.webkit.org/325681@main">325681@main</a>)  (187630174)</li>
+<li>Fixed the debugger forgetting a requested pause at the next statement when the page&#8217;s global object is cleared. (<a href="https://commits.webkit.org/325342@main">325342@main</a>)  (189444035)</li>
+<li>Fixed the Layout panel no longer listing grid and flex containers after the page reloads or navigates. (<a href="https://commits.webkit.org/324756@main">324756@main</a>)  (189971660)</li>
+<li>Fixed an issue where pausing at the next statement stopped at the end of a script that was blackboxed by URL instead of in the following non-blackboxed code. (<a href="https://commits.webkit.org/324999@main">324999@main</a>)  (191157379)</li>
+<li>Fixed an issue where a pause at the next statement was dropped when a blackboxed script run from the event loop finished, so the debugger did not stop in the page code that followed. (<a href="https://commits.webkit.org/325189@main">325189@main</a>)  (191215871)</li>
+<li>Fixed a redirected hidden <code>Network.loadResource</code> request leaving a Network row that never finished. (<a href="https://commits.webkit.org/325649@main">325649@main</a>)  (191410214)</li>
+<li>Fixed the SVG preview being blank when the SVG was preloaded without the fragment it is later used with. (<a href="https://commits.webkit.org/325369@main">325369@main</a>)  (191434510)</li>
+<li>Fixed URL breakpoints pausing on loads that are hidden from Web Inspector. (<a href="https://commits.webkit.org/325665@main">325665@main</a>)  (191456032)</li>
+</ul>
+<h3>WebAssembly</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed incorrect results in WebAssembly code that moves <code>v128</code> values between stack slots in the baseline compiler. (<a href="https://commits.webkit.org/324957@main">324957@main</a>)  (191050549)</li>
+<li>Fixed the relaxed SIMD dot product with accumulate instruction (<code>i32x4.relaxed_dot_i8x16_i7x16_add_s</code>) returning a wrong result on ARM64 in some cases. (<a href="https://commits.webkit.org/325501@main">325501@main</a>)  (191511930)</li>
+<li>Fixed a JavaScript Promise Integration (JSPI) stack scan error that could be thrown on valid WebAssembly programs. (<a href="https://commits.webkit.org/325568@main">325568@main</a>)  (191670691)</li>
+</ul>
+<h3>WebDriver</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed WebDriver navigation commands so they wait for the navigation they started instead of completing on an unrelated load or before the load event is emitted. (<a href="https://commits.webkit.org/325887@main">325887@main</a>)  (188588971)</li>
+<li>Fixed WebDriver BiDi <code>session.subscribe</code> to validate the <code>userContexts</code> parameter, so an empty array is now rejected. (<a href="https://commits.webkit.org/325657@main">325657@main</a>)  (190409711)</li>
+<li>Fixed WebDriver BiDi <code>browsingContext.traverseHistory</code> to navigate to the requested history entry and return the correct errors. (<a href="https://commits.webkit.org/325961@main">325961@main</a>)  (190530418)</li>
+</ul>
+<h3>WebGL</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed a performance regression where calling <code>invalidateFramebuffer()</code> on a texture that had not been written to caused it to be zero-filled on the CPU every frame. (<a href="https://commits.webkit.org/325013@main">325013@main</a>)  (191073603)</li>
+<li>Fixed WebGL <code>depthRange()</code> with a near value greater than the far value being ignored after the viewport or framebuffer changed. (<a href="https://commits.webkit.org/325562@main">325562@main</a>)  (191381476)</li>
+</ul>
+<h3>WebGPU</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added support for dual-source blending in WebGPU. (<a href="https://commits.webkit.org/325793@main">325793@main</a>)  (191687145)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>drawIndexed()</code> drawing nothing for strip topologies with <code>uint16</code> indices when the index buffer contains the strip restart index <code>0xFFFF</code>. (<a href="https://commits.webkit.org/325230@main">325230@main</a>)  (191204015)</li>
+<li>Fixed WGSL <code>for</code> loops rejecting init and update statements whose left-hand side starts with <code>(</code>, <code>*</code>, or <code>&amp;</code>, such as <code>for ((i) = 0; (i) &lt; 5; (i)++)</code>. (<a href="https://commits.webkit.org/325020@main">325020@main</a>)  (191204074)</li>
+<li>Fixed an issue where <code>@builtin(frag_depth)</code> output was lost for a draw replayed from a render bundle after a draw with a different pipeline. (<a href="https://commits.webkit.org/325682@main">325682@main</a>)  (191701772)</li>
+<li>Fixed <code>importExternalTexture()</code> producing incorrect chroma for hardware-decoded 10-bit AV1 <code>VideoFrame</code> objects. (<a href="https://commits.webkit.org/325858@main">325858@main</a>)  (191740964)</li>
+<li>Fixed <code>copyBufferToTexture()</code> to handle an omitted <code>rowsPerImage</code> correctly. (<a href="https://commits.webkit.org/325999@main">325999@main</a>)  (191995146)</li>
+</ul>
+<h3>WebRTC</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>RTCRtpSender.setParameters()</code> to default a missing <code>scaleResolutionDownBy</code> to <code>1.0</code> for video encodings. (<a href="https://commits.webkit.org/324659@main">324659@main</a>)  (190945797)</li>
+<li>Fixed an issue on macOS where starting remote audio tracks with <code>echoCancellation</code> enabled could silence all system audio when the output device was not running at 48 kHz. (<a href="https://commits.webkit.org/325576@main">325576@main</a>)  (191678937)</li>
+</ul>
+]]></content:encoded>
+					
+		
+		
+			</item>
+		<item>
+		<title>Introducing spatial CSS: A developer preview</title>
+		<link>https://webkit.org/blog/18621/introducing-spatial-css-a-developer-preview/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Mon, 16 Nov 2026 23:45:44 +0000</pubDate>
+				<category><![CDATA[CSS]]></category>
+		<category><![CDATA[Spatial]]></category>
+		<guid isPermaLink="false">https://webkit.org/?p=18621</guid>
+
+					<description><![CDATA[Safari on visionOS 27.3 comes with an important update: a limited feature preview of the proposed spatial CSS API, with an initial focus on working with 3D objects through the &#60;model&#62; element.]]></description>
+										<content:encoded><![CDATA[<p><video controls src="https://webkit.org/wp-content/uploads/webkids-puzzle-playground.mp4" poster="https://webkit.org/wp-content/uploads/webkids-puzzle-playground-poster.jpg" width="752" height="423"></video></p>
+<p>Safari on visionOS 27.3 comes with an important update: a limited feature preview of the proposed <a href="https://drafts.csswg.org/css-spatial-1/">spatial CSS API</a>, with an initial focus on working with 3D objects through the <code>&lt;model&gt;</code> element. While it’s a big conceptual jump, spatial CSS itself is made of a lot of small tweaks to existing syntax. Read on for more details, but here’s a list of each of the features covered in the update:</p>
+<ul>
+<li>Collecting multiple elements inside a <code>spatial: portal</code></li>
+<li><code>transform</code>  to move multiple models independently</li>
+<li><code>position-anchor</code> to snap models together</li>
+<li><code>@environment-map</code> syntax to reuse and manage different lighting,</li>
+<li>Enabling orbit over the portal scene with <code>portal-action:orbit</code>,</li>
+<li>Using <code>requestVolumetricScene()</code> to launch a connected volumetric scene.</li>
+</ul>
+<p>To enable the features for yourself on Vision Pro, or to check it out in the visionOS Simulator, go to<br />
+<strong>Settings</strong> > <strong>Apps</strong> > <strong>Safari</strong> > <strong>Advanced</strong> > <strong>Feature flags</strong> > <strong>Spatial CSS Portals</strong>.</p>
+<p>You can <a href="https://webkit.org/demos/webkids-puzzle-playground/index.html">experience the spatial CSS demo page here.</a> You can also learn more about <a href="https://developer.apple.com/documentation/safari-developer-tools/installing-xcode-and-simulators">installing additional simulators from Xcode here.</a></p>
+<h2>The big picture</h2>
+<p>The 3D <code>&lt;model&gt;</code> element, now available in Safari 27 on all platforms, allows you to present intrinsically 3d objects on their own, in their own space. However, the web is at its best when it allows the <strong>composition and configuration</strong> of content based on author intentions and user context. These context cues can include the device display capabilities, window size, and color theme. These requirements will remain <strong>even as we include spatial content</strong> — and ideally, authors should be able to use the same kinds of patterns to build for the spatial web.</p>
+<p>And spatial <em>content</em> should not just be designed for spatial <em>devices</em>. The last few years have seen a dramatic rise in the number of websites showing 3D content &#8211; on phones, tablets and computers as well as headsets. Spatial web standards should support designing <strong>for browsers wherever they run</strong>.</p>
+<h3>New web features, classical CSS</h3>
+<p>By routing functionality for spatial content through declarative CSS, a page can use media queries targeting aspect ratio, color theme and reduced motion to adapt spatially as well. This adds much more flexibility to your website without having to do as much in your JavaScript, and removing the need to keep track of any complicated state.</p>
+<p>Even better, the numerical parameters can be animated and transitioned in the same way that any other value can be changed on the page.</p>
+<p>visionOS 27.3 offers the first components of spatial CSS in a developer preview, and this article demonstrates how to use them through the case study of a simple set of children’s blocks.</p>
+<h2>Feature breakdown</h2>
+<h3><code>spatial: portal</code></h3>
+<p>The feature that kicks this all off is the declaration that an element is acting as a <em>portal</em>, through the new <code>spatial:portal</code> syntax. Elements that can contain other elements – think <code>&lt;figure&gt;</code>, <code>&lt;div&gt;</code> – can act as a portal, and will then act as a space that all of the child elements nested inside it share. This preview focuses on model elements, but the specification is written so that this approach should work for all content.</p>
+<h3>spatial <code>transform</code>:</h3>
+<p>Once the models are collected inside a shared space, you can then move, rotate, and scale them using their standard <code>transform</code> attribute. This takes the same <code>DOMMatrix</code> class that creates 2D and pseudo-3D transforms in other contexts, but can now act as a <em>true</em> 3D transform to objects inside the portal context.</p>
+<figure><img fetchpriority="high" decoding="async" src="https://webkit.org/wp-content/uploads/webkids-puzzle-playground.png" alt="A blue shape-sorter puzzle board on a white background with four recesses: an octagon, a star, a cross and a triangle. An orange octagon block sits to the left of the board and an orange star block to the right.&quot;" width="2316" height="1208" class="preserve-color wp-image-18625" srcset="https://webkit.org/wp-content/uploads/webkids-puzzle-playground.png 2316w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-300x156.png 300w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-1024x534.png 1024w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-768x401.png 768w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-1536x801.png 1536w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-2048x1068.png 2048w" sizes="(max-width: 2316px) 100vw, 2316px" /><figcaption>A simple scene of shaped blocks and a board to slot them in.</figcaption></figure>
+<pre><code class="html"><span class="tag">&lt;<span class="keyword">div</span> <span class="keyword attribute">class</span>=<span class="attribute value string">"world"</span> <span class="keyword attribute">style</span>=<span class="attribute value string">"spatial:portal;"</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">model</span> <span class="keyword attribute">id</span>=<span class="attribute value string">"board"</span> <span class="keyword attribute">src</span>=<span class="attribute value string">"board.usdz"</span>&gt;</span><span class="tag">&lt;/<span class="keyword">model</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">model</span> <span class="keyword attribute">id</span>=<span class="attribute value string">"octagon"</span> <span class="keyword attribute">src</span>=<span class="attribute value string">"octagon.usdz"</span>&gt;</span><span class="tag">&lt;/<span class="keyword">model</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">model</span> <span class="keyword attribute">id</span>=<span class="attribute value string">"star"</span> <span class="keyword attribute">src</span>=<span class="attribute value string">"star.usdz"</span>&gt;</span><span class="tag">&lt;/<span class="keyword">model</span>&gt;</span> 
+<span class="tag">&lt;/<span class="keyword">div</span>&gt;</span>
+<span class="tag">&lt;<span class="keyword">style</span>&gt;</span>
+    #octagon { 
+        transform:translateX(-50cm);
+    }
+    #star { 
+        transform:translateX(50cm);
+    }
+<span class="tag">&lt;/<span class="keyword">stye</span>&gt;</span>
+</code></pre>
+<p>The code for presenting this scene and setting the blocks off to the sides.</p>
+<p>The board and the block objects can be moved and rotated independently — an expanded settings panel shows different values. While a model’s animation timeline could manage single sequence of action, this adds the degrees of freedom required for more sophisticated interaction or configuration.</p>
+<h3><code>position-anchor</code></h3>
+<p>Fitting 3D objects together can get complicated. We need a way to attach models to specific places on other models — think of putting together pieces of furniture.  Model is a <a href="https://developer.mozilla.org/en-US/docs/Glossary/Void_element"><strong>void element</strong></a>, which means it means we can’t nest models <em>inside</em> other model elements the same way that other DOM is nested. Instead, we’re borrowing from the CSS concept of <code>position-anchor</code> and adding a way to align and orient objects according to their anchors. <code>position-context: anchor</code> is the way to make it work.</p>
+<h4>See it in action</h4>
+<figure><img decoding="async" src="https://webkit.org/wp-content/uploads/webkids-puzzle-playground-slotted.png" alt="The blue shape-sorter board on a light gray background with the orange octagon block fitted into its recess. The star, cross and triangle recesses are still empty, and the orange star block sits loose to the right of the board." width="2150" height="1012" class="preserve-color wp-image-18627" srcset="https://webkit.org/wp-content/uploads/webkids-puzzle-playground-slotted.png 2150w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-slotted-300x141.png 300w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-slotted-1024x482.png 1024w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-slotted-768x361.png 768w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-slotted-1536x723.png 1536w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-slotted-2048x964.png 2048w" sizes="(max-width: 2150px) 100vw, 2150px" /><figcaption>The scene presented earlier with the octagonal block slotted exactly into place.</figcaption></figure>
+<pre><code class="html"><span class="tag">&lt;<span class="keyword">div</span> <span class="keyword attribute">class</span>=<span class="attribute value string">"world"</span>&gt;</span>
+    <span class="tag">&lt;<span class="keyword">model</span> <span class="keyword attribute">id</span>=<span class="attribute value string">"board"</span> <span class="keyword attribute">src</span>=<span class="attribute value string">"board.usdz"</span>&gt;</span><span class="tag">&lt;/<span class="keyword">model</span>&gt;</span>
+    <span class="tag">&lt;<span class="keyword">model</span> <span class="keyword attribute">id</span>=<span class="attribute value string">"octagon"</span> <span class="keyword attribute">src</span>=<span class="attribute value string">"octagon.usdz"</span>&gt;</span><span class="tag">&lt;/<span class="keyword">model</span>&gt;</span>
+    <span class="tag">&lt;<span class="keyword">model</span> <span class="keyword attribute">id</span>=<span class="attribute value string">"star"</span> <span class="keyword attribute">src</span>=<span class="attribute value string">"star.usdz"</span>&gt;</span><span class="tag">&lt;/<span class="keyword">model</span>&gt;</span>
+<span class="tag">&lt;/<span class="keyword">div</span>&gt;</span>
+
+<span class="tag">&lt;<span class="keyword">style</span>&gt;</span>
+    #board {
+        anchor-name:--board;
+    }
+    #octagon {
+        position-anchor:--board#octagon-position;
+        position-context:anchor;
+    }    
+    #star {
+        display:none;
+    }
+<span class="tag">&lt;/<span class="keyword">style</span>&gt;</span>
+</code></pre>
+<p>The code for using <code>position-anchor</code> to achieve the correct placement for the block.</p>
+<p>The board used in the example consists of three separate objects inside the 3D program it was built within: The visible shape of the board itself, and two <em>reference</em> positions — often called “null objects” or “empties” in 3D editors. These correspond to the correct position for each of the shape blocks to slot into when they’re on the board. Here’s the scene and its contents inside Blender:</p>
+<figure><img decoding="async" src="https://webkit.org/wp-content/uploads/webkids-puzzle-playground-blender-scaled.png" alt="A screenshot of the Blender 5.3 Beta interface with shapeblocks.blend open. The 3D viewport shows the blue shape-sorter board and the orange octagon and star blocks. The outliner on the right lists block-star, block-octagon, target-octagon, target-star and board, and the timeline is at frame 168." width="2560" height="1638" class="preserve-color wp-image-18628" srcset="https://webkit.org/wp-content/uploads/webkids-puzzle-playground-blender-scaled.png 2560w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-blender-300x192.png 300w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-blender-1024x655.png 1024w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-blender-768x491.png 768w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-blender-1536x983.png 1536w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-blender-2048x1310.png 2048w" sizes="(max-width: 2560px) 100vw, 2560px" /><figcaption>The default view of the block scene presented inside Blender. Note both the block objects and the target objects in-place on the board.</figcaption></figure>
+<p>Rather than copy-pasting values from your 3D editor, or having to guess at the right transform, you can nominate specific anchor points — just like in the 2D equivalent of the feature — to place an object in the right location. These anchor points can be animated, too, making it easier to compose elements even when they’re moving around.</p>
+<h3><code>@environment-map</code></h3>
+<p>An environment map is the lighting that is reflected off of an object — think of it as the room that an object appears within.</p>
+<p>We introduced environment maps as an HTML attribute on the model element, because it was the only element that would be able to use it. Now that there is a broader range of elements that will be able to <em>share</em> environment maps. Taking inspiration from <code>@keyframes</code> for animation, we leverage <code>@environment-map</code> to facilitate this. This preview provides support for 360º HDR images and adds the clarifying syntax to indicate what they are and how to work with them.</p>
+<h4>See it in action</h4>
+<figure><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/webkids-puzzle-playground-spooky-underlighting.png" alt="&quot;The shape-sorter board and both blocks in a dark scene lit from below. The board looks near-black against a murky brown background. Green, purple and orange light glows in the recesses and along the edges of the orange octagon and star blocks." width="2262" height="1062" class="preserve-color wp-image-18626" srcset="https://webkit.org/wp-content/uploads/webkids-puzzle-playground-spooky-underlighting.png 2262w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-spooky-underlighting-300x141.png 300w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-spooky-underlighting-1024x481.png 1024w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-spooky-underlighting-768x361.png 768w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-spooky-underlighting-1536x721.png 1536w, https://webkit.org/wp-content/uploads/webkids-puzzle-playground-spooky-underlighting-2048x962.png 2048w" sizes="auto, (max-width: 2262px) 100vw, 2262px" /><figcaption>The scene showing a spooky-colored underlighting effect.</figcaption></figure>
+<pre><code class="html"><span class="tag">&lt;<span class="keyword">div</span> <span class="keyword attribute">class</span>=<span class="attribute value string">"world spooky"</span>&gt;</span>
+    <span class="comment">&lt;!--... --&gt;</span>
+<span class="tag">&lt;/<span class="keyword">div</span>&gt;</span>
+@environment-map {
+    name: "spooky";
+    format: equirectangular;
+    src: url("night.hdr");
+}
+
+.world.spooky {
+     environment-map: "spooky";
+}
+</code></pre>
+<p>The code for setting up the spooky environment lighting.</p>
+<h3><code>portal-action:orbit</code></h3>
+<p>One of the main things that users want to do with 3D content is to look around it by rotating the scene in-place. In 3D programs this is often called an ‘orbit’, and spatial CSS enables it with the new <code>portal-action</code> attribute. It may be useful to add more modes in the future like <code>pan-x</code> or <code>pan-y.</code> This mirrors the <code>model</code> element’s <code>stagemode</code> attribute on the HTML element, but by configuring it in CSS it becomes more flexible.</p>
+<h3><code>requestVolumetricScene()</code></h3>
+<p>In addition to showing a spatial arrangement inside a portal, visionOS has the ability to show these scenes <em>outside</em> of the browser window in what we’re calling a Connected Volumetric Scene. Launch a request from a user action to remove the spatial content from its portal and present it in the user’s space:</p>
+<pre><code class="js"><span class="identifier">launchSpaceButton</span>.<span class="identifier">addEventListener</span>(<span class="string">"click"</span>, <span class="identifier">event</span><span class="operator">=</span><span class="operator">&gt;</span>{
+    <span class="keyword type">const</span> <span class="identifier">world</span> <span class="operator">=</span> <span class="identifier">document</span>.<span class="identifier">querySelector</span>(<span class="string">".world"</span>);
+    <span class="identifier">world</span>.<span class="identifier">requestVolumetricScene</span>();
+});
+</code></pre>
+<p>The code to launch the volumetric scene.<br />
+Users can place the volumetric scene anywhere in their space, and the live link between the web page and the volumetric scene will let you update the scene — add or remove objects, or move them based on your needs.</p>
+<h3>Your feedback is essential</h3>
+<p>There is a long journey ahead, and a lot more to get to in the <a href="https://drafts.csswg.org/css-spatial-1/">proposed spatial CSS specification</a>. While this feature preview is limited to visionOS, we thought it was important to release along with the full specification as an indication of how to approach bringing spatial concepts to the web. Along with the general release of the <code>&lt;model&gt;</code> element on Safari 27, we hope this gives authors enough to think about the opportunities — and requirements — that lie ahead in the spatial web. That’s also why it’s so important for authors to <strong>explore the feature preview</strong> and tell us about their experience of using it. You can download the visionOS simulator with Xcode. If you don’t already have Xcode, you can <a href="https://apps.apple.com/us/app/xcode/id497799835?mt=12">download Xcode from the Mac app store.</a></p>
+<p>To share your thoughts on the Spatial CSS feature preview, find us on Mastodon at <a href="https://front-end.social/@jensimmons">@jensimmons@front-end.social</a>, <a href="https://mastodon.social/@jondavis">@jondavis@mastodon.social</a>, or on X at <a href="https://x.com/zachernuk">@zachernuk</a>. Or send a reply on X to <a href="https://x.com/webkit">@webkit</a>. You can also follow <a href="https://www.linkedin.com/in/apple-webkit/">WebKit on LinkedIn</a>. If you run into any issues, we welcome your feedback about WebKit at <a href="https://bugs.webkit.org/">bugs.webkit.org</a>. Filing issues really does make a difference. Thanks.</p>
+]]></content:encoded>
+					
+		
+		
+			</item>
+		<item>
+		<title>Safari on Apple HomeView</title>
+		<link>https://webkit.org/blog/18608/safari-on-apple-homeview/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Fri, 13 Nov 2026 21:00:25 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<guid isPermaLink="false">https://webkit.org/?p=18608</guid>
+
+					<description><![CDATA[It’s not every day our browser begins a life on a whole new platform.]]></description>
+										<content:encoded><![CDATA[<p>It’s not every day our browser begins a life on a whole new platform. Now, Safari also lives on <a href="https://www.apple.com/apple-homeview/">Apple HomeView</a>, joining Safari on macOS, iOS, iPadOS, and visionOS.</p>
+<p><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/Apple-HomeView.png" alt="HomeView with a hand reaching out to touch the screen, with a Safari app icon showing in the middle" width="2196" height="1422" class="aligncenter size-full wp-image-18612" srcset="https://webkit.org/wp-content/uploads/Apple-HomeView.png 2196w, https://webkit.org/wp-content/uploads/Apple-HomeView-300x194.png 300w, https://webkit.org/wp-content/uploads/Apple-HomeView-1024x663.png 1024w, https://webkit.org/wp-content/uploads/Apple-HomeView-768x497.png 768w, https://webkit.org/wp-content/uploads/Apple-HomeView-1536x995.png 1536w, https://webkit.org/wp-content/uploads/Apple-HomeView-2048x1326.png 2048w" sizes="auto, (max-width: 2196px) 100vw, 2196px" /></p>
+<p>People interact with HomeView with their voice from across the room, or up close with a tap on the square, 7-inch display. With easy access to the web in Safari, users can quickly look something up, open a link from a friend, cook from a recipe, or much more.</p>
+<p>As a web developer, you might be wondering “What do I need to do to support Safari on Apple HomeView?” Most likely, you don’t need to do anything. This is Safari, powered by WebKit. And the web itself is designed to work on any screen, with any kind of input.</p>
+<p>However, there might be a few things you can do to make your site shine in Safari on HomeView.</p>
+<p>With the new cooking experience, Safari recognizes when users are on a webpage with a recipe, and offers a streamlined view of step-by-step instructions.</p>
+<p><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/Apple-HomeView_cooking.png" alt="The cooking experience in Safari on Apple HomeView. A photo of Butternut Squash Soup fills the screen. Two buttons towards the bottom offer options for seeing ingredients or start cooking. " width="2394" height="1552" class="aligncenter size-full wp-image-18613" srcset="https://webkit.org/wp-content/uploads/Apple-HomeView_cooking.png 2394w, https://webkit.org/wp-content/uploads/Apple-HomeView_cooking-300x194.png 300w, https://webkit.org/wp-content/uploads/Apple-HomeView_cooking-1024x664.png 1024w, https://webkit.org/wp-content/uploads/Apple-HomeView_cooking-768x498.png 768w, https://webkit.org/wp-content/uploads/Apple-HomeView_cooking-1536x996.png 1536w, https://webkit.org/wp-content/uploads/Apple-HomeView_cooking-2048x1328.png 2048w" sizes="auto, (max-width: 2394px) 100vw, 2394px" /></p>
+<p>Safari creates this view from recipe data in the <a href="https://schema.org/Recipe">schema.org recipe type</a> in JSON-LD. If you have recipes on your site, and don’t yet support this <a href="http://schema.org/">schema.org</a> type, mark up the recipe details in JSON and add it to the page.</p>
+<pre><code class="js"><span class="operator">&lt;</span><span class="identifier">script</span> <span class="identifier">type</span><span class="operator">=</span><span class="string">"application/ld+json"</span><span class="operator">&gt;</span>
+{
+    <span class="string">"@context"</span><span class="operator">:</span> <span class="string">"[https://schema.org](https://schema.org/)"</span>,
+    <span class="string">"@type"</span><span class="operator">:</span> <span class="string">"Recipe"</span>,
+    <span class="string">"name"</span><span class="operator">:</span> <span class="string">"Perfect Roast Chicken"</span>,
+    <span class="string">"image"</span><span class="operator">:</span> <span class="string">"https://example.com/roast-chicken.jpg"</span>,
+    <span class="string">"prepTime"</span><span class="operator">:</span> <span class="string">"PT15M"</span>,
+    <span class="string">"cookTime"</span><span class="operator">:</span> <span class="string">"PT1H20M"</span>,
+    <span class="string">"recipeYield"</span><span class="operator">:</span> <span class="string">"4 servings"</span>,
+    <span class="string">"recipeIngredient"</span><span class="operator">:</span> [
+        <span class="string">"1 whole chicken (4–5 lb)"</span>,
+        <span class="string">"3 tbsp unsalted butter, softened"</span>
+    ],
+    <span class="string">"recipeInstructions"</span><span class="operator">:</span> [
+        { <span class="string">"@type"</span><span class="operator">:</span> <span class="string">"HowToStep"</span>, <span class="string">"text"</span><span class="operator">:</span> <span class="string">"Preheat the oven to 425°F (220°C)."</span> },
+        { <span class="string">"@type"</span><span class="operator">:</span> <span class="string">"HowToStep"</span>, <span class="string">"text"</span><span class="operator">:</span> <span class="string">"Rub the butter all over the skin."</span> }
+    ]
+}
+<span class="operator">&lt;</span><span class="operator">/</span><span class="identifier">script</span><span class="operator">&gt;</span>
+</code></pre>
+<p>HomeView also provides rich experiences playing audio and video. To ensure great experiences with video captions, include them as <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebVTT_API">WebVTT</a> files inside <code>track</code> elements.</p>
+<pre><code class="html"><span class="tag">&lt;<span class="keyword">video</span> <span class="keyword attribute">controls</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">source</span> <span class="keyword attribute">src</span>=<span class="attribute value string">"theshow.mp4"</span> <span class="keyword attribute">type</span>=<span class="attribute value string">"video/mp4"</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">source</span> <span class="keyword attribute">src</span>=<span class="attribute value string">"theshow.webm"</span> <span class="keyword attribute">type</span>=<span class="attribute value string">"video/webm"</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">track</span> <span class="keyword attribute">default</span>
+    <span class="keyword attribute">kind</span>=<span class="attribute value string">"captions"</span>
+    <span class="keyword attribute">srclang</span>=<span class="attribute value string">"en"</span>
+    <span class="keyword attribute">label</span>=<span class="attribute value string">"English"</span>
+    <span class="keyword attribute">src</span>=<span class="attribute value string">"captions.vtt"</span>&gt;</span>
+<span class="tag">&lt;/<span class="keyword">video</span>&gt;</span>
+</code></pre>
+<p>Sites built on modern best practices work well on HomeView. Sites that hard-code assumptions about what a device is or how people use it can break when a new device arrives. A few of those assumptions are worth checking.</p>
+<p>Sometimes sites assume every user clicks or taps, when many people use other input methods instead. On HomeView, voice is a key part of how people use the device. Someone speaking to a page isn’t pointing at a button. They are calling its name. Semantic HTML makes that work, with real buttons, links, and form fields, and a clear label on every control. Accessible content, large tap targets, and flexible layouts help everyone use your site, whether they speak, touch, or both.</p>
+<p>Some sites assume an iOS user agent means the device is an iPhone. Yet, Safari on HomeView also reports an iOS user agent. <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Browser_detection_using_the_user_agent">User agent sniffing</a> can result in unintended consequences as technology evolves, so it’s best to avoid it.</p>
+<ul>
+<li>To find out whether an API is supported, use <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Browser_detection_using_the_user_agent#feature_detection">feature detection</a> instead and test directly for support.</li>
+<li>Instead of using UA sniffing to present a custom banner encouraging users to download your app, use <a href="https://developer.apple.com/documentation/webkit/promoting-apps-with-smart-app-banners">Smart App Banners</a>. Such a banner might not make sense on HomeView, and you can rely on Safari to figure that out.</li>
+</ul>
+<p>You’ll end up with a far more robust website, prepared for whatever the future brings.</p>
+<p>Some sites assume a screen is either landscape or portrait, and never square. Some sites assume the viewport is always taller than 600px, while on HomeView it’s shorter. Such assumptions can cause layout problems. Sticky or fixed-position headers and footers might leave almost no room for the main content on a short screen. Modals (newsletter signups, etc.) taller than the viewport might leave users with no way to dismiss them. One quick fix for such modals is layout code like this:</p>
+<pre><code class="css"><span class="keyword builtin">.modal</span> {
+  <span class="attribute">max-height</span>: <span class="number">90s</span><span class="identifier">vh</span>;
+  <span class="attribute">overflow-y</span>: <span class="identifier">auto</span>;
+}
+</code></pre>
+<p>If you don’t have HomeView handy, test your site on a phone in landscape orientation, and solve any problems that emerge due to the short height. You can also use <a href="https://developer.apple.com/documentation/safari-developer-tools/responsive-design-mode">Responsive Design Mode</a> in Safari, and set the viewport to 448×364.</p>
+<p>Most likely, your website already works great in Safari on HomeView — sitting on someone’s kitchen counter or hung on the wall in their hallway. That’s the promise of the web. Leverage modern best practices to build robust, flexible websites — and your work will reach people in places you might not have imagined.</p>
+]]></content:encoded>
+					
+		
+		
+			</item>
+		<item>
+		<title>Release Notes for Safari Technology Preview 256</title>
+		<link>https://webkit.org/blog/18602/release-notes-for-safari-technology-preview-256/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Thu, 05 Nov 2026 00:09:57 +0000</pubDate>
+				<category><![CDATA[Safari Technology Preview]]></category>
+		<guid isPermaLink="false">https://webkit.org/?p=18602</guid>
+
+					<description><![CDATA[Safari Technology Preview Release 256 is now available for download for macOS Golden Gate and macOS Tahoe.]]></description>
+										<content:encoded><![CDATA[<p><a href="https://webkit.org/blog/6017/introducing-safari-technology-preview/">Safari Technology Preview</a> Release 256 is now <a href="https://developer.apple.com/safari/resources/">available for download</a> for macOS Golden Gate and macOS Tahoe. If you already have Safari Technology Preview installed, you can update it in System Settings under General → Software Update.</p>
+<p>This release includes WebKit changes between: <a href="https://github.com/WebKit/WebKit/compare/8fd906a4024b97a7d373f172e6c8492696ea2c99...ed7c100c4c4d89db54934fa07b3019a2270c7ac3">323398@main&#8230;324653@main</a>.</p>
+<h3>Accessibility</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed list marker text generated with the <code>content</code> property not being exposed in the accessibility tree. (<a href="https://commits.webkit.org/323578@main">323578@main</a>)  (189838099)</li>
+<li>Fixed VoiceOver being unable to reach the content of an iframe nested inside an iframe with <code>role="none"</code> or <code>role="presentation"</code>. (<a href="https://commits.webkit.org/323749@main">323749@main</a>)  (189901948)</li>
+</ul>
+<h3>Animations</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed scroll-driven animations drawing a <code>translate</code> keyframe of <code>none</code> as the element&#8217;s own <code>translate</code> value. (<a href="https://commits.webkit.org/323583@main">323583@main</a>)  (189882533)</li>
+<li>Fixed: Improved performance of scroll-driven animations by avoiding style invalidation on animation updates when timing is unchanged. (<a href="https://commits.webkit.org/324449@main">324449@main</a>)  (190709310)</li>
+</ul>
+<h3>CSS</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added support for <code>text-combine-upright</code> on <code>::marker</code>. (<a href="https://commits.webkit.org/323582@main">323582@main</a>)  (189912173)</li>
+<li>Added support for <code>continue: collapse</code> with <code>line-clamp</code>, which is now set by the <code>line-clamp</code> shorthand. (<a href="https://commits.webkit.org/323734@main">323734@main</a>)  (190023170)</li>
+<li>Added support for <code>font-palette-mix()</code> on Cocoa platforms, allowing font color palettes to be blended. (<a href="https://commits.webkit.org/324044@main">324044@main</a>)  (190133191)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>::highlight()</code> styles not being found past anonymous boxes. (<a href="https://commits.webkit.org/323588@main">323588@main</a>)  (148245032)</li>
+<li>Fixed text zoom being applied twice to font sizes specified with font-relative units. (<a href="https://commits.webkit.org/324195@main">324195@main</a>)  (188215447)</li>
+<li>Fixed <code>aspect-ratio</code> interpolation being inverted in vertical writing modes. (<a href="https://commits.webkit.org/323584@main">323584@main</a>)  (188500448)</li>
+<li>Fixed <code>document.fonts.ready</code> never resolving when an unused <code>@font-face</code> has a failing <code>local()</code> source followed by a <code>url()</code> source. (<a href="https://commits.webkit.org/323883@main">323883@main</a>)  (189243828)</li>
+<li>Fixed layout not updating inside a nested scroll container after its classic scrollbar disappears when using <code>line-clamp</code> with an absolutely positioned descendant. (<a href="https://commits.webkit.org/324368@main">324368@main</a>)  (189451731)</li>
+<li>Fixed <code>:dir()</code> matching for a <code>&lt;bdi&gt;</code> element without a <code>dir</code> attribute so it updates when its ancestor&#8217;s direction changes. (<a href="https://commits.webkit.org/323439@main">323439@main</a>)  (189472957)</li>
+<li>Fixed <code>light-dark()</code> inside <code>image-set()</code> incorrectly accepting a bare string as an image URL. (<a href="https://commits.webkit.org/323705@main">323705@main</a>)  (189627071)</li>
+<li>Fixed <code>CSSStyleSheet.replaceSync()</code> on a detached constructed stylesheet appending rules instead of replacing them, which could also corrupt other stylesheets sharing the same contents. (<a href="https://commits.webkit.org/323736@main">323736@main</a>)  (189634428)</li>
+<li>Fixed <code>CSSMatrixComponent.toMatrix()</code> returning the component&#8217;s internal <code>DOMMatrix</code> for 3D matrices, so mutating the result no longer changes the component. (<a href="https://commits.webkit.org/323948@main">323948@main</a>)  (189653766)</li>
+<li>Fixed a positioned <code>inline-block</code> after the <code>line-clamp</code> clamp point remaining visible. (<a href="https://commits.webkit.org/323402@main">323402@main</a>)  (189672687)</li>
+<li>Fixed <code>-webkit-min-device-pixel-ratio</code> and <code>-webkit-max-device-pixel-ratio</code> media features serializing as <code>min--webkit-device-pixel-ratio</code> and <code>max--webkit-device-pixel-ratio</code>. (<a href="https://commits.webkit.org/323731@main">323731@main</a>)  (189687289)</li>
+<li>Fixed a flex item with <code>aspect-ratio</code> and a <code>calc()</code> height resolving to a zero flex base size. (<a href="https://commits.webkit.org/323464@main">323464@main</a>)  (189753886)</li>
+<li>Fixed <code>CSSStyleDeclaration.setProperty()</code> to override an existing <code>!important</code> custom property when called without a priority. (<a href="https://commits.webkit.org/324083@main">324083@main</a>)  (189765758)</li>
+<li>Fixed a table flex item with borders being wider than its content and borders. (<a href="https://commits.webkit.org/323471@main">323471@main</a>)  (189766215)</li>
+<li>Fixed <code>line-clamp: auto</code> to account for collapsed block-end margins when finding the clamp point. (<a href="https://commits.webkit.org/323468@main">323468@main</a>)  (189767053)</li>
+<li>Fixed a table flex item with borders or padding and a non-auto <code>min-width</code> being too wide. (<a href="https://commits.webkit.org/323466@main">323466@main</a>)  (189768684)</li>
+<li>Fixed the <code>grid-template</code> shorthand so empty <code>[]</code> line names before a row&#8217;s leading line names no longer overwrite the previous row&#8217;s track size. (<a href="https://commits.webkit.org/323665@main">323665@main</a>)  (189769011)</li>
+<li>Fixed <code>line-clamp: auto</code> to find the clamp point before balancing content. (<a href="https://commits.webkit.org/323481@main">323481@main</a>)  (189774214)</li>
+<li>Fixed <code>calc()</code> negation of a typed-arithmetic product flipping the sign of every factor. (<a href="https://commits.webkit.org/323577@main">323577@main</a>)  (189779826)</li>
+<li>Fixed <code>object-fit: none</code> and <code>object-fit: scale-down</code> to size an image without natural dimensions against its content box. (<a href="https://commits.webkit.org/323503@main">323503@main</a>)  (189844957)</li>
+<li>Fixed the content size suggestion of grid items with a preferred aspect ratio to be clamped correctly in grid layout. (<a href="https://commits.webkit.org/323655@main">323655@main</a>)  (189848571)</li>
+<li>Fixed: Changed the <code>auto</code> value of the <code>continue</code> property to <code>normal</code> to match the specification. (<a href="https://commits.webkit.org/323557@main">323557@main</a>)  (189893145)</li>
+<li>Fixed the grid layout engine to compute collapsed tracks for <code>repeat(auto-fit)</code>. (<a href="https://commits.webkit.org/323658@main">323658@main</a>)  (189937668)</li>
+<li>Fixed a regression where <code>word-break: keep-all</code> allowed many incorrect line breaks. (<a href="https://commits.webkit.org/324360@main">324360@main</a>)  (189973862)</li>
+<li>Fixed the placement of outside list markers in vertical writing modes. (<a href="https://commits.webkit.org/323721@main">323721@main</a>)  (190017212)</li>
+<li>Fixed grid layout to collapse empty <code>repeat(auto-fit)</code> tracks and their gutters. (<a href="https://commits.webkit.org/323843@main">323843@main</a>)  (190062840)</li>
+<li>Fixed grid layout to use the transferred size suggestion for the automatic minimum size of grid items. (<a href="https://commits.webkit.org/323855@main">323855@main</a>)  (190065310)</li>
+<li>Fixed the intrinsic minimum block size of a column flex item being incorrectly clamped by a smaller <code>max-block-size</code>. (<a href="https://commits.webkit.org/323872@main">323872@main</a>)  (190077511)</li>
+<li>Fixed selectors with mixed-case attribute names failing to match HTML elements in XHTML documents when used with ancestor combinators. (<a href="https://commits.webkit.org/323947@main">323947@main</a>)  (190089102)</li>
+<li>Fixed <code>CSSUnitValue</code> for container query length units reporting a number type instead of a length type. (<a href="https://commits.webkit.org/323949@main">323949@main</a>)  (190095825)</li>
+<li>Fixed the <code>linear()</code> easing function rejecting a percentage written before the number in a control point. (<a href="https://commits.webkit.org/323951@main">323951@main</a>)  (190097099)</li>
+<li>Fixed <code>calc()</code> type inversion overflowing its exponent, which could produce incorrect results. (<a href="https://commits.webkit.org/323873@main">323873@main</a>)  (190099592)</li>
+<li>Fixed <code>CustomStateSet</code> <code>add()</code> and <code>delete()</code> invalidating style when the set does not change. (<a href="https://commits.webkit.org/323982@main">323982@main</a>)  (190183292)</li>
+<li>Fixed the <code>CSSCounterStyleRule.name</code> setter not updating the <code>name</code> getter or <code>cssText</code>. (<a href="https://commits.webkit.org/324049@main">324049@main</a>)  (190185460)</li>
+<li>Fixed a grid item with a non-auto <code>min-block-size</code> overflowing the grid when the grid shrinks and the item&#8217;s content wraps. (<a href="https://commits.webkit.org/324127@main">324127@main</a>)  (190192125)</li>
+<li>Fixed quote marks generated by <code>open-quote</code> and <code>close-quote</code> not taking the <code>::first-line</code> style. (<a href="https://commits.webkit.org/324380@main">324380@main</a>)  (190252758)</li>
+<li>Fixed a stretched item in a <code>column-reverse</code> wrapping flex container ignoring its main-axis <code>auto</code> margin. (<a href="https://commits.webkit.org/324398@main">324398@main</a>)  (190272880)</li>
+<li>Fixed <code>calc-size(auto, size)</code> making an <code>aspect-ratio</code> box wider than its max-content size when a child has a percentage height. (<a href="https://commits.webkit.org/324649@main">324649@main</a>)  (190727077)</li>
+<li>Fixed an absolutely positioned box inside content after the <code>line-clamp</code> clamp point not being laid out. (<a href="https://commits.webkit.org/324457@main">324457@main</a>)  (190732934)</li>
+<li>Fixed an orthogonal block-level box inside an inline box incorrectly adding its top and bottom margins to its container&#8217;s width. (<a href="https://commits.webkit.org/324652@main">324652@main</a>)  (190767962)</li>
+</ul>
+<h3>Canvas</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added the <code>lang</code> attribute to <code>CanvasTextDrawingStyles</code>. (<a href="https://commits.webkit.org/324596@main">324596@main</a>)  (143391479)</li>
+<li>Added support for <code>fontKerning</code>, <code>fontStretch</code>, <code>fontVariantCaps</code>, and <code>textRendering</code> in canvas text drawing styles. (<a href="https://commits.webkit.org/324110@main">324110@main</a>)  (190388702)</li>
+<li>Added support for the <code>inherit</code> value of the <code>direction</code> attribute in <code>CanvasTextDrawingStyles</code>. (<a href="https://commits.webkit.org/324603@main">324603@main</a>)  (190908024)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed black pixel artifacts when drawing a Canvas 2D image through WebGL after applying a gradient. (<a href="https://commits.webkit.org/324218@main">324218@main</a>)  (189661903)</li>
+<li>Fixed drawing a <code>VideoFrame</code> in BGRX format to ignore the alpha component. (<a href="https://commits.webkit.org/323809@main">323809@main</a>)  (189794952)</li>
+</ul>
+<h3>Forms</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>appearance: base-select</code> option hover styling being clipped when rotated transforms are applied. (<a href="https://commits.webkit.org/323903@main">323903@main</a>)  (171933742)</li>
+<li>Fixed the date picker not using the correct appearance when automatic dark mode is applied. (<a href="https://commits.webkit.org/324046@main">324046@main</a>)  (188747558)</li>
+<li>Fixed <code>&lt;selectedcontent&gt;</code> elements so they update at the correct times in an enhanced <code>&lt;select&gt;</code>. (<a href="https://commits.webkit.org/324149@main">324149@main</a>)  (189480559)</li>
+<li>Fixed deselecting the selected option of a dropdown <code>&lt;select&gt;</code> so it always selects the first option. (<a href="https://commits.webkit.org/323929@main">323929@main</a>)  (190021473)</li>
+<li>Fixed: Updated the default <code>&lt;select&gt;</code> styles to match upstream changes for better interoperability with other browsers. (<a href="https://commits.webkit.org/324587@main">324587@main</a>)  (190724295)</li>
+</ul>
+<h3>HTML</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed the HTML parser to treat <code>&lt;search&gt;</code> as a special element, so it closes an open <code>&lt;p&gt;</code> element correctly. (<a href="https://commits.webkit.org/323915@main">323915@main</a>)  (190117661)</li>
+</ul>
+<h4>Deprecations</h4>
+<ul>
+<li>Removed support for the <code>rightmargin</code> and <code>bottommargin</code> presentational attributes on <code>&lt;body&gt;</code>. (<a href="https://commits.webkit.org/323444@main">323444@main</a>)  (189727708)</li>
+</ul>
+<h3>Images</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added support for <code>object-fit</code>, <code>object-position</code>, and <code>object-view-box</code> on SVG documents in <code>&lt;embed&gt;</code> and <code>&lt;object&gt;</code>. (<a href="https://commits.webkit.org/323822@main">323822@main</a>)  (190118512)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed the drag image to match the rendered image when dragging an image. (<a href="https://commits.webkit.org/323399@main">323399@main</a>)  (189759601)</li>
+<li>Fixed the size of images without natural dimensions, such as SVG images, when they are written to the pasteboard. (<a href="https://commits.webkit.org/323529@main">323529@main</a>)  (189873103)</li>
+<li>Fixed the placement of an SVG image that specifies only a width when used with <code>object-fit: none</code> or <code>object-fit: scale-down</code>. (<a href="https://commits.webkit.org/323567@main">323567@main</a>)  (189909016)</li>
+<li>Fixed inconsistent sizing of SVG images that have a <code>width</code> or <code>height</code> of 0. (<a href="https://commits.webkit.org/323884@main">323884@main</a>)  (190171855)</li>
+<li>Fixed an SVG image with a width or height less than 1 failing to load. (<a href="https://commits.webkit.org/324048@main">324048@main</a>)  (190315280)</li>
+<li>Fixed an issue where 8-bit grayscale and CMYK images were converted to 16-bit images when drawn, wasting memory. (<a href="https://commits.webkit.org/324389@main">324389@main</a>)  (190488500)</li>
+<li>Fixed image URLs containing a fragment directive so that only the fragment before the directive is used, such as <code>box</code> in <code>foo.svg#box:~:param(--bg, green)</code>. (<a href="https://commits.webkit.org/324650@main">324650@main</a>)  (190961757)</li>
+</ul>
+<h3>JavaScript</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>Math.sumPrecise</code> returning an incorrect result for <code>-Number.MAX_VALUE</code>. (<a href="https://commits.webkit.org/324530@main">324530@main</a>)  (178356895)</li>
+<li>Fixed a module worker evaluating its entry script a second time when the worker imports its own URL. (<a href="https://commits.webkit.org/323507@main">323507@main</a>)  (188303176)</li>
+<li>Fixed <code>GetPrototypeFromConstructor</code> to read <code>prototype</code> before calling <code>GetFunctionRealm</code>, matching the specification. (<a href="https://commits.webkit.org/323408@main">323408@main</a>)  (189773842)</li>
+<li>Fixed an incorrect optimization in the DFG compiler that could produce wrong results for code using the logical NOT operator (<code>!</code>). (<a href="https://commits.webkit.org/323639@main">323639@main</a>)  (189876762)</li>
+<li>Fixed an incorrect result in optimized code for the integer conversion used by operations such as <code>Math.trunc()</code> and array index handling. (<a href="https://commits.webkit.org/323624@main">323624@main</a>)  (189876905)</li>
+<li>Fixed an incorrect optimization in the DFG compiler for right shift operations, which could produce wrong results when the shift count exceeds the 32-bit mask. (<a href="https://commits.webkit.org/323595@main">323595@main</a>)  (189886500)</li>
+<li>Fixed an issue where calling <code>RegExp</code> as a function could be incorrectly optimized into creating a new regular expression object. (<a href="https://commits.webkit.org/323678@main">323678@main</a>)  (189954203)</li>
+<li>Fixed <code>await a ** b</code> and the use of <code>await</code> as an identifier in a module to correctly throw a <code>SyntaxError</code>. (<a href="https://commits.webkit.org/323662@main">323662@main</a>)  (189958423)</li>
+<li>Fixed labelled function declarations so they are declared in the enclosing scope. (<a href="https://commits.webkit.org/323675@main">323675@main</a>)  (189972133)</li>
+<li>Fixed the <code>"use strict"</code> directive to reject strict mode reserved words as parameter and function names. (<a href="https://commits.webkit.org/323677@main">323677@main</a>)  (189973461)</li>
+<li>Fixed <code>TypedArray</code> and <code>ArrayBuffer</code> constructors to throw a <code>RangeError</code> for a negative length. (<a href="https://commits.webkit.org/323740@main">323740@main</a>)  (189976051)</li>
+<li>Fixed parsing of <code>let</code>, <code>async of</code>, and destructuring declarations in <code>for</code> loop heads. (<a href="https://commits.webkit.org/324319@main">324319@main</a>)  (190415260)</li>
+<li>Fixed <code>includes</code>, <code>indexOf</code>, and <code>lastIndexOf</code> on <code>BigInt64Array</code> and <code>BigUint64Array</code> matching BigInt values outside the element type&#8217;s range. (<a href="https://commits.webkit.org/324313@main">324313@main</a>)  (190436212)</li>
+<li>Fixed <code>Array.prototype.push</code> called with no arguments to throw an error when the array&#8217;s <code>length</code> is not writable. (<a href="https://commits.webkit.org/324204@main">324204@main</a>)  (190437846)</li>
+<li>Fixed private class brand installation to happen before class elements are evaluated. (<a href="https://commits.webkit.org/324222@main">324222@main</a>)  (190509577)</li>
+<li>Fixed module code to report an error when an import or export declaration redeclares a <code>var</code>. (<a href="https://commits.webkit.org/324223@main">324223@main</a>)  (190509652)</li>
+<li>Fixed <code>Map</code>, <code>Set</code>, <code>WeakMap</code>, and <code>WeakSet</code> constructors to accept <code>undefined</code> or <code>null</code> as the iterable when optimized by the DFG compiler. (<a href="https://commits.webkit.org/324418@main">324418@main</a>)  (190657930)</li>
+<li>Fixed an issue where private name checks (<code>#x in obj</code>) were compiled incorrectly by the DFG compiler. (<a href="https://commits.webkit.org/324397@main">324397@main</a>)  (190663814)</li>
+<li>Fixed an issue where an overwritten <code>length</code> property on sloppy-mode <code>arguments</code> objects was not converted using <code>ToLength</code>. (<a href="https://commits.webkit.org/324407@main">324407@main</a>)  (190676161)</li>
+<li>Fixed <code>Array.prototype.sort</code> calling bound comparator functions incorrectly when <code>sort</code> is inlined. (<a href="https://commits.webkit.org/324512@main">324512@main</a>)  (190788820)</li>
+</ul>
+<h3>Media</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed the caption font size menu in media controls not changing the caption font size. (<a href="https://commits.webkit.org/324327@main">324327@main</a>)  (137012134)</li>
+<li>Fixed a high CPU usage issue where media rendering repeatedly busy-looped the main thread while a seek or flush was pending. (<a href="https://commits.webkit.org/323669@main">323669@main</a>)  (188769771)</li>
+<li>Fixed encrypted media playback enqueuing samples that were blocked on a key and submitted before a flush or seek. (<a href="https://commits.webkit.org/323532@main">323532@main</a>)  (189588721)</li>
+<li>Fixed <code>text-decoration</code> styles not being applied to the inner background element of WebVTT cues. (<a href="https://commits.webkit.org/323874@main">323874@main</a>)  (190139268)</li>
+<li>Fixed the spatial video renderer not coming back after media controls are re-enabled. (<a href="https://commits.webkit.org/323986@main">323986@main</a>)  (190170810)</li>
+<li>Fixed Media Source Extensions playback permanently stalling after a video track is flushed. (<a href="https://commits.webkit.org/324032@main">324032@main</a>)  (190198848)</li>
+<li>Fixed the video viewer&#8217;s native controls incorrectly applying YouTube-specific behavior. (<a href="https://commits.webkit.org/324150@main">324150@main</a>)  (190242515)</li>
+<li>Fixed previously enabled subtitle tracks not being re-enabled when switching the subtitle menu to off inline and then back on in fullscreen. (<a href="https://commits.webkit.org/324522@main">324522@main</a>)  (190417162)</li>
+<li>Fixed audio sample timing to respect trimmed timing information. (<a href="https://commits.webkit.org/324387@main">324387@main</a>)  (190519875)</li>
+<li>Fixed <code>MediaRecorder</code> losing its final data when stopped while a <code>timeslice</code> data request was in flight. (<a href="https://commits.webkit.org/324405@main">324405@main</a>)  (190561436)</li>
+<li>Fixed WebVTT cue parsing to require exact keyword matches for alignment settings, rejecting values that only begin with a valid keyword. (<a href="https://commits.webkit.org/324444@main">324444@main</a>)  (190662853)</li>
+<li>Fixed <code>unicode-bidi</code> styles set with <code>::cue</code> not applying to the WebVTT cue background. (<a href="https://commits.webkit.org/324479@main">324479@main</a>)  (190682540)</li>
+<li>Fixed WebVTT cue line positioning so the snap-to-lines step is computed from the cue&#8217;s first line box, correcting vertical cue rendering. (<a href="https://commits.webkit.org/324447@main">324447@main</a>)  (190685928)</li>
+<li>Fixed an issue where media time values with equal negative numerators and different timescales were compared in the wrong order. (<a href="https://commits.webkit.org/324514@main">324514@main</a>)  (190698694)</li>
+<li>Fixed WebCodecs <code>AudioDecoder</code> to decode Opus content with more than two channels. (<a href="https://commits.webkit.org/324615@main">324615@main</a>)  (190709046)</li>
+<li>Fixed FLAC audio decoding always failing in WebCodecs. (<a href="https://commits.webkit.org/324640@main">324640@main</a>)  (190923178)</li>
+</ul>
+<h3>Networking</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>WKWebsiteDataStore</code> reusing its connection pool after <code>proxyConfigurations</code> changes, which caused requests to bypass the new proxy. (<a href="https://commits.webkit.org/324143@main">324143@main</a>)  (179411114)</li>
+<li>Fixed the image loader&#8217;s lookup of available images to use the partitioned memory cache. (<a href="https://commits.webkit.org/323594@main">323594@main</a>)  (189778787)</li>
+<li>Fixed non-ASCII <code>Last-Event-ID</code> request header values being UTF-8 encoded twice for <code>EventSource</code> requests. (<a href="https://commits.webkit.org/323875@main">323875@main</a>)  (189977696)</li>
+<li>Fixed <code>EventSource</code> to no longer treat a UTF-16 byte order mark as valid. (<a href="https://commits.webkit.org/324395@main">324395@main</a>)  (190634672)</li>
+<li>Fixed <code>XMLHttpRequest</code> JSON responses to always be decoded as UTF-8. (<a href="https://commits.webkit.org/324483@main">324483@main</a>)  (190717643)</li>
+</ul>
+<h3>Performance</h3>
+<h4>New Features</h4>
+<ul>
+<li>Improved performance by caching <code>document.querySelector()</code> results. (<a href="https://commits.webkit.org/323620@main">323620@main</a>)  (189789022)</li>
+<li>Improved navigation performance by starting navigations in a cached Cross-Origin-Opener-Policy process before the response arrives. (<a href="https://commits.webkit.org/323631@main">323631@main</a>)  (189790518)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed a regression where filtered layers with composited ancestor clips allocated oversized filter buffers. (<a href="https://commits.webkit.org/324517@main">324517@main</a>)  (180473291)</li>
+<li>Fixed slow repaints and long hangs when registering many small highlights with the CSS Custom Highlight API. (<a href="https://commits.webkit.org/324157@main">324157@main</a>)  (186478678)</li>
+</ul>
+<h3>Rendering</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed selection gaps not being repainted when clearing a selection in <code>vertical-rl</code> writing mode. (<a href="https://commits.webkit.org/323935@main">323935@main</a>)  (14699394)</li>
+<li>Fixed font fallback to select fonts and glyphs by canonical equivalence. (<a href="https://commits.webkit.org/323560@main">323560@main</a>)  (165656837)</li>
+<li>Fixed glyph bounds for complex text to include shaped glyph origins, preventing clipped or mispositioned text. (<a href="https://commits.webkit.org/323777@main">323777@main</a>)  (184235153)</li>
+<li>Fixed frames that use custom scrollbars continually resizing. (<a href="https://commits.webkit.org/323645@main">323645@main</a>)  (186222322)</li>
+<li>Fixed composited layer bounds to account for the filter outsets of a layer and its ancestors, preventing filtered content from being clipped. (<a href="https://commits.webkit.org/323864@main">323864@main</a>)  (187924396)</li>
+<li>Fixed missed overlap for layers inside a stacking-context composited scroller nested in another composited scroller. (<a href="https://commits.webkit.org/323793@main">323793@main</a>)  (189067776)</li>
+<li>Fixed incorrect inline layout after removing content when partial layout damage started at an inline item of the removed box. (<a href="https://commits.webkit.org/323458@main">323458@main</a>)  (189801792)</li>
+<li>Fixed composited child elements being misplaced when their compositing ancestor gains or loses a child clipping layer. (<a href="https://commits.webkit.org/323487@main">323487@main</a>)  (189836116)</li>
+<li>Fixed an issue on macOS where scroll bars in nested iframes kept the old style when the system scroller style changed. (<a href="https://commits.webkit.org/324289@main">324289@main</a>)  (189965521)</li>
+<li>Fixed uninitialized blurred areas being drawn for blur styles on Cocoa platforms. (<a href="https://commits.webkit.org/324350@main">324350@main</a>)  (190254152)</li>
+<li>Fixed the text width cache returning incorrect widths when kerned and unkerned versions of a font are used repeatedly. (<a href="https://commits.webkit.org/324093@main">324093@main</a>)  (190360672)</li>
+<li>Fixed videos being clipped to the wrong <code>corner-shape</code> when an ancestor also has a rectangular clip. (<a href="https://commits.webkit.org/324288@main">324288@main</a>)  (190402270)</li>
+<li>Fixed an issue where an animated SVG <code>&lt;img&gt;</code> scaled below its natural size left repaint trails. (<a href="https://commits.webkit.org/324343@main">324343@main</a>)  (190485225)</li>
+<li>Fixed blurred areas being drawn with uninitialized content for some blur styles. (<a href="https://commits.webkit.org/324350@main">324350@main</a>)  (190563103)</li>
+<li>Fixed the last-line baseline of a block container whose last in-flow child is a scroll container so that the baseline sits at the child&#8217;s bottom margin edge, preventing misaligned text. (<a href="https://commits.webkit.org/324653@main">324653@main</a>)  (190772090)</li>
+</ul>
+<h3>SVG</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added support for <code>referrerPolicy</code> on the SVG <code>&lt;a&gt;</code> element. (<a href="https://commits.webkit.org/323659@main">323659@main</a>)  (135952757)</li>
+<li>Added support for the SVG 2 text layout algorithm. (<a href="https://commits.webkit.org/324088@main">324088@main</a>)  (190288583)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>&lt;textPath&gt;</code> not being laid out again when the <code>d</code> attribute changes on a referenced <code>&lt;path&gt;</code> that has <code>display: none</code>. (<a href="https://commits.webkit.org/323938@main">323938@main</a>)  (189579922)</li>
+<li>Fixed animated percentage values in SVG text <code>y</code> and <code>dy</code> resolving against the viewport width instead of its height. (<a href="https://commits.webkit.org/323847@main">323847@main</a>)  (189739351)</li>
+<li>Fixed the SVG timeline resetting to 0 when it is paused and seeked before it begins. (<a href="https://commits.webkit.org/324084@main">324084@main</a>)  (189739894)</li>
+<li>Fixed <code>&lt;use&gt;</code> copies of an SVG <code>&lt;a&gt;</code> keeping the old target after the <code>target</code> attribute changes. (<a href="https://commits.webkit.org/324087@main">324087@main</a>)  (189740877)</li>
+<li>Fixed SMIL full clock values with more than 1,193,046 hours overflowing during parsing. (<a href="https://commits.webkit.org/323932@main">323932@main</a>)  (189760312)</li>
+<li>Fixed SVG <code>&lt;image&gt;</code> elements so a referenced SVG image treats its own root <code>preserveAspectRatio</code> as <code>none</code>. (<a href="https://commits.webkit.org/323568@main">323568@main</a>)  (189909967)</li>
+<li>Fixed SMIL <code>repeat(n)</code> conditions never firing after seeking past repeat iterations. (<a href="https://commits.webkit.org/323927@main">323927@main</a>)  (189986502)</li>
+<li>Fixed the <code>SVGLength.value</code> setter to convert font-relative units using up-to-date style. (<a href="https://commits.webkit.org/324072@main">324072@main</a>)  (189988135)</li>
+<li>Fixed an issue where changing the children of an SVG <code>&lt;mask&gt;</code> used by CSS <code>mask-image</code> did not repaint the masked element. (<a href="https://commits.webkit.org/324026@main">324026@main</a>)  (190101845)</li>
+<li>Fixed SVG <code>&lt;font-face&gt;</code> rules being registered in a non-deterministic order. (<a href="https://commits.webkit.org/324089@main">324089@main</a>)  (190353779)</li>
+<li>Fixed repaint rect computation for SVG text with <code>vector-effect: non-scaling-stroke</code> so the stroke is repainted correctly per text run. (<a href="https://commits.webkit.org/324095@main">324095@main</a>)  (190363935)</li>
+<li>Fixed <code>composedPath()</code> in an event listener on a <code>&lt;use&gt;</code> element exposing its user agent shadow root. (<a href="https://commits.webkit.org/324329@main">324329@main</a>)  (190528878)</li>
+<li>Fixed <code>&lt;feImage&gt;</code> to place and draw its referenced image the same way as an SVG <code>&lt;image&gt;</code> element. (<a href="https://commits.webkit.org/324592@main">324592@main</a>)  (190881899)</li>
+</ul>
+<h3>Security</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added console logging when Cross-Origin-Opener-Policy or Cross-Origin-Embedder-Policy isolation is expected but not achieved. (<a href="https://commits.webkit.org/324426@main">324426@main</a>)  (190563075)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed clicking in a cross-origin iframe incorrectly activating same-origin descendants of its ancestors. (<a href="https://commits.webkit.org/323897@main">323897@main</a>)  (181549362)</li>
+<li>Fixed a regression where creating a <code>&lt;select&gt;</code> element triggered a Content Security Policy <code>style-src-attr</code> violation. (<a href="https://commits.webkit.org/324283@main">324283@main</a>)  (189869066)</li>
+<li>Fixed frames in an <code>about:blank</code> popup not being treated as secure contexts. (<a href="https://commits.webkit.org/323985@main">323985@main</a>)  (190126073)</li>
+<li>Fixed <code>data:</code> documents so that only top-level <code>data:</code> documents are treated as non-secure contexts. (<a href="https://commits.webkit.org/324086@main">324086@main</a>)  (190309192)</li>
+<li>Fixed Geolocation to be blocked in non-secure contexts. (<a href="https://commits.webkit.org/324227@main">324227@main</a>)  (190455029)</li>
+</ul>
+<h3>Web API</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added support for the <code>estimated</code> line item type in Apple Pay JS. (<a href="https://commits.webkit.org/324470@main">324470@main</a>)  (187363098)</li>
+<li>Added support for <code>VideoFrame.copyTo()</code> converting to RGB on the fly. (<a href="https://commits.webkit.org/323866@main">323866@main</a>)  (189797745)</li>
+<li>Added support for the <code>colorSpace</code> option in <code>VideoFrame.copyTo()</code>. (<a href="https://commits.webkit.org/323952@main">323952@main</a>)  (189902908)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>document.fullscreenEnabled</code> and <code>document.webkitFullscreenEnabled</code> to return consistent values. (<a href="https://commits.webkit.org/323549@main">323549@main</a>)  (102937855)</li>
+<li>Fixed <code>element.checkVisibility()</code> to work for unslotted elements. (<a href="https://commits.webkit.org/324155@main">324155@main</a>)  (118648432)</li>
+<li>Fixed the AAC <code>AudioEncoder</code> producing an incorrect decoder config description. (<a href="https://commits.webkit.org/324436@main">324436@main</a>)  (164878480)</li>
+<li>Fixed <code>getComposedRanges()</code> over-rescoping the range when a passed shadow root is a descendant of the boundary&#8217;s shadow tree. (<a href="https://commits.webkit.org/324385@main">324385@main</a>)  (180810983)</li>
+<li>Fixed the Navigation API so <code>navigation.back()</code> and <code>navigation.traverseTo()</code> on the main frame land on the correct session history entry after a subframe has navigated. (<a href="https://commits.webkit.org/324589@main">324589@main</a>)  (187959384)</li>
+<li>Fixed <code>element.checkVisibility()</code> returning <code>false</code> for <code>&lt;option&gt;</code> and <code>&lt;optgroup&gt;</code> elements in a list box. (<a href="https://commits.webkit.org/323990@main">323990@main</a>)  (189211521)</li>
+<li>Fixed <code>getBoundingClientRect()</code> returning incorrect boxes for <code>&lt;option&gt;</code> and <code>&lt;optgroup&gt;</code> elements in a list box. (<a href="https://commits.webkit.org/324424@main">324424@main</a>)  (189227828)</li>
+<li>Fixed <code>VideoFrame</code>, <code>AudioData</code>, <code>EncodedVideoChunk</code>, <code>EncodedAudioChunk</code>, <code>MediaStreamTrack</code>, and <code>MediaStreamTrackHandle</code> so they can no longer be cloned or transferred into a different agent cluster. (<a href="https://commits.webkit.org/323558@main">323558@main</a>)  (189747796)</li>
+<li>Fixed <code>VideoFrame.copyTo()</code> to succeed for BGRX and RGBX frames. (<a href="https://commits.webkit.org/323569@main">323569@main</a>)  (189797144)</li>
+<li>Fixed Media Session artwork images that have no intrinsic size, such as SVG without <code>width</code>, <code>height</code>, or <code>viewBox</code>, so they are sized using the default sizing algorithm with a 512&#215;512 ideal artwork size. (<a href="https://commits.webkit.org/323461@main">323461@main</a>)  (189822449)</li>
+<li>Fixed <code>VideoFrame.copyTo()</code> to allow converting to an RGB format when <code>VideoFrame.format</code> is <code>null</code>. (<a href="https://commits.webkit.org/323953@main">323953@main</a>)  (189932876)</li>
+<li>Fixed an issue where a page navigated to <code>about:blank</code> lost its history entry when the next navigation occurred. (<a href="https://commits.webkit.org/324566@main">324566@main</a>)  (190237322)</li>
+<li>Fixed an issue where a previous tap could cause a later tap to be treated as a hover. (<a href="https://commits.webkit.org/324259@main">324259@main</a>)  (190357260)</li>
+<li>Fixed <code>Blob</code>&#8216;s <code>text()</code> to no longer sniff UTF-16 byte order marks when decoding. (<a href="https://commits.webkit.org/324134@main">324134@main</a>)  (190382159)</li>
+<li>Fixed a navigation to the current URL reporting the wrong <code>navigationType</code> when <code>document.domain</code> is set. (<a href="https://commits.webkit.org/324269@main">324269@main</a>)  (190420617)</li>
+<li>Fixed <code>Blob</code>&#8216;s <code>text()</code> to decode its data as it arrives. (<a href="https://commits.webkit.org/324356@main">324356@main</a>)  (190449988)</li>
+<li>Fixed <code>location.replace()</code> on a frame in another process so it no longer adds a session history entry. (<a href="https://commits.webkit.org/324264@main">324264@main</a>)  (190512610)</li>
+<li>Fixed an issue where <code>setInterval()</code> could be scheduled using a stale cached next fire time. (<a href="https://commits.webkit.org/324432@main">324432@main</a>)  (190658646)</li>
+<li>Fixed an issue where navigating an iframe away from its initial <code>about:blank</code> document by clicking a link added a history entry. (<a href="https://commits.webkit.org/324562@main">324562@main</a>)  (190687356)</li>
+<li>Fixed <code>requestIdleCallback()</code> idle period scheduling by using the actual frame period at 60Hz, so idle periods are no longer scheduled right before the frame deadline. (<a href="https://commits.webkit.org/324545@main">324545@main</a>)  (190768899)</li>
+</ul>
+<h4>Deprecations</h4>
+<ul>
+<li>Deprecated XML external entities, and added a console warning when they are used. (<a href="https://commits.webkit.org/324200@main">324200@main</a>)  (184870654)</li>
+</ul>
+<h3>Web Extensions</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>tabs.onUpdated</code> to not report unchanged values and to report rapid property toggles. (<a href="https://commits.webkit.org/324357@main">324357@main</a>)  (84204907)</li>
+<li>Fixed Safari showing no error when the <code>declarativeNetRequest</code> <code>rule_resources</code> JSON is not a list. (<a href="https://commits.webkit.org/323963@main">323963@main</a>)  (146113788)</li>
+<li>Fixed calling <code>action.setPopup()</code> with an invalid popup path leaving the popup unrecoverably broken. (<a href="https://commits.webkit.org/324142@main">324142@main</a>)  (166048992)</li>
+<li>Fixed non-repeating <code>browser.alarms</code> alarms not being removed from the alarm map after firing. (<a href="https://commits.webkit.org/323750@main">323750@main</a>)  (173399426)</li>
+<li>Fixed <code>action.setIcon()</code> throwing an error when <code>tabId</code> is <code>null</code> instead of setting the global icon. (<a href="https://commits.webkit.org/324277@main">324277@main</a>)  (176975795)</li>
+<li>Fixed <code>runtime.openOptionsPage()</code> so it focuses the existing options page when it is already open. (<a href="https://commits.webkit.org/324541@main">324541@main</a>)  (177344808)</li>
+<li>Fixed <code>browser.alarms.clearAll()</code> to return a <code>Promise&lt;undefined&gt;</code>. (<a href="https://commits.webkit.org/323534@main">323534@main</a>)  (187115327)</li>
+<li>Fixed <code>alarms.onAlarm</code> to report the next <code>scheduledTime</code> for repeating alarms when the background page was unloaded. (<a href="https://commits.webkit.org/323752@main">323752@main</a>)  (189951123)</li>
+<li>Fixed an issue where an extension&#8217;s own content rule lists were applied to pages other than its extension pages. (<a href="https://commits.webkit.org/323863@main">323863@main</a>)  (190036270)</li>
+<li>Fixed content blocker rules that combine <code>request-method</code> with a top URL or frame URL condition not working. (<a href="https://commits.webkit.org/324050@main">324050@main</a>)  (190316684)</li>
+</ul>
+<h3>Web Inspector</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added display of <code>::slotted()</code> styles in the Styles sidebar of the Elements tab. (<a href="https://commits.webkit.org/323654@main">323654@main</a>)  (29035069)</li>
+<li>Added support for exposing Shadow DOM parts in the Elements tab. (<a href="https://commits.webkit.org/323685@main">323685@main</a>)  (100250231)</li>
+<li>Added reporting of rendered font character ranges. (<a href="https://commits.webkit.org/324359@main">324359@main</a>)  (143740107)</li>
+<li>Added visual distinction for private methods in the Console. (<a href="https://commits.webkit.org/324399@main">324399@main</a>)  (190664079)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed <code>::placeholder</code> styles for <code>input</code> elements not showing up in the Styles sidebar. (<a href="https://commits.webkit.org/323670@main">323670@main</a>)  (56514581)</li>
+<li>Fixed a regression where <code>console.group</code> and <code>console.groupCollapsed</code> did not always encapsulate grouped messages. (<a href="https://commits.webkit.org/323613@main">323613@main</a>)  (142028751)</li>
+<li>Fixed <code>toString</code> being called twice when logging an object with the console. (<a href="https://commits.webkit.org/323668@main">323668@main</a>)  (169883641)</li>
+<li>Fixed a discrepancy where Web Inspector and WebDriver reported different computed roles for the same element. (<a href="https://commits.webkit.org/323965@main">323965@main</a>)  (179841782)</li>
+<li>Fixed: Improved Web Inspector performance by no longer iterating all rendering frame records to calculate the overview graph height. (<a href="https://commits.webkit.org/323614@main">323614@main</a>)  (181921116)</li>
+<li>Fixed the Elements tab to collect CSS variables for both styles and keyframes. (<a href="https://commits.webkit.org/323598@main">323598@main</a>)  (189934225)</li>
+<li>Fixed the Elements tab to correctly parse animation names when editing keyframes. (<a href="https://commits.webkit.org/323600@main">323600@main</a>)  (189934494)</li>
+<li>Fixed <code>console</code> screenshots appearing in read-only Timelines recordings. (<a href="https://commits.webkit.org/323599@main">323599@main</a>)  (189934498)</li>
+<li>Fixed markers appearing in read-only Timelines recordings. (<a href="https://commits.webkit.org/323601@main">323601@main</a>)  (189934611)</li>
+<li>Fixed the Timelines tab to stop updating the time when capture is inactive. (<a href="https://commits.webkit.org/323604@main">323604@main</a>)  (189936051)</li>
+<li>Fixed Web Inspector to handle URLs with an empty host. (<a href="https://commits.webkit.org/323603@main">323603@main</a>)  (189936372)</li>
+<li>Fixed Web Inspector to parse URLs with ports and <code>blob:</code> URLs in stack traces. (<a href="https://commits.webkit.org/323606@main">323606@main</a>)  (189936384)</li>
+<li>Fixed the Timelines tab to show capture progress only for the active recording. (<a href="https://commits.webkit.org/323607@main">323607@main</a>)  (189936469)</li>
+<li>Fixed the Elements tab to correctly parse animation keys when editing keyframes. (<a href="https://commits.webkit.org/323608@main">323608@main</a>)  (189936580)</li>
+<li>Fixed the Console&#8217;s <code>await</code> convenience being included in code completion requests. (<a href="https://commits.webkit.org/323605@main">323605@main</a>)  (189936602)</li>
+<li>Fixed the Timelines tab to preserve imported heap snapshots when exporting recordings. (<a href="https://commits.webkit.org/323609@main">323609@main</a>)  (189936631)</li>
+<li>Fixed stack trace popovers to reposition when the Web Inspector window is resized. (<a href="https://commits.webkit.org/323611@main">323611@main</a>)  (189936790)</li>
+<li>Fixed Web Inspector to distinguish the source code of multiple <code>Worker</code> instances. (<a href="https://commits.webkit.org/323612@main">323612@main</a>)  (189936821)</li>
+<li>Fixed awaited evaluation in the Console to preserve the selected call frame scope. (<a href="https://commits.webkit.org/323610@main">323610@main</a>)  (189937067)</li>
+<li>Fixed the Elements tab to refresh styles after a CSS grouping rule edit fails. (<a href="https://commits.webkit.org/323616@main">323616@main</a>)  (189937131)</li>
+<li>Fixed the Elements tab to also track inherited CSS variable dependencies. (<a href="https://commits.webkit.org/323623@main">323623@main</a>)  (189939830)</li>
+<li>Fixed Web Inspector to report errors that occur while loading source maps. (<a href="https://commits.webkit.org/323653@main">323653@main</a>)  (189956520)</li>
+<li>Fixed the Elements tab overlay for SVG <code>&lt;text&gt;</code> nodes appearing in the wrong position. (<a href="https://commits.webkit.org/324055@main">324055@main</a>)  (190158402)</li>
+<li>Fixed Web Inspector so that edits to a style sheet mutate the live style sheet contents. (<a href="https://commits.webkit.org/323979@main">323979@main</a>)  (190235686)</li>
+<li>Fixed links to inline CSS in Web Inspector incorrectly adding the starting column of the <code>&lt;style&gt;</code> element. (<a href="https://commits.webkit.org/323998@main">323998@main</a>)  (190248080)</li>
+<li>Fixed Web Inspector so that the client nodes of a <code>-webkit-canvas</code> are always an array. (<a href="https://commits.webkit.org/323999@main">323999@main</a>)  (190248443)</li>
+<li>Fixed Web Inspector so that a script is associated with its resource even when the MIME type is incorrect. (<a href="https://commits.webkit.org/324003@main">324003@main</a>)  (190249110)</li>
+<li>Fixed Web Inspector canvas recording so that explicit <code>null</code> arguments are recorded. (<a href="https://commits.webkit.org/324002@main">324002@main</a>)  (190249115)</li>
+<li>Fixed a <code>Worker</code> created after disabling All Requests breakpoints still pausing in Web Inspector. (<a href="https://commits.webkit.org/324004@main">324004@main</a>)  (190249260)</li>
+<li>Fixed the debugger to use the <code>sourceURL</code> for breakpoints when one is provided. (<a href="https://commits.webkit.org/324169@main">324169@main</a>)  (190465797)</li>
+<li>Fixed checkbox navigation items being shifted down. (<a href="https://commits.webkit.org/324172@main">324172@main</a>)  (190465799)</li>
+<li>Fixed frames missing from the Timelines tab. (<a href="https://commits.webkit.org/324171@main">324171@main</a>)  (190465833)</li>
+<li>Fixed Call Trees in the Timelines tab sometimes missing content. (<a href="https://commits.webkit.org/324173@main">324173@main</a>)  (190466008)</li>
+<li>Fixed focus being lost in the Timelines tab when using arrow keys to select a data grid row that is out of view. (<a href="https://commits.webkit.org/324174@main">324174@main</a>)  (190466428)</li>
+<li>Fixed focus being lost in the Graphics tab when using arrow keys to select a tree element that is out of view. (<a href="https://commits.webkit.org/324175@main">324175@main</a>)  (190466777)</li>
+<li>Fixed Safari extension scripts missing from the Sources tab in Web Inspector. (<a href="https://commits.webkit.org/324509@main">324509@main</a>)  (190768385)</li>
+</ul>
+<h3>WebAssembly</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed one-type recursion groups to match their shorthand form. (<a href="https://commits.webkit.org/323455@main">323455@main</a>)  (189807549)</li>
+<li>Fixed atomic loads and stores in the BBQ and OMG compilation tiers to be compiled consistently with the interpreter. (<a href="https://commits.webkit.org/324185@main">324185@main</a>)  (190473201)</li>
+<li>Fixed <code>any.convert_extern</code> to accept a subtype of <code>externref</code>. (<a href="https://commits.webkit.org/324243@main">324243@main</a>)  (190498804)</li>
+</ul>
+<h3>WebGL</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed: Improved WebGL memory use by allocating default framebuffer storage when it is first used instead of at context creation. (<a href="https://commits.webkit.org/323911@main">323911@main</a>)  (188901577)</li>
+<li>Fixed WebGL not working in shared workers and service workers in some conditions. (<a href="https://commits.webkit.org/324220@main">324220@main</a>)  (189900485)</li>
+<li>Fixed: Improved WebGL performance by reusing drawing buffers once the compositor releases them. (<a href="https://commits.webkit.org/323882@main">323882@main</a>)  (190042989)</li>
+<li>Fixed resizing a canvas that has not been drawn to unnecessarily allocating the default framebuffer. (<a href="https://commits.webkit.org/324144@main">324144@main</a>)  (190308555)</li>
+<li>Fixed single-sample rendering that uses derivatives incorrectly forcing the sample mask output on Metal. (<a href="https://commits.webkit.org/324221@main">324221@main</a>)  (190417440)</li>
+<li>Fixed an issue where a GPU reset caused all subsequently created WebGL contexts to stop working. (<a href="https://commits.webkit.org/324346@main">324346@main</a>)  (190510529)</li>
+</ul>
+<h3>WebGPU</h3>
+<h4>New Features</h4>
+<ul>
+<li>Added support for the <code>texture-component-swizzle</code> feature, allowing <code>createView()</code> to take a <code>swizzle</code> option that permutes or fills texture channels. (<a href="https://commits.webkit.org/324543@main">324543@main</a>)  (189135744)</li>
+</ul>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed GPU memory for a destroyed <code>GPUTexture</code> not being released while a <code>GPUBindGroup</code> that referenced it still exists. (<a href="https://commits.webkit.org/323838@main">323838@main</a>)  (189420456)</li>
+<li>Fixed: Improved performance of reading back an offscreen canvas that uses WebGPU. (<a href="https://commits.webkit.org/323834@main">323834@main</a>)  (189530498)</li>
+<li>Fixed WGSL uniformity analysis to treat <code>textureDimensions()</code> of a write-only or read-write storage texture as non-uniform. (<a href="https://commits.webkit.org/324225@main">324225@main</a>)  (190384655)</li>
+<li>Fixed copying <code>ImageBitmap</code> content to a texture in WebGPU. (<a href="https://commits.webkit.org/324352@main">324352@main</a>)  (190516486)</li>
+</ul>
+<h3>WebRTC</h3>
+<h4>Resolved Issues</h4>
+<ul>
+<li>Fixed an issue where a camera or microphone permission denial was remembered even when it did not come from the user. (<a href="https://commits.webkit.org/324309@main">324309@main</a>)  (190551948)</li>
+<li>Fixed camera and microphone permission requests to be queued so they are presented one at a time. (<a href="https://commits.webkit.org/324473@main">324473@main</a>)  (190618582)</li>
+</ul>
+]]></content:encoded>
+					
+		
+		
+			</item>
+		<item>
+		<title>Introducing Adaptive Dark Mode</title>
+		<link>https://webkit.org/blog/18541/introducing-adaptive-dark-mode/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Tue, 03 Nov 2026 18:00:35 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<guid isPermaLink="false">https://webkit.org/?p=18541</guid>
+
+					<description><![CDATA[We’re excited to announce Adaptive Dark Mode in Safari 27.3 beta.]]></description>
+										<content:encoded><![CDATA[<p>We’re excited to announce Adaptive Dark Mode in Safari 27.3 beta. When enabled by a user, Safari adapts light websites and presents them as dark.</p>
+<p>In the spring of 2019, Safari 12.1 became the first browser to support dark mode on the web. A lot of people love using dark mode, but not every website has a dark version. Almost <a href="https://chromestatus.com/metrics/feature/timeline/popularity/3580">40% of web page loads</a> are from users in dark mode, and yet <a href="https://chromestatus.com/metrics/feature/timeline/popularity/3707">only 10%</a> of page loads support it. If you love dark mode, you’ve probably hit a site that felt particularly <a href="https://www.tiktok.com/@syntaxfm/video/7307721014891367711">bright</a>. Adaptive Dark Mode is designed to close that gap, providing a consistent dark experience across the web.</p>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode_dark.png"><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode_light.png" alt="A demo website in light mode on the left and dark mode on the right. It&#039;s a complex site with lots of UI full of bits of color that&#039;s transformed by Adaptive Dark Mode." width="2290" height="1462" class="aligncenter size-full wp-image-18547" srcset="https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode_light.png 2290w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode_light-300x192.png 300w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode_light-1024x654.png 1024w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode_light-768x490.png 768w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode_light-1536x981.png 1536w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode_light-2048x1308.png 2048w" sizes="auto, (max-width: 2290px) 100vw, 2290px" /></picture></figure>
+<p>You can try it today in Safari 27.3 beta. To enable, first make sure your system appearance is set to dark. Then browse to a website with a bright background. Safari will offer a preview of Adaptive Dark Mode. Tap ‘Try’.</p>
+<p>For websites that signal support of dark mode with <code>&lt;meta name="color-scheme" content="light dark"&gt;</code> in HTML or <code>color-scheme: light dark</code> in CSS, Adaptive Dark Mode does not change a thing. For the rest of the web, it quickly analyzes the page, looking at colors and estimating whether it’s predominantly light or dark. If the page generally has a dark background with light text, nothing is changed. When a page has a light appearance, Adaptive Dark Mode adapts the page to be dark.</p>
+<h2>How does Adaptive Dark Mode work?</h2>
+<p>At the core of Adaptive Dark Mode is the transformation of color. Sometimes colors are simply decorative, while other times they have semantic meaning. Adaptive Dark Mode determines when to invert colors so elements remain visible or when to leave colors unchanged.</p>
+<p>While creating Adaptive Dark Mode, we developed a color matrix to invert the luminosity of colors while preserving hue. It’s used to make light backgrounds dark, and dark text light. When transforming text color, Adaptive Dark Mode aims for sufficient contrast as defined by the <a href="https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html">WCAG 4.5:1 contrast ratio</a>. Light CSS gradients are also transformed to dark.</p>
+<p>Adaptive Dark Mode makes careful judgments so transformed content looks good and stays usable: buttons have contrast against backgrounds, text is visible over images, and hover menus look clear.</p>
+<p>It takes the same care with images. Most are left unchanged, preserving their integrity. But many icons and logos can lose contrast when the background color behind them is inverted. So Adaptive Dark Mode inspects SVG images and transforms colors when needed. For bitmap images, it analyzes the pixel histograms and inverts simple black-and-white logos.</p>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="https://webkit.org/wp-content/uploads/Interop-dashboard-with-Adaptive-Dark-Mode_dark-scaled.png"><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/Interop-dashboard-with-Adaptive-Dark-Mode_light-scaled.png" alt="Side by side screenshots of the Interop 2026 dashboard in Safari. On the left, the original light mode website. On the right, the site transformed by Adaptive Dark Mode. The graph still matches light mode (untransformed) but everything else on the page is dark. " width="2560" height="1122" class="aligncenter size-full wp-image-18553" srcset="https://webkit.org/wp-content/uploads/Interop-dashboard-with-Adaptive-Dark-Mode_light-scaled.png 2560w, https://webkit.org/wp-content/uploads/Interop-dashboard-with-Adaptive-Dark-Mode_light-300x131.png 300w, https://webkit.org/wp-content/uploads/Interop-dashboard-with-Adaptive-Dark-Mode_light-1024x449.png 1024w, https://webkit.org/wp-content/uploads/Interop-dashboard-with-Adaptive-Dark-Mode_light-768x336.png 768w, https://webkit.org/wp-content/uploads/Interop-dashboard-with-Adaptive-Dark-Mode_light-1536x673.png 1536w, https://webkit.org/wp-content/uploads/Interop-dashboard-with-Adaptive-Dark-Mode_light-2048x897.png 2048w" sizes="auto, (max-width: 2560px) 100vw, 2560px" />
+</picture></figure>
+<p class="no-widows">Effects like masks and <code>mix-blend-mode</code> can create undesirable results on an element whose colors have been transformed, so in some cases Adaptive Dark Mode turns such effects off. Also, <code>&lt;canvas&gt;</code> content is left unchanged, since canvases contain a wide range of content that’s hard to predict.</p>
+<p>It’s precisely because Adaptive Dark Mode is happening deep within the WebKit browser engine that we are able to find creative ways to solve the most complex challenges, apply the transformations with great speed and power efficiency, all while rigorously protecting user privacy.</p>
+<h2>Making your site work even better</h2>
+<p>In general, a web page will work well with Adaptive Dark Mode if it follows good modern web development practices.</p>
+<p>If your site still uses older techniques, small updates can help. For logos and icons, swap bitmap images for SVG. Use solid or gradient colors in CSS instead of tiled background images. Replace image sprites with modern CSS for rounded corners, shadows, and button states. Create content images with transparent backgrounds instead of baking the page background color into the image. Add padding to containers to prevent crowding.</p>
+<p>Perhaps you want a specific dark mode experience for a certain portion of the page. Apply <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color-scheme"><code>color-scheme: light dark</code></a> to the relevant element and add your own dark styles.</p>
+<h2>Building your own dark mode</h2>
+<p>For complete control over how your site looks in dark mode, add full support. It’s a terrific time to do so. It’s never been easier.</p>
+<figure><picture><source media="(prefers-color-scheme: dark)" srcset="https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode-plus-custom-dark-mode_dark-scaled.png"><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode-plus-custom-dark-mode_light-scaled.png" alt="The demo website from above, only now, with a third browser window showing what that website might look like with a custom dark mode." width="2560" height="1213" class="aligncenter size-full wp-image-18556" srcset="https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode-plus-custom-dark-mode_light-scaled.png 2560w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode-plus-custom-dark-mode_light-300x142.png 300w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode-plus-custom-dark-mode_light-1024x485.png 1024w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode-plus-custom-dark-mode_light-768x364.png 768w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode-plus-custom-dark-mode_light-1536x728.png 1536w, https://webkit.org/wp-content/uploads/Demo-of-Adaptive-Dark-Mode-plus-custom-dark-mode_light-2048x971.png 2048w" sizes="auto, (max-width: 2560px) 100vw, 2560px" /></picture><figcaption>Here’s an example of a website in light mode (left) and with Adaptive Dark Mode applied (center). If the site creates a custom dark mode, it could look like the third version (right).</figcaption></figure>
+<p>All the web technology needed to fully support dark mode is widely available today, including:</p>
+<ul>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/meta/name/color-scheme"><code>&lt;meta name="color-scheme" content="light dark"&gt;</code></a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/color-scheme"><code>:root { color-scheme: light dark }</code></a> </li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@media/prefers-color-scheme"><code>@media (prefers-color-scheme: dark) { }</code></a> </li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/picture"><code>&lt;picture&gt;&lt;source media="(prefers-color-scheme: dark)"&gt;</code></a></li>
+<li><a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/light-dark"><code>light-dark()</code></a> </li>
+</ul>
+<p>Newer CSS functions like <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/color-mix"><code>color-mix()</code></a> and <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color_value/contrast-color"><code>contrast-color()</code></a>, plus popular techniques for organizing design systems with CSS variables provide additional options and flexibility.</p>
+<p>Be sure to declare dark mode support using the <code>color-scheme</code> meta tag in your HTML head and/or by setting the <code>color-scheme</code> property on <code>:root</code> or <code>body</code> in your CSS. Don’t wait to inject this information later via JavaScript. This best practice helps ensure your site is rendered correctly as fast as possible.</p>
+<h2>Using the “light only” color scheme</h2>
+<p>If you would like your web app or website to not be transformed by Adaptive Dark Mode, you can communicate this using <code>color-scheme</code>. The HTML <code>&lt;meta name="color-scheme" content="light only"&gt;</code> tag lets browsers know that 1) this page supports <code>light</code> mode and 2) should <code>only</code> be displayed in light mode. The <code>color-scheme: light only</code> rule does the same thing, but with the flexibility of CSS, allowing you to just target specific elements on the page — or of course, you can target the whole page with <code>:root { }</code>. Support for the ‘only’ keyword arrived in Safari 27.3 beta 2.</p>
+<h2>Protecting user privacy</h2>
+<p>Apple firmly believes user privacy is a fundamental human right. If websites could detect when a user has enabled Adaptive Dark Mode, that would increase the amount of fingerprintable information and weaken privacy protections against trackers.</p>
+<p>As a result, Safari prevents websites from detecting when Adaptive Dark Mode has been applied. JavaScript that queries CSS colors will get the original authored colors, not the transformed ones. Any images drawn into canvas render in their original form.</p>
+<h2>Feedback</h2>
+<p>If you manage a website or web app, and would like to discuss how Adaptive Dark Mode is adapting your project, feel free to reach out at <a href="mailto:web-evangelist@apple.com">web-evangelist@apple.com</a>.</p>
+<p>If you try out Adaptive Dark Mode as a user, and find a site that does not work well, we’d love for you to file a report with <a href="https://feedbackassistant.apple.com/">Feedback Assistant</a>. (Learn more about <a href="https://developer.apple.com/bug-reporting/">filing Feedback</a>).</p>
+]]></content:encoded>
+					
+		
+		
+			</item>
+		<item>
+		<title>WebKit Features for Safari 27.2</title>
+		<link>https://webkit.org/blog/18515/webkit-features-for-safari-27-2/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Mon, 26 Oct 2026 18:30:01 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<guid isPermaLink="false">https://webkit.org/?p=18515</guid>
+
+					<description><![CDATA[Safari 27.2 is here, refining Customizable Select, renaming a Grid Lanes property, and delivering 20 bug fixes across accessibility, media, CSS, and more.]]></description>
+										<content:encoded><![CDATA[<p>Safari 27.2 is here, refining Customizable Select, renaming a Grid Lanes property, and delivering 20 bug fixes across accessibility, media, CSS, and more.</p>
+<h2>Customizable Select</h2>
+<p>Customizable Select originally <a href="https://webkit.org/blog/18325/webkit-features-for-safari-27-0/#customizable-select">landed in Safari 27.0</a>. Since then, the web standards process continues to polish details. And implementations across all browsers are being updated to match.</p>
+<p>For decades, when you use the <code>&lt;select&gt;</code> element and a user selects an option, it gets displayed in the “button” (the interactive part of the control that appears on the page). The new superpowers of Customizable Select include a  <code>&lt;selectedcontent&gt;</code> element to give you more control over what’s displayed and how it looks.</p>
+<pre><code class="html"><span class="tag">&lt;<span class="keyword">select</span> <span class="keyword attribute">id</span>=<span class="attribute value string">"status"</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">button</span>&gt;</span>
+    <span class="tag">&lt;<span class="keyword">selectedcontent</span>&gt;</span><span class="tag">&lt;/<span class="keyword">selectedcontent</span>&gt;</span>
+  <span class="tag">&lt;/<span class="keyword">button</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">option</span>&gt;</span>Processing<span class="tag">&lt;/<span class="keyword">option</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">option</span>&gt;</span>Shipped<span class="tag">&lt;/<span class="keyword">option</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">option</span>&gt;</span>Delivered<span class="tag">&lt;/<span class="keyword">option</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">option</span>&gt;</span>Canceled<span class="tag">&lt;/<span class="keyword">option</span>&gt;</span>
+<span class="tag">&lt;/<span class="keyword">select</span>&gt;</span>
+</code></pre>
+<p>But you are not required to use <code>&lt;selectedcontent&gt;</code>. You can still write HTML like this:</p>
+<pre><code class="html"><span class="tag">&lt;<span class="keyword">select</span> <span class="keyword attribute">id</span>=<span class="attribute value string">"status"</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">option</span>&gt;</span>Processing<span class="tag">&lt;/<span class="keyword">option</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">option</span>&gt;</span>Shipped<span class="tag">&lt;/<span class="keyword">option</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">option</span>&gt;</span>Delivered<span class="tag">&lt;/<span class="keyword">option</span>&gt;</span>
+  <span class="tag">&lt;<span class="keyword">option</span>&gt;</span>Canceled<span class="tag">&lt;/<span class="keyword">option</span>&gt;</span>
+<span class="tag">&lt;/<span class="keyword">select</span>&gt;</span>
+</code></pre>
+<p>Now in Safari 27.2, the new <code>::field-content</code> pseudo-element gives you the ability to style the text of the selected option that’s displayed on the page, without needing the <code>&lt;selectedcontent&gt;</code> element.</p>
+<p class="codepen" data-height="280" data-pen-title="::field-content for Customizable Select" data-version="2" data-default-tab="css,result" data-slug-hash="VYpdYLm" data-user="jensimmons" style="height: 280px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border: 2px solid; margin: 1em 0; padding: 1em;">
+<p><script async src="https://public.codepenassets.com/embed/index.js"></script></p>
+<p>In addition, Safari 27.2 refines a few of the default UA styles for <code>appearance: base-select</code>. The button’s contents vertically center more reliably. The selected option text now inherits <code>text-overflow</code> from <code>&lt;select&gt;</code>. The way we draw the <code>::picker-icon</code> has been updated so it can have a more straightforward layout. And the button uses <code>flex: 1</code> to manage spacing, instead of <code>margin-inline-start: auto</code> on <code>::picker-icon</code>, so the picker icon is always visible, even without <code>&lt;selectedcontent&gt;</code>.</p>
+<p>Also, previously a large <code>select</code> picker could render partly outside the viewport. Safari 27.2 keeps it in view by applying <code>safe</code> alignment. This comes from a broader change to CSS alignment: for absolutely and fixed positioned boxes, <code>safe</code> now keeps the box within its original containing block. You can also now combine the <code>safe</code> and <code>unsafe</code> keywords with <code>normal</code> alignment.</p>
+<h2>CSS</h2>
+<p>Grid Lanes originally <a href="https://webkit.org/blog/17862/webkit-features-for-safari-26-4/#css">shipped in Safari 26.4 last March</a>. Since then, the CSS Working Group decided to rename the <code>flow-tolerance</code> property to <code>fit-tolerance</code> to better describe its purpose. Safari 27.2 updates Grid Lanes to use the new name. Meanwhile, the older name will keep working for now as a deprecated alias. Be sure to update your code soon. Safari Web Inspector can help by marking what needs to be changed.</p>
+<p>What is the <code>fit-tolerance</code> property? It controls how picky the browser is when it chooses where to put the next item. Without any tolerance, the browser looks for the column (or row in the other direction) whose content precisely ends highest on the page, and puts the item there. But if several columns end at nearly the same height, you may not care which one wins. With <code>fit-tolerance</code>, you define how much of a difference counts. When columns are within that distance of each other, the browser treats them as tied and just picks the first one. The default is <code>fit-tolerance: 1em</code>.</p>
+<p>A higher tolerance keeps consecutive items in neighboring columns, instead of jumping back and forth across the page to chase tiny differences in height. That makes for a better experience tabbing through content, especially for sighted keyboard users, who watch focus move from item to item. So most of the time, you should increase this number significantly. How much depends on your content sizes and how much they vary.</p>
+<p>Play with <code>fit-tolerance</code> on the <a href="https://gridlanes.webkit.org/">Field Guide to Grid Lanes</a> to better understand what it does. Learn more about how Grid Lanes and Fit Tolerance work in our article, <a href="https://webkit.org/blog/17660/introducing-css-grid-lanes/">Introducing CSS Grid Lanes</a>.</p>
+<h2>Bug fixes and more</h2>
+<p>In addition to these updates, in our continuing commitment to quality, WebKit for Safari 27.2 includes 20 bug fixes:</p>
+<h3>Accessibility</h3>
+<ul>
+<li>Fixed list, table, tree, and canvas content being omitted from the accessible name or description when the containing element is referenced by <code>aria-labelledby</code> or <code>aria-describedby</code>. (186015032)</li>
+<li>Fixed VoiceOver repeating text it had already announced when a page streams content by re-rendering an <code>aria-live</code> region instead of appending to it. (186766347)</li>
+<li>Fixed an issue where VoiceOver did not identify <code>&lt;input type="date"&gt;</code>, <code>&lt;input type="time"&gt;</code>, and <code>&lt;input type="color"&gt;</code> controls as pop-up buttons on iOS. (187788949)</li>
+</ul>
+<h3>Animations</h3>
+<ul>
+<li>Fixed <code>animation-range-start</code> and <code>animation-range-end</code> resolving incorrectly when <code>zoom</code> is applied, including when the value is inherited from an element with a different zoom factor. (185760120)</li>
+</ul>
+<h3>CSS</h3>
+<ul>
+<li>Fixed an issue where an anchor-positioned element inside a modal <code>&lt;dialog&gt;</code> could be laid out offscreen and become invisible when the page was scrolled. (187933878)</li>
+</ul>
+<h3>Forms</h3>
+<ul>
+<li>Fixed: Switched default <code>content</code> for the<code>::picker-icon</code> in Customizable Select to render with a glyph that has a more straightforward layout, no longer requiring negative margins to align correctly. (187411081)</li>
+</ul>
+<h3>HTML</h3>
+<ul>
+<li>Fixed the window <code>load</code> event never being dispatched when a <code>readystatechange</code> handler starts a new load. (186475302)</li>
+</ul>
+<h3>JavaScript</h3>
+<ul>
+<li>Fixed <code>for await...of</code> over an async generator skipping the <code>Promise.prototype.constructor</code> lookup required by <code>PromiseResolve</code> when that property is replaced. (183960626)</li>
+</ul>
+<h3>Media</h3>
+<ul>
+<li>Fixed an issue where <code>AudioContext.decodeAudioData()</code> failed with an <code>EncodingError</code> on valid AAC/M4A audio files. (183474728)</li>
+<li>Fixed video showing a black screen while audio continued to play after the video decoder was invalidated. (184041554)</li>
+<li>Fixed <code>ManagedMediaSource</code> not firing the <code>startstreaming</code> event when seeking to a time that is not buffered, which could stall playback. (185166787)</li>
+<li>Fixed an issue where a media element&#8217;s <code>play()</code> promise was not resolved when a <code>SourceBuffer</code> contained clear, unencrypted content. (188022510)</li>
+<li>Fixed an issue where the WebCodecs <code>VideoEncoder</code> could stall and produce no output for H.264 Main and High profiles. (188201298)</li>
+</ul>
+<h3>Networking</h3>
+<ul>
+<li>Fixed cookies set by a top-level navigation&#8217;s own response being capped to a seven-day lifetime when the site&#8217;s hostname is CNAMEd to a different registrable domain. (183787115)</li>
+</ul>
+<h3>SVG</h3>
+<ul>
+<li>Fixed dynamic changes to a <code>&lt;foreignObject&gt;</code> element&#8217;s <code>x</code> and <code>y</code> values having no effect. (184273832)</li>
+</ul>
+<h3>Safari MCP</h3>
+<ul>
+<li>Fixed Safari taking keyboard focus from other apps when creating tabs or capturing screenshots under Safari MCP control.  (182558329)</li>
+</ul>
+<h3>Web API</h3>
+<ul>
+<li>Fixed an issue where transient activation could be incorrectly discarded, causing APIs gated on user activation (such as the Clipboard API) to fail on the first attempt. (187872193)</li>
+</ul>
+<h3>Web Extensions</h3>
+<ul>
+<li>Fixed a significant delay before web extension content is injected when Safari is cold launched. (185268822)</li>
+</ul>
+<h3>WebGPU</h3>
+<ul>
+<li>Fixed a severe frame rate drop when calling <code>executeBundles()</code> with render bundles that contain <code>drawIndirect()</code> or <code>drawIndexedIndirect()</code>. (186099290)</li>
+</ul>
+<h3>WebRTC</h3>
+<ul>
+<li>Fixed an issue where <code>getUserMedia()</code> requests for audio permanently failed with <code>NotAllowedError</code> after the system audio service was reset. (186939802)</li>
+</ul>
+<h2>Updating to Safari 27.2</h2>
+<p>Safari 27.2 is available on iOS 27.2, iPadOS 27.2, visionOS 27.2, macOS 27.2 Golden Gate, macOS Tahoe and macOS Sequoia. On iOS, iPadOS, visionOS, and macOS 27.2 Golden Gate, you can update to Safari 27.2 as part of the OS update in Settings > General > Software Update. On older versions of macOS, if you want to only update Safari, you can do so in Software Update, by clicking “more”.</p>
+<h2>Feedback</h2>
+<p>We love hearing from you. To share your thoughts, find our web evangelists online: Jen Simmons on <a href="https://bsky.app/profile/jensimmons.bsky.social">Bluesky</a> / <a href="https://front-end.social/@jensimmons">Mastodon</a>, Saron Yitbarek on <a href="https://bsky.app/profile/saron.bsky.social">Bluesky</a> / <a href="https://front-end.social/@saron">Mastodon</a>, and Jon Davis on <a href="https://bsky.app/profile/jondavis.bsky.social">Bluesky</a> / <a href="https://mastodon.social/@jondavis">Mastodon</a>. You can follow WebKit <a href="https://www.linkedin.com/in/apple-webkit/">on LinkedIn</a>. If you run into any issues, we welcome your <a href="https://feedbackassistant.apple.com/">feedback</a> on Safari UI (learn more about <a href="https://developer.apple.com/bug-reporting/">filing Feedback</a>), or your <a href="https://bugs.webkit.org/">WebKit bug report</a> about web technologies or Web Inspector. If you run into a website that isn’t working as expected, please file a report at <a href="https://webcompat.com/">webcompat.com</a>. Filing issues really does make a difference.</p>
+]]></content:encoded>
+					
+		
+		
+			</item>
+		<item>
+		<title>WebKit Features for Safari 27.1</title>
+		<link>https://webkit.org/blog/18486/webkit-features-for-safari-27-1/</link>
+		
+		<dc:creator><![CDATA[]]></dc:creator>
+		<pubDate>Fri, 23 Oct 2026 17:00:59 +0000</pubDate>
+				<category><![CDATA[News]]></category>
+		<guid isPermaLink="false">https://webkit.org/?p=18486</guid>
+
+					<description><![CDATA[Today iPhone Duo arrives, and with it, Safari 27.1.]]></description>
+										<content:encoded><![CDATA[<p><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/image-3-2.png" alt="iPhone Duo, looking amazing, partially folded like an open book. Photo of a woman on the left, app icons on the right, including Safari in the Dock." width="2304" height="1348" class="aligncenter size-full wp-image-18488" srcset="https://webkit.org/wp-content/uploads/image-3-2.png 2304w, https://webkit.org/wp-content/uploads/image-3-2-300x176.png 300w, https://webkit.org/wp-content/uploads/image-3-2-1024x599.png 1024w, https://webkit.org/wp-content/uploads/image-3-2-768x449.png 768w, https://webkit.org/wp-content/uploads/image-3-2-1536x899.png 1536w, https://webkit.org/wp-content/uploads/image-3-2-2048x1198.png 2048w" sizes="auto, (max-width: 2304px) 100vw, 2304px" /></p>
+<p>Today iPhone Duo arrives, and with it, Safari 27.1.</p>
+<p>The “big news” here is no news. It’s Safari, with the same WebKit engine and the same web technologies as every other iPhone. Your websites and web apps work on iPhone Duo just like they do everywhere else.</p>
+<p>Safari 27.1 does bring one change to users. Now, when someone holds iPhone Duo partially folded like a book while looking at a PDF on the web, Safari 27.1 automatically shows PDFs as two pages side by side. When they open the screen flat or close it fully, Safari switches back to one page.</p>
+<p>For web developers, Safari 27.1 on iPhone Duo includes a preview of the Device Posture API and the Viewport Segments API, available behind feature flags.</p>
+<h2>Viewport sizes</h2>
+<p>As a web designer or developer, the first question you might have is about the sizes &amp; shapes of the screens.</p>
+<figure class="mattewhite"><picture><source srcset="https://webkit.org/wp-content/uploads/device-poses-dark-scaled.png" type="image/png" media="(prefers-color-scheme: dark)"><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/device-poses-light-scaled.png" alt="Little drawings of iPhone Duo in different poses. Outer display. Tent pose. Inner display landscape. Book pose. Inner display portrait. Laptop pose. " width="2560" height="463" class="aligncenter size-full wp-image-18491" srcset="https://webkit.org/wp-content/uploads/device-poses-light-scaled.png 2560w, https://webkit.org/wp-content/uploads/device-poses-light-300x54.png 300w, https://webkit.org/wp-content/uploads/device-poses-light-1024x185.png 1024w, https://webkit.org/wp-content/uploads/device-poses-light-768x139.png 768w, https://webkit.org/wp-content/uploads/device-poses-light-1536x278.png 1536w, https://webkit.org/wp-content/uploads/device-poses-light-2048x371.png 2048w" sizes="auto, (max-width: 2560px) 100vw, 2560px" /></figure>
+<p>If you have been making websites and web apps using modern responsive web design techniques to support a wide range of different sized screens with media queries and flexible layouts using CSS Grid, Flexbox &amp; more, your project is going to look and work great!</p>
+<p>For those wondering, here’s more detail about viewport sizes in various poses… iPhone Duo has two displays: the outer display when the phone is closed, and the larger inner display when the phone is open. The outer display works in portrait or landscape, with the tab bar at the bottom by default, just like other iPhones. The inner display also works in both orientations, with the tab bar shown at the top, similar to iPad or Mac. When the inner display is in landscape, users can also put two windows side by side, which gives each one a narrow portrait viewport. And just like iOS on other iPhones, when the user scrolls, the tab bar shrinks in size to put the focus on the web content.</p>
+<p>Across the possible combinations, the viewport width (in CSS pixels) in Safari 27.1 can range from 382 to 951. And the height can range from 368 to 902.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Width</th>
+<th>SVH</th>
+<th>LVH</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Outer display, portrait</td>
+<td>382</td>
+<td>580</td>
+<td>618</td>
+</tr>
+<tr>
+<td>Outer display, landscape</td>
+<td>594</td>
+<td>368</td>
+<td>406</td>
+</tr>
+<tr>
+<td>Inner display, portrait (with one tab)</td>
+<td>669</td>
+<td>867</td>
+<td>902</td>
+</tr>
+<tr>
+<td>Inner display, landscape (with one tab)</td>
+<td>951</td>
+<td>585</td>
+<td>620</td>
+</tr>
+<tr>
+<td>Inner display, each window with two side by side</td>
+<td>385</td>
+<td>571</td>
+<td>609</td>
+</tr>
+</tbody>
+</table>
+<p>However, you don’t need to worry about all these numbers. Instead, lean into the wisdom of Responsive Web Design techniques. Create layouts for your websites and web apps that simply work on every sized screen from the extremely large to the very tiny. Modern CSS has powerful tools that make flexible, fluid, responsive layouts incredibly easy. Avoid UA sniffing to detect devices, and use <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Browser_detection_using_the_user_agent#alternatives_to_ua_sniffing">feature detection</a> instead. These approaches put your project in the best position to just work anywhere, no matter what the future brings.</p>
+<p>You don’t need iPhone Duo in hand to test your website or web app. Download Xcode 27.1 or later to get <a href="https://developer.apple.com/documentation/Xcode/device-hub">Device Hub</a>, where you can create and use a simulator for iPhone Duo.</p>
+<h2>Creating webpage layouts for a folding screen</h2>
+<p>When iPhone Duo is partially folded, it opens up some interesting design possibilities. Some web developers have been curious about the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Device_Posture_API">Device Posture API</a> and the <a href="https://developer.mozilla.org/en-US/docs/Web/API/Viewport_segments_API">Viewport Segments API</a>. Both are supported in Safari 27.1 on iPhone Duo as a developer preview behind feature flags.</p>
+<p>To enable, go to Settings > Apps > Safari > Advanced > Feature Flags, and turn on both “Device Posture API” and “Viewport Segments API”.</p>
+<p>If you try out these features, let us know what you think. Do they unlock the ability to create the kind of experiences you want to create for iPhone Duo? Would you want them to work a bit differently instead?</p>
+<h3>Device Posture API</h3>
+<p>The Device Posture API tells you whether or not the user’s screen is partially folded — in both CSS and JavaScript with the <code>device-posture</code> media query and <code>navigator.devicePosture</code>. Both report one of two postures:</p>
+<ul>
+<li><code>folded</code>, when the device is <em>partially</em> folded, in a book or laptop pose</li>
+<li><code>continuous</code>, when the screen is flat — which includes both fully open and fully closed displays</li>
+</ul>
+<p>In CSS, use the media query to change the styles when the device is partially folded:</p>
+<pre><code class="css"><span class="keyword">@media</span> (<span class="keyword">device-posture</span>: <span class="keyword">folded</span>) {
+  .<span class="attribute">layout</span> {
+    <span class="attribute">display</span>: <span class="identifier">grid</span>;
+    <span class="attribute">grid-template-columns</span>: <span class="number">1</span><span class="identifier">fr</span> <span class="number">1</span><span class="identifier">fr</span>;
+  }
+}
+</code></pre>
+<p>Or in JavaScript, use <code>navigator.devicePosture.type</code> to read the current posture and listen for the <code>change</code> event to know when it changes.</p>
+<pre><code class="js"><span class="keyword type">function</span> <span class="identifier">reportPosture</span>() {
+  <span class="identifier">console</span>.<span class="identifier">log</span>(`<span class="identifier">Device</span> <span class="identifier">posture</span><span class="operator">:</span> ${<span class="identifier">navigator</span>.<span class="identifier">devicePosture</span>.<span class="identifier">type</span>}`);
+}
+
+<span class="identifier">reportPosture</span>();
+<span class="identifier">navigator</span>.<span class="identifier">devicePosture</span>.<span class="identifier">addEventListener</span>(<span class="string">"change"</span>, <span class="identifier">reportPosture</span>);
+</code></pre>
+<h3>Viewport Segments API</h3>
+<p>The Viewport Segments API is more complex. It describes the “segments” of the display — the separate portions on either side of the fold.</p>
+<p>Once you turn on the feature flag, Safari 27.1 supports the <code>horizontal-viewport-segments</code> and <code>vertical-viewport-segments</code> media queries. They match the number of segments laid out side by side, or stacked top to bottom:</p>
+<pre><code class="css"><span class="keyword">@media</span> (<span class="keyword">horizontal-viewport-segments</span>: 2) {
+  <span class="comment">/* Code that only applies when the device is held like a book, 
+     with two side-by-side segments */</span>
+}
+
+<span class="keyword">@media</span> (<span class="keyword">vertical-viewport-segments</span>: 2) {
+  <span class="comment">/* Code that only applies when the device is held like a laptop, 
+     with two vertically stacked segments */</span>
+}
+</code></pre>
+<p>To help you size things to the exact edges of each segment, the Viewport Segments API adds six <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Environment_variables/Using">environment variables</a>:</p>
+<ul>
+<li><code>viewport-segment-width</code> </li>
+<li><code>viewport-segment-height</code></li>
+<li><code>viewport-segment-top</code></li>
+<li><code>viewport-segment-right</code> </li>
+<li><code>viewport-segment-bottom</code></li>
+<li><code>viewport-segment-left</code> </li>
+</ul>
+<p>Each takes two indexes: the segment’s column, then its row, counting from 0 at the top left. When two segments sit side by side, the left one is <code>0 0</code> and the right one is <code>1 0</code>. When they’re stacked, the top one is <code>0 0</code> and the bottom one is <code>0 1</code>.</p>
+<p>For example, this layout creates two columns, each the width of the available space on each side of the fold:</p>
+<pre><code class="css"><span class="keyword">@media</span> (<span class="keyword">horizontal-viewport-segments</span>: 2) {
+  .<span class="attribute">wrapper</span> {
+    <span class="attribute">display</span>: <span class="identifier">grid</span>;
+    <span class="attribute">grid-template-columns</span>:
+      <span class="identifier">env</span>(<span class="identifier">viewport-segment-width</span> <span class="number">0</span> <span class="number">0</span>)
+      <span class="identifier">env</span>(<span class="identifier">viewport-segment-width</span> <span class="number">1</span> <span class="number">0</span>);
+  }
+}
+</code></pre>
+<p>In JavaScript, <code>window.viewport.segments</code> gives you an array of <code>DOMRect</code> objects, one per segment. Check it again whenever the posture changes or the window resizes:</p>
+<pre><code class="js"><span class="keyword type">function</span> <span class="identifier">reportSegments</span>() {
+  <span class="identifier">window</span>.<span class="identifier">viewport</span>.<span class="identifier">segments</span>.<span class="identifier">forEach</span>((<span class="identifier">segment</span>, <span class="identifier">i</span>) <span class="operator">=</span><span class="operator">&gt;</span> {
+    <span class="identifier">console</span>.<span class="identifier">log</span>(`<span class="identifier">Segment</span> ${<span class="identifier">i</span>}<span class="operator">:</span> ${<span class="identifier">segment</span>.<span class="identifier">width</span>}<span class="identifier">px</span> × ${<span class="identifier">segment</span>.<span class="identifier">height</span>}<span class="identifier">px</span>`);
+  });
+}
+
+<span class="identifier">reportSegments</span>();
+<span class="identifier">navigator</span>.<span class="identifier">devicePosture</span>.<span class="identifier">addEventListener</span>(<span class="string">"change"</span>, <span class="identifier">reportSegments</span>);
+<span class="identifier">window</span>.<span class="identifier">addEventListener</span>(<span class="string">"resize"</span>, <span class="identifier">reportSegments</span>);
+</code></pre>
+<p>With the Device Posture API and the Viewport Segments API behind flags, there may still be time to evolve how they work. Let us know if you have thoughts or requests.</p>
+<h2>Web content under the controls</h2>
+<p>You might have noticed the outer display of iPhone Duo is wider and shorter than other iPhone displays. To give content more vertical space, iOS moves controls to the side.</p>
+<p><img loading="lazy" decoding="async" src="https://webkit.org/wp-content/uploads/demo-website-on-iPhone-Duo.png" alt="An example website on iPhone Duo, the outer (smaller) display in portrait. The webpage fills most of the screen, except for a column on the right. That space holds the controls for Safari and for the phone itself. It fills with the same light purple color of the website." width="2296" height="1394" class="aligncenter size-full wp-image-18492" srcset="https://webkit.org/wp-content/uploads/demo-website-on-iPhone-Duo.png 2296w, https://webkit.org/wp-content/uploads/demo-website-on-iPhone-Duo-300x182.png 300w, https://webkit.org/wp-content/uploads/demo-website-on-iPhone-Duo-1024x622.png 1024w, https://webkit.org/wp-content/uploads/demo-website-on-iPhone-Duo-768x466.png 768w, https://webkit.org/wp-content/uploads/demo-website-on-iPhone-Duo-1536x933.png 1536w, https://webkit.org/wp-content/uploads/demo-website-on-iPhone-Duo-2048x1243.png 2048w" sizes="auto, (max-width: 2296px) 100vw, 2296px" /></p>
+<p>In Safari 27.1, web content does not currently extend to fill the space behind these controls. Just like on other platforms, Safari looks at the web page and extends its background color to fill the space.</p>
+<p>We would like to give web designers and developers the ability to design and use that space in more creative ways. Perhaps you want to extend your header background across the full width of the display, for example. It might seem like there’s just one obvious way to make this possible, but really there are many possibilities.</p>
+<p>We could use the HTML viewport meta tag with <code>viewport-fit="cover"</code> to extend the webpage into that space, hoping developers also use the appropriate environment variables to scoot important content away from system controls. But as we research how today’s sites are built, we see a lot of projects that fail to inset all four edges correctly. We are investigating if there’s a better way to accomplish the same result — something more foolproof and perhaps easier for you to use. If you have ideas, we’d love to hear them. And stay tuned.</p>
+<h2>What do you think?</h2>
+<p>To share your thoughts with us, reach out to Jen Simmons on <a href="https://bsky.app/profile/jensimmons.bsky.social">Bluesky</a> / <a href="https://front-end.social/@jensimmons">Mastodon</a>. If you run into any issues, we welcome your <a href="https://feedbackassistant.apple.com/">feedback</a> about Safari UI (learn more about <a href="https://developer.apple.com/bug-reporting/">filing Feedback</a>), or your <a href="https://bugs.webkit.org/">WebKit bug report</a> for web technologies or Web Inspector.</p>
+]]></content:encoded>
+					
+		
+		
+			</item>
+	</channel>
+</rss>

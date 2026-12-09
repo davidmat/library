@@ -1,0 +1,14 @@
+{
+  "url": "https://hamel.dev/index.xml",
+  "capturedAt": "2026-12-09T16:37:37Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "W/\"adee5525c6395b681152d9d98aa8934d\"",
+    "cache-control": "public, max-age=0, must-revalidate"
+  },
+  "bytesSent": 568802,
+  "entriesSent": 20,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

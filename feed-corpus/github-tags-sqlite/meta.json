@@ -1,0 +1,14 @@
+{
+  "url": "https://github.com/sqlite/sqlite/tags.atom",
+  "capturedAt": "2026-12-09T16:38:00Z",
+  "category": "releases",
+  "headers": {
+    "content-type": "application/atom+xml; charset=utf-8",
+    "etag": "W/\"c4fd3421a058fc5c4cef586b64a98087\"",
+    "cache-control": "max-age=0, private, must-revalidate"
+  },
+  "bytesSent": 5376,
+  "entriesSent": 10,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

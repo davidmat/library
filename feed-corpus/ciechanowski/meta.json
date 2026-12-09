@@ -1,0 +1,14 @@
+{
+  "url": "https://ciechanow.ski/atom.xml",
+  "capturedAt": "2026-12-09T16:37:37Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "text/xml",
+    "etag": "W/\"6a9c67f0-a34\"",
+    "last-modified": "Sat, 05 Sep 2026 19:05:20 GMT"
+  },
+  "bytesSent": 2612,
+  "entriesSent": 2,
+  "entriesKept": 2,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

@@ -1,0 +1,14 @@
+{
+  "url": "https://daringfireball.net/feeds/main",
+  "capturedAt": "2026-12-09T16:37:31Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "text/xml; charset=utf-8",
+    "etag": "\"9f530e67dffa59544017277f27f776e2-gzip\"",
+    "last-modified": "Wed, 09 Dec 2026 16:37:03 GMT"
+  },
+  "bytesSent": 165350,
+  "entriesSent": 48,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

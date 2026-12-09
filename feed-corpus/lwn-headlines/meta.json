@@ -1,0 +1,14 @@
+{
+  "url": "https://lwn.net/headlines/newrss",
+  "capturedAt": "2026-12-09T16:37:51Z",
+  "category": "aggregator",
+  "headers": {
+    "content-type": "application/xml",
+    "etag": "\"a4e02476444148106d20291e9f81f0692d65dacad4df8383392238a2c0b0dd02\"",
+    "cache-control": "max-age=900"
+  },
+  "bytesSent": 27423,
+  "entriesSent": 15,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}

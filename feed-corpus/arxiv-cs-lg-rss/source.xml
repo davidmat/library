@@ -1,0 +1,120 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rss xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+  <channel>
+    <title>cs.LG updates on arXiv.org</title>
+    <link>http://rss.arxiv.org/rss/cs.LG</link>
+    <description>cs.LG updates on the arXiv.org e-print archive.</description>
+    <atom:link href="http://rss.arxiv.org/rss/cs.LG" rel="self" type="application/rss+xml"/>
+    <docs>http://www.rssboard.org/rss-specification</docs>
+    <language>en-us</language>
+    <lastBuildDate>Wed, 09 Dec 2026 05:21:54 +0000</lastBuildDate>
+    <managingEditor>rss-help@arxiv.org</managingEditor>
+    <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+    <skipDays>
+      <day>Sunday</day>
+      <day>Saturday</day>
+    </skipDays>
+    <item>
+      <title>The Statistical Complexity of Selective State-Space Models</title>
+      <link>https://arxiv.org/abs/2612.11727</link>
+      <description>arXiv:2612.11727v1 Announce Type: new 
+Abstract: Selective state-space models (SSMs) such as Mamba-style recurrences are a default long-sequence backbone, yet their statistical behaviour is poorly understood. The depth-$M$ recurrence is a feature map of known per-level rank $2^M$; a risk bound also needs a certified singular-value gap, which we prove, at Hurst $H=1/2$ the ceiling $1/(2M-1)!$ for every $M$ and equality certified for $3\le M\le14$, plus a factorial decay of the fractional-Brownian signature shell energy, two-sided for $H \ge 1/2$, with exact constant at $H=1/2$, $e_k \sim \sqrt{e/\pi}\,2^kk^{-1/2}/k!$ (C1). That decay gives a distribution-dependent minimax characterization (C2): near-parametric $N^{-1+o(1)}$ on the feature-matched class, bounds matching in exponent over one certified class, and logarithmic in $N$ on the worst-case Sobolev ellipsoid. At fixed state size a non-selective linear recurrence keeps a positive excess-risk floor on Levy-area targets that a selective one drives to zero (C3). Random read-outs of width $N^{o(1)}$ reach that rate, leverage regularity proved rather than assumed (C4), and for feature-saturating targets the risk-optimal depth is $M^*(N) \sim \log N / \log\log N$ (C5). A PASS/FAIL harness on exact fractional-Brownian oracles passes at small scale (C6): training reproduces the separation and selected depth tracks the schedule, but the models match neither the oracle rate nor the signature spectrum. A GPU scale-up keeps the separation, aligns the spectrum at scale, and narrows the rate gap without closing it, on suggestive, seed-noisy evidence</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.11727v1</guid>
+      <category>cs.LG</category>
+      <category>math.PR</category>
+      <category>stat.ML</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+      <arxiv:announce_type>new</arxiv:announce_type>
+      <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+      <dc:creator>Akmal Xodarev</dc:creator>
+    </item>
+    <item>
+      <title>LED-ML: Causal Lens of Layer-wise Energy Dissipation in LLM</title>
+      <link>https://arxiv.org/abs/2612.11729</link>
+      <description>arXiv:2612.11729v1 Announce Type: new 
+Abstract: This paper presents an observability mechanism for LLM internals that simultaneously captures forward activations and Vector-Jacobian Products (VJPs) of target output logits. It provides lightweight, hook based implementation designed to extract runtime tensors and target gradients safely across layers. A down-sampled subset of these captured tensors are rendered into text based visual maps and Graphics Interchange Format(GIF) animations. This framework provides an illustrative and intuitive interface for analyzing the internal states and semantic interpretations of deep models, enabling architecture debugging, training diagnostics, and dynamic routing.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.11729v1</guid>
+      <category>cs.LG</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+      <arxiv:announce_type>new</arxiv:announce_type>
+      <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+      <dc:creator>Sudharsan Vijayaraghavan</dc:creator>
+    </item>
+    <item>
+      <title>Atmosphere-Aware Place Discovery: Semantic Urban Mapping with Multimodal Vibe Enrichment</title>
+      <link>https://arxiv.org/abs/2612.11730</link>
+      <description>arXiv:2612.11730v1 Announce Type: new 
+Abstract: Current geographic information systems rely on rigid, categorical metadata, failing to capture the atmospheric nuances that drive urban exploration. People navigate cities not by administrative labels, but by the alignment between ephemeral intent, a specific vibe or mood, and the experiential quality of a place. To bridge this semantic gap, we present VibeMap, an urban mapping system that centers retrieval on human intent. VibeMap fuses user-generated reviews, place photographs, and geographic context into a unified vector framework. It constructs atmosphere-oriented place representations via two-level Leiden community detection, enriches these with visual attributes from a vision-language model, and optimizes neighbourhood-level coherence through contrastive spatial learning. Users explore high-dimensional embeddings via an interactive Discovery Plane with automatically derived semantic axes. Evaluated on a 320-case adversarial benchmark over a 1,333-POI London corpus, VibeMap improves neighbourhood coherence from 0.621 to 0.758 and outperforms all baselines, including BM25 with hit rate at 10 of 10.6 percent versus 8.8 percent, and state-of-the-art dense retrievers, multilingual-e5-large and BGE-M3. Visual enrichment yields selective gains for visually distinctive categories, with Forest improving by 21 percentage points in hit rate at 10, while text-assigned vibe labels remain more robust for text-rich categories, including Historical, Active, and Relax.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.11730v1</guid>
+      <category>cs.LG</category>
+      <category>cs.CV</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+      <arxiv:announce_type>new</arxiv:announce_type>
+      <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+      <dc:creator>Mikhail Aizinov, Wanyun Ling, Evgenii Kniazev, Chenxi Liu, Ziyue Li</dc:creator>
+    </item>
+    <item>
+      <title>Physics-informed unit-normalized selective embedding with harmonic loss for fault identification using vibration and acoustic signals</title>
+      <link>https://arxiv.org/abs/2612.11731</link>
+      <description>arXiv:2612.11731v1 Announce Type: new 
+Abstract: Induction motors generate vibration and acoustic signals from mechanical imbalance, electromagnetic forces, and structural transmission through the machine housing. Interpreting harmonic fault signatures from these responses becomes difficult when different types of sensors are used due to bandwidth and signal scaling limitations. This work investigates how physics-informed signal representation can improve fault diagnosis using industrial sensors and cell phone sensors. A unit-consistent normalization approach is introduced to allow comparison between vibration acceleration and acoustic pressure signals by converting both signals into equivalent vibration velocity representations. Based on this formulation, a structured signal processing framework named Unit-Normalized Selective Embedding with Harmonic Loss (UNSE-HL) is proposed, combining unit normalization, selective embedding, and a physics-informed harmonic loss function to improve the representation of modulation patterns during diagnosis. Experiments are conducted using the induction motor datasets collected under multiple operating conditions with structurally mounted sensors and cell phones. Envelope spectral analysis shows that rotor harmonics are observable across cell phone sensors after normalization; this observability does not by itself establish classification reliability, which is evaluated separately. Time-frequency representations combined with the proposed embedding strategy improve diagnosis accuracy and classification stability relative to conventional signal representation approaches on the datasets and devices evaluated in this study. These findings highlight the importance of signal transmission physics in condition monitoring and indicate that, for the specific smartphone sensors and operating conditions tested, appropriate preprocessing improves the usability of low-bandwidth sensors for fault diagnosis.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.11731v1</guid>
+      <category>cs.LG</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+      <arxiv:announce_type>new</arxiv:announce_type>
+      <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+      <arxiv:DOI>10.1016/j.ymssp.2026.114922</arxiv:DOI>
+      <arxiv:journal_reference>Mechanical Systems and Signal Processing, 259 (2026) 114922</arxiv:journal_reference>
+      <dc:creator>Mert Sehri</dc:creator>
+    </item>
+    <item>
+      <title>ResRound: Improving Native NVFP4 Training via Sparse Activation Residuals and Activation-Aware Weight Rounding</title>
+      <link>https://arxiv.org/abs/2612.11732</link>
+      <description>arXiv:2612.11732v1 Announce Type: new 
+Abstract: Emerging 4-bit GEMM formats such as NVFP4 and MXFP4 provide markedly higher throughput with native hardware support, spurring efforts to close the gap between FP4 and BF16 training using methods like random Hadamard transforms and stochastic rounding. However, current approaches still show an accuracy deficit relative to BF16 when trained with the same token budget. In this paper, through controlled operand-level ablations, we analyze the source of this deficit and identify forward activation and weight quantization as key conditional contributors. In response, we introduce ResRound, which reduces quantization error to obtain better convergence than NVFP4 while maintaining NVFP4-level throughput via three new techniques. First, we leverage sparse activation residuals (SAR) by selecting large mean-centered activation outliers using a two-sided threshold and restoring them as a sparse BF16 residual, thereby reducing forward-pass computation error. Second, we propose activation-aware weight rounding (AWR), which uses sampled quantized activations to adjust specific E2M1 up/down rounding choices while keeping the native NVFP4 scaling factors unchanged. Third, we design a fused kernel that integrates residual selection, activation quantization, sparse BF16 correction, and NVFP4 GEMM into a single operation, minimizing the extra compute cost of SAR and AWR without altering the backward pass graph. On eight NVIDIA Blackwell GPUs, ResRound achieves $1.33\times$/$1.30\times$ the BF16 training throughput on Llama 2 7B/Llama 3.1 8B, while preserving 96.6%/96.3% of the throughput of the state-of-the-art NVFP4 implementation in Transformer Engine (TE-NVFP4). For GPT-2 345M and Llama 1.24B, ResRound recovers 30.7% and 40.0% of the final-5% mean validation-loss gap between TE-NVFP4 and BF16, respectively.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.11732v1</guid>
+      <category>cs.LG</category>
+      <category>cs.DC</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+      <arxiv:announce_type>new</arxiv:announce_type>
+      <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+      <dc:creator>LuHan Zhang, Xinrui Yang, Shaohuai Shi</dc:creator>
+    </item>
+    <item>
+      <title>What Actually Matters in Parameter-Efficient Fine-Tuning? Scale and Placement Dominate Method and Precision Under a Consumer-GPU Budget</title>
+      <link>https://arxiv.org/abs/2612.11733</link>
+      <description>arXiv:2612.11733v1 Announce Type: new 
+Abstract: A practitioner with one consumer GPU and a specialized task faces four decisions: how large a base model to use, where to put adapters, which parameter-efficient fine-tuning (PEFT) method to use, and at what precision to hold the frozen weights. The literature answers the third at length and the others barely at all. We run the full cross-product of six PEFT methods (LoRA, QLoRA, DoRA, PiSSA, LoftQ, AdaLoRA), three base models (Qwen2.5-1.5B/7B, Llama-3-8B) and two math benchmarks (GSM8K, MATH) under one budget, three seeds per cell, with Holm-Bonferroni-corrected significance tests and matched RTX 4060/4090 profiling. The four decisions differ in value by over an order of magnitude. Ordered by effect on GSM8K accuracy: base-model scale (+12.10 points, 1.5B to 7B at fixed 4-bit precision), adapter placement (+5.80, attention-only to all-linear), adapter method (+2.20, LoRA to PiSSA), rank (+1.70, r=16 to 64) and weight precision (+0.80, 4-bit to BF16); the scale row spans 1.5B to 7B and the rest are measured at 1.5B. Normalized by the VRAM each decision costs, scale returns 3.56 points/GB against precision's 0.29, a factor of 12.5, so 4-bit quantization is better understood as the enabling step for the decision that matters most than as a memory-saving compromise. We also correct a framing error common in this area, including our own earlier report: an adapted 1.5B model does beat an unadapted 7B model (71.40 +/- 0.27 vs 68.50 +/- 0.42, p=0.001), but loses to an adapted 7B by 11.90 points and to 4-bit 7B adaptation by 9.10 points at equal memory, so adaptation substitutes for scale only when inference cost, not training memory, binds. The method ordering is identical across all models and benchmarks (Kendall's tau=1.0, p=0.003), but sub-point differences resolve only at 7B and 8B, where seed variance is tighter. Code and analysis scripts are released.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.11733v1</guid>
+      <category>cs.LG</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+      <arxiv:announce_type>new</arxiv:announce_type>
+      <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+      <dc:creator>Kanak Anil Malpani (National Institute of Technology Tiruchirappalli)</dc:creator>
+    </item>
+    <item>
+      <title>Newer Is Not Always Better: The Joint Role of AdamW Moment Histories</title>
+      <link>https://arxiv.org/abs/2612.11735</link>
+      <description>arXiv:2612.11735v1 Announce Type: new 
+Abstract: Controlled AdamW moment transplants reveal a recurring asymmetry across model families and scales from 34M to 7B parameters: pairing a newer first moment with an older second moment can be far more disruptive than restoring an older, coherently paired state. We explain this pattern through history coverage: when the second moment covers the gradients represented in the first, a weighted Cauchy-Schwarz bound controls their ratio. The bound predicts how $q=\beta_1^2/\beta_2$ changes sensitivity within the covered region, supported by two controlled parameter paths and an external-model test. Equal-radius interventions in a 70M output head show that mismatch-induced directions produce much larger validation-loss responses than covered and random directions, revealing an effect that update magnitude alone cannot explain. Extended continuations reveal trajectory displacement that outlasts inherited moment differences. This leads to a coherent-moment envelope and a practical recovery policy: retain the second moment and reconstruct the first. At four native OLMo recovery states, this policy reduces checkpoint payload by one third while maintaining near-FULL late validation quality. An envelope-based reconstruction from the first moment greatly improves on zeroing the second, yet retaining its actual history gives better recovery at the same payload. The one-third saving also composes with BF16 checkpoint storage while preserving near-FULL late quality.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.11735v1</guid>
+      <category>cs.LG</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+      <arxiv:announce_type>new</arxiv:announce_type>
+      <dc:rights>http://arxiv.org/licenses/nonexclusive-distrib/1.0/</dc:rights>
+      <dc:creator>Mingyu Gao, Changhong Cai, Yijun Liu, Qingfu Zhu, Wanxiang Che</dc:creator>
+    </item>
+    <item>
+      <title>Continual World Models with Historical Distribution Regularization</title>
+      <link>https://arxiv.org/abs/2612.11736</link>
+      <description>arXiv:2612.11736v1 Announce Type: new 
+Abstract: A world model trained once may need to absorb later observations without access to its original training records. Doing so can alter its latent dynamics and observation model, and with them its earlier predictions. We study this setting using a shared neural state-space model that generates observations, evolves latent states, and predicts outcomes. Continual parameter integration (CPI) maintains a distribution over the global parameters and constrains each update by the preceding distribution. Feature-wise likelihoods admit changing sets of measured variables; record-specific latent states are temporary. We evaluate four learning stages on longitudinal MIMIC-IV records and static Nomao records, alongside a known-state simulator. Across five seeds, final MIMIC-IV mortality AUROC rises from 0.5704 with sequential fine-tuning to 0.5898 with CPI. Under a Nomao schema with no field common to every batch, completion RMSE falls from 0.8774 to 0.8488. The gains do not extend to every task: specialist predictors lead on several comparisons, clinical forecasting does not improve over fine-tuning, and some historical state probes worsen. Tests at each checkpoint separate final accuracy, retention, and positive backward transfer.</description>
+      <guid isPermaLink="false">oai:arXiv.org:2612.11736v1</guid>
+      <category>cs.LG</category>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 -0500</pubDate>
+      <arxiv:announce_type>new</arxiv:announce_type>
+      <dc:rights>http://creativecommons.org/licenses/by/4.0/</dc:rights>
+      <dc:creator>Weizhi Nie, Weijie Wang, Hui Wang, Yuting Su</dc:creator>
+    </item>
+  </channel>
+</rss>

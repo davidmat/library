@@ -1,0 +1,14 @@
+{
+  "url": "https://martinfowler.com/feed.atom",
+  "capturedAt": "2026-12-09T16:37:31Z",
+  "category": "blog",
+  "headers": {
+    "content-type": "application/atom+xml",
+    "etag": "\"29e4c-661e4b4155a80\"",
+    "last-modified": "Sat, 05 Dec 2026 15:32:42 GMT"
+  },
+  "bytesSent": 171596,
+  "entriesSent": 30,
+  "entriesKept": 8,
+  "capturedWith": "fetch (Node, GitHub Actions) as \"Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)\""
+}
