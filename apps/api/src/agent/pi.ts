@@ -335,11 +335,13 @@ export class Librarian extends DurableObject<Env> {
             afterResponse: async (message: AssistantMessage, api) => {
               const run = this.runFor(String(api.conversationId));
               await this.meter(message, run);
-              // A reply cut off at the output limit (issue #142): the run is not trusted to have
-              // done its work, so a compile run gives its material back when it ends.
-              if (run && message.stopReason === "length")
+              // A run whose last reply was cut off at the output limit (issue #142) is not trusted
+              // to have done its work, so a compile run gives its material back when it ends. A
+              // later reply that ends normally clears it: the run went on after the cut.
+              if (run)
                 this.ctx.storage.sql.exec(
-                  "UPDATE librarian_runs SET cut_off = 1 WHERE id = ?",
+                  "UPDATE librarian_runs SET cut_off = ? WHERE id = ?",
+                  message.stopReason === "length" ? 1 : 0,
                   run.id,
                 );
               // A Chat answer is written as the run goes, so it streams and survives a reload.
