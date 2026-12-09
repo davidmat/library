@@ -362,8 +362,16 @@ export async function createCapture(
   return created;
 }
 
-/** How long Browser Rendering waits for the embedded player to show the frame. */
-const FRAME_WAIT_MS = 4000;
+/**
+ * YouTube's player marks itself as playing, and not buffering, once the video runs at the moment
+ * asked for. A fixed wait is not enough: far into a video the picture is still black (with only
+ * the subtitles drawn) while the player fetches that part.
+ */
+const FRAME_PLAYING = ".html5-video-player.playing-mode:not(.buffering-mode)";
+/** How long the player gets to start playing; past that the moment keeps no frame. */
+const FRAME_PLAYING_MS = 25_000;
+/** A short wait after that, for the first pictures to be drawn. */
+const FRAME_WAIT_MS = 1500;
 
 /**
  * A frame of a YouTube video at a moment, from YouTube's embedded player in Browser Rendering.
@@ -386,6 +394,7 @@ export async function youtubeFrame(
       // YouTube's embedded player refuses a request that does not say which site embeds it
       // ("Video player configuration error", error 153): the frame would be that error screen.
       setExtraHTTPHeaders: { Referer: `${env.WEB_ORIGIN}/` },
+      waitForSelector: { selector: FRAME_PLAYING, timeout: FRAME_PLAYING_MS },
       waitForTimeout: FRAME_WAIT_MS,
       screenshotOptions: { type: "jpeg", quality: 80 },
     });
