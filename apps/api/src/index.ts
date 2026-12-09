@@ -1110,7 +1110,10 @@ api.get("/memories", async (c) =>
 api.post("/memories", async (c) => {
   const body = NewOwnerMemory.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
-  return c.json(await new OwnerMemories(c.env.DB, c.var.userId).add(body.data), 201);
+  const store = new OwnerMemories(c.env.DB, c.var.userId);
+  if (await store.full())
+    return c.json({ error: "200 current memories kept: forget or finish one first" }, 409);
+  return c.json(await store.add(body.data), 201);
 });
 
 api.patch("/memories/:id", async (c) => {

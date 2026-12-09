@@ -19,7 +19,7 @@ import { Deletion } from "../deletion";
 import { type ActionResult, itemLabel } from "../librarian";
 import { Library } from "../library";
 import { Members } from "../membership";
-import { OwnerMemories } from "../memories";
+import { MAX_CURRENT_MEMORIES, OwnerMemories } from "../memories";
 import { newId, now } from "../util";
 import { restoreItemPages, withdrawItem } from "./lifecycle";
 import { pendingStatements } from "./pending";
@@ -571,9 +571,6 @@ function meaningful(text: string, aboutOwner = false): string[] {
   ).filter((w) => [...w].length > 2 && !LITTLE.has(w) && !(aboutOwner && THIRD_PERSON.has(w)));
 }
 
-/** Current memories the Librarian may keep; past it, it may only replace one. */
-const MAX_CURRENT_MEMORIES = 200;
-
 /** Memory changes still running, per owner: the Librarian's object runs one owner's tools. */
 const memoryWrites = new Map<string, Promise<unknown>>();
 function serially<T>(userId: string, work: () => Promise<T>): Promise<T> {
@@ -592,8 +589,9 @@ function serially<T>(userId: string, work: () => Promise<T>): Promise<T> {
  * shared with another task is not enough.
  */
 function mentions(memory: string, quote: string): boolean {
-  // "I didn't renew it" mentions the task but does not say it is done.
-  if (negated(memory) !== negated(quote)) return false;
+  // "I didn't renew it" mentions the task but does not say it is done. A task may be worded with a
+  // negation ("Don't miss the dentist"), so only the owner's words count.
+  if (negated(quote)) return false;
   const stem = (w: string) => [...w].slice(0, 4).join("");
   const said = new Set(meaningful(quote, true).map(stem));
   const words = meaningful(memory, true);

@@ -177,6 +177,7 @@ describe("what the Librarian knows about the owner", () => {
     const dentist = await store.add({ kind: "task", body: "Call the dentist." });
     const postcard = await store.add({ kind: "task", body: "Send a birthday card to Anna." });
     const passport = await store.add({ kind: "task", body: "Renew the passport." });
+    const tickets = await store.add({ kind: "task", body: "Don't forget the concert tickets." });
     recorded([
       {
         tools: [
@@ -192,6 +193,11 @@ describe("what the Librarian knows about the owner", () => {
           {
             name: "complete_task",
             arguments: { memoryId: task.id, words: "I renewed the library card" },
+          },
+          // A task worded with a negation is closed by words that say it is done.
+          {
+            name: "complete_task",
+            arguments: { memoryId: tickets.id, words: "I bought the concert tickets" },
           },
           // Words that say a task is not done do not close it.
           {
@@ -220,7 +226,7 @@ describe("what the Librarian knows about the owner", () => {
     await say(
       userId,
       cookie,
-      "We moved to Antwerp last month. Also, I renewed the library card. I didn't renew the passport yet.",
+      "We moved to Antwerp last month. Also, I renewed the library card. I bought the concert tickets. I didn't renew the passport yet.",
     );
     let { memories: kept } = await memories(cookie);
     const antwerp = kept.find((m) => m.body === "The owner moved to Antwerp.");
@@ -233,6 +239,7 @@ describe("what the Librarian knows about the owner", () => {
     expect(kept.find((m) => m.id === dentist.id)?.state).toBe("current");
     expect(kept.find((m) => m.id === postcard.id)?.state).toBe("current");
     expect(kept.find((m) => m.id === passport.id)?.state).toBe("current");
+    expect(kept.find((m) => m.id === tickets.id)?.state).toBe("done");
 
     // A replaced fact and a done task are no longer in the prompt.
     const next = recorded([{ text: "Hello." }]);
@@ -254,13 +261,15 @@ describe("what the Librarian knows about the owner", () => {
     expect(log.activities.map((a) => a.summary)).toContainEqual(
       expect.stringContaining(`(replacing [memory:${city.id}])`),
     );
-    for (const action of ["remember", "complete_task"]) {
-      const activity = log.activities.find((a) => a.action === action);
-      expect((await undo(cookie, activity?.id ?? "")).ok).toBe(true);
-    }
+    const done = log.activities.filter(
+      (a) => a.action === "remember" || a.action === "complete_task",
+    );
+    expect(done).toHaveLength(3);
+    for (const activity of done) expect((await undo(cookie, activity.id)).ok).toBe(true);
     ({ memories: kept } = await memories(cookie));
     expect(kept.map((m) => [m.body, m.state])).toEqual([
       ["The owner lives in Ghent.", "current"],
+      ["Don't forget the concert tickets.", "current"],
       ["Renew the passport.", "current"],
       ["Send a birthday card to Anna.", "current"],
       ["Call the dentist.", "current"],
@@ -531,5 +540,25 @@ describe("what the Librarian knows about the owner", () => {
       sourceId: null,
       quote: null,
     });
+  });
+  it("keeps at most 200 current memories when the owner adds them too", async () => {
+    const { id: userId, cookie } = await createUser();
+    const now = Date.now();
+    await env.DB.batch(
+      Array.from({ length: 200 }, (_, i) =>
+        env.DB.prepare(
+          "INSERT INTO owner_memories (id, user_id, kind, body, state, source_type, created_at, updated_at) VALUES (?, ?, 'fact', ?, 'current', 'owner', ?, ?)",
+        ).bind(`cap-${userId}-${i}`, userId, `Fact ${i}.`, now, now),
+      ),
+    );
+    const add = () =>
+      call("/memories", {
+        cookie,
+        method: "POST",
+        body: JSON.stringify({ kind: "fact", body: "One fact too many." }),
+      });
+    expect((await add()).status).toBe(409);
+    await call(`/memories/cap-${userId}-0`, { cookie, method: "DELETE" });
+    expect((await add()).status).toBe(201);
   });
 });

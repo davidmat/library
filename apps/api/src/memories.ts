@@ -63,6 +63,9 @@ export function memoryFields(row: MemoryRow): Record<string, unknown> {
   );
 }
 
+/** The most current memories an owner keeps, so the list and the checks stay small. */
+export const MAX_CURRENT_MEMORIES = 200;
+
 export class OwnerMemories {
   constructor(
     private readonly db: D1Database,
@@ -158,6 +161,17 @@ export class OwnerMemories {
         .bind(...columns.map((c) => values[c] ?? null), at, this.userId, id),
       changeRow(this.db, this.userId, "memory", id, fields),
     ];
+  }
+
+  /** Whether the owner keeps as many current memories as they may. */
+  async full(): Promise<boolean> {
+    const count = await this.db
+      .prepare(
+        "SELECT COUNT(*) AS n FROM owner_memories WHERE user_id = ? AND deleted_at IS NULL AND state = 'current'",
+      )
+      .bind(this.userId)
+      .first<{ n: number }>();
+    return (count?.n ?? 0) >= MAX_CURRENT_MEMORIES;
   }
 
   /** The owner writes one down in Membership. */
