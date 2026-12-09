@@ -333,6 +333,7 @@ export function Library({
           ))}
         </nav>
         {error && <p role="alert">{error}</p>}
+        {loadError && items !== null ? <p role="alert">{loadError}</p> : null}
         {notice && (
           <p className="undo-notice" role="status">
             <span>{notice.text}</span>

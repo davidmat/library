@@ -365,6 +365,25 @@ describe("Library views", () => {
   });
 });
 
+describe("Library errors", () => {
+  const me = { id: "u", name: "David", admin: false };
+  it("says so when a refresh fails while items are on screen", async () => {
+    let calls = 0;
+    const listItems = vi.fn(async () => {
+      calls += 1;
+      if (calls > 1) throw new Error("The server did not answer.");
+      return { items: [item({ id: "1", title: "Kept", status: "ready" })], next: null };
+    });
+    render(<Library api={fakeApi({ listItems })} me={me} view="reading" />);
+    await screen.findByRole("link", { name: "Kept" });
+    await act(async () => {
+      window.dispatchEvent(new Event("library:saved"));
+    });
+    expect((await screen.findByRole("alert")).textContent).toBe("The server did not answer.");
+    expect(screen.getByRole("link", { name: "Kept" })).toBeTruthy();
+  });
+});
+
 describe("Library paging", () => {
   it("shows more items on request", async () => {
     const all = Array.from({ length: PAGE_SIZE + 3 }, (_, i) =>
