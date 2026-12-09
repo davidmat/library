@@ -37,7 +37,7 @@ export function NoteEditor({
 
   if (!editing)
     return (
-      <div>
+      <div className="note-actions">
         {note && <p className="note-body">{note.body}</p>}
         <button type="button" onClick={() => setEditing(true)}>
           {note ? "Edit note" : label}

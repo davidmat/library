@@ -3234,3 +3234,133 @@ kbd {
   overflow-y: auto;
   padding-left: 1.2rem;
 }
+
+/* A panel next to what it is about: a selection, a highlight, a link, an image (decision 362).
+   Popover.tsx sets top and left; without an anchor on screen it sits at the bottom centre. */
+.floating.popover {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: min(30rem, calc(100vw - 16px));
+  padding: 0.5rem;
+  transform: none;
+}
+
+.floating.popover.unanchored {
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.popover-quote {
+  margin: 0 0 0.5rem;
+  white-space: pre-wrap;
+}
+
+/* Next to its mark, the panel does not repeat the highlighted text. */
+.floating.popover:not(.unanchored) .popover-quote {
+  display: none;
+}
+
+.floating.popover[role="dialog"] {
+  max-width: min(26rem, calc(100vw - 16px));
+}
+
+.floating.popover form {
+  min-width: min(22rem, calc(100vw - 40px));
+}
+
+.popover-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.popover-body > * {
+  flex-basis: 100%;
+}
+
+.popover-body > button {
+  flex-basis: auto;
+}
+
+/* A note not being edited: its buttons sit in the row with Delete and Close. */
+.popover-body > .note-actions {
+  display: contents;
+}
+
+.popover-body .note-body {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.popover-about {
+  color: var(--ink-muted, inherit);
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 12rem;
+  overflow: hidden;
+  padding: 0 4px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* On a touch screen the buttons are finger-sized. */
+@media (pointer: coarse) {
+  .floating.popover button,
+  .floating.popover a.button {
+    min-height: 44px;
+    padding-inline: 16px;
+  }
+}
+
+/* Background jobs on the admin page (decision 370): spacing, not rules, between the jobs. */
+.job-rows {
+  display: grid;
+  gap: 18px;
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.job-row {
+  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.job-row > .grow {
+  flex: 1 1 20rem;
+  min-width: 0;
+}
+
+.job-row h3 {
+  font-size: 16px;
+  margin: 0 0 2px;
+}
+
+.job-row p {
+  margin: 0;
+}
+
+.job-row .job-does {
+  font-size: 13px;
+}
+
+.job-row .job-last {
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.job-row .job-last.failed {
+  color: var(--danger);
+}
+
+.job-row > button {
+  flex: 0 0 auto;
+  min-width: 7.5rem;
+}

@@ -74,7 +74,7 @@ The web app's sidebar has four groups. Library and Periodicals are the two entry
 | Librarian | Chat | One continuing conversation |
 | Librarian | Bulletin | The board of cards |
 | Write | Writing desk | Pitches and drafts |
-| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings |
+| Footer | Membership, Activity, Deleted, Admin | Settings, the full action log, the trash, model settings, invites and background jobs |
 
 There is no Queue, Acquisitions, Stacks, Topics or Concepts screen: Up next, Bulletin cards, a Library view and Encyclopedia pages replace them.
 
@@ -128,6 +128,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 ## Reading
 
 - **Reading view:** clean typography, with code blocks preserved exactly, syntax highlighted, horizontally scrollable and copyable.
+- **Highlighting and links (web):** selecting text with a mouse or trackpad highlights it at once, and a small panel next to the highlight offers a note or takes it back. A selection that overlaps an existing highlight is not highlighted by itself, so no second highlight is made by accident; the Highlight button appears. The same goes for a selection on a PDF page. On a touch screen, or with the setting off (Membership, Reading), a Highlight button appears next to the selection instead. Clicking a link in the text offers Add to Library or Open in new tab, next to the link.
 - **PDF:** original pages displayed with highlights drawn on top. Extracted text is used for search and enrichment.
 - **EPUB:** reflowed through the reading view, with its images.
 - **Video and audio:** player with the transcript alongside; highlights are made on the transcript and carry timestamps.

@@ -279,4 +279,23 @@ describe("a YouTube moment's frame", () => {
       }),
     );
   });
+
+  it("waits until the player plays at that moment, and keeps no frame when it never does", async () => {
+    const quickAction = vi.fn(async () => Response.json({ success: false }, { status: 422 }));
+    const frame = await youtubeFrame(
+      { BROWSER: { quickAction } as never, WEB_ORIGIN: "https://library.davidmat.com" },
+      { url: "https://www.youtube.com/watch?v=q1Talk" },
+      600,
+    );
+    // A black picture with subtitles is worse than no picture.
+    expect(frame).toBeNull();
+    expect(quickAction).toHaveBeenCalledWith(
+      "screenshot",
+      expect.objectContaining({
+        waitForSelector: expect.objectContaining({
+          selector: ".html5-video-player.playing-mode:not(.buffering-mode)",
+        }),
+      }),
+    );
+  });
 });

@@ -16,6 +16,7 @@ import type {
 } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { BackgroundJobs } from "./BackgroundJobs";
 import { Failure, Loading, PageHeader } from "./Layout";
 
 /** What each workload is called on the page and what it does, in the product's words. */
@@ -66,7 +67,7 @@ const OTHER = "__other";
 
 /**
  * A workload's models, best first: by the workload's measured score, then the unscored ones by
- * price (decision 380).
+ * price (decision 390).
  */
 export function rankedModels(
   catalogue: AiCatalogueModel[],
@@ -612,6 +613,7 @@ export function AdminPage({ api }: { api: Api }) {
         ))}
       </div>
       <Invites api={api} />
+      <BackgroundJobs api={api} />
     </div>
   );
 }

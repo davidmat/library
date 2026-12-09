@@ -1,0 +1,180 @@
+/**
+ * Background jobs on the admin page (decision 370): every step of the API's 15-minute schedule,
+ * with its last run and "Run now". A run is queued and done by the API's queue consumer, so the
+ * section looks again every few seconds until it has finished. Only one run a job is let through
+ * at a time, and every job is safe to run twice.
+ */
+import type { JobName, JobRun, JobState } from "@library/schema";
+import { useCallback, useEffect, useState } from "react";
+import type { Api } from "./api";
+
+/** What each job is called on the page, what it does, and how its counts read. */
+export const JOBS: Record<
+  JobName,
+  { name: string; does: string; counts: Record<string, [one: string, many: string]> }
+> = {
+  stalled: {
+    name: "Stalled saves",
+    does: "Queues again the steps of a save (snapshot, transcript, summary…) that have stopped moving for 20 minutes, and gives up on one that has failed six times.",
+    counts: {
+      requeued: ["step queued again", "steps queued again"],
+      failed: ["step given up", "steps given up"],
+    },
+  },
+  periodicals: {
+    name: "Periodicals",
+    does: "Checks the sources that are due and lets unsaved entries expire after 30 days. Run now checks every source not checked in the last 5 minutes.",
+    counts: {
+      queued: ["source checked", "sources checked"],
+      expired: ["entry expired", "entries expired"],
+    },
+  },
+  librarian: {
+    name: "The Librarian",
+    does: "The daily review, the weekly look on the web for Acquisitions, and an hourly read of new Periodicals entries. Run now runs them for every account; each still happens once a day, week or hour.",
+    counts: { reviews: ["review", "reviews"], readings: ["reading", "readings"] },
+  },
+  publicist: {
+    name: "The Publicist",
+    does: "Looks for pitches once a day, and checks again pitches whose grounding check did not finish. Run now looks for every account; still once a day.",
+    counts: { pitchRuns: ["pitch run", "pitch runs"], rechecks: ["check redone", "checks redone"] },
+  },
+  encyclopedia: {
+    name: "The Encyclopedia",
+    does: "Writes source pages, compiles new material once it has settled for 10 minutes, and tends the pages once a day. Run now compiles without waiting.",
+    counts: {
+      sources: ["source page", "source pages"],
+      compiles: ["compile", "compiles"],
+      upkeeps: ["upkeep", "upkeeps"],
+    },
+  },
+  bulletin: {
+    name: "Bulletin and Chat",
+    does: "Fades Bulletin cards left untouched for 7 days, puts the day's housekeeping on its changes card, and removes Chat messages older than 7 days.",
+    counts: {
+      faded: ["card faded", "cards faded"],
+      reported: ["changes card", "changes cards"],
+      pruned: ["message removed", "messages removed"],
+    },
+  },
+};
+
+const time = (at: number) =>
+  new Date(at).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+/** "3 sources checked, nothing expired": what a run did, in words. */
+export function describeResult(job: JobName, result: Record<string, number> | null): string {
+  if (!result) return "";
+  const labels = JOBS[job].counts;
+  const parts = Object.entries(result)
+    .filter(([key, n]) => n > 0 && labels[key])
+    .map(([key, n]) => `${n} ${(labels[key] as [string, string])[n === 1 ? 0 : 1]}`);
+  return parts.length ? parts.join(", ") : "nothing was due";
+}
+
+function lastRun(job: JobName, run: JobRun | null): string {
+  if (!run) return "Not run yet.";
+  const who = run.trigger === "cron" ? "on schedule" : `by ${run.by ?? "an admin"}`;
+  const at = time(run.finishedAt ?? run.queuedAt);
+  if (run.status === "failed") return `Failed ${at}, ${who}: ${run.error ?? "no reason given"}.`;
+  return `Ran ${at}, ${who}: ${describeResult(job, run.result)}.`;
+}
+
+function JobRow({ state, onRun }: { state: JobState; onRun: (job: JobName) => Promise<void> }) {
+  const job = JOBS[state.job];
+  const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const active = state.active;
+  const label = asking
+    ? "Starting…"
+    : active?.status === "running"
+      ? "Running…"
+      : active
+        ? "Queued…"
+        : "Run now";
+  return (
+    <li className="job-row" aria-label={job.name}>
+      <div className="grow">
+        <h3>{job.name}</h3>
+        <p className="muted job-does">{job.does}</p>
+        <p
+          className={state.last?.status === "failed" ? "job-last failed" : "job-last"}
+          data-testid={`job-last-${state.job}`}
+        >
+          {lastRun(state.job, state.last)}
+        </p>
+        {error ? <p role="alert">{error}</p> : null}
+      </div>
+      <button
+        type="button"
+        disabled={asking || active !== null}
+        aria-busy={active !== null}
+        onClick={() => {
+          setAsking(true);
+          setError(null);
+          onRun(state.job)
+            .catch((e: Error) => setError(e.message))
+            .finally(() => setAsking(false));
+        }}
+      >
+        {label}
+      </button>
+    </li>
+  );
+}
+
+export function BackgroundJobs({ api }: { api: Api }) {
+  const [jobs, setJobs] = useState<JobState[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(
+    () =>
+      api
+        .jobs()
+        .then((list) => {
+          setJobs(list.jobs);
+          setError(null);
+        })
+        .catch((e: Error) => setError(e.message)),
+    [api],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+  // While a run is queued or running, look again until it has finished.
+  const busy = jobs?.some((j) => j.active !== null) ?? false;
+  useEffect(() => {
+    if (!busy) return;
+    const timer = setInterval(() => void load(), 3_000);
+    return () => clearInterval(timer);
+  }, [busy, load]);
+
+  async function run(job: JobName) {
+    try {
+      await api.runJob(job);
+    } finally {
+      await load();
+    }
+  }
+
+  return (
+    <section aria-label="Background jobs" className="settings-section">
+      <h2>Background jobs</h2>
+      <p className="muted">
+        <small>
+          The schedule runs these every 15 minutes, for every account. Run now does the same work at
+          once; running one twice does no harm.
+        </small>
+      </p>
+      {error ? <p role="alert">{error}</p> : null}
+      {jobs ? (
+        <ul className="job-rows">
+          {jobs.map((state) => (
+            <JobRow key={state.job} state={state} onRun={run} />
+          ))}
+        </ul>
+      ) : error ? null : (
+        <p className="muted">Loading…</p>
+      )}
+    </section>
+  );
+}
