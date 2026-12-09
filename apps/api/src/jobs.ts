@@ -134,7 +134,24 @@ export async function startJob(
   try {
     await env.INGEST.send({ stage: "job", job, runId: id } satisfies JobMessage);
   } catch (error) {
-    await finish(env.DB, id, null, `could not be queued: ${errorText(error)}`);
+    const reason = `could not be queued: ${errorText(error)}`;
+    // Recorded when the database allows; the admin is told either way. A row left queued
+    // counts as lost after RUN_LOST_AFTER_MS.
+    await finish(env.DB, id, null, reason).catch(() => {});
+    const stored = await runById(env.DB, id).catch(() => null);
+    const failed: JobRun = stored ?? {
+      id,
+      job,
+      trigger: "admin",
+      by: null,
+      status: "failed",
+      result: null,
+      error: reason,
+      queuedAt: at,
+      startedAt: null,
+      finishedAt: now(),
+    };
+    return { run: { ...failed, status: "failed", error: reason } };
   }
   const run = await runById(env.DB, id);
   if (!run) throw new Error("the run was not stored");
