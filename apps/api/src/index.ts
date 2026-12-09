@@ -1039,6 +1039,7 @@ api.post("/acquisitions/:id/accept", async (c) => {
   if (acquisition.state !== "pending")
     return c.json({ error: `already ${acquisition.state}` }, 409);
   const accepted = await acceptAcquisition(c.env, c.var.userId, acquisition);
+  if (accepted === "taken") return c.json({ error: "already being accepted" }, 409);
   if (accepted === "gone") return c.json({ error: "the entry is gone" }, 410);
   if ("error" in accepted) return c.json({ error: accepted.error, id: accepted.itemId }, 503);
   return c.json(
@@ -1055,7 +1056,9 @@ api.post("/acquisitions/:id/decline", async (c) => {
   if (acquisition.state === "declined") return c.json(acquisition);
   if (acquisition.state !== "pending")
     return c.json({ error: `already ${acquisition.state}` }, 409);
-  return c.json(await acquisitions.decide(acquisition.id, "declined", null));
+  const declined = await acquisitions.decide(acquisition.id, "declined", null);
+  if (declined === "taken") return c.json({ error: "it is being accepted" }, 409);
+  return c.json(declined);
 });
 
 api.get("/membership", async (c) => c.json(await new Members(c.env.DB, c.var.userId).get()));

@@ -15,6 +15,10 @@ export function touchStatements(
     db
       .prepare("UPDATE items SET touched_at = ? WHERE user_id = ? AND id = ? AND touched_at < ?")
       .bind(at, userId, itemId, at),
-    changeRow(db, userId, "item", itemId, { touchedAt: at }),
+    // Only when touched_at moved: a touch older than the last one changes nothing to sync (#88).
+    changeRow(db, userId, "item", itemId, { touchedAt: at }, "upsert", {
+      sql: "EXISTS (SELECT 1 FROM items WHERE user_id = ? AND id = ? AND touched_at = ?)",
+      bind: [userId, itemId, at],
+    }),
   ];
 }

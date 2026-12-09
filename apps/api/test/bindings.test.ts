@@ -26,6 +26,7 @@ describe("bindings", () => {
       "0017_chat_and_cards.sql",
       "0018_media_captures.sql",
       "0020_bench.sql",
+      "0021_acquisition_claims.sql",
     ]);
   });
 
