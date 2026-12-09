@@ -50,13 +50,21 @@ const ctx = {
 } as unknown as ExecutionContext;
 
 /** Calls the API Worker in-process. */
-export async function call(path: string, init: RequestInit & { cookie?: string } = {}) {
+/**
+ * Calls the API as the web app would. Pass `environment` to swap a binding for this call only:
+ * the files share one runtime, so changing `testEnv` would reach the other files' tests.
+ */
+export async function call(
+  path: string,
+  init: RequestInit & { cookie?: string } = {},
+  environment: Env = testEnv,
+) {
   const headers = new Headers(init.headers);
   if (init.cookie) headers.set("Cookie", init.cookie);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   if (init.method && init.method !== "GET" && !headers.has("Origin"))
     headers.set("Origin", WEB_ORIGIN);
-  return app.fetch(new Request(new URL(path, API), { ...init, headers }), testEnv, ctx);
+  return app.fetch(new Request(new URL(path, API), { ...init, headers }), environment, ctx);
 }
 
 export async function createInvite(expiresInMs = 7 * 24 * 3600_000): Promise<string> {
