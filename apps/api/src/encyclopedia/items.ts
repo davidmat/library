@@ -44,7 +44,7 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
   // "drop", "retire" and "shelve" ask only with the item named ("retire the repo"), or with a bare
   // "it", "this" or "that" (see PRONOUN_ARCHIVE): "drop the second paragraph" is about the page.
   archive:
-    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (the|this|that) (repo|repository|item|article|video|pdf|paper|book)\b/i,
+    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (the|this|that) (repo|repository|item|article|video|pdf|paper|book)(?![\w'’])/i,
   done: /\b(done|finished|mark(ed)? (it |this )?as read)\b/i,
   delete: /\b(delete|remove|trash|bin|get rid of)\b/i,
   collection: /\bcollections?\b/i,
