@@ -12,6 +12,7 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [toReference, setToReference] = useState(false);
   const [over, setOver] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
   const links = linksIn(text);
@@ -55,6 +56,7 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
     const outcome = await saveAll(api, links, files);
     setBusy(false);
     setResult(describe(outcome));
+    setToReference(outcome.reference > 0);
     if (!outcome.failed.length) {
       setText("");
       setFiles([]);
@@ -147,7 +149,11 @@ export function AddDialog({ api, onClose }: { api: Api; onClose: () => void }) {
             </ul>
           ) : null}
         </div>
-        {result ? <p role="status">{result}</p> : null}
+        {result ? (
+          <p role="status">
+            {result} {toReference ? <a href="/?shelf=reference">Open Reference</a> : null}
+          </p>
+        ) : null}
         <div className="page-actions">
           <button type="submit" className="primary" disabled={busy || count === 0}>
             {busy ? "Saving…" : count > 1 ? `Save ${count}` : "Save"}

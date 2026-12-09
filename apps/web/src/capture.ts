@@ -22,6 +22,8 @@ export function isDocument(file: File): boolean {
 
 export interface SaveOutcome {
   saved: string[];
+  /** How many of them went to Reference (repos and tools) rather than Reading. */
+  reference: number;
   failed: { what: string; error: string }[];
   /** Files that are not PDF or EPUB, and so were not sent. */
   skipped: string[];
@@ -34,12 +36,14 @@ export async function saveAll(
   files: File[],
   collectionId?: string,
 ): Promise<SaveOutcome> {
-  const outcome: SaveOutcome = { saved: [], failed: [], skipped: [] };
-  const keep = async (what: string, save: () => Promise<{ id: string }>) => {
+  const outcome: SaveOutcome = { saved: [], reference: 0, failed: [], skipped: [] };
+  const keep = async (what: string, save: () => Promise<{ id: string; type?: string }>) => {
     try {
-      const { id } = await save();
+      const { id, type } = await save();
       if (collectionId) await api.addToCollection(collectionId, id);
       outcome.saved.push(id);
+      // The API files repos and tools in Reference (decision 205); say so where they went.
+      if (type === "repo" || type === "tool") outcome.reference++;
     } catch (e) {
       outcome.failed.push({ what, error: (e as Error).message });
     }
@@ -69,8 +73,15 @@ export function canSave(data: DataTransfer | null): boolean {
 /** A short line on what a save did, for the dialog and the drop overlay. */
 export function describe(outcome: SaveOutcome): string {
   const parts: string[] = [];
-  if (outcome.saved.length)
-    parts.push(`Saved ${outcome.saved.length} item${outcome.saved.length === 1 ? "" : "s"}.`);
+  const n = outcome.saved.length;
+  if (n)
+    parts.push(
+      outcome.reference === 0
+        ? `Saved ${n} item${n === 1 ? "" : "s"}.`
+        : outcome.reference === n
+          ? `Saved ${n === 1 ? "it" : `${n} items`} to Reference.`
+          : `Saved ${n} items, ${outcome.reference} of them to Reference.`,
+    );
   if (outcome.failed.length)
     parts.push(
       `${outcome.failed.length} could not be saved: ${outcome.failed.map((f) => `${f.what} (${f.error})`).join(", ")}.`,
