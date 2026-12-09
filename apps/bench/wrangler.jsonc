@@ -1,0 +1,147 @@
+// The model test bench (docs/test-bench.md, decision 331): its own Worker, D1 database and R2
+// bucket, an admin-only site, and a Workflow per run. It holds no library data: it reaches the API
+// Worker's BenchService entrypoint through the LIBRARY Service Binding. Bindings are repeated per
+// environment because Wrangler does not inherit them. Staging and production D1 IDs are not
+// committed: scripts/provision.ts writes them into this file in the CI workspace only.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "library-bench",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // The datasets and fonts are built from the repository before every deploy and dev run
+  // (scripts/datasets.ts, decision 334).
+  "build": { "command": "pnpm run datasets" },
+  "assets": { "directory": "./dist/assets", "binding": "ASSETS" },
+  "vars": {
+    "ENVIRONMENT": "local",
+    "COMMIT": "local",
+    // This Worker's own origin, where the API's /bench-sign-in sends the ticket (decision 332).
+    "BENCH_ORIGIN": "http://localhost:8791",
+    "API_ORIGIN": "http://localhost:8787",
+    "WEB_ORIGIN": "http://localhost:5173",
+    "AI_GATEWAY_ID": "library",
+    // The judge, the voices that read transcribe cases aloud and the budgets (decisions 335, 336).
+    // Prices are US dollars per million tokens (Aura: per million characters).
+    "BENCH": {
+      "judge": { "model": "openai/gpt-5.5", "price": { "input": 5, "output": 30 } },
+      "voices": {
+        "en": { "model": "@cf/deepgram/aura-2-en", "speaker": "asteria" },
+        "es": { "model": "@cf/deepgram/aura-2-es", "speaker": "celeste" },
+        "price": 30
+      },
+      "budget": { "monthEur": 25, "runEur": 5 },
+      "parallel": 4
+    }
+  },
+  "services": [{ "binding": "LIBRARY", "service": "library-api", "entrypoint": "BenchService" }],
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "library-bench-local",
+      "database_id": "local",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "library-bench-local-media" }],
+  "workflows": [
+    {
+      "binding": "RUNS",
+      "name": "library-bench-run",
+      "class_name": "BenchRun",
+      "limits": { "steps": 25000 }
+    }
+  ],
+  "env": {
+    "staging": {
+      "name": "library-bench-staging",
+      "workers_dev": false,
+      "routes": [{ "pattern": "bench.library.stage.davidmat.com", "custom_domain": true }],
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "COMMIT": "unknown",
+        "BENCH_ORIGIN": "https://bench.library.stage.davidmat.com",
+        "API_ORIGIN": "https://api.library.stage.davidmat.com",
+        "WEB_ORIGIN": "https://library.stage.davidmat.com",
+        "AI_GATEWAY_ID": "library",
+        "BENCH": {
+          "judge": { "model": "openai/gpt-5.5", "price": { "input": 5, "output": 30 } },
+          "voices": {
+            "en": { "model": "@cf/deepgram/aura-2-en", "speaker": "asteria" },
+            "es": { "model": "@cf/deepgram/aura-2-es", "speaker": "celeste" },
+            "price": 30
+          },
+          "budget": { "monthEur": 25, "runEur": 5 },
+          "parallel": 4
+        }
+      },
+      "services": [
+        { "binding": "LIBRARY", "service": "library-api-staging", "entrypoint": "BenchService" }
+      ],
+      "ai": { "binding": "AI" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "library-bench-staging",
+          "database_id": "PROVISIONED_IN_CI",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "library-bench-staging-media" }],
+      "workflows": [
+        {
+          "binding": "RUNS",
+          "name": "library-bench-run-staging",
+          "class_name": "BenchRun",
+          "limits": { "steps": 25000 }
+        }
+      ]
+    },
+    "production": {
+      "name": "library-bench-production",
+      "workers_dev": false,
+      "routes": [{ "pattern": "bench.library.davidmat.com", "custom_domain": true }],
+      "vars": {
+        "ENVIRONMENT": "production",
+        "COMMIT": "unknown",
+        "BENCH_ORIGIN": "https://bench.library.davidmat.com",
+        "API_ORIGIN": "https://api.library.davidmat.com",
+        "WEB_ORIGIN": "https://library.davidmat.com",
+        "AI_GATEWAY_ID": "library",
+        "BENCH": {
+          "judge": { "model": "openai/gpt-5.5", "price": { "input": 5, "output": 30 } },
+          "voices": {
+            "en": { "model": "@cf/deepgram/aura-2-en", "speaker": "asteria" },
+            "es": { "model": "@cf/deepgram/aura-2-es", "speaker": "celeste" },
+            "price": 30
+          },
+          "budget": { "monthEur": 25, "runEur": 5 },
+          "parallel": 4
+        }
+      },
+      "services": [
+        { "binding": "LIBRARY", "service": "library-api-production", "entrypoint": "BenchService" }
+      ],
+      "ai": { "binding": "AI" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "library-bench-production",
+          "database_id": "PROVISIONED_IN_CI",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "library-bench-production-media" }],
+      "workflows": [
+        {
+          "binding": "RUNS",
+          "name": "library-bench-run-production",
+          "class_name": "BenchRun",
+          "limits": { "steps": 25000 }
+        }
+      ]
+    }
+  }
+}

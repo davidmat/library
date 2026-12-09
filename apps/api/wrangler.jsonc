@@ -19,6 +19,7 @@
     // The MCP Worker's origin (apps/mcp): the only place the assistant sign-in hand-off returns to
     // (decision 183).
     "MCP_ORIGIN": "http://localhost:8788",
+    "BENCH_ORIGIN": "http://localhost:8791",
     // The Chrome extension's ID is fixed by the public key in apps/extension/manifest.json.
     "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
     "AI_GATEWAY_ID": "library",
@@ -94,6 +95,7 @@
         "COMMIT": "unknown",
         "WEB_ORIGIN": "https://library.stage.davidmat.com",
         "MCP_ORIGIN": "https://mcp.library.stage.davidmat.com",
+        "BENCH_ORIGIN": "https://bench.library.stage.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
         "AI_GATEWAY_ID": "library",
         // Workload aliases: the default model behind every alias and its price in US dollars per
@@ -166,6 +168,7 @@
         "COMMIT": "unknown",
         "WEB_ORIGIN": "https://library.davidmat.com",
         "MCP_ORIGIN": "https://mcp.library.davidmat.com",
+        "BENCH_ORIGIN": "https://bench.library.davidmat.com",
         "EXTENSION_ORIGINS": "chrome-extension://oggkbdkhnammeockkocgfbfnegonbold",
         "AI_GATEWAY_ID": "library",
         // Workload aliases: the default model behind every alias and its price in US dollars per

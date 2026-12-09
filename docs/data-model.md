@@ -76,7 +76,11 @@ As built in milestone 13 (migration 0017, decisions 268 to 278): cards are the t
 | Job | Pipeline stage state | item, stage, status, attempts, error |
 | Usage | Model spend ledger | user, workload alias, tokens or units, cost, time |
 | AI setting | The model behind a workload alias, set on the admin page; applies to every account | workload alias, model and request options, price, changed by, time |
+| AI setting change | Every change of a workload's model, from the admin page or the model test bench (decision 338) | workload, setting before and after (after empty: back to the default), changed by, source (admin, or the bench run with its score, case count and dataset version), time |
+| Bench sign-in | One-time ticket that signs the admin in to the model test bench (decision 332) | ticket hash, user, state hash, expires, used |
 | Re-embed | Progress of re-embedding one account after the embedding model changed | user, model, kind and cursor reached, done, total, started, finished |
+
+The model test bench keeps its runs in its own D1 database (runs, results, reservations, spend, sessions); `docs/test-bench.md` describes them.
 
 ## Rules
 

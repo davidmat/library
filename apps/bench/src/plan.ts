@@ -1,0 +1,115 @@
+/**
+ * A run's plan: the workloads it tries, the candidates on each, the app's configuration when it
+ * started and the dataset versions it scores against (decision 333).
+ */
+import { WORKLOAD_KIND, type WorkloadConfig, WorkloadSetting } from "@library/ai";
+import { z } from "zod";
+import type { BenchWorkload } from "./cases";
+
+export const Candidate = z.object({
+  /** Unique within the workload: the model name, with `#2` and on when one is tried twice. */
+  key: z.string().min(1),
+  setting: WorkloadSetting,
+  /** The model the workload uses in the app now. */
+  baseline: z.boolean(),
+});
+export type Candidate = z.infer<typeof Candidate>;
+
+export interface Plan {
+  workloads: Partial<Record<BenchWorkload, Candidate[]>>;
+  /** The app's effective configuration when the run started (BenchService.configuration). */
+  base: WorkloadConfig;
+  datasets: Partial<Record<BenchWorkload, { version: string; cases: number }>>;
+  judged: boolean;
+  /** The judge's model when the run is judged: scores are compared only with the same judge. */
+  judgeModel: string | null;
+}
+
+/** What a workload's scores in this run are comparable by: its dataset version, and its judge. */
+export function scoringVersion(
+  plan: Plan,
+  workload: BenchWorkload,
+  judgedWorkloads: readonly string[],
+): string {
+  const version = plan.datasets[workload]?.version ?? "unknown";
+  return plan.judged && plan.judgeModel && judgedWorkloads.includes(workload)
+    ? `${version}/${plan.judgeModel}`
+    : version;
+}
+
+/** A model from the catalogue as a setting of the workload's kind, filled from the current one. */
+export function catalogueSetting(
+  current: WorkloadSetting,
+  entry: { model: string; kind: string; price: { input: number; output: number } } & Record<
+    string,
+    unknown
+  >,
+): WorkloadSetting | null {
+  if (entry.kind !== current.kind) return null;
+  const { label: _l, provider: _p, note: _n, ...fields } = entry;
+  const base = current.kind === "chat" ? { kind: "chat" } : current;
+  const parsed = WorkloadSetting.safeParse({ ...base, ...fields });
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * A typed-in model as a setting of the workload's kind: the name and price from the form, the
+ * other fields (request shape) from the setting the workload uses now.
+ */
+export function typedSetting(
+  current: WorkloadSetting,
+  model: string,
+  price: { input: number; output: number },
+): WorkloadSetting {
+  if (current.kind === "chat") return { kind: "chat", model, price };
+  return WorkloadSetting.parse({ ...current, model, price });
+}
+
+/** Reads `name input output` lines: one typed-in model per line, prices in dollars per million. */
+export function parseTyped(text: string): {
+  models: { model: string; price: { input: number; output: number } }[];
+  errors: string[];
+} {
+  const models: { model: string; price: { input: number; output: number } }[] = [];
+  const errors: string[] = [];
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const [model, input, output, ...rest] = line.split(/\s+/);
+    const price = { input: Number(input), output: Number(output ?? 0) };
+    if (
+      !model ||
+      rest.length ||
+      input === undefined ||
+      !Number.isFinite(price.input) ||
+      !Number.isFinite(price.output) ||
+      price.input < 0 ||
+      price.output < 0
+    ) {
+      errors.push(`"${line}": write the model's name, then its price in and out per million`);
+      continue;
+    }
+    models.push({ model, price });
+  }
+  return { models, errors };
+}
+
+/** The candidates for one workload: the current model first, then the picks, without repeats. */
+export function candidatesFor(
+  workload: BenchWorkload,
+  current: WorkloadSetting,
+  picks: WorkloadSetting[],
+): Candidate[] {
+  const out: Candidate[] = [{ key: current.model, setting: current, baseline: true }];
+  const seen = new Set([JSON.stringify(current)]);
+  for (const pick of picks) {
+    if (pick.kind !== WORKLOAD_KIND[workload]) continue;
+    const id = JSON.stringify(pick);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    let key = pick.model;
+    for (let n = 2; out.some((c) => c.key === key); n++) key = `${pick.model}#${n}`;
+    out.push({ key, setting: pick, baseline: false });
+  }
+  return out;
+}

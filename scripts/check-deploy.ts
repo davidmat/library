@@ -4,10 +4,10 @@
  * 2. the web app's page carries the same commit in its library-commit meta tag;
  * 3. in a real browser, the web app loads and renders the API's commit, which proves the
  *    JavaScript loads and the browser can call the API (CORS included);
- * 4. the MCP Worker's /health reports the expected commit too.
+ * 4. the MCP Worker's and the model test bench's /health report the expected commit too.
  * Retries for up to six minutes while new custom domains and certificates come up: the first
  * production deploy saw TLS fail for about two minutes while its certificate was issued.
- * Usage: node scripts/check-deploy.ts <api-url> <web-url> <commit> [mcp-url]
+ * Usage: node scripts/check-deploy.ts <api-url> <web-url> <commit> [mcp-url] [bench-url]
  */
 import { chromium } from "playwright";
 
@@ -17,10 +17,12 @@ export async function check(
   commit: string,
   fetchImpl = fetch,
   mcpUrl?: string,
+  benchUrl?: string,
 ) {
   for (const [name, url] of [
     ["API", apiUrl],
     ["MCP Worker", mcpUrl],
+    ["Model test bench", benchUrl],
   ] as const) {
     if (!url) continue;
     const health = (await (await fetchImpl(new URL("/health", url))).json()) as {
@@ -63,14 +65,16 @@ export const ATTEMPTS = 36;
 export const RETRY_DELAY_MS = 10_000;
 
 async function main() {
-  const [apiUrl, webUrl, commit, mcpUrl] = process.argv.slice(2);
+  const [apiUrl, webUrl, commit, mcpUrl, benchUrl] = process.argv.slice(2);
   if (!apiUrl || !webUrl || !commit)
-    throw new Error("Usage: check-deploy.ts <api-url> <web-url> <commit> [mcp-url]");
+    throw new Error("Usage: check-deploy.ts <api-url> <web-url> <commit> [mcp-url] [bench-url]");
   for (let attempt = 1; ; attempt++) {
     try {
-      await check(apiUrl, webUrl, commit, fetch, mcpUrl);
+      await check(apiUrl, webUrl, commit, fetch, mcpUrl, benchUrl);
       await checkInBrowser(webUrl, commit);
-      console.log(`API, web app and MCP Worker at ${commit}; the web app renders the API commit`);
+      console.log(
+        `API, web app, MCP Worker and bench at ${commit}; the web app renders the API commit`,
+      );
       return;
     } catch (error) {
       if (attempt >= ATTEMPTS) throw error;
