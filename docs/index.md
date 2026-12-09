@@ -16,6 +16,7 @@ These pages are the `docs/` folder of [davidmat/library](https://github.com/davi
 | [Test corpus](test-corpus.md) | The rules of the extraction test corpus |
 | [Model test bench](test-bench.md) | The design of the bench that compares models on every AI task (planned) |
 | [Cloud setup](cloud-setup.md) | The cloud environment's settings and session prompts |
+| [Connect an assistant](assistants.md) | The Library connector for Claude and ChatGPT, and the Agent Skill that goes with it |
 
 ## What is built today
 

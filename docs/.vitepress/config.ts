@@ -13,6 +13,7 @@ const pages = [
   { text: "Test corpus", link: "/test-corpus" },
   { text: "Model test bench", link: "/test-bench" },
   { text: "Cloud setup", link: "/cloud-setup" },
+  { text: "Connect an assistant", link: "/assistants" },
 ];
 
 export default defineConfig({
