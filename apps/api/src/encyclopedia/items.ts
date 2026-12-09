@@ -295,6 +295,12 @@ export class InstructedActions {
         error:
           "quote the owner's words that give this instruction exactly as they wrote them in the message",
       };
+    // The quote must carry the instruction: most of the instruction's own words are in it.
+    if (!sayTheSame(instruction, quoted))
+      return {
+        error:
+          "the instruction must say what the owner's words say: quote the words that give it, and keep it to them",
+      };
     const line = instruction.trim().replace(/\s+/g, " ");
     if (line.length < 3) return { error: "write the instruction out" };
     const members = new Members(this.db, this.userId);
@@ -320,4 +326,59 @@ export class InstructedActions {
     ]);
     return { ok: true, activityId: id, summary };
   }
+}
+
+/** Words that carry meaning, for comparing an instruction with the owner's words. */
+const LITTLE = new Set([
+  "the",
+  "and",
+  "for",
+  "you",
+  "your",
+  "from",
+  "now",
+  "with",
+  "that",
+  "this",
+  "about",
+  "anything",
+  "always",
+  "any",
+  "are",
+  "not",
+  "all",
+  "into",
+  "out",
+  "its",
+  "it's",
+  "me",
+  "my",
+  "on",
+  "in",
+  "of",
+  "to",
+  "a",
+  "an",
+  "or",
+  "be",
+  "is",
+  "it",
+]);
+function meaningful(text: string): string[] {
+  return (text.toLowerCase().match(/[a-z0-9][a-z0-9.'-]*[a-z0-9]|[a-z0-9]/g) ?? []).filter(
+    (w) => w.length > 2 && !LITTLE.has(w),
+  );
+}
+
+/**
+ * Whether an instruction keeps to the owner's words: at least half of its meaningful words (and
+ * at least one) appear in the quote, by their first five letters so "suggest" and "suggestions"
+ * match.
+ */
+export function sayTheSame(instruction: string, quote: string): boolean {
+  const said = new Set(meaningful(quote).map((w) => w.slice(0, 5)));
+  const asked = meaningful(instruction);
+  if (!asked.length || !said.size) return false;
+  const kept = asked.filter((w) => said.has(w.slice(0, 5))).length;
+  return kept >= 1 && kept * 2 >= asked.length;
 }
