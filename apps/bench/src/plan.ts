@@ -94,7 +94,6 @@ export function parseTyped(text: string): {
   return { models, errors };
 }
 
-/** The candidates for one workload: the current model first, then the picks, without repeats. */
 /** A setting as text with its keys sorted, so the same setting built in another order matches. */
 function sameness(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) =>
@@ -104,6 +103,7 @@ function sameness(value: unknown): string {
   );
 }
 
+/** The candidates for one workload: the current model first, then the picks, without repeats. */
 export function candidatesFor(
   workload: BenchWorkload,
   current: WorkloadSetting,
