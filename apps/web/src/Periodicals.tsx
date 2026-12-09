@@ -178,15 +178,28 @@ export function PeriodicalsPage({ api }: { api: Api }) {
                     type="button"
                     className="source-pick"
                     aria-pressed={filter === source.id}
+                    title={statusLine(source)}
                     onClick={() => setFilter(filter === source.id ? "" : source.id)}
                   >
-                    {source.status === "failing" ? <span className="status-dot failing" /> : null}
+                    {source.status === "failing" ? (
+                      <span className="status-dot failing">
+                        <span className="visually-hidden">Not working: </span>
+                      </span>
+                    ) : null}
                     <span className="source-name">{sourceName(source)}</span>
+                    {source.unreadCount > 0 ? (
+                      <span className="count chip-count" aria-hidden="true">
+                        {source.unreadCount}
+                      </span>
+                    ) : null}
                     <small data-testid="source-status" className="source-status">
                       {statusLine(source)}
                     </small>
                   </button>
                   <Menu label={`More for ${sourceName(source)}`}>
+                    {source.status === "failing" ? (
+                      <p className="menu-note">{statusLine(source)}</p>
+                    ) : null}
                     <button
                       type="button"
                       onClick={() => void run(() => api.checkSource(source.id))}

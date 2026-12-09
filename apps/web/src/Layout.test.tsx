@@ -81,4 +81,20 @@ describe("Dialog", () => {
     expect(document.activeElement).toBe(opener);
     opener.remove();
   });
+
+  it("keeps Tab and Shift+Tab inside", () => {
+    render(
+      <Dialog title="Subscribe" onClose={() => {}}>
+        <input aria-label="Address" />
+        <button type="submit">Go</button>
+      </Dialog>,
+    );
+    const close = screen.getByRole("button", { name: "Close" });
+    const go = screen.getByRole("button", { name: "Go" });
+    go.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(go);
+  });
 });

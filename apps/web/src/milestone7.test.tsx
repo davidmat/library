@@ -161,6 +161,10 @@ describe("Periodicals", () => {
         .getAllByTestId("source-status")
         .map((s) => s.textContent),
     ).toEqual(["2 unread", "Not working: the feed answered 500"]);
+    // On phones the status line is hidden: the failure is still in the button's name and title.
+    const failing = within(subscriptions).getAllByRole("button", { pressed: false })[1];
+    expect(failing?.textContent).toMatch(/^Not working: /);
+    expect(failing?.getAttribute("title")).toBe("Not working: the feed answered 500");
 
     fireEvent.click(screen.getByRole("button", { name: "More entries" }));
     await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(3));

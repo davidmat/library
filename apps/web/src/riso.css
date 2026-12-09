@@ -2716,6 +2716,22 @@ button.source-pick {
   .source-pick .source-status {
     display: none;
   }
+
+  .source-list .source-pick .chip-count {
+    display: inline;
+  }
+}
+
+/* On wide screens the status line under the name already gives the unread count. */
+.source-pick .chip-count {
+  display: none;
+}
+
+.menu-note {
+  color: var(--ink-muted);
+  font-size: 12px;
+  margin: 4px 10px 6px;
+  max-width: 240px;
 }
 
 /* Search (M15 part 6): kind chips, compact filters, quiet result rows with matches marked. */

@@ -126,6 +126,26 @@ describe("search", () => {
     ]);
   });
 
+  it("offers Try again when a search fails, and searches again", async () => {
+    const search = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Search is down."))
+      .mockResolvedValue({ meaning: true, results: [] });
+    const api: Api = { ...emptyApi(), search };
+    render(<Search api={api} />);
+    fireEvent.change(screen.getByLabelText("Search the library"), { target: { value: "x" } });
+    await act(async () => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+    expect(screen.getByRole("alert").textContent).toBe("Search is down.");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await act(async () => {
+      vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS);
+    });
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("shows a starting point before anything is typed", () => {
     render(<Search api={emptyApi()} />);
     expect(screen.getByText(/Search everything you saved/)).toBeTruthy();
