@@ -1,0 +1,77 @@
+{
+  "format": "rss",
+  "title": "Stack Overflow Blog",
+  "siteUrl": "https://stackoverflow.blog/",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "acef05cf-dbca-43b4-bd6d-aedcd8f063e2",
+      "url": "https://stackoverflow.blog/2026/12/08/the-real-economics-of-ai-inference/",
+      "title": "The real economics of AI inference",
+      "author": "Phoebe Sajor",
+      "published": "2026-12-08T08:40:00Z",
+      "words": 61,
+      "start": "Ryan chats with Dan Fu, Senior Vice President of Research at Together AI, about "
+    },
+    {
+      "key": "ae58957c-b5d4-4614-bfad-20d88662833f",
+      "url": "https://stackoverflow.blog/2026/12/07/why-git-blame-is-not-enough-to-trace-a-production-bug/",
+      "title": "Why git blame is not enough to trace a production bug",
+      "author": "Oren Keinan",
+      "published": "2026-12-07T21:39:08Z",
+      "words": 0
+    },
+    {
+      "key": "07d4e201-1f96-4b57-a3a5-fdcf9c723ece",
+      "url": "https://stackoverflow.blog/2026/12/07/ai-won-t-replace-project-managers-but-it-is-reshaping-how-work-gets-done/",
+      "title": "AI won't replace project managers, but it is reshaping how work gets done",
+      "author": "Emim Vigin Lumina",
+      "published": "2026-12-07T17:57:41Z",
+      "words": 16,
+      "start": "Your friendly neighborhood TPM is evolving from a Gantt chart warrior to an AI-a"
+    },
+    {
+      "key": "c5bd8ba5-df10-41c1-87c9-8fc499ca52d1",
+      "url": "https://stackoverflow.blog/2026/12/07/why-most-tabletop-exercises-fail-and-what-an-ai-version-has-to-get-right/",
+      "title": "Why Most Tabletop Exercises Fail, and What an AI Version Has to Get Right",
+      "author": "Muhammad Rizwan",
+      "published": "2026-12-07T17:47:39Z",
+      "words": 0
+    },
+    {
+      "key": "de1f0e50-f5fb-47c8-82b5-e905528e885e",
+      "url": "https://stackoverflow.blog/2026/12/04/large-language-molasses-of-the-agentic-web/",
+      "title": "Escaping the \"large language molasses\" of the agentic web",
+      "author": "Phoebe Sajor",
+      "published": "2026-12-04T08:40:00Z",
+      "words": 51,
+      "start": "Ryan chats with Dr. Robert “Bobby” Blumofe, CTO at Akamai, about preventing the "
+    },
+    {
+      "key": "530f837a-ecae-42d0-bc17-595940b02546",
+      "url": "https://stackoverflow.blog/2026/12/03/making-an-ai-agent-cite-a-source-for-every-claim/",
+      "title": "Making an AI agent cite a source for every claim",
+      "author": "Paolo Montemurro",
+      "published": "2026-12-03T23:07:14Z",
+      "words": 0
+    },
+    {
+      "key": "ef31c69e-9a87-440b-b1d0-e1b7d815be77",
+      "url": "https://stackoverflow.blog/2026/12/02/closing-the-knowledge-loop/",
+      "title": "Closing the knowledge loop",
+      "author": "Caroline Thomas",
+      "published": "2026-12-02T18:19:00Z",
+      "words": 24,
+      "start": "Check out the new features and capabilities now available in Stack Internal and "
+    },
+    {
+      "key": "06007c3d-661a-475e-aa66-db0d983e4bb0",
+      "url": "https://stackoverflow.blog/2026/12/02/how-docusign-s-cto-measures-ai-impact/",
+      "title": "Moving up the value chain: How Docusign’s CTO measures AI impact and builds for deprecation",
+      "author": "Eira May",
+      "published": "2026-12-02T05:40:00Z",
+      "words": 59,
+      "start": "Stack Overflow Director of Platform Engineering Peter O’Connor sits down with Sa"
+    }
+  ]
+}

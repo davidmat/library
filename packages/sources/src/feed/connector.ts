@@ -137,11 +137,11 @@ async function read(
   if (length > MAX_FEED_BYTES) throw new SourceError("the feed is too large", false);
   const bytes = await response.arrayBuffer();
   if (bytes.byteLength > MAX_FEED_BYTES) throw new SourceError("the feed is too large", false);
-  return { body: decode(bytes, response.headers.get("Content-Type")), response };
+  return { body: decodeFeed(bytes, response.headers.get("Content-Type")), response };
 }
 
 /** Text in the charset the server or the XML declaration names; UTF-8 otherwise. */
-function decode(bytes: ArrayBuffer, contentType: string | null): string {
+export function decodeFeed(bytes: ArrayBuffer, contentType: string | null): string {
   const head = new TextDecoder("latin1").decode(bytes.slice(0, 200));
   const charset =
     /charset=["']?([\w-]+)/i.exec(contentType ?? "")?.[1] ??

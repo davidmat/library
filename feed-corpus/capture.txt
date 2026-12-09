@@ -17,10 +17,8 @@ hillelwayne blog https://www.hillelwayne.com/index.xml
 xeiaso blog https://xeiaso.net/blog.rss
 daringfireball blog https://daringfireball.net/feeds/main
 antirez blog http://antirez.com/rss
-rachelbythebay blog https://rachelbythebay.com/w/atom.xml
 drewdevault blog https://drewdevault.com/blog/index.xml
 karpathy blog https://karpathy.github.io/feed.xml
-colah blog https://colah.github.io/rss.xml
 jeffgeerling blog https://www.jeffgeerling.com/blog.xml
 maggieappleton blog https://maggieappleton.com/rss.xml
 overreacted blog https://overreacted.io/rss.xml
@@ -37,7 +35,6 @@ xkcd blog https://xkcd.com/atom.xml
 mitchellh blog https://mitchellh.com/feed.xml
 tonsky blog https://tonsky.me/atom.xml
 stratechery blog https://stratechery.com/feed/
-gwern blog https://gwern.substack.com/feed
 lethain blog https://lethain.com/feeds.xml
 charity-wtf blog https://charity.wtf/feed/
 swyx blog https://www.swyx.io/rss.xml
@@ -77,14 +74,12 @@ huggingface-blog ai https://huggingface.co/blog/feed.xml
 bair-blog ai https://bair.berkeley.edu/blog/feed.xml
 distill ai https://distill.pub/rss.xml
 google-research ai https://research.google/blog/rss/
-thinking-machines ai https://thinkingmachines.ai/blog/index.xml
 arxiv-cs-lg-rss ai https://rss.arxiv.org/rss/cs.LG
 arxiv-cs-cl-atom ai https://rss.arxiv.org/atom/cs.CL
 
 # newsletters
 pragmatic-engineer newsletter https://newsletter.pragmaticengineer.com/feed
 one-useful-thing newsletter https://www.oneusefulthing.org/feed
-import-ai newsletter https://importai.substack.com/feed
 raschka-ahead-of-ai newsletter https://magazine.sebastianraschka.com/feed
 hillelwayne-buttondown newsletter https://buttondown.com/hillelwayne/rss
 tldr-tech newsletter https://tldr.tech/api/rss/tech
@@ -94,7 +89,6 @@ changelog-news newsletter https://changelog.com/news/feed
 hackernews aggregator https://news.ycombinator.com/rss
 hnrss-frontpage aggregator https://hnrss.org/frontpage
 lobsters aggregator https://lobste.rs/rss
-reddit-programming aggregator https://www.reddit.com/r/programming/.rss
 lwn-headlines aggregator https://lwn.net/headlines/newrss
 slashdot aggregator http://rss.slashdot.org/Slashdot/slashdotMain
 planet-postgresql aggregator https://planet.postgresql.org/rss20.xml
@@ -112,7 +106,6 @@ tweakers news https://feeds.feedburner.com/tweakers/mixed
 korben news https://korben.info/feed
 quanta news https://www.quantamagazine.org/feed/
 ieee-spectrum news https://spectrum.ieee.org/feeds/feed.rss
-acm-queue news https://queue.acm.org/rss/feeds/queuecontent.xml
 css-tricks news https://css-tricks.com/feed/
 smashing-magazine news https://www.smashingmagazine.com/feed/
 a-list-apart news https://alistapart.com/main/feed/
@@ -125,7 +118,6 @@ github-tags-sqlite releases https://github.com/sqlite/sqlite/tags.atom
 cloudflare-changelog releases https://developers.cloudflare.com/changelog/rss.xml
 claude-code-changelog releases https://code.claude.com/docs/en/changelog/rss.xml
 python-peps releases https://peps.python.org/peps.rss
-pypi-updates releases https://pypi.org/rss/updates.xml
 github-changelog releases https://github.blog/changelog/feed/
 
 # video, audio and social
@@ -133,7 +125,6 @@ youtube-fireship media https://www.youtube.com/feeds/videos.xml?channel_id=UCsBj
 youtube-playlist-3b1b media https://www.youtube.com/feeds/videos.xml?playlist_id=PLZHQObOWTQDPD3MizzM2xVFitgF8hE_ab
 podcast-changelog media https://changelog.com/podcast/feed
 podcast-syntax media https://feed.syntax.fm/rss
-podcast-latent-space media https://api.substack.com/feed/podcast/1084089.rss
 podcast-oxide media https://feeds.transistor.fm/oxide-and-friends
 mastodon-gargron social https://mastodon.social/@Gargron.rss
 bluesky-simonwillison social https://bsky.app/profile/simonwillison.net/rss

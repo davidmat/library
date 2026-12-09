@@ -1,0 +1,93 @@
+{
+  "format": "json",
+  "title": "Manton Reece",
+  "siteUrl": "https://www.manton.org/",
+  "content": "full",
+  "notes": "Microblog posts without titles, JSON Feed.",
+  "entries": [
+    {
+      "key": "http://manton.micro.blog/2026/12/09/this-blog-post-from-rogue.html",
+      "url": "https://www.manton.org/2026/12/09/this-blog-post-from-rogue.html",
+      "title": null,
+      "author": null,
+      "published": "2026-12-09T16:24:54Z",
+      "words": 48,
+      "start": "This blog post from Rogue Amoeba about SoundSource highlights how over-the-top t",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "http://manton.micro.blog/2026/12/08/spurs-might-win-this-game.html",
+      "url": "https://www.manton.org/2026/12/08/spurs-might-win-this-game.html",
+      "title": null,
+      "author": null,
+      "published": "2026-12-09T05:06:12Z",
+      "words": 23,
+      "start": "Spurs might win this game but it feels costly, with Dylan and Keldon both hurt a"
+    },
+    {
+      "key": "http://manton.micro.blog/2026/12/08/quick-video-to-mark-the.html",
+      "url": "https://www.manton.org/2026/12/08/quick-video-to-mark-the.html",
+      "title": null,
+      "author": null,
+      "published": "2026-12-09T01:28:21Z",
+      "words": 20,
+      "start": "Quick video to mark the first day of the photo challenge, with a little info on "
+    },
+    {
+      "key": "http://manton.micro.blog/2026/12/08/gnome-tree-ornament-for-first.html",
+      "url": "https://www.manton.org/2026/12/08/gnome-tree-ornament-for-first.html",
+      "title": null,
+      "author": null,
+      "published": "2026-12-09T00:50:34Z",
+      "words": 13,
+      "start": "Gnome tree ornament for first day of the Micro.blog photo challenge, “knitted”. ",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "http://manton.micro.blog/2026/12/08/love-seeing-the-knitted-photos.html",
+      "url": "https://www.manton.org/2026/12/08/love-seeing-the-knitted-photos.html",
+      "title": null,
+      "author": null,
+      "published": "2026-12-08T20:22:37Z",
+      "words": 33,
+      "start": "Love seeing the “knitted” photos showing up in my timeline so far. We’ll collect"
+    },
+    {
+      "key": "http://manton.micro.blog/2026/12/08/daniel-jalkut-teases-his-upcoming.html",
+      "url": "https://www.manton.org/2026/12/08/daniel-jalkut-teases-his-upcoming.html",
+      "title": null,
+      "author": null,
+      "published": "2026-12-08T18:29:49Z",
+      "words": 59,
+      "start": "Daniel Jalkut teases his upcoming new Mac app, in the context of writing about A",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "http://manton.micro.blog/2026/12/08/ive-noticed-that-sign-in.html",
+      "url": "https://www.manton.org/2026/12/08/ive-noticed-that-sign-in.html",
+      "title": null,
+      "author": null,
+      "published": "2026-12-08T18:13:12Z",
+      "words": 32,
+      "start": "I’ve noticed that Sign in with Apple seems to frequently lock my Apple account w"
+    },
+    {
+      "key": "http://manton.micro.blog/2026/12/08/updated-microblog-on-the-web.html",
+      "url": "https://www.manton.org/2026/12/08/updated-microblog-on-the-web.html",
+      "title": null,
+      "author": null,
+      "published": "2026-12-08T16:30:00Z",
+      "words": 50,
+      "start": "Updated Micro.blog on the web today with new options for movies. It’s now easier",
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

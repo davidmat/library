@@ -1,0 +1,58 @@
+{
+  "format": "rss",
+  "title": "Quanta Magazine",
+  "siteUrl": "https://www.quantamagazine.org",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://www.quantamagazine.org/?p=169816",
+      "url": "https://www.quantamagazine.org/what-can-we-learn-from-the-absurdity-of-boltzmann-brains-20261207/",
+      "title": "What Can We Learn From the Absurdity of Boltzmann Brains?",
+      "author": "Stephen Ornes",
+      "published": "2026-12-07T15:30:54Z",
+      "words": 69,
+      "start": "I’m troubled by a nightmare that follows from the second law of thermodynamics, ",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.quantamagazine.org/?p=169775",
+      "url": "https://www.quantamagazine.org/they-should-be-dead-how-snow-insects-survive-freezing-temps-20261204/",
+      "title": "‘They Should Be Dead’: How Snow Insects Survive Freezing Temps",
+      "author": "Rohini Subrahmanyam",
+      "published": "2026-12-04T15:16:26Z",
+      "words": 70,
+      "start": "In the early 2000s, Marco Gallio was cross-country skiing in northern Sweden whe",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.quantamagazine.org/?p=169720",
+      "url": "https://www.quantamagazine.org/with-a-counterexample-mathematicians-show-that-its-an-unfair-world-20261202/",
+      "title": "With a Counterexample, Mathematicians Show That It’s an Unfair World",
+      "author": "Erica Klarreich",
+      "published": "2026-12-02T14:55:39Z",
+      "words": 72,
+      "start": "Figuring out how to divvy up goods fairly is, quite literally, a task of biblica",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.quantamagazine.org/?p=169635",
+      "url": "https://www.quantamagazine.org/does-behavior-emerge-from-beyond-the-physical-world-20261130/",
+      "title": "Does Behavior Emerge From Beyond the Physical World?",
+      "author": "Natalie Wolchover",
+      "published": "2026-11-30T15:14:15Z",
+      "words": 78,
+      "start": "“O f all the many unpopular positions I’ve taken over the decades … this one has",
+      "enclosures": 1
+    },
+    {
+      "key": "https://www.quantamagazine.org/?p=169596",
+      "url": "https://www.quantamagazine.org/novel-experiments-expand-the-hunt-for-ultralight-dark-matter-20261125/",
+      "title": "Novel Experiments Expand the Hunt for ‘Ultralight’ Dark Matter",
+      "author": "Jay Bennett",
+      "published": "2026-11-25T14:00:49Z",
+      "words": 70,
+      "start": "For the most part, we are blind to the universe. Almost a century ago — in 1933,",
+      "enclosures": 1
+    }
+  ]
+}

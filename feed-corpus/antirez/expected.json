@@ -1,0 +1,81 @@
+{
+  "format": "rss",
+  "title": "<antirez>",
+  "siteUrl": "http://antirez.com",
+  "content": "full",
+  "notes": "The channel title is the text <antirez>, escaped. Links and titles have spaces around them. Full posts are in description, as text with br tags.",
+  "entries": [
+    {
+      "key": "http://antirez.com/news/172",
+      "url": "http://antirez.com/news/172",
+      "title": "The real AI risk is inside the labs",
+      "author": null,
+      "published": "2026-07-28T09:00:11Z",
+      "words": 1056,
+      "start": "Amodei in his latest blog post wrote a mix of agreeable things and things that I"
+    },
+    {
+      "key": "http://antirez.com/news/171",
+      "url": "http://antirez.com/news/171",
+      "title": "Being Linux Torvalds",
+      "author": null,
+      "published": "2026-07-25T11:20:55Z",
+      "words": 1388,
+      "start": "(This blog post was adapted from the transcription obtained from my YouTube vide"
+    },
+    {
+      "key": "http://antirez.com/news/170",
+      "url": "http://antirez.com/news/170",
+      "title": "Not just development, distribution of software may change as well",
+      "author": null,
+      "published": "2026-07-22T14:52:39Z",
+      "words": 942,
+      "start": "Even if you are as averse to semver as I used to be in the course of my programm"
+    },
+    {
+      "key": "http://antirez.com/news/169",
+      "url": "http://antirez.com/news/169",
+      "title": "Control the ideas, not the code",
+      "author": null,
+      "published": "2026-07-13T11:39:52Z",
+      "words": 1356,
+      "start": "Look at the past history of this blog. There are many blog posts about programmi"
+    },
+    {
+      "key": "http://antirez.com/news/168",
+      "url": "http://antirez.com/news/168",
+      "title": "A new era for software testing",
+      "author": null,
+      "published": "2026-06-07T09:46:06Z",
+      "words": 680,
+      "start": "Automatic programming dramatically speeds up writing software in certain use cas"
+    },
+    {
+      "key": "http://antirez.com/news/167",
+      "url": "http://antirez.com/news/167",
+      "title": "Distributing LLM inference in DwarfStar",
+      "author": null,
+      "published": "2026-05-25T14:54:59Z",
+      "words": 1057,
+      "start": "High end NVIDIA cards, and the server and power needed to run them, cost a lot o"
+    },
+    {
+      "key": "http://antirez.com/news/166",
+      "url": "http://antirez.com/news/166",
+      "title": "Alternatives for the EDIT tool of LLM agents",
+      "author": null,
+      "published": "2026-05-19T07:26:03Z",
+      "words": 651,
+      "start": "EDIT: of course this was already done in the past! I had little doubts but peopl"
+    },
+    {
+      "key": "http://antirez.com/news/165",
+      "url": "http://antirez.com/news/165",
+      "title": "A few words on DS4",
+      "author": null,
+      "published": "2026-05-14T22:22:45Z",
+      "words": 508,
+      "start": "I didn’t expect DwarfStar 4 (https://github.com/antirez/ds4) to become so popula"
+    }
+  ]
+}

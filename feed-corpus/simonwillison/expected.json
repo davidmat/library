@@ -1,0 +1,102 @@
+{
+  "format": "atom",
+  "title": "Simon Willison's Weblog",
+  "siteUrl": "http://simonwillison.net/",
+  "content": "full",
+  "notes": "Whole posts, short and long, in summary with no content element.",
+  "entries": [
+    {
+      "key": "https://simonwillison.net/2026/Dec/9/datasette/",
+      "url": "https://simonwillison.net/2026/Dec/9/datasette/",
+      "title": "datasette 1.0a48",
+      "author": "Simon Willison",
+      "published": "2026-12-09T05:52:48Z",
+      "words": 157,
+      "start": "Release: datasette 1.0a48 Another substantial feature release for the Datasette ",
+      "blocks": [
+        "list"
+      ]
+    },
+    {
+      "key": "https://simonwillison.net/2026/Dec/9/dbshare-town/",
+      "url": "https://simonwillison.net/2026/Dec/9/dbshare-town/",
+      "title": "dbshare.town publishes SQLite databases via AT Protocol and Bluesky",
+      "author": "Simon Willison",
+      "published": "2026-12-09T04:01:29Z",
+      "words": 679,
+      "start": "dbshare.town by Alex Garcia is a neat new platform for sharing SQLite databases ",
+      "blocks": [
+        "code",
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://simonwillison.net/2026/Dec/8/the-datasette-json-api/",
+      "url": "https://simonwillison.net/2026/Dec/8/the-datasette-json-api/",
+      "title": "The Datasette JSON API (Datasette Advent Day 8)",
+      "author": "Simon Willison",
+      "published": "2026-12-08T23:58:28Z",
+      "words": 60,
+      "start": "The Datasette JSON API (Datasette Advent Day 8) A video introduction to the Data"
+    },
+    {
+      "key": "https://simonwillison.net/2026/Dec/8/earshot/",
+      "url": "https://simonwillison.net/2026/Dec/8/earshot/",
+      "title": "Earshot: speech to text that stays on your device",
+      "author": "Simon Willison",
+      "published": "2026-12-08T22:38:00Z",
+      "words": 123,
+      "start": "Earshot: speech to text that stays on your device I wrote about Cohere Transcrip"
+    },
+    {
+      "key": "https://simonwillison.net/2026/Dec/8/anthropic/",
+      "url": "https://simonwillison.net/2026/Dec/8/anthropic/",
+      "title": "Quoting Anthropic",
+      "author": "Simon Willison",
+      "published": "2026-12-08T19:17:25Z",
+      "words": 51,
+      "start": "Starting today, our Usage Policy will prohibit using Claude to develop novel or ",
+      "blocks": [
+        "quote"
+      ]
+    },
+    {
+      "key": "https://simonwillison.net/2026/Dec/8/datasette/",
+      "url": "https://simonwillison.net/2026/Dec/8/datasette/",
+      "title": "datasette 0.65.7",
+      "author": "Simon Willison",
+      "published": "2026-12-08T03:34:43Z",
+      "words": 18,
+      "start": "Release: datasette 0.65.7 Fixed an exception caused by a POST to a non-write can",
+      "blocks": [
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://simonwillison.net/2026/Dec/7/llm/",
+      "url": "https://simonwillison.net/2026/Dec/7/llm/",
+      "title": "The LLM CLI tool with reasoning, OpenAI endpoints, and integration with Datasette (Datasette Advent Day 7)",
+      "author": "Simon Willison",
+      "published": "2026-12-07T23:57:32Z",
+      "words": 201,
+      "start": "The LLM CLI tool with reasoning, OpenAI endpoints, and integration with Datasett",
+      "blocks": [
+        "code"
+      ]
+    },
+    {
+      "key": "https://simonwillison.net/2026/Dec/7/transcribe-2/",
+      "url": "https://simonwillison.net/2026/Dec/7/transcribe-2/",
+      "title": "A web app for running live transcription through Cohere Transcribe 2",
+      "author": "Simon Willison",
+      "published": "2026-12-07T21:46:56Z",
+      "words": 310,
+      "start": "Cohere released their new Transcribe 2 family of speech-to-text models this morn",
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "format": "rss",
+  "title": "cs.LG updates on arXiv.org",
+  "siteUrl": "http://rss.arxiv.org/rss/cs.LG",
+  "content": "full",
+  "entries": [
+    {
+      "key": "oai:arXiv.org:2612.11727v1",
+      "url": "https://arxiv.org/abs/2612.11727",
+      "title": "The Statistical Complexity of Selective State-Space Models",
+      "author": "Akmal Xodarev",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 231,
+      "start": "arXiv:2612.11727v1 Announce Type: new Abstract: Selective state-space models (SS"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11729v1",
+      "url": "https://arxiv.org/abs/2612.11729",
+      "title": "LED-ML: Causal Lens of Layer-wise Energy Dissipation in LLM",
+      "author": "Sudharsan Vijayaraghavan",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 90,
+      "start": "arXiv:2612.11729v1 Announce Type: new Abstract: This paper presents an observabi"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11730v1",
+      "url": "https://arxiv.org/abs/2612.11730",
+      "title": "Atmosphere-Aware Place Discovery: Semantic Urban Mapping with Multimodal Vibe Enrichment",
+      "author": "Mikhail Aizinov, Wanyun Ling, Evgenii Kniazev, Chenxi Liu, Ziyue Li",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 202,
+      "start": "arXiv:2612.11730v1 Announce Type: new Abstract: Current geographic information s"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11731v1",
+      "url": "https://arxiv.org/abs/2612.11731",
+      "title": "Physics-informed unit-normalized selective embedding with harmonic loss for fault identification using vibration and acoustic signals",
+      "author": "Mert Sehri",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 241,
+      "start": "arXiv:2612.11731v1 Announce Type: new Abstract: Induction motors generate vibrat"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11732v1",
+      "url": "https://arxiv.org/abs/2612.11732",
+      "title": "ResRound: Improving Native NVFP4 Training via Sparse Activation Residuals and Activation-Aware Weight Rounding",
+      "author": "LuHan Zhang, Xinrui Yang, Shaohuai Shi",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 257,
+      "start": "arXiv:2612.11732v1 Announce Type: new Abstract: Emerging 4-bit GEMM formats such"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11733v1",
+      "url": "https://arxiv.org/abs/2612.11733",
+      "title": "What Actually Matters in Parameter-Efficient Fine-Tuning? Scale and Placement Dominate Method and Precision Under a Consumer-GPU Budget",
+      "author": "Kanak Anil Malpani (National Institute of Technology Tiruchirappalli)",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 305,
+      "start": "arXiv:2612.11733v1 Announce Type: new Abstract: A practitioner with one consumer"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11735v1",
+      "url": "https://arxiv.org/abs/2612.11735",
+      "title": "Newer Is Not Always Better: The Joint Role of AdamW Moment Histories",
+      "author": "Mingyu Gao, Changhong Cai, Yijun Liu, Qingfu Zhu, Wanxiang Che",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 209,
+      "start": "arXiv:2612.11735v1 Announce Type: new Abstract: Controlled AdamW moment transpla"
+    },
+    {
+      "key": "oai:arXiv.org:2612.11736v1",
+      "url": "https://arxiv.org/abs/2612.11736",
+      "title": "Continual World Models with Historical Distribution Regularization",
+      "author": "Weizhi Nie, Weijie Wang, Hui Wang, Yuting Su",
+      "published": "2026-12-09T05:00:00Z",
+      "words": 181,
+      "start": "arXiv:2612.11736v1 Announce Type: new Abstract: A world model trained once may n"
+    }
+  ]
+}

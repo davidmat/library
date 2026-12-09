@@ -1,0 +1,108 @@
+{
+  "format": "rss",
+  "title": "Computer Things",
+  "siteUrl": "https://buttondown.com/hillelwayne",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://buttondown.com/hillelwayne/archive/my-least-favorite-example-in-software-engineering/",
+      "url": "https://buttondown.com/hillelwayne/archive/my-least-favorite-example-in-software-engineering/",
+      "title": "My Least Favorite Example in Software Engineering",
+      "author": null,
+      "published": "2026-11-19T15:40:32Z",
+      "words": 797,
+      "start": "I'm doing a lightning talk at Brooklyn Web Workers on 11/30! If you're in the ar",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://buttondown.com/hillelwayne/archive/new-article-annual-lfp-charity-discount/",
+      "url": "https://buttondown.com/hillelwayne/archive/new-article-annual-lfp-charity-discount/",
+      "title": "New Article, Annual LFP Charity Discount",
+      "author": null,
+      "published": "2026-11-03T18:06:44Z",
+      "words": 125,
+      "start": "My first blog post for Antithesis is now up! It's called Why Antithesis and is a"
+    },
+    {
+      "key": "https://buttondown.com/hillelwayne/archive/nyc-new-webinar-differential-testing/",
+      "url": "https://buttondown.com/hillelwayne/archive/nyc-new-webinar-differential-testing/",
+      "title": "NYC, New Webinar, Differential Testing",
+      "author": null,
+      "published": "2026-10-22T15:14:05Z",
+      "words": 753,
+      "start": "Been a while! Man, it's so much harder to write essays for a newsletter when I h",
+      "blocks": [
+        "code",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://buttondown.com/hillelwayne/archive/what-tla-can-and-cant-check/",
+      "url": "https://buttondown.com/hillelwayne/archive/what-tla-can-and-cant-check/",
+      "title": "What TLA+ can and can't check",
+      "author": null,
+      "published": "2026-09-30T13:27:03Z",
+      "words": 1607,
+      "start": "Last week Boris Cherny, the inventor of Claude Code, mentioned that Opus was abl",
+      "blocks": [
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://buttondown.com/hillelwayne/archive/the-llms-yearn-for-the-spines/",
+      "url": "https://buttondown.com/hillelwayne/archive/the-llms-yearn-for-the-spines/",
+      "title": "The LLMs yearn for the spines",
+      "author": null,
+      "published": "2026-09-16T19:58:30Z",
+      "words": 763,
+      "start": "Earlier this year I worked on a couple of AI-generated TLA+ specifications, and ",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://buttondown.com/hillelwayne/archive/new-post-a-crash-course-in-predicate-logic/",
+      "url": "https://buttondown.com/hillelwayne/archive/new-post-a-crash-course-in-predicate-logic/",
+      "title": "New Post: A Crash Course in Predicate Logic",
+      "author": null,
+      "published": "2026-09-01T18:30:01Z",
+      "words": 31,
+      "start": "Logic for Programmers has now been out for a month! To celebrate, I'm releasing "
+    },
+    {
+      "key": "https://buttondown.com/hillelwayne/archive/vim-wants-you-to-control-vscode-wants-you-to/",
+      "url": "https://buttondown.com/hillelwayne/archive/vim-wants-you-to-control-vscode-wants-you-to/",
+      "title": "Vim wants you to control, VSCode wants you to consume",
+      "author": null,
+      "published": "2026-08-18T16:26:05Z",
+      "words": 1679,
+      "start": "Newsletter updates were sporadic in July because of two weddings, two conference",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://buttondown.com/hillelwayne/archive/logic-for-programmers-is-done/",
+      "url": "https://buttondown.com/hillelwayne/archive/logic-for-programmers-is-done/",
+      "title": "Logic for Programmers is Done",
+      "author": null,
+      "published": "2026-07-29T15:43:52Z",
+      "words": 136,
+      "start": "It's done. Logic for Programmers is now 1.0 and available in print. Full announc",
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "format": "rss",
+  "title": "Xe Iaso's blog",
+  "siteUrl": "https://xeiaso.net/",
+  "content": "mixed",
+  "entries": [
+    {
+      "key": "https://www.tigrisdata.com/blog/temp-creds/",
+      "url": "https://www.tigrisdata.com/blog/temp-creds/",
+      "title": "Temporary credentials travel with requests",
+      "author": null,
+      "published": "2026-12-01T00:00:00Z",
+      "words": 2181,
+      "start": "Securing your API keys is an annoying affair. We're all guilty of making one big",
+      "content": "full",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-123633/",
+      "url": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-123633/",
+      "title": "\"No way to prevent this\" say users of only language where this regularly happens",
+      "author": null,
+      "published": "2026-11-18T00:00:00Z",
+      "words": 220,
+      "start": "In the hours following the release of CVE-2026-123633 and CVE-2026-123007 for th",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-98432/",
+      "url": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-98432/",
+      "title": "\"No way to prevent this\" say users of only language where this regularly happens",
+      "author": null,
+      "published": "2026-10-29T00:00:00Z",
+      "words": 214,
+      "start": "In the hours following the release of CVE-2026-98432 for the project Linux, site",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-89078/",
+      "url": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-89078/",
+      "title": "\"No way to prevent this\" say users of only language where this regularly happens",
+      "author": null,
+      "published": "2026-10-23T00:00:00Z",
+      "words": 917,
+      "start": "A forlorn businessman resting his head against a wall beside a window. Photo by ",
+      "content": "full",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-93479/",
+      "url": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-93479/",
+      "title": "\"No way to prevent this\" say users of only language where this regularly happens",
+      "author": null,
+      "published": "2026-10-22T00:00:00Z",
+      "words": 724,
+      "start": "In the hours following the release of CVE-2026-93479 for the project NGINX, site",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-94300/",
+      "url": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-94300/",
+      "title": "\"No way to prevent this\" say users of only language where this regularly happens",
+      "author": null,
+      "published": "2026-10-21T00:00:00Z",
+      "words": 220,
+      "start": "In the hours following the release of CVE-2026-94300 for the project BIND 9 name",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-111813/",
+      "url": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-111813/",
+      "title": "\"No way to prevent this\" say users of only language where this regularly happens",
+      "author": null,
+      "published": "2026-10-21T00:00:00Z",
+      "words": 192,
+      "start": "In the hours following the release of CVE-2026-111813 for Apache Traffic Server,",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-111497/",
+      "url": "https://xeiaso.net/shitposts/no-way-to-prevent-this/memory-safety/CVE-2026-111497/",
+      "title": "\"No way to prevent this\" say users of only language where this regularly happens",
+      "author": null,
+      "published": "2026-10-21T00:00:00Z",
+      "words": 203,
+      "start": "In the hours following the release of CVE-2026-111497 for the project Brotli, si",
+      "content": "excerpt"
+    }
+  ]
+}

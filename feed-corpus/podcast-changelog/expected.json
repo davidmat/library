@@ -1,0 +1,113 @@
+{
+  "format": "rss",
+  "title": "The Changelog: Software Development, Open Source",
+  "siteUrl": "https://changelog.com/podcast",
+  "content": "full",
+  "notes": "Episodes carry an audio enclosure, iTunes fields and chapters.",
+  "entries": [
+    {
+      "key": "changelog.com/1/2841",
+      "url": "https://changelog.com/podcast/694",
+      "title": "My wife made me build this (Interview)",
+      "author": null,
+      "published": "2026-12-03T20:00:00Z",
+      "words": 313,
+      "start": "John Nunemaker’s wife asked for a better sign-up tool at a cat cafe. He typed wh",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/1/2840",
+      "url": "https://changelog.com/podcast/693",
+      "title": "Warp bets on the software factory (Interview)",
+      "author": null,
+      "published": "2026-11-24T20:00:00Z",
+      "words": 333,
+      "start": "Zach Lloyd, founder and CEO of Warp, is back to talk about what he calls the com",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/1/2839",
+      "url": "https://changelog.com/podcast/692",
+      "title": "A seminal moment in computing (Interview)",
+      "author": null,
+      "published": "2026-11-20T20:00:00Z",
+      "words": 271,
+      "start": "MG, founder and CEO of WorkOS, is back to talk about leading a company through w",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/1/2838",
+      "url": "https://changelog.com/podcast/691",
+      "title": "Orbin' with Amp (Interview)",
+      "author": null,
+      "published": "2026-11-18T20:00:00Z",
+      "words": 300,
+      "start": "Quinn Slack is back and we’re talking about the next level for Amp. Agents write",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/1/2837",
+      "url": "https://changelog.com/podcast/690",
+      "title": "All your packages are belong to us (Interview)",
+      "author": null,
+      "published": "2026-11-13T03:00:00Z",
+      "words": 240,
+      "start": "AI agents can write the code, choose the packages, and run the install. Who’s ch",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/1/2835",
+      "url": "https://changelog.com/podcast/689",
+      "title": "We now have Kerr’s Law (Interview)",
+      "author": null,
+      "published": "2026-11-04T21:00:00Z",
+      "words": 272,
+      "start": "Dave Kerr created hacker laws, and now he finds himself reviewing agent-written ",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/1/2832",
+      "url": "https://changelog.com/podcast/688",
+      "title": "The future is Postgres (Interview)",
+      "author": null,
+      "published": "2026-10-28T15:00:00Z",
+      "words": 210,
+      "start": "Craig Kerstiens returns to talk about the ever-expanding world of Postgres: a de",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "changelog.com/1/2833",
+      "url": "https://changelog.com/podcast/687",
+      "title": "Building what's next (Interview)",
+      "author": null,
+      "published": "2026-10-22T16:00:00Z",
+      "words": 215,
+      "start": "This week I’m talking with Zeno Rocha, CEO of Resend, about scaling “boring” ema",
+      "blocks": [
+        "list"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "format": "rss",
+  "title": "Krebs on Security",
+  "siteUrl": "https://krebsonsecurity.com",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://krebsonsecurity.com/?p=74762",
+      "url": "https://krebsonsecurity.com/2026/12/microsoft-patches-1300-flaws-warns-of-exchange-zero-day/",
+      "title": "Microsoft Patches 1,300+ Flaws, Warns of Exchange Zero-Day",
+      "author": "BrianKrebs",
+      "published": "2026-12-09T00:42:14Z",
+      "words": 525,
+      "start": "Microsoft today released updates to plug more than 1,300 security holes in Windo",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://krebsonsecurity.com/?p=74306",
+      "url": "https://krebsonsecurity.com/2026/12/lawmakers-probe-data-security-at-id-verification-firms/",
+      "title": "Lawmakers Probe Data Security at ID Verification Firms",
+      "author": "BrianKrebs",
+      "published": "2026-12-02T15:17:48Z",
+      "words": 1068,
+      "start": "Lawmakers in the House and Senate are investigating the data security and privac",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://krebsonsecurity.com/?p=74696",
+      "url": "https://krebsonsecurity.com/2026/11/cto-of-ransomwarehelp-indicted-for-wire-fraud/",
+      "title": "CTO of ‘RansomwareHelp’ Indicted for Wire Fraud",
+      "author": "BrianKrebs",
+      "published": "2026-11-21T00:36:39Z",
+      "words": 1421,
+      "start": "The chief technology officer and co-founder of ransomwarehelp.com, a six year ol",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://krebsonsecurity.com/?p=74672",
+      "url": "https://krebsonsecurity.com/2026/11/attackers-used-optimizely-to-a-b-test-malware-on-top-websites/",
+      "title": "Attackers Used Optimizely to A/B Test Malware on Top Websites",
+      "author": "BrianKrebs",
+      "published": "2026-11-18T02:52:04Z",
+      "words": 1184,
+      "start": "At least 178 top web destinations unwittingly served a variety of malware exploi",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://krebsonsecurity.com/?p=74550",
+      "url": "https://krebsonsecurity.com/2026/11/who-runs-the-ransomware-group-qilin/",
+      "title": "Who Runs the Ransomware Group Qilin?",
+      "author": "BrianKrebs",
+      "published": "2026-11-11T18:06:01Z",
+      "words": 1039,
+      "start": "The cybercrime group Qilin has emerged as the world’s most active ransomware aff",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://krebsonsecurity.com/?p=74619",
+      "url": "https://krebsonsecurity.com/2026/11/microsoft-fixes-nearly-1100-security-vulnerabilities/",
+      "title": "Microsoft Fixes Nearly 1,100 Security Vulnerabilities",
+      "author": "BrianKrebs",
+      "published": "2026-11-10T21:55:03Z",
+      "words": 724,
+      "start": "Microsoft did another four-digit patch drop today, releasing updates to fix almo",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://krebsonsecurity.com/?p=74588",
+      "url": "https://krebsonsecurity.com/2026/11/want-to-rent-an-internet-address-at-the-white-house/",
+      "title": "Want to Rent an Internet Address at the White House?",
+      "author": "BrianKrebs",
+      "published": "2026-11-05T04:36:17Z",
+      "words": 757,
+      "start": "Several staffers at the White House are using computers or mobile devices equipp",
+      "blocks": [
+        "image"
+      ]
+    },
+    {
+      "key": "https://krebsonsecurity.com/?p=74548",
+      "url": "https://krebsonsecurity.com/2026/11/tech-firms-dismantle-botnet-that-turned-1-3m-tv-boxes-into-proxies/",
+      "title": "Tech Firms Dismantle Botnet That Turned 1.3M TV Boxes Into Proxies",
+      "author": "BrianKrebs",
+      "published": "2026-11-03T02:24:31Z",
+      "words": 1257,
+      "start": "Google said today it worked with industry partners to dismantle a botnet made up",
+      "blocks": [
+        "image"
+      ]
+    }
+  ]
+}

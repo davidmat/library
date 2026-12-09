@@ -1,0 +1,80 @@
+{
+  "format": "rss",
+  "title": "Distill",
+  "siteUrl": "https://distill.pub",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://distill.pub/2021/understanding-gnns",
+      "url": "https://distill.pub/2021/understanding-gnns",
+      "title": "Understanding Convolutions on Graphs",
+      "author": null,
+      "published": "2021-09-02T20:00:00Z",
+      "words": 11,
+      "start": "Understanding the building blocks and design choices of graph neural networks."
+    },
+    {
+      "key": "https://distill.pub/2021/gnn-intro",
+      "url": "https://distill.pub/2021/gnn-intro",
+      "title": "A Gentle Introduction to Graph Neural Networks",
+      "author": null,
+      "published": "2021-09-02T20:00:00Z",
+      "words": 16,
+      "start": "What components are needed for building learning algorithms that leverage the st"
+    },
+    {
+      "key": "https://distill.pub/2021/distill-hiatus",
+      "url": "https://distill.pub/2021/distill-hiatus",
+      "title": "Distill Hiatus",
+      "author": null,
+      "published": "2021-07-02T20:00:00Z",
+      "words": 9,
+      "start": "After five years, Distill will be taking a break."
+    },
+    {
+      "key": "https://distill.pub/selforg/2021/adversarial",
+      "url": "https://distill.pub/selforg/2021/adversarial",
+      "title": "Adversarial Reprogramming of Neural Cellular Automata",
+      "author": null,
+      "published": "2021-05-06T20:00:00Z",
+      "words": 10,
+      "start": "Reprogramming Neural CA to exhibit novel behaviour, using adversarial attacks."
+    },
+    {
+      "key": "https://distill.pub/2020/circuits/weight-banding",
+      "url": "https://distill.pub/2020/circuits/weight-banding",
+      "title": "Weight Banding",
+      "author": null,
+      "published": "2021-04-08T20:00:00Z",
+      "words": 18,
+      "start": "Weights in the final layer of common visual models appear as horizontal bands. W"
+    },
+    {
+      "key": "https://distill.pub/2020/circuits/branch-specialization",
+      "url": "https://distill.pub/2020/circuits/branch-specialization",
+      "title": "Branch Specialization",
+      "author": null,
+      "published": "2021-04-05T20:00:00Z",
+      "words": 15,
+      "start": "When a neural network layer is divided into multiple branches, neurons self-orga"
+    },
+    {
+      "key": "https://distill.pub/2021/multimodal-neurons",
+      "url": "https://distill.pub/2021/multimodal-neurons",
+      "title": "Multimodal Neurons in Artificial Neural Networks",
+      "author": null,
+      "published": "2021-03-04T20:00:00Z",
+      "words": 19,
+      "start": "We report the existence of multimodal neurons in artificial neural networks, sim"
+    },
+    {
+      "key": "https://distill.pub/selforg/2021/textures",
+      "url": "https://distill.pub/selforg/2021/textures",
+      "title": "Self-Organising Textures",
+      "author": null,
+      "published": "2021-02-11T20:00:00Z",
+      "words": 10,
+      "start": "Neural Cellular Automata learn to generate textures, exhibiting surprising prope"
+    }
+  ]
+}

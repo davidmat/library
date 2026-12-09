@@ -1,0 +1,121 @@
+{
+  "format": "atom",
+  "title": "ploeh blog",
+  "siteUrl": "https://blog.ploeh.dk",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://blog.ploeh.dk/2026/12/07/quickcheck-property-monotonicity-in-categories",
+      "url": "https://blog.ploeh.dk/2026/12/07/quickcheck-property-monotonicity-in-categories/",
+      "title": "QuickCheck property: Monotonicity in categories",
+      "author": "Mark Seemann",
+      "published": "2026-12-07T06:53:00Z",
+      "words": 2655,
+      "start": "Trouble with exhausted test cases. This article is one of a series on finding pr",
+      "blocks": [
+        "code",
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://blog.ploeh.dk/2026/11/30/a-sandwich-with-extra-data",
+      "url": "https://blog.ploeh.dk/2026/11/30/a-sandwich-with-extra-data/",
+      "title": "A sandwich with extra data",
+      "author": "Mark Seemann",
+      "published": "2026-11-30T06:50:00Z",
+      "words": 2765,
+      "start": "Weighing unnecessary network calls against simplicity and expected cost. Ever si",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://blog.ploeh.dk/2026/11/23/quickcheck-property-monotonicity-in-items",
+      "url": "https://blog.ploeh.dk/2026/11/23/quickcheck-property-monotonicity-in-items/",
+      "title": "QuickCheck property: Monotonicity in items",
+      "author": "Mark Seemann",
+      "published": "2026-11-23T07:53:00Z",
+      "words": 956,
+      "start": "A testing dead end that felt appropriate at the time. This article is one of a s",
+      "blocks": [
+        "code",
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://blog.ploeh.dk/2026/11/16/worse-is-better-asyncawait-versus-syntactic-sugar-for-monadic-composition",
+      "url": "https://blog.ploeh.dk/2026/11/16/worse-is-better-asyncawait-versus-syntactic-sugar-for-monadic-composition/",
+      "title": "Worse is better: async/await versus syntactic sugar for monadic composition",
+      "author": "Mark Seemann",
+      "published": "2026-11-16T07:36:00Z",
+      "words": 2377,
+      "start": "A missed opportunity masquerading as a killer feature. This article is part of a",
+      "blocks": [
+        "code",
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://blog.ploeh.dk/2026/11/09/quickcheck-property-forced-category-limit-applies",
+      "url": "https://blog.ploeh.dk/2026/11/09/quickcheck-property-forced-category-limit-applies/",
+      "title": "QuickCheck property: Forced category limit applies",
+      "author": "Mark Seemann",
+      "published": "2026-11-09T06:37:00Z",
+      "words": 1239,
+      "start": "A continued programming exercise using TDD with PBT. This article is one of a se",
+      "blocks": [
+        "code",
+        "heading",
+        "image"
+      ]
+    },
+    {
+      "key": "https://blog.ploeh.dk/2026/11/02/is-ai-the-next-layer-of-abstraction",
+      "url": "https://blog.ploeh.dk/2026/11/02/is-ai-the-next-layer-of-abstraction/",
+      "title": "Is AI the next layer of abstraction?",
+      "author": "Mark Seemann",
+      "published": "2026-11-02T06:54:00Z",
+      "words": 757,
+      "start": "A question of semantics? With increasing frequency, I come across the notion tha",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://blog.ploeh.dk/2026/10/26/quickcheck-property-uncategorised-bill",
+      "url": "https://blog.ploeh.dk/2026/10/26/quickcheck-property-uncategorised-bill/",
+      "title": "QuickCheck property: Uncategorised bill",
+      "author": "Mark Seemann",
+      "published": "2026-10-26T06:49:00Z",
+      "words": 2088,
+      "start": "Initial API definition and a simple property. This article is one of a series on",
+      "blocks": [
+        "code",
+        "heading"
+      ]
+    },
+    {
+      "key": "https://blog.ploeh.dk/2026/10/19/properties-for-a-budgeting-exercise",
+      "url": "https://blog.ploeh.dk/2026/10/19/properties-for-a-budgeting-exercise/",
+      "title": "Properties for a budgeting exercise",
+      "author": "Mark Seemann",
+      "published": "2026-10-19T06:43:00Z",
+      "words": 871,
+      "start": "Attempting to conjure good properties. Ever since I learned about property-based",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

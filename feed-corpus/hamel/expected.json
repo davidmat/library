@@ -1,0 +1,135 @@
+{
+  "format": "rss",
+  "title": "Hamel's Blog",
+  "siteUrl": "https://hamel.dev/",
+  "content": "mixed",
+  "notes": "Quarto. Whole articles in description, with embedded frames, tables and footnotes.",
+  "entries": [
+    {
+      "key": "https://hamel.dev/blog/posts/decision-model-evals/",
+      "url": "https://hamel.dev/blog/posts/decision-model-evals/",
+      "title": "How To Use Decision Models for Evals",
+      "author": "Hamel Husain, Antaripa Saha",
+      "published": "2026-10-20T07:00:00Z",
+      "words": 3650,
+      "start": "Decision models have exploded onto the scene recently, starting with TypeSafe’s ",
+      "content": "full",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://hamel.dev/blog/posts/claude-auto-evals/",
+      "url": "https://hamel.dev/blog/posts/claude-auto-evals/",
+      "title": "Claude’s new auto eval tool",
+      "author": "Hamel Husain",
+      "published": "2026-09-30T07:00:00Z",
+      "words": 897,
+      "start": "Anthropic released new eval tooling for Claude Code. Their claude-api plugin now",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://hamel.dev/blog/posts/evals-faq/",
+      "url": "https://hamel.dev/blog/posts/evals-faq/",
+      "title": "AI Evals: Everything You Need to Know",
+      "author": "Hamel Husain, Shreya Shankar",
+      "published": "2026-09-18T07:00:00Z",
+      "words": 18317,
+      "start": "This document curates the most common questions Shreya and I received while teac",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote",
+        "table"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://hamel.dev/",
+      "url": "https://hamel.dev/",
+      "title": "AI Product Engineering Notes",
+      "author": null,
+      "published": "2026-08-12T07:00:00Z",
+      "words": 20,
+      "start": "Notes from 13 sessions on evals, context, and systems. 9.5 hours of talks distil",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://hamel.dev/",
+      "url": "https://hamel.dev/",
+      "title": "Do Automated Evals Work?",
+      "author": null,
+      "published": "2026-07-11T07:00:00Z",
+      "words": 14,
+      "start": "We compared 100 human annotated traces against automated eval systems. Here's wh",
+      "content": "excerpt"
+    },
+    {
+      "key": "https://hamel.dev/blog/posts/eval-smell/",
+      "url": "https://hamel.dev/blog/posts/eval-smell/",
+      "title": "“It’s Hard to Eval” Is a Product Smell",
+      "author": "Hamel Husain",
+      "published": "2026-06-29T07:00:00Z",
+      "words": 3637,
+      "start": "For the past 3 years, AI evals have been my professional focus.1 The most common",
+      "content": "full",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://hamel.dev/blog/posts/revenge/",
+      "url": "https://hamel.dev/blog/posts/revenge/",
+      "title": "The Revenge of the Data Scientist",
+      "author": "Hamel Husain",
+      "published": "2026-03-26T07:00:00Z",
+      "words": 1600,
+      "start": "Is the heyday of the data scientist over? The Harvard Business Review once calle",
+      "content": "full",
+      "blocks": [
+        "heading",
+        "image",
+        "list",
+        "quote"
+      ],
+      "enclosures": 1
+    },
+    {
+      "key": "https://hamel.dev/blog/posts/evals-skills/",
+      "url": "https://hamel.dev/blog/posts/evals-skills/",
+      "title": "Evals Skills for Coding Agents",
+      "author": "Hamel Husain, Shreya Shankar",
+      "published": "2026-03-02T08:00:00Z",
+      "words": 405,
+      "start": "Today, Shreya Shankar and I are publishing evals skills, a set of skills for AI ",
+      "content": "full",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "quote",
+        "table"
+      ],
+      "enclosures": 1
+    }
+  ]
+}

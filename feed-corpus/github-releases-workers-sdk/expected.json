@@ -1,0 +1,119 @@
+{
+  "format": "atom",
+  "title": "Release notes from workers-sdk",
+  "siteUrl": "https://github.com/cloudflare/workers-sdk/releases",
+  "content": "full",
+  "notes": "Release notes as HTML with lists and code.",
+  "entries": [
+    {
+      "key": "tag:github.com,2008:Repository/426659329/wrangler@4.172.1",
+      "url": "https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.172.1",
+      "title": "wrangler@4.172.1",
+      "author": "workers-devprod",
+      "published": "2026-12-08T23:42:14Z",
+      "words": 202,
+      "start": "Patch Changes #17452 005ac6c Thanks @dario-piotrowicz! - Reject cross-origin bro",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Repository/426659329/wrangler@4.172.0",
+      "url": "https://github.com/cloudflare/workers-sdk/releases/tag/wrangler%404.172.0",
+      "title": "wrangler@4.172.0",
+      "author": "workers-devprod",
+      "published": "2026-12-08T18:27:12Z",
+      "words": 849,
+      "start": "Minor Changes #17304 96ed5b3 Thanks @gpanders! - Open a shell in a Container wit",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Repository/426659329/miniflare@5.20261207.1",
+      "url": "https://github.com/cloudflare/workers-sdk/releases/tag/miniflare%405.20261207.1",
+      "title": "miniflare@5.20261207.1",
+      "author": "workers-devprod",
+      "published": "2026-12-08T23:41:54Z",
+      "words": 79,
+      "start": "Minor Changes #17452 005ac6c Thanks @dario-piotrowicz! - Support authenticating ",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Repository/426659329/miniflare@5.20261207.0",
+      "url": "https://github.com/cloudflare/workers-sdk/releases/tag/miniflare%405.20261207.0",
+      "title": "miniflare@5.20261207.0",
+      "author": "workers-devprod",
+      "published": "2026-12-08T18:26:39Z",
+      "words": 314,
+      "start": "Minor Changes #17425 a75bf21 Thanks @petebacondarwin! - Remove the launchBrowser",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Repository/426659329/create-cloudflare@2.75.6",
+      "url": "https://github.com/cloudflare/workers-sdk/releases/tag/create-cloudflare%402.75.6",
+      "title": "create-cloudflare@2.75.6",
+      "author": "workers-devprod",
+      "published": "2026-12-08T18:26:45Z",
+      "words": 283,
+      "start": "Patch Changes #17402 9419530 Thanks @dependabot! - Update dependencies of \"creat",
+      "blocks": [
+        "heading",
+        "list",
+        "table"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Repository/426659329/@cloudflare/workers-utils@0.63.0",
+      "url": "https://github.com/cloudflare/workers-sdk/releases/tag/%40cloudflare%2Fworkers-utils%400.63.0",
+      "title": "@cloudflare/workers-utils@0.63.0",
+      "author": "workers-devprod",
+      "published": "2026-12-08T18:27:09Z",
+      "words": 345,
+      "start": "Minor Changes #17394 d45921e Thanks @WalshyDev! - Add the otlp binding An OTLP b",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Repository/426659329/@cloudflare/workers-auth@0.19.5",
+      "url": "https://github.com/cloudflare/workers-sdk/releases/tag/%40cloudflare%2Fworkers-auth%400.19.5",
+      "title": "@cloudflare/workers-auth@0.19.5",
+      "author": "workers-devprod",
+      "published": "2026-12-08T18:26:54Z",
+      "words": 86,
+      "start": "Patch Changes #17450 bf8dcea Thanks @dependabot! - Update DEFAULT_COMPAT_DATE to",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "tag:github.com,2008:Repository/426659329/@cloudflare/vitest-plugin@1.11.1",
+      "url": "https://github.com/cloudflare/workers-sdk/releases/tag/%40cloudflare%2Fvitest-plugin%401.11.1",
+      "title": "@cloudflare/vitest-plugin@1.11.1",
+      "author": "workers-devprod",
+      "published": "2026-12-08T23:41:56Z",
+      "words": 6,
+      "start": "Patch Changes Updated dependencies [005ac6c]: miniflare@5.20261207.1",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    }
+  ]
+}

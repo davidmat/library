@@ -1,0 +1,87 @@
+{
+  "format": "rss",
+  "title": "Stripe Blog",
+  "siteUrl": "https://stripe.com/blog",
+  "content": "excerpt",
+  "entries": [
+    {
+      "key": "https://stripe.com/blog/analyzing-quadrillions-of-tokens-processed-on-openrouter-2026",
+      "url": "https://stripe.com/blog/analyzing-quadrillions-of-tokens-processed-on-openrouter-2026",
+      "title": "What 3.13 quadrillion tokens processed on OpenRouter show about the AI economy in 2026",
+      "author": null,
+      "published": "2026-12-08T00:00:00Z",
+      "words": 33,
+      "start": "OpenRouter analyzed quadrillions of tokens used across 209 billion requests from",
+      "enclosures": 1
+    },
+    {
+      "key": "https://stripe.com/blog/pqc",
+      "url": "https://stripe.com/blog/pqc",
+      "title": "Securing internet commerce with post-quantum cryptography (PQC)",
+      "author": null,
+      "published": "2026-12-03T00:00:00Z",
+      "words": 45,
+      "start": "To balance the urgency of PQC migration with the reliability Stripe users expect"
+    },
+    {
+      "key": "https://stripe.com/blog/launch-global-cards-faster-with-stripes-managed-stablecoin-card-program",
+      "url": "https://stripe.com/blog/launch-global-cards-faster-with-stripes-managed-stablecoin-card-program",
+      "title": "Launch global cards faster with Stripe’s managed stablecoin card program",
+      "author": null,
+      "published": "2026-12-02T00:00:00Z",
+      "words": 26,
+      "start": "Today, we’re introducing a managed stablecoin card program that gives businesses",
+      "enclosures": 1
+    },
+    {
+      "key": "https://stripe.com/blog/custom-software-specialized-workflows-and-other-new-growth-paths-from-saas-platform-summit",
+      "url": "https://stripe.com/blog/custom-software-specialized-workflows-and-other-new-growth-paths-from-saas-platform-summit",
+      "title": "Custom software, specialized workflows, and other new growth paths from SaaS Platform Summit",
+      "author": null,
+      "published": "2026-11-23T00:00:00Z",
+      "words": 38,
+      "start": "SaaS platforms have long built for specific verticals. Now AI makes it practical",
+      "enclosures": 1
+    },
+    {
+      "key": "https://stripe.com/blog/give-your-agents-controlled-access-to-analyze-your-data-and-move-funds",
+      "url": "https://stripe.com/blog/give-your-agents-controlled-access-to-analyze-your-data-and-move-funds",
+      "title": "Give your agents controlled access to analyze your data and move funds",
+      "author": null,
+      "published": "2026-11-19T00:00:00Z",
+      "words": 33,
+      "start": "Stripe Treasury now lets agents transfer funds, convert currencies, and pay vend",
+      "enclosures": 1
+    },
+    {
+      "key": "https://stripe.com/blog/analyze-your-stripe-data-directly-with-your-agent",
+      "url": "https://stripe.com/blog/analyze-your-stripe-data-directly-with-your-agent",
+      "title": "Analyze your Stripe data directly with your agent",
+      "author": null,
+      "published": "2026-11-05T00:00:00Z",
+      "words": 33,
+      "start": "You can now use natural language to create an investor slide deck highlighting w",
+      "enclosures": 1
+    },
+    {
+      "key": "https://stripe.com/blog/stripe-on-stripe-what-we-learned-moving-1b-in-vendor-payments-to-global-payouts",
+      "url": "https://stripe.com/blog/stripe-on-stripe-what-we-learned-moving-1b-in-vendor-payments-to-global-payouts",
+      "title": "Stripe on Stripe: What we learned moving $1B in vendor payments to Global Payouts",
+      "author": null,
+      "published": "2026-10-30T00:00:00Z",
+      "words": 38,
+      "start": "In early 2026, we began moving our vendor payments to Global Payouts, Stripe’s p",
+      "enclosures": 1
+    },
+    {
+      "key": "https://stripe.com/blog/how-the-fastest-growing-enterprises-on-stripe-scale-globally",
+      "url": "https://stripe.com/blog/how-the-fastest-growing-enterprises-on-stripe-scale-globally",
+      "title": "How the fastest-growing enterprises on Stripe scale globally",
+      "author": null,
+      "published": "2026-10-27T00:00:00Z",
+      "words": 33,
+      "start": "Despite slower global economic growth and greater geopolitical fragmentation, th",
+      "enclosures": 1
+    }
+  ]
+}

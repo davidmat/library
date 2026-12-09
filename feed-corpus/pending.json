@@ -1,0 +1,14 @@
+{
+  "a-list-apart": "An entry with two dc:creator elements keeps only the first author.",
+  "arxiv-cs-cl-atom": "Atom entries that name their authors in dc:creator get no author.",
+  "cloudflare-blog": "Entries with several dc:creator elements keep only the first author.",
+  "daringfireball": "A link whose href holds &amp; keeps it undecoded, so the entry's address is wrong.",
+  "github-blog": "Entries with several dc:creator elements keep only the first author.",
+  "hamel": "Entries with several dc:creator elements keep only the first author.",
+  "podcast-syntax": "Episodes that name their author only in itunes:author get no author.",
+  "python-peps": "An author written as \"Name (address)\" keeps the address.",
+  "slashdot": "rdf:about holds &amp; undecoded, so the entry's key differs from its address.",
+  "vercel-blog": "Atom entries with several author elements keep only the first.",
+  "youtube-fireship": "The description in media:group is not read, so entries have no content.",
+  "youtube-playlist-3b1b": "The description in media:group is not read, so entries have no content."
+}

@@ -1,0 +1,122 @@
+{
+  "format": "rss",
+  "title": "WebKit",
+  "siteUrl": "https://webkit.org",
+  "content": "full",
+  "entries": [
+    {
+      "key": "https://webkit.org/?p=18646",
+      "url": "https://webkit.org/blog/18646/global-privacy-control-gpc-webkit-api/",
+      "title": "Global Privacy Control (GPC) WebKit API",
+      "author": null,
+      "published": "2026-11-18T23:25:25Z",
+      "words": 275,
+      "start": "As of iOS, iPadOS, visionOS, and macOS 27, there is now a WebKit API to enable G",
+      "blocks": [
+        "code",
+        "heading",
+        "list",
+        "quote"
+      ]
+    },
+    {
+      "key": "https://webkit.org/?p=18652",
+      "url": "https://webkit.org/blog/18652/release-notes-for-safari-technology-preview-257/",
+      "title": "Release Notes for Safari Technology Preview 257",
+      "author": null,
+      "published": "2026-11-18T22:31:35Z",
+      "words": 4113,
+      "start": "Safari Technology Preview Release 257 is now available for download for macOS Go",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://webkit.org/?p=18621",
+      "url": "https://webkit.org/blog/18621/introducing-spatial-css-a-developer-preview/",
+      "title": "Introducing spatial CSS: A developer preview",
+      "author": null,
+      "published": "2026-11-16T23:45:44Z",
+      "words": 1474,
+      "start": "Safari on visionOS 27.3 comes with an important update: a limited feature previe",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://webkit.org/?p=18608",
+      "url": "https://webkit.org/blog/18608/safari-on-apple-homeview/",
+      "title": "Safari on Apple HomeView",
+      "author": null,
+      "published": "2026-11-13T21:00:25Z",
+      "words": 727,
+      "start": "It’s not every day our browser begins a life on a whole new platform. Now, Safar",
+      "blocks": [
+        "code",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://webkit.org/?p=18602",
+      "url": "https://webkit.org/blog/18602/release-notes-for-safari-technology-preview-256/",
+      "title": "Release Notes for Safari Technology Preview 256",
+      "author": null,
+      "published": "2026-11-05T00:09:57Z",
+      "words": 4116,
+      "start": "Safari Technology Preview Release 256 is now available for download for macOS Go",
+      "blocks": [
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://webkit.org/?p=18541",
+      "url": "https://webkit.org/blog/18541/introducing-adaptive-dark-mode/",
+      "title": "Introducing Adaptive Dark Mode",
+      "author": null,
+      "published": "2026-11-03T18:00:35Z",
+      "words": 1053,
+      "start": "We’re excited to announce Adaptive Dark Mode in Safari 27.3 beta. When enabled b",
+      "blocks": [
+        "heading",
+        "image",
+        "list"
+      ]
+    },
+    {
+      "key": "https://webkit.org/?p=18515",
+      "url": "https://webkit.org/blog/18515/webkit-features-for-safari-27-2/",
+      "title": "WebKit Features for Safari 27.2",
+      "author": null,
+      "published": "2026-10-26T18:30:01Z",
+      "words": 1207,
+      "start": "Safari 27.2 is here, refining Customizable Select, renaming a Grid Lanes propert",
+      "blocks": [
+        "code",
+        "heading",
+        "list"
+      ]
+    },
+    {
+      "key": "https://webkit.org/?p=18486",
+      "url": "https://webkit.org/blog/18486/webkit-features-for-safari-27-1/",
+      "title": "WebKit Features for Safari 27.1",
+      "author": null,
+      "published": "2026-10-23T17:00:59Z",
+      "words": 1320,
+      "start": "Today iPhone Duo arrives, and with it, Safari 27.1. The “big news” here is no ne",
+      "blocks": [
+        "code",
+        "heading",
+        "image",
+        "list",
+        "table"
+      ]
+    }
+  ]
+}
