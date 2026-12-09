@@ -382,7 +382,11 @@ export class Librarian extends DurableObject<Env> {
         cost,
         run.id,
       );
+    // A call no run can be named for still counts in the ledger; say so, so cost per article is not
+    // read too low without a trace of why.
+    if (!run) console.warn("a model call could not be tied to a run", { cost });
     traced("librarian.model_call", {
+      "library.unattributed": !run,
       "librarian.run_id": run?.id,
       "librarian.run_kind": run?.kind,
       "gen_ai.request.model": message.model,
@@ -409,6 +413,27 @@ export class Librarian extends DurableObject<Env> {
   }
 
   private readonly scoring = new Map<string, Promise<void>>();
+
+  /**
+   * Scores every run that has ended without being scored: the fallback when the wait that scores
+   * a run as it ends was lost to an eviction or a deploy. Called whenever a run starts.
+   */
+  async scoreFinished(): Promise<number> {
+    const rows = this.ctx.storage.sql
+      .exec<{ id: string; session: string; operation_id: string }>(
+        "SELECT id, session, operation_id FROM librarian_runs WHERE scored_at IS NULL ORDER BY created_at LIMIT 20",
+      )
+      .toArray();
+    let scored = 0;
+    for (const row of rows) {
+      const session = this.harness.session(row.session);
+      if (await session.busy()) continue;
+      const result = await session.wait(row.operation_id);
+      await this.finishRun(row.id, result.status);
+      scored++;
+    }
+    return scored;
+  }
 
   private async scoreRun(runId: string, status: string): Promise<void> {
     const row = this.ctx.storage.sql
@@ -541,7 +566,7 @@ export class Librarian extends DurableObject<Env> {
       operationId,
       entry: { kind: `app.${ROLE_OF[kind]}.${kind}`, data: { runId } },
     });
-    // Best effort: the run is scored when it ends; `settle` scores it too if this is lost.
+    // The run is scored when it ends; if this wait is lost, `scoreFinished` scores it when the next run starts.
     this.ctx.waitUntil(
       this.harness
         .session(session.id)
@@ -555,6 +580,8 @@ export class Librarian extends DurableObject<Env> {
   /** Runs a task (the `AgentRuntime.run` of this implementation). */
   async run(userId: string, task: AgentTask, operationId?: string): Promise<RunReceipt> {
     this.remember(userId);
+    // A run whose end was not seen (the object was evicted while waiting) is scored now.
+    this.ctx.waitUntil(this.scoreFinished().catch(() => {}));
     const opId = operationId ?? `${task.kind}:${newId()}`;
     switch (task.kind) {
       case "review":

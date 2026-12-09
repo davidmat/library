@@ -137,6 +137,27 @@ describe("a scored run", () => {
     expect((await runs(cookie)).runs).toHaveLength(1);
   });
 
+  it("scores a finished run without anyone waiting on it", async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(
+      cookie,
+      "https://example.com/queues",
+      article("Backpressure", ["Backpressure tells the producer to slow down."]),
+    );
+    recorded([{ text: "Nothing to write." }]);
+    await runtime.run(id, { kind: "compile" }, "compile:unwatched");
+    const stub = librarian(id);
+    // Wait for the run to end without `settle`, which would score it itself.
+    for (let i = 0; i < 100 && (await stub.runs()).some((r) => r.busy); i++)
+      await new Promise((r) => setTimeout(r, 20));
+    await stub.scoreFinished();
+    const list = await runs(cookie);
+    expect(list.runs).toEqual([expect.objectContaining({ kind: "compile", status: "done" })]);
+    // Nothing is left to score, and scoring again adds nothing.
+    expect(await stub.scoreFinished()).toBe(0);
+    expect((await runs(cookie)).runs).toHaveLength(1);
+  });
+
   it("lists only the caller's runs", async () => {
     const { cookie } = await createUser();
     const list = await runs(cookie);
