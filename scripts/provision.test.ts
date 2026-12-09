@@ -1,6 +1,13 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type Api, provision, resourcesFor, withDatabaseId, withKvIds } from "./provision.ts";
+import {
+  type Api,
+  liveDatabase,
+  provision,
+  resourcesFor,
+  withDatabaseId,
+  withKvIds,
+} from "./provision.ts";
 
 const config = readFileSync(new URL("../apps/api/wrangler.jsonc", import.meta.url), "utf8");
 const mcpConfig = readFileSync(new URL("../apps/mcp/wrangler.jsonc", import.meta.url), "utf8");
@@ -195,6 +202,18 @@ describe("provision, moving the database (decision 390)", () => {
       /library-staging/,
     );
     expect(calls.filter((c) => !c.startsWith("GET"))).toEqual([]);
+  });
+});
+
+describe("liveDatabase", () => {
+  it("names the database the live Worker is bound to, even mid-move", async () => {
+    const { api } = fakeAccount({ live: "west-id" });
+    expect(await liveDatabase(api, "library-api-staging")).toBe("west-id");
+  });
+
+  it("refuses when the Worker is not deployed", async () => {
+    const { api } = fakeAccount({});
+    await expect(liveDatabase(api, "library-api-staging")).rejects.toThrow(/not deployed/);
   });
 });
 

@@ -267,8 +267,28 @@ export function withKvIds(configText: string, environment: string, ids: Record<s
   return text;
 }
 
+/**
+ * The D1 database the live Worker is bound to, for a job that writes to the database the app
+ * uses now (the first invite) and must not create or copy anything.
+ */
+export async function liveDatabase(api: Api, worker: string): Promise<string> {
+  const live = await api("GET", `/workers/scripts/${worker}/settings`);
+  const bindings =
+    live.status === 200
+      ? ((live.result as { bindings?: { type: string; id?: string; database_id?: string }[] })
+          .bindings ?? [])
+      : [];
+  const d1 = bindings.find((b) => b.type === "d1");
+  const id = d1?.id ?? d1?.database_id;
+  if (!id) throw new Error(`${worker} is not deployed with a D1 database yet`);
+  return id;
+}
+
 async function main() {
-  const [environment, configPath = "apps/api/wrangler.jsonc"] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  // --live: only write the database the live Worker uses; create, copy and delete nothing.
+  const lookup = args.includes("--live");
+  const [environment, configPath = "apps/api/wrangler.jsonc"] = args.filter((a) => a !== "--live");
   if (environment !== "staging" && environment !== "production") {
     throw new Error("Usage: node scripts/provision.ts <staging|production> [wrangler.jsonc]");
   }
@@ -279,6 +299,13 @@ async function main() {
 
   const configText = readFileSync(configPath, "utf8");
   const resources = resourcesFor(configText, environment);
+  if (lookup) {
+    if (!resources.worker) throw new Error(`No Worker name for ${environment}`);
+    const id = await liveDatabase(cloudflareApi(token, accountId), resources.worker);
+    writeFileSync(configPath, withDatabaseId(configText, environment, id));
+    console.log(`Wrote ${resources.worker}'s live database ID into ${configPath}`);
+    return;
+  }
   const { databaseId, kvIds } = await provision(
     cloudflareApi(token, accountId),
     resources,
