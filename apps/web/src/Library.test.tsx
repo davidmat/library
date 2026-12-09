@@ -240,6 +240,27 @@ describe("Library views", () => {
     window.history.replaceState(null, "", "/");
   });
 
+  it("drops a Collection filter whose Collection is gone (PR 104 review)", async () => {
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    const listCollections = vi.fn(async () => ({
+      collections: [{ id: "c1", name: "Distributed systems" } as never],
+    }));
+    render(
+      <Library
+        api={fakeApi({ listItems, listCollections })}
+        me={me}
+        view="all"
+        initialFilter={{ collection: "gone" }}
+      />,
+    );
+    await screen.findByRole("option", { name: "Distributed systems" });
+    await act(async () => {});
+    expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE });
+    expect(window.location.search).toBe("?shelf=all");
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("filters All by Collection", async () => {
     const listItems = vi.fn(async () => ({ items: [], next: null }));
     const listCollections = vi.fn(async () => ({

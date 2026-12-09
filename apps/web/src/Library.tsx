@@ -354,7 +354,17 @@ export function Library({
   useEffect(() => {
     if (view !== "all") return;
     api.listCollections().then(
-      (list) => setCollections(list.collections),
+      (list) => {
+        setCollections(list.collections);
+        // A Collection from the address or the saved filter that no longer exists is dropped.
+        setFilter((current) => {
+          if (!current.collection || list.collections.some((c) => c.id === current.collection))
+            return current;
+          const next = without(current, "collection");
+          keepFilter(next);
+          return next;
+        });
+      },
       () => setCollections([]),
     );
   }, [api, view]);
