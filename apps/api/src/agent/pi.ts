@@ -823,7 +823,11 @@ export class Librarian extends DurableObject<Env> {
     if (!(await this.admits("insights")))
       return { runId, status: "done", reason: "budget: no insights above 80%" };
     const moved = result.moved.map((m) => `- [item:${m.itemId}] ${m.title}`).join("\n");
-    const evidence = await libraryEvidence(env.DB, this.userId());
+    const evidence = await libraryEvidence(
+      env.DB,
+      this.userId(),
+      await avoidedSubjects(env.DB, this.userId()),
+    );
     await this.submit(
       "insights",
       `insights:${operationId}`,
@@ -902,10 +906,7 @@ export class Librarian extends DurableObject<Env> {
           }\n  ${(e.summary ?? "").slice(0, 300)}`,
       )
       .join("\n");
-    const evidence = await libraryEvidence(env.DB, userId, [
-      ...avoided.filter((i) => i.kind === "topic").map((i) => i.key),
-      ...membership.settings.exclusions,
-    ]);
+    const evidence = await libraryEvidence(env.DB, userId, await avoidedSubjects(env.DB, userId));
     return this.submit(
       "periodicals",
       operationId,
@@ -956,11 +957,7 @@ export class Librarian extends DurableObject<Env> {
       ...topics.map((t) => `- Topic: ${t}`),
       ...written.map((i) => `- Interest from Membership: ${i}`),
     ].join("\n");
-    // Material on a Topic the owner avoids or a subject Membership excludes is never a seed.
-    const evidence = await libraryEvidence(env.DB, userId, [
-      ...interests.filter((i) => i.kind === "topic" && i.weight <= -0.5).map((i) => i.key),
-      ...membership.settings.exclusions,
-    ]);
+    const evidence = await libraryEvidence(env.DB, userId, await avoidedSubjects(env.DB, userId));
     return this.submit(
       "discover",
       operationId,
@@ -1389,4 +1386,17 @@ function traced(name: string, attributes: Record<string, string | number | boole
   } catch {
     // Tracing is not available (an older runtime): the scores are still in D1.
   }
+}
+
+/**
+ * What a run's evidence leaves out (decision 460): Topics the owner avoids (weight -0.5 or less)
+ * and the subjects Membership excludes, so such material is never a seed for a card or a search.
+ */
+async function avoidedSubjects(db: D1Database, userId: string): Promise<string[]> {
+  const members = new Members(db, userId);
+  const [membership, interests] = await Promise.all([members.get(), members.interests()]);
+  return [
+    ...interests.filter((i) => i.kind === "topic" && interestWeight(i) <= -0.5).map((i) => i.key),
+    ...membership.settings.exclusions,
+  ];
 }
