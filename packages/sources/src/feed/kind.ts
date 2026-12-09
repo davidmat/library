@@ -29,7 +29,7 @@ const UNIFORM_RATIO = 1.35;
 const TRUNCATED = [
   /\b(?:read the full (?:story|article|post)|read full (?:story|article|post)|continue reading|keep reading)\b[^.!?\n]{0,40}[.!?»→›]?\s*(?:comments)?$/iu,
   /\b(?:are|is) best (?:seen|viewed|read) on the (?:website|site|web)\.?$/iu,
-  /\bsource$/iu,
+  /(?:^|\n)\s*source\s*$/iu,
 ];
 /** An ellipsis at the end, unless it shortens an address. */
 const ELLIPSIS = /(\S*)\s*(?:…|\.\.\.|\[…\]|\[\.\.\.\]|\[&hellip;\])\s*\)?$/u;

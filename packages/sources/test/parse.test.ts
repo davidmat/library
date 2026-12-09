@@ -305,6 +305,20 @@ describe("full, excerpt or none (decision 440)", () => {
     expect(kinds(`<description>${words}.</description>`)[0]).toBe("full");
   });
 
+  it("takes a closing Source link on its own line as a teaser, not a post ending in the word", () => {
+    const words = Array.from({ length: 300 }, (_, i) => `word${i}`).join(" ");
+    expect(
+      kinds(
+        `<description><![CDATA[<p>${words}.</p><p><a href="/a">Source</a></p>]]></description>`,
+      )[0],
+    ).toBe("excerpt");
+    expect(
+      kinds(
+        `<description><![CDATA[<p>${words} and the code is open source</p>]]></description>`,
+      )[0],
+    ).toBe("full");
+  });
+
   it("classes a post with headings or code in its content as full", () => {
     expect(
       kinds(
