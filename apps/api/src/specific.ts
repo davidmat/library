@@ -143,13 +143,13 @@ export async function anchorsOf(
   refs: readonly { type: string; id: string }[],
 ): Promise<Anchor[]> {
   const query: Record<AnchorType, string> = {
-    item: `SELECT COALESCE(title, '') || ' ' || url || ' ' || COALESCE((SELECT json_extract(r.data, '$') FROM renditions r WHERE r.user_id = items.user_id AND r.item_id = items.id AND r.kind = 'summary' AND r.deleted_at IS NULL), '') AS text
+    item: `SELECT COALESCE(NULLIF(TRIM(title), ''), url) || ' ' || COALESCE((SELECT json_extract(r.data, '$') FROM renditions r WHERE r.user_id = items.user_id AND r.item_id = items.id AND r.kind = 'summary' AND r.deleted_at IS NULL), '') AS text
            FROM items WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
     highlight: `SELECT h.quote || ' ' || COALESCE(i.title, '') || ' ' || COALESCE((SELECT n.body FROM notes n WHERE n.user_id = h.user_id AND n.target_type = 'highlight' AND n.target_id = h.id AND n.deleted_at IS NULL LIMIT 1), '') AS text
            FROM highlights h JOIN items i ON i.id = h.item_id WHERE h.user_id = ? AND h.id = ? AND h.deleted_at IS NULL`,
     page: "SELECT title || ' ' || summary AS text FROM pages WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
     entry:
-      "SELECT COALESCE(title, '') || ' ' || url || ' ' || COALESCE(summary, '') AS text FROM entries WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+      "SELECT COALESCE(NULLIF(TRIM(title), ''), url) || ' ' || COALESCE(summary, '') AS text FROM entries WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
     collection:
       "SELECT name AS text FROM collections WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
   };
@@ -192,6 +192,8 @@ const EMPTY = new Set(
     .split(/\s+/)
     .filter(Boolean),
 );
+
+const LATIN = /\p{Script=Latin}/u;
 
 /** A light plural stem, so "queues" mentions "queue" and "retries" mentions "retry". */
 function stem(word: string): string {
@@ -274,9 +276,13 @@ export async function specificity(
   for (const name of input.topicNames ?? [])
     for (const word of distinctiveWords(name)) topicWords.add(word);
   const said = distinctiveWords(input.words, topicWords);
-  const mentions = anchors.filter((a) =>
-    [...distinctiveWords(a.text, topicWords)].some((w) => said.has(w)),
-  );
+  const mentions = anchors.filter((a) => {
+    const words = [...distinctiveWords(a.text, topicWords)];
+    // Material with no distinctive word in Latin script (a Chinese or Japanese title and no
+    // summary yet) cannot be matched against an English card, so it is not held against it.
+    if (!words.some((w) => LATIN.test(w))) return true;
+    return words.some((w) => said.has(w));
+  });
   if (!mentions.length)
     return "the text never says which of the things it cites it is about; name the idea, claim, person or tool from them that it builds on, in words the owner will recognise";
   return null;

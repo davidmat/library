@@ -93,6 +93,31 @@ describe("specificity", () => {
     ).toMatch(/builds on/);
   });
 
+  it("does not hold an English card against material in a script it cannot match", async () => {
+    const { id: userId } = await createUser();
+    const chinese = await addItem(userId, "深度学习的未来");
+    const german = await addItem(userId, "Die Zukunft der Arbeit");
+    expect(
+      await specificity(env.DB, userId, {
+        words: "This essay predicts where deep learning goes next.",
+        refs: [{ type: "item", id: chinese }],
+      }),
+    ).toBeNull();
+    // Latin-script material is still checked.
+    expect(
+      await specificity(env.DB, userId, {
+        words: "A piece about something else entirely.",
+        refs: [{ type: "item", id: german }],
+      }),
+    ).toMatch(/never says which/);
+    expect(
+      await specificity(env.DB, userId, {
+        words: "Answers Die Zukunft der Arbeit on remote work.",
+        refs: [{ type: "item", id: german }],
+      }),
+    ).toBeNull();
+  });
+
   it("matches plurals and ignores the vocabulary of generic suggestions", () => {
     expect([...distinctiveWords("Both are about queues and retries.")]).toEqual(["queue", "retry"]);
     expect([
