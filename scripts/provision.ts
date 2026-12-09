@@ -148,7 +148,8 @@ async function moveDatabase(
     // A copy the live Worker uses is the library now. One it does not use is made again while it
     // has taken no writes since the copy (a deploy that copied and then failed: the old database
     // stayed live and moved on). One that took writes was live once (a rollback past the move),
-    // so a person decides. Nothing here deletes a database that may have taken writes.
+    // so a person decides. Nothing here deletes a database that may have taken writes. A data
+    // migration on the copy also reads as a write: that case stops too, on the safe side.
     let bindings: { type: string; id?: string; database_id?: string }[] = [];
     if (worker) {
       const live = await api("GET", `/workers/scripts/${worker}/settings`);
@@ -163,7 +164,7 @@ async function moveDatabase(
       if (changed === null || changed.length > 0)
         throw new Error(
           `D1 ${name} exists but is not live, and ${changed ? `took writes after it was copied, in: ${changed.join(", ")}` : "does not say what it was copied from"}. ` +
-            `Decide which holds the library: delete ${name} to copy ${move.from} again, or deploy to put it live.`,
+            `Decide which holds the library: delete ${name} to copy ${move.from} again (as after a failed deploy whose migrations changed rows), or deploy to put it live.`,
         );
       // It never served the library, so the old database is the newer one: copy it again.
       log(`D1 ${name}: not live and never written to; copying ${move.from} again`);
