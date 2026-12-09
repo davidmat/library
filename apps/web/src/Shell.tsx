@@ -22,7 +22,7 @@ const GROUPS: [string, Place[]][] = [
     "Read",
     [
       { href: "/", label: "Library", icon: "library", count: "reading" },
-      { href: "/periodicals", label: "Periodicals", icon: "feed", count: "unread" },
+      { href: "/periodicals", label: "Periodicals", icon: "periodicals", count: "unread" },
     ],
   ],
   ["Know", [{ href: "/encyclopedia", label: "Encyclopedia", icon: "book" }]],
@@ -39,7 +39,7 @@ const GROUPS: [string, Place[]][] = [
 /** The phone's tab bar: the iOS app's five (design system), Chat and the Bulletin as one. */
 const TABS: { href: string; label: string; icon: IconName; also?: string }[] = [
   { href: "/", label: "Library", icon: "library" },
-  { href: "/periodicals", label: "Periodicals", icon: "feed" },
+  { href: "/periodicals", label: "Periodicals", icon: "periodicals" },
   { href: "/encyclopedia", label: "Encyclopedia", icon: "book" },
   { href: "/chat", label: "Librarian", icon: "chat", also: "/bulletin" },
 ];

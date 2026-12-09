@@ -40,6 +40,11 @@ jobs:
         env:
           TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
         run: pnpm exec turbo run typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+      # Boundary tests read other packages' sources, which --affected does not follow: a change in
+      # apps/web alone once broke @library/sources' test on main only, and every deploy after it.
+      - name: Boundary tests (read other packages' sources)
+        if: github.event_name == 'pull_request'
+        run: pnpm --filter @library/sources test
       # The MCP server against the official conformance suite, current specification revision
       # (decision 173). Runs the API Worker locally with wrangler dev; no Cloudflare credentials.
       - name: MCP conformance
