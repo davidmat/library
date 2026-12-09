@@ -227,6 +227,24 @@ describe("capturing an image in the reading view", () => {
         })
       ).status,
     ).toBe(409);
+    expect(
+      (
+        await capture(cookie, itemId, {
+          kind: "image",
+          source: DIAGRAM,
+          image: { mediaType: "image/png", data: "not*base64" },
+        })
+      ).status,
+    ).toBe(422);
+    expect(
+      (
+        await capture(cookie, itemId, {
+          kind: "image",
+          source: DIAGRAM,
+          image: { mediaType: "image/png", data: "PGgxPmhpPC9oMT4=" },
+        })
+      ).status,
+    ).toBe(422);
     expect((await capture(cookie, itemId, { kind: "video_moment", at: 3 })).status).toBe(409);
     expect((await capture(cookie, "nope", { kind: "video_moment", at: 3 })).status).toBe(404);
     expect(

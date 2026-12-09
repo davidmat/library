@@ -59,13 +59,43 @@ export function assetPath(source: string): string | null {
 }
 
 export function base64Bytes(data: string): Uint8Array {
-  const binary = atob(data);
+  let binary: string;
+  try {
+    binary = atob(data);
+  } catch {
+    throw new CaptureError("the image is not valid base64", 422);
+  }
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
 
 type StoredImage = { bytes: Uint8Array; mediaType: string };
+
+/** Whether the bytes start the way an image of that type does, so a stored type is never a lie. */
+export function looksLike(bytes: Uint8Array, mediaType: string): boolean {
+  const starts = (...signature: number[]) => signature.every((b, i) => bytes[i] === b);
+  const ascii = (from: number, text: string) =>
+    [...text].every((c, i) => bytes[from + i] === c.charCodeAt(0));
+  switch (mediaType) {
+    case "image/png":
+      return starts(0x89, 0x50, 0x4e, 0x47);
+    case "image/jpeg":
+      return starts(0xff, 0xd8, 0xff);
+    case "image/gif":
+      return ascii(0, "GIF8");
+    case "image/webp":
+      return ascii(0, "RIFF") && ascii(8, "WEBP");
+    case "image/avif":
+      return ascii(4, "ftyp");
+    case "image/svg+xml": {
+      const head = new TextDecoder().decode(bytes.subarray(0, 1024)).trimStart();
+      return head.startsWith("<") && /<svg[\s>]/i.test(new TextDecoder().decode(bytes));
+    }
+    default:
+      return false;
+  }
+}
 
 function imageType(contentType: string | null | undefined): string | null {
   const type = contentType?.split(";")[0]?.trim().toLowerCase() ?? "";
@@ -128,6 +158,7 @@ export async function fetchImage(
   if (length > MAX_CAPTURE_BYTES) throw new CaptureError("the image is too large", 413);
   const bytes = await readCapped(response, MAX_CAPTURE_BYTES);
   if (!bytes) throw new CaptureError("the image is too large", 413);
+  if (!looksLike(bytes, mediaType)) throw new CaptureError("the address is not an image", 422);
   return { bytes, mediaType };
 }
 
@@ -276,6 +307,8 @@ export async function createCapture(
     : null;
   if (image && image.bytes.byteLength > MAX_CAPTURE_BYTES)
     throw new CaptureError("the image is too large", 413);
+  if (image && !looksLike(image.bytes, image.mediaType))
+    throw new CaptureError("the image is not the type it says", 422);
 
   let quote = "";
   let time: TimeRange | null = null;
