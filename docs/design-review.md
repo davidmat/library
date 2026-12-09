@@ -40,7 +40,7 @@ Each entry names what is wrong in interaction, hierarchy and feel, then the desi
 
 ### The Library and its tabs
 
-- Interaction: three action pills on every row; no keyboard way to move along rows; Delete only on Stacks rows; the All view has no filters yet (decision 255).
+- Interaction: three action pills on every row; no keyboard way to move along rows; Delete only on Stacks rows; the All view had no filters (decision 255; added in decision 309).
 - Hierarchy: the Up next rail is five big offset cards competing with the list; the list rows are as loud as Up next. Counts are on the tabs, which is right.
 - Feel: busy. GoodLinks and Feedbin both show a list as quiet rows with hairline dividers.
 - Design: rows are plain, separated by hairlines: title, then site, type and age in muted ink, then the thin progress bar. On hover or focus a row shows its one primary move (Done on Reading, Move to Reading on Stacks) and a More menu with the rest (Archive, Keep as reference, Add to Collection, Delete). On a phone the More button is always there and the primary move is in the menu. Up next becomes one quiet rail with numbered entries and its reason; only the first entry gets the offset card. The All view gets the filters of decision 255 as a row of chips (shelf, type) above the list. The build commits move to Membership.

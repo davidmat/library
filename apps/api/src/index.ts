@@ -216,14 +216,20 @@ api.post("/uploads", async (c) => {
 api.get("/items", async (c) => {
   const query = ItemQuery.safeParse(c.req.query());
   if (!query.success) return c.json({ error: "invalid request", issues: query.error.issues }, 400);
-  const { limit = 100, before, shelf, view } = query.data;
+  const { limit = 100, before, shelf, type, collection, view } = query.data;
   if (view === "deleted")
     return c.json({
       items: await new Deletion(c.env.DB, c.var.userId).listDeleted(limit),
       next: null,
     } satisfies ItemList);
   try {
-    return c.json(await new Library(c.env.DB, c.var.userId).listItems(limit, before, shelf));
+    return c.json(
+      await new Library(c.env.DB, c.var.userId).listItems(limit, before, {
+        shelf,
+        type,
+        collection,
+      }),
+    );
   } catch (error) {
     if (error instanceof RangeError) return c.json({ error: error.message }, 400);
     throw error;
