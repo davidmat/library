@@ -256,6 +256,10 @@ export async function compareDatabases(api: Api, aId: string, bId: string): Prom
   ).rows.map(([type, name, tbl_name, sql]) => ({ type, name, tbl_name, sql }) as SchemaRow);
   const differing: string[] = [];
   for (const { name } of plan(schema).tables) {
+    // Migrations run on the copy before the deploy that puts it live, so a failed deploy leaves
+    // the copy ahead of the old database here by design. Tables and columns the copy gained are
+    // not compared either, because the list comes from the old database.
+    if (name === "d1_migrations") continue;
     const columns = (await a.rows("SELECT name FROM pragma_table_info(?)", [name])).rows.map(
       ([column]) => quoteName(String(column)),
     );

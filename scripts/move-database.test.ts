@@ -155,7 +155,21 @@ describe("copyDatabase", () => {
     from.prepare("UPDATE items SET title = 'Renamed' WHERE id = 'i1'").run();
     from.prepare("INSERT INTO d1_migrations (name) VALUES ('0003_late.sql')").run();
     expect(await changedSinceCopy(api, "west", copied)).toEqual(["d1_migrations", "items"]);
-    expect(await compareDatabases(api, "west", "europe")).toEqual(["d1_migrations", "items"]);
+    expect(await compareDatabases(api, "west", "europe")).toEqual(["items"]);
+  });
+
+  it("does not count what migrations added to a copy that is not live yet", async () => {
+    const to = new DatabaseSync(":memory:");
+    const api = fakeD1({ west: source(), europe: to });
+    await copyDatabase(api, "west", "europe", () => {});
+    // The deploy applied a migration to the copy, then failed before the copy went live.
+    to.exec(`
+      INSERT INTO d1_migrations (name) VALUES ('0004_next.sql');
+      CREATE TABLE added (id TEXT PRIMARY KEY);
+      INSERT INTO added VALUES ('a1');
+      ALTER TABLE items ADD COLUMN added TEXT DEFAULT 'x';
+    `);
+    expect(await compareDatabases(api, "west", "europe")).toEqual([]);
   });
 
   it("stops when the source changed while it copied", async () => {
