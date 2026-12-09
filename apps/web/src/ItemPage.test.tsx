@@ -442,4 +442,54 @@ describe("reader states (milestone 15)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { level: 1, name: "On sums" })).toBeTruthy();
   });
+  it("puts the details in a rail after the text, in order, with a Details link to it", async () => {
+    await open(
+      fakeApi({
+        getEnrichment: vi.fn(async (itemId: string) => ({
+          itemId,
+          summary: "Sums of a list.",
+          keyPoints: [],
+          whyItMatters: null,
+          tags: [],
+          topics: [],
+        })),
+      }),
+    );
+    const rail = screen.getByRole("complementary", { name: "Details" });
+    expect(rail.id).toBe("item-rail");
+    const link = within(screen.getByRole("navigation", { name: "Item" })).getByRole("link", {
+      name: "Details",
+    });
+    expect(link.getAttribute("href")).toBe("#item-rail");
+    await within(rail).findByText("Sums of a list.");
+    const order = [...rail.querySelectorAll(".rail-heading")].map((h) => h.textContent);
+    expect(order).toEqual(["Summary", "Highlights and notes", "Collections", "Settings"]);
+  });
+
+  it("offers Capture a region in the toolbar for a PDF", async () => {
+    render(
+      <ItemPage
+        api={fakeApi({
+          getItem: vi.fn(async () => ({ ...ITEM, type: "pdf" as const })),
+          layout: vi.fn(() => new Promise<never>(() => {})),
+          file: vi.fn(() => new Promise<never>(() => {})),
+        })}
+        itemId="item1"
+      />,
+    );
+    const bar = await screen.findByRole("navigation", { name: "Item" });
+    expect(within(bar).getByRole("button", { name: "Capture a region" })).toBeTruthy();
+  });
+
+  it("hides the toolbar's moves once the item is deleted, with Undo", async () => {
+    await open(fakeApi({ deleteItem: vi.fn(async () => {}) }));
+    const bar = screen.getByRole("navigation", { name: "Item" });
+    fireEvent.click(within(bar).getByRole("button", { name: "More for this item" }));
+    await act(async () => {
+      fireEvent.click(within(bar).getByRole("button", { name: "Delete" }));
+    });
+    expect(within(bar).queryByRole("button", { name: "Done" })).toBeNull();
+    expect(within(bar).queryByRole("button", { name: "More for this item" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
 });
