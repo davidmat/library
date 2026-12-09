@@ -9,3 +9,7 @@ WHERE taken_at IS NOT NULL
     SELECT 1 FROM pages p
     WHERE p.user_id = encyclopedia_pending.user_id AND p.kind <> 'source' AND p.revision > 0
   );
+
+-- A compile run that fails or is cut off gives its material back (decision 420), at most
+-- `MAX_GIVE_BACKS` times per mark; new material on the same item or page starts the count again.
+ALTER TABLE encyclopedia_pending ADD COLUMN given_back INTEGER NOT NULL DEFAULT 0;

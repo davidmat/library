@@ -25,7 +25,7 @@ export function pendingStatements(
         `INSERT INTO encyclopedia_pending (id, user_id, target_type, target_id, reason, created_at)
          VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT (user_id, target_type, target_id)
-         DO UPDATE SET reason = excluded.reason, created_at = excluded.created_at, taken_at = NULL`,
+         DO UPDATE SET reason = excluded.reason, created_at = excluded.created_at, taken_at = NULL, given_back = 0`,
       )
       .bind(newId(), userId, targetType, targetId, reason, at),
     db.prepare("UPDATE users SET encyclopedia_activity_at = ? WHERE id = ?").bind(at, userId),
@@ -76,24 +76,40 @@ export async function takePending(
     .run();
 }
 
+/** How often one mark is given back before it stays taken, so a run that always fails stops. */
+export const MAX_GIVE_BACKS = 3;
+
 /**
  * Gives back what a compile run took in at `takenAt`, when the run failed or was cut off (issue
- * #142). A mark taken again or set again since then is left alone.
+ * #142), at most `MAX_GIVE_BACKS` times per mark. A mark taken again or set again since then is
+ * left alone. Returns how many marks stay taken because they reached the limit.
  */
 export async function givePendingBack(
   db: D1Database,
   userId: string,
   ids: string[],
   takenAt: number,
-): Promise<void> {
-  if (!ids.length) return;
-  await db
-    .prepare(
-      `UPDATE encyclopedia_pending SET taken_at = NULL
-       WHERE user_id = ? AND taken_at = ? AND id IN (${ids.map(() => "?").join(", ")})`,
-    )
-    .bind(userId, takenAt, ...ids)
-    .run();
+): Promise<{ givenBack: number; kept: number }> {
+  if (!ids.length) return { givenBack: 0, kept: 0 };
+  const marks = ids.map(() => "?").join(", ");
+  const [given, kept] = await db.batch([
+    db
+      .prepare(
+        `UPDATE encyclopedia_pending SET taken_at = NULL, given_back = given_back + 1
+         WHERE user_id = ? AND taken_at = ? AND given_back < ? AND id IN (${marks})`,
+      )
+      .bind(userId, takenAt, MAX_GIVE_BACKS, ...ids),
+    db
+      .prepare(
+        `SELECT COUNT(*) AS n FROM encyclopedia_pending
+         WHERE user_id = ? AND taken_at = ? AND given_back >= ? AND id IN (${marks})`,
+      )
+      .bind(userId, takenAt, MAX_GIVE_BACKS, ...ids),
+  ]);
+  return {
+    givenBack: given?.meta.changes ?? 0,
+    kept: (kept?.results[0] as { n: number } | undefined)?.n ?? 0,
+  };
 }
 
 /**

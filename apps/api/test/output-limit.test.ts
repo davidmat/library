@@ -85,10 +85,10 @@ it("migration 0033 gives back taken material only where the Librarian has writte
   ]);
   await applyD1Migrations(db, migrations.slice(at, at + 1));
   const { results } = await db
-    .prepare("SELECT user_id, taken_at FROM encyclopedia_pending ORDER BY user_id")
+    .prepare("SELECT user_id, taken_at, given_back FROM encyclopedia_pending ORDER BY user_id")
     .all();
   expect(results).toEqual([
-    { user_id: "empty", taken_at: null },
-    { user_id: "written", taken_at: T + 1 },
+    { user_id: "empty", taken_at: null, given_back: 0 },
+    { user_id: "written", taken_at: T + 1, given_back: 0 },
   ]);
 });

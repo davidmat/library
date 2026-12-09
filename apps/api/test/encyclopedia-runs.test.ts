@@ -21,6 +21,7 @@ import { AGENT_MAX_TOKENS } from "../src/agent/output-limit";
 import { agentRuntime } from "../src/agent/runtime";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
 import { Comments } from "../src/encyclopedia/comments";
+import { MAX_GIVE_BACKS } from "../src/encyclopedia/pending";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
@@ -244,6 +245,19 @@ describe("the compile run", () => {
     await runtime.run(id, { kind: "compile" }, "compile:cut-off");
     await settleAll(id);
     expect(await open(id)).toBe(1);
+  });
+
+  it(`gives material back at most ${MAX_GIVE_BACKS} times, so a run that always fails stops`, async () => {
+    const { id, cookie } = await createUser();
+    await saveAndProcess(cookie, "https://example.com/always-cut-off", ARCHIVING);
+    for (let attempt = 1; attempt <= MAX_GIVE_BACKS + 1; attempt++) {
+      faux.setResponses([
+        fauxAssistantMessage("I will write the page on", { stopReason: "length" }),
+      ]);
+      await runtime.run(id, { kind: "compile" }, `compile:always-cut-off-${attempt}`);
+      await settleAll(id);
+      expect(await open(id), `after attempt ${attempt}`).toBe(attempt <= MAX_GIVE_BACKS ? 1 : 0);
+    }
   });
 });
 

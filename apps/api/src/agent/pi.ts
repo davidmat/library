@@ -467,8 +467,13 @@ export class Librarian extends DurableObject<Env> {
     if (!row || row.scored_at || row.kind !== "compile" || !row.pending) return;
     if (status === "done" && !row.cut_off) return;
     const { ids, at } = JSON.parse(row.pending) as { ids: string[]; at: number };
-    await givePendingBack(this.hostEnv().DB, this.userId(), ids, at);
-    console.warn("a compile run gave its material back", { runId, status, cutOff: row.cut_off });
+    const result = await givePendingBack(this.hostEnv().DB, this.userId(), ids, at);
+    console.warn("a compile run gave its material back", {
+      runId,
+      status,
+      cutOff: row.cut_off,
+      ...result,
+    });
   }
 
   /**
