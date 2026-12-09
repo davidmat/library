@@ -1,0 +1,117 @@
+# Model test bench
+
+Last updated: 09/12/2026
+
+The model test bench lets the owner have any model try any AI task the app performs, on material from the test corpus, and compare quality, cost and speed side by side (epic [#77](https://github.com/davidmat/library/issues/77), decision 244). This file is its design. It is planned: until the implementation pull requests are merged, models are scored by the "Evaluate models" workflow (decision 243).
+
+The screens are drawn on the "Model test bench design" canvas: https://claude.ai/artifact/S2ysDmpPLqSGrgiJ99QVNf (decision 330).
+
+## What the owner can do
+
+- **Start a run.** Pick workloads, then the models to try on each: from `apps/api/config/models.json`, or any model name the gateway knows, typed in with its price per million tokens in and out (the form does not start a run with an unpriced model). The model each workload uses now is always included, so every run has a baseline. Set the run's budget; the page shows an estimate from list prices first.
+- **Watch it.** A run works in the background and survives closing the page. Its page shows cases done, money spent against the run's budget, and per workload and model the score so far, cost, median time and failures. Stop ends it after the case in hand.
+- **Compare.** Per workload: each model's score (with its checks and judge parts), cost per case and for the run, mean time per call, and failures. Below, every case with each model's score, worst first.
+- **Look at one case.** What the models were given, what a good answer has, and each model's output side by side with its score, the judge's reason, tokens, cost and time.
+- **Make a model the default.** From a comparison row. `BenchService.makeDefault` calls the same save the admin page uses (decision 179): it writes the `ai_settings` row and, when the `embed` model changes, starts the re-embedding of every library as the admin page does. The implementation adds a log of model changes, the API table `ai_settings_changes` (planned, with migration `0020_bench.sql`, in `docs/data-model.md` with it), which the admin page's changes go to as well; a bench change is recorded there with the run, its score, its case count and the dataset version as the source. It is offered only for a model that finished every case of the dataset in a run where the model in use finished them too, so the two are compared on the same cases.
+- **See history.** Per workload: its dataset, and every model's score over the runs that used it, one line per model, compared only within the same dataset version.
+
+## Where it runs
+
+Its own Worker, `apps/bench` (`library-bench`), with its own small web front end, on `bench.library.davidmat.com` (staging `bench.library.stage.davidmat.com`), deployed by the Deploy workflow after the API (decision 331).
+
+| Binding | What it is |
+|---|---|
+| `AI` | Workers AI, called through AI Gateway `library` like the API Worker, with metadata `{ bench: <run id> }` so the gateway's logs tell bench calls apart |
+| `DB` | Its own D1 database, `library-bench-<env>`: runs, results, sessions, monthly spend. The app's database holds none of it |
+| `MEDIA` | Its own R2 bucket, `library-bench-<env>-media`: audio read aloud for `transcribe` and images for `describe`, made once and kept, so a dataset version never changes under a run |
+| `ASSETS` | Static assets: the site's stylesheet and the datasets, built from the repository at deploy |
+| `RUNS` | The `BenchRun` Workflow (below) |
+| `LIBRARY` | Service Binding to the API Worker's `BenchService` entrypoint |
+| `BENCH` | A variable: the judge's model and price, the voices that read text aloud, and the budgets (below) |
+
+The bench calls models with the `Models` class from `packages/ai`, the same code the app uses, so a request is shaped exactly as production shapes it. It gets the app's workload configuration (`WORKLOADS` with the admin page's settings over it, the gateway provider pins and the euro rate) from `BenchService`, and replaces only the model under test. No model identifier is in the bench's code: candidates come from `models.json` or the owner's typing, the judge and voices from the `BENCH` variable (decision 29).
+
+## Who can open it
+
+The admin only (decision 182). The bench has no accounts of its own. Sign-in is handed off from the app, like the MCP Worker's (decision 183), with the protections OAuth would give it (decision 332):
+
+1. The bench makes a random `state`, keeps it in a short-lived HttpOnly cookie on the bench host, and sends the browser to the API's `/bench-sign-in?state=<state>`.
+2. The API checks the Library session (signed out: the app's sign-in, then back) and `users.admin`, makes a one-time ticket bound to that `state` (only their SHA-256 are stored, 2 minutes), and redirects to the bench's `/auth` with the ticket and the state. The bench's address is the API's `BENCH_ORIGIN` variable, one per environment, never taken from the request, so the ticket cannot be sent anywhere else.
+3. The bench's `/auth` checks that the state matches its cookie, so a ticket made for someone else's browser is refused, and redeems the ticket with `BenchService.signIn(ticket, state)`, which marks it used.
+4. The bench keeps its own session: an HttpOnly, Secure, SameSite=Lax cookie on the bench host, its SHA-256 in the bench's D1, 12 hours.
+
+Every request checks with `BenchService.isAdmin` at most once a minute, so removing the admin flag closes the bench within a minute. State-changing requests must come from the bench's own origin.
+
+`BenchService` is a named `WorkerEntrypoint` of the API Worker, reachable only through the Service Binding. Its methods: `signIn`, `isAdmin`, `configuration` (the workload configuration in use and the model catalogue) and `makeDefault`.
+
+## Runs
+
+A run is a set of workloads, a set of models per workload, a budget and the dataset version of each workload. Starting one writes the run to D1 and creates a `BenchRun` Workflow instance with the run's id (decision 333). Every case of every model is one step; the Workflow allows 25,000 steps an instance (`limits.steps` in the bench's Wrangler configuration), and the New run form refuses a run of more than 20,000 cases, so a run never reaches the limit.
+
+The Workflow takes the cases of a workload in rotation (see below), four steps at a time, each case and model in its own `step.do`: call the model, score the reply, write the result row. A step is retried by the Workflow if the Worker dies, and its result is kept, so a reload or a deploy loses nothing. A failed model call is a result too (score 0, the error kept), not a retry: the comparison counts failures. `embed` embeds the documents once in a step of its own, then ranks each query as a case.
+
+Before each case the step reserves the case's highest possible cost (its input's tokens and the reply's token limit at the model's price, and the judge's call when it has one) against both the run's budget and the month's. A hold is a row in a `reservations` table, written by one `INSERT … SELECT … WHERE` statement whose condition adds up the run's spend and holds and the month's spend and holds, so the check and the hold are one atomic statement and there is no half to release. A hold's id is its run, workload, model and case, so a step retried after the Worker died finds its own hold and uses it instead of holding again; a case that does not fit is not started. After the case one D1 batch (a transaction) deletes the hold, writes the result and adds the real cost to the run's and the month's spend. Holds a run still has when it ends are deleted with it. So parallel cases and runs started together cannot spend past either budget, except where a provider reports more tokens than the limit allowed. Every model in a run has a price, because a typed-in model needs one before the run starts, so every case can be reserved. Cases go in rotation: each case is run on every model of its workload before the next case starts, so a run stopped early has every model on nearly the same cases. A run that cannot reserve a case stops and is marked "Stopped at its budget"; every result so far is kept, and the comparison shows how many cases each model finished. Stop from the page marks the run stopping, and no further case is started.
+
+Each case's step catches a failed model call and records it as a failed result, so it does not throw. The step is retried (up to twice) only when the Worker itself fails before the result is written, and it first looks for a result already written for that case, so a retry never calls the model twice for a written result.
+
+## Datasets
+
+A dataset is a workload's list of cases. `apps/bench/scripts/datasets.ts` builds every dataset from the repository at deploy and writes them as static assets, one JSON file per workload with its version (a hash of its content). A test fails when a workload in `WORKLOADS` (`packages/ai/src/workloads.ts`) has no dataset or fewer than 20 cases, so a workload added later needs its dataset first (decision 334).
+
+The build reads only the repository, so it runs offline and spends nothing. Material from outside (images, the two recordings, the talks) is fetched by the bench Worker during a run, the first time a case needs it, and a case whose material cannot be had is unavailable, not failed. Each environment fetches an image or recording once and keeps the bytes in its `MEDIA` for good, so every run in that environment scores the same input; staging and production keep separate histories, which are never compared. Talks are the exception: the video model fetches them itself, so a talk taken down makes its case fail for every model alike. The `watch` phrases and the recordings' phrases are taken from published transcripts and are unverified until the first staging run: a phrase that no model hears is reviewed then and corrected in `apps/bench/data/`.
+
+| Workload | Cases | Drawn from |
+|---|---|---|
+| `summarise` | 24 corpus pages across categories and languages, plus the 15 hand cases of the old set | `corpus/<page>/expected.md` as the item's text; language from the page |
+| `repair` | 24 corpus pages that fit one reply | The page's HTML as the repair stage sends it; anchors from `expected.md` (issue #78) |
+| `relate` | 26 passage pairs and 4 concepts | `packages/ai/eval/relate.json` |
+| `decide` | 30 bounded choices | `packages/ai/eval/decide.json` |
+| `embed` | 46 queries over 41 passages | `packages/ai/eval/embed.json` |
+| `watch` | 20 public talks on YouTube | A list of addresses with phrases each talk says |
+| `transcribe` | 20 corpus paragraphs read aloud, and the 2 public-domain recordings of the old set | Paragraphs of `expected.md`, read by the `BENCH` voices the first time a run needs them and kept in `MEDIA`, paid from that run's budget (the hold includes it); the recordings have no reference text and are scored on phrases they say, like `watch` |
+| `describe` | 20 figures with captions from corpus pages | The image's address in the page, its caption and alt text; the image is fetched by the bench Worker the first time a run needs it and kept in `MEDIA` |
+| `websearch` | 20 questions a corpus page answers | The page's title and subject; the page's address is the expected result |
+| `agent` | 20 questions over a shelf of 8 corpus pages | Hand-written questions with the pages to cite and phrases the answer needs |
+
+The old sets in `packages/ai/eval/` move into the bench's datasets.
+
+## Scoring
+
+Every case scores from 0 to 1. Where the answer can be checked, it is checked; where quality is a matter of judgement, an LLM judge scores against a fixed rubric (decision 335).
+
+| Workload | Score |
+|---|---|
+| `decide` | Share of questions answered right |
+| `embed` | Reciprocal rank of the first relevant passage; the run also suggests the similarity cut-off |
+| `relate` | Classification right (0.4), evidence quotes found in the passages (0.3), one sentence (0.1); concept cases: share of passages cited |
+| `repair` | Share of anchor lines found: every heading, the first paragraph and the first line of every code block |
+| `watch` | Share of the talk's phrases in the transcript |
+| `transcribe` | Paragraphs read aloud: 1 minus the word error rate against the text (at least 0). The two recordings: share of their phrases in the transcript |
+| `websearch` | 1 when the expected page is among the results, 0.5 when a page of its site is, else 0 |
+| `summarise` | Half checks (valid reply, right language, 3 to 7 key points, addressed to the owner), half judge (faithful, covers the main points, says why it matters) |
+| `describe` | Half the caption's key words found, half judge (accurate, specific, nothing invented) |
+| `agent` | Citations right (0.4), required phrases (0.3), judge (0.3: answers the question, only from the shelf) |
+
+The judge is one model, pinned in the `BENCH` variable with its price, and its prompt is fixed in code with the rubric for each workload: it answers in JSON, a mark from 0 to 4 per criterion and one sentence of reason. Scores from different judges are not comparable, so for the judged workloads the dataset version is a hash of the cases, the rubric and the judge's version in code, and a run also records the judge's model; history and "make default" compare a judged workload only within the same dataset version and judge model. Judge calls are part of the run's cost but not of the model's.
+
+A case that every model in a run fails is marked "check the case": the dataset may be wrong rather than the models.
+
+## Cost and speed
+
+Each result keeps the tokens in and out as the provider reported them (or estimated, as the app estimates), the cost in euros from the model's price (`models.json`, or the price typed with a model name, which is required), and the time of the model call alone. The run's spend is the sum of its results and judge calls.
+
+## Budget
+
+The bench has its own budget, separate from the app's 50 EUR monthly cap (decision 32): 25 EUR a month and a default of 5 EUR a run, both in the `BENCH` variable. Its calls are metered in the bench's own D1, not in the app's ledger, so a bench run never makes the app refuse a call. The gateway still logs and meters every call (decision 336).
+
+## Storage
+
+The bench's D1 holds `runs` (workloads, models, budget, dataset versions, state, spend), `results` (one row per case and model: output, score, score parts, judge reason, tokens, cost, time, error), `sessions` and `spend` (per month). Outputs are kept whole, up to 64 KB each.
+
+## Tests
+
+The bench's tests run offline like the rest of the repository: model replies are replayed from recordings, and the judge is a recorded reply too. They cover every scorer, the dataset rule above, the Workflow (with the Workers Vitest integration's Workflow introspection), the budget stop, the sign-in hand-off and `makeDefault`.
+
+## The "Evaluate models" workflow
+
+It is retired when the bench is deployed: its scorers move to the bench, its sets become the bench's datasets, and runs happen on the bench instead of in Actions logs (decision 337). A "Bench run" workflow (by hand only) can start a run on staging or production with Wrangler and writes the comparison to the job summary, so a run can be recorded in a pull request.
