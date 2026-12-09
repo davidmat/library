@@ -6,7 +6,15 @@ import type {
   Source,
   SourceContent,
 } from "@library/schema";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type FormEvent,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { type Api, ApiError } from "./api";
 import { Icon } from "./Icon";
 import { Dialog, Empty, Failure, Loading, Menu, PageHeader } from "./Layout";
@@ -384,9 +392,11 @@ export function PeriodicalsPage({
   }, [api, list, sources, run, loadSources, loadEntries]);
 
   // Feedbin's keys, on the Periodicals screens only (decision 439): `/` and `n` stay the shell's.
-  // The handler is set again on every render, so it reads the latest rows.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
+  // The handler is replaced in a layout effect on every render, so it reads the latest rows from
+  // the moment they are on screen; a passive effect left a gap where a key saw the rows before.
+  const onKeyRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  useLayoutEffect(() => {
+    onKeyRef.current = (event: KeyboardEvent) => {
       if (typing(event) || subscribing || editing || confirmAll || imported) return;
       const key = event.key;
       if (key === "j" || key === "ArrowDown" || key === "k" || key === "ArrowUp") {
@@ -434,9 +444,12 @@ export function PeriodicalsPage({
       event.preventDefault();
       article.current[action]();
     };
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => onKeyRef.current(event);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  });
+  }, []);
 
   const connector = connectors.find((c) => c.kind === kind);
   const lists = connectors.filter((c) => c.listFormat);
