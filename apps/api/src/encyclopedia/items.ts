@@ -59,11 +59,13 @@ const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
 const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
 /** A sentence whose subject is the item: "This repo is deprecated", "The old article was wrong". */
 const ITEM_SUBJECT =
-  /^(the|this|that)\s+([\w-]+\s+)?(repo|repository|item|article|video|pdf|paper|book)\s+(is|are|was|were|has|seems|looks|feels)\b/i;
+  /^(the|this|that)\s+([\w.'’-]+\s+){0,3}(repo|repository|item|article|video|pdf|paper|book)\s+(is|are|was|were|has|seems|looks|feels)\b/i;
 
 /** The sentence of `body` that holds the character at `at`, trimmed. */
 function sentenceAt(body: string, at: number): string {
-  const start = Math.max(...[".", "!", "?"].map((end) => body.lastIndexOf(end, at - 1))) + 1;
+  // A sentence ends at ".", "!" or "?" followed by a space: "Node.js" or "nodejs.org" do not end one.
+  let start = 0;
+  for (const end of body.slice(0, at).matchAll(/[.!?]+\s/g)) start = end.index + end[0].length;
   return body.slice(start).trim();
 }
 

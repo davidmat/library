@@ -531,7 +531,7 @@ describe("moves the owner asks for in a comment", () => {
     await ask(
       cookie,
       pageId,
-      "This repo is deprecated, drop it.",
+      "Thanks for the summary. The old Node.js request repo is deprecated, drop it.",
       "archive_item",
       itemId,
       "drop it",
