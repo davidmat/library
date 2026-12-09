@@ -36,8 +36,14 @@ export const SCREENS: Screen[] = [
     path: "/",
     states: ["ready"],
     act: async (page) => {
-      await page.getByRole("button", { name: /^More for / }).first().click();
-      await page.getByRole("button", { name: /^Add to Collection: / }).first().click();
+      await page
+        .getByRole("button", { name: /^More for / })
+        .first()
+        .click();
+      await page
+        .getByRole("button", { name: /^Add to Collection: / })
+        .first()
+        .click();
     },
   },
   {
