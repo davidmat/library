@@ -17,7 +17,7 @@
   --ink-muted: #3a55b8;
   --ink-line: #1f3fb0;
   --pink: #ff7fb6;
-  --on-pink: #1f3fb0;
+  --on-pink: #10163a;
   --mark: #ff9cc8;
   --mark-ink: #1a2f80;
   --plate: #2f5ae0;
@@ -1010,7 +1010,7 @@ footer {
 }
 
 .timeline .undone {
-  opacity: 0.6;
+  color: var(--ink-muted);
 }
 
 @media (max-width: 800px) {
@@ -1408,7 +1408,7 @@ textarea.draft-body {
 }
 
 .progress .finished {
-  color: var(--focus);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -1679,7 +1679,7 @@ button.link {
 }
 
 .card-lines > li.undone > span {
-  opacity: 0.6;
+  color: var(--ink-muted);
   text-decoration: line-through;
 }
 
@@ -3127,4 +3127,10 @@ kbd {
   .activity-row time {
     margin-right: auto;
   }
+}
+
+/* Text inside a selected (pink) chip takes the chip's own colour, never the muted ink. */
+.chip.filled small,
+.chip.filled .muted {
+  color: inherit;
 }

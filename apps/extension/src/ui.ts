@@ -9,7 +9,7 @@ const STYLE = `
 :host {
   all: initial;
   --paper: #f7f3ea; --raised: #ffffff; --ink: #1f3fb0; --muted: #3a55b8; --line: #1f3fb0;
-  --pink: #ff7fb6; --on-pink: #1f3fb0; --success: #1d7a55; --danger: #c4271f; --focus: #d6337a;
+  --pink: #ff7fb6; --on-pink: #10163a; --success: #1d7a55; --danger: #c4271f; --focus: #d6337a;
 }
 @media (prefers-color-scheme: dark) {
   :host {
