@@ -743,6 +743,7 @@ export function PeriodicalsPage({
       entryId={openId}
       entry={opened}
       source={opened ? byId.get(opened.sourceId) : undefined}
+      sourcesKnown={sources !== null || sourcesError !== null}
       listHref={placeHref(list)}
       prevHref={prev ? entryHref(prev) : null}
       nextHref={nextRow && openId ? entryHref(nextRow) : null}

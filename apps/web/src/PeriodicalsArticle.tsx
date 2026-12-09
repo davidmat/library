@@ -65,6 +65,7 @@ export function PeriodicalsArticle({
   entryId,
   entry,
   source,
+  sourcesKnown = true,
   listHref,
   prevHref,
   nextHref,
@@ -82,6 +83,11 @@ export function PeriodicalsArticle({
   entryError?: string | null;
   onRetryEntry?: () => void;
   source: Source | undefined;
+  /**
+   * The sources have answered (or failed): until then the source's content setting is unknown,
+   * and loading would guess it (and could read the page of a source set to `feed`).
+   */
+  sourcesKnown?: boolean;
   /** Back to the list, on a phone. */
   listHref: string;
   prevHref: string | null;
@@ -119,7 +125,7 @@ export function PeriodicalsArticle({
   // first and replaced once the page has been read (it is fetched in the request, decision 450).
   // biome-ignore lint/correctness/useExhaustiveDependencies: attempt is Try again.
   useEffect(() => {
-    if (!known || !kind) return;
+    if (!known || !kind || !sourcesKnown) return;
     let live = true;
     let pageDone = false;
     versions.current.clear();
@@ -159,7 +165,7 @@ export function PeriodicalsArticle({
     return () => {
       live = false;
     };
-  }, [api, entryId, known, kind, setting, attempt, keep]);
+  }, [api, entryId, known, kind, setting, sourcesKnown, attempt, keep]);
 
   // The content is drawn by the item reader's view; links open in a new tab.
   useEffect(() => {

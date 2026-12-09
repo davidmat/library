@@ -409,6 +409,34 @@ describe("Periodicals as a feed reader", () => {
     expect(one).toHaveBeenCalledTimes(2);
   });
 
+  it("waits for the source's setting before it loads, so a feed-only source never reads its page (PR 158 review)", async () => {
+    let answerSources: (answer: { sources: Source[] }) => void = () => {};
+    const entryContent = vi.fn(async (id: string) => content({ entryId: id }));
+    render(
+      <Periodicals
+        at="/periodicals/entries/e1?view=all"
+        api={api({
+          sources: () =>
+            new Promise((resolve) => {
+              answerSources = resolve;
+            }),
+          entries: async () => ({
+            entries: [entry({ contentKind: "excerpt", readAt: 5 })],
+            next: null,
+          }),
+          entryContent,
+        })}
+      />,
+    );
+    await screen.findByRole("heading", { name: "Why queues beat cron jobs" });
+    expect(entryContent).not.toHaveBeenCalled();
+    await act(async () => answerSources({ sources: [source({ content: "feed" })] }));
+    const reader = await screen.findByTestId("reader");
+    await waitFor(() => expect(reader.textContent).toContain("The whole article, from the feed."));
+    expect(entryContent).toHaveBeenCalledTimes(1);
+    expect(entryContent).toHaveBeenCalledWith("e1", "auto");
+  });
+
   it("keeps the feed's version with the reason when the page cannot be read", async () => {
     render(
       <Periodicals
