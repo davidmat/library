@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { hideRepeatedTitle, ItemPage, PROCESSING_POLL_MS, PROGRESS_SAVE_MS } from "./ItemPage";
-import { place } from "./Popover";
+import { Popover, place } from "./Popover";
 import { AUTO_HIGHLIGHT_KEY } from "./Reading";
 import { emptyApi } from "./testing";
 
@@ -286,6 +286,40 @@ describe("item page", () => {
     await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
     expect(api.createHighlight).not.toHaveBeenCalled();
     expect(screen.getByRole("toolbar", { name: "Selection" })).toBeTruthy();
+  });
+
+  it("makes one highlight when the button is released twice before the first is stored", async () => {
+    let store: (value: { highlight: Highlight }) => void = () => {};
+    const createHighlight = vi.fn(
+      () => new Promise<{ highlight: Highlight }>((resolve) => (store = resolve)),
+    );
+    const api = fakeApi({ createHighlight });
+    const reader = await open(api);
+    for (let i = 0; i < 2; i++) {
+      fireEvent.pointerDown(reader, { pointerType: "mouse" });
+      selectText(reader, "oldest program", "there is");
+      fireEvent.pointerUp(reader, { pointerType: "mouse" });
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
+    }
+    expect(createHighlight).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      store({ highlight: highlight({ id: "new", position: { start: 38, end: 61 } }) }),
+    );
+  });
+
+  it("places a panel again once what it is about is drawn", async () => {
+    let rect: DOMRect | null = null;
+    render(
+      <Popover anchor={() => rect} role="dialog" label="Late">
+        <button type="button">Do</button>
+      </Popover>,
+    );
+    const panel = screen.getByRole("dialog", { name: "Late" });
+    expect(panel.className).toContain("unanchored");
+    // The mark is drawn after the panel's first render, with no further render of the page.
+    rect = { top: 100, bottom: 120, left: 200, width: 80, height: 20 } as DOMRect;
+    await vi.waitFor(() => expect(panel.className).not.toContain("unanchored"));
+    expect(panel.style.top).toBe("128px");
   });
 
   it("offers Highlight next to a selection on a touch screen, or with auto-highlight off", async () => {

@@ -392,6 +392,8 @@ export function ItemPage({
   // handles after the finger lifts, so there the Highlight button next to it is used instead.
   useEffect(() => {
     let began = false;
+    // One highlight at a time: a second release before the first is stored is left alone.
+    let creating = false;
     const onDown = (event: PointerEvent) => {
       began = !!articleRef.current?.contains(event.target as Node);
       if (began) setSelecting(true);
@@ -405,17 +407,20 @@ export function ItemPage({
       setTimeout(() => {
         const selected = viewRef.current?.currentSelection() ?? null;
         // A selection over an existing highlight would make a second one by accident: there the
-        // Highlight button is offered, as with the setting off.
+        // Highlight button is offered, as with the setting off. The same goes for a selection
+        // without a position in the text (a PDF page), which cannot be checked for that.
+        const position = selected?.position;
         const overlaps =
-          selected?.position &&
+          !position ||
           highlightsRef.current.some(
-            (h) =>
-              h.position &&
-              h.position.start < (selected.position?.end ?? 0) &&
-              h.position.end > (selected.position?.start ?? 0),
+            (h) => h.position && h.position.start < position.end && h.position.end > position.start,
           );
-        if (!selected || overlaps) return setSelecting(false);
-        void highlightRef.current(false, selected, true).finally(() => setSelecting(false));
+        if (!selected || overlaps || creating) return setSelecting(false);
+        creating = true;
+        void highlightRef.current(false, selected, true).finally(() => {
+          creating = false;
+          setSelecting(false);
+        });
       }, 0);
     };
     document.addEventListener("pointerdown", onDown);
