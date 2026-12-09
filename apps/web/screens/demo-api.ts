@@ -154,6 +154,18 @@ export const demoApi: Api = {
   commentOnPage: () => fail(),
   replyToComment: () => fail(),
   usage: () => ok(F.USAGE),
+  librarianRuns: () =>
+    data(F.LIBRARIAN_RUNS, {
+      runs: [],
+      last30Days: {
+        runs: 0,
+        costEur: 0,
+        items: 0,
+        costPerItemEur: null,
+        support: null,
+        unsupported: 0,
+      },
+    }),
   connectors: () => ok({ connectors: F.CONNECTORS }),
   sources: () => data({ sources: F.SOURCES }, { sources: [] }),
   subscribe: () => fail(),

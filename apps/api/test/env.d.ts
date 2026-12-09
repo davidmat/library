@@ -13,3 +13,9 @@ interface ImportMeta {
     options: { query: "?raw"; import: "default"; eager: true },
   ): Record<string, string>;
 }
+
+/** Vite's raw imports, used by tests to read saved corpus pages. */
+declare module "*?raw" {
+  const text: string;
+  export default text;
+}

@@ -52,6 +52,7 @@ import {
   ItemList,
   ItemMedia,
   type ItemUpdate,
+  LibrarianRunList,
   LinkList,
   Me,
   Membership,
@@ -171,6 +172,7 @@ export interface Api {
   /** Replies to a comment's thread, which reopens it. */
   replyToComment(commentId: string, body: string): Promise<PageComment>;
   usage(): Promise<UsageSummary>;
+  librarianRuns(): Promise<LibrarianRunList>;
   /** The kinds of source Periodicals can subscribe to, with their forms. */
   connectors(): Promise<ConnectorList>;
   sources(): Promise<SourceList>;
@@ -471,6 +473,9 @@ export function createApi(
     },
     async usage() {
       return UsageSummary.parse(await unwrap(client.GET("/usage")));
+    },
+    async librarianRuns() {
+      return LibrarianRunList.parse(await unwrap(client.GET("/librarian/runs")));
     },
     async connectors() {
       return ConnectorList.parse(await unwrap(client.GET("/connectors")));

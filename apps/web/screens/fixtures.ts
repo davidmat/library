@@ -18,6 +18,7 @@ import type {
   Invite,
   Item,
   ItemEnrichment,
+  LibrarianRunList,
   Link,
   Membership,
   Note,
@@ -893,6 +894,60 @@ export const INTERESTS: Interest[] = [
     updatedAt: NOW - DAY,
   },
 ];
+
+const RUN_AT = Date.parse("2026-12-08T09:00:00Z");
+export const LIBRARIAN_RUNS: LibrarianRunList = {
+  runs: [
+    {
+      id: "run1",
+      kind: "compile",
+      status: "done",
+      model: "claude-sonnet-5-5",
+      startedAt: RUN_AT - 90_000,
+      finishedAt: RUN_AT,
+      modelCalls: 6,
+      inputUnits: 41_200,
+      outputUnits: 3_900,
+      costEur: 0.052,
+      items: 6,
+      revisions: 4,
+      pages: 4,
+      sentences: 38,
+      support: 0.91,
+      unsupported: 2,
+      churn: 0.18,
+      contradictions: 1,
+    },
+    {
+      id: "run2",
+      kind: "chat",
+      status: "done",
+      model: "claude-sonnet-5-5",
+      startedAt: RUN_AT - 3_600_000,
+      finishedAt: RUN_AT - 3_590_000,
+      modelCalls: 2,
+      inputUnits: 9_800,
+      outputUnits: 420,
+      costEur: 0.009,
+      items: 0,
+      revisions: 0,
+      pages: 0,
+      sentences: 0,
+      support: null,
+      unsupported: 0,
+      churn: null,
+      contradictions: 0,
+    },
+  ],
+  last30Days: {
+    runs: 48,
+    costEur: 6.9,
+    items: 212,
+    costPerItemEur: 0.0094,
+    support: 0.93,
+    unsupported: 11,
+  },
+};
 
 export const USAGE: UsageSummary = {
   monthStart: Date.parse("2026-12-01T00:00:00Z"),

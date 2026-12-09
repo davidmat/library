@@ -101,6 +101,7 @@ import { Periodicals, runSchedule } from "./periodicals";
 import { handleBatch, type PipelineMessage, queueVisualPass, sendTranscribe } from "./pipeline";
 import { WritingDesk } from "./publicist";
 import { resurfaceRelated, upNext } from "./review";
+import { librarianRuns } from "./run-scores";
 import { search } from "./search";
 
 const app = new Hono<AppEnv>();
@@ -1172,6 +1173,9 @@ api.delete("/drafts/:id/publish", async (c) => {
   if (result === "missing") return c.json({ error: "not found" }, 404);
   return c.json(result);
 });
+
+/** The Librarian's latest runs with their cost and scores (decision 322). */
+api.get("/librarian/runs", async (c) => c.json(await librarianRuns(c.env.DB, c.var.userId)));
 
 /** This month's model spend against the budget. */
 api.get("/usage", async (c) => c.json(await new Ledger(c.env.DB, c.var.userId).summary()));

@@ -122,6 +122,8 @@ All model calls go through AI Gateway. Application code names a **workload alias
 
 **Budget.** Every call is metered per user into a ledger. The monthly cap and its 80% and 100% behaviours are enforced in one place, before the call is made.
 
+**Run scores and tracing (milestone 17, decision 322).** Each Librarian run adds up the cost of its model calls in its Durable Object, and when it ends `apps/api/src/encyclopedia/scores.ts` scores what it wrote, without a model: support (the share of each sentence's content words found in the sources it cites; below 60% a sentence counts as unsupported), churn (the share of a page's sentences a revision rewrote), the contradiction cards it posted, and its cost per item taken in. The scores go to the D1 table `run_scores`, shown at `GET /librarian/runs` and in Membership, and both Workers have Workers tracing on, with a span per model call and per scored run (`gen_ai.*` and `library.*` attributes). `apps/api/test/run-scores.test.ts` compiles three corpus articles from a recorded run and fails when the cost per article or the support moves past `apps/api/test/scorecard.json`, so a change to prompts or tools shows its before and after.
+
 ## Agent roles
 
 - **Runtime:** Pi Durable hosted in a Durable Object through Cloudflare's PiHarness, one object per user. Both are pre-release; pin versions and read the current documentation at https://developers.cloudflare.com/agents/harnesses/pi/ before building.

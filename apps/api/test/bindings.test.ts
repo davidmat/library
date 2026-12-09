@@ -25,6 +25,7 @@ describe("bindings", () => {
       "0016_encyclopedia.sql",
       "0017_chat_and_cards.sql",
       "0018_media_captures.sql",
+      "0019_run_scores.sql",
     ]);
   });
 

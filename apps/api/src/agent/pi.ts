@@ -10,7 +10,7 @@
  * the profile, declined Acquisitions), loaded on every request. A Chat message is a run too, shown
  * the recent conversation from the stored messages (decision 268).
  */
-import { DurableObject } from "cloudflare:workers";
+import { DurableObject, tracing } from "cloudflare:workers";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { createModels, type Provider } from "@earendil-works/pi-ai/models";
 import {
@@ -33,6 +33,7 @@ import { Comments } from "../encyclopedia/comments";
 import { compilePrompt, planCompile, planUpkeep, upkeepPrompt } from "../encyclopedia/compile";
 import { Encyclopedia } from "../encyclopedia/pages";
 import { takePending } from "../encyclopedia/pending";
+import { scoreRun } from "../encyclopedia/scores";
 import { Highlights } from "../highlights";
 import { Ledger } from "../ledger";
 import { excludedBy } from "../librarian";
@@ -183,6 +184,18 @@ export class Librarian extends DurableObject<Env> {
     // Milestone 13: a Chat run remembers the answer it writes.
     if (!columns.includes("chat_message_id"))
       ctx.storage.sql.exec("ALTER TABLE librarian_runs ADD COLUMN chat_message_id TEXT");
+    // Milestone 17: what each run cost, added up call by call, and when it was scored.
+    for (const [name, type] of [
+      ["model", "TEXT"],
+      ["items", "INTEGER NOT NULL DEFAULT 0"],
+      ["model_calls", "INTEGER NOT NULL DEFAULT 0"],
+      ["input_units", "INTEGER NOT NULL DEFAULT 0"],
+      ["output_units", "INTEGER NOT NULL DEFAULT 0"],
+      ["cost_micro_eur", "INTEGER NOT NULL DEFAULT 0"],
+      ["scored_at", "INTEGER"],
+    ] as const)
+      if (!columns.includes(name))
+        ctx.storage.sql.exec(`ALTER TABLE librarian_runs ADD COLUMN ${name} ${type}`);
   }
 
   /** The bindings to use: the object's own, or a test's replacements. */
@@ -273,7 +286,7 @@ export class Librarian extends DurableObject<Env> {
             // Every agent model call is metered into the user's ledger (decision 125).
             afterResponse: async (message: AssistantMessage, api) => {
               const run = this.runFor(String(api.conversationId));
-              await this.meter(message, run?.priority ?? "standard");
+              await this.meter(message, run);
               // A Chat answer is written as the run goes, so it streams and survives a reload.
               if (run?.kind === "chat" && run.chat_message_id)
                 await this.writeAnswer(run.chat_message_id, message);
@@ -346,19 +359,132 @@ export class Librarian extends DurableObject<Env> {
     return this.extensions;
   }
 
-  private async meter(message: AssistantMessage, priority: Priority): Promise<void> {
+  private async meter(message: AssistantMessage, run: RunRow | null): Promise<void> {
     const env = this.hostEnv();
     const usage = {
       input: message.usage.input + message.usage.cacheRead + message.usage.cacheWrite,
       output: message.usage.output,
     };
     const config = await effectiveConfig(env);
+    const cost = costMicroEur(config, "agent", usage);
     await new Ledger(env.DB, this.userId()).record(
       "agent",
-      priority,
+      run?.priority ?? "standard",
       usage,
-      costMicroEur(config, "agent", usage),
+      cost,
     );
+    // The run's own total, for its scores (decision 322), and a span for the trace.
+    if (run)
+      this.ctx.storage.sql.exec(
+        "UPDATE librarian_runs SET model_calls = model_calls + 1, input_units = input_units + ?, output_units = output_units + ?, cost_micro_eur = cost_micro_eur + ? WHERE id = ?",
+        usage.input,
+        usage.output,
+        cost,
+        run.id,
+      );
+    traced("librarian.model_call", {
+      "librarian.run_id": run?.id,
+      "librarian.run_kind": run?.kind,
+      "gen_ai.request.model": message.model,
+      "gen_ai.usage.input_tokens": usage.input,
+      "gen_ai.usage.output_tokens": usage.output,
+      "gen_ai.response.finish_reasons": message.stopReason,
+      "library.cost_micro_eur": cost,
+    });
+  }
+
+  /**
+   * Scores a run once it has ended (decision 322): its cost and how its pages rest on the library,
+   * written to `run_scores` and to the trace. Called when the run settles; a second call does
+   * nothing.
+   */
+  private finishRun(runId: string, status: string): Promise<void> {
+    // The run's end is seen twice (when it settles and by whoever waits on it): score it once.
+    let scoring = this.scoring.get(runId);
+    if (!scoring) {
+      scoring = this.scoreRun(runId, status).finally(() => this.scoring.delete(runId));
+      this.scoring.set(runId, scoring);
+    }
+    return scoring;
+  }
+
+  private readonly scoring = new Map<string, Promise<void>>();
+
+  private async scoreRun(runId: string, status: string): Promise<void> {
+    const row = this.ctx.storage.sql
+      .exec<{
+        kind: string;
+        model: string | null;
+        items: number;
+        model_calls: number;
+        input_units: number;
+        output_units: number;
+        cost_micro_eur: number;
+        created_at: number;
+        scored_at: number | null;
+      }>(
+        "SELECT kind, model, items, model_calls, input_units, output_units, cost_micro_eur, created_at, scored_at FROM librarian_runs WHERE id = ?",
+        runId,
+      )
+      .toArray()[0];
+    if (!row || row.scored_at) return;
+    const env = this.hostEnv();
+    const userId = this.userId();
+    const scores = await scoreRun(
+      env.DB,
+      userId,
+      runId,
+      {
+        modelCalls: row.model_calls,
+        inputUnits: row.input_units,
+        outputUnits: row.output_units,
+        costMicroEur: row.cost_micro_eur,
+      },
+      row.items,
+    );
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO run_scores (run_id, user_id, kind, status, model, started_at, finished_at, model_calls, input_units, output_units, cost_micro_eur, items, revisions, pages, sentences, support, unsupported, churn, contradictions)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        runId,
+        userId,
+        row.kind,
+        status,
+        row.model,
+        row.created_at,
+        now(),
+        scores.modelCalls,
+        scores.inputUnits,
+        scores.outputUnits,
+        scores.costMicroEur,
+        scores.items,
+        scores.revisions,
+        scores.pages,
+        scores.sentences,
+        scores.support,
+        scores.unsupported,
+        scores.churn,
+        scores.contradictions,
+      )
+      .run();
+    this.ctx.storage.sql.exec("UPDATE librarian_runs SET scored_at = ? WHERE id = ?", now(), runId);
+    traced("librarian.run", {
+      "librarian.run_id": runId,
+      "librarian.run_kind": row.kind,
+      "librarian.status": status,
+      "gen_ai.request.model": row.model ?? undefined,
+      "library.model_calls": scores.modelCalls,
+      "gen_ai.usage.input_tokens": scores.inputUnits,
+      "gen_ai.usage.output_tokens": scores.outputUnits,
+      "library.cost_micro_eur": scores.costMicroEur,
+      "library.items": scores.items,
+      "library.revisions": scores.revisions,
+      "library.support": scores.support ?? undefined,
+      "library.unsupported": scores.unsupported,
+      "library.churn": scores.churn ?? undefined,
+      "library.contradictions": scores.contradictions,
+    });
   }
 
   /** Whether the budget admits a run of this kind now. */
@@ -379,6 +505,8 @@ export class Librarian extends DurableObject<Env> {
       pitchId?: string;
       commentId?: string;
       chatMessageId?: string;
+      /** Items the run takes in, for the cost per article. */
+      items?: number;
     } = {},
   ): Promise<RunReceipt> {
     const existing = this.ctx.storage.sql
@@ -386,15 +514,16 @@ export class Librarian extends DurableObject<Env> {
       .toArray()[0];
     if (existing) return { runId: existing.id, status: "submitted", reason: "already submitted" };
     const extensions = this.installExtension();
+    const { model } = await this.models();
     const session = await this.harness.sessions.create({
       agent: {
-        model: (await this.models()).model,
+        model,
         extensions: [extensions.metering, extensions[ROLE_OF[kind]]],
       },
     });
     const runId = newId();
     this.ctx.storage.sql.exec(
-      "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, highlight_id, pitch_id, comment_id, chat_message_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, highlight_id, pitch_id, comment_id, chat_message_id, model, items, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       runId,
       operationId,
       session.id,
@@ -404,12 +533,22 @@ export class Librarian extends DurableObject<Env> {
       subject.pitchId ?? null,
       subject.commentId ?? null,
       subject.chatMessageId ?? null,
+      model.modelId,
+      subject.items ?? 0,
       now(),
     );
     await session.submit(prompt, {
       operationId,
       entry: { kind: `app.${ROLE_OF[kind]}.${kind}`, data: { runId } },
     });
+    // Best effort: the run is scored when it ends; `settle` scores it too if this is lost.
+    this.ctx.waitUntil(
+      this.harness
+        .session(session.id)
+        .wait(operationId)
+        .then((result) => this.finishRun(runId, result.status))
+        .catch((error) => console.error("scoring a run failed", runId, error)),
+    );
     return { runId, status: "submitted" };
   }
 
@@ -455,7 +594,9 @@ export class Librarian extends DurableObject<Env> {
       await takePending(env.DB, userId, plan.pendingIds);
       return { runId: "", status: "done", reason: "nothing new to take in" };
     }
-    const receipt = await this.submit("compile", operationId, compilePrompt(plan));
+    const receipt = await this.submit("compile", operationId, compilePrompt(plan), {
+      items: plan.items.length,
+    });
     await takePending(env.DB, userId, plan.pendingIds);
     return receipt;
   }
@@ -987,6 +1128,7 @@ export class Librarian extends DurableObject<Env> {
       .toArray()[0];
     if (!row) return { status: "missing" };
     const result = await this.harness.session(row.session).wait(row.operation_id);
+    await this.finishRun(runId, result.status);
     return {
       status: result.status,
       ...(result.reason ? { reason: result.reason } : {}),
@@ -1025,5 +1167,16 @@ export function stepOf(name: string, args: Record<string, unknown>): string {
       return "Posted a card";
     default:
       return `Used ${name.replace(/_/g, " ")}`;
+  }
+}
+
+/** A span in the Worker's trace with these attributes (decision 322); nothing when not traced. */
+function traced(name: string, attributes: Record<string, string | number | boolean | undefined>) {
+  try {
+    tracing.enterSpan(name, (span) => {
+      span.setAttributes(attributes);
+    });
+  } catch {
+    // Tracing is not available (an older runtime): the scores are still in D1.
   }
 }
