@@ -41,18 +41,32 @@ export async function restoreItem(
 
 /** What the owner's words must say for each move (decision 227: only on explicit instruction). */
 const ASKS: Record<"archive" | "done" | "delete" | "collection", RegExp> = {
-  // "drop", "retire" and "shelve" ask only with the item as their object ("drop it", "retire this
-  // repo"): "drop the second paragraph" is about the page, not the item.
+  // "drop", "retire" and "shelve" ask only with the item named ("retire the repo"), or with a bare
+  // "it", "this" or "that" (see PRONOUN_ARCHIVE): "drop the second paragraph" is about the page.
   archive:
-    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (it|this|that|the (repo|repository|item|article|source|link|video|pdf|paper|book|post|tool))\b/i,
+    /\b(archive|stacks?)\b|\b(drop|retire|shelve) (the|this|that) (repo|repository|item|article|source|link|video|pdf|paper|book|post|tool)\b/i,
   done: /\b(done|finished|mark(ed)? (it |this )?as read)\b/i,
   delete: /\b(delete|remove|trash|bin|get rid of)\b/i,
   collection: /\bcollections?\b/i,
 };
 
+/**
+ * "drop it", "retire this", "shelve that" with nothing after the pronoun. It names the item only on
+ * a comment about the whole page or in Chat: on a quoted passage, "it" is the passage.
+ */
+const PRONOUN_ARCHIVE = /\b(drop|retire|shelve) (it|this|that)(?=\s*([.,;:!?)]|$))/i;
+
 /** Where the owner's words came from: a comment on a page, or a message in Chat. */
 export type Instruction =
-  | { via: "comment"; id: string; pageId: string; body: string; author: "owner" | "assistant" }
+  | {
+      via: "comment";
+      id: string;
+      pageId: string;
+      body: string;
+      author: "owner" | "assistant";
+      /** The comment is on a quoted passage rather than the whole page. */
+      onPassage: boolean;
+    }
   | { via: "chat"; id: string; body: string; author: "owner" | "assistant" };
 
 /**
@@ -85,7 +99,15 @@ export class InstructedActions {
     const words = instruction.trim();
     if (words.length < 3 || !this.source.body.toLowerCase().includes(words.toLowerCase()))
       return `quote the owner's words that ask for this exactly as they wrote them in the ${this.where}`;
-    if (!ASKS[kind].test(words) && !(also && words.toLowerCase().includes(also.toLowerCase())))
+    const pronoun =
+      kind === "archive" &&
+      PRONOUN_ARCHIVE.test(words) &&
+      !(this.source.via === "comment" && this.source.onPassage);
+    if (
+      !ASKS[kind].test(words) &&
+      !pronoun &&
+      !(also && words.toLowerCase().includes(also.toLowerCase()))
+    )
       return `the owner's words do not ask for this; offer it in your reply instead`;
     return null;
   }

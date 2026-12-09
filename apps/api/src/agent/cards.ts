@@ -65,6 +65,7 @@ export async function instructionOf(
       pageId: comment.page_id,
       body: said?.body ?? comment.body,
       author: said?.author ?? comment.author,
+      onPassage: comment.quote !== null,
     };
   }
   if (run?.kind === "chat" && run.chatMessageId) {

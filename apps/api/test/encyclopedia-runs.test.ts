@@ -551,18 +551,39 @@ describe("moves the owner asks for in a comment", () => {
   it('does not archive when "drop" is about the page (PR 107 review)', async () => {
     const { id, cookie } = await createUser();
     const { itemId, pageId } = await sourcePage(cookie, "drop-a-paragraph");
-    await ask(
-      cookie,
-      pageId,
-      "Drop the second paragraph, it repeats the first.",
-      "archive_item",
-      itemId,
-      "Drop the second paragraph",
-    );
-    await settleAll(id);
-    expect((await item(cookie, itemId)).shelf).not.toBe("stacks");
+    const cases: { body: string; instruction: string; onPassage?: boolean }[] = [
+      {
+        body: "Drop the second paragraph, it repeats the first.",
+        instruction: "Drop the second paragraph",
+      },
+      { body: "Drop this section, it says nothing new.", instruction: "Drop this section" },
+      { body: "This repeats the summary, drop it.", instruction: "drop it", onPassage: true },
+    ];
+    for (const c of cases) {
+      recorded([
+        { tools: [{ name: "archive_item", arguments: { itemId, instruction: c.instruction } }] },
+        {
+          tools: [
+            { name: "answer_comment", arguments: { commentId: "@comment", reply: "Handled." } },
+          ],
+        },
+        { text: "Done." },
+      ]);
+      await call(`/pages/${pageId}/comments`, {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({
+          kind: "suggestion",
+          body: c.body,
+          ...(c.onPassage ? { passage: { quote: "Summary", prefix: "", suffix: "" } } : {}),
+        }),
+      });
+      await settleAll(id);
+      expect((await item(cookie, itemId)).shelf, c.body).not.toBe("stacks");
+    }
     const page = await json(`/pages/${pageId}`, cookie, Page);
-    expect(page.comments[0]?.moves).toEqual([]);
+    expect(page.comments).toHaveLength(3);
+    expect(page.comments.flatMap((c) => c.moves)).toEqual([]);
   });
 
   it("moves to Deleted only on the owner's words, and Deleted can be restored", async () => {
