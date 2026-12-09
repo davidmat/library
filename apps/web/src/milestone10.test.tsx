@@ -23,6 +23,8 @@ const AUTHORIZE = `${API}/assistant-sign-in?continue=${encodeURIComponent(
 describe("signing in to connect an assistant", () => {
   it("continues only to the API's sign-in hand-off", () => {
     expect(continueTo(`?continue=${encodeURIComponent(AUTHORIZE)}`, API)).toBe(AUTHORIZE);
+    const bench = `${API}/bench-sign-in?state=abcdefghijklmnop0123`;
+    expect(continueTo(`?continue=${encodeURIComponent(bench)}`, API)).toBe(bench);
     expect(continueTo("", API)).toBeNull();
     expect(
       continueTo(`?continue=${encodeURIComponent("https://evil.example/authorize")}`, API),
