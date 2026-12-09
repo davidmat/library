@@ -118,7 +118,7 @@ All model calls go through AI Gateway. Application code names a **workload alias
 
 **Decision cascade.** For any bounded choice, call `decide` first. Accept the result when its confidence clears the threshold for that workload; otherwise escalate to the generative alias. Thresholds are set per workload from the evaluation sets.
 
-**Evaluation sets.** Each workload has a small golden set in `packages/ai`. Use it to choose the model behind each alias (for `decide`, compare Gemini Decision 1 and Jev) and to catch regressions when a model changes.
+**Evaluation sets.** Each workload has a small golden set in `packages/ai`. Use it to choose the model behind each alias (for `decide`, compare Gemini Decision 1 and Jev) and to catch regressions when a model changes. The model test bench, planned in `docs/test-bench.md` (epic #77), replaces these sets with datasets drawn from the corpus and runs any model on any workload from its own Worker.
 
 **Budget.** Every call is metered per user into a ledger. The monthly cap and its 80% and 100% behaviours are enforced in one place, before the call is made.
 

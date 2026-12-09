@@ -14,6 +14,7 @@ These pages are the `docs/` folder of [davidmat/library](https://github.com/davi
 | [Decisions](decisions.md) | Every settled decision, its reason and the alternative considered |
 | [Roadmap](roadmap.md) | The rules and order of the milestones; each milestone is a GitHub issue |
 | [Test corpus](test-corpus.md) | The rules of the extraction test corpus |
+| [Model test bench](test-bench.md) | The design of the bench that compares models on every AI task (planned) |
 | [Cloud setup](cloud-setup.md) | The cloud environment's settings and session prompts |
 
 ## What is built today
