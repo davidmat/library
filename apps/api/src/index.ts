@@ -23,6 +23,7 @@ import {
   type DraftList,
   DraftUpdate,
   type EncyclopediaIndex,
+  EntryContentQuery,
   EntryQuery,
   type EntrySaved,
   type Health,
@@ -37,6 +38,8 @@ import {
   type LinkList,
   LinkUpdate,
   MAX_UPLOAD_BYTES,
+  MarkAllRead,
+  MarkRead,
   Me,
   MembershipUpdate,
   NewOwnerMemory,
@@ -52,7 +55,10 @@ import {
   SearchQuery,
   type ShelfCounts,
   ShelfMove,
+  type SourceImport,
   type SourceList,
+  SourceListQuery,
+  SourceUpdate,
   Subscribe,
   type TopicList,
   UpdateNote,
@@ -93,6 +99,7 @@ import { deleteItem, restoreItem } from "./encyclopedia/items";
 import { withdrawMark } from "./encyclopedia/lifecycle";
 import { Encyclopedia } from "./encyclopedia/pages";
 import { itemEnrichment } from "./enrichment";
+import { entryContent } from "./entry-content";
 import { Highlights } from "./highlights";
 import { handleQueue, type JobMessage, runScheduledJobs } from "./jobs";
 import { Knowledge } from "./knowledge";
@@ -833,8 +840,59 @@ api.post("/sources", async (c) => {
   return c.json(result.source, result.created ? 201 : 200);
 });
 
+/** At most this much of a list file is read. */
+const MAX_LIST_FILE_BYTES = 2_000_000;
+
+/**
+ * Imports a connector's list of subscriptions (OPML for feeds, decision 438): each one not yet
+ * followed is subscribed to with its name and folder, and its first check is queued.
+ */
+api.post("/sources/import", async (c) => {
+  const query = SourceListQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
+  if (Number(c.req.header("content-length") ?? 0) > MAX_LIST_FILE_BYTES)
+    return c.json({ error: "the file is too large" }, 413);
+  // Read with a cap: a body sent without a length is stopped at the limit (PR 157 review).
+  const text = await cappedText(c.req.raw, MAX_LIST_FILE_BYTES);
+  if (text === null) return c.json({ error: "the file is too large" }, 413);
+  const result = await new Periodicals(c.env.DB, c.var.userId).importList(query.data.kind, text);
+  if ("error" in result) return c.json({ error: result.error }, 422);
+  // First checks go out a hundred at a time (a queue batch's limit).
+  for (let i = 0; i < result.created.length; i += 100) {
+    await c.env.INGEST.sendBatch(
+      result.created.slice(i, i + 100).map((sourceId) => ({
+        body: { stage: "check", userId: c.var.userId, sourceId } satisfies PipelineMessage,
+      })),
+    ).catch(() => {});
+  }
+  return c.json({ sources: result.sources } satisfies SourceImport);
+});
+
+/** The subscriptions of one kind as the connector's list file, to download. */
+api.get("/sources/export", async (c) => {
+  const query = SourceListQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
+  const file = await new Periodicals(c.env.DB, c.var.userId).exportList(query.data.kind);
+  if (!file) return c.json({ error: "this kind of source has no list to export" }, 404);
+  return c.body(file.body, 200, {
+    "Content-Type": file.mediaType,
+    "Content-Disposition": `attachment; filename="${file.filename}"`,
+  });
+});
+
 api.get("/sources/:id", async (c) => {
   const source = await new Periodicals(c.env.DB, c.var.userId).getSource(c.req.param("id"));
+  return source ? c.json(source) : c.json({ error: "not found" }, 404);
+});
+
+/** The owner's settings of a subscription: name, folder and which version opens first. */
+api.patch("/sources/:id", async (c) => {
+  const body = SourceUpdate.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const source = await new Periodicals(c.env.DB, c.var.userId).updateSource(
+    c.req.param("id"),
+    body.data,
+  );
   return source ? c.json(source) : c.json({ error: "not found" }, 404);
 });
 
@@ -864,8 +922,43 @@ api.get("/entries", async (c) => {
   }
 });
 
+/**
+ * Marks as read every unread entry of a source, a folder or all, that arrived by `before`: the
+ * entries the owner had in the list.
+ */
+api.post("/entries/read", async (c) => {
+  const body = MarkAllRead.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const marked = await new Periodicals(c.env.DB, c.var.userId).markAllRead(body.data);
+  return c.json({ marked });
+});
+
 api.get("/entries/:id", async (c) => {
   const entry = await new Periodicals(c.env.DB, c.var.userId).getEntry(c.req.param("id"));
+  return entry ? c.json(entry) : c.json({ error: "not found" }, 404);
+});
+
+/**
+ * An entry's content as blocks (decision 431): the version the source's setting opens first, or
+ * the one asked for. The page version is extracted on first asking, without a model.
+ */
+api.get("/entries/:id/content", async (c) => {
+  const query = EntryContentQuery.safeParse(c.req.query());
+  if (!query.success) return c.json({ error: "invalid query", issues: query.error.issues }, 400);
+  const content = await entryContent(c.env.DB, c.var.userId, c.req.param("id"), query.data);
+  if (content === "missing") return c.json({ error: "not found" }, 404);
+  if (content === "expired") return c.json({ error: "this entry has expired" }, 410);
+  return c.json(content);
+});
+
+/** Marks an entry read or unread for the owner. */
+api.post("/entries/:id/read", async (c) => {
+  const body = MarkRead.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const entry = await new Periodicals(c.env.DB, c.var.userId).markRead(
+    c.req.param("id"),
+    body.data.read,
+  );
   return entry ? c.json(entry) : c.json({ error: "not found" }, 404);
 });
 
@@ -1255,6 +1348,26 @@ api.get("/changes", async (c) => {
 api.route("/admin", admin);
 api.route("/webmcp", webmcp);
 app.route("/", api);
+
+/** A request's body as text, or null when it is longer than `limit` bytes. */
+async function cappedText(request: Request, limit: number): Promise<string | null> {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
 
 /** Queues a check of a source. A queue that is down only delays it to the next scheduled run. */
 async function queueCheck(env: Env, userId: string, sourceId: string): Promise<void> {

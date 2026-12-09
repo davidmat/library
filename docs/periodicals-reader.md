@@ -2,13 +2,13 @@
 
 Last updated: 09/12/2026
 
-This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **being built**: the feed parser and the feed corpus are done (decisions 446 to 448); storage, the API and the reader in the web app follow, and until then Periodicals lists entries and links each one to its original page. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
+This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **being built**: the feed parser and the feed corpus (decisions 446 to 448), and storage and the API (decisions 449 to 452), are done; the reader in the web app follows, and until then Periodicals lists entries and links each one to its original page. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
 
 The decisions behind it are numbers 430 to 445 in [decisions](decisions.md). The feeds it must handle are in the [feed corpus](feed-corpus.md).
 
-## What Periodicals is today
+## What Periodicals was before this epic
 
-Built in milestone 7 and restyled in milestone 15:
+Built in milestone 7 and restyled in milestone 15. This section describes the starting point; the parser, storage and API parts of it no longer hold (see the status above):
 
 - **Feeds are read as plain text.** The parser (`packages/sources/src/feed/parse.ts`) reads RSS 0.9x, 1.0 and 2.0, Atom and JSON Feed, and turns every entry's content into plain text (`htmlToText`). Code blocks, images, links, lists and headings are lost at that point.
 - **Entries keep a short summary and 20,000 characters of text.** The text is in `entries.content`; nothing shows it. No route returns an entry's content.

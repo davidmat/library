@@ -38,6 +38,8 @@ export type Checked<Raw> =
       /** The source's own name and site, when it gives them. */
       title: string | null;
       siteUrl: string | null;
+      /** The source's icon, when it has one. */
+      icon?: string | null;
       /**
        * Set when the check found the source somewhere else (a web page that names its feed, or a
        * permanent redirect); later checks use it.
@@ -84,6 +86,32 @@ export interface EntryDraft {
   enclosures?: EntryEnclosure[];
 }
 
+/** One subscription in a list the owner imports (decision 438). */
+export interface ListedSource {
+  /** The subscription form's values, as `prepare` takes them. */
+  settings: Record<string, string>;
+  /** The list's name for it. */
+  title: string | null;
+  /** The list's folder for it. */
+  folder: string | null;
+}
+
+/** A subscription as written into an exported list. */
+export interface ExportableSource {
+  address: string;
+  settings: Readonly<Record<string, string>>;
+  title: string | null;
+  siteUrl: string | null;
+  folder: string | null;
+}
+
+/** A file a connector writes. */
+export interface ListFile {
+  body: string;
+  mediaType: string;
+  filename: string;
+}
+
 export interface Connector<Raw = unknown, Cursor = unknown> {
   /** Stored on every Source of this kind. Never change it once Sources exist. */
   kind: string;
@@ -112,6 +140,15 @@ export interface Connector<Raw = unknown, Cursor = unknown> {
   map(raw: Raw, source: SourceState<Cursor>): EntryDraft | null;
   /** The cursor the next check starts from. */
   cursor(previous: Cursor | null, checked: Checked<Raw>, entries: EntryDraft[]): Cursor;
+  /**
+   * Reads a list of subscriptions in this kind's own format (OPML for feeds). Throws a
+   * `SourceError` when the file is not one. Optional.
+   */
+  importList?(text: string): ListedSource[];
+  /** The list format's name and the file types it accepts; required with `importList`. */
+  listFormat?: { name: string; accept: string };
+  /** Writes the owner's subscriptions of this kind as a list. Optional. */
+  exportList?(sources: ExportableSource[], at: number): ListFile;
 }
 
 /** A failure to show the owner: a wrong address, a source that is down, a page that is no feed. */
