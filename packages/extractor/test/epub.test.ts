@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { extractEpub } from "../src/epub";
-import { sampleBook } from "./make-epub";
+import { makeEpub, sampleBook } from "./make-epub";
 
 describe("EPUB extraction", () => {
   it("reads the chapters in spine order as content blocks, with the book's metadata", () => {
@@ -30,6 +30,22 @@ describe("EPUB extraction", () => {
     expect(book.images).toEqual([
       { name: "1-cover.jpg", mediaType: "image/jpeg", data: new Uint8Array([0xff, 0xd8, 0xff]) },
     ]);
+  });
+
+  it("reads a book whose image address has a malformed escape", () => {
+    const book = extractEpub(
+      makeEpub(
+        [
+          {
+            file: "one.xhtml",
+            html: `<h1>One</h1><p>Text.</p><p><img src="a%zz.png" alt="broken"/></p><p><img src="../images/cover.jpg" alt="cover"/></p>`,
+          },
+        ],
+        { title: "Broken", author: "A", language: "en" },
+      ),
+    );
+    expect(book.images.map((i) => i.name)).toEqual(["1-cover.jpg"]);
+    expect(book.blocks.filter((b) => b.type === "image")).toHaveLength(1);
   });
 
   it("refuses a file that is not an EPUB", () => {

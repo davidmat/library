@@ -108,7 +108,7 @@ function clean(blocks: Block[], image: (src: string) => string | null): Block[] 
     switch (block.type) {
       case "image": {
         const src = block.src.startsWith(BOOK)
-          ? image(decodeURIComponent(new URL(block.src).pathname.slice(1)))
+          ? image(bookPath(block.src))
           : /^https?:/i.test(block.src)
             ? block.src
             : null;
@@ -194,4 +194,14 @@ export function extractEpub(data: Uint8Array): EpubExtraction {
     author: text("creator"),
     language: text("language"),
   };
+}
+
+/** The archive path of an address inside the book; a bad escape is kept as written (then not found). */
+function bookPath(src: string): string {
+  const path = new URL(src).pathname.slice(1);
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
 }
