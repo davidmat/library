@@ -224,6 +224,8 @@ export function PeriodicalsPage({
 
   // The open entry: from the list when it is there, else fetched on its own (a reload).
   const openId = place.entry;
+  const openedRef = useRef(opened);
+  openedRef.current = opened;
   useEffect(() => {
     if (!openId) {
       setOpened(null);
@@ -235,6 +237,8 @@ export function PeriodicalsPage({
       return;
     }
     if (entries === null) return;
+    // Already fetched: a change to the list (marking it read, Save) must not fetch it again.
+    if (openedRef.current?.id === openId) return;
     let live = true;
     setOpened(null);
     api.entry(openId).then(

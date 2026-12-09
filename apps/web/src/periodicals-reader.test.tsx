@@ -317,6 +317,26 @@ describe("Periodicals as a feed reader", () => {
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
+  it("fetches an entry that is not in the list once, also after marking it read (PR 158 review)", async () => {
+    const one = vi.fn(async () => entry({ id: "e9", title: "From another page" }));
+    const entryContent = vi.fn(async (id: string) => content({ entryId: id }));
+    const markEntryRead = vi.fn(async () => entry({ id: "e9", readAt: 50 }));
+    render(
+      <Periodicals
+        at="/periodicals/entries/e9?view=all"
+        api={api({ entry: one, entryContent, markEntryRead })}
+      />,
+    );
+    await waitFor(() => expect(markEntryRead).toHaveBeenCalledWith("e9", true));
+    const reader = await screen.findByTestId("reader");
+    await waitFor(() => expect(reader.textContent).toContain("The whole article, from the feed."));
+    // Mark as unread changes the list again.
+    fireEvent.click(screen.getByRole("button", { name: "Mark as unread" }));
+    await waitFor(() => expect(markEntryRead).toHaveBeenCalledTimes(2));
+    expect(one).toHaveBeenCalledTimes(1);
+    expect(entryContent).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the feed's version with the reason when the page cannot be read", async () => {
     render(
       <Periodicals
