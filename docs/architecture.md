@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 08/12/2026
+Last updated: 09/12/2026
 
 This file describes the target agreed on 08/12/2026 (decisions 203 to 232). Shelves, Up next, aging and the generated API client are built (milestone 11), and so are the Encyclopedia (milestone 12), Chat with Bulletin cards (milestone 13) and media captures (milestone 14). WebMCP, the last part that changed with it, is planned for milestone 17 of the roadmap (`docs/roadmap.md`); until it is merged, the app on `main` works as the earlier decisions describe.
 
@@ -118,7 +118,7 @@ All model calls go through AI Gateway. Application code names a **workload alias
 
 **Decision cascade.** For any bounded choice, call `decide` first. Accept the result when its confidence clears the threshold for that workload; otherwise escalate to the generative alias. Thresholds are set per workload from the evaluation sets.
 
-**Evaluation sets.** Each workload has a small golden set in `packages/ai`. Use it to choose the model behind each alias (for `decide`, compare Gemini Decision 1 and Jev) and to catch regressions when a model changes.
+**Evaluation sets.** Each workload has a small golden set in `packages/ai`. Use it to choose the model behind each alias (for `decide`, compare Gemini Decision 1 and Jev) and to catch regressions when a model changes. The model test bench, planned in `docs/test-bench.md` (epic #77), replaces these sets with datasets drawn from the corpus and runs any model on any workload from its own Worker. That Worker (`apps/bench`, planned) has its own D1 database and R2 bucket and no library data. Like the MCP Worker it crosses into the API Worker only through a Service Binding, to a `BenchService` entrypoint: sign-in tickets, the admin check, the effective AI configuration, and "make default", which writes the `ai_settings` row the admin page writes and logs the change (decisions 331 and 332).
 
 **Budget.** Every call is metered per user into a ledger. The monthly cap and its 80% and 100% behaviours are enforced in one place, before the call is made.
 
