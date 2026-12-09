@@ -195,6 +195,7 @@ describe("connector framework", () => {
         label: "Feed",
         description: expect.any(String),
         fields: [expect.objectContaining({ name: "address", type: "url", required: true })],
+        listFormat: { name: "OPML", accept: expect.stringContaining(".opml") },
       },
     ]);
     expect(connectorFor("feed")).toBeDefined();

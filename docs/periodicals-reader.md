@@ -2,7 +2,7 @@
 
 Last updated: 09/12/2026
 
-This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **being built**: the feed parser and the feed corpus are done (decisions 446 to 448); storage, the API and the reader in the web app follow, and until then Periodicals lists entries and links each one to its original page. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
+This is the analysis and specification for the epic "Periodicals as a feed reader" ([#152](https://github.com/davidmat/library/issues/152)). It is **being built**: the feed parser and the feed corpus (decisions 446 to 448), and storage and the API (decisions 449 to 452), are done; the reader in the web app follows, and until then Periodicals lists entries and links each one to its original page. The owner asked on 09/12/2026 for a real feed reader, where the whole article is read in the app, with Feedbin as the model.
 
 The decisions behind it are numbers 430 to 445 in [decisions](decisions.md). The feeds it must handle are in the [feed corpus](feed-corpus.md).
 

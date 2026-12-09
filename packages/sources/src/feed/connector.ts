@@ -6,6 +6,7 @@
 import type { Checked, Connector, EntryDraft, SourceIo } from "../connector";
 import { SourceError } from "../connector";
 import { hashText, truncate } from "../text";
+import { readOpml, writeOpml } from "./opml";
 import { type FeedItem, parseFeed } from "./parse";
 
 export interface FeedCursor {
@@ -80,6 +81,7 @@ export const feedConnector: Connector<FeedItem, FeedCursor> = {
       raw: feed.items,
       title: feed.title,
       siteUrl: feed.siteUrl,
+      icon: feed.icon ?? favicon(feed.siteUrl ?? response.url ?? source.address),
       ...(address ? { address } : {}),
       marker,
     };
@@ -102,6 +104,17 @@ export const feedConnector: Connector<FeedItem, FeedCursor> = {
       contentKind: item.kind,
       image: item.image,
       enclosures: item.enclosures.slice(0, MAX_ENCLOSURES),
+    };
+  },
+
+  importList: readOpml,
+  listFormat: { name: "OPML", accept: ".opml,.xml,text/x-opml,application/xml,text/xml" },
+
+  exportList(sources, at) {
+    return {
+      body: writeOpml(sources, at),
+      mediaType: "text/x-opml; charset=utf-8",
+      filename: "library-subscriptions.opml",
     };
   },
 
@@ -129,6 +142,15 @@ export function boundHtml(html: string): string | null {
   ))
     end = match.index + match[0].length;
   return end > 0 ? head.slice(0, end) : null;
+}
+
+/** The site's `/favicon.ico`, when a feed names no icon. */
+function favicon(site: string | null): string | null {
+  try {
+    return site ? new URL("/favicon.ico", site).href : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Fetches a feed conditionally. */

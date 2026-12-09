@@ -6,6 +6,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { ContentOrigin, SourceContent } from "@library/schema";
 import { describe, expect, it } from "vitest";
 import { connectorList } from "../src";
 import { counterConnector } from "../src/testing";
@@ -46,8 +47,16 @@ describe("connector boundary", () => {
 
   it("never names a connector's kind", () => {
     const kinds = [...connectorList().map((c) => c.kind), counterConnector.kind];
+    // "feed" is also a word of the reader's vocabulary (an entry's feed version, decision 432):
+    // for such a word only a use as a kind counts.
+    const vocabulary = new Set<string>([...ContentOrigin.options, ...SourceContent.options]);
     for (const kind of kinds) {
-      const naming = sources.filter((s) => s.text.includes(`"${kind}"`));
+      const asKind = new RegExp(
+        `\\bkind\\s*(?:===|!==|:)\\s*"${kind}"|connectorFor\\("${kind}"\\)|case "${kind}"`,
+      );
+      const naming = sources.filter((s) =>
+        vocabulary.has(kind) ? asKind.test(s.text) : s.text.includes(`"${kind}"`),
+      );
       expect(
         naming.map((s) => s.path),
         `files naming "${kind}"`,

@@ -535,6 +535,7 @@ export class AssistantService extends WorkerEntrypoint<Env> implements Assistant
   ): Promise<{ entries: AssistantEntry[] } | AssistantRefusal> {
     try {
       const { entries } = await new Periodicals(this.env.DB, userId).listEntries({
+        view: "all",
         ...(query.sourceId ? { source: query.sourceId } : {}),
         ...(query.unreadOnly ? { state: "unread" as const } : {}),
         limit: query.limit ?? 50,

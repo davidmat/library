@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="1.0">
+  <head>
+    <title>RSS subscriptions for address@example.com</title>
+    <dateCreated>Wed, 09 Dec 2026 16:00:00 +0000</dateCreated>
+    <ownerEmail>address@example.com</ownerEmail>
+  </head>
+  <body>
+    <outline text="Engineering" title="Engineering">
+      <outline text="The Cloudflare Blog" title="The Cloudflare Blog" type="rss" xmlUrl="https://blog.cloudflare.com/rss/" htmlUrl="https://blog.cloudflare.com/"/>
+      <outline text="Julia&apos;s blog" title="Julia&apos;s blog" type="rss" xmlUrl="https://jvns.ca/atom.xml" htmlUrl="https://jvns.ca/"/>
+    </outline>
+    <outline text="Reading &amp; writing" title="Reading &amp; writing">
+      <outline text="Julia&apos;s blog" title="Julia&apos;s blog" type="rss" xmlUrl="https://jvns.ca/atom.xml" htmlUrl="https://jvns.ca/"/>
+      <outline text="Simon Willison" title="Simon Willison" type="rss" xmlUrl="https://simonwillison.net/atom/everything/" htmlUrl="https://simonwillison.net/"/>
+    </outline>
+    <outline text="Daring Fireball" title="Daring Fireball" type="rss" xmlUrl="https://daringfireball.net/feeds/main" htmlUrl="https://daringfireball.net/"/>
+  </body>
+</opml>

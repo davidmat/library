@@ -1,0 +1,292 @@
+/**
+ * An entry's content for the reader (docs/periodicals-reader.md, "The full article"; decisions
+ * 431-433): what the feed sent, as blocks, or the entry's page, extracted when it is first asked
+ * for. The page is read with a plain fetch and the extractor's site, Defuddle and Readability
+ * stages: no model and no Browser Rendering, so reading Periodicals costs nothing. The feed's HTML
+ * is never stored and never sent; the answer is always blocks.
+ */
+import { blockWords, extract } from "@library/extractor/server";
+import {
+  type Block,
+  type ContentOrigin,
+  type Enclosure,
+  type EntryContent,
+  type EntryContentQuery,
+  inlineText,
+  type SourceContent,
+} from "@library/schema";
+import { isPublicHost } from "./media-captures";
+import { capBlocks, textBlocks } from "./periodicals";
+import { now } from "./util";
+
+/** A page that could not be read is not fetched again for this long. */
+export const PAGE_RETRY_MS = 3600_000;
+const PAGE_TIMEOUT_MS = 15_000;
+const MAX_PAGE_BYTES = 5 * 1024 * 1024;
+const MAX_REDIRECTS = 5;
+/** The feed connector's user agent: entry pages are read as the feed is. */
+const USER_AGENT = "Mozilla/5.0 (compatible; LibraryBot/1.0; feed reader)";
+
+type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
+
+interface EntryRow {
+  id: string;
+  url: string;
+  title: string | null;
+  state: string;
+  content_kind: "full" | "excerpt" | "none";
+  content: string | null;
+  summary: string | null;
+  enclosures: string;
+  setting: SourceContent;
+}
+
+interface ContentRow {
+  origin: ContentOrigin;
+  blocks: string | null;
+  words: number;
+  error: string | null;
+  created_at: number;
+}
+
+/** Which version an entry opens as, when the reader does not say (decision 432). */
+export function firstOrigin(
+  setting: SourceContent,
+  kind: "full" | "excerpt" | "none",
+): ContentOrigin {
+  if (setting !== "auto") return setting;
+  return kind === "full" ? "feed" : "page";
+}
+
+/**
+ * The content of one of the owner's entries. "missing" when there is no such entry, "expired"
+ * when its 30 days are over and its content went with it.
+ */
+export async function entryContent(
+  db: D1Database,
+  userId: string,
+  entryId: string,
+  query: EntryContentQuery,
+  fetchImpl: Fetch = (input, init) => fetch(input, init),
+): Promise<EntryContent | "missing" | "expired"> {
+  const entry = await db
+    .prepare(
+      `SELECT e.id, e.url, e.title, e.state, e.content_kind, e.content, e.summary, e.enclosures,
+         s.content AS setting
+       FROM entries e JOIN sources s ON s.id = e.source_id
+       WHERE e.user_id = ? AND e.id = ? AND e.deleted_at IS NULL`,
+    )
+    .bind(userId, entryId)
+    .first<EntryRow>();
+  if (!entry) return "missing";
+  if (entry.state === "expired") return "expired";
+  const { results } = await db
+    .prepare(
+      "SELECT origin, blocks, words, error, created_at FROM entry_contents WHERE entry_id = ? AND user_id = ?",
+    )
+    .bind(entryId, userId)
+    .all<ContentRow>();
+  const stored = new Map(results.map((r) => [r.origin, r]));
+  const feedRow = stored.get("feed");
+  // Entries stored before blocks were kept show their text as paragraphs.
+  const feed = feedRow?.blocks
+    ? { blocks: JSON.parse(feedRow.blocks) as Block[], words: feedRow.words }
+    : fromText(entry.content ?? entry.summary);
+  const want =
+    query.origin === "auto" ? firstOrigin(entry.setting, entry.content_kind) : query.origin;
+  const enclosures = JSON.parse(entry.enclosures) as Enclosure[];
+  const answer = (
+    origin: ContentOrigin,
+    version: { blocks: Block[]; words: number },
+    page: EntryContent["page"],
+    pageError: string | null = null,
+  ): EntryContent => ({
+    entryId,
+    origin,
+    blocks: version.blocks,
+    words: version.words,
+    feed: feed.blocks.length > 0,
+    page,
+    pageError,
+    enclosures,
+  });
+
+  const pageRow = stored.get("page");
+  const at = now();
+  if (pageRow?.blocks) {
+    const page = { blocks: JSON.parse(pageRow.blocks) as Block[], words: pageRow.words };
+    return want === "page" ? answer("page", page, "ready") : answer("feed", feed, "ready");
+  }
+  const failedRecently = pageRow?.error && pageRow.created_at > at - PAGE_RETRY_MS;
+  if (want === "feed") return answer("feed", feed, failedRecently ? "failed" : "possible");
+  if (failedRecently)
+    return answer("feed", feed, "failed", pageRow?.error ?? "The page could not be read");
+
+  const read = await readPage(entry.url, entry.title, fetchImpl);
+  if ("blocks" in read && read.words >= feed.words) {
+    await db
+      .prepare(
+        `INSERT INTO entry_contents (entry_id, user_id, origin, blocks, words, extractor, error, created_at)
+         VALUES (?, ?, 'page', ?, ?, ?, NULL, ?)
+         ON CONFLICT (entry_id, origin) DO UPDATE SET blocks = excluded.blocks, words = excluded.words,
+           extractor = excluded.extractor, error = NULL, created_at = excluded.created_at`,
+      )
+      .bind(
+        entryId,
+        userId,
+        JSON.stringify(read.blocks),
+        read.words,
+        JSON.stringify(read.extractor),
+        at,
+      )
+      .run();
+    return answer("page", read, "ready");
+  }
+  const reason = "error" in read ? read.error : "The page has less to read than the feed sends";
+  await db
+    .prepare(
+      `INSERT INTO entry_contents (entry_id, user_id, origin, blocks, words, error, created_at)
+       VALUES (?, ?, 'page', NULL, 0, ?, ?)
+       ON CONFLICT (entry_id, origin) DO UPDATE SET blocks = NULL, words = 0, error = excluded.error,
+         created_at = excluded.created_at`,
+    )
+    .bind(entryId, userId, reason, at)
+    .run();
+  return answer("feed", feed, "failed", reason);
+}
+
+function fromText(text: string | null): { blocks: Block[]; words: number } {
+  const blocks = textBlocks(text);
+  return { blocks, words: blockWords(blocks) };
+}
+
+type PageRead =
+  | { blocks: Block[]; words: number; extractor: { name: string; version: string } }
+  | { error: string };
+
+/** Fetches an entry's page and extracts its article, without a model. */
+export async function readPage(
+  url: string,
+  title: string | null,
+  fetchImpl: Fetch,
+): Promise<PageRead> {
+  let html: string;
+  let address: string;
+  try {
+    ({ html, address } = await fetchPage(url, fetchImpl));
+  } catch (error) {
+    return { error: error instanceof PageError ? error.message : "The page could not be reached" };
+  }
+  let extraction: Awaited<ReturnType<typeof extract>>;
+  try {
+    extraction = await extract({
+      html,
+      url: address,
+      stages: ["site", "defuddle", "readability"],
+    });
+  } catch {
+    return { error: "The page could not be read" };
+  }
+  const accepted = extraction.trace.some((t) => t.outcome === "accepted");
+  if (!accepted || !extraction.blocks.length)
+    return { error: "The page has no article the reader could find" };
+  const blocks = capBlocks(withoutTitle(extraction.blocks, [title, extraction.title]));
+  return { blocks, words: blockWords(blocks), extractor: extraction.extractor };
+}
+
+/**
+ * The reader shows the entry's title above its content, so a first heading that is the entry's or
+ * the page's title goes.
+ */
+function withoutTitle(blocks: Block[], titles: (string | null)[]): Block[] {
+  const [first, ...rest] = blocks;
+  if (first?.type !== "heading") return blocks;
+  const same = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+  const heading = same(inlineText(first.content));
+  return titles.some((t) => t && same(t) === heading) ? rest : blocks;
+}
+
+class PageError extends Error {}
+
+/**
+ * The page as text, by the feed check's rules: public hosts only at every redirect, 15 seconds,
+ * 5 MB, and only HTML.
+ */
+async function fetchPage(
+  url: string,
+  fetchImpl: Fetch,
+): Promise<{ html: string; address: string }> {
+  let target = new URL(url);
+  const deadline = AbortSignal.timeout(PAGE_TIMEOUT_MS);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    if (target.protocol !== "https:" && target.protocol !== "http:")
+      throw new PageError("The page is not on the web");
+    if (!isPublicHost(target.hostname)) throw new PageError("The page is not on a public host");
+    const response = await fetchImpl(target.href, {
+      headers: {
+        "User-Agent": USER_AGENT,
+        Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1",
+      },
+      redirect: "manual",
+      signal: deadline,
+    }).catch((error: unknown) => {
+      throw new PageError(
+        (error as Error)?.name === "TimeoutError"
+          ? "The page took too long to answer"
+          : "The page could not be reached",
+      );
+    });
+    const location =
+      response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+    if (location) {
+      target = new URL(location, target);
+      continue;
+    }
+    if (!response.ok) throw new PageError(`The page answered ${response.status}`);
+    const type = response.headers.get("content-type") ?? "";
+    if (type && !/html|xml/i.test(type)) throw new PageError("The address is not a web page");
+    const bytes = await capped(response);
+    return { html: decode(bytes, type), address: target.href };
+  }
+  throw new PageError("The page redirects too often");
+}
+
+async function capped(response: Response): Promise<Uint8Array> {
+  if (Number(response.headers.get("content-length") ?? 0) > MAX_PAGE_BYTES)
+    throw new PageError("The page is too large");
+  if (!response.body) return new Uint8Array(await response.arrayBuffer());
+  const reader = response.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_PAGE_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new PageError("The page is too large");
+    }
+    parts.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const part of parts) {
+    bytes.set(part, offset);
+    offset += part.byteLength;
+  }
+  return bytes;
+}
+
+/** Text in the charset the server or the page's `<meta>` names; UTF-8 otherwise. */
+function decode(bytes: Uint8Array, contentType: string): string {
+  const head = new TextDecoder("latin1").decode(bytes.slice(0, 2048));
+  const charset =
+    /charset=["']?([\w-]+)/i.exec(contentType)?.[1] ??
+    /<meta[^>]+charset=["']?([\w-]+)/i.exec(head)?.[1] ??
+    "utf-8";
+  try {
+    return new TextDecoder(charset).decode(bytes);
+  } catch {
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+}

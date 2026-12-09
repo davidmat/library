@@ -7,19 +7,29 @@
  * The scheduler's two jobs (queueing due checks, expiring entries) run across users, as system
  * jobs, and still write each user's change-log rows.
  */
+import { blockWords, feedBlocks } from "@library/extractor/server";
 import type {
+  Block,
+  ContentKind,
+  Enclosure,
   Entry,
   EntryList,
   EntryQuery,
   EntryState,
+  ImportedSource,
+  MarkAllRead,
   Source,
+  SourceContent,
   SourceStatus,
+  SourceUpdate,
 } from "@library/schema";
 import {
   type Checked,
   type Connector,
   connectorFor,
   type EntryDraft,
+  hashText,
+  type ListFile,
   readFields,
   SourceError,
   type SourceIo,
@@ -44,6 +54,8 @@ const MAX_NEW_ENTRIES = 200;
 const CHUNK_CHARS = 800_000;
 /** Plain-text content kept per entry. */
 const CONTENT_CHARS = 20_000;
+/** An entry's blocks are cut at a block boundary past this many characters of JSON. */
+export const MAX_BLOCKS_CHARS = 500_000;
 /** Due sources queued per scheduler run, and entries expired per run. */
 const SCHEDULE_LIMIT = 500;
 /** A forced run leaves alone a source checked this recently. */
@@ -72,6 +84,10 @@ interface SourceRow {
   next_check_at: number;
   created_at: number;
   updated_at: number;
+  name: string | null;
+  folder: string | null;
+  content: SourceContent;
+  icon_url: string | null;
   unread_count?: number;
 }
 
@@ -89,22 +105,40 @@ interface EntryRow {
   expires_at: number;
   created_at: number;
   updated_at: number;
+  read_at: number | null;
+  content_kind: ContentKind;
+  image: string | null;
+  source_title: string | null;
 }
 
 const SOURCE_COLUMNS =
-  "id, kind, address, title, site_url, settings, cursor, status, error, failures, last_checked_at, next_check_at, created_at, updated_at";
+  "id, kind, address, title, site_url, settings, cursor, status, error, failures, last_checked_at, next_check_at, created_at, updated_at, name, folder, content, icon_url";
 const ENTRY_COLUMNS =
-  "e.id, e.source_id, e.url, e.title, e.author, e.published_at, e.summary, e.state, e.item_id, e.sort_at, e.expires_at, e.created_at, e.updated_at";
+  "e.id, e.source_id, e.url, e.title, e.author, e.published_at, e.summary, e.state, e.item_id, e.sort_at, e.expires_at, e.created_at, e.updated_at, e.read_at, e.content_kind, e.image, COALESCE(s.name, s.title) AS source_title";
 
 /** States in which an entry still waits for the owner or the Librarian, and expires. */
 const OPEN_STATES = "('unread', 'read')";
+
+/**
+ * Entries still shown in Periodicals (as `e`, at `?`): open ones, and saved or promoted ones for
+ * the 30 days they would have lived.
+ */
+const VISIBLE = `(e.state IN ${OPEN_STATES} OR (e.state != 'expired' AND e.expires_at > ?))`;
+
+/** A source's unread entries still in Periodicals (in a query on `sources`, at `?`). */
+const UNREAD_COUNT = `(SELECT COUNT(*) FROM entries e WHERE e.source_id = sources.id
+  AND e.deleted_at IS NULL AND e.read_at IS NULL AND ${VISIBLE})`;
 
 function toSource(row: SourceRow): Source {
   return {
     id: row.id,
     kind: row.kind,
     address: row.address,
-    title: row.title,
+    title: row.name ?? row.title,
+    feedTitle: row.title,
+    folder: row.folder,
+    content: row.content,
+    iconUrl: row.icon_url,
     siteUrl: row.site_url,
     settings: JSON.parse(row.settings) as Record<string, string>,
     status: row.status,
@@ -121,6 +155,7 @@ function toEntry(row: EntryRow): Entry {
   return {
     id: row.id,
     sourceId: row.source_id,
+    sourceTitle: row.source_title,
     url: row.url,
     title: row.title,
     author: row.author,
@@ -128,6 +163,9 @@ function toEntry(row: EntryRow): Entry {
     summary: row.summary,
     state: row.state,
     itemId: row.item_id,
+    readAt: row.read_at,
+    contentKind: row.content_kind,
+    image: row.image,
     expiresAt: row.expires_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -145,28 +183,136 @@ export class Periodicals {
     readonly userId: string,
   ) {}
 
-  /** Subscriptions, newest first, with how many of their entries are still open. */
-  async listSources(): Promise<Source[]> {
+  /** Subscriptions, newest first, with how many of their entries the owner has not read. */
+  async listSources(at = now()): Promise<Source[]> {
     const { results } = await this.db
       .prepare(
-        `SELECT ${SOURCE_COLUMNS},
-           (SELECT COUNT(*) FROM entries e WHERE e.source_id = sources.id AND e.deleted_at IS NULL
-              AND e.state IN ${OPEN_STATES}) AS unread_count
+        `SELECT ${SOURCE_COLUMNS}, ${UNREAD_COUNT} AS unread_count
          FROM sources WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC, id`,
       )
-      .bind(this.userId)
+      .bind(at, this.userId)
       .all<SourceRow>();
     return results.map(toSource);
   }
 
-  async getSource(id: string): Promise<Source | null> {
+  async getSource(id: string, at = now()): Promise<Source | null> {
     const row = await this.db
       .prepare(
-        `SELECT ${SOURCE_COLUMNS} FROM sources WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+        `SELECT ${SOURCE_COLUMNS}, ${UNREAD_COUNT} AS unread_count
+         FROM sources WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
       )
-      .bind(this.userId, id)
+      .bind(at, this.userId, id)
       .first<SourceRow>();
     return row ? toSource(row) : null;
+  }
+
+  /**
+   * Changes the owner's settings of a source (decision 438): its name (empty or null gives back
+   * the source's own title), its folder (empty or null takes it out of any) and which version of
+   * an entry opens first.
+   */
+  async updateSource(id: string, update: SourceUpdate): Promise<Source | null> {
+    const current = await this.getSource(id);
+    if (!current) return null;
+    const at = now();
+    const clean = (value: string | null | undefined) => value?.replace(/\s+/g, " ").trim() || null;
+    const sets: string[] = [];
+    const values: unknown[] = [];
+    const fields: Record<string, unknown> = {};
+    if (update.title !== undefined) {
+      const name = clean(update.title);
+      sets.push("name = ?");
+      values.push(name);
+      fields.title = name ?? current.feedTitle;
+    }
+    if (update.folder !== undefined) {
+      sets.push("folder = ?");
+      values.push(clean(update.folder));
+      fields.folder = clean(update.folder);
+    }
+    if (update.content !== undefined) {
+      sets.push("content = ?");
+      values.push(update.content);
+      fields.content = update.content;
+    }
+    if (!sets.length) return current;
+    await this.db.batch([
+      this.db
+        .prepare(
+          `UPDATE sources SET ${sets.join(", ")}, updated_at = ? WHERE user_id = ? AND id = ?`,
+        )
+        .bind(...values, at, this.userId, id),
+      changeRow(this.db, this.userId, "source", id, { ...fields, updatedAt: at }),
+    ]);
+    return this.getSource(id);
+  }
+
+  /**
+   * Imports a connector's list of subscriptions (OPML for feeds): subscribes to each one not
+   * already followed, with the list's name and folder, and reports on each. First checks go
+   * through the queue like any new subscription; `created` names the new sources.
+   */
+  async importList(
+    kind: string,
+    text: string,
+  ): Promise<{ sources: ImportedSource[]; created: string[] } | { error: string }> {
+    const connector = connectorFor(kind);
+    if (!connector?.importList) return { error: `this kind of source has no list to import` };
+    let listed: ReturnType<NonNullable<Connector["importList"]>>;
+    try {
+      listed = connector.importList(text);
+    } catch (error) {
+      if (error instanceof SourceError) return { error: error.message };
+      throw error;
+    }
+    const report: ImportedSource[] = [];
+    const created: string[] = [];
+    for (const entry of listed) {
+      const address = Object.values(entry.settings)[0] ?? "";
+      const result = await this.subscribe(kind, entry.settings);
+      if ("error" in result) {
+        report.push({
+          address,
+          title: entry.title,
+          outcome: "refused",
+          reason: result.error,
+          sourceId: null,
+        });
+        continue;
+      }
+      if (result.created) {
+        created.push(result.source.id);
+        await this.updateSource(result.source.id, {
+          ...(entry.title ? { title: entry.title } : {}),
+          ...(entry.folder ? { folder: entry.folder } : {}),
+        });
+      }
+      report.push({
+        address,
+        title: entry.title,
+        outcome: result.created ? "added" : "subscribed",
+        reason: null,
+        sourceId: result.source.id,
+      });
+    }
+    return { sources: report, created };
+  }
+
+  /** The owner's subscriptions of one kind as the connector's list file, or null without one. */
+  async exportList(kind: string): Promise<ListFile | null> {
+    const connector = connectorFor(kind);
+    if (!connector?.exportList) return null;
+    const sources = (await this.listSources()).filter((s) => s.kind === kind).reverse();
+    return connector.exportList(
+      sources.map((s) => ({
+        address: s.address,
+        settings: s.settings,
+        title: s.title,
+        siteUrl: s.siteUrl,
+        folder: s.folder,
+      })),
+      now(),
+    );
   }
 
   /**
@@ -202,6 +348,10 @@ export class Periodicals {
       kind,
       address: prepared.address,
       title: null,
+      feedTitle: null,
+      folder: null,
+      content: "auto",
+      iconUrl: null,
       siteUrl: null,
       settings: prepared.settings,
       status: "pending",
@@ -240,6 +390,9 @@ export class Periodicals {
         )
         .bind(at, this.userId, id),
       this.db
+        .prepare(`DELETE FROM entry_contents WHERE entry_id IN (SELECT id ${open})`)
+        .bind(this.userId, id),
+      this.db
         .prepare(
           `UPDATE entries SET deleted_at = ?, updated_at = ? WHERE id IN (SELECT id ${open})`,
         )
@@ -254,7 +407,8 @@ export class Periodicals {
 
   /**
    * Entries, newest first. Without a state: every entry still in Periodicals, which is an open
-   * one, or a saved or promoted one for the 30 days it would have lived.
+   * one, or a saved or promoted one for the 30 days it would have lived. The view narrows that to
+   * the owner's unread entries, or to the ones the owner saved.
    */
   async listEntries(query: EntryQuery, at = now()): Promise<EntryList> {
     const [beforeAt, beforeId] = parseCursor(query.before);
@@ -264,13 +418,19 @@ export class Periodicals {
       conditions.push("e.source_id = ?");
       values.push(query.source);
     }
+    if (query.folder) {
+      conditions.push("s.folder = ?");
+      values.push(query.folder);
+    }
     if (query.state) {
       conditions.push("e.state = ?");
       values.push(query.state);
     } else {
-      conditions.push(`(e.state IN ${OPEN_STATES} OR (e.state != 'expired' AND e.expires_at > ?))`);
+      conditions.push(VISIBLE);
       values.push(at);
     }
+    if (query.view === "unread") conditions.push("e.read_at IS NULL");
+    if (query.view === "saved") conditions.push("e.state = 'saved'");
     conditions.push("(e.sort_at < ? OR (e.sort_at = ? AND e.id > ?))");
     values.push(beforeAt, beforeAt, beforeId);
     const { results } = await this.db
@@ -291,11 +451,73 @@ export class Periodicals {
   async getEntry(id: string): Promise<Entry | null> {
     const row = await this.db
       .prepare(
-        `SELECT ${ENTRY_COLUMNS} FROM entries e WHERE e.user_id = ? AND e.id = ? AND e.deleted_at IS NULL`,
+        `SELECT ${ENTRY_COLUMNS} FROM entries e JOIN sources s ON s.id = e.source_id
+         WHERE e.user_id = ? AND e.id = ? AND e.deleted_at IS NULL`,
       )
       .bind(this.userId, id)
       .first<EntryRow>();
     return row ? toEntry(row) : null;
+  }
+
+  /** Marks an entry read or unread for the owner (decision 434). */
+  async markRead(id: string, read: boolean): Promise<Entry | null> {
+    const at = now();
+    const readAt = read ? at : null;
+    const [updated] = await this.db.batch([
+      this.db
+        .prepare(
+          `UPDATE entries SET read_at = CASE WHEN ?1 IS NULL THEN NULL ELSE COALESCE(read_at, ?1) END,
+             updated_at = ?2 WHERE user_id = ?3 AND id = ?4 AND deleted_at IS NULL`,
+        )
+        .bind(readAt, at, this.userId, id),
+      this.db
+        .prepare(
+          `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+           SELECT user_id, 'entry', id, 'upsert', json_object('readAt', read_at, 'updatedAt', updated_at), ?
+           FROM entries WHERE user_id = ? AND id = ? AND deleted_at IS NULL`,
+        )
+        .bind(at, this.userId, id),
+    ]);
+    if (!updated?.meta.changes) return null;
+    return this.getEntry(id);
+  }
+
+  /**
+   * Marks as read every unread entry still in Periodicals, of one source, one folder or all, that
+   * arrived at or before `before`: what the owner had in the list when they asked.
+   */
+  async markAllRead(scope: MarkAllRead): Promise<number> {
+    const at = now();
+    const conditions = [
+      "e.user_id = ?",
+      "e.deleted_at IS NULL",
+      "e.read_at IS NULL",
+      "e.created_at <= ?",
+      VISIBLE,
+    ];
+    const values: unknown[] = [this.userId, scope.before, at];
+    if (scope.source) {
+      conditions.push("e.source_id = ?");
+      values.push(scope.source);
+    }
+    if (scope.folder) {
+      conditions.push("e.source_id IN (SELECT id FROM sources WHERE user_id = ? AND folder = ?)");
+      values.push(this.userId, scope.folder);
+    }
+    const due = `SELECT e.id FROM entries e WHERE ${conditions.join(" AND ")}`;
+    const [, updated] = await this.db.batch([
+      this.db
+        .prepare(
+          `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+           SELECT user_id, 'entry', id, 'upsert', json_object('readAt', ?, 'updatedAt', ?), ?
+           FROM entries WHERE id IN (${due}) ORDER BY sort_at, id`,
+        )
+        .bind(at, at, at, ...values),
+      this.db
+        .prepare(`UPDATE entries SET read_at = ?, updated_at = ? WHERE id IN (${due})`)
+        .bind(at, at, ...values),
+    ]);
+    return updated?.meta.changes ?? 0;
   }
 
   /** Records that the owner saved an entry as an item. */
@@ -304,14 +526,17 @@ export class Periodicals {
     await this.db.batch([
       this.db
         .prepare(
-          "UPDATE entries SET state = 'saved', item_id = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+          "UPDATE entries SET state = 'saved', item_id = ?, read_at = COALESCE(read_at, ?), updated_at = ? WHERE user_id = ? AND id = ?",
         )
-        .bind(itemId, at, this.userId, entryId),
-      changeRow(this.db, this.userId, "entry", entryId, {
-        state: "saved",
-        itemId,
-        updatedAt: at,
-      }),
+        .bind(itemId, at, at, this.userId, entryId),
+      this.db
+        .prepare(
+          `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+           SELECT user_id, 'entry', id, 'upsert',
+             json_object('state', 'saved', 'itemId', item_id, 'readAt', read_at, 'updatedAt', updated_at), ?
+           FROM entries WHERE user_id = ? AND id = ?`,
+        )
+        .bind(at, this.userId, entryId),
     ]);
     return this.getEntry(entryId);
   }
@@ -360,7 +585,7 @@ export class Periodicals {
       }
       const cursor = connector.cursor(state.cursor, checked, drafts);
       await this.db.batch([
-        ...this.insertEntries(row.id, drafts, at),
+        ...(await this.storeEntries(row.id, drafts, at)),
         ...this.recordSuccess(row, checked, cursor, at),
       ]);
       return checked.unchanged ? "unchanged" : "checked";
@@ -375,48 +600,118 @@ export class Periodicals {
   }
 
   /**
-   * Statements that insert new entries and their change rows. An entry the source already had
-   * (by key, including expired and removed ones) is left alone.
+   * Statements that store what a check found: new entries are inserted, and an entry the feed
+   * changed (another content hash) is updated in place, keeping its read state, the Librarian's
+   * state and its expiry (decision 437). Expired and removed entries are left alone, so a feed
+   * that still lists them does not bring them back. Each new or changed entry's content is turned
+   * into blocks here, once (decision 431).
    */
-  private insertEntries(sourceId: string, drafts: EntryDraft[], at: number): D1PreparedStatement[] {
+  private async storeEntries(
+    sourceId: string,
+    drafts: EntryDraft[],
+    at: number,
+  ): Promise<D1PreparedStatement[]> {
     if (drafts.length === 0) return [];
-    const rows = drafts.map((d) => ({
-      id: newId(),
-      key: d.key,
-      url: d.url,
-      title: d.title,
-      author: d.author,
-      published_at: d.publishedAt,
-      summary: d.summary,
-      content: d.content ? d.content.slice(0, CONTENT_CHARS) : null,
-      sort_at: d.publishedAt !== null && d.publishedAt <= at ? d.publishedAt : at,
-    }));
-    const statements = chunks(rows).map((chunk) =>
-      this.db
-        .prepare(
-          `INSERT INTO entries (id, user_id, source_id, key, url, title, author, published_at, summary, content, sort_at, expires_at, created_at, updated_at)
-           SELECT json_extract(value, '$.id'), ?, ?, json_extract(value, '$.key'), json_extract(value, '$.url'),
-             json_extract(value, '$.title'), json_extract(value, '$.author'), json_extract(value, '$.published_at'),
-             json_extract(value, '$.summary'), json_extract(value, '$.content'), json_extract(value, '$.sort_at'), ?, ?, ?
-           FROM json_each(?) WHERE true
-           ON CONFLICT (source_id, key) DO NOTHING`,
-        )
-        .bind(this.userId, sourceId, at + ENTRY_LIFETIME_MS, at, at, JSON.stringify(chunk)),
-    );
+    const { results: known } = await this.db
+      .prepare(
+        `SELECT id, key, content_hash, state, deleted_at FROM entries
+         WHERE source_id = ? AND key IN (SELECT value FROM json_each(?))`,
+      )
+      .bind(sourceId, JSON.stringify(drafts.map((d) => d.key)))
+      .all<{
+        id: string;
+        key: string;
+        content_hash: string | null;
+        state: EntryState;
+        deleted_at: number | null;
+      }>();
+    const byKey = new Map(known.map((k) => [k.key, k]));
+    const rows: StoredEntry[] = [];
+    const changed: StoredEntry[] = [];
+    for (const draft of drafts) {
+      const hash = contentHash(draft);
+      const existing = byKey.get(draft.key);
+      if (!existing) rows.push(stored(newId(), draft, hash, at));
+      else if (
+        existing.content_hash !== hash &&
+        !existing.deleted_at &&
+        existing.state !== "expired"
+      )
+        changed.push(stored(existing.id, draft, hash, at));
+    }
+    const statements: D1PreparedStatement[] = [];
+    for (const chunk of chunks(rows.map(withoutBlocks)))
+      statements.push(
+        this.db
+          .prepare(
+            `INSERT INTO entries (id, user_id, source_id, key, url, title, author, published_at, summary, content,
+               content_kind, image, enclosures, content_hash, sort_at, expires_at, created_at, updated_at)
+             SELECT json_extract(value, '$.id'), ?, ?, json_extract(value, '$.key'), json_extract(value, '$.url'),
+               json_extract(value, '$.title'), json_extract(value, '$.author'), json_extract(value, '$.published_at'),
+               json_extract(value, '$.summary'), json_extract(value, '$.content'), json_extract(value, '$.content_kind'),
+               json_extract(value, '$.image'), json_extract(value, '$.enclosures'), json_extract(value, '$.content_hash'),
+               json_extract(value, '$.sort_at'), ?, ?, ?
+             FROM json_each(?) WHERE true
+             ON CONFLICT (source_id, key) DO NOTHING`,
+          )
+          .bind(this.userId, sourceId, at + ENTRY_LIFETIME_MS, at, at, JSON.stringify(chunk)),
+      );
     // Rows this check inserted are the ones created at its time: the lease keeps checks of one
     // source apart. Bodies download on demand, so the change carries everything but the content.
-    statements.push(
-      this.db
-        .prepare(
-          `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
-           SELECT user_id, 'entry', id, 'upsert', json_object('sourceId', source_id, 'url', url,
-             'title', title, 'author', author, 'publishedAt', published_at, 'summary', summary,
-             'state', state, 'itemId', item_id, 'expiresAt', expires_at, 'createdAt', created_at,
-             'updatedAt', updated_at), ?
-           FROM entries WHERE user_id = ? AND source_id = ? AND created_at = ? ORDER BY sort_at, id`,
-        )
-        .bind(at, this.userId, sourceId, at),
-    );
+    if (rows.length)
+      statements.push(
+        this.db
+          .prepare(
+            `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+             SELECT user_id, 'entry', id, 'upsert', ${ENTRY_CHANGE}, ?
+             FROM entries WHERE user_id = ? AND source_id = ? AND created_at = ? ORDER BY sort_at, id`,
+          )
+          .bind(at, this.userId, sourceId, at),
+      );
+    for (const chunk of chunks(changed.map(withoutBlocks)))
+      statements.push(
+        this.db
+          .prepare(
+            `UPDATE entries SET
+               url = json_extract(c.value, '$.url'), title = json_extract(c.value, '$.title'),
+               author = json_extract(c.value, '$.author'), summary = json_extract(c.value, '$.summary'),
+               content = json_extract(c.value, '$.content'), content_kind = json_extract(c.value, '$.content_kind'),
+               image = json_extract(c.value, '$.image'), enclosures = json_extract(c.value, '$.enclosures'),
+               content_hash = json_extract(c.value, '$.content_hash'), updated_at = ?
+             FROM json_each(?) AS c
+             WHERE entries.user_id = ? AND entries.id = json_extract(c.value, '$.id')`,
+          )
+          .bind(at, JSON.stringify(chunk), this.userId),
+        this.db
+          .prepare(
+            `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
+             SELECT user_id, 'entry', id, 'upsert', ${ENTRY_CHANGE}, ?
+             FROM entries WHERE user_id = ? AND id IN (SELECT json_extract(value, '$.id') FROM json_each(?))
+             ORDER BY sort_at, id`,
+          )
+          .bind(at, this.userId, JSON.stringify(chunk)),
+      );
+    // The feed's version of each new or changed entry, as blocks. A new row that lost to a
+    // concurrent insert has no entry of this user under its id, so its content is not written.
+    const contents = [...rows, ...changed].map((r) => ({
+      id: r.id,
+      blocks: JSON.stringify(r.blocks),
+      words: r.words,
+    }));
+    for (const chunk of chunks(contents))
+      statements.push(
+        this.db
+          .prepare(
+            `INSERT INTO entry_contents (entry_id, user_id, origin, blocks, words, created_at)
+             SELECT json_extract(value, '$.id'), ?1, 'feed', json_extract(value, '$.blocks'),
+               json_extract(value, '$.words'), ?2
+             FROM json_each(?3)
+             WHERE json_extract(value, '$.id') IN (SELECT id FROM entries WHERE user_id = ?1)
+             ON CONFLICT (entry_id, origin) DO UPDATE SET blocks = excluded.blocks,
+               words = excluded.words, created_at = excluded.created_at`,
+          )
+          .bind(this.userId, at, JSON.stringify(chunk)),
+      );
     return statements;
   }
 
@@ -434,8 +729,12 @@ export class Periodicals {
       updatedAt: at,
     };
     if (!checked.unchanged) {
-      fields.title = checked.title ?? row.title;
+      const feedTitle = checked.title ?? row.title;
+      // A name from an imported list that is the feed's own title is no name of the owner's.
+      fields.title = row.name && row.name !== feedTitle ? row.name : feedTitle;
+      fields.feedTitle = feedTitle;
       fields.siteUrl = checked.siteUrl ?? row.site_url;
+      if (checked.icon) fields.iconUrl = checked.icon;
     }
     // A source found at a new address moves there, unless the owner already follows that one.
     const moved = !checked.unchanged && checked.address ? checked.address : null;
@@ -444,7 +743,8 @@ export class Periodicals {
         .prepare(
           `UPDATE sources SET status = 'ok', error = NULL, failures = 0, cursor = ?, last_checked_at = ?,
              next_check_at = ?, check_started_at = NULL, updated_at = ?,
-             title = COALESCE(?, title), site_url = COALESCE(?, site_url),
+             title = COALESCE(?, title), site_url = COALESCE(?, site_url), icon_url = COALESCE(?, icon_url),
+             name = CASE WHEN name = COALESCE(?, title) THEN NULL ELSE name END,
              address = CASE WHEN ? IS NOT NULL AND NOT EXISTS (
                SELECT 1 FROM sources o WHERE o.user_id = sources.user_id AND o.kind = sources.kind
                  AND o.address = ? AND o.deleted_at IS NULL AND o.id != sources.id) THEN ? ELSE address END
@@ -457,6 +757,8 @@ export class Periodicals {
           at,
           checked.unchanged ? null : checked.title,
           checked.unchanged ? null : checked.siteUrl,
+          checked.unchanged ? null : (checked.icon ?? null),
+          checked.unchanged ? null : checked.title,
           moved,
           moved,
           moved,
@@ -534,6 +836,112 @@ function mapAll<C>(
   return drafts;
 }
 
+/** An entry as a check stores it. */
+interface StoredEntry {
+  id: string;
+  key: string;
+  url: string;
+  title: string | null;
+  author: string | null;
+  published_at: number | null;
+  summary: string | null;
+  content: string | null;
+  content_kind: ContentKind;
+  image: string | null;
+  enclosures: string;
+  content_hash: string;
+  sort_at: number;
+  blocks: Block[];
+  words: number;
+}
+
+/** The fields an entry's change row carries: everything but its content. */
+const ENTRY_CHANGE = `json_object('sourceId', source_id, 'url', url, 'title', title, 'author', author,
+  'publishedAt', published_at, 'summary', summary, 'state', state, 'itemId', item_id,
+  'readAt', read_at, 'contentKind', content_kind, 'image', image, 'expiresAt', expires_at,
+  'createdAt', created_at, 'updatedAt', updated_at)`;
+
+function stored(id: string, draft: EntryDraft, hash: string, at: number): StoredEntry {
+  const blocks = draftBlocks(draft);
+  return {
+    id,
+    key: draft.key,
+    url: draft.url,
+    title: draft.title,
+    author: draft.author,
+    published_at: draft.publishedAt,
+    summary: draft.summary,
+    content: draft.content ? draft.content.slice(0, CONTENT_CHARS) : null,
+    content_kind: draft.contentKind ?? "full",
+    image: draft.image ?? null,
+    enclosures: JSON.stringify((draft.enclosures ?? []) satisfies Enclosure[]),
+    content_hash: hash,
+    sort_at: draft.publishedAt !== null && draft.publishedAt <= at ? draft.publishedAt : at,
+    blocks,
+    words: blockWords(blocks),
+  };
+}
+
+/** The row as written to `entries`: blocks go to `entry_contents`. */
+function withoutBlocks({ blocks: _blocks, words: _words, ...row }: StoredEntry) {
+  return row;
+}
+
+/** What identifies a version of an entry: a change in any of these is an update. */
+function contentHash(draft: EntryDraft): string {
+  return hashText(
+    JSON.stringify([
+      draft.url,
+      draft.title,
+      draft.author,
+      draft.summary,
+      draft.html ?? draft.content,
+      draft.image ?? null,
+      draft.enclosures ?? [],
+    ]),
+  );
+}
+
+/**
+ * An entry's feed version as blocks: its HTML through the extractor's conversion, or its text as
+ * paragraphs for a connector without markup. Cut at a block boundary when very long.
+ */
+export function draftBlocks(
+  draft: Pick<EntryDraft, "html" | "content" | "summary" | "url">,
+): Block[] {
+  let blocks: Block[] = [];
+  if (draft.html) {
+    try {
+      blocks = feedBlocks(draft.html, draft.url);
+    } catch {
+      blocks = [];
+    }
+  }
+  if (!blocks.length) blocks = textBlocks(draft.content ?? draft.summary);
+  return capBlocks(blocks);
+}
+
+/** Plain text as paragraphs. */
+export function textBlocks(text: string | null): Block[] {
+  return (text ?? "")
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p): Block => ({ type: "paragraph", content: [{ text: p }] }));
+}
+
+/** Blocks up to `MAX_BLOCKS_CHARS` of JSON, whole blocks only. */
+export function capBlocks(blocks: Block[]): Block[] {
+  let size = 2;
+  const kept: Block[] = [];
+  for (const block of blocks) {
+    size += JSON.stringify(block).length + 1;
+    if (size > MAX_BLOCKS_CHARS) break;
+    kept.push(block);
+  }
+  return kept;
+}
+
 function chunks<T>(rows: T[]): T[][] {
   const result: T[][] = [];
   let current: T[] = [];
@@ -602,7 +1010,7 @@ export async function runSchedule(
  */
 export async function expireEntries(db: D1Database, at = now()): Promise<number> {
   const due = `SELECT id FROM entries WHERE state IN ${OPEN_STATES} AND expires_at <= ? AND deleted_at IS NULL ORDER BY expires_at LIMIT ${EXPIRE_LIMIT}`;
-  const [, updated] = await db.batch([
+  const [, , updated] = await db.batch([
     db
       .prepare(
         `INSERT INTO changes (user_id, entity, entity_id, op, fields, created_at)
@@ -610,6 +1018,15 @@ export async function expireEntries(db: D1Database, at = now()): Promise<number>
          FROM entries WHERE id IN (${due}) ORDER BY expires_at, id`,
       )
       .bind(at, at, at),
+    // Stored content goes with the entry: an expired one's now, a saved or promoted one's when
+    // its 30 days in Periodicals are over.
+    db
+      .prepare(
+        `DELETE FROM entry_contents WHERE entry_id IN (${due}) OR entry_id IN (
+           SELECT c.entry_id FROM entry_contents c JOIN entries e ON e.id = c.entry_id
+           WHERE e.state IN ('saved', 'promoted') AND e.expires_at <= ? LIMIT ${EXPIRE_LIMIT})`,
+      )
+      .bind(at, at),
     db
       .prepare(
         `UPDATE entries SET state = 'expired', content = NULL, updated_at = ? WHERE id IN (${due})`,
