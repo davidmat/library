@@ -20,8 +20,9 @@ import type {
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
 import { DropZone } from "./DropZone";
+import { Icon } from "./Icon";
 import { ItemRow } from "./ItemRow";
-import { Empty, PageHeader } from "./Layout";
+import { Empty, Failure, Loading, PageHeader } from "./Layout";
 import { movesFor } from "./Library";
 import { NoteEditor } from "./NoteEditor";
 
@@ -67,10 +68,7 @@ export function EncyclopediaHome({ api, kind }: { api: Api; kind?: string | unde
   return (
     <DropZone api={api} onSaved={refresh}>
       <section>
-        <PageHeader
-          title="Encyclopedia"
-          lede="What your library knows, written by the Librarian from what you saved, highlighted and noted. Every sentence cites its source."
-        />
+        <PageHeader title="Encyclopedia" />
         <search>
           <form
             className="search-form"
@@ -86,11 +84,21 @@ export function EncyclopediaHome({ api, kind }: { api: Api; kind?: string | unde
             <button type="submit">Search</button>
           </form>
         </search>
-        {error && <p role="alert">{error}</p>}
         {index === null ? (
-          !error && <p>Loading…</p>
+          error ? (
+            <Failure
+              message={error}
+              onRetry={() => {
+                setError(null);
+                refresh();
+              }}
+            />
+          ) : (
+            <Loading rows={6} />
+          )
         ) : (
           <>
+            {error && <p role="alert">{error}</p>}
             <nav aria-label="Kinds of page" className="chips kinds">
               <a className={`chip${kind ? "" : " filled"}`} href="/encyclopedia">
                 All <small>{index.total}</small>
@@ -112,7 +120,7 @@ export function EncyclopediaHome({ api, kind }: { api: Api; kind?: string | unde
               <section aria-label={kindName ?? kind}>
                 <h2>{kindName ?? kind}</h2>
                 {listed === null ? (
-                  <p>Loading…</p>
+                  <Loading rows={4} />
                 ) : listed.length === 0 ? (
                   <Empty>No pages of this kind yet.</Empty>
                 ) : (
@@ -121,8 +129,9 @@ export function EncyclopediaHome({ api, kind }: { api: Api; kind?: string | unde
               </section>
             ) : index.total === 0 ? (
               <Empty>
-                The Encyclopedia is empty. It grows as you save, highlight and finish what you read:
-                drop a link or a file here to save it.
+                What your library knows, written by the Librarian from what you saved, highlighted
+                and noted, every sentence citing its source. It is empty for now and grows as you
+                save, highlight and finish what you read: drop a link or a file here to save it.
               </Empty>
             ) : (
               <>
@@ -226,16 +235,31 @@ const CAPTURE_NAME = { image: "Image", pdf_region: "PDF region", video_moment: "
  * A page body: ## headings, - lists and paragraphs, shown as text (never as HTML), with each
  * citation as a numbered link to its source.
  */
-export function PageBody({
-  body,
-  citations,
-  mediaUrl,
-}: {
+type PageBodyProps = {
   body: string;
   citations: PageCitation[];
   /** Where a capture's image is served; without it, figures show their description only. */
   mediaUrl?: (highlightId: string) => string;
-}) {
+};
+
+export function PageBody(props: PageBodyProps) {
+  const { text, sources } = pageParts(props);
+  return (
+    <>
+      {text}
+      {sources}
+    </>
+  );
+}
+
+/**
+ * A page's text and its numbered Sources, apart, so the page can show the Sources in its rail
+ * (milestone 15). Numbers follow the order sources are first cited in the text.
+ */
+export function pageParts({ body, citations, mediaUrl }: PageBodyProps): {
+  text: ReactNode;
+  sources: ReactNode;
+} {
   const order = new Map<string, number>();
   const byKey = new Map(citations.map((c) => [`${c.type}:${c.id}`, c]));
   const number = (key: string) => {
@@ -343,38 +367,36 @@ export function PageBody({
     flush();
   }
   const cited = [...order.entries()].map(([key, n]) => ({ n, source: byKey.get(key), key }));
-  return (
-    <>
-      <div className="page-body prose">{nodes}</div>
-      {cited.length ? (
-        <section aria-label="Sources" className="sources">
-          <h2>Sources</h2>
-          <ol>
-            {cited.map(({ n, source, key }) => {
-              const href = source ? citationHref(source) : null;
-              return (
-                <li key={key} value={n}>
-                  {source?.quote ? <q>{source.quote}</q> : null}{" "}
-                  {href ? (
-                    <a href={href}>{source?.title ?? "Item"}</a>
-                  ) : (
-                    <span>{source?.title ?? "No longer in the library"}</span>
-                  )}
-                  {source ? (
-                    <small className="meta">
-                      {" "}
-                      · {source.type === "item" ? "the item" : `your ${source.type}`}
-                      {source.shelf ? ` · ${source.shelf}` : ""}
-                    </small>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-      ) : null}
-    </>
-  );
+  return {
+    text: <div className="page-body prose">{nodes}</div>,
+    sources: cited.length ? (
+      <section aria-label="Sources" className="sources rail-section">
+        <h2 className="rail-heading">Sources</h2>
+        <ol>
+          {cited.map(({ n, source, key }) => {
+            const href = source ? citationHref(source) : null;
+            return (
+              <li key={key} value={n}>
+                {source?.quote ? <q>{source.quote}</q> : null}{" "}
+                {href ? (
+                  <a href={href}>{source?.title ?? "Item"}</a>
+                ) : (
+                  <span>{source?.title ?? "No longer in the library"}</span>
+                )}
+                {source ? (
+                  <small className="meta">
+                    {" "}
+                    · {source.type === "item" ? "the item" : `your ${source.type}`}
+                    {source.shelf ? ` · ${source.shelf}` : ""}
+                  </small>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    ) : null,
+  };
 }
 
 /** The plain text of a body, as a comment's passage is found in it. */
@@ -627,14 +649,59 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
     groups.set(name, [...(groups.get(name) ?? []), link]);
   }
 
+  const sendComment = async (choice: (typeof KINDS)[number], body: string) => {
+    try {
+      await api.commentOnPage(pageId, {
+        kind: choice.kind,
+        ...(choice.mark ? { mark: choice.mark } : {}),
+        body,
+        ...(passage ? { passage } : {}),
+      });
+      setPassage(null);
+      await refresh();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  if (!page) {
+    return (
+      <article className="reader-page encyclopedia-page">
+        {error ? (
+          <Failure
+            message={error}
+            onRetry={() => {
+              setError(null);
+              void refresh();
+            }}
+          />
+        ) : (
+          <Loading rows={8} label="Loading the page…" />
+        )}
+      </article>
+    );
+  }
+
+  const parts = page.body
+    ? pageParts({ body: page.body, citations: page.citations, mediaUrl: api.captureMediaUrl })
+    : null;
+
+  // The text column with a rail (milestone 15): related pages, Sources, comment threads, the
+  // owner's notes and revisions sit beside the text; the comment box closes the column.
   return (
-    <article className="encyclopedia-page">
-      <p className="back">
-        <a href="/encyclopedia">← Encyclopedia</a>
-      </p>
+    <article className="reader-page encyclopedia-page">
+      <nav className="reader-bar" aria-label="Page">
+        <a className="icon-button" href="/encyclopedia" aria-label="Back to the Encyclopedia">
+          <Icon name="back" size={18} />
+        </a>
+        <span className="grow" />
+        <a className="button small rail-link" href="#page-rail">
+          Sources and comments
+        </a>
+      </nav>
       {error && <p role="alert">{error}</p>}
-      {page && (
-        <>
+      <div className="reader-layout">
+        <div className="reader-main">
           <PageHeader title={page.title} lede={page.summary || undefined} />
           <p className="meta">
             <small>
@@ -663,8 +730,28 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
           {page.item ? (
             <SourceItem api={api} item={page.item} onChange={() => void refresh()} />
           ) : null}
+          {/* biome-ignore lint/a11y/noStaticElementInteractions: selecting text is the interaction */}
+          <div ref={bodyRef} onMouseUp={pickPassage} onKeyUp={pickPassage} className="generated">
+            {parts ? parts.text : <Empty>The Librarian has not written this page yet.</Empty>}
+          </div>
+          {page.topicItems.length ? (
+            <section aria-label="Items in this Topic">
+              <h2>Items in this Topic</h2>
+              <ul className="cards">
+                {page.topicItems.map((item) => (
+                  <li key={item.id}>
+                    <ItemRow item={item} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          <CommentForm passage={passage} onClear={() => setPassage(null)} onSend={sendComment} />
+        </div>
+        <aside className="reader-rail" id="page-rail" aria-label="About this page">
           {groups.size ? (
-            <nav aria-label="Related pages" className="page-links">
+            <nav aria-label="Related pages" className="page-links rail-section">
+              <h2 className="rail-heading">Related</h2>
               {[...groups.entries()].map(([name, links]) => (
                 <p key={name}>
                   <strong>{name}:</strong>{" "}
@@ -680,40 +767,11 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
               ))}
             </nav>
           ) : null}
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: selecting text is the interaction */}
-          <div ref={bodyRef} onMouseUp={pickPassage} onKeyUp={pickPassage} className="generated">
-            {page.body ? (
-              <PageBody
-                body={page.body}
-                citations={page.citations}
-                mediaUrl={api.captureMediaUrl}
-              />
-            ) : (
-              <Empty>The Librarian has not written this page yet.</Empty>
-            )}
-          </div>
-          {page.topicItems.length ? (
-            <section aria-label="Items in this Topic">
-              <h2>Items in this Topic</h2>
-              <ul className="cards">
-                {page.topicItems.map((item) => (
-                  <li key={item.id}>
-                    <ItemRow item={item} />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          <section aria-label="Comments" className="comments">
-            <h2>Comments</h2>
-            <p>
-              <small>
-                You do not edit a page: comment, and the Librarian revises it from your library and
-                answers here.
-              </small>
-            </p>
+          {parts?.sources}
+          <section aria-label="Comments" className="comments rail-section">
+            <h2 className="rail-heading">Comments</h2>
             {page.comments.length ? (
-              <ol className="cards">
+              <ol className="rail-list">
                 {page.comments.map((c) => (
                   <CommentThread
                     key={c.id}
@@ -725,31 +783,16 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
                   />
                 ))}
               </ol>
-            ) : null}
-            <CommentForm
-              passage={passage}
-              onClear={() => setPassage(null)}
-              onSend={async (choice, body) => {
-                try {
-                  await api.commentOnPage(pageId, {
-                    kind: choice.kind,
-                    ...(choice.mark ? { mark: choice.mark } : {}),
-                    body,
-                    ...(passage ? { passage } : {}),
-                  });
-                  setPassage(null);
-                  await refresh();
-                } catch (e) {
-                  setError((e as Error).message);
-                }
-              }}
-            />
+            ) : (
+              <p className="muted">
+                You do not edit a page: comment, and the Librarian revises it from your library and
+                answers here.
+              </p>
+            )}
           </section>
-          <section aria-label="Your notes" className="card">
-            <h2>Your notes</h2>
-            <p>
-              <small>Yours alone: the Librarian never reads or changes them.</small>
-            </p>
+          <section aria-label="Your notes" className="rail-section">
+            <h2 className="rail-heading">Your notes</h2>
+            <p className="muted">Yours alone: the Librarian never reads or changes them.</p>
             {page.notes.map((note) => (
               <NoteEditor
                 key={note.id}
@@ -770,7 +813,7 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
             />
           </section>
           {page.revisions.length ? (
-            <details className="revisions">
+            <details className="revisions rail-section">
               <summary>Revisions</summary>
               <ol reversed>
                 {page.revisions.map((r) => (
@@ -781,8 +824,8 @@ export function EncyclopediaPage({ api, pageId }: { api: Api; pageId: string }) 
               </ol>
             </details>
           ) : null}
-        </>
-      )}
+        </aside>
+      </div>
     </article>
   );
 }
