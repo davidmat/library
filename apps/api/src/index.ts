@@ -5,6 +5,7 @@ import {
   AddToCollection,
   CardAct,
   CardQuery,
+  type ChatMessage,
   type ChatSaved,
   ChatSend,
   type ChatSent,
@@ -151,7 +152,7 @@ for (const path of RETIRED_PATHS)
 
 /** How long one Chat stream stays open, and how often it looks for more of the answer. */
 const STREAM_FOR_MS = 5 * 60_000;
-const STREAM_POLL_MS = 750;
+const STREAM_POLL_MS = 500;
 
 const api = new Hono<AppEnv>();
 api.use("*", requireUser);
@@ -985,19 +986,25 @@ api.get("/chat/:id/stream", async (c) => {
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       let seen: string | null = null;
+      let last: ChatMessage | null = null;
       const deadline = Date.now() + STREAM_FOR_MS;
+      const send = (message: ChatMessage) =>
+        controller.enqueue(encoder.encode(`event: message\ndata: ${JSON.stringify(message)}\n\n`));
       for (;;) {
-        // One query a poll; the whole message (several queries) only when it changed.
+        // One query a poll; the whole message (several queries) only when more than its text
+        // changed. Text written word by word is sent from the poll's own answer (decision 324).
         const version = await chat.version(id);
         if (version === null) break;
-        if (version !== seen) {
-          seen = version;
-          const message = await chat.message(id);
-          if (!message) break;
-          controller.enqueue(
-            encoder.encode(`event: message\ndata: ${JSON.stringify(message)}\n\n`),
-          );
-          if (message.status === "done" || message.status === "failed") break;
+        if (version.key !== seen || !last) {
+          seen = version.key;
+          last = await chat.message(id);
+          if (!last) break;
+          send(last);
+          if (last.status === "done" || last.status === "failed") break;
+        } else if (version.body !== last.body) {
+          const grown: ChatMessage = { ...(last as ChatMessage), body: version.body };
+          last = grown;
+          send(grown);
         }
         if (Date.now() > deadline) break;
         await new Promise((resolve) => setTimeout(resolve, STREAM_POLL_MS));
