@@ -362,7 +362,8 @@ export function cardTools(host: ToolHost): ToolRegistration[] {
     }),
     onDate: opt(
       str({
-        description: "When the event happens or the task is due (YYYY-MM-DD)",
+        description:
+          'When the event happens or the task is due (YYYY-MM-DD), only as the owner\'s words give it ("by the 18th", "next Friday" counted from today); leave it out when they give no date',
       }),
     ),
     supersedes: opt(str({ description: "The id of a memory this one replaces" })),

@@ -54,7 +54,7 @@ import { freshReferences } from "../references";
 import { dailyReview } from "../review";
 import { newId, now } from "../util";
 import { OUTSIDE_MARK } from "./answer";
-import { cardTools } from "./cards";
+import { cardTools, instructionOf } from "./cards";
 import { encyclopediaTools } from "./encyclopedia";
 import { questionOnly } from "./gate";
 import { agentHost } from "./host";
@@ -580,6 +580,19 @@ export class Librarian extends DurableObject<Env> {
       .toArray()[0];
     if (existing) return { runId: existing.id, status: "submitted", reason: "already submitted" };
     const extensions = this.installExtension();
+    // What the owner said about themselves is for runs answering the owner's own words only, never
+    // an outside assistant's question or comment, whose answer goes back to that assistant.
+    const forOwner =
+      OWNER_RUNS.has(kind) &&
+      (
+        await instructionOf(this.hostEnv().DB, this.userId(), {
+          id: "",
+          kind: kind as never,
+          highlightId: null,
+          commentId: subject.commentId ?? null,
+          chatMessageId: subject.chatMessageId ?? null,
+        })
+      )?.author === "owner";
     const { model } = await this.models();
     const session = await this.harness.sessions.create({
       agent: {
@@ -587,7 +600,7 @@ export class Librarian extends DurableObject<Env> {
         extensions: [
           extensions.metering,
           extensions[ROLE_OF[kind]],
-          ...(OWNER_RUNS.has(kind) ? [extensions.owner] : []),
+          ...(forOwner ? [extensions.owner] : []),
         ],
       },
     });
