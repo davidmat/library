@@ -107,6 +107,7 @@ export function emptyApi(): Api {
     commentOnPage: fail("commentOnPage"),
     replyToComment: fail("replyToComment"),
     usage: fail("usage"),
+    librarianRuns: fail("librarianRuns"),
     connectors: vi.fn(async () => ({ connectors: [] })),
     sources: vi.fn(async () => ({ sources: [] })),
     subscribe: fail("subscribe"),

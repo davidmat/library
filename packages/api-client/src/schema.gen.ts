@@ -1051,6 +1051,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/librarian/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Librarian's latest runs with their cost and scores */
+        get: operations["librarianRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/activity": {
         parameters: {
             query?: never;
@@ -2235,6 +2252,37 @@ export interface components {
             citations: components["schemas"]["Citation"][];
             /** @default null */
             outside: string | null;
+        };
+        LibrarianRun: {
+            id: string;
+            kind: string;
+            status: string;
+            model: string | null;
+            startedAt: number;
+            finishedAt: number;
+            modelCalls: number;
+            inputUnits: number;
+            outputUnits: number;
+            costEur: number;
+            items: number;
+            revisions: number;
+            pages: number;
+            sentences: number;
+            support: number | null;
+            unsupported: number;
+            churn: number | null;
+            contradictions: number;
+        };
+        LibrarianRunList: {
+            runs: components["schemas"]["LibrarianRun"][];
+            last30Days: {
+                runs: number;
+                costEur: number;
+                items: number;
+                costPerItemEur: number | null;
+                support: number | null;
+                unsupported: number;
+            };
         };
         Link: {
             id: string;
@@ -5150,6 +5198,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntrySaved"];
+                };
+            };
+            /** @description The request failed; `error` says why. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    librarianRuns: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibrarianRunList"];
                 };
             };
             /** @description The request failed; `error` says why. */

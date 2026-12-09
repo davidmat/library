@@ -214,6 +214,7 @@ A second agent role on the same runtime, with its own instructions and Membershi
 - Structured settings: interests, exclusions, how bold the Librarian may be, push notifications, budget, followed sources, Publicist preferences.
 - A free-text "Notes to the Librarian" box.
 - A view of the interest profile the system has learned, which the owner can correct.
+- The Librarian's runs: what each cost, the cost per article over the last 30 days, and how much of what it wrote is found in the sources it cites.
 - "How the Encyclopedia is organised": the conventions the Librarian keeps for its pages, which the owner can read and comment on.
 
 ## External assistants and browser agents

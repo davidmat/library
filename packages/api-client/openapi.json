@@ -3449,6 +3449,149 @@
         ],
         "additionalProperties": false
       },
+      "LibrarianRun": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "startedAt": {
+            "type": "number"
+          },
+          "finishedAt": {
+            "type": "number"
+          },
+          "modelCalls": {
+            "type": "number"
+          },
+          "inputUnits": {
+            "type": "number"
+          },
+          "outputUnits": {
+            "type": "number"
+          },
+          "costEur": {
+            "type": "number"
+          },
+          "items": {
+            "type": "number"
+          },
+          "revisions": {
+            "type": "number"
+          },
+          "pages": {
+            "type": "number"
+          },
+          "sentences": {
+            "type": "number"
+          },
+          "support": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unsupported": {
+            "type": "number"
+          },
+          "churn": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "contradictions": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "model",
+          "startedAt",
+          "finishedAt",
+          "modelCalls",
+          "inputUnits",
+          "outputUnits",
+          "costEur",
+          "items",
+          "revisions",
+          "pages",
+          "sentences",
+          "support",
+          "unsupported",
+          "churn",
+          "contradictions"
+        ],
+        "additionalProperties": false
+      },
+      "LibrarianRunList": {
+        "type": "object",
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LibrarianRun"
+            }
+          },
+          "last30Days": {
+            "type": "object",
+            "properties": {
+              "runs": {
+                "type": "number"
+              },
+              "costEur": {
+                "type": "number"
+              },
+              "items": {
+                "type": "number"
+              },
+              "costPerItemEur": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "support": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "unsupported": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "runs",
+              "costEur",
+              "items",
+              "costPerItemEur",
+              "support",
+              "unsupported"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "runs",
+          "last30Days"
+        ],
+        "additionalProperties": false
+      },
       "Link": {
         "type": "object",
         "properties": {
@@ -9504,6 +9647,39 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/EntrySaved"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request failed; `error` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/librarian/runs": {
+      "get": {
+        "operationId": "librarianRuns",
+        "summary": "The Librarian's latest runs with their cost and scores",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibrarianRunList"
                 }
               }
             }

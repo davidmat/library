@@ -361,3 +361,45 @@ export type ChatSent = z.infer<typeof ChatSent>;
 /** Answer of `POST /chat/:id/page`: the answer page made from a Chat answer. */
 export const ChatSaved = z.object({ pageId: z.string(), message: ChatMessage });
 export type ChatSaved = z.infer<typeof ChatSaved>;
+
+/** One Librarian run's cost and scores (milestone 17, decision 322). */
+export const LibrarianRun = z.object({
+  id: z.string(),
+  kind: z.string(),
+  status: z.string(),
+  model: z.string().nullable(),
+  startedAt: z.number(),
+  finishedAt: z.number(),
+  modelCalls: z.number(),
+  inputUnits: z.number(),
+  outputUnits: z.number(),
+  costEur: z.number(),
+  /** Items the run took in (compile runs). */
+  items: z.number(),
+  revisions: z.number(),
+  pages: z.number(),
+  sentences: z.number(),
+  /** Mean share of a written sentence's words found in the sources it cites (0 to 1). */
+  support: z.number().nullable(),
+  /** Written sentences whose sources hold less than 60% of their words. */
+  unsupported: z.number(),
+  /** Mean share rewritten of the pages that already had text (0 to 1). */
+  churn: z.number().nullable(),
+  contradictions: z.number(),
+});
+export type LibrarianRun = z.infer<typeof LibrarianRun>;
+
+/** Body of `GET /librarian/runs`: the latest runs and the last 30 days in sum. */
+export const LibrarianRunList = z.object({
+  runs: z.array(LibrarianRun),
+  last30Days: z.object({
+    runs: z.number(),
+    costEur: z.number(),
+    items: z.number(),
+    /** What one article taken into the Encyclopedia cost, or null when none was. */
+    costPerItemEur: z.number().nullable(),
+    support: z.number().nullable(),
+    unsupported: z.number(),
+  }),
+});
+export type LibrarianRunList = z.infer<typeof LibrarianRunList>;

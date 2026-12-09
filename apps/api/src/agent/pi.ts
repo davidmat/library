@@ -10,7 +10,7 @@
  * the profile, declined Acquisitions), loaded on every request. A Chat message is a run too, shown
  * the recent conversation from the stored messages (decision 268).
  */
-import { DurableObject } from "cloudflare:workers";
+import { DurableObject, tracing } from "cloudflare:workers";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { createModels, type Provider } from "@earendil-works/pi-ai/models";
 import {
@@ -33,6 +33,7 @@ import { Comments } from "../encyclopedia/comments";
 import { compilePrompt, planCompile, planUpkeep, upkeepPrompt } from "../encyclopedia/compile";
 import { Encyclopedia } from "../encyclopedia/pages";
 import { takePending } from "../encyclopedia/pending";
+import { scoreRun } from "../encyclopedia/scores";
 import { Highlights } from "../highlights";
 import { Ledger } from "../ledger";
 import { excludedBy } from "../librarian";
@@ -139,6 +140,43 @@ interface RunRow {
   chat_message_id: string | null;
 }
 
+/** Creates the run table, and adds the columns later milestones need to an older one. */
+export function migrateRuns(sql: SqlStorage): void {
+  sql.exec(
+    `CREATE TABLE IF NOT EXISTS librarian_runs (
+       id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, session TEXT NOT NULL,
+       kind TEXT NOT NULL, priority TEXT NOT NULL, highlight_id TEXT, created_at INTEGER NOT NULL)`,
+  );
+  // Milestone 9: runs about a pitch (the grounding check, a draft) remember which one.
+  const columns = sql
+    .exec<{ name: string }>("SELECT name FROM pragma_table_info('librarian_runs')")
+    .toArray()
+    .map((c) => c.name);
+  if (!columns.includes("pitch_id"))
+    sql.exec("ALTER TABLE librarian_runs ADD COLUMN pitch_id TEXT");
+  // Milestone 12: a run answering a comment remembers which one.
+  if (!columns.includes("comment_id"))
+    sql.exec("ALTER TABLE librarian_runs ADD COLUMN comment_id TEXT");
+  // Milestone 13: a Chat run remembers the answer it writes.
+  if (!columns.includes("chat_message_id"))
+    sql.exec("ALTER TABLE librarian_runs ADD COLUMN chat_message_id TEXT");
+  // Milestone 17: what each run cost, added up call by call, and when it was scored.
+  for (const [name, type] of [
+    ["model", "TEXT"],
+    ["items", "INTEGER NOT NULL DEFAULT 0"],
+    ["model_calls", "INTEGER NOT NULL DEFAULT 0"],
+    ["input_units", "INTEGER NOT NULL DEFAULT 0"],
+    ["output_units", "INTEGER NOT NULL DEFAULT 0"],
+    ["cost_micro_eur", "INTEGER NOT NULL DEFAULT 0"],
+    ["scored_at", "INTEGER"],
+  ] as const)
+    if (!columns.includes(name)) sql.exec(`ALTER TABLE librarian_runs ADD COLUMN ${name} ${type}`);
+  // Runs from before milestone 17 were never metered: mark them scored, or they would be scored
+  // as free runs that finished now.
+  if (!columns.includes("scored_at"))
+    sql.exec("UPDATE librarian_runs SET scored_at = created_at WHERE scored_at IS NULL");
+}
+
 export class Librarian extends DurableObject<Env> {
   private readonly registry = createRegistry();
   private extensions: Record<
@@ -163,26 +201,13 @@ export class Librarian extends DurableObject<Env> {
 
   readonly lifecycle = Lifecycle.install(this).use(this.harness);
 
+  /** When this object woke: runs created since are watched by their own wait. */
+  private wokeAt = now();
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    ctx.storage.sql.exec(
-      `CREATE TABLE IF NOT EXISTS librarian_runs (
-         id TEXT PRIMARY KEY, operation_id TEXT NOT NULL UNIQUE, session TEXT NOT NULL,
-         kind TEXT NOT NULL, priority TEXT NOT NULL, highlight_id TEXT, created_at INTEGER NOT NULL)`,
-    );
-    // Milestone 9: runs about a pitch (the grounding check, a draft) remember which one.
-    const columns = ctx.storage.sql
-      .exec<{ name: string }>("SELECT name FROM pragma_table_info('librarian_runs')")
-      .toArray()
-      .map((c) => c.name);
-    if (!columns.includes("pitch_id"))
-      ctx.storage.sql.exec("ALTER TABLE librarian_runs ADD COLUMN pitch_id TEXT");
-    // Milestone 12: a run answering a comment remembers which one.
-    if (!columns.includes("comment_id"))
-      ctx.storage.sql.exec("ALTER TABLE librarian_runs ADD COLUMN comment_id TEXT");
-    // Milestone 13: a Chat run remembers the answer it writes.
-    if (!columns.includes("chat_message_id"))
-      ctx.storage.sql.exec("ALTER TABLE librarian_runs ADD COLUMN chat_message_id TEXT");
+    // In one transaction, so an eviction cannot leave a column added without its backfill.
+    ctx.storage.transactionSync(() => migrateRuns(ctx.storage.sql));
   }
 
   /** The bindings to use: the object's own, or a test's replacements. */
@@ -273,7 +298,7 @@ export class Librarian extends DurableObject<Env> {
             // Every agent model call is metered into the user's ledger (decision 125).
             afterResponse: async (message: AssistantMessage, api) => {
               const run = this.runFor(String(api.conversationId));
-              await this.meter(message, run?.priority ?? "standard");
+              await this.meter(message, run);
               // A Chat answer is written as the run goes, so it streams and survives a reload.
               if (run?.kind === "chat" && run.chat_message_id)
                 await this.writeAnswer(run.chat_message_id, message);
@@ -346,19 +371,180 @@ export class Librarian extends DurableObject<Env> {
     return this.extensions;
   }
 
-  private async meter(message: AssistantMessage, priority: Priority): Promise<void> {
+  private async meter(message: AssistantMessage, run: RunRow | null): Promise<void> {
     const env = this.hostEnv();
     const usage = {
       input: message.usage.input + message.usage.cacheRead + message.usage.cacheWrite,
       output: message.usage.output,
     };
     const config = await effectiveConfig(env);
+    const cost = costMicroEur(config, "agent", usage);
     await new Ledger(env.DB, this.userId()).record(
       "agent",
-      priority,
+      run?.priority ?? "standard",
       usage,
-      costMicroEur(config, "agent", usage),
+      cost,
     );
+    // The run's own total, for its scores (decision 322), and a span for the trace.
+    if (run)
+      this.ctx.storage.sql.exec(
+        "UPDATE librarian_runs SET model_calls = model_calls + 1, input_units = input_units + ?, output_units = output_units + ?, cost_micro_eur = cost_micro_eur + ? WHERE id = ?",
+        usage.input,
+        usage.output,
+        cost,
+        run.id,
+      );
+    // A call no run can be named for still counts in the ledger; say so, so cost per article is not
+    // read too low without a trace of why.
+    if (!run) console.warn("a model call could not be tied to a run", { cost });
+    traced("librarian.model_call", {
+      "library.unattributed": !run,
+      "librarian.run_id": run?.id,
+      "librarian.run_kind": run?.kind,
+      "gen_ai.request.model": message.model,
+      "gen_ai.usage.input_tokens": usage.input,
+      "gen_ai.usage.output_tokens": usage.output,
+      "gen_ai.response.finish_reasons": message.stopReason,
+      "library.cost_micro_eur": cost,
+    });
+  }
+
+  /**
+   * Scores a run once it has ended (decision 322): its cost and how its pages rest on the library,
+   * written to `run_scores` and to the trace. Called when the run settles; a second call does
+   * nothing.
+   */
+  private finishRun(runId: string, status: string): Promise<void> {
+    // The run's end is seen twice (when it settles and by whoever waits on it): score it once.
+    let scoring = this.scoring.get(runId);
+    if (!scoring) {
+      scoring = this.scoreRun(runId, status).finally(() => this.scoring.delete(runId));
+      this.scoring.set(runId, scoring);
+    }
+    return scoring;
+  }
+
+  private readonly scoring = new Map<string, Promise<void>>();
+
+  /**
+   * Scores every run that has ended without being scored: the fallback when the wait that scores
+   * a run as it ends was lost to an eviction or a deploy. Called whenever a run starts.
+   */
+  async scoreFinished(): Promise<number> {
+    // Runs this object started since it woke are watched by their own wait (`submit`), and one
+    // may not have reached its session yet: only runs from before it woke need the fallback.
+    const rows = this.ctx.storage.sql
+      .exec<{ id: string; session: string; operation_id: string }>(
+        "SELECT id, session, operation_id FROM librarian_runs WHERE scored_at IS NULL AND created_at < ? ORDER BY created_at LIMIT 200",
+        this.wokeAt,
+      )
+      .toArray();
+    let scored = 0;
+    // At most 20 a call; a run still busy is passed over, so it never holds back the ones after it.
+    for (const row of rows) {
+      if (scored >= 20) break;
+      let status: string;
+      try {
+        const session = this.harness.session(row.session);
+        if (await session.busy()) continue;
+        status = (await session.wait(row.operation_id)).status;
+      } catch (error) {
+        // A run whose session cannot be read is given up on: marked scored without a score, so
+        // it is not picked again and does not hold back the ones after it.
+        console.warn("could not read run", row.id, error);
+        this.ctx.storage.sql.exec(
+          "UPDATE librarian_runs SET scored_at = ? WHERE id = ? AND scored_at IS NULL",
+          now(),
+          row.id,
+        );
+        continue;
+      }
+      try {
+        await this.finishRun(row.id, status);
+        scored++;
+      } catch (error) {
+        // Writing the score failed (D1 busy, say): it stays unscored and is tried again later.
+        console.warn("could not score run", row.id, error);
+      }
+    }
+    return scored;
+  }
+
+  private async scoreRun(runId: string, status: string): Promise<void> {
+    const row = this.ctx.storage.sql
+      .exec<{
+        kind: string;
+        model: string | null;
+        items: number;
+        model_calls: number;
+        input_units: number;
+        output_units: number;
+        cost_micro_eur: number;
+        created_at: number;
+        scored_at: number | null;
+      }>(
+        "SELECT kind, model, items, model_calls, input_units, output_units, cost_micro_eur, created_at, scored_at FROM librarian_runs WHERE id = ?",
+        runId,
+      )
+      .toArray()[0];
+    if (!row || row.scored_at) return;
+    const env = this.hostEnv();
+    const userId = this.userId();
+    const scores = await scoreRun(
+      env.DB,
+      userId,
+      runId,
+      {
+        modelCalls: row.model_calls,
+        inputUnits: row.input_units,
+        outputUnits: row.output_units,
+        costMicroEur: row.cost_micro_eur,
+      },
+      row.items,
+    );
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO run_scores (run_id, user_id, kind, status, model, started_at, finished_at, model_calls, input_units, output_units, cost_micro_eur, items, revisions, pages, sentences, support, unsupported, churn, contradictions)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        runId,
+        userId,
+        row.kind,
+        status,
+        row.model,
+        row.created_at,
+        now(),
+        scores.modelCalls,
+        scores.inputUnits,
+        scores.outputUnits,
+        scores.costMicroEur,
+        scores.items,
+        scores.revisions,
+        scores.pages,
+        scores.sentences,
+        scores.support,
+        scores.unsupported,
+        scores.churn,
+        scores.contradictions,
+      )
+      .run();
+    this.ctx.storage.sql.exec("UPDATE librarian_runs SET scored_at = ? WHERE id = ?", now(), runId);
+    traced("librarian.run", {
+      "librarian.run_id": runId,
+      "librarian.run_kind": row.kind,
+      "librarian.status": status,
+      "gen_ai.request.model": row.model ?? undefined,
+      "library.model_calls": scores.modelCalls,
+      "gen_ai.usage.input_tokens": scores.inputUnits,
+      "gen_ai.usage.output_tokens": scores.outputUnits,
+      "library.cost_micro_eur": scores.costMicroEur,
+      "library.items": scores.items,
+      "library.revisions": scores.revisions,
+      "library.support": scores.support ?? undefined,
+      "library.unsupported": scores.unsupported,
+      "library.churn": scores.churn ?? undefined,
+      "library.contradictions": scores.contradictions,
+    });
   }
 
   /** Whether the budget admits a run of this kind now. */
@@ -379,6 +565,8 @@ export class Librarian extends DurableObject<Env> {
       pitchId?: string;
       commentId?: string;
       chatMessageId?: string;
+      /** Items the run takes in, for the cost per article. */
+      items?: number;
     } = {},
   ): Promise<RunReceipt> {
     const existing = this.ctx.storage.sql
@@ -386,15 +574,16 @@ export class Librarian extends DurableObject<Env> {
       .toArray()[0];
     if (existing) return { runId: existing.id, status: "submitted", reason: "already submitted" };
     const extensions = this.installExtension();
+    const { model } = await this.models();
     const session = await this.harness.sessions.create({
       agent: {
-        model: (await this.models()).model,
+        model,
         extensions: [extensions.metering, extensions[ROLE_OF[kind]]],
       },
     });
     const runId = newId();
     this.ctx.storage.sql.exec(
-      "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, highlight_id, pitch_id, comment_id, chat_message_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO librarian_runs (id, operation_id, session, kind, priority, highlight_id, pitch_id, comment_id, chat_message_id, model, items, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       runId,
       operationId,
       session.id,
@@ -404,18 +593,30 @@ export class Librarian extends DurableObject<Env> {
       subject.pitchId ?? null,
       subject.commentId ?? null,
       subject.chatMessageId ?? null,
+      model.modelId,
+      subject.items ?? 0,
       now(),
     );
     await session.submit(prompt, {
       operationId,
       entry: { kind: `app.${ROLE_OF[kind]}.${kind}`, data: { runId } },
     });
+    // The run is scored when it ends; if this wait is lost, `scoreFinished` scores it when the next run starts.
+    this.ctx.waitUntil(
+      this.harness
+        .session(session.id)
+        .wait(operationId)
+        .then((result) => this.finishRun(runId, result.status))
+        .catch((error) => console.error("scoring a run failed", runId, error)),
+    );
     return { runId, status: "submitted" };
   }
 
   /** Runs a task (the `AgentRuntime.run` of this implementation). */
   async run(userId: string, task: AgentTask, operationId?: string): Promise<RunReceipt> {
     this.remember(userId);
+    // A run whose end was not seen (the object was evicted while waiting) is scored now.
+    this.ctx.waitUntil(this.scoreFinished().catch(() => {}));
     const opId = operationId ?? `${task.kind}:${newId()}`;
     switch (task.kind) {
       case "review":
@@ -455,7 +656,9 @@ export class Librarian extends DurableObject<Env> {
       await takePending(env.DB, userId, plan.pendingIds);
       return { runId: "", status: "done", reason: "nothing new to take in" };
     }
-    const receipt = await this.submit("compile", operationId, compilePrompt(plan));
+    const receipt = await this.submit("compile", operationId, compilePrompt(plan), {
+      items: plan.items.length,
+    });
     await takePending(env.DB, userId, plan.pendingIds);
     return receipt;
   }
@@ -987,6 +1190,10 @@ export class Librarian extends DurableObject<Env> {
       .toArray()[0];
     if (!row) return { status: "missing" };
     const result = await this.harness.session(row.session).wait(row.operation_id);
+    // Scoring is a side record: a failure is logged and leaves the run for scoreFinished.
+    await this.finishRun(runId, result.status).catch((e) =>
+      console.error("scoring a run failed", runId, e),
+    );
     return {
       status: result.status,
       ...(result.reason ? { reason: result.reason } : {}),
@@ -1025,5 +1232,16 @@ export function stepOf(name: string, args: Record<string, unknown>): string {
       return "Posted a card";
     default:
       return `Used ${name.replace(/_/g, " ")}`;
+  }
+}
+
+/** A span in the Worker's trace with these attributes (decision 322); nothing when not traced. */
+function traced(name: string, attributes: Record<string, string | number | boolean | undefined>) {
+  try {
+    tracing.enterSpan(name, (span) => {
+      span.setAttributes(attributes);
+    });
+  } catch {
+    // Tracing is not available (an older runtime): the scores are still in D1.
   }
 }

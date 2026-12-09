@@ -67,6 +67,7 @@ import {
   Interest,
   InterestCorrection,
   InterestProfile,
+  LibrarianRunList,
   Membership,
   MembershipUpdate,
 } from "./librarian";
@@ -707,6 +708,13 @@ export const CONTRACT: Operation[] = [
   }),
 
   // The Librarian
+  op({
+    id: "librarianRuns",
+    method: "get",
+    path: "/librarian/runs",
+    summary: "The Librarian's latest runs with their cost and scores",
+    response: LibrarianRunList,
+  }),
   op({
     id: "activity",
     method: "get",
