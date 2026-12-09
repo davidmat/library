@@ -527,8 +527,8 @@ describe("captures and the item they are on", () => {
     expect(found.results.some((r) => r.id === image.highlight.id)).toBe(true);
   });
 
-  it("deleting a capture removes it and its note", async () => {
-    const { cookie } = await createUser();
+  it("deleting a capture removes it, its note and its media", async () => {
+    const { id: userId, cookie } = await createUser();
     const itemId = await saveAndProcess(cookie, "https://example.com/pipelines-4", ARTICLE);
     const { highlight } = HighlightCreated.parse(
       (
@@ -539,9 +539,12 @@ describe("captures and the item they are on", () => {
         })
       ).body,
     );
+    const key = `captures/${userId}/${itemId}/${highlight.id}`;
+    expect(await env.SNAPSHOTS.head(key)).not.toBeNull();
     expect((await call(`/highlights/${highlight.id}`, { method: "DELETE", cookie })).status).toBe(
       204,
     );
+    expect(await env.SNAPSHOTS.head(key)).toBeNull();
     expect((await listed(cookie, itemId)).highlights).toEqual([]);
     expect((await call(`/highlights/${highlight.id}/media`, { cookie })).status).toBe(404);
   });

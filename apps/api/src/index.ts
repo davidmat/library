@@ -495,7 +495,10 @@ api.delete("/highlights/:id", async (c) => {
   const highlights = new Highlights(c.env.DB, c.var.userId);
   const highlight = await highlights.get(c.req.param("id"));
   const note = highlight ? await highlights.noteOf(highlight.id) : null;
+  const media = highlight?.capture ? await highlights.mediaOf(highlight.id) : null;
   const removed = await highlights.remove(c.req.param("id"));
+  // A deleted highlight is never restored, so a capture's media goes with it.
+  if (removed && media) await c.env.SNAPSHOTS.delete(media.key);
   if (highlight)
     await withdrawMark(c.env.DB, c.var.userId, {
       type: "highlight",
