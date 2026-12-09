@@ -115,14 +115,20 @@ async function main() {
   if (!environment || !runId) throw new Error("usage: report.ts <environment> <run id> [minutes]");
   const until = Date.now() + Number(minutes) * 60_000;
   let run: Row | undefined;
-  for (;;) {
-    run = query(
+  const read = () =>
+    query(
       environment,
       `SELECT runs.*, (SELECT COUNT(*) FROM results WHERE run_id = runs.id) AS cases_done FROM runs WHERE id = ${quote(runId)}`,
     )[0];
+  for (;;) {
+    run = read();
     if (run && TERMINAL.has(String(run.status))) break;
     if (!run) {
       const state = instance(environment, runId);
+      // Read the run again after the instance: a short run may have been written and finished
+      // between the two reads, and only a run still missing then never started.
+      if (state && INSTANCE_ENDED.has(state.status)) run = read();
+      if (run) continue;
       if (state && INSTANCE_ENDED.has(state.status))
         throw new Error(
           `no run ${runId}: its Workflow ended ${state.status} before the run started${state.error ? ` (${state.error})` : ""}`,
