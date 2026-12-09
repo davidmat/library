@@ -1,5 +1,5 @@
 /**
- * The output limit of every Librarian and Publicist model call (issue #142, decision 410). Pi sends
+ * The output limit of every Librarian and Publicist model call (issue #142, decision 420). Pi sends
  * no limit of its own, and the Agents SDK's pi-ai adapter sends `max_tokens` to Workers AI only
  * when one is given, so a Workers AI model fell back to that platform's default of 256 tokens: each
  * run stopped in the middle of its first reply, before any tool call, and the Encyclopedia stayed

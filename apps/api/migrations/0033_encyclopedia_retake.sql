@@ -1,4 +1,4 @@
--- Issue #142 (decision 410): until the Librarian's model calls carried an output limit, a Workers
+-- Issue #142 (decision 420): until the Librarian's model calls carried an output limit, a Workers
 -- AI model answered at most 256 tokens, so every compile run stopped before its first tool call and
 -- still marked its material as taken in. Accounts whose Encyclopedia has no page the Librarian has
 -- written get that material back; the next compile run takes it in. Accounts with written pages

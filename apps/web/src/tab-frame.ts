@@ -52,7 +52,9 @@ export async function tabFrame(
     await track.cropTo(target);
     video.muted = true;
     video.srcObject = stream;
-    await video.play();
+    // play() settles only once a picture arrives, and a tab that does not change may send none:
+    // the wait for the cut picture below is what gives up.
+    video.play().catch(() => {});
     await ready?.();
     const box = element.getBoundingClientRect();
     // Pictures from before the cut are of the whole tab: wait for one in the element's shape.

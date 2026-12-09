@@ -11,12 +11,21 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { applyEdits, modify, parse } from "jsonc-parser";
+import {
+  copyDatabase,
+  MOVE_CHECK,
+  MOVES,
+  type MoveCheck,
+  writtenSinceCopy,
+} from "./move-database.ts";
 
 /** Decision 80: the index is created before the embedding model is chosen (milestone 5). */
 export const VECTORIZE_DIMENSIONS = 1024;
 export const VECTORIZE_METRIC = "cosine";
 
 export type Resources = {
+  /** The Worker's name in this environment, such as `library-api-staging`. */
+  worker: string | null;
   /** The D1 database, or null for a Worker without one (the MCP Worker). */
   d1: string | null;
   r2: string[];
@@ -32,6 +41,7 @@ export function kvTitle(environment: string, binding: string): string {
 }
 
 type EnvConfig = {
+  name?: string;
   d1_databases?: { database_name: string }[];
   r2_buckets?: { bucket_name: string }[];
   queues?: { producers?: { queue: string }[]; consumers?: { queue: string }[] };
@@ -49,6 +59,7 @@ export function resourcesFor(configText: string, environment: string): Resources
     ...(env.queues?.consumers ?? []).map((q) => q.queue),
   ]);
   return {
+    worker: env.name ?? null,
     d1,
     r2: (env.r2_buckets ?? []).map((b) => b.bucket_name),
     queues: [...queues],
@@ -60,7 +71,11 @@ export function resourcesFor(configText: string, environment: string): Resources
   };
 }
 
-export type Api = (method: "GET" | "POST", path: string, body?: unknown) => Promise<ApiResponse>;
+export type Api = (
+  method: "GET" | "POST" | "DELETE",
+  path: string,
+  body?: unknown,
+) => Promise<ApiResponse>;
 export type ApiResponse = { status: number; result: unknown };
 
 export function cloudflareApi(token: string, accountId: string, fetchImpl = fetch): Api {
@@ -88,27 +103,129 @@ type Log = (line: string) => void;
 
 export type Provisioned = {
   databaseId: string | null;
+  /** Set when this run copied a database, for the check after the new API is live. */
+  moved?: MoveCheck;
   /** KV namespace IDs by binding. */
   kvIds: Record<string, string>;
 };
 
-/** Ensures every resource exists. Returns the IDs the config needs. Safe to run on every deploy. */
-export async function provision(api: Api, resources: Resources, log: Log): Promise<Provisioned> {
-  let databaseId: string | null = null;
-  if (resources.d1) {
-    const databases = (await api("GET", `/d1/database?name=${encodeURIComponent(resources.d1)}`))
-      .result as { name: string; uuid: string }[];
-    databaseId = databases.find((db) => db.name === resources.d1)?.uuid ?? null;
-    if (databaseId) {
-      log(`D1 ${resources.d1}: exists`);
-    } else {
-      databaseId = (
-        (await api("POST", "/d1/database", { name: resources.d1 })).result as {
-          uuid: string;
-        }
-      ).uuid;
-      log(`D1 ${resources.d1}: created`);
+async function findDatabase(api: Api, name: string): Promise<string | null> {
+  const databases = (await api("GET", `/d1/database?name=${encodeURIComponent(name)}`)).result as {
+    name: string;
+    uuid: string;
+  }[];
+  return databases.find((db) => db.name === name)?.uuid ?? null;
+}
+
+async function findOrCreateDatabase(api: Api, name: string, log: Log): Promise<string> {
+  const existing = await findDatabase(api, name);
+  if (existing) {
+    log(`D1 ${name}: exists`);
+    return existing;
+  }
+  const created = (await api("POST", "/d1/database", { name })).result as { uuid: string };
+  log(`D1 ${name}: created`);
+  return created.uuid;
+}
+
+/**
+ * A database in MOVES starts as a copy of the one it replaces, in its new region (decision 410).
+ * The copy is made again on every deploy until the live Worker uses it: a deploy that copied and
+ * then failed leaves a copy that the old database has since moved past.
+ */
+async function moveDatabase(
+  api: Api,
+  name: string,
+  move: { from: string; location: string },
+  worker: string | null,
+  log: Log,
+  copy: typeof copyDatabase,
+  written: typeof writtenSinceCopy,
+): Promise<{ id: string; moved?: MoveCheck }> {
+  const old = await findDatabase(api, move.from);
+  let existing = await findDatabase(api, name);
+  if (existing && old) {
+    // A copy the live Worker uses is the library now. One it does not use is made again while it
+    // has taken no writes since the copy (a deploy that copied and then failed: the old database
+    // stayed live and moved on). One that took writes was live once (a rollback past the move),
+    // so a person decides. Nothing here deletes a database that may have taken writes. A data
+    // migration on the copy also reads as a write: that case stops too, on the safe side.
+    let bindings: { type: string; id?: string; database_id?: string }[] = [];
+    if (worker) {
+      const live = await api("GET", `/workers/scripts/${worker}/settings`);
+      // 404: the Worker was never deployed. Anything else unreadable stops the deploy.
+      if (live.status !== 200 && live.status !== 404)
+        throw new Error(`Cannot read ${worker}'s bindings (${live.status})`);
+      if (live.status === 200)
+        bindings = (live.result as { bindings?: typeof bindings }).bindings ?? [];
     }
+    if (!bindings.some((b) => b.type === "d1" && (b.id ?? b.database_id) === existing)) {
+      const changed = await written(api, existing);
+      if (changed === null || changed.length > 0)
+        throw new Error(
+          `D1 ${name} exists but is not live, and ${changed ? `took writes after it was copied, in: ${changed.join(", ")}` : "does not say what it was copied from"}. ` +
+            `Decide which holds the library: delete ${name} to copy ${move.from} again (as after a failed deploy whose migrations changed rows), or deploy to put it live.`,
+        );
+      // It never served the library, so the old database is the newer one: copy it again.
+      log(`D1 ${name}: not live and never written to; copying ${move.from} again`);
+      await api("DELETE", `/d1/database/${existing}`);
+      existing = null;
+    }
+  }
+  if (existing) {
+    log(`D1 ${name}: exists`);
+    return { id: existing };
+  }
+  if (!old) throw new Error(`D1 ${move.from} to copy into ${name} does not exist`);
+  // The old API keeps writing while the copy runs (the cron trigger's job rows, queue consumers),
+  // and a write during the copy fails its final comparison: try again a few times.
+  for (let attempt = 1; ; attempt++) {
+    const created = (
+      await api("POST", "/d1/database", { name, primary_location_hint: move.location })
+    ).result as { uuid: string };
+    log(`D1 ${name}: created in ${move.location}, copying ${move.from} (attempt ${attempt})`);
+    try {
+      const copied = await copy(api, old, created.uuid, log);
+      return { id: created.uuid, moved: { name, from: move.from, fromId: old, copied } };
+    } catch (error) {
+      // No half-made copy is left behind; were this to fail, the next deploy copies again anyway.
+      await api("DELETE", `/d1/database/${created.uuid}`).catch((e: unknown) =>
+        log(`D1 ${name}: could not delete the failed copy: ${String(e)}`),
+      );
+      const raced = error instanceof Error && error.message.startsWith("Copy is incomplete");
+      if (!raced || attempt >= COPY_ATTEMPTS) throw error;
+      log(`D1 ${name}: ${error.message}; copying again`);
+    }
+  }
+}
+
+const COPY_ATTEMPTS = 3;
+
+/** Ensures every resource exists. Returns the IDs the config needs. Safe to run on every deploy. */
+export async function provision(
+  api: Api,
+  resources: Resources,
+  log: Log,
+  copy: typeof copyDatabase = copyDatabase,
+  written: typeof writtenSinceCopy = writtenSinceCopy,
+): Promise<Provisioned> {
+  let databaseId: string | null = null;
+  let moved: MoveCheck | undefined;
+  if (resources.d1) {
+    const move = MOVES[resources.d1];
+    if (move) {
+      const result = await moveDatabase(
+        api,
+        resources.d1,
+        move,
+        resources.worker,
+        log,
+        copy,
+        written,
+      );
+      databaseId = result.id;
+      moved = result.moved;
+    } else databaseId = await findOrCreateDatabase(api, resources.d1, log);
   }
 
   for (const bucket of resources.r2) {
@@ -162,7 +279,7 @@ export async function provision(api: Api, resources: Resources, log: Log): Promi
     kvIds[binding] = id;
   }
 
-  return { databaseId, kvIds };
+  return { databaseId, kvIds, ...(moved ? { moved } : {}) };
 }
 
 /** Writes the D1 database ID into the environment's section, keeping comments and formatting. */
@@ -192,8 +309,28 @@ export function withKvIds(configText: string, environment: string, ids: Record<s
   return text;
 }
 
+/**
+ * The D1 database the live Worker is bound to, for a job that writes to the database the app
+ * uses now (the first invite) and must not create or copy anything.
+ */
+export async function liveDatabase(api: Api, worker: string): Promise<string> {
+  const live = await api("GET", `/workers/scripts/${worker}/settings`);
+  const bindings =
+    live.status === 200
+      ? ((live.result as { bindings?: { type: string; id?: string; database_id?: string }[] })
+          .bindings ?? [])
+      : [];
+  const d1 = bindings.find((b) => b.type === "d1");
+  const id = d1?.id ?? d1?.database_id;
+  if (!id) throw new Error(`${worker} is not deployed with a D1 database yet`);
+  return id;
+}
+
 async function main() {
-  const [environment, configPath = "apps/api/wrangler.jsonc"] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  // --live: only write the database the live Worker uses; create, copy and delete nothing.
+  const lookup = args.includes("--live");
+  const [environment, configPath = "apps/api/wrangler.jsonc"] = args.filter((a) => a !== "--live");
   if (environment !== "staging" && environment !== "production") {
     throw new Error("Usage: node scripts/provision.ts <staging|production> [wrangler.jsonc]");
   }
@@ -204,7 +341,14 @@ async function main() {
 
   const configText = readFileSync(configPath, "utf8");
   const resources = resourcesFor(configText, environment);
-  const { databaseId, kvIds } = await provision(
+  if (lookup) {
+    if (!resources.worker) throw new Error(`No Worker name for ${environment}`);
+    const id = await liveDatabase(cloudflareApi(token, accountId), resources.worker);
+    writeFileSync(configPath, withDatabaseId(configText, environment, id));
+    console.log(`Wrote ${resources.worker}'s live database ID into ${configPath}`);
+    return;
+  }
+  const { databaseId, kvIds, moved } = await provision(
     cloudflareApi(token, accountId),
     resources,
     console.log,
@@ -213,6 +357,7 @@ async function main() {
     ? withDatabaseId(configText, environment, databaseId)
     : configText;
   writeFileSync(configPath, withKvIds(withDatabase, environment, kvIds));
+  if (moved) writeFileSync(MOVE_CHECK, JSON.stringify(moved));
   console.log(`Wrote resource IDs for ${environment} into ${configPath}`);
 }
 
