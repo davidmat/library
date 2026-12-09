@@ -138,7 +138,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 ## Highlights and notes
 
 - One highlight style with an optional note. No colours and no manual tags.
-- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (a frame at a timestamp, with the transcript around it). A capture gets a generated description so it can be searched. On the web, the frame of a YouTube moment is taken from the owner's own browser tab: the browser asks to let Library see the tab, the video goes back to the moment, and the picture is cut to the player (Chrome and Edge; elsewhere, or when the owner says no, a moment after the start of the video keeps its time, transcript and description without a picture).
+- A highlight is a text passage, or a capture: an image in an article, a region of a PDF page, or a moment in a video (its time, with the transcript around it). A capture gets a generated description so it can be searched. A moment in a YouTube video has no picture, on any surface: the video model watches the seconds around it and describes what is on screen, and the moment plays from its time (decision 421). A moment in a video file the library serves also keeps the frame on screen, which the page draws without asking anything.
 - The snapshot is the canonical text. Each highlight stores the quoted text and its surrounding context.
 - In Chrome, the extension lets the owner highlight on the live page and shows existing highlights there by re-finding the quoted text.
 - Highlights inside code blocks keep line breaks and indentation.

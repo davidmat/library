@@ -521,7 +521,7 @@ export function ItemPage({
     const player = mediaRef.current;
     if (!player) return;
     const at = Math.max(0, player.position());
-    const image = await player.frame(at);
+    const image = await player.frame();
     await capture({ kind: "video_moment", at, ...(image ? { image } : {}) });
   }
 
