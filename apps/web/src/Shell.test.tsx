@@ -66,6 +66,14 @@ describe("Shell", () => {
     expect(current.map((a) => a.textContent?.trim())).toEqual(["Library"]);
   });
 
+  it("starts with a skip link to the page's content", async () => {
+    await renderShell("/");
+    const links = screen.getAllByRole("link");
+    expect(links[0]?.textContent).toBe("Skip to content");
+    expect(links[0]?.getAttribute("href")).toBe("#content");
+    expect(document.getElementById("content")?.tagName).toBe("MAIN");
+  });
+
   it("counts Reading, unread entries and new cards beside their places", async () => {
     const a = {
       ...api(),
