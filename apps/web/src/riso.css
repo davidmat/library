@@ -1692,16 +1692,27 @@ button.link {
 }
 
 .chat-message {
-  border-left: 4px solid var(--ink-line);
-  padding: 4px 0 4px 14px;
+  padding: 4px 0;
 }
 
+/* The owner's messages are compact notes on the right; the Librarian's answers are full width. */
 .chat-message.from-owner {
-  border-left-color: var(--pink);
+  background: var(--paper-raised);
+  border: 2px solid var(--ink-line);
+  border-radius: 18px 18px 4px 18px;
+  justify-self: end;
+  max-width: min(32rem, 85%);
+  padding: 8px 14px;
+}
+
+.chat-message.from-owner .prose {
+  font-size: 17px;
+  margin: 4px 0 0;
 }
 
 .chat-message.from-assistant {
-  border-left-style: dashed;
+  border-left: 2px dashed var(--ink-line);
+  padding-left: 14px;
 }
 
 .chat-author time {
@@ -2423,4 +2434,115 @@ input.title-input {
 
 .encyclopedia-page .comment-form {
   margin-top: 40px;
+}
+
+/* Chat and the Bulletin (milestone 15): a switch joins them, the composer stays at the bottom, and
+   cards are quieter, with the kind as a label and Discuss and Dismiss as text buttons. */
+
+.librarian-switch {
+  margin-bottom: 20px;
+}
+
+.sub-tabs {
+  border-bottom: 0;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 140px);
+}
+
+.chat .chat-messages {
+  flex: 1;
+}
+
+.chat-compose {
+  border-top: 1px solid var(--hairline);
+  bottom: 0;
+  margin-top: auto;
+  z-index: 5;
+}
+
+.chat-compose textarea {
+  border-radius: 14px;
+}
+
+.quiet-action,
+button.quiet-action {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 0;
+  padding: 4px 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quiet-action:hover {
+  color: var(--ink);
+}
+
+.card-kind {
+  align-items: center;
+  color: var(--ink);
+  display: inline-flex;
+  font-size: 11px;
+  gap: 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.new-dot {
+  background: var(--pink);
+  border-radius: 50%;
+  display: inline-block;
+  height: 8px;
+  width: 8px;
+}
+
+.card-time {
+  font-size: 12px;
+  margin-left: auto;
+}
+
+.bulletin-board {
+  display: grid;
+  gap: 14px;
+}
+
+.bulletin-card .prose {
+  font-size: 17px;
+  margin: 8px 0;
+}
+
+.bulletin-card .row-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.bulletin-card .row-actions .grow {
+  flex: 1;
+}
+
+.card-lines > li {
+  border-top: 1px solid var(--hairline);
+}
+
+@media (max-width: 800px) {
+  .chat {
+    min-height: calc(100vh - 200px);
+  }
+
+  .chat-compose {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
 }

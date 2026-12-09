@@ -6,7 +6,7 @@
 import type { Activity, Card, CardRef, ChatMessage, Citation } from "@library/schema";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Api } from "./api";
-import { Empty, PageHeader } from "./Layout";
+import { Empty, Failure, Loading, PageHeader } from "./Layout";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 
@@ -127,11 +127,18 @@ export function CardView({
       data-state={shown.state}
     >
       <div className="card-head">
-        <span className="chip filled">{KIND_LABEL[shown.kind]}</span>
+        <span className="card-kind">
+          {shown.state === "new" ? (
+            <span className="new-dot">
+              <span className="visually-hidden">New </span>
+            </span>
+          ) : null}
+          {KIND_LABEL[shown.kind]}
+        </span>
         {shown.origin === "chat" ? <span className="chip">Asked in Chat</span> : null}
         {acquisition ? <span className="chip">{ORIGIN_LABEL[acquisition.origin]}</span> : null}
         {!onBoard ? <span className="chip">{STATE_LABEL[shown.state]}</span> : null}
-        {compact ? null : <time>{DATE.format(shown.createdAt)}</time>}
+        {compact ? null : <time className="card-time">{DATE.format(shown.createdAt)}</time>}
       </div>
       {acquisition ? (
         <div className="item-row" style={{ marginTop: 8 }}>
@@ -153,6 +160,7 @@ export function CardView({
                 ) : undo && onBoard ? (
                   <button
                     type="button"
+                    className="small"
                     aria-label={`Undo: ${line.summary}`}
                     onClick={() => void act(undo.key)}
                   >
@@ -173,18 +181,19 @@ export function CardView({
               <button
                 key={a.key}
                 type="button"
-                className={i === 0 ? "primary" : undefined}
+                className={i === 0 ? "primary small" : "small"}
                 onClick={() => void act(a.key)}
               >
                 {a.label}
               </button>
             ))}
+          <span className="grow" />
           {compact ? null : (
-            <a className="button" href={`/chat?card=${encodeURIComponent(shown.id)}`}>
+            <a className="quiet-action" href={`/chat?card=${encodeURIComponent(shown.id)}`}>
               Discuss
             </a>
           )}
-          <button type="button" onClick={() => void dismiss()}>
+          <button type="button" className="quiet-action" onClick={() => void dismiss()}>
             Dismiss
           </button>
         </div>
@@ -220,6 +229,20 @@ function actedLabel(card: Card): string {
   return labels[key] ?? (key.startsWith("undo:") ? "Undo" : key);
 }
 
+/** Chat and the Bulletin are the Librarian's two places; a switch at the top joins them. */
+function LibrarianSwitch({ current }: { current: "chat" | "bulletin" }) {
+  return (
+    <nav className="view-tabs librarian-switch" aria-label="Librarian">
+      <a href="/chat" aria-current={current === "chat" ? "page" : undefined}>
+        Chat
+      </a>
+      <a href="/bulletin" aria-current={current === "bulletin" ? "page" : undefined}>
+        Bulletin
+      </a>
+    </nav>
+  );
+}
+
 /** The Bulletin: a board of cards, and the history of the cards that left it. */
 export function BulletinPage({ api }: { api: Api }) {
   const [history, setHistory] = useState(false);
@@ -240,11 +263,9 @@ export function BulletinPage({ api }: { api: Api }) {
   }, [run, load]);
   return (
     <div>
-      <PageHeader
-        title="Bulletin"
-        lede="What the Librarian found and did, one card each. Act on a card, discuss it in Chat, or dismiss it. Untouched cards fade after 7 days."
-      />
-      <nav className="view-tabs" aria-label="Bulletin views">
+      <PageHeader title="Bulletin" />
+      <LibrarianSwitch current="bulletin" />
+      <nav className="view-tabs sub-tabs" aria-label="Bulletin views">
         <a
           href="/bulletin"
           aria-current={history ? undefined : "page"}
@@ -266,16 +287,23 @@ export function BulletinPage({ api }: { api: Api }) {
           History
         </a>
       </nav>
-      {error ? <p role="alert">{error}</p> : null}
-      {cards === null ? <p>Loading…</p> : null}
+      {cards === null ? (
+        error ? (
+          <Failure message={error} onRetry={() => void run(() => load())} />
+        ) : (
+          <Loading rows={4} />
+        )
+      ) : error ? (
+        <p role="alert">{error}</p>
+      ) : null}
       {cards?.length === 0 ? (
         <Empty>
           {history
             ? "No cards have left the board yet."
-            : "Nothing on the board. The Librarian posts only what is worth your attention."}
+            : "Nothing on the board. The Librarian posts a card for what it found and did, one each: act on it, discuss it in Chat, or dismiss it. Untouched cards fade after 7 days."}
         </Empty>
       ) : null}
-      <div className="cards">
+      <div className="cards bulletin-board">
         {cards?.map((card) => (
           <CardView key={card.id} card={card} api={api} />
         ))}
@@ -391,7 +419,7 @@ function Message({
             </small>
           </p>
         ) : (
-          <button type="button" onClick={() => void save()}>
+          <button type="button" className="quiet-action" onClick={() => void save()}>
             Save as a page
           </button>
         )
@@ -420,6 +448,9 @@ export function ChatPage({ api, cardId }: { api: Api; cardId?: string | undefine
         : [...list, message];
     });
   }, []);
+  /** Bumped by Try again when the conversation could not be loaded. */
+  const [attempt, setAttempt] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: attempt asks for the load again.
   useEffect(() => {
     void run(async () => {
       const history = await api.chat();
@@ -428,7 +459,7 @@ export function ChatPage({ api, cardId }: { api: Api; cardId?: string | undefine
       for (const m of history.messages)
         if (m.status === "pending" || m.status === "answering") void api.followAnswer(m.id, put);
     });
-  }, [api, run, put]);
+  }, [api, run, put, attempt]);
   useEffect(() => {
     if (!cardId) return;
     void run(async () => {
@@ -457,14 +488,23 @@ export function ChatPage({ api, cardId }: { api: Api; cardId?: string | undefine
   }
   return (
     <div className="chat">
-      <PageHeader
-        title="Chat"
-        lede="Ask the Librarian about your library, or tell it what to do. It keeps 7 days of conversation; standing instructions go to its notes in Membership."
-      />
-      {error ? <p role="alert">{error}</p> : null}
-      {messages === null ? <p>Loading…</p> : null}
+      <PageHeader title="Chat" />
+      <LibrarianSwitch current="chat" />
+      {messages === null ? (
+        error ? (
+          <Failure message={error} onRetry={() => setAttempt((n) => n + 1)} />
+        ) : (
+          <Loading rows={4} />
+        )
+      ) : error ? (
+        <p role="alert">{error}</p>
+      ) : null}
       {messages?.length === 0 ? (
-        <Empty>Nothing in the last 7 days. Ask what you have saved about something.</Empty>
+        <Empty>
+          Ask the Librarian about your library, or tell it what to do: “What have I saved about
+          undo?” It keeps 7 days of conversation; standing instructions go to its notes in
+          Membership.
+        </Empty>
       ) : null}
       <ol className="chat-messages" aria-label="Conversation">
         {messages?.map((m) => (
