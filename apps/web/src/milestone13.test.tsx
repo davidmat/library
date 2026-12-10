@@ -7,10 +7,13 @@ import type { Acquisition, Activity, Card, ChatMessage } from "@library/schema";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
-import { BulletinPage, ChatPage } from "./Librarian";
+import { BulletinPage, bulletinViewFrom, ChatPage } from "./Librarian";
 import { emptyApi } from "./testing";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 const AT = Date.UTC(2026, 11, 8, 9);
 
@@ -181,11 +184,20 @@ describe("the Bulletin", () => {
     expect(await screen.findByText("Two of your saves disagree.")).toBeTruthy();
     expect(screen.queryByText("The Librarian made 2 changes to the library today.")).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "Recent changes" }));
+    expect(window.location.search).toBe("?changes=true");
     fireEvent.click(
       await screen.findByRole("button", { name: "Undo: Moved “Old essay” to the Stacks" }),
     );
     expect(await screen.findByText("Undone")).toBeTruthy();
     expect(undo).toHaveBeenCalledWith("x1");
+  });
+});
+
+describe("the Bulletin's address", () => {
+  it("names its tab, so a reload opens the same one", () => {
+    expect(bulletinViewFrom("?changes=true")).toBe("changes");
+    expect(bulletinViewFrom("?history=true")).toBe("history");
+    expect(bulletinViewFrom("")).toBe("board");
   });
 });
 

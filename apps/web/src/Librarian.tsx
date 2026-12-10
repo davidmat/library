@@ -282,13 +282,31 @@ function LibrarianSwitch({ current }: { current: "chat" | "bulletin" }) {
   );
 }
 
+type BulletinView = "board" | "history" | "changes";
+const BULLETIN_HREF: Record<BulletinView, string> = {
+  board: "/bulletin",
+  history: "/bulletin?history=true",
+  changes: "/bulletin?changes=true",
+};
+
+/** The Bulletin tab an address names. */
+export function bulletinViewFrom(search: string): BulletinView {
+  const params = new URLSearchParams(search);
+  if (params.get("changes") === "true") return "changes";
+  if (params.get("history") === "true") return "history";
+  return "board";
+}
+
 /** The Bulletin: a board of cards, and the history of the cards that left it. */
 export function BulletinPage({ api }: { api: Api }) {
-  const [view, setView] = useState<"board" | "history" | "changes">(() =>
-    typeof window !== "undefined" && window.location.search.includes("changes=true")
-      ? "changes"
-      : "board",
+  const [view, setView] = useState<BulletinView>(() =>
+    bulletinViewFrom(typeof window === "undefined" ? "" : window.location.search),
   );
+  // The address follows the tab, so a reload or a copied link opens the same one.
+  const show = (next: BulletinView) => {
+    setView(next);
+    window.history.replaceState(window.history.state, "", BULLETIN_HREF[next]);
+  };
   const history = view === "history";
   return (
     <div>
@@ -296,31 +314,31 @@ export function BulletinPage({ api }: { api: Api }) {
       <LibrarianSwitch current="bulletin" />
       <nav className="view-tabs sub-tabs" aria-label="Bulletin views">
         <a
-          href="/bulletin"
+          href={BULLETIN_HREF.board}
           aria-current={view === "board" ? "page" : undefined}
           onClick={(e) => {
             e.preventDefault();
-            setView("board");
+            show("board");
           }}
         >
           Board
         </a>
         <a
-          href="/bulletin?history=true"
+          href={BULLETIN_HREF.history}
           aria-current={history ? "page" : undefined}
           onClick={(e) => {
             e.preventDefault();
-            setView("history");
+            show("history");
           }}
         >
           History
         </a>
         <a
-          href="/bulletin?changes=true"
+          href={BULLETIN_HREF.changes}
           aria-current={view === "changes" ? "page" : undefined}
           onClick={(e) => {
             e.preventDefault();
-            setView("changes");
+            show("changes");
           }}
         >
           Recent changes
