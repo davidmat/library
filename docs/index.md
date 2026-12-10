@@ -20,6 +20,8 @@ These pages are the `docs/` folder of [davidmat/library](https://github.com/davi
 | [Model test bench](test-bench.md) | The bench that compares models on every AI task, and its recorded runs |
 | [Cloud setup](cloud-setup.md) | The cloud environment's settings and session prompts |
 | [Connect an assistant](assistants.md) | The Library connector for Claude and ChatGPT, and the Agent Skill that goes with it |
+| [Chrome Web Store](chrome-web-store.md) | The extension's store listing, why it asks for each permission, and how it is published |
+| [Privacy policy](privacy.md) | What the Library and its Chrome extension collect, where it goes and how to remove it |
 
 ## What is built today
 
