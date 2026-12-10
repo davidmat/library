@@ -165,16 +165,21 @@ describe("recall cards", () => {
     // Forgetting brings the question back the next day.
     const { cards } = await json("/bulletin", cookie, CardList);
     const card = cards.find((c) => c.kind === "recall" && c.refs.some((r) => r.id === first));
-    await json(`/cards/${card?.id}/act`, cookie, CardActed, {
-      method: "POST",
-      body: JSON.stringify({ action: "forgot" }),
-    });
+    // A double tap records the answer once: the second tap finds the card already acted on.
+    const tap = () =>
+      call(`/cards/${card?.id}/act`, {
+        method: "POST",
+        cookie,
+        body: JSON.stringify({ action: "forgot" }),
+      });
+    const statuses = (await Promise.all([tap(), tap()])).map((r) => r.status).sort();
+    expect(statuses).toEqual([200, 409]);
     const row = await env.DB.prepare(
-      "SELECT interval_days, lapses FROM recall WHERE user_id = ? AND highlight_id = ?",
+      "SELECT interval_days, lapses, reviews FROM recall WHERE user_id = ? AND highlight_id = ?",
     )
       .bind(userId, first)
       .first();
-    expect(row).toEqual({ interval_days: 1, lapses: 1 });
+    expect(row).toEqual({ interval_days: 1, lapses: 1, reviews: 1 });
 
     // A question dismissed without an answer is not asked again the next day, only after a week.
     const unanswered = (await json("/bulletin", cookie, CardList)).cards.find(

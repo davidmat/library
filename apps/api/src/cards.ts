@@ -496,7 +496,17 @@ export class Cards {
       }
       case "recall": {
         if ((action !== "remembered" && action !== "forgot") || !data.highlightId) return unknown;
-        await recordRecall(this.db, this.userId, data.highlightId, action === "remembered");
+        // Claim the card first, so a double tap or a retry records the answer only once.
+        const at = now();
+        const claimed = await this.db
+          .prepare(
+            `UPDATE cards SET state = 'acted', acted_with = ?, acted_at = ?, updated_at = ?
+             WHERE user_id = ? AND id = ? AND state IN ('new', 'seen')`,
+          )
+          .bind(action, at, at, this.userId, id)
+          .run();
+        if (!claimed.meta.changes) return { error: "the card was already acted on", status: 409 };
+        await recordRecall(this.db, this.userId, data.highlightId, action === "remembered", at);
         return done();
       }
       default:
