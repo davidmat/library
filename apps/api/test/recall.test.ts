@@ -8,7 +8,14 @@ import { CardActed, CardList } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { agentRuntime } from "../src/agent/runtime";
 import { Members } from "../src/membership";
-import { dueForRecall, givesAway, nextInterval, postRecall, recallPrompt } from "../src/recall";
+import {
+  dueForRecall,
+  givesAway,
+  nextInterval,
+  postRecall,
+  recallPrompt,
+  recordRecall,
+} from "../src/recall";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
@@ -124,6 +131,9 @@ describe("recall cards", () => {
       last_result: "remembered",
     });
     expect(row?.due_at).toBeGreaterThan(Date.now() + 2.9 * DAY);
+
+    // A card whose highlight was deleted can still be answered; nothing is scheduled for it.
+    expect(await recordRecall(env.DB, userId, "gone", true)).toBeNull();
   });
 
   it("asks about what is due first, two a day at most, and never gives the answer away", async () => {

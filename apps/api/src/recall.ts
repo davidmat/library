@@ -170,7 +170,13 @@ export async function recordRecall(
   highlightId: string,
   remembered: boolean,
   at = now(),
-): Promise<{ intervalDays: number; dueAt: number }> {
+): Promise<{ intervalDays: number; dueAt: number } | null> {
+  // The highlight may have gone since the card was posted: then there is nothing left to space.
+  const kept = await db
+    .prepare("SELECT 1 FROM highlights WHERE user_id = ? AND id = ? AND deleted_at IS NULL")
+    .bind(userId, highlightId)
+    .first();
+  if (!kept) return null;
   const row = await db
     .prepare("SELECT interval_days FROM recall WHERE user_id = ? AND highlight_id = ?")
     .bind(userId, highlightId)
