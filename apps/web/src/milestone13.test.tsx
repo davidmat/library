@@ -10,7 +10,7 @@ import {
   type ChatMessage,
   WEBMCP_AGENT_NAME,
 } from "@library/schema";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { BulletinPage, bulletinViewFrom, ChatPage } from "./Librarian";
@@ -338,6 +338,60 @@ describe("Chat", () => {
     expect((await screen.findByRole("link", { name: "an answer page" })).getAttribute("href")).toBe(
       "/encyclopedia/p9",
     );
+  });
+
+  it("follows an answer as it is written, and stops once the owner scrolls up, across updates (decision 510)", async () => {
+    // jsdom has no ResizeObserver: a stand-in lets the test say when the conversation grew.
+    const grown: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          grown.push(callback);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const scrolled = vi.fn();
+    const scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrolled;
+    try {
+      let update: (m: ChatMessage) => void = () => {};
+      const answer = message({ id: "m2", author: "librarian", status: "answering", body: "" });
+      const api: Api = {
+        ...emptyApi(),
+        chat: vi.fn(async () => ({ messages: [message(), answer], keepDays: 7 })),
+        followAnswer: vi.fn((_id: string, on: (m: ChatMessage) => void) => {
+          update = on;
+          return new Promise<ChatMessage>(() => {});
+        }),
+      };
+      render(<ChatPage api={api} />);
+      await screen.findByText("Thinking…");
+      const grow = () => {
+        for (const callback of grown) callback();
+      };
+      scrolled.mockClear();
+      grow();
+      expect(scrolled).toHaveBeenCalled();
+
+      // The owner scrolls up to read; the next words neither pull them down nor reset that.
+      Object.defineProperty(document.documentElement, "scrollHeight", {
+        configurable: true,
+        value: 5000,
+      });
+      fireEvent.scroll(window);
+      act(() => update({ ...answer, body: "Retries need" }));
+      act(() => update({ ...answer, body: "Retries need jitter and a cap." }));
+      scrolled.mockClear();
+      grow();
+      expect(scrolled).not.toHaveBeenCalled();
+    } finally {
+      Element.prototype.scrollIntoView = scrollIntoView;
+      Reflect.deleteProperty(document.documentElement, "scrollHeight");
+      vi.unstubAllGlobals();
+    }
   });
 
   it("opens about a card (Discuss), and shows cards asked for in Chat with their actions", async () => {

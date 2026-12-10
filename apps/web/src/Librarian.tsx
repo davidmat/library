@@ -599,18 +599,23 @@ export function ChatPage({ api, cardId }: { api: Api; cardId?: string | undefine
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
   }, [messages?.length]);
-  // While an answer is written, the page follows it, unless the owner scrolled up to read.
+  // While an answer is written, the page follows it, unless the owner scrolled up to read. The
+  // effect depends on whether an answer is being written, not on each update to it, so where the
+  // owner scrolled to is kept across updates (`atEnd`).
+  const writing =
+    messages?.some((m) => m.status === "pending" || m.status === "answering") ?? false;
+  const atEnd = useRef(true);
   useEffect(() => {
-    const writing = messages?.some((m) => m.status === "pending" || m.status === "answering");
     if (!writing || typeof ResizeObserver === "undefined") return;
     const list = end.current?.previousElementSibling;
     if (!list) return;
-    let atEnd = true;
+    atEnd.current = true;
     const onScroll = () => {
-      atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
+      atEnd.current =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
     };
     const observer = new ResizeObserver(() => {
-      if (atEnd) end.current?.scrollIntoView?.({ block: "end" });
+      if (atEnd.current) end.current?.scrollIntoView?.({ block: "end" });
     });
     observer.observe(list);
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -618,7 +623,7 @@ export function ChatPage({ api, cardId }: { api: Api; cardId?: string | undefine
       observer.disconnect();
       window.removeEventListener("scroll", onScroll);
     };
-  }, [messages]);
+  }, [writing]);
   async function send(event: FormEvent) {
     event.preventDefault();
     const body = draft.trim();
