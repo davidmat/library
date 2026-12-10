@@ -219,7 +219,13 @@ export async function release(
   return { published: true, state: submission.state ?? "submitted" };
 }
 
-async function main([command, path]: string[]): Promise<void> {
+/** The command line; `env` and `connectTo` are parameters for the tests. */
+export async function main(
+  [command, path]: string[],
+  env: Record<string, string | undefined> = process.env,
+  connectTo: typeof connect = connect,
+  options: Parameters<typeof release>[3] = {},
+): Promise<void> {
   if (command === "fingerprint" && path) {
     console.log(await fingerprint(path));
     return;
@@ -227,14 +233,12 @@ async function main([command, path]: string[]): Promise<void> {
   if (command !== "publish" || !path) {
     throw new Error("Usage: chrome-web-store.ts fingerprint <dir> | publish <zip>");
   }
-  const key = process.env.CHROME_WEB_STORE_SERVICE_ACCOUNT;
-  const publisher = process.env.CHROME_WEB_STORE_PUBLISHER_ID;
-  const item = process.env.CHROME_WEB_STORE_ITEM_ID;
+  const key = env.CHROME_WEB_STORE_SERVICE_ACCOUNT;
+  const publisher = env.CHROME_WEB_STORE_PUBLISHER_ID;
+  const item = env.CHROME_WEB_STORE_ITEM_ID;
   const summary = async (line: string) => {
     console.log(line);
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      await appendFile(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
-    }
+    if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, `${line}\n`);
   };
   if (!key || !publisher || !item) {
     await summary(
@@ -243,17 +247,17 @@ async function main([command, path]: string[]): Promise<void> {
     return;
   }
   const zip = await readFile(path);
-  const version = process.env.EXTENSION_VERSION;
+  const version = env.EXTENSION_VERSION;
   if (!version) throw new Error("EXTENSION_VERSION is missing");
-  const store = await connect({
+  const store = await connectTo({
     account: JSON.parse(key) as ServiceAccount,
     publisher,
     item,
   });
-  const outcome = await release(store, zip, version);
+  const outcome = await release(store, zip, version, options);
   if (outcome.published) {
     await summary(`Chrome Web Store: version ${version} submitted (${outcome.state}).`);
-    if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, "published=true\n");
+    if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, "published=true\n");
   } else {
     await summary(`Chrome Web Store: nothing uploaded, because ${outcome.reason}.`);
   }

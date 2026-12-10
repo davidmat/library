@@ -1,5 +1,5 @@
 import { createVerify, generateKeyPairSync } from "node:crypto";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,7 @@ import {
   connect,
   fingerprint,
   type ItemStatus,
+  main,
   release,
   SCOPE,
   type Store,
@@ -198,5 +199,70 @@ describe("release", () => {
   it("stops when the item was taken down", async () => {
     const store = stand_in({ takenDown: true });
     await expect(release(store, zip, "0.4.0.181", quiet)).rejects.toThrow(/taken down/);
+  });
+});
+
+describe("the publish command", () => {
+  async function files() {
+    const dir = await mkdtemp(join(tmpdir(), "store-run-"));
+    const zipPath = join(dir, "package.zip");
+    await writeFile(zipPath, "PK");
+    const summary = join(dir, "summary.md");
+    const output = join(dir, "output");
+    await writeFile(summary, "");
+    await writeFile(output, "");
+    return { zipPath, summary, output };
+  }
+  const read = (path: string) => readFile(path, "utf8");
+  const configured = {
+    CHROME_WEB_STORE_SERVICE_ACCOUNT: JSON.stringify({ client_email: "a@b", private_key: "k" }),
+    CHROME_WEB_STORE_PUBLISHER_ID: "pub-1",
+    CHROME_WEB_STORE_ITEM_ID: "item-1",
+    EXTENSION_VERSION: "0.4.0.181",
+  };
+
+  it("uploads nothing and does not fail when the store is not set up", async () => {
+    const { zipPath, summary, output } = await files();
+    let connected = false;
+    await main(
+      ["publish", zipPath],
+      { GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output, CHROME_WEB_STORE_ITEM_ID: "item-1" },
+      async () => {
+        connected = true;
+        return stand_in({});
+      },
+    );
+    expect(connected).toBe(false);
+    expect(await read(summary)).toContain("not set up yet");
+    expect(await read(output)).toBe("");
+  });
+
+  it("reports a submitted version to the workflow", async () => {
+    const { zipPath, summary, output } = await files();
+    const store = stand_in({ publishedItemRevisionStatus: published("0.4.0.170") });
+    await main(
+      ["publish", zipPath],
+      { ...configured, GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output },
+      async (config) => {
+        expect(config).toMatchObject({ publisher: "pub-1", item: "item-1" });
+        return store;
+      },
+      quiet,
+    );
+    expect(store.done).toEqual(["status", "upload", "publish"]);
+    expect(await read(output)).toBe("published=true\n");
+    expect(await read(summary)).toContain("version 0.4.0.181 submitted");
+  });
+
+  it("does not report a skipped upload as submitted", async () => {
+    const { zipPath, summary, output } = await files();
+    await main(
+      ["publish", zipPath],
+      { ...configured, GITHUB_STEP_SUMMARY: summary, GITHUB_OUTPUT: output },
+      async () => stand_in({ publishedItemRevisionStatus: published("0.4.0.181") }),
+      quiet,
+    );
+    expect(await read(output)).toBe("");
+    expect(await read(summary)).toContain("the store already has version 0.4.0.181");
   });
 });
