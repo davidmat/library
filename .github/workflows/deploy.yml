@@ -37,3 +37,9 @@ jobs:
       mcp-url: https://mcp.library.davidmat.com
       bench-url: https://bench.library.davidmat.com
     secrets: inherit
+
+  # After production: uploads the extension to the Chrome Web Store when it changed (decision 502).
+  chrome-web-store:
+    needs: production
+    uses: ./.github/workflows/chrome-web-store.yml
+    secrets: inherit
