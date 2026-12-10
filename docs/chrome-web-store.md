@@ -1,6 +1,6 @@
 # Chrome Web Store
 
-The Chrome extension is published on the Chrome Web Store as an **unlisted** item: only someone with its link finds it, and every Chrome that installed it updates by itself (decisions 500 to 504). Staging's extension is not in the store: each Deploy run still attaches a build per environment to load unpacked (decision 123).
+The Chrome extension is to be published on the Chrome Web Store as an **unlisted** item: only someone with its link finds it, and every Chrome that installed it updates by itself (decisions 500 to 504). Everything in the repository is ready; the item exists once the owner has done the steps under [Setting it up](#setting-it-up-the-owner-once), and until then the workflow uploads nothing. Staging's extension is not in the store: each Deploy run still attaches a build per environment to load unpacked (decision 123).
 
 This page holds everything the store asks for, so the listing can be pasted in and kept in step with the code. The images are in `apps/extension/store/`.
 
