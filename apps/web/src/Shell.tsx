@@ -162,7 +162,11 @@ function useCounts(api: Api, me: Me | null | undefined): Partial<Counts> {
         () => {},
       );
       api.bulletin().then(
-        (b) => set({ cards: b.cards.filter((c) => c.state === "new").length }),
+        // The day's changes card is not shown (it is under Recent changes), so it is not counted.
+        (b) =>
+          set({
+            cards: b.cards.filter((c) => c.state === "new" && c.kind !== "changes").length,
+          }),
         () => {},
       );
     };
