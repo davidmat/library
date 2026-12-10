@@ -14,6 +14,7 @@
  */
 import type { Block, Inline } from "@library/schema";
 import { xPost } from "@library/schema/urls";
+import { htmlToBlocks } from "../blocks";
 import type { SiteExtractor } from "./types";
 
 /** A run of post text; `href` when it is a link. Line breaks are "\n" inside text. */
@@ -41,7 +42,19 @@ export interface XPostData {
   media: XMedia[];
   /** A link card (an article the post links to). */
   card: { url: string; title: string | null } | null;
+  /** An X Article (long-form post), when the post is one. */
+  article?: XArticle | null;
   quoted: Omit<XPostData, "quoted"> | null;
+}
+
+/**
+ * An X Article: its title, cover and body. The body is kept as plain HTML (paragraphs, headings,
+ * quotes, lists, links, figures), cleaned of X's markup, and becomes blocks on the server.
+ */
+export interface XArticle {
+  title: string | null;
+  cover: string | null;
+  html: string;
 }
 
 const ORIGIN = "https://x.com";
@@ -163,6 +176,8 @@ function media(root: Element, boxes: Element[]): XMedia[] {
   const seen = new Set<string>();
   for (const el of Array.from(root.querySelectorAll("img, video"))) {
     if (!outside(el, boxes)) continue;
+    // An Article's cover and figures are read with the Article.
+    if (el.closest("[data-article-part]")) continue;
     if (el.tagName === "VIDEO") {
       const poster = el.getAttribute("poster");
       if (poster && !seen.has(poster)) {
@@ -206,7 +221,10 @@ function readPost(
   boxes: Element[],
   fallbackUrl?: string,
 ): Omit<XPostData, "quoted"> | null {
-  const links = Array.from(root.querySelectorAll("a[href]")).filter((a) => outside(a, boxes));
+  // Links inside an Article's text (another post it cites) are not the post's own.
+  const links = Array.from(root.querySelectorAll("a[href]")).filter(
+    (a) => outside(a, boxes) && !a.closest("[data-article-part]"),
+  );
   // The permalink: the status link around the post's time, else the first status link.
   const statusLinks = links.filter((a) => STATUS_PATH.test(pathOf(a.getAttribute("href")) ?? ""));
   const permalink = statusLinks.find((a) => a.querySelector("time")) ?? statusLinks[0];
@@ -243,7 +261,71 @@ function readPost(
     text: textEl ? postText(textEl) : [],
     media: media(root, boxes),
     card: card(root, boxes),
+    article: readArticle(root, boxes),
   };
+}
+
+/** Attributes an Article's body keeps; the rest is X's styling and state. */
+const ARTICLE_ATTRIBUTES = new Set(["href", "src", "alt", "title"]);
+
+/** An Article's body element, cleaned: X's scripts, styles, controls and attributes removed. */
+function cleanArticleHtml(el: Element): string {
+  const copy = el.cloneNode(true) as Element;
+  for (const junk of Array.from(copy.querySelectorAll("script, style, svg, button, iframe")))
+    junk.remove();
+  for (const node of [copy, ...Array.from(copy.querySelectorAll("*"))]) {
+    for (const attribute of Array.from(node.attributes)) {
+      if (!ARTICLE_ATTRIBUTES.has(attribute.name)) node.removeAttribute(attribute.name);
+      else if (attribute.name === "href" || attribute.name === "src") {
+        const url = absolute(attribute.value);
+        if (/^https?:/i.test(url)) node.setAttribute(attribute.name, url);
+        else node.removeAttribute(attribute.name);
+      }
+    }
+  }
+  return copy.innerHTML.trim();
+}
+
+/** A figure between an Article's body parts: a video becomes its poster, an image stays. */
+function articleFigure(figure: Element): string {
+  const video = figure.querySelector("video[poster]");
+  const caption = figure.querySelector("figcaption")?.textContent?.trim() ?? "";
+  const captionHtml = (text: string) =>
+    text ? `<figcaption>${escapeHtml(text)}</figcaption>` : "";
+  if (video) {
+    const poster = absolute(video.getAttribute("poster") as string);
+    return `<figure><img src="${escapeHtml(poster)}" alt="Video">${captionHtml(caption || "Video")}</figure>`;
+  }
+  const image = figure.querySelector("img[src]");
+  if (!image) return "";
+  const src = absolute(image.getAttribute("src") as string);
+  return `<figure><img src="${escapeHtml(src)}" alt="${escapeHtml(image.getAttribute("alt") ?? "")}">${captionHtml(caption)}</figure>`;
+}
+
+/**
+ * The Article in a post (X's long-form posts, Dec 2026 markup): `data-article-part` marks the
+ * cover, title and body; the body holds one or more `data-article-body-html` parts with figures
+ * (videos) between them.
+ */
+function readArticle(root: Element, boxes: Element[]): XArticle | null {
+  const body = Array.from(root.querySelectorAll('[data-article-part="body"]')).find((el) =>
+    outside(el, boxes),
+  );
+  if (!body) return null;
+  const title = root.querySelector('[data-article-part="title"]')?.textContent?.trim() || null;
+  const coverSrc = root.querySelector('[data-article-part="cover"] img')?.getAttribute("src");
+  const parts: string[] = [];
+  const walk = (el: Element) => {
+    for (const child of Array.from(el.children)) {
+      if (child.hasAttribute("data-article-body-html")) parts.push(cleanArticleHtml(child));
+      else if (child.tagName === "FIGURE") parts.push(articleFigure(child));
+      else if (child.tagName !== "STYLE" && child.tagName !== "SCRIPT") walk(child);
+    }
+  };
+  walk(body);
+  const html = parts.filter(Boolean).join("\n");
+  if (!html && !title) return null;
+  return { title, cover: coverSrc ? absolute(coverSrc) : null, html };
 }
 
 /** Every post on an X page, in page order, with its quoted post. */
@@ -379,12 +461,21 @@ function postHtml(post: Omit<XPostData, "quoted">): string {
   const card = post.card
     ? `<p><a href="${escapeHtml(post.card.url)}">${escapeHtml(post.card.title ?? post.card.url)}</a></p>`
     : "";
-  return header + text + media + card;
+  const article = post.article
+    ? `<section data-article>${post.article.title ? `<h2>${escapeHtml(post.article.title)}</h2>` : ""}${
+        post.article.cover
+          ? `<img src="${escapeHtml(post.article.cover)}" alt="Article cover">`
+          : ""
+      }${post.article.html}</section>`
+    : "";
+  return header + text + media + card + article;
 }
 
 export function xTitle(thread: XPostData[]): string {
   const first = thread[0];
   if (!first) return "Post on X";
+  // An Article is saved under its own title (acceptance round 1).
+  if (first.article?.title) return first.article.title;
   const line = (first.text[0] ?? [])
     .map((run) => run.text)
     .join("")
@@ -419,7 +510,7 @@ function inlines(runs: XRun[]): Inline[] {
   return runs.map((run) => (run.href ? { text: run.text, href: run.href } : { text: run.text }));
 }
 
-function postBlocks(post: Omit<XPostData, "quoted">): Block[] {
+function postBlocks(post: Omit<XPostData, "quoted">, doc?: Document): Block[] {
   const blocks: Block[] = post.text.map((runs) => ({ type: "paragraph", content: inlines(runs) }));
   for (const item of post.media)
     blocks.push(
@@ -437,14 +528,30 @@ function postBlocks(post: Omit<XPostData, "quoted">): Block[] {
       type: "paragraph",
       content: [{ text: post.card.title ?? post.card.url, href: post.card.url }],
     });
+  if (post.article) blocks.push(...articleBlocks(post.article, doc));
+  return blocks;
+}
+
+/** An Article's cover and body as blocks (its title is the item's title, so it is not repeated). */
+function articleBlocks(article: XArticle, doc?: Document): Block[] {
+  const blocks: Block[] = [];
+  if (article.cover) blocks.push({ type: "image", src: article.cover, alt: "Article cover" });
+  if (!article.html) return blocks;
+  const owner = doc ?? (globalThis as { document?: Document }).document;
+  if (!owner) return blocks;
+  // Parsed in the page's own document (linkedom on the server), never run: no scripts survive
+  // cleanArticleHtml, and a detached element runs nothing.
+  const root = owner.createElement("div");
+  root.innerHTML = article.html;
+  blocks.push(...htmlToBlocks(root, { baseUrl: ORIGIN }));
   return blocks;
 }
 
 /** Canonical content for a thread: every post's text and media, quoted posts as quotes. */
-export function threadBlocks(thread: XPostData[]): Block[] {
+export function threadBlocks(thread: XPostData[], doc?: Document): Block[] {
   const blocks: Block[] = [{ type: "heading", level: 1, content: [{ text: xTitle(thread) }] }];
   for (const post of thread) {
-    blocks.push(...postBlocks(post));
+    blocks.push(...postBlocks(post, doc));
     if (post.quoted) {
       const by = `${post.quoted.name ?? post.quoted.handle}${post.quoted.handle ? ` (@${post.quoted.handle})` : ""}`;
       blocks.push({
@@ -458,7 +565,7 @@ export function threadBlocks(thread: XPostData[]): Block[] {
                 : { text: by, marks: ["bold"] },
             ],
           },
-          ...postBlocks(post.quoted),
+          ...postBlocks(post.quoted, doc),
         ],
       });
     }
@@ -486,7 +593,7 @@ export const xThread: SiteExtractor = {
     const first = thread[0];
     if (!first) return null;
     return {
-      blocks: threadBlocks(thread),
+      blocks: threadBlocks(thread, document),
       title: xTitle(thread),
       type: "tweet",
       author: first.name ? `${first.name} (@${first.handle})` : `@${first.handle}`,
