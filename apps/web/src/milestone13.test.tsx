@@ -200,6 +200,25 @@ describe("the Bulletin's address", () => {
     expect(bulletinViewFrom("")).toBe("board");
   });
 
+  it("reads past a page of only changes cards", async () => {
+    const changes = card({
+      kind: "changes",
+      body: "The Librarian made 2 changes.",
+      lines: [],
+      actions: [],
+    });
+    const bulletin = vi.fn(async (q: { before?: string }) =>
+      q.before
+        ? { cards: [card({ id: "c2", kind: "insight", body: "An older insight." })], next: null }
+        : { cards: [changes], next: "p2" },
+    );
+    render(
+      <BulletinPage api={{ ...emptyApi(), bulletin } as unknown as Api} search="?history=true" />,
+    );
+    expect(await screen.findByText("An older insight.")).toBeTruthy();
+    expect(bulletin).toHaveBeenCalledWith({ history: true, before: "p2" });
+  });
+
   it("follows the router: a tab moves through it, and a new address (Back, the sidebar) switches tab", async () => {
     const go = vi.fn();
     const a = {

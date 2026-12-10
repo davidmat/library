@@ -76,20 +76,20 @@ describe("an answer being written", () => {
     expect(partialText("Add jitter.\nOut of interest")).toBe("Add jitter.\nOut of interest");
   });
 
-  it("never shows a turn that calls a tool, or what such a turn already said", () => {
-    const live = (content: { type: string; text?: string }[]) => ({
+  it("never shows a turn that calls a tool, or a late update of one that did", () => {
+    const live = (turns: number, content: { type: string; text?: string }[]) => ({
+      run: { turns },
       generation: { message: { content } },
     });
     const aside = "The search failed, let me try again.";
-    expect(partialToShow(live([{ type: "text", text: "The search" }]), [])).toBe("The search");
+    expect(partialToShow(live(0, [{ type: "text", text: "The search" }]), 0)).toBe("The search");
     expect(
-      partialToShow(live([{ type: "text", text: aside }, { type: "toolCall" }]), []),
+      partialToShow(live(0, [{ type: "text", text: aside }, { type: "toolCall" }]), 0),
     ).toBeNull();
     // A late update of a turn that has ended with a tool call is not written back.
-    expect(partialToShow(live([{ type: "text", text: "The search" }]), [aside])).toBeNull();
-    expect(partialToShow(live([{ type: "text", text: "The Bitter Lesson" }]), [aside])).toBe(
-      "The Bitter Lesson",
-    );
+    expect(partialToShow(live(0, [{ type: "text", text: "The search" }]), 1)).toBeNull();
+    // The next turn streams, even when it opens with the same words.
+    expect(partialToShow(live(1, [{ type: "text", text: "The search" }]), 1)).toBe("The search");
   });
 
   it("is read from Pi's live document", () => {

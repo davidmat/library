@@ -93,16 +93,18 @@ export function generatedText(live: unknown): string {
 
 /**
  * The text of a Chat run's live model turn to show the owner, or null to leave the stored answer
- * as it is: a turn that has started a tool call is the Librarian thinking aloud, and so is text
- * that a turn already ended with a tool call (`asides`; acceptance round 1, decision 314).
+ * as it is (acceptance round 1, decision 314). A turn that has started a tool call is the
+ * Librarian thinking aloud, and so is an update from a turn before `toolTurnsEnded`: the turns
+ * that already ended in a tool call, counted against the run's `turns` in Pi's live document.
  */
-export function partialToShow(live: unknown, asides: readonly string[]): string | null {
-  const content = (live as { generation?: { message?: { content?: { type: string }[] } } })
-    ?.generation?.message?.content;
-  if (content?.some((part) => part.type === "toolCall")) return null;
-  const text = generatedText(live);
-  if (!text || asides.some((aside) => aside.startsWith(text))) return null;
-  return text;
+export function partialToShow(live: unknown, toolTurnsEnded: number): string | null {
+  const state = live as {
+    run?: { turns?: number };
+    generation?: { message?: { content?: { type: string }[] } };
+  } | null;
+  if (state?.generation?.message?.content?.some((part) => part.type === "toolCall")) return null;
+  if ((state?.run?.turns ?? 0) < toolTurnsEnded) return null;
+  return generatedText(live) || null;
 }
 
 /** Most tool rounds in one run. */
@@ -268,8 +270,8 @@ export class Librarian extends DurableObject<Env> {
 
   /** When this object woke: runs created since are watched by their own wait. */
   private wokeAt = now();
-  /** Per Chat answer: model turns that ended in a tool call, so the stream never shows them. */
-  private readonly chatAsides = new Map<string, string[]>();
+  /** Per Chat answer: how many model turns ended in a tool call, so the stream never shows them. */
+  private readonly toolTurnsEnded = new Map<string, { turns: number }>();
   /** Per Chat answer: the stream's latest partial write, which a clear waits for. */
   private readonly partialWrites = new Map<string, Promise<void>>();
 
@@ -1178,11 +1180,11 @@ export class Librarian extends DurableObject<Env> {
     if (!watch) return;
     let written = "";
     let writtenAt = 0;
-    const asides: string[] = [];
-    this.chatAsides.set(answerId, asides);
+    const ended = { turns: 0 };
+    this.toolTurnsEnded.set(answerId, ended);
     watch.start(async (call) => {
       if (call.kind !== "value") return;
-      const text = partialToShow(call.value.docs["pi.live"], asides);
+      const text = partialToShow(call.value.docs["pi.live"], ended.turns);
       if (!text || text === written || Date.now() - writtenAt < PARTIAL_WRITE_MS) return;
       written = text;
       writtenAt = Date.now();
@@ -1196,7 +1198,7 @@ export class Librarian extends DurableObject<Env> {
     });
     await handle.wait(operationId).catch(() => {});
     await watch.stop();
-    this.chatAsides.delete(answerId);
+    this.toolTurnsEnded.delete(answerId);
     this.partialWrites.delete(answerId);
   }
 
@@ -1210,11 +1212,8 @@ export class Librarian extends DurableObject<Env> {
       await chat.addSteps(answerId, steps);
       // Words written before a tool call are not the answer: the owner sees the steps instead.
       // The stream stops writing them, and the clear waits for a write already on its way.
-      const aside = message.content
-        .filter((part) => part.type === "text")
-        .map((part) => part.text)
-        .join("");
-      if (aside) this.chatAsides.get(answerId)?.push(aside);
+      const ended = this.toolTurnsEnded.get(answerId);
+      if (ended) ended.turns += 1;
       await this.partialWrites.get(answerId);
       await chat.clearPartial(answerId);
       return;

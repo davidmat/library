@@ -377,8 +377,14 @@ function BulletinCards({ api, history }: { api: Api; history: boolean }) {
   const [error, run] = useAction();
   const load = useCallback(
     async (before?: string) => {
-      const page = await api.bulletin(before ? { history, before } : { history });
-      const shown = page.cards.filter((card) => card.kind !== "changes");
+      // The day's changes cards are not shown (they are under Recent changes), so a page of
+      // nothing else is skipped: pages are read until one has a card to show, or none is left.
+      let page = await api.bulletin(before ? { history, before } : { history });
+      let shown = page.cards.filter((card) => card.kind !== "changes");
+      while (!shown.length && page.next) {
+        page = await api.bulletin({ history, before: page.next });
+        shown = page.cards.filter((card) => card.kind !== "changes");
+      }
       setCards((earlier) => (before && earlier ? [...earlier, ...shown] : shown));
       setNext(page.next);
     },
