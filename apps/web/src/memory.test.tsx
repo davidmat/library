@@ -114,16 +114,14 @@ describe("What the Librarian knows about you", () => {
 });
 
 describe("spoken", () => {
-  it("turns the Librarian's “the owner” into “you” where the verb allows it", () => {
+  it("turns the Librarian's “the owner” into “you” only where no word can go wrong", () => {
     expect(spoken("The owner is writing a book.")).toBe("You are writing a book.");
     expect(spoken("The owner has two cats.")).toBe("You have two cats.");
     expect(spoken("The owner's editor is Ana.")).toBe("Your editor is Ana.");
     expect(spoken("Send the owner's chapter to the editor.")).toBe(
       "Send your chapter to the editor.",
     );
-    expect(spoken("Call Ana, who asked the owner for a draft.")).toBe(
-      "Call Ana, who asked you for a draft.",
-    );
+    expect(spoken("Ana told the owner is late.")).toBe("Ana told the owner is late.");
     // A preposition or a later subject is left alone: the words after it could need changing.
     expect(spoken("Call Ana, who said the owner is late.")).toBe(
       "Call Ana, who said the owner is late.",

@@ -53,24 +53,18 @@ const MEMORY_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 /** A memory's day, as written in the list ("20 Jan 2027"); stored as an ISO day. */
 const memoryDay = (day: string) => MEMORY_DATE.format(new Date(`${day}T00:00:00Z`));
 
-/** Verbs after which "the owner" is their object, so "you" needs no change of verb. */
-const OBJECT_OF =
-  "asked|ask|told|tell|gave|give|sent|send|remind|reminded|help|helped|show|showed|call|called|meet|met|email|emailed|invite|invited";
-
 /**
  * A memory as the owner reads it: the Librarian writes "the owner" for "I" (decision 325), and the
- * list speaks to the owner, so the safe forms read "you" (decision 510): a memory that opens with
- * "The owner is", "was" or "has", the possessive anywhere, and "the owner" as the object of a verb
- * ("asked the owner"). Any other "the owner" stays, rather than risk a wrong word ("the owner
- * lives", "a gift for the owner is").
+ * list speaks to the owner where it is safe (decision 510): a memory that opens with "The owner
+ * is", "was" or "has", and the possessive anywhere. Any other "the owner" stays, rather than risk a
+ * wrong word ("the owner lives", "told the owner is late").
  */
 export function spoken(body: string): string {
   return body
     .replace(/^The owner (is|was|has)\b/, (_, verb: string) =>
       verb === "is" ? "You are" : verb === "was" ? "You were" : "You have",
     )
-    .replace(/\b(T|t)he owner's\b/g, (_, t: string) => (t === "T" ? "Your" : "your"))
-    .replace(new RegExp(`\\b(${OBJECT_OF}) the owner\\b`, "gi"), "$1 you");
+    .replace(/\b(T|t)he owner's\b/g, (_, t: string) => (t === "T" ? "Your" : "your"));
 }
 
 const percent = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
