@@ -344,7 +344,9 @@ export const MediaPanel = forwardRef<
       {transcript ? (
         <p data-testid="transcript-status">
           {transcript.status === "done"
-            ? `Transcript ${transcript.source === "captions" ? "from the platform's captions" : "made by a model"}. Click a passage to play from there.`
+            ? transcript.source === "page"
+              ? "The transcript is the page's own text, below."
+              : `Transcript ${transcript.source === "captions" ? "from the platform's captions" : "made by a model"}. Click a passage to play from there.`
             : transcript.status === "pending"
               ? "Making the transcript…"
               : transcript.status === "failed"

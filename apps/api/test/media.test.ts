@@ -13,9 +13,11 @@ import {
   SearchResponse,
 } from "@library/schema";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import NYT_EPISODE from "../../../corpus/nytimes-ezra-klein-gates-transcript/source.html?raw";
 import { makeEpub, sampleBook } from "../../../packages/extractor/test/make-epub";
 import { samplePaper } from "../../../packages/extractor/test/make-pdf";
 import { workloadConfig } from "../src/ai";
+import { pageTranscript } from "../src/media";
 import type { StageDeps } from "../src/pipeline";
 import {
   call,
@@ -92,6 +94,39 @@ function files(map: Record<string, Response | (() => Response)>): StageDeps {
     },
   };
 }
+
+describe("a page whose text is the transcript", () => {
+  const para = (text: string): Block => ({ type: "paragraph", content: [{ text }] });
+  const heading = (text: string): Block => ({ type: "heading", level: 2, content: [{ text }] });
+  const filler = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      para(`${"Speaker: words said in the episode ".repeat(10)}${i}.`),
+    );
+
+  it("is one when the page says so at the top", () => {
+    expect(pageTranscript([para("This is an edited transcript of the show."), ...filler(20)])).toBe(
+      true,
+    );
+    expect(pageTranscript([para("Below is the full transcript."), ...filler(20)])).toBe(true);
+  });
+
+  it("is one when a Transcript heading is followed by most of the page", () => {
+    expect(pageTranscript([para("Episode notes."), heading("Transcript"), ...filler(20)])).toBe(
+      true,
+    );
+  });
+
+  it("is not long show notes that link to a transcript", () => {
+    const notes = [para("Read the full transcript at example.com/transcripts/12."), ...filler(20)];
+    expect(pageTranscript(notes)).toBe(false);
+    const linked = [...filler(20), heading("Transcript"), para("Available on our website.")];
+    expect(pageTranscript(linked)).toBe(false);
+  });
+
+  it("is not a short page that says it is a transcript", () => {
+    expect(pageTranscript([para("This is a transcript excerpt."), ...filler(2)])).toBe(false);
+  });
+});
 
 describe("video and audio", () => {
   it("a YouTube video gets a transcript from the video model, then enrichment reads it", async () => {
@@ -269,6 +304,52 @@ describe("video and audio", () => {
     expect(await (await call(`/items/${id}/file`, { cookie })).text()).toBe(
       "Hello and welcome. This is episode seven.",
     );
+  });
+
+  it("a news video page whose text is the transcript uses it, without captions or a model", async () => {
+    const { cookie } = await createUser();
+    const url = "https://www.nytimes.com/2026/09/29/opinion/ezra-klein-podcast-bill-gates.html";
+    const id = await save(cookie, url, NYT_EPISODE);
+    // No file is fetched: a fetch would throw in this test's dependencies.
+    await drainQueue(files({}));
+    const item = await json(`/items/${id}`, cookie, Item);
+    expect(item).toMatchObject({
+      type: "video",
+      title: "Bill Gates’s Blunt Warning on A.I.",
+      author: "Ezra Klein, Jack McCordick",
+      enrichment: "done",
+    });
+    const media = await json(`/items/${id}/media`, cookie, ItemMedia);
+    expect(media.transcript).toEqual({ status: "done", source: "page", error: null });
+    // The page plays only its episode's audio, so the item page plays that.
+    expect(media.player).toEqual({
+      kind: "audio",
+      src: expect.stringMatching(/^https:\/\/nyt\.simplecastaudio\.com\/.+default\.mp3/),
+    });
+    expect(gateway.callsFor("watch")).toHaveLength(0);
+    expect(gateway.callsFor("transcribe")).toHaveLength(0);
+    // The content is the page's transcript, with no model transcript added after it.
+    const content = await json(`/items/${id}/content`, cookie, ItemContent);
+    expect(content.blocks.some((b) => b.type === "paragraph" && b.time)).toBe(false);
+    expect(contentText(content.blocks)).toContain("This is an edited transcript");
+  });
+
+  it("a page transcript of an item marked do not process is kept, and nothing goes to a model", async () => {
+    const { cookie } = await createUser();
+    const url = "https://www.nytimes.com/2026/09/29/opinion/ezra-klein-podcast-bill-gates.html";
+    const id = await save(cookie, url, NYT_EPISODE);
+    await call(`/items/${id}`, {
+      method: "PATCH",
+      cookie,
+      body: JSON.stringify({ doNotProcess: true }),
+    });
+    const before = gateway.calls.length;
+    await drainQueue(files({}));
+    const item = await json(`/items/${id}`, cookie, Item);
+    expect(item).toMatchObject({ doNotProcess: true, enrichment: "skipped" });
+    const media = await json(`/items/${id}/media`, cookie, ItemMedia);
+    expect(media.transcript).toEqual({ status: "done", source: "page", error: null });
+    expect(gateway.calls.length).toBe(before);
   });
 
   it("without a transcript the item is still enriched, and the failure is shown", async () => {
