@@ -1,6 +1,7 @@
-import type { Collection, Item, ItemEnrichment, Link } from "@library/schema";
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
+import type { Item, ItemEnrichment, Link } from "@library/schema";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
+import { ItemCollections } from "./ItemCollections";
 
 /** How often the page checks for enrichment while it is still running. */
 export const ENRICHMENT_POLL_MS = 3000;
@@ -25,10 +26,6 @@ export function ItemDetails({
 }) {
   const [enrichment, setEnrichment] = useState<ItemEnrichment | null>(null);
   const [links, setLinks] = useState<Link[]>([]);
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [suggested, setSuggested] = useState<string[]>([]);
-  const [memberOf, setMemberOf] = useState<string[]>([]);
-  const [newCollection, setNewCollection] = useState("");
   const [error, setError] = useState<string | null>(null);
   const fail = useCallback((e: unknown) => setError((e as Error).message), []);
 
@@ -45,47 +42,9 @@ export function ItemDetails({
     return () => clearInterval(timer);
   }, [api, item.id, item.enrichment, pending, onItem, fail]);
 
-  useEffect(() => {
-    api.listCollections(item.id).then((list) => {
-      // Suggested Collections come first (decision 200).
-      const suggested = list.suggested ?? [];
-      setSuggested(suggested);
-      setCollections(
-        [...list.collections].sort(
-          (a, b) =>
-            (suggested.includes(b.id) ? 1 : 0) - (suggested.includes(a.id) ? 1 : 0) ||
-            suggested.indexOf(a.id) - suggested.indexOf(b.id),
-        ),
-      );
-    }, fail);
-    api.itemCollections(item.id).then(setMemberOf, fail);
-  }, [api, item.id, fail]);
-
   async function setFlag(update: Parameters<Api["updateItem"]>[1]) {
     try {
       onItem(await api.updateItem(item.id, update));
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  async function toggleCollection(id: string) {
-    const next = memberOf.includes(id) ? memberOf.filter((c) => c !== id) : [...memberOf, id];
-    try {
-      setMemberOf(await api.setItemCollections(item.id, next));
-    } catch (e) {
-      fail(e);
-    }
-  }
-
-  async function addCollection(event: FormEvent) {
-    event.preventDefault();
-    if (!newCollection.trim()) return;
-    try {
-      const created = await api.createCollection(newCollection.trim());
-      setCollections((list) => [created, ...list.filter((c) => c.id !== created.id)]);
-      setMemberOf(await api.setItemCollections(item.id, [...new Set([...memberOf, created.id])]));
-      setNewCollection("");
     } catch (e) {
       fail(e);
     }
@@ -135,31 +94,7 @@ export function ItemDetails({
 
       {marks}
 
-      <fieldset className="plain rail-section">
-        <legend className="rail-heading">Collections</legend>
-        {collections.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            aria-pressed={memberOf.includes(c.id)}
-            className="chip"
-            onClick={() => void toggleCollection(c.id)}
-          >
-            {c.name}
-            {suggested.includes(c.id) && !memberOf.includes(c.id) ? (
-              <small className="suggested"> · suggested</small>
-            ) : null}
-          </button>
-        ))}
-        <form onSubmit={addCollection} className="chip-form">
-          <input
-            aria-label="Add to a new Collection"
-            placeholder="New Collection"
-            value={newCollection}
-            onChange={(e) => setNewCollection(e.target.value)}
-          />
-        </form>
-      </fieldset>
+      <ItemCollections api={api} itemId={item.id} />
 
       {links.length > 0 && (
         <section aria-label="Links" className="rail-section">

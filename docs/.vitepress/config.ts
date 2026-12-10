@@ -13,6 +13,7 @@ const pages = [
   { text: "Test corpus", link: "/test-corpus" },
   { text: "Periodicals as a feed reader", link: "/periodicals-reader" },
   { text: "Feed corpus", link: "/feed-corpus" },
+  { text: "Modern web standards", link: "/web-standards" },
   { text: "Model test bench", link: "/test-bench" },
   { text: "Cloud setup", link: "/cloud-setup" },
   { text: "Connect an assistant", link: "/assistants" },

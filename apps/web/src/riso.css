@@ -1023,6 +1023,17 @@ footer {
   flex: 1 1 14rem;
 }
 
+/* A form beside a page's title keeps its field and button on one line (issue #105). */
+.page-actions .inline-form {
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+
+.page-actions .inline-form input:not([type="checkbox"], [type="radio"]) {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 .ask {
   background: var(--paper-raised);
   border: 2px solid var(--ink-line);
@@ -1192,6 +1203,12 @@ footer {
 
 .cards.tiles {
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  /* The hairline above a grid of tiles runs its full width, as above a list (issue #105). */
+  border-top: 1px solid var(--hairline);
+}
+
+.cards.tiles > li:first-child {
+  border-top: 0;
 }
 
 .cards.tiles > li {

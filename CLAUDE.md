@@ -13,6 +13,7 @@ The design was settled in a long decision session. Treat `docs/` as the source o
 - `docs/decisions.md`: read before choosing a dependency or revisiting a design choice. Every settled choice and its reason is there.
 - `docs/test-corpus.md`: read when working on extraction, the reader, or enrichment tests.
 - `docs/periodicals-reader.md` and `docs/feed-corpus.md`: read when working on Periodicals, the feed parser or the feed reader (epic #152).
+- `docs/web-standards.md`: read when working on the manifest, a service worker, offline reading, the share target or push (epic #131, planned).
 - `docs/design-system.md`: read before changing anything visual, in the web app or the Apple apps. Tokens are in `docs/design/riso-tokens.json`.
 
 ## How to work

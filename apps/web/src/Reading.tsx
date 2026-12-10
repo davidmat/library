@@ -29,7 +29,7 @@ export function ReadingSetting() {
   return (
     <fieldset aria-label="Reading">
       <legend>Reading</legend>
-      <label>
+      <label className="check">
         <input
           type="checkbox"
           checked={auto}
