@@ -72,7 +72,16 @@ function refHref(ref: CardRef): string | null {
 }
 
 function Refs({ refs }: { refs: CardRef[] }) {
-  const shown = refs.filter((ref) => ref.type !== "acquisition" && (ref.label || refHref(ref)));
+  // Highlights are the evidence for a card about an item, and the card's words already say what
+  // in them it means: with an item named, they are not shown again as loose quotes under it
+  // (acceptance round 1). A card that names only highlights (two passages that disagree) shows them.
+  const fold = refs.some((ref) => ref.type === "item");
+  const shown = refs.filter(
+    (ref) =>
+      ref.type !== "acquisition" &&
+      !(fold && ref.type === "highlight") &&
+      (ref.label || refHref(ref)),
+  );
   if (shown.length === 0) return null;
   return (
     <ul aria-label="Referenced" className="chips">
@@ -275,22 +284,12 @@ function LibrarianSwitch({ current }: { current: "chat" | "bulletin" }) {
 
 /** The Bulletin: a board of cards, and the history of the cards that left it. */
 export function BulletinPage({ api }: { api: Api }) {
-  const [history, setHistory] = useState(false);
-  const [cards, setCards] = useState<Card[] | null>(null);
-  const [next, setNext] = useState<string | null>(null);
-  const [error, run] = useAction();
-  const load = useCallback(
-    async (before?: string) => {
-      const page = await api.bulletin(before ? { history, before } : { history });
-      setCards((shown) => (before && shown ? [...shown, ...page.cards] : page.cards));
-      setNext(page.next);
-    },
-    [api, history],
+  const [view, setView] = useState<"board" | "history" | "changes">(() =>
+    typeof window !== "undefined" && window.location.search.includes("changes=true")
+      ? "changes"
+      : "board",
   );
-  useEffect(() => {
-    setCards(null);
-    void run(() => load());
-  }, [run, load]);
+  const history = view === "history";
   return (
     <div>
       <PageHeader title="Bulletin" />
@@ -298,10 +297,10 @@ export function BulletinPage({ api }: { api: Api }) {
       <nav className="view-tabs sub-tabs" aria-label="Bulletin views">
         <a
           href="/bulletin"
-          aria-current={history ? undefined : "page"}
+          aria-current={view === "board" ? "page" : undefined}
           onClick={(e) => {
             e.preventDefault();
-            setHistory(false);
+            setView("board");
           }}
         >
           Board
@@ -311,12 +310,54 @@ export function BulletinPage({ api }: { api: Api }) {
           aria-current={history ? "page" : undefined}
           onClick={(e) => {
             e.preventDefault();
-            setHistory(true);
+            setView("history");
           }}
         >
           History
         </a>
+        <a
+          href="/bulletin?changes=true"
+          aria-current={view === "changes" ? "page" : undefined}
+          onClick={(e) => {
+            e.preventDefault();
+            setView("changes");
+          }}
+        >
+          Recent changes
+        </a>
       </nav>
+      {view === "changes" ? (
+        <ActivityLog api={api} />
+      ) : (
+        <BulletinCards api={api} history={history} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The board or its history. The day's changes card is not shown: what the Librarian changed is
+ * under Recent changes, each with Undo (acceptance round 1: the card said nothing on its own).
+ */
+function BulletinCards({ api, history }: { api: Api; history: boolean }) {
+  const [cards, setCards] = useState<Card[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [error, run] = useAction();
+  const load = useCallback(
+    async (before?: string) => {
+      const page = await api.bulletin(before ? { history, before } : { history });
+      const shown = page.cards.filter((card) => card.kind !== "changes");
+      setCards((earlier) => (before && earlier ? [...earlier, ...shown] : shown));
+      setNext(page.next);
+    },
+    [api, history],
+  );
+  useEffect(() => {
+    setCards(null);
+    void run(() => load());
+  }, [run, load]);
+  return (
+    <>
       {cards === null ? (
         error ? (
           <Failure message={error} onRetry={() => void run(() => load())} />
@@ -343,7 +384,7 @@ export function BulletinPage({ api }: { api: Api }) {
           More
         </button>
       ) : null}
-    </div>
+    </>
   );
 }
 
@@ -642,6 +683,16 @@ const ROLE_CHIPS: [Activity["role"] | "", string][] = [
 
 /** Every action the Librarian, the Publicist or a connected assistant took, with its reason and one-tap undo. */
 export function ActivityPage({ api }: { api: Api }) {
+  return (
+    <div className="activity-page">
+      <PageHeader title="Activity" />
+      <ActivityLog api={api} />
+    </div>
+  );
+}
+
+/** The activity log: every change made for the owner, newest first, each with Undo. */
+function ActivityLog({ api }: { api: Api }) {
   const [activities, setActivities] = useState<Activity[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, run] = useAction();
@@ -666,8 +717,7 @@ export function ActivityPage({ api }: { api: Api }) {
     });
   const shown = activities?.filter((a) => !role || a.role === role) ?? null;
   return (
-    <div className="activity-page">
-      <PageHeader title="Activity" />
+    <div className="activity-log">
       {activities && activities.length > 0 ? (
         <fieldset className="plain chip-row">
           <legend className="visually-hidden">Who</legend>
