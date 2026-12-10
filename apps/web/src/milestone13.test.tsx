@@ -3,7 +3,13 @@
  * Dismiss, Acquisitions as cards, and Chat with streamed answers, citations, what came from
  * outside the library, cards asked for in Chat and saving an answer as a page.
  */
-import type { Acquisition, Activity, Card, ChatMessage } from "@library/schema";
+import {
+  type Acquisition,
+  type Activity,
+  type Card,
+  type ChatMessage,
+  WEBMCP_AGENT_NAME,
+} from "@library/schema";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
@@ -366,6 +372,12 @@ describe("Chat", () => {
             authorName: "Claude",
             body: "What did they save on queues?",
           }),
+          message({
+            id: "m4",
+            author: "assistant",
+            authorName: WEBMCP_AGENT_NAME,
+            body: "Which sources argue for small tools?",
+          }),
         ],
         keepDays: 7,
       })),
@@ -376,6 +388,10 @@ describe("Chat", () => {
     expect(await screen.findByText(/Discussing the card/)).toBeTruthy();
     expect(
       screen.getByRole("listitem", { name: "Claude (connected assistant) said" }),
+    ).toBeTruthy();
+    // The browser's agent asks over WebMCP, not as a connected assistant (decision 510).
+    expect(
+      screen.getByRole("listitem", { name: "The browser's agent (WebMCP) said" }),
     ).toBeTruthy();
     const shown = screen.getByRole("article", { name: "Collection suggestion" });
     expect(within(shown).getByText("Asked in Chat")).toBeTruthy();

@@ -10,7 +10,7 @@ These pages are the `docs/` folder of [davidmat/library](https://github.com/davi
 | [Architecture](architecture.md) | Services, data flow and platform choices |
 | [Data model](data-model.md) | Entities and relationships |
 | [Design system](design-system.md) | The Riso design system that code follows |
-| [Design review](design-review.md) | Milestone 15's review of every screen and flow, and the redesign |
+| [Design review](design-review.md) | Milestone 15's review of every screen and flow and the redesign, and milestone 18's review of what milestone 17 added |
 | [Decisions](decisions.md) | Every settled decision, its reason and the alternative considered |
 | [Roadmap](roadmap.md) | The rules and order of the milestones; each milestone is a GitHub issue |
 | [Test corpus](test-corpus.md) | The rules of the extraction test corpus |

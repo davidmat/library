@@ -1802,14 +1802,73 @@ button.link {
   font-size: 13px;
 }
 
-.chat-working {
-  color: var(--ink-muted);
-  font-size: 14px;
+/* A recall card's answer is the owner's highlight, marked as it is in the reader (decision 510). */
+.recall-answer {
+  margin: 10px 0;
 }
 
-.chat-working ul {
-  margin: 4px 0;
+.recall-answer figcaption {
+  color: var(--ink-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.recall-answer blockquote {
+  font-family: var(--font-reading);
+  font-size: 18px;
+  line-height: 1.6;
+  margin: 4px 0 0;
+}
+
+.recall-answer mark {
+  background: var(--mark);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: var(--mark-ink);
+  padding: 1px 3px;
+}
+
+/* While the Librarian works: what it did so far, then the answer as it is written, then a status. */
+.chat-steps {
+  color: var(--ink-muted);
+  font-size: 14px;
+  margin: 4px 0 8px;
   padding-left: 18px;
+}
+
+.chat-working {
+  align-items: center;
+  color: var(--ink-muted);
+  display: flex;
+  font-size: 14px;
+  gap: 8px;
+  margin: 4px 0 0;
+}
+
+.chat-working-dot {
+  animation: chat-working 1.2s ease-in-out infinite;
+  background: var(--pink);
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+
+@keyframes chat-working {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-working-dot {
+    animation: none;
+  }
+}
+
+/* The end of the conversation clears the composer, which stays at the bottom of the screen. */
+.chat-end {
+  scroll-margin-bottom: 140px;
 }
 
 .chat-outside {
@@ -2647,6 +2706,10 @@ button.quiet-action {
   .chat-compose {
     bottom: calc(64px + env(safe-area-inset-bottom));
   }
+
+  .chat-end {
+    scroll-margin-bottom: calc(204px + env(safe-area-inset-bottom));
+  }
 }
 
 /* Periodicals as a feed reader (epic #152, decision 453): three panes from 1100 pixels (sources,
@@ -3447,6 +3510,130 @@ button.small {
 .invite-row .grow {
   flex: 1;
   min-width: 0;
+}
+
+/* What the Librarian knows about you, and the Librarian's runs (decision 510): a label column, the
+   text with its details under it, and the row's quiet actions or figure on the right. */
+.memory-rows,
+.run-rows {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.memory-row,
+.run-row {
+  align-items: baseline;
+  border-bottom: 1px solid var(--hairline);
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  padding: 10px 0;
+}
+
+.run-row {
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+}
+
+.memory-text,
+.run-when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.memory-text small,
+.run-when small {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.memory-row.past .memory-text {
+  color: var(--ink-muted);
+}
+
+.memory-actions {
+  display: flex;
+  gap: 14px;
+  white-space: nowrap;
+}
+
+.memory-edit {
+  grid-column: 2 / -1;
+  margin-top: 0;
+}
+
+.run-when .chip {
+  align-self: flex-start;
+}
+
+.run-figures-caption {
+  color: var(--ink-muted);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  margin: 12px 0 0;
+  text-transform: uppercase;
+}
+
+.run-figures {
+  align-items: start;
+  display: grid;
+  gap: 12px 20px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 6px 0 4px;
+}
+
+.run-figures div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+
+.run-figures dt {
+  color: var(--ink-muted);
+  font-size: 13px;
+}
+
+.run-figures dd {
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  margin: 0;
+}
+
+/* An add form in settings keeps its field and buttons together on one line where they fit. */
+.settings-add input:not([type="checkbox"], [type="radio"], [type="date"]) {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+@media (max-width: 800px) {
+  .memory-row,
+  .run-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+  }
+
+  .run-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .run-row .card-kind {
+    grid-column: 1 / -1;
+  }
+
+  .run-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .memory-actions {
+    grid-column: 2;
+  }
+
+  /* Sections reached from the contents list clear the top bar, which stays at the top. */
+  .settings-page .settings-section {
+    scroll-margin-top: 72px;
+  }
 }
 
 .interest-weight {

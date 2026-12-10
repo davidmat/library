@@ -279,8 +279,9 @@ export const demoApi: Api = {
   actOnCard: () => fail(),
   dismissCard: () => fail(),
   chat: () => data({ messages: F.CHAT, keepDays: 7 }, { messages: [], keepDays: 7 }),
-  sendChat: () => fail(),
-  followAnswer: () => fail(),
+  sendChat: (body) => ok(F.chatSent(body)),
+  // An answer being written stays as it is: the screen shows the Librarian at work.
+  followAnswer: () => never(),
   saveAnswer: () => fail(),
   aiSettings: () => data(F.AI_SETTINGS, F.AI_SETTINGS),
   setAiSetting: () => fail(),

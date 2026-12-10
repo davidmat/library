@@ -83,6 +83,24 @@ export const SCREENS: Screen[] = [
   { name: "collection", path: "/collections/c1", states: ["ready", "empty"] },
   { name: "chat", path: "/chat", states: ["ready", "empty", "error"] },
   { name: "bulletin", path: "/bulletin", states: ["ready", "empty", "error"] },
+  {
+    name: "bulletin-recall-answer",
+    path: "/bulletin",
+    states: ["ready"],
+    act: async (page) => {
+      await page.getByRole("button", { name: "Show the answer" }).click();
+    },
+  },
+  {
+    name: "chat-working",
+    path: "/chat",
+    states: ["ready"],
+    act: async (page) => {
+      await page.getByLabel("Message the Librarian").fill("When is my talk in Ghent?");
+      await page.getByRole("button", { name: "Send" }).click();
+      await page.getByText("Writing…").waitFor();
+    },
+  },
   { name: "desk", path: "/desk", states: ["ready", "empty"] },
   { name: "draft", path: "/desk/drafts/dr1", states: ["ready"] },
   {
@@ -158,6 +176,26 @@ export const SCREENS: Screen[] = [
     },
   },
   { name: "membership", path: "/membership", states: ["ready"] },
+  {
+    name: "membership-memories",
+    path: "/membership",
+    states: ["ready", "empty"],
+    act: async (page) => {
+      await page.evaluate(() =>
+        document.querySelector("#owner-memory-section")?.scrollIntoView({ block: "start" }),
+      );
+    },
+  },
+  {
+    name: "membership-runs",
+    path: "/membership",
+    states: ["ready", "empty"],
+    act: async (page) => {
+      await page.evaluate(() =>
+        document.querySelector("#librarian-runs-section")?.scrollIntoView({ block: "start" }),
+      );
+    },
+  },
   { name: "activity", path: "/activity", states: ["ready", "empty"] },
   { name: "deleted", path: "/deleted", states: ["ready", "empty"] },
   { name: "admin", path: "/admin", states: ["ready"] },
