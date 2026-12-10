@@ -2534,7 +2534,7 @@ export interface components {
             player: components["schemas"]["MediaPlayer"] | null;
             transcript: {
                 status: components["schemas"]["MediaStageStatus"];
-                source: ("captions" | "transcribe" | "watch") | null;
+                source: ("captions" | "transcribe" | "watch" | "page") | null;
                 error: string | null;
             };
             visual: {

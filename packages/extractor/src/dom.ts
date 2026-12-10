@@ -314,8 +314,114 @@ export function normaliseFootnoteBacklinks(document: Document): void {
   }
 }
 
+export interface LinkedMedia {
+  type: "video" | "audio";
+  name: string;
+  contentUrl: string | null;
+}
+
+/** VideoObject and AudioObject entries of the page's JSON-LD, at the top level or in a graph. */
+function linkedMedia(document: Document): LinkedMedia[] {
+  const found: LinkedMedia[] = [];
+  const visit = (node: unknown) => {
+    if (Array.isArray(node)) return node.forEach(visit);
+    if (!node || typeof node !== "object") return;
+    const entry = node as Record<string, unknown>;
+    if (Array.isArray(entry["@graph"])) visit(entry["@graph"]);
+    const types = ([] as unknown[]).concat(entry["@type"] ?? []);
+    const type = types.includes("VideoObject")
+      ? "video"
+      : types.includes("AudioObject")
+        ? "audio"
+        : null;
+    if (type && typeof entry.name === "string")
+      found.push({
+        type,
+        name: entry.name,
+        contentUrl: typeof entry.contentUrl === "string" ? entry.contentUrl : null,
+      });
+  };
+  for (const script of Array.from(
+    document.querySelectorAll('script[type="application/ld+json"]'),
+  )) {
+    try {
+      visit(JSON.parse(script.textContent ?? ""));
+    } catch {
+      // A page's broken JSON-LD is ignored.
+    }
+  }
+  return found;
+}
+
+/** Text compared without case, punctuation or spacing ("Bill Gates’s" and "Bill Gates's"). */
+function comparable(text: string): string {
+  return text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+/**
+ * The video or episode a page is the page of: JSON-LD media named with the page's own title (an
+ * article that merely embeds a clip names the clip, not itself; decision 470).
+ */
+export function ownMedia(document: Document): LinkedMedia[] {
+  const meta = (property: string) =>
+    document
+      .querySelector(`meta[property="${property}"], meta[name="${property}"]`)
+      ?.getAttribute("content");
+  const headings = [
+    document.querySelector("h1")?.textContent ?? "",
+    meta("og:title") ?? "",
+    document.querySelector("title")?.textContent ?? "",
+  ]
+    .map(comparable)
+    .filter((text) => text.length > 0);
+  return linkedMedia(document).filter((media) => {
+    const name = comparable(media.name);
+    return name.length >= 8 && headings.some((heading) => heading.includes(name));
+  });
+}
+
+/** Ad slot labels news sites print where an ad loads ("Advertisement", "Skip advertisement"). */
+const AD_LABEL = /^(skip\s+)?advertisement$/i;
+
+/** The most text a media player's figure holds outside its caption. */
+const MAX_PLAYER_TEXT = 120;
+
+/**
+ * Removes furniture that generic extractors keep on news pages: the labels of ad slots (on a
+ * long page, one every few paragraphs) and, on the page of a video or an episode, figures that
+ * hold only its player, whose caption repeats the page's description (the player is the item's
+ * media, not its text).
+ */
+export function removeNewsFurniture(document: Document): void {
+  for (const el of Array.from(document.querySelectorAll("p, a, span, div"))) {
+    if (!el.isConnected || el.children.length > 0) continue;
+    if (AD_LABEL.test((el.textContent ?? "").replace(/\s+/g, " ").trim())) el.remove();
+  }
+  // Players are taken out only on the page of a video or an episode, where the player is the
+  // item's media; an article that embeds a clip keeps it and its caption.
+  const ogType = document.querySelector('meta[property="og:type"]')?.getAttribute("content") ?? "";
+  if (!/^video/i.test(ogType) && ownMedia(document).length === 0) return;
+  for (const figure of Array.from(document.querySelectorAll("figure"))) {
+    if (figure.querySelector("img, picture, svg, table, pre, math, blockquote")) continue;
+    // A player's own text is a label or two ("Video", the title, "Listen · 64 min"); a figure
+    // with more text than that outside its caption holds content, whatever its classes say.
+    let own = 0;
+    for (const child of Array.from(figure.children))
+      if (child.tagName !== "FIGCAPTION") own += (child.textContent ?? "").trim().length;
+    if (own > MAX_PLAYER_TEXT) continue;
+    const player =
+      figure.querySelector('video, audio, button[aria-label^="Play" i], button[title^="Play" i]') ??
+      Array.from(figure.querySelectorAll("*")).find((el) =>
+        /-(player|betamax|video|audio)\b/i.test(el.tagName),
+      );
+    // Its caption goes too: on news pages it repeats the standfirst and credits the video.
+    if (player) figure.remove();
+  }
+}
+
 /** Every normalisation a generic extractor's input gets. */
 export function prepareForExtraction(document: Document): void {
+  removeNewsFurniture(document);
   normaliseFootnoteBacklinks(document);
   normaliseWidgets(document);
   normaliseCodeBlocks(document);

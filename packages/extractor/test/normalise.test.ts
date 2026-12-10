@@ -65,6 +65,37 @@ describe("links", () => {
 });
 
 describe("page clean-up", () => {
+  it("drops ad slot labels and figures that only hold a player, and keeps text figures", () => {
+    const text =
+      "A quoted exchange between two players, long enough to be the figure's content. ".repeat(3);
+    const document = prepared(
+      `<h1>The episode</h1>
+       <script type="application/ld+json">{"@type":"VideoObject","name":"The episode"}</script>
+       <div><p>Advertisement</p><a href="#after">SKIP ADVERTISEMENT</a></div>
+       <figure id="video"><span>Video</span><nyt-betamax><span>The episode</span></nyt-betamax><figcaption>Summary</figcaption></figure>
+       <figure id="audio"><div class="nytd-player-container"><button aria-label="Play Audio"></button><span>Listen · 64 min</span></div></figure>
+       <figure id="quote"><div class="player-stats"><p>${text}</p></div></figure>
+       <figure id="card"><div class="playerCard">Top scorer</div><figcaption>The season</figcaption></figure>`,
+    );
+    expect(document.body.textContent).not.toMatch(/advertisement/i);
+    expect(document.querySelector("#video")).toBeNull();
+    expect(document.querySelector("#audio")).toBeNull();
+    expect(document.querySelector("#quote")).not.toBeNull();
+    // A class that merely contains "player" is not a media player.
+    expect(document.querySelector("#card")?.textContent).toContain("The season");
+  });
+
+  it("keeps a clip and its caption in an article that is not the clip's page", () => {
+    const document = prepared(
+      `<h1>Testing the new rocket</h1>
+       <script type="application/ld+json">{"@type":"VideoObject","name":"Footage of the 2024 test flight"}</script>
+       <figure id="clip"><video src="flight.mp4"></video><figcaption>Footage of the 2024 test flight</figcaption></figure>`,
+    );
+    expect(document.querySelector("#clip figcaption")?.textContent).toBe(
+      "Footage of the 2024 test flight",
+    );
+  });
+
   it("removes hidden copies of a code block", () => {
     const document = prepared(`<pre hidden>copy</pre><pre><code>shown</code></pre>`);
     expect(Array.from(document.querySelectorAll("pre")).map((pre) => pre.textContent)).toEqual([

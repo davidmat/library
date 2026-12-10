@@ -3568,7 +3568,8 @@
                     "enum": [
                       "captions",
                       "transcribe",
-                      "watch"
+                      "watch",
+                      "page"
                     ]
                   },
                   {

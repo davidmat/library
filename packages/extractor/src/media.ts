@@ -4,7 +4,7 @@
  * transcript first and only transcribe when there is none.
  */
 import { youtubeVideoId } from "@library/schema/urls";
-import { parseDocument } from "./dom";
+import { ownMedia, parseDocument } from "./dom";
 
 export interface CaptionTrack {
   url: string;
@@ -109,9 +109,12 @@ export function findMedia(html: string, url: string): PageMedia {
       ?.getAttribute("content");
   const sourceOf = (el: Element | null) =>
     absolute(el?.getAttribute("src") ?? el?.querySelector("source[src]")?.getAttribute("src"), url);
+  const own = ownMedia(document);
+  const ownAudio = own.find((media) => media.type === "audio" && media.contentUrl);
   const audio =
     absolute(meta("og:audio") ?? meta("og:audio:url") ?? meta("og:audio:secure_url"), url) ??
-    sourceOf(document.querySelector("audio"));
+    sourceOf(document.querySelector("audio")) ??
+    absolute(ownAudio?.contentUrl, url);
   const videoElement = document.querySelector("video");
   const video = youtubeVideoId(new URL(url)) ? null : sourceOf(videoElement);
   const captions: CaptionTrack[] = [];
@@ -132,8 +135,10 @@ export function findMedia(html: string, url: string): PageMedia {
   const kind =
     meta("og:audio") || meta("og:audio:url")
       ? "audio"
-      : ogType.startsWith("video")
+      : ogType.startsWith("video") || own.some((media) => media.type === "video")
         ? "video"
-        : null;
+        : own.some((media) => media.type === "audio")
+          ? "audio"
+          : null;
   return { kind, audio, video: video?.startsWith("blob:") ? null : video, captions };
 }
