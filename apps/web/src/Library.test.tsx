@@ -192,19 +192,23 @@ describe("Library views", () => {
     expect(listItems).toHaveBeenCalledWith({ limit: PAGE_SIZE });
   });
 
-  it("filters All by shelf and type with chips kept in the address (issue #91)", async () => {
+  it("filters All by shelf and type with selects kept in the address (issue #91)", async () => {
     const listItems = vi.fn(async () => ({ items: [], next: null }));
     render(
       <Library api={fakeApi({ listItems })} me={me} view="all" initialFilter={{ type: "repo" }} />,
     );
     await screen.findByText("Nothing here matches these filters.");
     expect(listItems).toHaveBeenCalledWith({ limit: PAGE_SIZE, type: "repo" });
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Shelf" }), {
+      target: { value: "done" },
+    });
     await act(async () => {});
     expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE, type: "repo", shelf: "done" });
     expect(window.location.search).toBe("?shelf=all&in=done&type=repo");
-    expect(screen.getByRole("button", { name: "Done" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Any type" }));
+    expect((screen.getByRole("combobox", { name: "Shelf" }) as HTMLSelectElement).value).toBe(
+      "done",
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Type" }), { target: { value: "" } });
     await act(async () => {});
     expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE, shelf: "done" });
     expect(filterFrom("?shelf=all&in=done&type=nope")).toEqual({ shelf: "done" });
@@ -231,7 +235,9 @@ describe("Library views", () => {
     );
     render(<Library api={fakeApi({ listItems: listItems as never })} me={me} view="all" />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Shelf" }), {
+      target: { value: "done" },
+    });
     await screen.findByText("Finished");
     await act(async () => {
       answerAny({ items: [item({ id: "s", title: "Stale" })], next: null });
