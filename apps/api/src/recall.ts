@@ -100,6 +100,22 @@ export function recallPrompt(candidates: RecallCandidate[]): string {
     .join("\n")}`;
 }
 
+/** Words only, lower case, one space between them, so line breaks and punctuation do not hide a match. */
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[\s\p{P}]+/gu, " ")
+    .trim();
+/** Whether a question repeats eight words of the highlight in a row, from anywhere in it. */
+export function givesAway(question: string, quote: string): boolean {
+  const asked = ` ${words(question)} `;
+  const said = words(quote).split(" ");
+  const run = Math.min(8, said.length);
+  for (let i = 0; i + run <= said.length; i++)
+    if (asked.includes(` ${said.slice(i, i + run).join(" ")} `)) return true;
+  return false;
+}
+
 /**
  * Posts a recall card on a highlight that is due today, worded by the Librarian. The answer is the
  * highlight itself; the question may not contain it.
@@ -117,7 +133,7 @@ export async function postRecall(
   if (!candidate) return { error: "that highlight is not due for recall today" };
   const asked = question.trim().replace(/\s+/g, " ");
   if (asked.length < 8) return { error: "write the question out" };
-  if (asked.toLowerCase().includes(candidate.quote.trim().toLowerCase().slice(0, 60)))
+  if (givesAway(asked, candidate.quote))
     return { error: "the question gives the answer away: ask about the idea instead" };
   const { id, statements } = new Cards(db, userId).postStatements(
     {

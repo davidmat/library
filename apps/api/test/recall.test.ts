@@ -8,7 +8,7 @@ import { CardActed, CardList } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { agentRuntime } from "../src/agent/runtime";
 import { Members } from "../src/membership";
-import { dueForRecall, nextInterval, postRecall, recallPrompt } from "../src/recall";
+import { dueForRecall, givesAway, nextInterval, postRecall, recallPrompt } from "../src/recall";
 import { faux, type RecordedTurn, replay } from "./agent";
 import { call, createUser, resetModels, testEnv } from "./helpers";
 import { article, highlightPassage, saveAndProcess } from "./intelligence";
@@ -187,6 +187,18 @@ describe("recall cards", () => {
     const { settings } = await members.get();
     await members.update({ settings: { ...settings, recall: false } });
     expect(await dueForRecall(env.DB, userId)).toEqual([]);
+  });
+
+  it("refuses a question that repeats the highlight, wherever and however it is spaced", () => {
+    const quote =
+      "Retries without jitter\nsynchronise into waves;  adding random delay spreads them out.";
+    expect(
+      givesAway("Do retries without jitter synchronise into waves adding random delay?", quote),
+    ).toBe(true);
+    expect(
+      givesAway("What happens: synchronise into waves, adding random delay spreads them?", quote),
+    ).toBe(true);
+    expect(givesAway("Why do retries need jitter?", quote)).toBe(false);
   });
 
   it("spaces questions further apart each time, up to six months", () => {
