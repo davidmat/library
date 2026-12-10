@@ -599,6 +599,33 @@ describe("shelf moves in the reader", () => {
     expect(moveToShelf).not.toHaveBeenCalled();
   });
 
+  it("shows no progress or Done prompt on a Reference item, and Back returns to the view it came from (acceptance round 1)", async () => {
+    window.sessionStorage.setItem("library:place", "/?shelf=reference");
+    try {
+      const reference = {
+        ...ITEM,
+        shelf: "reference" as const,
+        readingFraction: 1,
+        progress: "finished" as const,
+      };
+      await open(
+        fakeApi({
+          getItem: vi.fn(async () => reference),
+          opened: vi.fn(async () => reference),
+        }),
+      );
+      await vi.waitFor(() => expect(screen.getByTestId("shelf").textContent).toBe("Reference"));
+      expect(screen.queryByTestId("progress")).toBeNull();
+      expect(screen.queryByRole("progressbar")).toBeNull();
+      expect(screen.queryByText("You reached the end. Finished with it?")).toBeNull();
+      expect(screen.getByRole("link", { name: "Back to the Library" }).getAttribute("href")).toBe(
+        "/?shelf=reference",
+      );
+    } finally {
+      window.sessionStorage.clear();
+    }
+  });
+
   it("shows a resurfaced Stacks item back on Reading once opened", async () => {
     await open(
       fakeApi({

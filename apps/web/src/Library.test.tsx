@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
 import { Home } from "./Home";
-import { filterFrom, Library, PAGE_SIZE, POLL_MS, viewFrom } from "./Library";
+import { filterFrom, Library, libraryPlace, PAGE_SIZE, POLL_MS, viewFrom } from "./Library";
 import { inviteToken } from "./Register";
 import { emptyApi } from "./testing";
 
@@ -192,19 +192,23 @@ describe("Library views", () => {
     expect(listItems).toHaveBeenCalledWith({ limit: PAGE_SIZE });
   });
 
-  it("filters All by shelf and type with chips kept in the address (issue #91)", async () => {
+  it("filters All by shelf and type with selects kept in the address (issue #91)", async () => {
     const listItems = vi.fn(async () => ({ items: [], next: null }));
     render(
       <Library api={fakeApi({ listItems })} me={me} view="all" initialFilter={{ type: "repo" }} />,
     );
     await screen.findByText("Nothing here matches these filters.");
     expect(listItems).toHaveBeenCalledWith({ limit: PAGE_SIZE, type: "repo" });
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Shelf" }), {
+      target: { value: "done" },
+    });
     await act(async () => {});
     expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE, type: "repo", shelf: "done" });
     expect(window.location.search).toBe("?shelf=all&in=done&type=repo");
-    expect(screen.getByRole("button", { name: "Done" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Any type" }));
+    expect((screen.getByRole("combobox", { name: "Shelf" }) as HTMLSelectElement).value).toBe(
+      "done",
+    );
+    fireEvent.change(screen.getByRole("combobox", { name: "Type" }), { target: { value: "" } });
     await act(async () => {});
     expect(listItems).toHaveBeenLastCalledWith({ limit: PAGE_SIZE, shelf: "done" });
     expect(filterFrom("?shelf=all&in=done&type=nope")).toEqual({ shelf: "done" });
@@ -231,7 +235,9 @@ describe("Library views", () => {
     );
     render(<Library api={fakeApi({ listItems: listItems as never })} me={me} view="all" />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Shelf" }), {
+      target: { value: "done" },
+    });
     await screen.findByText("Finished");
     await act(async () => {
       answerAny({ items: [item({ id: "s", title: "Stale" })], next: null });
@@ -485,6 +491,49 @@ describe("Library views", () => {
     expect(await within(dialog).findByRole("button", { pressed: true })).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("shows no progress or Finished? on Reference, and keeps the list in two columns (acceptance round 1)", async () => {
+    const listItems = vi.fn(async () => ({
+      items: [
+        item({
+          id: "1",
+          title: "A reference",
+          shelf: "reference",
+          status: "ready",
+          readingFraction: 1,
+          progress: "finished",
+        }),
+      ],
+      next: null,
+    }));
+    const { container } = render(<Library api={fakeApi({ listItems })} me={me} view="reference" />);
+    const row = (await screen.findAllByRole("listitem"))[0] as HTMLElement;
+    expect(within(row).queryByRole("progressbar")).toBeNull();
+    expect(within(row).queryByText("Finished?")).toBeNull();
+    // The same two-column layout as Reading, with no Up next beside it.
+    expect(container.querySelector(".split")).not.toBeNull();
+    expect(screen.queryByRole("region", { name: "Up next" })).toBeNull();
+  });
+
+  it("keeps the view and its filters for an item's Back button (acceptance round 1)", async () => {
+    const listItems = vi.fn(async () => ({ items: [], next: null }));
+    const { unmount } = render(<Library api={fakeApi({ listItems })} me={me} view="reference" />);
+    await act(async () => {});
+    expect(libraryPlace()).toBe("/?shelf=reference");
+    unmount();
+    render(
+      <Library api={fakeApi({ listItems })} me={me} view="all" initialFilter={{ type: "repo" }} />,
+    );
+    await act(async () => {});
+    expect(libraryPlace()).toBe("/?shelf=all&type=repo");
+    fireEvent.change(screen.getByRole("combobox", { name: "Shelf" }), {
+      target: { value: "stacks" },
+    });
+    await act(async () => {});
+    expect(libraryPlace()).toBe("/?shelf=all&in=stacks&type=repo");
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
   });
 
   it("shows progress on rows and asks whether a finished item is Done", async () => {
