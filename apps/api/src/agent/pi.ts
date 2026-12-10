@@ -91,6 +91,20 @@ export function generatedText(live: unknown): string {
     .join("");
 }
 
+/**
+ * The text of a Chat run's live model turn to show the owner, or null to leave the stored answer
+ * as it is: a turn that has started a tool call is the Librarian thinking aloud, and so is text
+ * that a turn already ended with a tool call (`asides`; acceptance round 1, decision 314).
+ */
+export function partialToShow(live: unknown, asides: readonly string[]): string | null {
+  const content = (live as { generation?: { message?: { content?: { type: string }[] } } })
+    ?.generation?.message?.content;
+  if (content?.some((part) => part.type === "toolCall")) return null;
+  const text = generatedText(live);
+  if (!text || asides.some((aside) => aside.startsWith(text))) return null;
+  return text;
+}
+
 /** Most tool rounds in one run. */
 export const MAX_TURNS = 16;
 
@@ -254,6 +268,10 @@ export class Librarian extends DurableObject<Env> {
 
   /** When this object woke: runs created since are watched by their own wait. */
   private wokeAt = now();
+  /** Per Chat answer: model turns that ended in a tool call, so the stream never shows them. */
+  private readonly chatAsides = new Map<string, string[]>();
+  /** Per Chat answer: the stream's latest partial write, which a clear waits for. */
+  private readonly partialWrites = new Map<string, Promise<void>>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -1160,16 +1178,26 @@ export class Librarian extends DurableObject<Env> {
     if (!watch) return;
     let written = "";
     let writtenAt = 0;
+    const asides: string[] = [];
+    this.chatAsides.set(answerId, asides);
     watch.start(async (call) => {
       if (call.kind !== "value") return;
-      const text = generatedText(call.value.docs["pi.live"]);
+      const text = partialToShow(call.value.docs["pi.live"], asides);
       if (!text || text === written || Date.now() - writtenAt < PARTIAL_WRITE_MS) return;
       written = text;
       writtenAt = Date.now();
-      await chat.writePartial(answerId, text);
+      // Kept so that a turn ending in a tool call clears the answer only after this write lands.
+      const write = chat.writePartial(answerId, text);
+      this.partialWrites.set(
+        answerId,
+        write.catch(() => {}),
+      );
+      await write;
     });
     await handle.wait(operationId).catch(() => {});
     await watch.stop();
+    this.chatAsides.delete(answerId);
+    this.partialWrites.delete(answerId);
   }
 
   /** Writes a Chat answer from one model turn: what it is doing, or its final words. */
@@ -1181,6 +1209,13 @@ export class Librarian extends DurableObject<Env> {
         .map((part) => stepOf(part.name, part.arguments as Record<string, unknown>));
       await chat.addSteps(answerId, steps);
       // Words written before a tool call are not the answer: the owner sees the steps instead.
+      // The stream stops writing them, and the clear waits for a write already on its way.
+      const aside = message.content
+        .filter((part) => part.type === "text")
+        .map((part) => part.text)
+        .join("");
+      if (aside) this.chatAsides.get(answerId)?.push(aside);
+      await this.partialWrites.get(answerId);
       await chat.clearPartial(answerId);
       return;
     }

@@ -8,7 +8,7 @@ import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/provid
 import { ChatMessage, ChatSent } from "@library/schema";
 import { afterEach, describe, expect, it } from "vitest";
 import { agentHost } from "../src/agent/host";
-import { generatedText } from "../src/agent/pi";
+import { generatedText, partialToShow } from "../src/agent/pi";
 import { Cards } from "../src/cards";
 import { Chat, partialText } from "../src/chat";
 import { call, createUser, resetModels } from "./helpers";
@@ -74,6 +74,22 @@ describe("an answer being written", () => {
     expect(partialText("Add jitter [item:a].\nOutside the library: AWS says")).toBe("Add jitter.");
     expect(partialText("Add jitter.\nOutside the")).toBe("Add jitter.");
     expect(partialText("Add jitter.\nOut of interest")).toBe("Add jitter.\nOut of interest");
+  });
+
+  it("never shows a turn that calls a tool, or what such a turn already said", () => {
+    const live = (content: { type: string; text?: string }[]) => ({
+      generation: { message: { content } },
+    });
+    const aside = "The search failed, let me try again.";
+    expect(partialToShow(live([{ type: "text", text: "The search" }]), [])).toBe("The search");
+    expect(
+      partialToShow(live([{ type: "text", text: aside }, { type: "toolCall" }]), []),
+    ).toBeNull();
+    // A late update of a turn that has ended with a tool call is not written back.
+    expect(partialToShow(live([{ type: "text", text: "The search" }]), [aside])).toBeNull();
+    expect(partialToShow(live([{ type: "text", text: "The Bitter Lesson" }]), [aside])).toBe(
+      "The Bitter Lesson",
+    );
   });
 
   it("is read from Pi's live document", () => {
