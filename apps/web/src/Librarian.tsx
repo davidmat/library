@@ -298,14 +298,28 @@ export function bulletinViewFrom(search: string): BulletinView {
 }
 
 /** The Bulletin: a board of cards, and the history of the cards that left it. */
-export function BulletinPage({ api }: { api: Api }) {
+export function BulletinPage({
+  api,
+  search,
+  go,
+}: {
+  api: Api;
+  /** The address's query string, from the router; a new one (Back, the sidebar link) switches tab. */
+  search?: string;
+  /** Moves to a tab's address through the router; without one, the address is replaced. */
+  go?: (href: string) => void;
+}) {
   const [view, setView] = useState<BulletinView>(() =>
-    bulletinViewFrom(typeof window === "undefined" ? "" : window.location.search),
+    bulletinViewFrom(search ?? (typeof window === "undefined" ? "" : window.location.search)),
   );
-  // The address follows the tab, so a reload or a copied link opens the same one.
+  useEffect(() => {
+    if (search !== undefined) setView(bulletinViewFrom(search));
+  }, [search]);
+  // The address follows the tab, so a reload, a copied link or Back opens the same one.
   const show = (next: BulletinView) => {
     setView(next);
-    window.history.replaceState(window.history.state, "", BULLETIN_HREF[next]);
+    if (go) go(BULLETIN_HREF[next]);
+    else window.history.replaceState(window.history.state, "", BULLETIN_HREF[next]);
   };
   const history = view === "history";
   return (

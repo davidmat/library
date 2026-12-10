@@ -199,6 +199,24 @@ describe("the Bulletin's address", () => {
     expect(bulletinViewFrom("?history=true")).toBe("history");
     expect(bulletinViewFrom("")).toBe("board");
   });
+
+  it("follows the router: a tab moves through it, and a new address (Back, the sidebar) switches tab", async () => {
+    const go = vi.fn();
+    const a = {
+      ...emptyApi(),
+      bulletin: async () => ({ cards: [], next: null }),
+    } as unknown as Api;
+    const { rerender } = render(<BulletinPage api={a} search="?changes=true" go={go} />);
+    expect(screen.getByRole("link", { name: "Recent changes" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    fireEvent.click(screen.getByRole("link", { name: "History" }));
+    expect(go).toHaveBeenCalledWith("/bulletin?history=true");
+    rerender(<BulletinPage api={a} search="" go={go} />);
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Board" }).getAttribute("aria-current")).toBe("page"),
+    );
+  });
 });
 
 describe("a card's references", () => {
