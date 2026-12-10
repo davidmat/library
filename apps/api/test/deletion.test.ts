@@ -106,11 +106,22 @@ describe("deleting an item", () => {
     expect((await env.SNAPSHOTS.list({ prefix })).objects.length).toBeGreaterThan(0);
     expect([...vectors.vectors.keys()].some((k) => k.endsWith(`|item:${id}`))).toBe(true);
 
+    // A highlight the owner was asked about has a recall schedule, which goes with it.
+    await env.DB.prepare(
+      "INSERT INTO recall (id, user_id, highlight_id, due_at, created_at, updated_at) VALUES (?, ?, ?, 0, 0, 0)",
+    )
+      .bind(`recall-${highlight.id}`, userId, highlight.id)
+      .run();
+
     expect((await remove(cookie, id, true)).status).toBe(409);
     await remove(cookie, id);
     expect((await remove(cookie, id, true)).status).toBe(204);
 
     expect(await list(cookie, "deleted")).toEqual([]);
+    const recall = await env.DB.prepare("SELECT COUNT(*) AS n FROM recall WHERE highlight_id = ?")
+      .bind(highlight.id)
+      .first<{ n: number }>();
+    expect(recall?.n).toBe(0);
     for (const table of ["items", "highlights", "notes", "contents", "snapshots", "renditions"]) {
       const column = table === "items" ? "id" : "item_id";
       const row = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column} = ?`)

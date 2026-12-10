@@ -19,6 +19,7 @@ const membership: Membership = {
     boldness: "balanced",
     bulletinFrequency: "daily",
     pushNotifications: false,
+    recall: true,
     connectors: {},
     publicist: { formats: ["article"], pitchesPerWeek: 3, notes: "" },
   },

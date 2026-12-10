@@ -50,7 +50,7 @@ Use these names in code, API and UI. Plain words for core actions; the library a
 | Librarian | The agent role that maintains the library, writes the Encyclopedia and finds new material |
 | Chat | The owner's continuing conversation with the Librarian |
 | Bulletin | The board of cards for what the Librarian finds and does |
-| Card | One thing on the Bulletin: a recommendation, an Acquisition, an insight, a contradiction, a suggestion or a set of changes |
+| Card | One thing on the Bulletin: a recommendation, an Acquisition, an insight, a contradiction, a suggestion, a set of changes, or a recall question on something the owner highlighted |
 | Acquisitions | Content the Librarian suggests, as Bulletin cards; enters the library only when accepted |
 | Publicist | The agent role that pitches things for the owner to write |
 | Periodicals | Feed subscriptions. Entries are not items until saved |
@@ -223,6 +223,7 @@ A second agent role on the same runtime, with its own instructions and Membershi
 - The membership card at the top: the owner's name, the month they joined, their member number and what the library holds (items, highlights and Encyclopedia pages), with a barcode on the back. It catches the light as the pointer or the phone moves, and turns over (decision 390).
 - Structured settings: interests, exclusions, how bold the Librarian may be, push notifications, budget, followed sources, Publicist preferences.
 - A free-text "Notes to the Librarian" box.
+- Recall cards on or off: now and then the Librarian asks a question on something the owner highlighted, and the card's answer is that highlight; how well the owner remembers decides when it is asked again.
 - What the Librarian knows about the owner: facts, events with their dates and tasks with their due dates, kept when the owner mentions them in Chat or a comment (quoting their words) or written here. The owner can mark a task done, and forget any of them. Standing instructions stay in the Notes to the Librarian.
 - A view of the interest profile the system has learned, which the owner can correct.
 - The Librarian's runs: what each cost, the cost per article over the last 30 days, and how much of what it wrote is found in the sources it cites.

@@ -39,6 +39,7 @@ const card = (over: Partial<Card> = {}): Card => ({
   actions: [{ key: "noted", label: "Noted" }],
   lines: [],
   acquisition: null,
+  answer: null,
   chatMessageId: null,
   actedWith: null,
   actedAt: null,

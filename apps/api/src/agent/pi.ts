@@ -10,6 +10,7 @@
  * the profile, declined Acquisitions), loaded on every request. A Chat message is a run too, shown
  * the recent conversation from the stored messages (decision 268).
  */
+
 import { DurableObject, tracing } from "cloudflare:workers";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { createModels, type Provider } from "@earendil-works/pi-ai/models";
@@ -53,6 +54,7 @@ import {
   sourceProblem,
   WritingDesk,
 } from "../publicist";
+import { dueForRecall, recallPrompt } from "../recall";
 import { freshReferences } from "../references";
 import { dailyReview } from "../review";
 import { libraryEvidence } from "../specific";
@@ -156,6 +158,8 @@ type RunKind =
 /** Runs that answer the owner's own words, which get the owner memory section and tools. */
 const OWNER_RUNS = new Set<RunKind>(["chat", "comment"]);
 const OWNER_TOOLS = new Set(["remember_about_owner", "complete_task"]);
+/** Recall cards are only posted by the daily insights run (decision 328). */
+const RECALL_TOOLS = new Set(["post_recall"]);
 
 /** The role whose instructions and tools a run uses (decision 45: two roles on one runtime). */
 const ROLE_OF: Record<RunKind, "librarian" | "publicist" | "grounding"> = {
@@ -227,7 +231,7 @@ export function migrateRuns(sql: SqlStorage): void {
 export class Librarian extends DurableObject<Env> {
   private readonly registry = createRegistry();
   private extensions: Record<
-    "metering" | "librarian" | "owner" | "publicist" | "grounding",
+    "metering" | "librarian" | "owner" | "recall" | "publicist" | "grounding",
     Extension
   > | null = null;
   private gateway: Promise<{
@@ -409,7 +413,15 @@ export class Librarian extends DurableObject<Env> {
           { key: "notes_to_the_librarian", render: async () => (await sections()).notes },
           { key: "interest_profile", render: async () => (await sections()).profile },
         ],
-        tools: librarianToolset.filter((t) => !OWNER_TOOLS.has(t.name)),
+        tools: librarianToolset.filter(
+          (t) => !OWNER_TOOLS.has(t.name) && !RECALL_TOOLS.has(t.name),
+        ),
+      }),
+      // Recall questions (decision 328): only the daily insights run posts them, so other runs,
+      // compile above all, carry no tool for them.
+      recall: defineExtension({
+        name: "recall",
+        tools: librarianToolset.filter((t) => RECALL_TOOLS.has(t.name)),
       }),
       // What the owner said about themselves (decision 325): only on runs that answer the owner's
       // own words, so compile and upkeep runs pay nothing for it and it never feeds a page.
@@ -707,6 +719,7 @@ export class Librarian extends DurableObject<Env> {
           extensions.metering,
           extensions[ROLE_OF[kind]],
           ...(forOwner ? [extensions.owner] : []),
+          ...(kind === "insights" ? [extensions.recall] : []),
         ],
       },
     });
@@ -888,12 +901,13 @@ export class Librarian extends DurableObject<Env> {
       this.userId(),
       await avoidedSubjects(env.DB, this.userId()),
     );
+    const recall = recallPrompt(await dueForRecall(env.DB, this.userId()));
     await this.submit(
       "insights",
       `insights:${operationId}`,
       `Daily upkeep.${
         moved ? ` These Reading items moved to the Stacks after 30 days untouched:\n${moved}` : ""
-      }\n\n${evidence}\n\nLook at what the owner saved and highlighted recently (above, and search the library for more). Tidy tags and Topics where they are clearly wrong or duplicated. Check find_duplicates and merge items that are truly the same thing saved twice into the older one. Check link_catalogue: if the recent links keep describing one relationship that no type names, add it with add_relation_type (rarely: only for a clear, recurring pattern). Post at most two cards (post_card) with insights or connections worth the owner's attention, each with an honest notability. A card is about particular things above: cite them in refs (two for a connection) and say in the body what in them you mean, quoting a highlight where it helps (“the passage you highlighted in X says Y; Z argues the opposite”). Something that would be true of anyone's library on these Topics is not an insight. Do not recommend what to read next: Up next does that. If nothing is worth saying, say nothing.`,
+      }\n\n${evidence}\n\nLook at what the owner saved and highlighted recently (above, and search the library for more). Tidy tags and Topics where they are clearly wrong or duplicated. Check find_duplicates and merge items that are truly the same thing saved twice into the older one. Check link_catalogue: if the recent links keep describing one relationship that no type names, add it with add_relation_type (rarely: only for a clear, recurring pattern). Post at most two cards (post_card) with insights or connections worth the owner's attention, each with an honest notability. A card is about particular things above: cite them in refs (two for a connection) and say in the body what in them you mean, quoting a highlight where it helps (“the passage you highlighted in X says Y; Z argues the opposite”). Something that would be true of anyone's library on these Topics is not an insight. Do not recommend what to read next: Up next does that. If nothing is worth saying, say nothing.${recall}`,
     );
     return { runId, status: "submitted" };
   }
@@ -1432,6 +1446,8 @@ export function stepOf(name: string, args: Record<string, unknown>): string {
       return "Kept something about you";
     case "complete_task":
       return "Marked a task done";
+    case "post_recall":
+      return "Asked you a recall question";
     case "post_card":
     case "suggest_source":
     case "suggest_collection":

@@ -1102,13 +1102,14 @@ describe("nothing can post to an external platform", () => {
     );
     for (const name of names)
       expect(name).not.toMatch(/post|publish|share|send|tweet|upload|email/);
-    // The Librarian's only "post" writes to the owner's own Bulletin.
+    // The Librarian's only "posts" write to the owner's own Bulletin: a card, and a recall card.
     const librarianHost = { env: () => testEnv, userId: () => "nobody", run: () => null };
     const librarian = [...librarianTools(librarianHost), ...cardTools(librarianHost)].map(
       (t) => t.name,
     );
     expect(librarian.filter((n) => /post|publish|share|send|tweet|upload|email/.test(n))).toEqual([
       "post_card",
+      "post_recall",
     ]);
   });
 

@@ -30,6 +30,7 @@ export const KIND_LABEL: Record<Card["kind"], string> = {
   encyclopedia_update: "Encyclopedia update",
   changes: "Changes",
   question: "Question",
+  recall: "Recall",
 };
 
 const STATE_LABEL: Record<Card["state"], string> = {
@@ -119,6 +120,8 @@ export function CardView({
     setShown(card);
   }
   const [note, setNote] = useState<string | null>(null);
+  // A recall card keeps its answer, and the highlight it names, hidden until asked (decision 328).
+  const [revealed, setRevealed] = useState(false);
   const [error, run] = useAction();
   const update = (next: Card) => {
     setShown(next);
@@ -136,6 +139,7 @@ export function CardView({
     shown.actions.filter((a) => a.key.startsWith("undo:")).map((a) => [a.key.slice(5), a]),
   );
   const acquisition = shown.acquisition;
+  const hidden = shown.kind === "recall" && onBoard && !revealed;
   return (
     <article
       aria-label={KIND_LABEL[shown.kind]}
@@ -188,10 +192,20 @@ export function CardView({
           })}
         </ul>
       ) : null}
-      <Refs refs={shown.refs} />
+      {shown.kind === "recall" && shown.answer && !hidden ? (
+        <blockquote className="recall-answer" aria-label="Answer">
+          {shown.answer}
+        </blockquote>
+      ) : null}
+      {hidden ? null : <Refs refs={shown.refs} />}
       {onBoard ? (
         <div className="row-actions">
-          {shown.actions
+          {hidden ? (
+            <button type="button" className="primary small" onClick={() => setRevealed(true)}>
+              Show the answer
+            </button>
+          ) : null}
+          {(hidden ? [] : shown.actions)
             .filter((a) => !a.key.startsWith("undo:"))
             .map((a, i) => (
               <button

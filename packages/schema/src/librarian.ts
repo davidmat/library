@@ -128,6 +128,8 @@ export const CardKind = z.enum([
   "encyclopedia_update",
   "changes",
   "question",
+  /** A question on something the owner highlighted, to help them keep it (decision 328). */
+  "recall",
 ]);
 export type CardKind = z.infer<typeof CardKind>;
 
@@ -171,6 +173,8 @@ export const Card = z.object({
   lines: z.array(CardLine),
   /** An Acquisition card's suggestion. */
   acquisition: Acquisition.nullable(),
+  /** A recall card's answer: the owner's highlight, shown once they ask for it. */
+  answer: z.string().nullable(),
   /** The Chat answer that shows the card, when the owner asked for it there. */
   chatMessageId: z.string().nullable(),
   /** The action the owner took, once acted on. */
@@ -218,6 +222,8 @@ export const MembershipSettings = z.object({
   exclusions: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   boldness: Boldness.default("balanced"),
   bulletinFrequency: z.enum(["daily", "weekly"]).default("daily"),
+  /** Recall cards: questions on what the owner highlighted, at most two a day (decision 328). */
+  recall: z.boolean().default(true),
   /** At most one push notification a day, off by default (decision 39). */
   pushNotifications: z.boolean().default(false),
   /** Account-level settings of source connectors, by connector kind (decision 147). */

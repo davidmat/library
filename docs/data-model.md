@@ -67,6 +67,7 @@ As built for the feed reader (migration 0034, decisions 446 to 452): `entries` g
 | Draft | Writing on the Writing desk | belongs to a Pitch or stands alone; format; topic; body with citation marks; published flag and link |
 | Membership | Owner preferences | structured settings; Notes to the Librarian; Publicist settings |
 | Interest profile | What the system has learned | weighted Topics, authors and sites; owner corrections |
+| Recall schedule | When a highlight is next asked about on a recall card (decision 328) | highlight, gap in days, when due, times asked and forgotten, last answer; table `recall` (migration 0036) |
 | Owner memory | Something the Librarian knows about the owner (decision 325) | kind (fact, event, task), body, date (when an event happens or a task is due), state (current, superseded, done), what superseded it, where it was kept from (Chat message, comment, or the owner in Membership) and the owner's quoted words; table `owner_memories` (migration 0030); synced as `memory` |
 | Run score | One Librarian run's cost and quality (decision 322) | kind, how it ended, model, model calls, tokens in and out, cost, items taken in, revisions and pages written, sentences, support, unsupported sentences, churn, contradiction cards; table `run_scores` (migration 0019) |
 

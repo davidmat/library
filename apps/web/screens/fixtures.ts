@@ -628,6 +628,7 @@ const card = (over: Partial<Card> & Pick<Card, "id" | "kind" | "body">): Card =>
   actions: [],
   lines: [],
   acquisition: null,
+  answer: null,
   chatMessageId: null,
   actedWith: null,
   actedAt: null,
@@ -637,6 +638,20 @@ const card = (over: Partial<Card> & Pick<Card, "id" | "kind" | "body">): Card =>
 });
 
 export const CARDS: Card[] = [
+  card({
+    id: "k0",
+    kind: "recall",
+    body: "Why does the revisit expect hand-built agent scaffolding to fade?",
+    refs: [
+      { type: "highlight", id: "h1", label: "General methods that use more computation win out" },
+      { type: "item", id: "a1", label: "The bitter lesson, revisited" },
+    ],
+    actions: [
+      { key: "remembered", label: "I remembered" },
+      { key: "forgot", label: "I forgot" },
+    ],
+    answer: "General methods that use more computation win out over hand-built structure.",
+  }),
   card({
     id: "k1",
     kind: "contradiction",
@@ -1046,6 +1061,7 @@ export const MEMBERSHIP: Membership = {
     boldness: "balanced",
     bulletinFrequency: "daily",
     pushNotifications: false,
+    recall: true,
     connectors: {},
     publicist: { formats: ["x", "linkedin", "article"], pitchesPerWeek: 3, notes: "" },
   },
