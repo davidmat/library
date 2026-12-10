@@ -309,7 +309,9 @@ export class Cards {
       row.kind === "recall" && data.highlightId
         ? ((
             await this.db
-              .prepare("SELECT quote FROM highlights WHERE user_id = ? AND id = ?")
+              .prepare(
+                "SELECT quote FROM highlights WHERE user_id = ? AND id = ? AND deleted_at IS NULL",
+              )
               .bind(this.userId, data.highlightId)
               .first<{ quote: string }>()
           )?.quote ?? null)

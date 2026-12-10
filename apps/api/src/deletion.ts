@@ -250,6 +250,8 @@ export class Deletion {
       scrub("page", sourcePage),
       ...[
         `DELETE FROM concept_page_highlights WHERE user_id = ?1 AND highlight_id IN (${highlights})`,
+        // A highlight's recall schedule (decision 328) goes with it; its card then shows no answer.
+        `DELETE FROM recall WHERE user_id = ?1 AND highlight_id IN (${highlights})`,
         // The item's source page goes with it, and no revision of any page cites it any more
         // (the pages themselves were revised when the item was deleted, decision 224).
         `DELETE FROM page_comment_messages WHERE user_id = ?1 AND comment_id IN (SELECT id FROM page_comments WHERE user_id = ?1 AND page_id IN (${sourcePage}))`,
