@@ -44,23 +44,21 @@ export async function dueForRecall(
   db: D1Database,
   userId: string,
   at = now(),
-  /** Posting from the run that listed them: its own first card does not block its second. */
-  { posting = false }: { posting?: boolean } = {},
+  /** The run posting them: its own first card does not block its second, but any other open one does. */
+  { runId = null }: { runId?: string | null } = {},
 ): Promise<RecallCandidate[]> {
   const settings = (await new Members(db, userId).get()).settings;
   if (!settings.recall) return [];
   const waiting = await db
     .prepare(
       `SELECT
-         (SELECT COUNT(*) FROM cards WHERE user_id = ? AND kind = 'recall' AND state IN ('new', 'seen') AND deleted_at IS NULL) AS open,
+         (SELECT COUNT(*) FROM cards WHERE user_id = ? AND kind = 'recall' AND state IN ('new', 'seen') AND deleted_at IS NULL
+            AND (? IS NULL OR run_id IS NULL OR run_id <> ?)) AS open,
          (SELECT COUNT(*) FROM cards WHERE user_id = ? AND kind = 'recall' AND created_at > ? AND deleted_at IS NULL) AS today`,
     )
-    .bind(userId, userId, at - DAY)
+    .bind(userId, runId, runId, userId, at - DAY)
     .first<{ open: number; today: number }>();
-  const room = Math.min(
-    RECALL_PER_DAY - (waiting?.today ?? 0),
-    waiting?.open && !posting ? 0 : RECALL_PER_DAY,
-  );
+  const room = Math.min(RECALL_PER_DAY - (waiting?.today ?? 0), waiting?.open ? 0 : RECALL_PER_DAY);
   if (room <= 0) return [];
   const { results } = await db
     .prepare(
@@ -128,7 +126,7 @@ export async function postRecall(
   runId: string | null,
   at = now(),
 ): Promise<{ cardId: string } | { error: string }> {
-  const due = await dueForRecall(db, userId, at, { posting: true });
+  const due = await dueForRecall(db, userId, at, { runId });
   const candidate = due.find((c) => c.highlightId === highlightId);
   if (!candidate) return { error: "that highlight is not due for recall today" };
   const asked = question.trim().replace(/\s+/g, " ");

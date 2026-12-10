@@ -150,14 +150,15 @@ describe("recall cards", () => {
     expect(await postRecall(env.DB, userId, "nope", "What is backoff for?", null)).toEqual({
       error: "that highlight is not due for recall today",
     });
-    const posted = await postRecall(env.DB, userId, first, "What happens without jitter?", null);
-    expect("cardId" in posted).toBe(true);
     // The run that listed both posts both: two a day.
-    const other = await postRecall(env.DB, userId, second, "What is backoff for?", null);
+    const run = "run-1";
+    const posted = await postRecall(env.DB, userId, first, "What happens without jitter?", run);
+    expect("cardId" in posted).toBe(true);
+    const other = await postRecall(env.DB, userId, second, "What is backoff for?", run);
     expect("cardId" in other).toBe(true);
     // While they wait on the board, the next run is given none, and a third is refused.
     expect(await dueForRecall(env.DB, userId, Date.now() + 2 * DAY)).toEqual([]);
-    expect(await postRecall(env.DB, userId, second, "What does backoff do?", null)).toEqual({
+    expect(await postRecall(env.DB, userId, second, "What does backoff do?", run)).toEqual({
       error: "that highlight is not due for recall today",
     });
 
@@ -197,6 +198,16 @@ describe("recall cards", () => {
     const { settings } = await members.get();
     await members.update({ settings: { ...settings, recall: false } });
     expect(await dueForRecall(env.DB, userId)).toEqual([]);
+  });
+
+  it("posts nothing from a later run while an earlier recall card waits", async () => {
+    const { id: userId, cookie } = await createUser();
+    const { first, second } = await finishedWithHighlights(userId, cookie);
+    const posted = await postRecall(env.DB, userId, first, "What happens without jitter?", "run-a");
+    expect("cardId" in posted).toBe(true);
+    expect(await postRecall(env.DB, userId, second, "What is backoff for?", "run-b")).toEqual({
+      error: "that highlight is not due for recall today",
+    });
   });
 
   it("refuses a question that repeats the highlight, wherever and however it is spaced", () => {
