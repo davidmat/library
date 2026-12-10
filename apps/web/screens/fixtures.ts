@@ -8,6 +8,7 @@ import type {
   Block,
   Card,
   ChatMessage,
+  ChatSent,
   Collection,
   ConnectorInfo,
   Draft,
@@ -33,6 +34,7 @@ import type {
   Source,
   UsageSummary,
 } from "@library/schema";
+import { WEBMCP_AGENT_NAME } from "@library/schema";
 
 /** The clock the screens are drawn at (the harness fixes the browser's clock to it). */
 export const NOW = Date.parse("2026-12-09T09:00:00Z");
@@ -780,7 +782,47 @@ export const CHAT: ChatMessage[] = [
     steps: ["Archived “Ten predictions for the browser in 2027”"],
     createdAt: NOW - HOUR + 20_000,
   }),
+  msg({
+    id: "m5",
+    author: "assistant",
+    authorName: WEBMCP_AGENT_NAME,
+    body: "Which of the owner's sources argue for keeping agent tools small?",
+    createdAt: NOW - 30 * 60_000,
+  }),
+  msg({
+    id: "m6",
+    author: "librarian",
+    replyTo: "m5",
+    body: "Your note on Sutton's revisit reads it as a case for small, replaceable tools [highlight:h2].",
+    citations: [
+      {
+        type: "highlight",
+        id: "h2",
+        itemId: "a1",
+        title: "The bitter lesson, revisited",
+        quote: QUOTE_2,
+      },
+    ],
+    steps: ["Searched the library for “small agent tools”"],
+    createdAt: NOW - 30 * 60_000 + 15_000,
+  }),
 ];
+
+/** What Send gives in the screen harness: the owner's message and an answer being written. */
+export function chatSent(body: string): ChatSent {
+  return {
+    message: msg({ id: "m7", author: "owner", body, createdAt: NOW }),
+    answer: msg({
+      id: "m8",
+      author: "librarian",
+      replyTo: "m7",
+      status: "answering",
+      body: "Your talk at the urban forestry meetup in Ghent is on",
+      steps: ["Read what you told me about yourself", "Searched the library for “Ghent talk”"],
+      createdAt: NOW + 2_000,
+    }),
+  };
+}
 
 export const SOURCES: Source[] = [
   {
@@ -1205,6 +1247,46 @@ export const LIBRARIAN_RUNS: LibrarianRunList = {
       inputUnits: 9_800,
       outputUnits: 420,
       costEur: 0.009,
+      items: 0,
+      revisions: 0,
+      pages: 0,
+      sentences: 0,
+      support: null,
+      unsupported: 0,
+      churn: null,
+      contradictions: 0,
+    },
+    {
+      id: "run3",
+      kind: "upkeep",
+      status: "done",
+      model: "anthropic/claude-sonnet-5.5",
+      startedAt: RUN_AT - 5 * 3_600_000,
+      finishedAt: RUN_AT - 5 * 3_600_000 + 120_000,
+      modelCalls: 4,
+      inputUnits: 28_000,
+      outputUnits: 1_900,
+      costEur: 0.031,
+      items: 0,
+      revisions: 2,
+      pages: 2,
+      sentences: 14,
+      support: 1,
+      unsupported: 0,
+      churn: 0.06,
+      contradictions: 0,
+    },
+    {
+      id: "run4",
+      kind: "insights",
+      status: "failed",
+      model: "anthropic/claude-sonnet-5.5",
+      startedAt: RUN_AT - 26 * 3_600_000,
+      finishedAt: RUN_AT - 26 * 3_600_000 + 40_000,
+      modelCalls: 1,
+      inputUnits: 12_000,
+      outputUnits: 0,
+      costEur: 0.012,
       items: 0,
       revisions: 0,
       pages: 0,
