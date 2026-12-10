@@ -102,6 +102,24 @@ function filterHref(filter: AllFilter): string {
   return `/?${params}`;
 }
 
+/** The Library view the owner was last in (with the All filters), for an item's Back button. */
+const PLACE_KEY = "library:place";
+
+/** Where an item's Back button goes: the Library view the owner came from, Reading by default. */
+export function libraryPlace(): string {
+  try {
+    return window.sessionStorage.getItem(PLACE_KEY) ?? "/";
+  } catch {
+    return "/";
+  }
+}
+
+function keepPlace(href: string) {
+  try {
+    window.sessionStorage.setItem(PLACE_KEY, href);
+  } catch {}
+}
+
 /** The All view's last filters, kept for this tab so the All tab returns to them. */
 const FILTER_KEY = "library:all-filter";
 
@@ -119,6 +137,7 @@ function keepFilter(filter: AllFilter) {
   try {
     window.sessionStorage.setItem(FILTER_KEY, href);
   } catch {}
+  keepPlace(href);
 }
 
 /** The filter without one key, so optional keys stay absent rather than undefined. */
@@ -130,8 +149,8 @@ function without(filter: AllFilter, key: keyof AllFilter): AllFilter {
 const SHELF_ORDER: Shelf[] = ["reading", "reference", "stacks", "done"];
 
 /**
- * Above the All view: chips for Any or one shelf and Any or one type, and a Collection select.
- * The choice is kept in the address and for the All tab.
+ * Above the All view: one row of selects for the shelf, the type and the Collection (acceptance
+ * round 1: the rows of chips were too much). The choice is kept in the address and for the All tab.
  */
 function AllFilters({
   filter,
@@ -146,54 +165,63 @@ function AllFilters({
     keepFilter(next);
     onChange(next);
   };
-  const chip = (label: string, pressed: boolean, next: AllFilter) => (
-    <button
-      key={label}
-      type="button"
-      className="chip"
-      aria-pressed={pressed}
-      onClick={() => choose(next)}
-    >
-      {label}
-    </button>
-  );
   return (
-    <div className="search-filters">
-      <fieldset className="plain chip-row">
-        <legend className="visually-hidden">Shelf</legend>
-        {chip("Any shelf", !filter.shelf, without(filter, "shelf"))}
-        {SHELF_ORDER.map((shelf) =>
-          chip(SHELF_LABEL[shelf], filter.shelf === shelf, { ...filter, shelf }),
-        )}
-      </fieldset>
-      <fieldset className="plain chip-row">
-        <legend className="visually-hidden">Type</legend>
-        {chip("Any type", !filter.type, without(filter, "type"))}
-        {(Object.keys(TYPE_LABEL) as ItemType[]).map((type) =>
-          chip(TYPE_LABEL[type], filter.type === type, { ...filter, type }),
-        )}
-      </fieldset>
+    <div className="filters all-filters">
+      <select
+        aria-label="Shelf"
+        value={filter.shelf ?? ""}
+        onChange={(e) =>
+          choose(
+            e.target.value
+              ? { ...filter, shelf: e.target.value as Shelf }
+              : without(filter, "shelf"),
+          )
+        }
+      >
+        <option value="">Any shelf</option>
+        {SHELF_ORDER.map((shelf) => (
+          <option key={shelf} value={shelf}>
+            {SHELF_LABEL[shelf]}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Type"
+        value={filter.type ?? ""}
+        onChange={(e) =>
+          choose(
+            e.target.value
+              ? { ...filter, type: e.target.value as ItemType }
+              : without(filter, "type"),
+          )
+        }
+      >
+        <option value="">Any type</option>
+        {(Object.keys(TYPE_LABEL) as ItemType[]).map((type) => (
+          <option key={type} value={type}>
+            {TYPE_LABEL[type]}
+          </option>
+        ))}
+      </select>
       {collections.length ? (
-        <div className="filters">
-          <select
-            aria-label="Collection"
-            value={filter.collection ?? ""}
-            onChange={(e) =>
-              choose(
-                e.target.value
-                  ? { ...filter, collection: e.target.value }
-                  : without(filter, "collection"),
-              )
-            }
-          >
-            <option value="">Any Collection</option>
-            {collections.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        <select
+          aria-label="Collection"
+          value={filter.collection ?? ""}
+          onChange={(e) =>
+            choose(
+              e.target.value
+                ? { ...filter, collection: e.target.value }
+                : without(filter, "collection"),
+            )
+          }
+        >
+          <option value="">Any Collection</option>
+          {collections.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
       ) : null}
     </div>
   );
@@ -233,7 +261,8 @@ const MOVED: Record<Shelf, string> = {
 
 /** A thin bar of how far the owner is through an item; "Finished?" once at the end. */
 export function ProgressBar({ item }: { item: Item }) {
-  if (item.status !== "ready") return null;
+  // Reference is looked up, not read through: no bar and no "Finished?" (acceptance round 1).
+  if (item.status !== "ready" || item.shelf === "reference") return null;
   const percent = Math.round(item.readingFraction * 100);
   return (
     <span className="progress">
@@ -352,6 +381,8 @@ export function Library({
   initialFilter?: AllFilter;
 }) {
   const [filter, setFilter] = useState<AllFilter>(view === "all" ? initialFilter : {});
+  // An item's Back button returns here, to this view and its filters.
+  useEffect(() => keepPlace(view === "all" ? filterHref(filter) : viewHref(view)), [view, filter]);
   // null until loaded; [] when there are none or they could not be loaded.
   const [collections, setCollections] = useState<Collection[] | null>(null);
   useEffect(() => {
@@ -549,7 +580,9 @@ export function Library({
             </button>
           </p>
         )}
-        <div className={view === "reading" && upNext.length ? "split" : undefined}>
+        {/* Always two columns, so the list keeps its place and width when Up next is not shown
+            (acceptance round 1: switching to Reference made the list jump). */}
+        <div className="split">
           <div>
             {loadError && items === null ? (
               <Failure message={loadError} onRetry={() => void refresh()} />

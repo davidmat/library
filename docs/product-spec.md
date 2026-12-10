@@ -119,9 +119,9 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 
 ## The Library
 
-- **Views:** four tabs inside the Library: Reading (the default), Reference, Stacks and All, each with its count. All includes Done items and names each row's shelf. All has filters: chips for one shelf (Done included) and one type, and a Collection select; they are kept in the address and the All tab returns to them after switching tabs (decision 309).
+- **Views:** four tabs inside the Library: Reading (the default), Reference, Stacks and All, each with its count. All includes Done items and names each row's shelf. All has filters: one row of selects for the shelf (Done included), the type and the Collection; they are kept in the address and the All tab returns to them after switching tabs (decisions 309 and 313). The list keeps its place and width whether or not Up next is beside it, and an item's Back button returns to the Library view the owner was last in (with its filters), Reading by default.
 - **Order:** newest save first.
-- **Progress:** every row shows a thin progress bar. Reaching the end of an item never moves it; the reader then offers Done, and the row shows "Finished?" beside the bar.
+- **Progress:** every row shows a thin progress bar, except on Reference, which is looked up rather than read through (decision 313). Reaching the end of an item never moves it; the reader then offers Done, and the row shows "Finished?" beside the bar.
 - **Up next:** a block of five beside the list on desktop and above it on a phone, with a one-line reason each. It ranks the Reading shelf, may include a Stacks item worth a second look, and is re-ranked whenever the Library changes. It is never a Bulletin card.
 - **Row actions:** the shelf's main move (Done, or Move to Reading) on the row; the other moves (Archive, Keep as reference), Add to Collection, Open original and Delete in the row's menu, on every shelf (decisions 300 and 467); each move can be undone at once. The reader offers Add to Collection too.
 

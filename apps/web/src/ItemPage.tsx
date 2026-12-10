@@ -8,7 +8,7 @@ import { libraryChanged } from "./events";
 import { Icon } from "./Icon";
 import { ItemDetails } from "./ItemDetails";
 import { Failure, Loading, Menu } from "./Layout";
-import { movesFor, ProgressBar, SHELF_LABEL } from "./Library";
+import { libraryPlace, movesFor, ProgressBar, SHELF_LABEL } from "./Library";
 import { type MediaHandle, MediaPanel } from "./Media";
 import { NoteEditor } from "./NoteEditor";
 import { type PageRenderer, PdfView, pdfRenderer } from "./PdfView";
@@ -779,7 +779,8 @@ export function ItemPage({
     <article className="reader-page">
       {/* The toolbar stays in reach while reading (milestone 15). */}
       <nav className="reader-bar item-actions" aria-label="Item">
-        <a className="icon-button" href="/" aria-label="Back to the Library">
+        {/* Back to the Library view the owner came from (Reference, All with its filters…). */}
+        <a className="icon-button" href={libraryPlace()} aria-label="Back to the Library">
           <Icon name="back" size={18} />
         </a>
         <span className="grow" />
@@ -854,9 +855,15 @@ export function ItemPage({
                   <span>Uploaded file</span>
                 )}
                 {item.author ? ` · ${item.author}` : ""} ·{" "}
-                <span data-testid="shelf">{SHELF_LABEL[item.shelf]}</span> ·{" "}
-                <span data-testid="progress">{PROGRESS_LABEL[item.progress]}</span>{" "}
-                <ProgressBar item={item} />
+                <span data-testid="shelf">{SHELF_LABEL[item.shelf]}</span>
+                {/* Reference is looked up, not read through: no progress (acceptance round 1). */}
+                {item.shelf === "reference" ? null : (
+                  <>
+                    {" · "}
+                    <span data-testid="progress">{PROGRESS_LABEL[item.progress]}</span>{" "}
+                    <ProgressBar item={item} />
+                  </>
+                )}
               </p>
               {moved ? (
                 // Floating, so it is in sight wherever the owner pressed Done or Archive from
@@ -904,7 +911,7 @@ export function ItemPage({
               <Loading rows={8} label="Loading the text…" />
             ) : null}
             <div ref={articleRef} data-testid="reader" />
-            {item.progress === "finished" && item.shelf !== "done" ? (
+            {item.progress === "finished" && item.shelf !== "done" && item.shelf !== "reference" ? (
               <p className="undo-notice end-of-item" role="status">
                 <span>You reached the end. Finished with it?</span>
                 <button type="button" className="primary" onClick={() => void moveTo("done")}>
