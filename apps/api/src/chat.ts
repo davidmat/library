@@ -225,6 +225,19 @@ export class Chat {
       .run();
   }
 
+  /**
+   * Takes back what a model turn wrote before it called a tool ("the search failed, let me try
+   * again"): that turn was the Librarian thinking aloud, not the answer (acceptance round 1).
+   */
+  async clearPartial(answerId: string): Promise<void> {
+    await this.db
+      .prepare(
+        "UPDATE chat_messages SET body = '', updated_at = ? WHERE user_id = ? AND id = ? AND status IN ('pending', 'answering') AND body != ''",
+      )
+      .bind(now(), this.userId, answerId)
+      .run();
+  }
+
   /** Adds what the Librarian is doing, while it works. */
   async addSteps(answerId: string, steps: string[]): Promise<void> {
     if (!steps.length) return;

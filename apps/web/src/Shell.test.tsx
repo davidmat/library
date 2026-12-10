@@ -83,7 +83,13 @@ describe("Shell", () => {
         sources: [{ unreadCount: 3 }, { unreadCount: 4 }] as never,
       })),
       bulletin: vi.fn(async () => ({
-        cards: [{ state: "new" }, { state: "seen" }, { state: "new" }] as never,
+        // The changes card is not on the board (acceptance round 1), so it is not counted.
+        cards: [
+          { state: "new" },
+          { state: "seen" },
+          { state: "new" },
+          { state: "new", kind: "changes" },
+        ] as never,
         next: null,
       })),
     };

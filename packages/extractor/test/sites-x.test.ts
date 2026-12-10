@@ -137,4 +137,63 @@ describe("X threads", () => {
     expect(text).toContain("for example, if you put FriedGangliaPartyTrap");
     expect(text).not.toContain("not part of the thread");
   });
+
+  it("captures an Article (long-form post) with its title, cover, text and figures (acceptance round 1)", async () => {
+    const url = "https://x.com/adalovelace/status/1900000000000000101";
+    const posts = readXPosts(parseDocument(fixture("signed-in-article-2026.html")));
+    // The status link inside the Article's text is not the post's own permalink.
+    expect(posts.map((post) => post.id)).toEqual(["1900000000000000101"]);
+    const [post] = posts;
+    expect(post?.media).toEqual([]);
+    expect(post?.article?.title).toBe("Notes on the Engine, Exactly?");
+    expect(post?.article?.cover).toBe("https://pbs.twimg.com/media/COVER1.jpg");
+    expect(post?.article?.html).not.toMatch(/style|data-article|tailwind|target=/);
+
+    const html = renderXCapture(selectThread(posts, url), url);
+    const result = await extract({ html, url });
+    expect(result.extractor.name).toBe("site-x");
+    // Saved under the Article's title; the title, the post and the Article's text each once.
+    expect(result.title).toBe("Notes on the Engine, Exactly?");
+    expect(result.author).toBe("Ada Lovelace (@adalovelace)");
+    const text = contentText(result.blocks);
+    expect(text.match(/Notes on the Engine/g)).toHaveLength(1);
+    expect(text.match(/A long one today/g)).toHaveLength(1);
+    for (const passage of [
+      "Charles spent this past weekend",
+      "arguing for a new engine",
+      "at what level",
+      "What is a program?",
+      "A program is a series of operations",
+      "The engine as first drawn.",
+    ])
+      expect(text).toContain(passage);
+    // The author's bio under the Article is not part of it.
+    expect(text).not.toContain("Mathematician");
+    expect(
+      result.blocks.some((b) => b.type === "heading" && contentText([b]) === "What is a program?"),
+    ).toBe(true);
+    expect(
+      result.blocks.filter((b) => b.type === "image").map((b) => b.type === "image" && b.src),
+    ).toEqual([
+      "https://pbs.twimg.com/media/COVER1.jpg",
+      "https://pbs.twimg.com/media/FIGURE1.jpg",
+    ]);
+  });
+
+  it("reads an Article whose body is split by videos, from the page itself", async () => {
+    const url = "https://x.com/enginestudio/status/1900000000000000201";
+    const result = await extract({ html: fixture("signed-in-article-video-2026.html"), url });
+    expect(result.title).toBe("Try the engine in your own workshop");
+    const text = contentText(result.blocks);
+    expect(text).toContain("Starting today, the engine runs in three more workshops.");
+    expect(text).toContain("Open the workshop settings and choose the engine.");
+    expect(text.indexOf("Here is how")).toBeLessThan(text.indexOf("Step one"));
+    expect(result.blocks.some((b) => b.type === "quote")).toBe(true);
+    expect(
+      result.blocks.filter((b) => b.type === "image").map((b) => b.type === "image" && b.src),
+    ).toEqual([
+      "https://pbs.twimg.com/media/COVER2.jpg",
+      "https://pbs.twimg.com/amplify_video_thumb/1/img/POSTER1.jpg",
+    ]);
+  });
 });

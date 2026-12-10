@@ -100,7 +100,7 @@ Each entry names what is wrong in interaction, hierarchy and feel, then the desi
 
 - Interaction: every card has Discuss and Dismiss as large pills; changes lines have no visible Undo until hovered.
 - Hierarchy: the kind is a pink label, the date large; all cards equal.
-- Design: cards stay (the Bulletin is a board), quieter: kind and age in a small line, the body, the references as links, the card's own actions as buttons on the right, and Discuss and Dismiss as quiet text buttons. New cards come first with a dot; changes cards list their lines each with Undo. History is a tab.
+- Design: cards stay (the Bulletin is a board), quieter: kind and age in a small line, the body, the references as links, the card's own actions as buttons on the right, and Discuss and Dismiss as quiet text buttons. New cards come first with a dot; changes cards list their lines each with Undo (since decision 315 these lines are under the Bulletin's Recent changes tab, not on a card). History is a tab.
 
 ### The Writing desk and a draft
 
@@ -143,7 +143,7 @@ The concept document's five walkthroughs, designed from the first click to where
 1. **An article you read, highlight and finish.** Save (extension, Add dialog or drop) → the row appears at the top of Reading with "Saving…" → open it → read; the progress bar moves → select a passage → Highlight, add a note in the rail → press Done in the toolbar → back in the Library the row is gone, with Undo in the notice → the item is in the Encyclopedia as a source and under All.
 2. **An article that, on second thought, isn't interesting.** Save → in Reading, open the row's More menu → Archive → notice "Moved to the Stacks" with Undo → in the Stacks it keeps its progress; Delete is in its menu there.
 3. **A GitHub repo.** Save → the row appears in Reference (the notice says so and links there) → open it → the README in the reader, the toolbar without Done, Archive and Collections in reach.
-4. **A repo that turns out to be deprecated.** Reference tab → open the repo → More → Delete (one step further away than Archive) → notice with Undo → a changes card on the Bulletin lists the revised pages → Deleted holds it with Restore. Or: add a note "deprecated" and Archive.
+4. **A repo that turns out to be deprecated.** Reference tab → open the repo → More → Delete (one step further away than Archive) → notice with Undo → the Bulletin's Recent changes lists the revised pages (decision 315) → Deleted holds it with Restore. Or: add a note "deprecated" and Archive.
 5. **The same repo, found through the Encyclopedia.** A technology page → select the passage → Comment → "this repo is deprecated, drop it" → the Librarian answers in the rail: it revised the page and moved the repo to the Stacks, with Delete offered as a button in its reply.
 
 ## Keyboard, focus and contrast

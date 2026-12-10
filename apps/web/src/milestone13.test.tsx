@@ -3,14 +3,17 @@
  * Dismiss, Acquisitions as cards, and Chat with streamed answers, citations, what came from
  * outside the library, cards asked for in Chat and saving an answer as a page.
  */
-import type { Acquisition, Card, ChatMessage } from "@library/schema";
+import type { Acquisition, Activity, Card, ChatMessage } from "@library/schema";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Api } from "./api";
-import { BulletinPage, ChatPage } from "./Librarian";
+import { BulletinPage, bulletinViewFrom, ChatPage } from "./Librarian";
 import { emptyApi } from "./testing";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+});
 
 const AT = Date.UTC(2026, 11, 8, 9);
 
@@ -147,41 +150,126 @@ describe("the Bulletin", () => {
     // Like the test above: role queries over several cards are slow in jsdom on a busy runner.
   }, 15_000);
 
-  it("undoes one line of a changes card", async () => {
+  it("keeps the changes card off the board and lists the changes, with Undo, under Recent changes (acceptance round 1)", async () => {
     const changes = card({
       kind: "changes",
       body: "The Librarian made 2 changes to the library today.",
-      lines: [
-        { activityId: "x1", summary: "Moved “Old essay” to the Stacks", undone: false },
-        { activityId: "x2", summary: "Revised “Retries”", undone: false },
-      ],
-      actions: [
-        { key: "undo:x1", label: "Undo" },
-        { key: "undo:x2", label: "Undo" },
-        { key: "keep", label: "Keep all" },
-      ],
+      lines: [],
+      actions: [],
     });
-    const actOnCard = vi.fn(async () => ({
-      card: {
-        ...changes,
-        lines: changes.lines.map((l) => (l.activityId === "x1" ? { ...l, undone: true } : l)),
-        actions: changes.actions.filter((a) => a.key !== "undo:x1"),
-      },
-      itemId: null,
-      sourceId: null,
-    }));
+    const insight = card({ id: "c2", kind: "insight", body: "Two of your saves disagree." });
+    const moved: Activity = {
+      id: "x1",
+      role: "librarian",
+      origin: null,
+      action: "age_to_stacks",
+      targetType: "item",
+      targetId: "i1",
+      summary: "Moved “Old essay” to the Stacks",
+      reason: "Untouched for 30 days.",
+      undoneAt: null,
+      createdAt: Date.now(),
+    };
+    const undo = vi.fn(async () => ({ ...moved, undoneAt: Date.now() }));
     render(
       <BulletinPage
-        api={{ ...emptyApi(), bulletin: async () => ({ cards: [changes], next: null }), actOnCard }}
+        api={{
+          ...emptyApi(),
+          bulletin: async () => ({ cards: [changes, insight], next: null }),
+          activity: async () => ({ activities: [moved], next: null }),
+          undo,
+        }}
       />,
     );
-    const found = await screen.findByRole("article", { name: "Changes" });
+    expect(await screen.findByText("Two of your saves disagree.")).toBeTruthy();
+    expect(screen.queryByText("The Librarian made 2 changes to the library today.")).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: "Recent changes" }));
+    expect(window.location.search).toBe("?changes=true");
     fireEvent.click(
-      within(found).getByRole("button", { name: "Undo: Moved “Old essay” to the Stacks" }),
+      await screen.findByRole("button", { name: "Undo: Moved “Old essay” to the Stacks" }),
     );
-    expect(await within(found).findByText("Undone")).toBeTruthy();
-    expect(actOnCard).toHaveBeenCalledWith("c1", "undo:x1");
-    expect(within(found).getByRole("button", { name: "Undo: Revised “Retries”" })).toBeTruthy();
+    expect(await screen.findByText("Undone")).toBeTruthy();
+    expect(undo).toHaveBeenCalledWith("x1");
+  });
+});
+
+describe("the Bulletin's address", () => {
+  it("names its tab, so a reload opens the same one", () => {
+    expect(bulletinViewFrom("?changes=true")).toBe("changes");
+    expect(bulletinViewFrom("?history=true")).toBe("history");
+    expect(bulletinViewFrom("")).toBe("board");
+  });
+
+  it("reads past a page of only changes cards", async () => {
+    const changes = card({
+      kind: "changes",
+      body: "The Librarian made 2 changes.",
+      lines: [],
+      actions: [],
+    });
+    const bulletin = vi.fn(async (q: { before?: string }) =>
+      q.before
+        ? { cards: [card({ id: "c2", kind: "insight", body: "An older insight." })], next: null }
+        : { cards: [changes], next: "p2" },
+    );
+    render(
+      <BulletinPage api={{ ...emptyApi(), bulletin } as unknown as Api} search="?history=true" />,
+    );
+    expect(await screen.findByText("An older insight.")).toBeTruthy();
+    expect(bulletin).toHaveBeenCalledWith({ history: true, before: "p2" });
+  });
+
+  it("follows the router: a tab moves through it, and a new address (Back, the sidebar) switches tab", async () => {
+    const go = vi.fn();
+    const a = {
+      ...emptyApi(),
+      bulletin: async () => ({ cards: [], next: null }),
+    } as unknown as Api;
+    const { rerender } = render(<BulletinPage api={a} search="?changes=true" go={go} />);
+    expect(screen.getByRole("link", { name: "Recent changes" }).getAttribute("aria-current")).toBe(
+      "page",
+    );
+    fireEvent.click(screen.getByRole("link", { name: "History" }));
+    expect(go).toHaveBeenCalledWith("/bulletin?history=true");
+    rerender(<BulletinPage api={a} search="" go={go} />);
+    await waitFor(() =>
+      expect(screen.getByRole("link", { name: "Board" }).getAttribute("aria-current")).toBe("page"),
+    );
+  });
+});
+
+describe("a card's references", () => {
+  it("shows the item it is about, not its highlights again as loose quotes (acceptance round 1)", async () => {
+    const about = card({
+      kind: "insight",
+      body: "Picks up Sutton's thread from The Bitter Lesson.",
+      refs: [
+        { type: "item", id: "i1", label: "The Bitter Lesson" },
+        { type: "highlight", id: "h1", label: "Search and learning are the two most important" },
+        { type: "highlight", id: "h2", label: "The great power of general purpose methods" },
+      ],
+    });
+    const disagree = card({
+      id: "c3",
+      kind: "contradiction",
+      body: "Two passages disagree.",
+      refs: [
+        { type: "highlight", id: "h3", label: "Retries need jitter" },
+        { type: "highlight", id: "h4", label: "Jitter is never needed" },
+      ],
+    });
+    render(
+      <BulletinPage
+        api={{ ...emptyApi(), bulletin: async () => ({ cards: [about, disagree], next: null }) }}
+      />,
+    );
+    const [first, second] = await screen.findAllByRole("list", { name: "Referenced" });
+    expect(
+      within(first as HTMLElement)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual(["The Bitter Lesson"]);
+    expect(within(second as HTMLElement).getAllByRole("listitem")).toHaveLength(2);
   });
 });
 
@@ -202,6 +290,15 @@ describe("Chat", () => {
           quote: "Retries need jitter",
         },
         { type: "page", id: "p1", itemId: null, title: "Retries", quote: null },
+        // The same item again, as itself and by another highlight: still one source.
+        { type: "item", id: "i9", itemId: "i9", title: "Retries and backoff", quote: null },
+        {
+          type: "highlight",
+          id: "h2",
+          itemId: "i9",
+          title: "Retries and backoff",
+          quote: "Cap the backoff",
+        },
       ],
       outside: "Most cloud SDKs already add jitter.",
     });
@@ -228,6 +325,7 @@ describe("Chat", () => {
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
     ).toEqual(["/items/i9", "/encyclopedia/p1"]);
+    expect(within(sources).getAllByRole("listitem")[0]?.textContent).toContain("2 highlights");
     const outside = screen.getByRole("complementary", { name: "From outside the library" });
     expect(within(outside).getByText(/cloud SDKs/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save as a page" }));

@@ -8,7 +8,7 @@ import { fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai/provid
 import { ChatMessage, ChatSent } from "@library/schema";
 import { afterEach, describe, expect, it } from "vitest";
 import { agentHost } from "../src/agent/host";
-import { generatedText } from "../src/agent/pi";
+import { generatedText, partialToShow } from "../src/agent/pi";
 import { Cards } from "../src/cards";
 import { Chat, partialText } from "../src/chat";
 import { call, createUser, resetModels } from "./helpers";
@@ -53,6 +53,20 @@ describe("a Chat message's version", () => {
   });
 });
 
+describe("words written before a tool call", () => {
+  it("are taken back, and a finished answer is never cleared (acceptance round 1)", async () => {
+    const { id: userId } = await createUser();
+    const chat = new Chat(env.DB, userId);
+    const { answer } = await chat.send("owner", "What's the bitter lesson about again?");
+    await chat.writePartial(answer.id, "The search failed, let me try again");
+    await chat.clearPartial(answer.id);
+    expect((await chat.version(answer.id))?.body).toBe("");
+    await chat.finish(answer.id, "Rich Sutton's essay on general methods.");
+    await chat.clearPartial(answer.id);
+    expect((await chat.version(answer.id))?.body).toBe("Rich Sutton's essay on general methods.");
+  });
+});
+
 describe("an answer being written", () => {
   it("is shown without citation marks, unfinished marks or the part from outside the library", () => {
     expect(partialText("Add jitter [item:abc] and back")).toBe("Add jitter and back");
@@ -60,6 +74,22 @@ describe("an answer being written", () => {
     expect(partialText("Add jitter [item:a].\nOutside the library: AWS says")).toBe("Add jitter.");
     expect(partialText("Add jitter.\nOutside the")).toBe("Add jitter.");
     expect(partialText("Add jitter.\nOut of interest")).toBe("Add jitter.\nOut of interest");
+  });
+
+  it("never shows a turn that calls a tool, or a late update of one that did", () => {
+    const live = (turns: number, content: { type: string; text?: string }[]) => ({
+      run: { turns },
+      generation: { message: { content } },
+    });
+    const aside = "The search failed, let me try again.";
+    expect(partialToShow(live(0, [{ type: "text", text: "The search" }]), 0)).toBe("The search");
+    expect(
+      partialToShow(live(0, [{ type: "text", text: aside }, { type: "toolCall" }]), 0),
+    ).toBeNull();
+    // A late update of a turn that has ended with a tool call is not written back.
+    expect(partialToShow(live(0, [{ type: "text", text: "The search" }]), 1)).toBeNull();
+    // The next turn streams, even when it opens with the same words.
+    expect(partialToShow(live(1, [{ type: "text", text: "The search" }]), 1)).toBe("The search");
   });
 
   it("is read from Pi's live document", () => {
