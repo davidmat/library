@@ -53,24 +53,24 @@ const MEMORY_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 /** A memory's day, as written in the list ("20 Jan 2027"); stored as an ISO day. */
 const memoryDay = (day: string) => MEMORY_DATE.format(new Date(`${day}T00:00:00Z`));
 
-/** Words after which "the owner" is an object, so "you" needs no change of verb. */
-const BEFORE_OBJECT =
-  "to|for|with|by|from|about|of|on|at|asked|ask|told|tell|gave|give|sent|send|remind|reminded|help|helped|let|show|showed|call|called|meet|met";
+/** Verbs after which "the owner" is their object, so "you" needs no change of verb. */
+const OBJECT_OF =
+  "asked|ask|told|tell|gave|give|sent|send|remind|reminded|help|helped|show|showed|call|called|meet|met|email|emailed|invite|invited";
 
 /**
  * A memory as the owner reads it: the Librarian writes "the owner" for "I" (decision 325), and the
- * list speaks to the owner, so the common forms read "you" (decision 510): "the owner" before "is",
- * "was" or "has", the possessive, and "the owner" after a preposition or a verb that takes it as an
- * object. Any other "the owner" stays, rather than risk a wrong verb ("the owner lives").
+ * list speaks to the owner, so the safe forms read "you" (decision 510): a memory that opens with
+ * "The owner is", "was" or "has", the possessive anywhere, and "the owner" as the object of a verb
+ * ("asked the owner"). Any other "the owner" stays, rather than risk a wrong word ("the owner
+ * lives", "a gift for the owner is").
  */
 export function spoken(body: string): string {
   return body
-    .replace(/\b(T|t)he owner (is|was|has)\b/g, (_, t: string, verb: string) => {
-      const you = t === "T" ? "You" : "you";
-      return `${you} ${verb === "is" ? "are" : verb === "was" ? "were" : "have"}`;
-    })
+    .replace(/^The owner (is|was|has)\b/, (_, verb: string) =>
+      verb === "is" ? "You are" : verb === "was" ? "You were" : "You have",
+    )
     .replace(/\b(T|t)he owner's\b/g, (_, t: string) => (t === "T" ? "Your" : "your"))
-    .replace(new RegExp(`\\b(${BEFORE_OBJECT}) the owner\\b`, "gi"), "$1 you");
+    .replace(new RegExp(`\\b(${OBJECT_OF}) the owner\\b`, "gi"), "$1 you");
 }
 
 const percent = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);
@@ -254,7 +254,7 @@ function OwnerMemorySection({ api }: { api: Api }) {
                 {editing?.id === m.id ? (
                   <form
                     className="inline-form settings-add memory-edit"
-                    aria-label={`Correct: ${m.body}`}
+                    aria-label={`Correct: ${spoken(m.body)}`}
                     onSubmit={(e) => void correct(e, m)}
                   >
                     <input
@@ -290,7 +290,7 @@ function OwnerMemorySection({ api }: { api: Api }) {
                       <button
                         type="button"
                         className="quiet-action"
-                        aria-label={`${m.state === "done" ? "Not done" : "Done"}: ${m.body}`}
+                        aria-label={`${m.state === "done" ? "Not done" : "Done"}: ${spoken(m.body)}`}
                         onClick={() =>
                           void act(() =>
                             api.updateMemory(m.id, {
@@ -306,7 +306,7 @@ function OwnerMemorySection({ api }: { api: Api }) {
                       <button
                         type="button"
                         className="quiet-action"
-                        aria-label={`Correct: ${m.body}`}
+                        aria-label={`Correct: ${spoken(m.body)}`}
                         onClick={() =>
                           setEditing({ id: m.id, body: m.body, onDate: m.onDate ?? "" })
                         }
@@ -317,7 +317,7 @@ function OwnerMemorySection({ api }: { api: Api }) {
                     <button
                       type="button"
                       className="quiet-action"
-                      aria-label={`Forget: ${m.body}`}
+                      aria-label={`Forget: ${spoken(m.body)}`}
                       onClick={() => void act(() => api.deleteMemory(m.id))}
                     >
                       Forget

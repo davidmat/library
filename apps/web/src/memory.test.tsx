@@ -90,7 +90,7 @@ describe("What the Librarian knows about you", () => {
     ).toBeTruthy();
 
     fireEvent.click(
-      screen.getByRole("button", { name: "Forget: The owner is writing a book on urban trees." }),
+      screen.getByRole("button", { name: "Forget: You are writing a book on urban trees." }),
     );
     await waitFor(() => expect(deleteMemory).toHaveBeenCalledWith("mem1"));
     await waitFor(() =>
@@ -124,9 +124,12 @@ describe("spoken", () => {
     expect(spoken("Call Ana, who asked the owner for a draft.")).toBe(
       "Call Ana, who asked you for a draft.",
     );
+    // A preposition or a later subject is left alone: the words after it could need changing.
     expect(spoken("Call Ana, who said the owner is late.")).toBe(
-      "Call Ana, who said you are late.",
+      "Call Ana, who said the owner is late.",
     );
+    expect(spoken("The editor of the owner is Ana.")).toBe("The editor of the owner is Ana.");
+    expect(spoken("A gift for the owner is waiting.")).toBe("A gift for the owner is waiting.");
     // A verb that would need changing is left as the Librarian wrote it, at the start or later.
     expect(spoken("The owner lives in Ghent.")).toBe("The owner lives in Ghent.");
     expect(spoken("Call Ana because the owner lives in Ghent.")).toBe(
