@@ -15,6 +15,8 @@ const DAY = 24 * 3600_000;
 export const RECALL_PER_DAY = 2;
 /** A highlight is first asked about once it is this old. */
 const FIRST_AFTER_DAYS = 3;
+/** A question left unanswered (dismissed or faded) comes back after this long at the soonest. */
+const UNANSWERED_DAYS = 7;
 /** The longest gap between two questions on one highlight. */
 const MAX_INTERVAL_DAYS = 180;
 
@@ -42,6 +44,8 @@ export async function dueForRecall(
   db: D1Database,
   userId: string,
   at = now(),
+  /** Posting from the run that listed them: its own first card does not block its second. */
+  { posting = false }: { posting?: boolean } = {},
 ): Promise<RecallCandidate[]> {
   const settings = (await new Members(db, userId).get()).settings;
   if (!settings.recall) return [];
@@ -53,7 +57,10 @@ export async function dueForRecall(
     )
     .bind(userId, userId, at - DAY)
     .first<{ open: number; today: number }>();
-  const room = Math.min(RECALL_PER_DAY - (waiting?.today ?? 0), waiting?.open ? 0 : RECALL_PER_DAY);
+  const room = Math.min(
+    RECALL_PER_DAY - (waiting?.today ?? 0),
+    waiting?.open && !posting ? 0 : RECALL_PER_DAY,
+  );
   if (room <= 0) return [];
   const { results } = await db
     .prepare(
@@ -105,7 +112,7 @@ export async function postRecall(
   runId: string | null,
   at = now(),
 ): Promise<{ cardId: string } | { error: string }> {
-  const due = await dueForRecall(db, userId, at);
+  const due = await dueForRecall(db, userId, at, { posting: true });
   const candidate = due.find((c) => c.highlightId === highlightId);
   if (!candidate) return { error: "that highlight is not due for recall today" };
   const asked = question.trim().replace(/\s+/g, " ");
@@ -130,10 +137,12 @@ export async function postRecall(
     ...statements,
     db
       .prepare(
+        // Not due again until the owner answers, or a week has passed without an answer (the card
+        // dismissed or faded); an answer sets the real gap (recordRecall).
         `INSERT INTO recall (id, user_id, highlight_id, due_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-         ON CONFLICT (user_id, highlight_id) DO NOTHING`,
+         ON CONFLICT (user_id, highlight_id) DO UPDATE SET due_at = excluded.due_at, updated_at = excluded.updated_at`,
       )
-      .bind(newId(), userId, highlightId, at, at, at),
+      .bind(newId(), userId, highlightId, at + UNANSWERED_DAYS * DAY, at, at),
   ]);
   return { cardId: id };
 }

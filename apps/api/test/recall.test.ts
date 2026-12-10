@@ -142,14 +142,18 @@ describe("recall cards", () => {
     });
     const posted = await postRecall(env.DB, userId, first, "What happens without jitter?", null);
     expect("cardId" in posted).toBe(true);
-    // One waits on the board: the second has to wait for it.
-    expect(await postRecall(env.DB, userId, second, "What is backoff for?", null)).toEqual({
+    // The run that listed both posts both: two a day.
+    const other = await postRecall(env.DB, userId, second, "What is backoff for?", null);
+    expect("cardId" in other).toBe(true);
+    // While they wait on the board, the next run is given none, and a third is refused.
+    expect(await dueForRecall(env.DB, userId, Date.now() + 2 * DAY)).toEqual([]);
+    expect(await postRecall(env.DB, userId, second, "What does backoff do?", null)).toEqual({
       error: "that highlight is not due for recall today",
     });
 
     // Forgetting brings the question back the next day.
     const { cards } = await json("/bulletin", cookie, CardList);
-    const card = cards.find((c) => c.kind === "recall");
+    const card = cards.find((c) => c.kind === "recall" && c.refs.some((r) => r.id === first));
     await json(`/cards/${card?.id}/act`, cookie, CardActed, {
       method: "POST",
       body: JSON.stringify({ action: "forgot" }),
@@ -160,6 +164,20 @@ describe("recall cards", () => {
       .bind(userId, first)
       .first();
     expect(row).toEqual({ interval_days: 1, lapses: 1 });
+
+    // A question dismissed without an answer is not asked again the next day, only after a week.
+    const unanswered = (await json("/bulletin", cookie, CardList)).cards.find(
+      (c) => c.kind === "recall" && c.state !== "acted",
+    );
+    await env.DB.prepare("UPDATE cards SET state = 'dismissed' WHERE id = ?")
+      .bind(unanswered?.id)
+      .run();
+    const later = (days: number) =>
+      dueForRecall(env.DB, userId, Date.now() + days * DAY).then((d) =>
+        d.map((c) => c.highlightId),
+      );
+    expect(await later(2)).not.toContain(second);
+    expect(await later(8)).toContain(second);
   });
 
   it("stops when the owner turns recall off", async () => {
