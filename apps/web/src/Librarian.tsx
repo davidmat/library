@@ -348,25 +348,33 @@ export function BulletinPage({ api }: { api: Api }) {
 }
 
 function CitationList({ citations }: { citations: Citation[] }) {
-  if (!citations.length) return null;
+  // One link per source (acceptance round 1): an item cited with six highlights is one line, with
+  // the highlights counted, not seven links to the same item.
+  const sources = new Map<string, { href: string; title: string; highlights: number }>();
+  for (const c of citations) {
+    const page = c.type === "page";
+    const key = page ? `page:${c.id}` : `item:${c.itemId ?? c.id}`;
+    const source = sources.get(key) ?? {
+      href: page
+        ? `/encyclopedia/${encodeURIComponent(c.id)}`
+        : `/items/${encodeURIComponent(c.itemId ?? c.id)}`,
+      title: c.title ?? "Untitled",
+      highlights: 0,
+    };
+    if (c.type === "highlight") source.highlights += 1;
+    sources.set(key, source);
+  }
+  if (!sources.size) return null;
   return (
     <ol aria-label="Sources" className="citations">
-      {citations.map((c) => (
-        <li key={`${c.type}:${c.id}`}>
-          <a
-            href={
-              c.type === "page"
-                ? `/encyclopedia/${encodeURIComponent(c.id)}`
-                : `/items/${encodeURIComponent(c.itemId ?? c.id)}`
-            }
-          >
-            {c.title ?? "Untitled"}
-          </a>
-          {c.quote ? (
-            <>
-              {": "}
-              <q>{c.quote}</q>
-            </>
+      {[...sources.entries()].map(([key, source]) => (
+        <li key={key}>
+          <a href={source.href}>{source.title}</a>
+          {source.highlights ? (
+            <small className="meta">
+              {" "}
+              · {source.highlights} {source.highlights === 1 ? "highlight" : "highlights"}
+            </small>
           ) : null}
         </li>
       ))}

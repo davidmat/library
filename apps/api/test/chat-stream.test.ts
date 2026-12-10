@@ -53,6 +53,20 @@ describe("a Chat message's version", () => {
   });
 });
 
+describe("words written before a tool call", () => {
+  it("are taken back, and a finished answer is never cleared (acceptance round 1)", async () => {
+    const { id: userId } = await createUser();
+    const chat = new Chat(env.DB, userId);
+    const { answer } = await chat.send("owner", "What's the bitter lesson about again?");
+    await chat.writePartial(answer.id, "The search failed, let me try again");
+    await chat.clearPartial(answer.id);
+    expect((await chat.version(answer.id))?.body).toBe("");
+    await chat.finish(answer.id, "Rich Sutton's essay on general methods.");
+    await chat.clearPartial(answer.id);
+    expect((await chat.version(answer.id))?.body).toBe("Rich Sutton's essay on general methods.");
+  });
+});
+
 describe("an answer being written", () => {
   it("is shown without citation marks, unfinished marks or the part from outside the library", () => {
     expect(partialText("Add jitter [item:abc] and back")).toBe("Add jitter and back");

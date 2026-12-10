@@ -202,6 +202,15 @@ describe("Chat", () => {
           quote: "Retries need jitter",
         },
         { type: "page", id: "p1", itemId: null, title: "Retries", quote: null },
+        // The same item again, as itself and by another highlight: still one source.
+        { type: "item", id: "i9", itemId: "i9", title: "Retries and backoff", quote: null },
+        {
+          type: "highlight",
+          id: "h2",
+          itemId: "i9",
+          title: "Retries and backoff",
+          quote: "Cap the backoff",
+        },
       ],
       outside: "Most cloud SDKs already add jitter.",
     });
@@ -228,6 +237,7 @@ describe("Chat", () => {
         .getAllByRole("link")
         .map((a) => a.getAttribute("href")),
     ).toEqual(["/items/i9", "/encyclopedia/p1"]);
+    expect(within(sources).getAllByRole("listitem")[0]?.textContent).toContain("2 highlights");
     const outside = screen.getByRole("complementary", { name: "From outside the library" });
     expect(within(outside).getByText(/cloud SDKs/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Save as a page" }));
