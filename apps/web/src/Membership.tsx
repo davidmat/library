@@ -53,19 +53,24 @@ const MEMORY_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", ti
 /** A memory's day, as written in the list ("20 Jan 2027"); stored as an ISO day. */
 const memoryDay = (day: string) => MEMORY_DATE.format(new Date(`${day}T00:00:00Z`));
 
+/** Words after which "the owner" is an object, so "you" needs no change of verb. */
+const BEFORE_OBJECT =
+  "to|for|with|by|from|about|of|on|at|asked|ask|told|tell|gave|give|sent|send|remind|reminded|help|helped|let|show|showed|call|called|meet|met";
+
 /**
  * A memory as the owner reads it: the Librarian writes "the owner" for "I" (decision 325), and the
- * list speaks to the owner, so the common forms read "you" (decision 510). Other sentences that
- * open with "The owner" keep it rather than risk a wrong verb.
+ * list speaks to the owner, so the common forms read "you" (decision 510): "the owner" before "is",
+ * "was" or "has", the possessive, and "the owner" after a preposition or a verb that takes it as an
+ * object. Any other "the owner" stays, rather than risk a wrong verb ("the owner lives").
  */
 export function spoken(body: string): string {
   return body
-    .replace(/^The owner is\b/, "You are")
-    .replace(/^The owner was\b/, "You were")
-    .replace(/^The owner has\b/, "You have")
-    .replace(/^The owner's\b/, "Your")
-    .replace(/\bthe owner's\b/g, "your")
-    .replace(/\bthe owner\b/g, "you");
+    .replace(/\b(T|t)he owner (is|was|has)\b/g, (_, t: string, verb: string) => {
+      const you = t === "T" ? "You" : "you";
+      return `${you} ${verb === "is" ? "are" : verb === "was" ? "were" : "have"}`;
+    })
+    .replace(/\b(T|t)he owner's\b/g, (_, t: string) => (t === "T" ? "Your" : "your"))
+    .replace(new RegExp(`\\b(${BEFORE_OBJECT}) the owner\\b`, "gi"), "$1 you");
 }
 
 const percent = (n: number | null) => (n === null ? "–" : `${Math.round(n * 100)}%`);

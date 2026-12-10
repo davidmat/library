@@ -124,8 +124,14 @@ describe("spoken", () => {
     expect(spoken("Call Ana, who asked the owner for a draft.")).toBe(
       "Call Ana, who asked you for a draft.",
     );
-    // A verb that would need changing is left as the Librarian wrote it.
+    expect(spoken("Call Ana, who said the owner is late.")).toBe(
+      "Call Ana, who said you are late.",
+    );
+    // A verb that would need changing is left as the Librarian wrote it, at the start or later.
     expect(spoken("The owner lives in Ghent.")).toBe("The owner lives in Ghent.");
+    expect(spoken("Call Ana because the owner lives in Ghent.")).toBe(
+      "Call Ana because the owner lives in Ghent.",
+    );
   });
 });
 
