@@ -219,6 +219,8 @@ export function declarative(notice: Notice) {
   };
 }
 
+export const PUSH_TIMEOUT_MS = 10_000;
+
 /** Sends one push; the push service's status (201 sent, 404 or 410 gone). */
 export async function sendPush(
   subscription: Subscription,
@@ -239,6 +241,8 @@ export async function sendPush(
         Urgency: "normal",
       },
       body,
+      // A stalled push service must not hold the cron step or "Send a test".
+      signal: AbortSignal.timeout(PUSH_TIMEOUT_MS),
     }),
   );
   return response.status;
