@@ -34,12 +34,12 @@ What the owner gets at the end: the Library installed on the Mac's Dock and the 
 
 What the web cannot give on Apple devices: a place in the iOS share sheet. Safari has no Web Share Target. An Apple Shortcut that opens the app's share address is the closest a web app gets (see "Sharing in"), and it is the strongest remaining reason for a native app ([#58](https://github.com/davidmat/library/issues/58)).
 
-## What the web app has today
+## What the web app had before the build
 
-Checked on `main` on 09/12/2026.
+Checked on `main` on 09/12/2026, before the build started. What each part has changed since is under "Built so far".
 
 - The web app is a static single-page app, served as Workers static assets by a Worker with no script (`apps/web/wrangler.jsonc`). The API is another origin on the same site (`api.library.davidmat.com`), called with the session cookie.
-- A manifest exists (`apps/web/public/manifest.webmanifest`): name, start address, `display: standalone`, colours and the three icons that `scripts/icons.ts` draws (decision 350). It has no `id`, `scope`, description, shortcuts or screenshots.
+- A manifest existed (`apps/web/public/manifest.webmanifest`): name, start address, `display: standalone`, colours and the three icons that `scripts/icons.ts` draws (decision 350). It had no `id`, `scope`, description, shortcuts or screenshots. Part 1 replaced it with one written at build time (`apps/web/manifest.ts`).
 - There is no service worker. With no network the app does not open, and nothing is kept on the device.
 - After a deploy, a tab that was open before it can fail to open a screen it has not loaded yet: the screens are split into files named by their content, and the old files are gone from the server.
 - Links navigate inside the app and load a screen's code when pointed at (decision 411).
