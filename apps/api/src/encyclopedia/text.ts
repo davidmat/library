@@ -202,10 +202,9 @@ const ABOUT_LIBRARY = [
   /\b(?:sources|items|pages) in the library\b/i,
   // Reading state, as a label or said of a source; "unread messages" on an email page passes.
   /\((?:unread|being read|partly read)\b[^)]*\)/i,
-  /\((?:reference|stacks|done)\)/i,
+  /\((?:reference|stacks|done)\)\s*$/i,
   /\b(?:still|left|remains?) unread\b/i,
   /\b(?:it|which|that|source|item|post|article|talk|video|report) (?:is|was|remains) unread\b/i,
-  /\bunread (?:items?|sources?|posts?|articles?|talks?|videos?|reports?|pieces?)\b/i,
   /\b(?:it|which|that) (?:is|are) being read\b/i,
   /\b(?:from|only) (?:its |the |their )?key points\b/i,
   /\bkey points (?:only|of the (?:item|source|talk|post|article|video))\b/i,
