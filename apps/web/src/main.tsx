@@ -5,6 +5,7 @@ import { api, config } from "./config";
 import { watchInstall } from "./install";
 import { handleAppLinks } from "./links";
 import { routeTree } from "./routeTree.gen";
+import { registerServiceWorker, removeServiceWorker } from "./service-worker";
 import { screenTransition } from "./transitions";
 import { enableOriginTrial, registerWebMcp } from "./webmcp";
 import "./riso.css";
@@ -28,6 +29,11 @@ declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
+}
+
+// The service worker keeps the app on the device, only in a build (decision 524).
+if (import.meta.env.PROD) {
+  void (config.serviceWorker ? registerServiceWorker() : removeServiceWorker()).catch(() => {});
 }
 
 // Chrome's install offer is kept for Membership's "This device", never shown by itself.

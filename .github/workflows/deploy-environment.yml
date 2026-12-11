@@ -84,6 +84,9 @@ jobs:
           VITE_WEBMCP_TRIAL_TOKEN: ${{ vars.WEBMCP_TRIAL_TOKEN }}
           # The installed app's name, so staging's and production's can be told apart (decision 520).
           VITE_APP_NAME: ${{ inputs.environment == 'production' && 'Library' || 'Library staging' }}
+          # The way back (decision 524): the repository variable SERVICE_WORKER=off builds a
+          # service worker that removes itself and its caches from every device.
+          VITE_SERVICE_WORKER: ${{ vars.SERVICE_WORKER }}
         run: |
           pnpm exec vite build
           node ../../scripts/retry.ts pnpm exec wrangler deploy

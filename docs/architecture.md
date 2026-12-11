@@ -78,6 +78,8 @@ The web app is a single-page app. Its links are plain `<a href>` elements, and o
 
 The web app is installable (epic #131, part 1). Its manifest is written at build time by a Vite plugin (`apps/web/manifest.ts`), named from the build variable `VITE_APP_NAME` that the deploy sets per environment, so the web Worker stays without a script; its screenshots are drawn by the screens harness (decision 520). `/share` opens the Add dialog and is the "Add" shortcut. A change of screen is a view transition of type `screen`, started by the router (decision 522).
 
+A service worker keeps the web app on the device (part 2, decision 524). `apps/web/sw-plugin.ts` bundles `apps/web/src/sw.ts` in `vite build` with the list of files to keep and a version from their contents; the web Worker serves `sw.js` as a static asset. Navigations are answered with the kept `index.html`, the app's own files from the kept copies of this version and the one before, and requests to the API and other sites are not touched. A new version waits until the owner presses Reload on "A new version is ready" or no window of the old one is left. Building with the repository variable `SERVICE_WORKER=off` (`VITE_SERVICE_WORKER`) gives a service worker that removes itself and its caches. `vite dev`, the screens harness and the tests have none.
+
 ## Capture and ingestion flow
 
 1. **Capture.** A client calls the save endpoint with a URL and, where available, the rendered page content. The API creates the item immediately and returns. Nothing else is on the request path.

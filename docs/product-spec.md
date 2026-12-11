@@ -232,7 +232,7 @@ A second agent role on the same runtime, with its own instructions and Membershi
 
 ## The installed app
 
-The web app installs as an app on the Mac's Dock, the iPhone's Home Screen and in Chrome or Edge (epic #131, decisions 520 to 522). Staging's is named "Library staging". The app's icon offers Add, Search, Chat and Periodicals as shortcuts, and a shortcut opens in the window that is already open. Every screen can be left with the app's own controls, as an installed app has no browser bar, and the phone layout keeps clear of the notch and the home indicator. A change of screen cross-fades the main pane, except with "reduce motion".
+The web app installs as an app on the Mac's Dock, the iPhone's Home Screen and in Chrome or Edge (epic #131, decisions 520 to 522). Staging's is named "Library staging". The app's icon offers Add, Search, Chat and Periodicals as shortcuts, and a shortcut opens in the window that is already open. Every screen can be left with the app's own controls, as an installed app has no browser bar, and the phone layout keeps clear of the notch and the home indicator. A change of screen cross-fades the main pane, except with "reduce motion". The app's own files are kept on the device, so it opens at once and opens without a network (what is shown offline comes in a later part of the epic). When a new version is out, the app says "A new version is ready" with Reload; it never changes under an open screen, and the new version is used anyway the next time the app is opened.
 
 ## External assistants and browser agents
 

@@ -1,0 +1,96 @@
+/**
+ * The service worker's build (epic #131, part 2; decision 524). After Vite has written the app,
+ * this plugin lists the files to keep on the device, gives the list a version from their
+ * contents, and bundles `src/sw.ts` with both written in as `sw.js`. Only `vite build` runs it:
+ * `vite dev` and the screens harness have no service worker. Built with `VITE_SERVICE_WORKER=off`,
+ * `sw.js` removes itself and its caches instead (the way back).
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+import type { Plugin } from "vite";
+
+export const SW_PATH = "/sw.js";
+
+/** Files over this size are kept at first use, not ahead of it (PDF.js's worker). */
+export const LARGE = 500 * 1024;
+
+/**
+ * Whether a build file is kept ahead of use. Not kept: large files; KaTeX's `.woff` and `.ttf`
+ * fonts, which no browser that runs the app asks for, since each has a `.woff2`; the manifest's
+ * screenshots, which only an install dialog shows; and the files Cloudflare's deploy reads.
+ */
+export function keptAhead(path: string, size: number): boolean {
+  if (size > LARGE) return false;
+  if (/\.(woff|ttf)$/.test(path)) return false;
+  if (path.startsWith("/screenshots/")) return false;
+  if (path === SW_PATH || path.endsWith(".map") || path === "/wrangler.json") return false;
+  if (path.startsWith("/.")) return false;
+  return true;
+}
+
+function publicFiles(dir: string): string[] {
+  if (!dir || !existsSync(dir)) return [];
+  const out: string[] = [];
+  const walk = (d: string) => {
+    for (const name of readdirSync(d)) {
+      const path = join(d, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else out.push(path);
+    }
+  };
+  walk(dir);
+  return out;
+}
+
+export function serviceWorkerPlugin(): Plugin {
+  let off = false;
+  let publicDir = "";
+  return {
+    name: "library-service-worker",
+    apply: "build",
+    // After Vite has written index.html and the manifest plugin the manifest.
+    enforce: "post",
+    configResolved(config) {
+      off = config.env.VITE_SERVICE_WORKER === "off";
+      publicDir = config.publicDir;
+    },
+    async generateBundle(_options, bundle) {
+      if (this.environment && this.environment.name !== "client") return;
+      const files = new Map<string, Uint8Array | string>();
+      for (const file of Object.values(bundle)) {
+        files.set(`/${file.fileName}`, file.type === "chunk" ? file.code : file.source);
+      }
+      for (const path of publicFiles(publicDir)) {
+        files.set(`/${relative(publicDir, path).split(sep).join("/")}`, readFileSync(path));
+      }
+      const kept: string[] = [];
+      const version = createHash("sha256");
+      for (const [path, content] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
+        const size = typeof content === "string" ? Buffer.byteLength(content) : content.byteLength;
+        if (!keptAhead(path, size)) continue;
+        // index.html is asked for as "/": Cloudflare answers /index.html with a redirect.
+        kept.push(path === "/index.html" ? "/" : path);
+        version.update(path).update(createHash("sha256").update(content).digest("hex"));
+      }
+      const result = await build({
+        entryPoints: [fileURLToPath(new URL("./src/sw.ts", import.meta.url))],
+        bundle: true,
+        format: "iife",
+        target: "es2022",
+        minify: true,
+        write: false,
+        define: {
+          __SW_OFF__: JSON.stringify(off),
+          __SW_VERSION__: JSON.stringify(version.digest("hex").slice(0, 16)),
+          __SW_PRECACHE__: JSON.stringify(off ? [] : kept),
+        },
+      });
+      const code = result.outputFiles[0]?.text;
+      if (!code) throw new Error("The service worker did not build");
+      this.emitFile({ type: "asset", fileName: SW_PATH.slice(1), source: code });
+    },
+  };
+}
