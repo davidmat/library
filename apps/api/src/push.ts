@@ -82,7 +82,17 @@ export function cardTitle(body: string): string {
   const line =
     body
       .split("\n")
-      .map((l) => l.replace(/^#+\s*|[*_`>]|\[([^\]]*)\]\([^)]*\)/g, "$1").trim())
+      .map((l) =>
+        // Only Markdown's own marks go: a heading or quote mark at the start, links, code and
+        // paired emphasis; an underscore in a file name or a ">" in the text stay.
+        l
+          .replace(/^\s*(?:(?:#+|>)\s*)+/, "")
+          .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+          .replace(/`([^`]*)`/g, "$1")
+          .replace(/(\*\*|\*)(\S(?:.*?\S)?)\1/g, "$2")
+          .replace(/(^|[^\w])(__|_)(\S(?:.*?\S)?)\2(?=[^\w]|$)/g, "$1$3")
+          .trim(),
+      )
       .find(Boolean) ?? "The Librarian has something for you";
   return line.length > 120 ? `${line.slice(0, 117).trimEnd()}…` : line;
 }

@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { PushDevice, PushDeviceList, PushKey, PushTest } from "@library/schema";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { PUSH_EVERY_MS, quiet, sendDuePushes, usePushService } from "../src/push";
+import { cardTitle, PUSH_EVERY_MS, quiet, sendDuePushes, usePushService } from "../src/push";
 import {
   base64url,
   ecdhKeyPair,
@@ -221,6 +221,16 @@ describe("push devices", () => {
 });
 
 describe("the push step", () => {
+  it("titles a push with the card's first line, without Markdown's marks", () => {
+    expect(cardTitle("## Three of your saves disagree about **backpressure**")).toBe(
+      "Three of your saves disagree about backpressure",
+    );
+    expect(cardTitle("> Your note on `my_file_name.md` in [the post](https://x.test)")).toBe(
+      "Your note on my_file_name.md in the post",
+    );
+    expect(cardTitle("\nWhy A > B, _mostly_ and *often*")).toBe("Why A > B, mostly and often");
+  });
+
   it("sends one push a day for a newer card, with the newest card and how many more", async () => {
     const { id, device } = await member();
     await card(id, "## Three of your saves disagree about **backpressure**", NOON - 3600_000);
