@@ -137,19 +137,19 @@ describe("the build", () => {
     };
   }
 
-  it('writes a manifest named "Library staging" for staging and "Library" for production', async () => {
-    const staging = await built("Library staging");
-    expect(staging.manifest.name).toBe("Library staging");
+  it('writes a manifest named "Ink & Wit staging" for staging and "Ink & Wit" for production', async () => {
+    const staging = await built("Ink & Wit staging");
+    expect(staging.manifest.name).toBe("Ink & Wit staging");
     expect(staging.html).toContain(
-      '<meta name="apple-mobile-web-app-title" content="Library staging"',
+      '<meta name="apple-mobile-web-app-title" content="Ink &amp; Wit staging"',
     );
     expect(staging.html).toContain('href="/manifest.webmanifest"');
 
-    const production = await built("Library");
-    expect(production.manifest).toEqual(webManifest("Library"));
-    expect(production.html).toContain('content="Library"');
+    const production = await built("Ink & Wit");
+    expect(production.manifest).toEqual(webManifest("Ink & Wit"));
+    expect(production.html).toContain('content="Ink &amp; Wit"');
 
     // A build without the variable (a local one) is named as production.
-    expect((await built()).manifest.name).toBe("Library");
+    expect((await built()).manifest.name).toBe("Ink & Wit");
   });
 });

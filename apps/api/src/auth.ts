@@ -93,7 +93,7 @@ auth.post("/register/options", async (c) => {
   const { rpID } = relyingParty(c.env);
   const userId = newId();
   const options = await generateRegistrationOptions({
-    rpName: "Library",
+    rpName: "Ink & Wit",
     rpID,
     userName: body.data.name,
     userID: new Uint8Array(new TextEncoder().encode(userId)),

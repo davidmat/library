@@ -1,6 +1,6 @@
 /**
  * The web app manifest (epic #131, part 1; decision 520). It is written at build time, because
- * the web app is built once per environment: `VITE_APP_NAME` names it ("Library staging" on
+ * the web app is built once per environment: `VITE_APP_NAME` names it ("Ink & Wit staging" on
  * staging), so two installed apps can be told apart. Every address in it is a path, so it holds
  * on either origin. `pnpm --filter @library/web manifest-screenshots` draws the screenshots.
  */
@@ -9,7 +9,7 @@ import type { Plugin } from "vite";
 export const MANIFEST_PATH = "/manifest.webmanifest";
 
 /** The default name, and production's. */
-export const APP_NAME = "Library";
+export const APP_NAME = "Ink & Wit";
 
 export const DESCRIPTION =
   "A personal library for everything worth coming back to: articles, videos, posts, PDFs and tools, kept by a Librarian.";

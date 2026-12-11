@@ -20,6 +20,7 @@ import { OutboxNotice, SignOutCheck, useOutbox, useWaitingCount } from "./Outbox
 import { removeOfflineCopies, useKeepReadingShelf, useOnline } from "./offline";
 import { discard } from "./outbox";
 import { UpdateNotice } from "./UpdateNotice";
+import { Lockup, Wordmark } from "./Wordmark";
 
 type Place = { href: string; label: string; icon: IconName; count?: keyof Counts };
 type Counts = { reading: number; unread: number; cards: number };
@@ -333,9 +334,7 @@ export function Shell({
     return (
       <main className="welcome">
         <div className="welcome-card">
-          <p className="welcome-mark" aria-hidden="true">
-            Library
-          </p>
+          <Lockup />
           <Failure
             message={`The library could not be reached: ${meError}`}
             onRetry={() => {
@@ -357,9 +356,7 @@ export function Shell({
     return (
       <main className="welcome">
         <div className="welcome-card">
-          <p className="welcome-mark" aria-hidden="true">
-            Library
-          </p>
+          <Lockup />
           {path === "/" || path.startsWith("/register") ? children : <SignIn api={api} />}
         </div>
         <footer className="welcome-build">
@@ -387,7 +384,7 @@ export function Shell({
       </a>
       <header className="topbar">
         <a className="wordmark" href="/">
-          Library
+          <Wordmark />
         </a>
         {offlineBadge}
         <a className="icon-button" href="/search" aria-label="Search">
@@ -406,7 +403,7 @@ export function Shell({
       <nav className="sidebar" aria-label="Sections">
         <div className="sidebar-head">
           <a className="wordmark" href="/">
-            Library
+            <Wordmark />
           </a>
           {offlineBadge}
           <button

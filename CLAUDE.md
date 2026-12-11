@@ -1,6 +1,6 @@
-# Library
+# Ink & Wit
 
-A personal library for everything the owner wants to come back to: articles, videos, tweets, PDFs, repos and tools. It has a reader, highlights, and two agent roles (the Librarian and the Publicist) that maintain the library and encourage writing from it.
+Ink & Wit ("Read widely. Think for yourself.") is a personal library for everything the owner wants to come back to: articles, videos, tweets, PDFs, repos and tools. It has a reader, highlights, and two agent roles (the Librarian and the Publicist) that maintain the library and encourage writing from it.
 
 The design was settled in a long decision session. Treat `docs/` as the source of truth and build to it.
 
