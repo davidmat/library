@@ -14,6 +14,7 @@ import { CHANGED } from "./events";
 import { SignIn } from "./Home";
 import { Icon, type IconName } from "./Icon";
 import { Failure } from "./Layout";
+import { UpdateNotice } from "./UpdateNotice";
 
 type Place = { href: string; label: string; icon: IconName; count?: keyof Counts };
 type Counts = { reading: number; unread: number; cards: number };
@@ -288,6 +289,7 @@ export function Shell({
             }}
           />
         </div>
+        <UpdateNotice />
       </main>
     );
   }
@@ -308,6 +310,7 @@ export function Shell({
         <footer className="welcome-build">
           <BuildInfo api={api} webCommit={commit} />
         </footer>
+        <UpdateNotice />
       </main>
     );
   }
@@ -433,6 +436,7 @@ export function Shell({
         {children}
       </main>
       {saving && me ? <AddDialog api={api} onClose={closeAdd} /> : null}
+      <UpdateNotice />
 
       <nav className="tabbar" aria-label="Main">
         {TABS.map((tab) => (

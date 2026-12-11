@@ -1,6 +1,7 @@
 import type { Health } from "@library/schema";
 import { useEffect, useState } from "react";
 import type { Api } from "./api";
+import { UpdateLine } from "./UpdateNotice";
 
 type ApiState = { kind: "loading" } | { kind: "ok"; health: Health } | { kind: "error" };
 
@@ -39,6 +40,7 @@ export function BuildInfo({
         {api.kind === "error" && "API unreachable"}
         {api.kind === "ok" && `${api.health.commit} (${api.health.environment})`}
       </dd>
+      <UpdateLine />
     </dl>
   );
 }

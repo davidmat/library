@@ -9,6 +9,7 @@ The owner asked on 09/12/2026 for the web app to adopt modern web standards, "PW
 ## Built so far
 
 - Part 1, installable app ([#168](https://github.com/davidmat/library/issues/168), decisions 520 to 522): the manifest written at build time (`apps/web/manifest.ts`, "Library staging" on staging), its shortcuts with `/share` opening the Add dialog, screenshots from the screens harness, `launch_handler`, a `theme-color` per colour scheme, Membership's "This device", the safe areas, and the cross-fade between screens.
+- Part 2, service worker and app shell ([#169](https://github.com/davidmat/library/issues/169), decision 524): `apps/web/src/sw.ts`, built by the project's own Vite plugin (`apps/web/sw-plugin.ts`) instead of `vite-plugin-pwa`; the app opens without a network, a new version waits behind "A new version is ready", and the repository variable `SERVICE_WORKER=off` is the way back.
 
 ## The short version
 

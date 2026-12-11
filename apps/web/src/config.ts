@@ -8,6 +8,8 @@ export const config = {
   webmcpTrialToken: import.meta.env.VITE_WEBMCP_TRIAL_TOKEN,
   /** Screens cross-fade (decision 522); the screens harness turns it off. */
   viewTransitions: true,
+  /** The service worker (decision 524); `VITE_SERVICE_WORKER=off` builds one that removes itself. */
+  serviceWorker: import.meta.env.VITE_SERVICE_WORKER !== "off",
 };
 
 export const api = createApi(config.apiUrl);
