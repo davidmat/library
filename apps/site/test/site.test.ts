@@ -3,7 +3,7 @@
  * built pages in `dist/` and then open them in Chromium for axe (WCAG 2.1 A and AA, which includes
  * contrast) in both colour schemes, on a phone and a desktop width.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
@@ -52,6 +52,13 @@ describe("built pages", () => {
     for (const path of named) expect(existsSync(join(DIST, path)), path).toBe(true);
   });
 
+  it("sends a content security policy and inlines nothing it would block", () => {
+    expect(CSP).toMatch(/default-src 'none'/);
+    const css = readdirSync(join(DIST, "assets")).filter((f) => f.endsWith(".css"));
+    for (const file of [...PAGES, ...css.map((f) => `assets/${f}`)])
+      expect(readFileSync(join(DIST, file), "utf8"), file).not.toContain("data:");
+  });
+
   it("links to the privacy page and the docs", () => {
     const text = html("index.html");
     expect(text).toContain('href="/privacy"');
@@ -69,7 +76,15 @@ const TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
-/** Serves dist/ as Workers static assets would: /privacy is privacy.html, unknown is 404.html. */
+/** The content security policy from public/_headers, as the deployed site sends it. */
+const CSP = readFileSync(join(DIST, "_headers"), "utf8").match(
+  /Content-Security-Policy: (.+)/,
+)?.[1];
+
+/**
+ * Serves dist/ as Workers static assets would: /privacy is privacy.html, unknown is 404.html, and
+ * every answer carries the content security policy.
+ */
 function serve(): Promise<Server> {
   const server = createServer((req, res) => {
     let path = new URL(req.url ?? "/", "http://x").pathname;
@@ -79,6 +94,7 @@ function serve(): Promise<Server> {
     const file = join(DIST, found ? path : "404.html");
     res.writeHead(found ? 200 : 404, {
       "content-type": TYPES[extname(file)] ?? "application/octet-stream",
+      ...(CSP ? { "content-security-policy": CSP } : {}),
     });
     res.end(readFileSync(file));
   });
@@ -103,6 +119,28 @@ describe("accessibility", () => {
     server?.close();
   });
 
+  it.each(["/", "/privacy", "/not-a-page"])(
+    "%s loads under its content security policy",
+    async (path) => {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      const blocked: string[] = [];
+      page.on("console", (m) => {
+        if (/Content Security Policy/i.test(m.text())) blocked.push(m.text());
+      });
+      try {
+        await page.goto(origin + path);
+        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await page.waitForLoadState("networkidle");
+        expect(blocked).toEqual([]);
+        // The faces came from this site: Spectral is drawn, not a fallback.
+        expect(await page.evaluate(() => document.fonts.check("16px Spectral"))).toBe(true);
+      } finally {
+        await page.close();
+      }
+    },
+  );
+
   const cases = ["/", "/privacy", "/not-a-page"].flatMap((path) =>
     (["light", "dark"] as const).flatMap((scheme) =>
       [390, 1440].map((width) => ({ path, scheme, width })),
@@ -110,7 +148,12 @@ describe("accessibility", () => {
   );
 
   it.each(cases)("$path in $scheme at $width px passes axe", async ({ path, scheme, width }) => {
-    const page = await browser.newPage({ viewport: { width, height: 900 }, colorScheme: scheme });
+    // axe is injected as an inline script, which the page's own policy would refuse.
+    const page = await browser.newPage({
+      viewport: { width, height: 900 },
+      colorScheme: scheme,
+      bypassCSP: true,
+    });
     try {
       const response = await page.goto(origin + path);
       expect(response?.status()).toBe(path === "/not-a-page" ? 404 : 200);

@@ -10,6 +10,9 @@ const page = (name: string) => fileURLToPath(new URL(name, import.meta.url));
 // A plain multi-page build: no framework and no JavaScript on the pages, only HTML and CSS.
 export default defineConfig({
   build: {
+    // Nothing is inlined as a data: URL, which the content security policy in public/_headers
+    // would block.
+    assetsInlineLimit: 0,
     rollupOptions: {
       input: {
         index: page("index.html"),
