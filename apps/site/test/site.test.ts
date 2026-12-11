@@ -1,5 +1,5 @@
 /**
- * The landing page (issue #198, decision 590). `pnpm test` builds it first; these tests read the
+ * The landing page (issue #198, decision 590). Turborepo builds it before `test` (turbo.json); these tests read the
  * built pages in `dist/` and then open them in Chromium for axe (WCAG 2.1 A and AA, which includes
  * contrast) in both colour schemes, on a phone and a desktop width.
  */
