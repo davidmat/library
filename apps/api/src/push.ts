@@ -1,0 +1,239 @@
+/**
+ * Push notifications for the Bulletin (epic #131 part 6; decisions 489, 490 and 528). A browser
+ * turned on in Membership's "This device" stores its subscription here, and pushes go out while
+ * the account's "At most one push notification a day" is on; the cron step `push` sends a
+ * user at most one push a day, when a card is newer than the last push, outside 22:00 to 08:00
+ * in each device's time zone. The push is the newest card, with how many more, and the badge.
+ */
+import { NewPushDevice, type PushDevice, type PushKey, type PushTest } from "@library/schema";
+import { Hono } from "hono";
+import type { AppEnv } from "./auth";
+import { newId, now } from "./util";
+import { type Notice, sendPush, type VapidKey, vapidKey } from "./web-push";
+
+export const PUSH_EVERY_MS = 24 * 3600_000;
+/** Quiet hours in the device's own time: no push from 22:00 to 08:00. */
+export const QUIET_FROM = 22;
+export const QUIET_UNTIL = 8;
+
+type Send = (request: Request) => Promise<Response>;
+let pushService: Send = (request) => fetch(request);
+/** Tests answer pushes with a stand-in push service. */
+export function usePushService(send: Send | null) {
+  pushService = send ?? ((request) => fetch(request));
+}
+
+const keys = new Map<string, Promise<VapidKey>>();
+function key(env: Env): Promise<VapidKey> | null {
+  if (!env.VAPID_KEY) return null;
+  let found = keys.get(env.VAPID_KEY);
+  if (!found) {
+    found = vapidKey(env.VAPID_KEY);
+    keys.set(env.VAPID_KEY, found);
+  }
+  return found;
+}
+
+interface DeviceRow {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  time_zone: string;
+  name: string;
+  created_at: number;
+  last_push_at: number | null;
+}
+
+const device = (row: DeviceRow): PushDevice => ({
+  id: row.id,
+  name: row.name,
+  timeZone: row.time_zone,
+  endpoint: row.endpoint,
+  createdAt: row.created_at,
+  lastPushAt: row.last_push_at,
+});
+
+/** The hour of the day at `at` in a time zone (UTC when the zone is unknown). */
+export function localHour(timeZone: string, at: number): number {
+  const format = (zone: string) =>
+    Number(
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: zone,
+        hour: "numeric",
+        hourCycle: "h23",
+      }).format(at),
+    );
+  try {
+    return format(timeZone);
+  } catch {
+    return format("UTC");
+  }
+}
+
+export const quiet = (timeZone: string, at: number) => {
+  const hour = localHour(timeZone, at);
+  return hour >= QUIET_FROM || hour < QUIET_UNTIL;
+};
+
+/** A card's first line, without Markdown marks, short enough for a notification. */
+export function cardTitle(body: string): string {
+  const line =
+    body
+      .split("\n")
+      .map((l) => l.replace(/^#+\s*|[*_`>]|\[([^\]]*)\]\([^)]*\)/g, "$1").trim())
+      .find(Boolean) ?? "The Librarian has something for you";
+  return line.length > 120 ? `${line.slice(0, 117).trimEnd()}…` : line;
+}
+
+async function deliver(env: Env, row: DeviceRow, notice: Notice, vapid: VapidKey) {
+  const status = await sendPush(
+    { endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth },
+    notice,
+    vapid,
+    env.WEB_ORIGIN,
+    pushService,
+  );
+  if (status === 404 || status === 410) {
+    // The browser unsubscribed or the subscription expired: it will not take another.
+    await env.DB.prepare("DELETE FROM push_devices WHERE id = ?").bind(row.id).run();
+  } else if (status >= 200 && status < 300) {
+    await env.DB.prepare("UPDATE push_devices SET last_push_at = ? WHERE id = ?")
+      .bind(now(), row.id)
+      .run();
+  }
+  return status;
+}
+
+/** The cron step `push`: one push per user at most every 24 hours (decision 490). */
+export async function sendDuePushes(env: Env, at = now()): Promise<Record<string, number>> {
+  const vapidPromise = key(env);
+  if (!vapidPromise) return { sent: 0, gone: 0 };
+  const vapid = await vapidPromise;
+  const { results: users } = await env.DB.prepare(
+    `SELECT DISTINCT d.user_id AS id FROM push_devices d
+     JOIN memberships m ON m.user_id = d.user_id
+     WHERE json_extract(m.settings, '$.pushNotifications') = 1`,
+  ).all<{ id: string }>();
+  let sent = 0;
+  let gone = 0;
+  for (const { id } of users) {
+    const newest = await env.DB.prepare(
+      // The same cards as the sidebar's number: new ones, not the changes card (decision 528).
+      `SELECT body, created_at, (SELECT COUNT(*) FROM cards WHERE user_id = ?1 AND state = 'new' AND kind != 'changes' AND deleted_at IS NULL) AS count
+       FROM cards WHERE user_id = ?1 AND state = 'new' AND kind != 'changes' AND deleted_at IS NULL
+       ORDER BY created_at DESC LIMIT 1`,
+    )
+      .bind(id)
+      .first<{ body: string; created_at: number; count: number }>();
+    if (!newest) continue;
+    const { results: devices } = await env.DB.prepare(
+      "SELECT * FROM push_devices WHERE user_id = ?",
+    )
+      .bind(id)
+      .all<DeviceRow>();
+    const awake = devices.filter((d) => !quiet(d.time_zone, at));
+    if (!awake.length) continue;
+    // The claim is one conditional write, so a second run (or the cron beside "Run now") finds
+    // the day's push taken and sends nothing.
+    await env.DB.prepare("INSERT OR IGNORE INTO push_sends (user_id) VALUES (?)").bind(id).run();
+    const claim = await env.DB.prepare(
+      `UPDATE push_sends SET last_push_at = ?1, last_card_at = ?2
+       WHERE user_id = ?3 AND (last_push_at IS NULL OR last_push_at <= ?4)
+         AND (last_card_at IS NULL OR last_card_at < ?2)`,
+    )
+      .bind(at, newest.created_at, id, at - PUSH_EVERY_MS)
+      .run();
+    if (claim.meta.changes !== 1) continue;
+    const others = newest.count - 1;
+    const notice: Notice = {
+      title: cardTitle(newest.body),
+      body:
+        others > 0
+          ? `and ${others} more ${others === 1 ? "card" : "cards"} on the Bulletin`
+          : "On the Bulletin",
+      navigate: `${env.WEB_ORIGIN}/bulletin`,
+      badge: newest.count,
+    };
+    for (const row of awake) {
+      const status = await deliver(env, row, notice, vapid).catch(() => 0);
+      if (status === 404 || status === 410) gone++;
+      else if (status >= 200 && status < 300) sent++;
+    }
+  }
+  return { sent, gone };
+}
+
+export const push = new Hono<AppEnv>();
+
+push.get("/key", async (c) => {
+  const vapid = key(c.env);
+  return c.json({ publicKey: vapid ? (await vapid).publicKey : null } satisfies PushKey);
+});
+
+push.get("/devices", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    "SELECT * FROM push_devices WHERE user_id = ? ORDER BY created_at",
+  )
+    .bind(c.var.userId)
+    .all<DeviceRow>();
+  return c.json({ devices: results.map(device) });
+});
+
+push.post("/devices", async (c) => {
+  const body = NewPushDevice.safeParse(await c.req.json().catch(() => null));
+  if (!body.success) return c.json({ error: "invalid request", issues: body.error.issues }, 400);
+  const { endpoint, keys: subscription, timeZone, name } = body.data;
+  const at = now();
+  // A subscription belongs to the browser: signing in as someone else on it moves it over.
+  await c.env.DB.prepare(
+    `INSERT INTO push_devices (id, user_id, endpoint, p256dh, auth, time_zone, name, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT (endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh,
+       auth = excluded.auth, time_zone = excluded.time_zone, name = excluded.name`,
+  )
+    .bind(
+      newId(),
+      c.var.userId,
+      endpoint,
+      subscription.p256dh,
+      subscription.auth,
+      timeZone,
+      name,
+      at,
+    )
+    .run();
+  const row = await c.env.DB.prepare("SELECT * FROM push_devices WHERE endpoint = ?")
+    .bind(endpoint)
+    .first<DeviceRow>();
+  return c.json(device(row as DeviceRow), 201);
+});
+
+push.delete("/devices/:id", async (c) => {
+  const done = await c.env.DB.prepare("DELETE FROM push_devices WHERE id = ? AND user_id = ?")
+    .bind(c.req.param("id"), c.var.userId)
+    .run();
+  if (done.meta.changes !== 1) return c.json({ error: "no such device" }, 404);
+  return c.body(null, 204);
+});
+
+push.post("/devices/:id/test", async (c) => {
+  const vapid = key(c.env);
+  if (!vapid) return c.json({ error: "Push notifications are not set up here." }, 503);
+  const row = await c.env.DB.prepare("SELECT * FROM push_devices WHERE id = ? AND user_id = ?")
+    .bind(c.req.param("id"), c.var.userId)
+    .first<DeviceRow>();
+  if (!row) return c.json({ error: "no such device" }, 404);
+  const status = await deliver(
+    c.env,
+    row,
+    {
+      title: "A test from the Library",
+      body: "Pushes reach this device. The Bulletin's come at most once a day.",
+      navigate: `${c.env.WEB_ORIGIN}/bulletin`,
+    },
+    await vapid,
+  ).catch(() => 0);
+  return c.json({ delivered: status >= 200 && status < 300, status } satisfies PushTest);
+});

@@ -835,7 +835,7 @@ export function MembershipPage({ api }: { api: Api }) {
           <OwnerMemorySection api={api} />
           <InterestProfileSection api={api} />
           <LibrarianRunsSection api={api} />
-          <ThisDeviceSection />
+          <ThisDeviceSection api={api} pushOn={push} />
           <section aria-labelledby="shortcuts" id="shortcuts-section" className="settings-section">
             <h2 id="shortcuts">Keyboard shortcuts</h2>
             <p className="muted">

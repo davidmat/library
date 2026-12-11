@@ -19,6 +19,7 @@ import { onLaunchedFiles } from "./launch";
 import { OutboxNotice, SignOutCheck, useOutbox, useWaitingCount } from "./OutboxNotice";
 import { removeOfflineCopies, useKeepReadingShelf, useOnline } from "./offline";
 import { discard } from "./outbox";
+import { setBadge } from "./push";
 import { UpdateNotice } from "./UpdateNotice";
 import { Lockup, Wordmark } from "./Wordmark";
 
@@ -246,6 +247,10 @@ export function Shell({
   const [saving, setSaving] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const counts = useCounts(api, me);
+  // The app badge is the number of new Bulletin cards (decision 528).
+  useEffect(() => {
+    if (counts.cards !== undefined) setBadge(counts.cards);
+  }, [counts.cards]);
   const online = useOnline();
   useKeepReadingShelf(api, me?.id ?? null);
   useOutbox(api, me?.id ?? null);

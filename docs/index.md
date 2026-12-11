@@ -17,7 +17,7 @@ These pages are the `docs/` folder of [davidmat/library](https://github.com/davi
 | [Test corpus](test-corpus.md) | The rules of the extraction test corpus |
 | [Periodicals as a feed reader](periodicals-reader.md) | The analysis and specification for reading whole articles in Periodicals (planned) |
 | [Feed corpus](feed-corpus.md) | The real feeds the Periodicals parser is tested against |
-| [Modern web standards](web-standards.md) | The analysis and specification for installing the app, offline reading, sharing and push (planned) |
+| [Modern web standards](web-standards.md) | The analysis and specification for installing the app, offline reading, sharing and push, and what was built |
 | [Model test bench](test-bench.md) | The bench that compares models on every AI task, and its recorded runs |
 | [Cloud setup](cloud-setup.md) | The cloud environment's settings and session prompts |
 | [Connect an assistant](assistants.md) | The Ink & Wit connector for Claude and ChatGPT, and the Agent Skill that goes with it |

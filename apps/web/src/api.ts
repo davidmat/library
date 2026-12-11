@@ -68,6 +68,7 @@ import {
   MembershipCard,
   type MembershipUpdate,
   type NewOwnerMemory,
+  type NewPushDevice,
   Note,
   OwnerMemory,
   OwnerMemoryList,
@@ -81,6 +82,10 @@ import {
   Pitch,
   PitchList,
   type ProgressUpdate,
+  PushDevice,
+  PushDeviceList,
+  PushKey,
+  PushTest,
   SaveResponse,
   type SearchQuery,
   SearchResponse,
@@ -219,6 +224,12 @@ export interface Api {
   addMemory(body: NewOwnerMemory): Promise<OwnerMemory>;
   updateMemory(id: string, body: OwnerMemoryUpdate): Promise<OwnerMemory>;
   deleteMemory(id: string): Promise<void>;
+  /** The key a browser subscribes to pushes with (decision 528); null where pushes are not set up. */
+  pushKey(): Promise<PushKey>;
+  pushDevices(): Promise<PushDeviceList>;
+  addPushDevice(body: NewPushDevice): Promise<PushDevice>;
+  removePushDevice(id: string): Promise<void>;
+  testPushDevice(id: string): Promise<PushTest>;
   webmcpSave(body: WebMcpSave): Promise<WebMcpSaved>;
   webmcpHighlight(itemId: string, body: WebMcpHighlight): Promise<WebMcpHighlighted>;
   webmcpNote(itemId: string, body: WebMcpNote): Promise<WebMcpNoted>;
@@ -624,6 +635,21 @@ export function createApi(
     },
     async deleteMemory(memoryId) {
       await unwrap(client.DELETE("/memories/{id}", id(memoryId)));
+    },
+    async pushKey() {
+      return PushKey.parse(await unwrap(client.GET("/push/key")));
+    },
+    async pushDevices() {
+      return PushDeviceList.parse(await unwrap(client.GET("/push/devices")));
+    },
+    async addPushDevice(body) {
+      return PushDevice.parse(await unwrap(client.POST("/push/devices", { body: json(body) })));
+    },
+    async removePushDevice(deviceId) {
+      await unwrap(client.DELETE("/push/devices/{id}", id(deviceId)));
+    },
+    async testPushDevice(deviceId) {
+      return PushTest.parse(await unwrap(client.POST("/push/devices/{id}/test", id(deviceId))));
     },
     async connectors() {
       return ConnectorList.parse(await unwrap(client.GET("/connectors")));

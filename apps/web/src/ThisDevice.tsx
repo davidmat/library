@@ -2,13 +2,18 @@
  * Membership's "This device" (epic #131, part 1; decision 521): whether the Library is installed
  * here, with Install where the browser lets a page offer it and one line on how elsewhere. The
  * app never offers to install by itself; this section is the only place. Below it, what is kept
- * for reading offline (part 3, decision 525), with "Remove offline copies".
+ * for reading offline (part 3, decision 525), with "Remove offline copies", and notifications for
+ * the Bulletin with the devices that receive them (part 6, decision 528).
  */
+import type { PushDevice } from "@library/schema";
 import { useCallback, useEffect, useState } from "react";
+import type { Api } from "./api";
 import { isStandalone, useInstall } from "./install";
 import { formatBytes, inSafariTab, removeOfflineCopies, type Storage, storageUse } from "./offline";
+import { currentSubscription, pushSupport, turnOff, turnOn } from "./push";
 
-export function ThisDeviceSection() {
+/** `pushOn`: the account's "At most one push notification a day" (decision 39), the switch for all devices. */
+export function ThisDeviceSection({ api, pushOn }: { api: Api; pushOn: boolean }) {
   const install = useInstall();
   return (
     <section aria-labelledby="this-device" id="this-device-section" className="settings-section">
@@ -25,6 +30,7 @@ export function ThisDeviceSection() {
       ) : (
         <p>Install the Library to open it from the Dock or the Home Screen. {install.hint}</p>
       )}
+      <Notifications api={api} pushOn={pushOn} />
       <OfflineCopies />
     </section>
   );
@@ -64,6 +70,135 @@ function OfflineCopies() {
         Remove offline copies
       </button>
       {removed ? <p role="status">Offline copies removed. The app itself stays.</p> : null}
+    </div>
+  );
+}
+
+function Notifications({ api, pushOn }: { api: Api; pushOn: boolean }) {
+  const support = pushSupport(globalThis as never, isStandalone());
+  const [devices, setDevices] = useState<PushDevice[] | null>(null);
+  const [setUp, setSetUp] = useState(true);
+  const [here, setHere] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const [list, key, subscription] = await Promise.all([
+      api.pushDevices(),
+      api.pushKey(),
+      currentSubscription().catch(() => null),
+    ]);
+    setDevices(list.devices);
+    setSetUp(key.publicKey !== null);
+    setHere(subscription?.endpoint ?? null);
+  }, [api]);
+  useEffect(() => {
+    load().catch(() => setDevices([]));
+  }, [load]);
+  const mine = devices?.find((device) => device.endpoint === here) ?? null;
+
+  async function toggle(on: boolean) {
+    setBusy(true);
+    setStatus(null);
+    try {
+      if (on) {
+        const result = await turnOn(api);
+        if (result.state === "denied")
+          setStatus("Notifications are blocked for the Library in this browser’s settings.");
+        else if (result.state === "not-set-up") setSetUp(false);
+        else setStatus("Notifications are on for this device.");
+      } else {
+        await turnOff(api, devices ?? []);
+        setStatus("Notifications are off for this device.");
+      }
+      await load();
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="push-setting">
+      <h3>Notifications</h3>
+      <p>
+        One notification a day at most, when the Librarian has a new Bulletin card, and none between
+        22:00 and 08:00 where the device is. The app’s icon shows how many cards are new.
+      </p>
+      {pushOn ? null : (
+        <p className="muted">
+          Nothing is sent while “At most one push notification a day”, under The Librarian above, is
+          off.
+        </p>
+      )}
+      {!setUp ? (
+        <p className="muted">Notifications are not set up on this server yet.</p>
+      ) : support === "home-screen-only" ? (
+        <p className="muted">
+          On iPhone and iPad, notifications work in the installed app: add the Library to the Home
+          Screen, open it from there, and turn them on in this section.
+        </p>
+      ) : support === "unsupported" ? (
+        <p className="muted">This browser cannot show notifications from the Library.</p>
+      ) : (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={mine !== null}
+            disabled={busy || devices === null}
+            onChange={(event) => void toggle(event.target.checked)}
+          />{" "}
+          Notify me on this device
+        </label>
+      )}
+      {devices && devices.length > 0 ? (
+        <ul className="push-devices" aria-label="Devices that receive notifications">
+          {devices.map((device) => (
+            <li key={device.id}>
+              <span>
+                {device.name}
+                {device.endpoint === here ? " (this device)" : ""}
+                <span className="muted">
+                  {" "}
+                  ·{" "}
+                  {device.lastPushAt
+                    ? `last notified ${new Date(device.lastPushAt).toLocaleDateString()}`
+                    : "not notified yet"}
+                </span>
+              </span>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  const sent = await api.testPushDevice(device.id).catch(() => null);
+                  setStatus(
+                    sent?.delivered
+                      ? `A test was sent to ${device.name}.`
+                      : `The test could not be sent to ${device.name}.`,
+                  );
+                  await load().catch(() => {});
+                }}
+              >
+                Send a test
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                aria-label={`Remove ${device.name}`}
+                onClick={async () => {
+                  if (device.endpoint === here) await turnOff(api, devices).catch(() => {});
+                  else await api.removePushDevice(device.id).catch(() => {});
+                  setStatus(`${device.name} no longer gets notifications.`);
+                  await load().catch(() => {});
+                }}
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {status ? <p role="status">{status}</p> : null}
     </div>
   );
 }

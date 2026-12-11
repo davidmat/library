@@ -1131,6 +1131,9 @@ describe("nothing can post to an external platform", () => {
       // Every outbound request is a read: no method other than GET or HEAD is ever named.
       if (/\bfetch\(|\.fetch\(|fetchImpl\b/.test(text))
         callers.push(file.replace(/^.*\/(src\/)/, "$1"));
+      // Web Push posts only to the push service of the owner's own browser, at the address that
+      // browser gave (decision 528): a notification to the owner, never a post anywhere.
+      if (/\/src\/web-push\.ts$/.test(file)) continue;
       for (const [, method] of text.matchAll(/method:\s*"([A-Z]+)"/g))
         expect(["GET", "HEAD"], `${file} sends a ${method} request`).toContain(method);
     }
