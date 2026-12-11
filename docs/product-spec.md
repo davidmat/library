@@ -1,6 +1,6 @@
 # Product specification
 
-Last updated: 09/12/2026
+Last updated: 11/12/2026
 
 ## Purpose
 
@@ -28,6 +28,7 @@ Use these names in code, API and UI. Plain words for core actions; the library a
 
 | Term | Meaning |
 |---|---|
+| Ink & Wit | The app's name (decision 570), with the tagline "Read widely. Think for yourself." Ink is the published world the owner collects; wit is what they make of it. "Library" stays the name of the shelves and of the code. How to use the name is in [brand.md](brand.md) |
 | Item | Anything saved: article, video, audio, tweet thread, PDF, EPUB, repo or tool |
 | Save | The one-tap act of adding an item |
 | Add | The dialog and the drag and drop that save links and files in the web app |

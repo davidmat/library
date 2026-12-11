@@ -6,6 +6,7 @@ const pages = [
   { text: "Product spec", link: "/product-spec" },
   { text: "Architecture", link: "/architecture" },
   { text: "Data model", link: "/data-model" },
+  { text: "Brand guide", link: "/brand" },
   { text: "Design system", link: "/design-system" },
   { text: "Design review", link: "/design-review" },
   { text: "Decisions", link: "/decisions" },
@@ -20,8 +21,8 @@ const pages = [
 ];
 
 export default defineConfig({
-  title: "Library docs",
-  description: "What the Library does, how it is built and why.",
+  title: "Ink & Wit docs",
+  description: "What Ink & Wit does, how it is built and why.",
   outDir: "./dist",
   // GitHub Pages serves the site under /library/; the Docs workflow passes that in.
   base: process.env.DOCS_BASE ?? "/",
