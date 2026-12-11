@@ -20,14 +20,15 @@ export function pendingStatements(
   reason: string,
   at: number,
 ): D1PreparedStatement[] {
-  // A page still waiting for its house-style rewrite (decision 563) keeps that reason.
+  // A page whose house-style rewrite is not done (decision 563) keeps that reason, even while a
+  // run has it: the run's end clears it once the page passes (`giveBackUnfinishedStyle`).
   return [
     db
       .prepare(
         `INSERT INTO encyclopedia_pending (id, user_id, target_type, target_id, reason, created_at)
          VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT (user_id, target_type, target_id)
-         DO UPDATE SET reason = CASE WHEN encyclopedia_pending.reason = 'style' AND encyclopedia_pending.taken_at IS NULL
+         DO UPDATE SET reason = CASE WHEN encyclopedia_pending.reason = 'style'
              THEN 'style' ELSE excluded.reason END,
            created_at = excluded.created_at, taken_at = NULL, given_back = 0`,
       )
@@ -129,8 +130,10 @@ export async function givePendingBack(
 
 /**
  * A house-style mark (decision 563) is done only when its page no longer talks about the library.
- * After a compile run ends done, marks whose page still does are given back (counted, so a page
- * the Librarian cannot fix stops after `MAX_GIVE_BACKS` runs). Returns the pages given back.
+ * After a compile run ends done, a mark whose page passes loses the reason (`RESTYLED`); one whose
+ * page still fails is given back (counted, so a page the Librarian cannot fix stops after
+ * `MAX_GIVE_BACKS` runs), or, if new material marked the page again meanwhile, stays as it is.
+ * Returns the pages left unfinished.
  */
 export async function giveBackUnfinishedStyle(
   db: D1Database,
@@ -141,25 +144,44 @@ export async function giveBackUnfinishedStyle(
   if (!ids.length) return [];
   const { results } = await db
     .prepare(
-      `SELECT m.id, p.id AS page_id, p.title, p.summary, p.body FROM encyclopedia_pending m
+      `SELECT m.id, m.taken_at, p.id AS page_id, p.title, p.summary, p.body FROM encyclopedia_pending m
        JOIN pages p ON p.id = m.target_id AND p.user_id = m.user_id
-       WHERE m.user_id = ? AND m.taken_at = ? AND m.reason = 'style' AND m.target_type = 'page'
+       WHERE m.user_id = ? AND m.reason = 'style' AND m.target_type = 'page'
          AND p.deleted_at IS NULL AND p.status = 'active'
          AND m.id IN (${ids.map(() => "?").join(", ")})`,
     )
-    .bind(userId, takenAt, ...ids)
-    .all<{ id: string; page_id: string; title: string; summary: string | null; body: string }>();
-  const left = results.filter(
-    (r) => aboutLibraryIn(`# ${r.title}\n\n${r.summary ?? ""}\n\n${r.body}`).length > 0,
-  );
+    .bind(userId, ...ids)
+    .all<{
+      id: string;
+      taken_at: number | null;
+      page_id: string;
+      title: string;
+      summary: string | null;
+      body: string;
+    }>();
+  const fails = (r: { title: string; summary: string | null; body: string }) =>
+    aboutLibraryIn(`# ${r.title}\n\n${r.summary ?? ""}\n\n${r.body}`).length > 0;
+  const left = results.filter(fails);
+  const done = results.filter((r) => !fails(r));
+  if (done.length)
+    await db
+      .prepare(
+        `UPDATE encyclopedia_pending SET reason = ? WHERE user_id = ? AND reason = 'style'
+         AND id IN (${done.map(() => "?").join(", ")})`,
+      )
+      .bind(RESTYLED, userId, ...done.map((r) => r.id))
+      .run();
   await givePendingBack(
     db,
     userId,
-    left.map((r) => r.id),
+    left.filter((r) => r.taken_at === takenAt).map((r) => r.id),
     takenAt,
   );
   return left.map((r) => r.page_id);
 }
+
+/** The reason a house-style mark takes once its page passes, so a later mark is an ordinary one. */
+export const RESTYLED = "restyled";
 
 /**
  * Items saved before the Encyclopedia existed were never marked, so the compile run never took

@@ -732,12 +732,16 @@ describe("pages written before the house style (decision 563)", () => {
       .first<{ id: string }>();
     const id = mark?.id ?? "";
     const state = () =>
-      env.DB.prepare("SELECT taken_at, given_back FROM encyclopedia_pending WHERE id = ?")
+      env.DB.prepare("SELECT taken_at, given_back, reason FROM encyclopedia_pending WHERE id = ?")
         .bind(id)
-        .first<{ taken_at: number | null; given_back: number }>();
+        .first<{ taken_at: number | null; given_back: number; reason: string }>();
     await takePending(env.DB, userId, [id], 100);
     expect(await giveBackUnfinishedStyle(env.DB, userId, [id], 100)).toEqual([created.pageId]);
-    expect(await state()).toEqual({ taken_at: null, given_back: 1 });
+    expect(await state()).toEqual({ taken_at: null, given_back: 1, reason: "style" });
+    // New material on the page while a run has the mark does not take the house style away.
+    await takePending(env.DB, userId, [id], 150);
+    await env.DB.batch(pendingStatements(env.DB, userId, "page", created.pageId, "comment", 160));
+    expect(await state()).toEqual({ taken_at: null, given_back: 0, reason: "style" });
     // Once the page is in the house style, the mark stays taken.
     await env.DB.prepare("UPDATE pages SET body = ? WHERE id = ?")
       .bind(
@@ -747,7 +751,8 @@ describe("pages written before the house style (decision 563)", () => {
       .run();
     await takePending(env.DB, userId, [id], 200);
     expect(await giveBackUnfinishedStyle(env.DB, userId, [id], 200)).toEqual([]);
-    expect(await state()).toEqual({ taken_at: 200, given_back: 1 });
+    // Done: the mark stays taken and is an ordinary one from now on.
+    expect(await state()).toEqual({ taken_at: 200, given_back: 0, reason: "restyled" });
   });
 
   it("take a few rewrites per run, so new items still get through", async () => {
