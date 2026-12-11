@@ -1,5 +1,5 @@
 /**
- * Decision 563: migration 0037 marks every active page other than source pages, with a body, for
+ * Decision 563: migration 0037 marks every active page other than source and answer pages, with a body, for
  * a rewrite in the house style. An empty database is migrated to the one before, given pages of
  * several kinds and states and one existing mark, then migrated.
  */
@@ -41,6 +41,7 @@ beforeAll(async () => {
     page("concept", "concept", "active", 3, null),
     page("topic", "topic", "active", 2, null),
     page("source", "source", "active", 1, null),
+    page("answer", "answer", "active", 1, null),
     page("retired", "concept", "retired", 2, null),
     page("blank", "concept", "active", 0, null),
     page("deleted", "concept", "active", 2, T + 1),
@@ -55,7 +56,7 @@ beforeAll(async () => {
 });
 
 describe("migration 0037", () => {
-  it("marks only active pages with a body, other than source pages, and resets an existing mark", async () => {
+  it("marks only active pages with a body, other than source and answer pages, and resets an existing mark", async () => {
     const { results } = await db()
       .prepare(
         "SELECT target_id, reason, taken_at, given_back FROM encyclopedia_pending ORDER BY target_id",

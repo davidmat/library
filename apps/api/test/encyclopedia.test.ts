@@ -755,6 +755,23 @@ describe("pages written before the house style (decision 563)", () => {
     expect(await state()).toEqual({ taken_at: 200, given_back: 0, reason: "restyled" });
   });
 
+  it("leave answers saved from Chat as the owner asked and Chat answered", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(
+      cookie,
+      "https://example.com/style-answer",
+      article("Link rot", ["Half of all links stop working within a decade."]),
+    );
+    const saved = await new EncyclopediaActions(env.DB, userId).createPage({
+      kind: "answer",
+      title: "What does the library say about link rot?",
+      summary: "Links stop working.",
+      body: `The sources in the library say links stop working within a decade [item:${itemId}].`,
+      reason: "test",
+    });
+    expect(saved).toMatchObject({ pageId: expect.any(String) });
+  });
+
   it("take a few rewrites per run, so new items still get through", async () => {
     const { id: userId } = await createUser();
     for (const n of [1, 2, 3])

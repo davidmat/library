@@ -24,6 +24,9 @@ import {
   replaceSection,
 } from "./text";
 
+/** Pages saved from Chat (decision 270): the owner's question and the answer as given. */
+const ANSWER_KIND = "answer";
+
 export type PageActionResult =
   | { ok: true; activityId: string; summary: string; pageId: string }
   | { error: string };
@@ -229,7 +232,9 @@ export class EncyclopediaActions {
     const title = input.title.trim();
     if (await this.titleTaken(input.kind, title))
       return { error: `a ${input.kind} page called “${title}” exists: revise it instead` };
+    // A saved Chat answer keeps the owner's question and the answer as given (decision 561).
     const { problems, sources } = await this.check(input.body, {
+      style: input.kind !== ANSWER_KIND,
       heading: `${input.title}\n\n${input.summary}`,
     });
     if (problemCount(problems)) return { error: describeProblems(problems) };
@@ -356,7 +361,7 @@ export class EncyclopediaActions {
     const english = next.english ?? true;
     const { problems, sources } = await this.check(next.body, {
       english,
-      style: english,
+      style: english && page.kind !== ANSWER_KIND,
       heading: `${next.title}\n\n${next.summary}`,
       before: `${page.title}\n\n${page.summary}\n\n${page.body}`,
     });
