@@ -10,10 +10,13 @@ import type { MiddlewareHandler } from "hono";
 import type { AppEnv } from "./auth";
 import { now, sha256Hex } from "./util";
 
-/** The changes the outbox may queue (docs/web-standards.md, "Changes made offline"). */
+/**
+ * The changes the outbox may queue that a repeat would apply twice (docs/web-standards.md,
+ * "Changes made offline"). Its `PUT`s (progress, shelf) set a value, so a repeat changes nothing
+ * and they keep no row: progress is the most frequent write in the app.
+ */
 const ROUTES: [method: string, path: RegExp][] = [
   ["POST", /^\/items$/],
-  ["PUT", /^\/items\/[^/]+\/(shelf|progress)$/],
   ["POST", /^\/items\/[^/]+\/highlights$/],
   ["DELETE", /^\/highlights\/[^/]+$/],
   ["POST", /^\/notes$/],

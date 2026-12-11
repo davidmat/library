@@ -91,18 +91,7 @@ describe("Idempotency-Key (decision 485)", () => {
       body: JSON.stringify({ body: "Kept once" }),
     });
     expect(patched.status).toBe(422);
-    const moved = await call(`/items/${itemId}/shelf`, {
-      method: "PUT",
-      cookie,
-      headers: { "Idempotency-Key": "k-other" },
-      body: JSON.stringify({ shelf: "done" }),
-    });
-    expect(moved.status).toBe(422);
     expect(await notes(id)).toBe(1);
-    const item = await env.DB.prepare("SELECT shelf FROM items WHERE id = ?")
-      .bind(itemId)
-      .first<{ shelf: string }>();
-    expect(item?.shelf).not.toBe("done");
   });
 
   it("does not keep a 5xx, so the repeat runs the change", async () => {
