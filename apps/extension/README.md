@@ -4,7 +4,7 @@ Chrome extension: one-click save with page capture, the post-save confirmation, 
 
 ## Install
 
-Each deploy attaches a build to its GitHub Actions run: `library-extension-production` (or `-staging`). Download it, unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. Sign in to the web app once in the same Chrome profile; the extension uses that session.
+Each deploy attaches a build to its GitHub Actions run: `inkandwit-extension-production` (or `-staging`). Download it, unzip it, open `chrome://extensions`, turn on Developer mode and choose **Load unpacked**. Sign in to the web app once in the same Chrome profile; the extension uses that session.
 
 ## Use
 

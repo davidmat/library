@@ -40,7 +40,7 @@ What the web cannot give on Apple devices: a place in the iOS share sheet. Safar
 
 Checked on `main` on 09/12/2026, before the build started. What each part has changed since is under "Built so far".
 
-- The web app is a static single-page app, served as Workers static assets by a Worker with no script (`apps/web/wrangler.jsonc`). The API is another origin on the same site (`api.library.davidmat.com`), called with the session cookie.
+- The web app is a static single-page app, served as Workers static assets by a Worker with no script (`apps/web/wrangler.jsonc`). The API is another origin on the same site (`api.inkandwit.app`), called with the session cookie.
 - A manifest existed (`apps/web/public/manifest.webmanifest`): name, start address, `display: standalone`, colours and the three icons that `scripts/icons.ts` draws (decision 350). It had no `id`, `scope`, description, shortcuts or screenshots. Part 1 replaced it with one written at build time (`apps/web/manifest.ts`).
 - There is no service worker. With no network the app does not open, and nothing is kept on the device.
 - After a deploy, a tab that was open before it can fail to open a screen it has not loaded yet: the screens are split into files named by their content, and the old files are gone from the server.

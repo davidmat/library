@@ -104,12 +104,12 @@ jobs:
         env:
           API_URL: ${{ inputs.api-url }}
           WEB_URL: ${{ inputs.web-url }}
-          OUT_DIR: dist/library-extension-${{ inputs.environment }}
+          OUT_DIR: dist/inkandwit-extension-${{ inputs.environment }}
         run: node build.ts
 
       - name: Attach the extension to this run
         uses: actions/upload-artifact@v6
         with:
-          name: library-extension-${{ inputs.environment }}
-          path: apps/extension/dist/library-extension-${{ inputs.environment }}
+          name: inkandwit-extension-${{ inputs.environment }}
+          path: apps/extension/dist/inkandwit-extension-${{ inputs.environment }}
           if-no-files-found: error
