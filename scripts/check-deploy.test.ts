@@ -9,7 +9,11 @@ function site(
   siteCommit = webCommit,
 ) {
   return async (input: string | URL | Request) => {
-    if (String(input) === "https://landing.test")
+    if (String(input) === "https://landing.test" || String(input) === "https://stage.landing.test")
+      return new Response(`<meta name="library-commit" content="${siteCommit}" />`, {
+        headers: String(input).includes("stage.") ? { "x-robots-tag": "noindex" } : {},
+      });
+    if (String(input) === "https://stage.unhidden.test")
       return new Response(`<meta name="library-commit" content="${siteCommit}" />`);
     if (String(input) === "https://bench.test/health")
       return Response.json({ ok: true, commit: benchCommit });
@@ -88,6 +92,17 @@ describe("check with the landing page", () => {
     await expect(check(...urls, site("abc", "abc", "abc", "abc", "old"), ...rest)).rejects.toThrow(
       /Landing page serves commit old/,
     );
+  });
+  it("passes when staging's copy says noindex", async () => {
+    await expect(
+      check(...urls, site("abc", "abc"), rest[0], rest[1], "https://stage.landing.test"),
+    ).resolves.toBeUndefined();
+  });
+
+  it("fails when staging's copy can be indexed", async () => {
+    await expect(
+      check(...urls, site("abc", "abc"), rest[0], rest[1], "https://stage.unhidden.test"),
+    ).rejects.toThrow(/X-Robots-Tag/);
   });
 });
 

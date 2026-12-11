@@ -5,7 +5,8 @@
  * 3. in a real browser, the web app loads and renders the API's commit, which proves the
  *    JavaScript loads and the browser can call the API (CORS included);
  * 4. the MCP Worker's and the model test bench's /health report the expected commit too;
- * 5. the landing page carries the commit in its library-commit meta tag, like the web app.
+ * 5. the landing page carries the commit in its library-commit meta tag, like the web app, and
+ *    sends noindex on staging only.
  * Retries for up to six minutes while new custom domains and certificates come up: the first
  * production deploy saw TLS fail for about two minutes while its certificate was issued.
  * Usage: node scripts/check-deploy.ts <api-url> <web-url> <commit> [mcp-url] [bench-url] [site-url]
@@ -47,6 +48,12 @@ export async function check(
     )?.[1];
     if (stamped !== commit)
       throw new Error(`Landing page serves commit ${stamped}, expected ${commit}`);
+    // Staging's copy is kept out of search engines by a host rule in apps/site/public/_headers
+    // (decision 591); production's must not be.
+    const staging = new URL(siteUrl).hostname.startsWith("stage.");
+    const robots = landing.headers.get("x-robots-tag") ?? "";
+    if (staging !== robots.includes("noindex"))
+      throw new Error(`Landing page sends X-Robots-Tag "${robots}" on ${siteUrl}`);
   }
 }
 
