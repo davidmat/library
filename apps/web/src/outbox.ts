@@ -195,10 +195,17 @@ export interface Flushed {
  * Sends the user's waiting changes in order, until the outbox is empty or something stops it.
  * One sender at a time: a second call waits for the first, then sends what is left.
  */
-export async function flush(options: SendOptions): Promise<Flushed> {
-  const run = () => sendAll(options);
+export function flush(options: SendOptions): Promise<Flushed> {
+  return locked(() => sendAll(options));
+}
+
+/**
+ * Runs `run` while no sender is at work: a change that is rewritten or dropped here cannot be
+ * halfway out to the API.
+ */
+export function locked<T>(run: () => Promise<T>): Promise<T> {
   const locks = (globalThis as { navigator?: { locks?: LockManager } }).navigator?.locks;
-  return locks ? locks.request(LOCK, run) : run();
+  return locks ? (locks.request(LOCK, run) as Promise<T>) : run();
 }
 
 async function sendAll({ api, user, send }: SendOptions): Promise<Flushed> {
@@ -206,16 +213,6 @@ async function sendAll({ api, user, send }: SendOptions): Promise<Flushed> {
   let sentAny = false;
   const base = api.replace(/\/$/, "");
   if (!(await waiting(user)).length) return { stopped: "done", results };
-  // The changes go only to the account they were made in: if the session now belongs to someone
-  // else (or to no one), they wait for their own user to sign in again.
-  try {
-    const me = await send(new Request(`${base}/me`, { credentials: "include", cache: "no-store" }));
-    if (!me.ok) return { stopped: me.status === 401 ? "signed-out" : "later", results };
-    const who = ((await me.json().catch(() => null)) as { id?: unknown } | null)?.id;
-    if (who !== user) return { stopped: "signed-out", results };
-  } catch {
-    return { stopped: "offline", results };
-  }
   try {
     for (;;) {
       const [change] = await waiting(user);
@@ -228,7 +225,9 @@ async function sendAll({ api, user, send }: SendOptions): Promise<Flushed> {
         results.set(change.key, { state: "refused", status: 404, error: "not found" });
         continue;
       }
-      const headers = new Headers({ "Idempotency-Key": change.key });
+      // The changes go only to the account they were made in: the API answers 401 when the
+      // session now belongs to someone else, and they wait for their own user to sign in again.
+      const headers = new Headers({ "Idempotency-Key": change.key, "Library-User": user });
       if (body !== null) headers.set("Content-Type", "application/json");
       let response: Response;
       try {

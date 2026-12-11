@@ -27,6 +27,7 @@ import {
   forgetRefused,
   isWaiting,
   keepOnly,
+  locked,
   OUTBOX_SENT,
   put,
   realId,
@@ -66,6 +67,8 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
     notes.set(note.id, note);
     return note;
   };
+  // Items the app has opened, so a shelf move or progress made offline answers without a fetch.
+  const items = new Map<string, Item>();
 
   async function sendNow(): Promise<Map<string, Sent>> {
     if (!user) return new Map();
@@ -142,8 +145,30 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
     }
   }
 
-  async function itemAsWillBe(id: string, apply: (item: Item) => Item): Promise<Item> {
-    return apply(await inner.getItem(id));
+  /**
+   * The item with a change applied, for the screens while the change waits. The change is queued
+   * whether or not the item can be found: an item never opened here and not kept offline answers
+   * with only the changed fields, which is all `getItem` and the lists read from it.
+   */
+  async function itemAsWillBe(
+    id: string,
+    changed: Partial<Item>,
+    apply: (item: Item) => Item,
+  ): Promise<Item> {
+    const known = items.get(id) ?? (await inner.getItem(id).catch(() => undefined));
+    return known ? apply(known) : ({ id, ...changed } as Item);
+  }
+
+  /**
+   * Changes a waiting creation while no sender is at work. `undefined` when it is no longer
+   * waiting (it was sent meanwhile): the caller then changes the real thing.
+   */
+  function whileWaiting<T>(id: string, change: (created: Change) => Promise<T>) {
+    if (!isWaiting(id)) return Promise.resolve(undefined);
+    return locked(async () => {
+      const created = await queuedCreate(id);
+      return created ? { done: await change(created) } : undefined;
+    });
   }
 
   const outbox: OutboxControl = {
@@ -252,13 +277,19 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
     async editNote(noteId, body) {
       if (!user) return remember(await inner.editNote(noteId, body));
       const before = notes.get(noteId);
-      const created = await queuedCreate(noteId);
-      if (created) {
-        // Still waiting to be made: the waiting note changes, and nothing more is sent.
+      // Still waiting to be made: the waiting note changes, and nothing more is sent. It gets a
+      // new key, as its body is no longer the one any earlier try was sent with.
+      const rewritten = await whileWaiting(noteId, async (created) => {
         const shown = { ...(created.shown as Note), body, updatedAt: Date.now() };
-        await put({ ...created, body: { ...(created.body as CreateNote), body }, shown });
-        return remember(shown);
-      }
+        await put({
+          ...created,
+          key: crypto.randomUUID(),
+          body: { ...(created.body as CreateNote), body },
+          shown,
+        });
+        return shown;
+      });
+      if (rewritten) return remember(rewritten.done);
       const id = (await realId(noteId)) ?? noteId;
       const shown: Note = before
         ? { ...before, id, body, updatedAt: Date.now() }
@@ -290,7 +321,7 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
 
     async deleteNote(noteId) {
       if (!user) return inner.deleteNote(noteId);
-      if (await queuedCreate(noteId)) return dropAll(noteId);
+      if (await whileWaiting(noteId, () => dropAll(noteId))) return;
       const id = (await realId(noteId)) ?? noteId;
       const note = notes.get(noteId);
       await queue(
@@ -314,8 +345,7 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
 
     async deleteHighlight(highlightId) {
       if (!user) return inner.deleteHighlight(highlightId);
-      const created = await queuedCreate(highlightId);
-      if (created) return dropAll(highlightId);
+      if (await whileWaiting(highlightId, () => dropAll(highlightId))) return;
       const id = (await realId(highlightId)) ?? highlightId;
       await queue(
         {
@@ -343,9 +373,20 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
           subject: itemId,
           label: "Reading progress",
         },
-        (body) => Item.parse(body),
+        (body) => {
+          const item = Item.parse(body);
+          items.set(itemId, item);
+          return item;
+        },
         () =>
-          itemAsWillBe(itemId, (item) => ({ ...item, progress: update.progress ?? item.progress })),
+          itemAsWillBe(
+            itemId,
+            update.progress === undefined ? {} : { progress: update.progress },
+            (item) => ({
+              ...item,
+              progress: update.progress ?? item.progress,
+            }),
+          ),
         "progress",
       );
     },
@@ -361,14 +402,22 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
           subject: itemId,
           label: `Moving an item to ${shelf === "stacks" ? "the Stacks" : shelf === "done" ? "Done" : shelf === "reference" ? "Reference" : "Reading"}`,
         },
-        (body) => Item.parse(body),
-        () => itemAsWillBe(itemId, (item) => ({ ...item, shelf, shelfChangedAt: Date.now() })),
+        (body) => {
+          const item = Item.parse(body);
+          items.set(itemId, item);
+          return item;
+        },
+        () => {
+          const changed = { shelf, shelfChangedAt: Date.now() };
+          return itemAsWillBe(itemId, changed, (item) => ({ ...item, ...changed }));
+        },
         "shelf",
       );
     },
 
     async getItem(itemId) {
       const item = await inner.getItem(itemId);
+      items.set(itemId, item);
       if (!user) return item;
       let shown = item;
       for (const change of await waiting(user).catch(() => []))

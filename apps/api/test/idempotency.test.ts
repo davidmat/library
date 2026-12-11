@@ -31,6 +31,26 @@ async function notes(userId: string) {
 }
 
 describe("Idempotency-Key (decision 485)", () => {
+  it("refuses a change made for another account than the session's (Library-User)", async () => {
+    const { id, cookie, itemId } = await setup();
+    const other = await call("/notes", {
+      method: "POST",
+      cookie,
+      headers: { "Idempotency-Key": "k-other", "Library-User": "someone-else" },
+      body: JSON.stringify({ targetType: "item", targetId: itemId, body: "Not mine" }),
+    });
+    expect(other.status).toBe(401);
+    expect(await notes(id)).toBe(0);
+    const mine = await call("/notes", {
+      method: "POST",
+      cookie,
+      headers: { "Idempotency-Key": "k-other", "Library-User": id },
+      body: JSON.stringify({ targetType: "item", targetId: itemId, body: "Not mine" }),
+    });
+    expect(mine.status).toBe(201);
+    expect(await notes(id)).toBe(1);
+  });
+
   it("applies a change sent twice once and answers both the same", async () => {
     const { id, cookie, itemId } = await setup();
     const first = await note(cookie, itemId, "k-twice");

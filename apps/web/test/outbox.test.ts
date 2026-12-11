@@ -77,6 +77,13 @@ async function waitingChanges(page: Page) {
   );
 }
 
+/** Whether a sender holds the outbox's lock. */
+function sending(page: Page) {
+  return page.evaluate(async () =>
+    (await navigator.locks.query()).held?.some((lock) => lock.name === "library-outbox"),
+  );
+}
+
 describe("changes made offline", () => {
   it("shows a highlight and a note made offline as waiting, and sends each once", async () => {
     app.signIn("u1");
@@ -194,6 +201,9 @@ describe("changes made offline", () => {
       await context.setOffline(true);
       await page.getByRole("button", { name: /^Done/ }).first().click();
       await expect.poll(() => waitingChanges(page)).toBe(1);
+      // The try made while offline has ended before the network returns.
+      await page.waitForTimeout(300);
+      await expect.poll(() => sending(page)).toBe(false);
       await context.setOffline(false);
       await page.getByText("1 change could not be applied").waitFor({ timeout: 15_000 });
       expect(changes().filter((c) => c.path === "/items/a1/shelf")).toHaveLength(1);
@@ -224,11 +234,10 @@ describe("changes made offline", () => {
       app.signIn(null);
       app.calls.length = 0;
       await context.setOffline(false);
-      // The outbox asks who is signed in before it sends, and keeps the change.
+      // The outbox tries, is told the session is gone, and keeps the change.
       await expect
-        .poll(() => app.calls.some((c) => c.path === "/me"), { timeout: 15_000 })
+        .poll(() => app.calls.some((c) => c.path === "/items/a1/highlights"), { timeout: 15_000 })
         .toBe(true);
-      expect(app.calls.filter((c) => c.path === "/items/a1/highlights")).toEqual([]);
       expect(await waitingChanges(page)).toBe(1);
       app.signIn("u1");
       await page.reload();
@@ -243,7 +252,10 @@ describe("changes made offline", () => {
       await context.setOffline(false);
       await page.goto(`${app.origin}/`);
       await expect.poll(() => waitingChanges(page), { timeout: 15_000 }).toBe(0);
-      expect(app.calls.filter((c) => c.path === "/items/a1/highlights")).toEqual([]);
+      // Any try the first user's page made was refused: nothing went into the other account.
+      expect(app.calls.filter((c) => c.path === "/items/a1/highlights" && !c.otherUser)).toEqual(
+        [],
+      );
     } finally {
       app.answer = undefined;
       await context.close();

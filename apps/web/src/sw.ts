@@ -198,7 +198,7 @@ async function apiRead(event: FetchEvent, request: Request, url: URL): Promise<R
     response = await fetch(request);
   } catch {
     const id = await currentUser();
-    // A read that asks for the network only (the outbox's check of who is signed in) gets none.
+    // A read that asks for the network only gets no kept answer.
     if (!id || request.cache === "no-store") return offline();
     const [answers, files] = userCaches(id);
     for (const name of [answers, files]) {

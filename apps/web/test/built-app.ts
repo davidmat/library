@@ -51,6 +51,8 @@ export interface ApiCall {
   body?: unknown;
   /** Answered with the kept answer of an earlier call with the same key. */
   replayed?: boolean;
+  /** Refused because it was made for another account than the one signed in (`Library-User`). */
+  otherUser?: boolean;
 }
 
 export interface BuiltApp {
@@ -163,7 +165,7 @@ export async function startBuiltApp(
     const headers = {
       "access-control-allow-origin": origin,
       "access-control-allow-credentials": "true",
-      "access-control-allow-headers": "content-type, idempotency-key",
+      "access-control-allow-headers": "content-type, idempotency-key, library-user",
       "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE",
       "content-type": "application/json",
       "access-control-expose-headers": "retry-after",
@@ -177,6 +179,14 @@ export async function startBuiltApp(
     if (typeof key === "string") entry.key = key;
     if (text) entry.body = JSON.parse(text) as unknown;
     app.calls.push(entry);
+    // The API refuses a change made for another account than the session's (decision 526).
+    const expected = request.headers["library-user"];
+    if (typeof expected === "string" && expected !== user) {
+      entry.otherUser = true;
+      return void response
+        .writeHead(401, headers)
+        .end(JSON.stringify({ error: "signed in as someone else" }));
+    }
     // The API keeps a key's answer (decision 485): a repeat gets it without a second change.
     const kept = typeof key === "string" ? keys.get(key) : undefined;
     if (kept) {
