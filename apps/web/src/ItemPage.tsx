@@ -1,5 +1,6 @@
 import { contentText, formatTime, ReaderView, type Selector } from "@library/reader";
 import { OUTBOX_SENT } from "./outbox";
+import { shareOut } from "./share";
 import "@library/reader/reader.css";
 import type { CreateCapture, Highlight, Item, ItemContent, Note } from "@library/schema";
 import { youtubeVideoId } from "@library/schema/urls";
@@ -80,6 +81,8 @@ export function ItemPage({
   const [content, setContent] = useState<ItemContent | null>(null);
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
+  // What "Share" did, said to a screen reader: the link was copied where there is no share sheet.
+  const [shared, setShared] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selector | null>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -841,6 +844,19 @@ export function ItemPage({
                 Open original
               </a>
             ) : null}
+            {canOpenOriginal ? (
+              <button
+                type="button"
+                onClick={() =>
+                  void shareOut({ title: item.title ?? item.url, url: item.url }).then(
+                    (done) => setShared(done === "copied" ? "Link copied." : null),
+                    fail,
+                  )
+                }
+              >
+                Share
+              </button>
+            ) : null}
             <button type="button" className="danger" onClick={() => void removeItem()}>
               Delete
             </button>
@@ -848,6 +864,11 @@ export function ItemPage({
         )}
       </nav>
       {error && <p role="alert">{error}</p>}
+      {shared ? (
+        <p className="visually-hidden" role="status">
+          {shared}
+        </p>
+      ) : null}
       {deleted ? (
         <p className="undo-notice" role="status">
           <span>Deleted “{item.title ?? item.url}”.</span>

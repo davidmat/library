@@ -12,6 +12,18 @@ export function linksIn(text: string): string[] {
   return [...new Set(found.map((link) => link.replace(/[),.;:!?\]]+$/, "")))];
 }
 
+/**
+ * What a share to `/share` fills the Add dialog with (decision 487): the links in its address,
+ * else in its text (Android apps often put the link there), else its title and text.
+ */
+export function sharedText(search: URLSearchParams): string {
+  const url = search.get("url") ?? "";
+  const text = search.get("text") ?? "";
+  const links = linksIn(`${url}\n${text}`);
+  if (links.length) return links.join("\n");
+  return [search.get("title") ?? "", text].filter((part) => part.trim()).join("\n");
+}
+
 /** Files the API takes: PDF and EPUB. */
 export function isDocument(file: File): boolean {
   return (

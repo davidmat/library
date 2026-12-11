@@ -10,10 +10,12 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { AddDialog } from "./AddDialog";
 import type { Api } from "./api";
 import { BuildInfo } from "./BuildInfo";
+import { sharedText } from "./capture";
 import { CHANGED } from "./events";
 import { SignIn } from "./Home";
 import { Icon, type IconName } from "./Icon";
 import { Failure } from "./Layout";
+import { onLaunchedFiles } from "./launch";
 import { OutboxNotice, SignOutCheck, useOutbox, useWaitingCount } from "./OutboxNotice";
 import { removeOfflineCopies, useKeepReadingShelf, useOnline } from "./offline";
 import { discard } from "./outbox";
@@ -277,12 +279,29 @@ export function Shell({
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes when the page changes.
   useEffect(() => setDrawer(false), [path]);
 
-  // `/share` is Add as an address (the app's "Add" shortcut): it opens the Add dialog.
+  // `/share` is Add as an address (the app's "Add" shortcut and its share target): it opens the
+  // Add dialog with what was shared filled in, and saves nothing until Save (decision 487).
+  const [addInitial, setAddInitial] = useState<{ text?: string; files?: File[]; save?: boolean }>(
+    {},
+  );
+  const [addKey, setAddKey] = useState(0);
   useEffect(() => {
-    if (me && path === "/share") setSaving(true);
+    if (!me || path !== "/share") return;
+    setAddInitial({ text: sharedText(new URLSearchParams(window.location.search)) });
+    setSaving(true);
   }, [me, path]);
+  // Files the installed app was asked to open (PDF, EPUB): uploaded as if dropped (decision 488).
+  useEffect(() => {
+    if (!me) return;
+    return onLaunchedFiles((files) => {
+      setAddInitial({ files, save: true });
+      setAddKey((k) => k + 1);
+      setSaving(true);
+    });
+  }, [me]);
   const closeAdd = () => {
     setSaving(false);
+    setAddInitial({});
     if (window.location.pathname === "/share") navigate("/");
   };
 
@@ -478,7 +497,9 @@ export function Shell({
         )}
         {children}
       </main>
-      {saving && me ? <AddDialog api={api} onClose={closeAdd} /> : null}
+      {saving && me ? (
+        <AddDialog key={addKey} api={api} onClose={closeAdd} initial={addInitial} />
+      ) : null}
       <UpdateNotice />
       <OutboxNotice api={api} user={me?.id ?? null} />
 

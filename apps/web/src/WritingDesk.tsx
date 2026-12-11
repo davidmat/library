@@ -1,8 +1,9 @@
 /**
  * The Writing desk (docs/product-spec.md, "The Publicist"): the Publicist's pitches, checked by
  * the Librarian, and the owner's drafts. A starter draft is written only when the owner asks.
- * Drafts leave by copy; marking one published records the owner's link and sends nothing.
+ * Drafts leave by copy or the share sheet; marking one published records the owner's link and sends nothing.
  */
+
 import {
   type Draft,
   type DraftCitation,
@@ -17,6 +18,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { Api } from "./api";
 import { Icon } from "./Icon";
 import { Dialog, Empty, Failure, Loading, PageHeader } from "./Layout";
+import { shareOut } from "./share";
 
 const DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
@@ -336,6 +338,17 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
       setStatus("Copied. Paste it where you publish.");
     });
   }
+  /** The share sheet with the draft's text where the browser has one; else copied. */
+  async function share() {
+    await run(async () => {
+      if (!draft) return;
+      const current = changed ? await api.updateDraft(draftId, { title, body, format }) : draft;
+      show(current);
+      const done = await shareOut({ title: current.title, text: exportDraft(current) });
+      if (done === "copied") setStatus("Copied. Paste it where you publish.");
+      if (done === "shared") setStatus("Shared.");
+    });
+  }
   async function publish(event: FormEvent) {
     event.preventDefault();
     await run(async () => {
@@ -385,6 +398,9 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
             </button>
             <button type="button" onClick={() => void copy()} disabled={blocked.length > 0}>
               Copy
+            </button>
+            <button type="button" onClick={() => void share()} disabled={blocked.length > 0}>
+              Share
             </button>
           </div>
         </form>
