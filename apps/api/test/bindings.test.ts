@@ -34,7 +34,8 @@ describe("bindings", () => {
       "0034_feed_reader.sql",
       "0035_published_on.sql",
       "0036_recall.sql",
-      "0037_page_style.sql",
+      "0037_idempotency.sql",
+      "0038_page_style.sql",
     ]);
   });
 

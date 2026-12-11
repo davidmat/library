@@ -46,6 +46,13 @@ const ALIASES: Record<string, string> = { getLayout: "layout", getMedia: "media"
 export interface ApiCall {
   method: string;
   path: string;
+  /** The request's `Idempotency-Key`, when it had one. */
+  key?: string;
+  body?: unknown;
+  /** Answered with the kept answer of an earlier call with the same key. */
+  replayed?: boolean;
+  /** Refused because it was made for another account than the one signed in (`Library-User`). */
+  otherUser?: boolean;
 }
 
 export interface BuiltApp {
@@ -60,7 +67,10 @@ export interface BuiltApp {
   calls: ApiCall[];
   /** Answers a route differently: return undefined to fall back to the fixtures. */
   answer?:
-    | ((method: string, path: string) => { status: number; body: unknown } | undefined)
+    | ((
+        method: string,
+        path: string,
+      ) => { status: number; body: unknown; headers?: Record<string, string> } | undefined)
     | undefined;
   browser: Browser;
   close(): Promise<void>;
@@ -141,6 +151,7 @@ export async function startBuiltApp(
     },
   };
 
+  const keys = new Map<string, { status: number; text: string }>();
   const body = (request: IncomingMessage) =>
     new Promise<string>((resolve) => {
       let text = "";
@@ -154,19 +165,49 @@ export async function startBuiltApp(
     const headers = {
       "access-control-allow-origin": origin,
       "access-control-allow-credentials": "true",
-      "access-control-allow-headers": "content-type, idempotency-key",
+      "access-control-allow-headers": "content-type, idempotency-key, library-user",
       "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE",
       "content-type": "application/json",
+      "access-control-expose-headers": "retry-after",
     };
     if (request.method === "OPTIONS") return void response.writeHead(204, headers).end();
     const url = new URL(request.url ?? "/", "http://x");
     const method = request.method ?? "GET";
-    app.calls.push({ method, path: url.pathname });
-    const send = (status: number, value?: unknown) =>
-      response.writeHead(status, headers).end(value === undefined ? "" : JSON.stringify(value));
     const text = await body(request);
+    const key = request.headers["idempotency-key"];
+    const entry: ApiCall = { method, path: url.pathname };
+    if (typeof key === "string") entry.key = key;
+    if (text) entry.body = JSON.parse(text) as unknown;
+    app.calls.push(entry);
+    // The API refuses a change made for another account than the session's (decision 526).
+    const expected = request.headers["library-user"];
+    if (typeof expected === "string" && expected !== user) {
+      entry.otherUser = true;
+      return void response
+        .writeHead(401, headers)
+        .end(JSON.stringify({ error: "signed in as someone else" }));
+    }
+    // The API keeps a key's answer (decision 485): a repeat gets it without a second change.
+    const kept = typeof key === "string" ? keys.get(key) : undefined;
+    if (kept) {
+      entry.replayed = true;
+      return void response.writeHead(kept.status, headers).end(kept.text);
+    }
+    const send = (status: number, value?: unknown, extra: Record<string, string> = {}) => {
+      const out = value === undefined ? "" : JSON.stringify(value);
+      if (typeof key === "string" && status < 500 && status !== 401 && !extra["retry-after"])
+        keys.set(key, { status, text: out });
+      response.writeHead(status, { ...headers, ...extra }).end(out);
+    };
     const special = app.answer?.(method, url.pathname);
-    if (special) return send(special.status, special.body);
+    if (special)
+      return send(
+        special.status,
+        special.body,
+        Object.fromEntries(
+          Object.entries(special.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v]),
+        ),
+      );
     if (url.pathname === "/auth/sign-out" && method === "POST") {
       user = null;
       return send(204);

@@ -17,6 +17,7 @@ const pages = [
   { text: "Model test bench", link: "/test-bench" },
   { text: "Cloud setup", link: "/cloud-setup" },
   { text: "Connect an assistant", link: "/assistants" },
+  { text: "Moving to inkandwit.app", link: "/inkandwit-move" },
 ];
 
 export default defineConfig({

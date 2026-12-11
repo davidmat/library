@@ -1,5 +1,5 @@
 /**
- * Decision 563: migration 0037 marks every active page other than source and answer pages, with a body, for
+ * Decision 563: migration 0038 marks every active page other than source and answer pages, with a body, for
  * a rewrite in the house style. An empty database is migrated to the one before, given pages of
  * several kinds and states and one existing mark, then migrated.
  */
@@ -11,7 +11,7 @@ const T = 1_765_000_000_000;
 
 beforeAll(async () => {
   const migrations = env.TEST_MIGRATIONS;
-  const at = migrations.findIndex((m) => m.name.startsWith("0037_"));
+  const at = migrations.findIndex((m) => m.name.startsWith("0038_"));
   expect(at).toBeGreaterThan(0);
   await applyD1Migrations(db(), migrations.slice(0, at));
   const page = (
@@ -55,7 +55,7 @@ beforeAll(async () => {
   await applyD1Migrations(db(), migrations.slice(at, at + 1));
 });
 
-describe("migration 0037", () => {
+describe("migration 0038", () => {
   it("marks only active pages with a body, other than source and answer pages, and resets an existing mark", async () => {
     const { results } = await db()
       .prepare(
