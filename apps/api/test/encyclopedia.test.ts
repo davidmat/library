@@ -742,17 +742,24 @@ describe("pages written before the house style (decision 563)", () => {
     await takePending(env.DB, userId, [id], 150);
     await env.DB.batch(pendingStatements(env.DB, userId, "page", created.pageId, "comment", 160));
     expect(await state()).toEqual({ taken_at: null, given_back: 0, reason: "style" });
-    // Once the page is in the house style, the mark stays taken.
-    await env.DB.prepare("UPDATE pages SET body = ? WHERE id = ?")
+    // A page the run did not revise is not done, even when the check sees nothing.
+    await env.DB.prepare("UPDATE pages SET body = ?, generated_at = 50 WHERE id = ?")
       .bind(
         `Links stop working [item:${itemId}].\n\n## History\n\nLinks rot [item:${itemId}].`,
         created.pageId,
       )
       .run();
+    await takePending(env.DB, userId, [id], 170);
+    expect(await giveBackUnfinishedStyle(env.DB, userId, [id], 170)).toEqual([created.pageId]);
+    expect(await state()).toEqual({ taken_at: null, given_back: 1, reason: "style" });
+    // Revised by the run and in the house style: the mark stays taken.
+    await env.DB.prepare("UPDATE pages SET generated_at = 250 WHERE id = ?")
+      .bind(created.pageId)
+      .run();
     await takePending(env.DB, userId, [id], 200);
     expect(await giveBackUnfinishedStyle(env.DB, userId, [id], 200)).toEqual([]);
     // Done: the mark stays taken and is an ordinary one from now on.
-    expect(await state()).toEqual({ taken_at: 200, given_back: 0, reason: "restyled" });
+    expect(await state()).toEqual({ taken_at: 200, given_back: 1, reason: "restyled" });
   });
 
   it("leave answers saved from Chat as the owner asked and Chat answered", async () => {

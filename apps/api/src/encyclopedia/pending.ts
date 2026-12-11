@@ -130,8 +130,8 @@ export async function givePendingBack(
 
 /**
  * A house-style mark (decision 563) is done only when its page no longer talks about the library.
- * After a compile run ends done, a mark whose page passes loses the reason (`RESTYLED`); one whose
- * page still fails is given back (counted, so a page the Librarian cannot fix stops after
+ * After a compile run ends done, a mark whose page the run revised and that passes loses the reason
+ * (`RESTYLED`); one whose page was not revised, or still fails, is given back (counted, so a page the Librarian cannot fix stops after
  * `MAX_GIVE_BACKS` runs), or, if new material marked the page again meanwhile, stays as it is.
  * Returns the pages left unfinished.
  */
@@ -144,7 +144,7 @@ export async function giveBackUnfinishedStyle(
   if (!ids.length) return [];
   const { results } = await db
     .prepare(
-      `SELECT m.id, m.taken_at, p.id AS page_id, p.title, p.summary, p.body FROM encyclopedia_pending m
+      `SELECT m.id, m.taken_at, p.id AS page_id, p.title, p.summary, p.body, p.generated_at FROM encyclopedia_pending m
        JOIN pages p ON p.id = m.target_id AND p.user_id = m.user_id
        WHERE m.user_id = ? AND m.reason = 'style' AND m.target_type = 'page'
          AND p.deleted_at IS NULL AND p.status = 'active'
@@ -158,11 +158,15 @@ export async function giveBackUnfinishedStyle(
       title: string;
       summary: string | null;
       body: string;
+      generated_at: number | null;
     }>();
   const fails = (r: { title: string; summary: string | null; body: string }) =>
     aboutLibraryIn(`# ${r.title}\n\n${r.summary ?? ""}\n\n${r.body}`).length > 0;
-  const left = results.filter(fails);
-  const done = results.filter((r) => !fails(r));
+  // Done means rewritten by this run and passing; a page the run did not touch is not done, even
+  // if the check sees nothing (the house style is more than the check can see).
+  const rewritten = (r: { generated_at: number | null }) => (r.generated_at ?? 0) >= takenAt;
+  const left = results.filter((r) => fails(r) || !rewritten(r));
+  const done = results.filter((r) => !fails(r) && rewritten(r));
   if (done.length)
     await db
       .prepare(
