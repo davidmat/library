@@ -10,10 +10,12 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 import { AddDialog } from "./AddDialog";
 import type { Api } from "./api";
 import { BuildInfo } from "./BuildInfo";
+import { sharedText } from "./capture";
 import { CHANGED } from "./events";
 import { SignIn } from "./Home";
 import { Icon, type IconName } from "./Icon";
 import { Failure } from "./Layout";
+import { onLaunchedFiles } from "./launch";
 import { OutboxNotice, SignOutCheck, useOutbox, useWaitingCount } from "./OutboxNotice";
 import { removeOfflineCopies, useKeepReadingShelf, useOnline } from "./offline";
 import { discard } from "./outbox";
@@ -222,12 +224,15 @@ function useCounts(api: Api, me: Me | null | undefined): Partial<Counts> {
 export function Shell({
   api,
   path,
+  search = "",
   children,
   commit = "local",
   navigate = (to) => window.location.assign(to),
 }: {
   api: Api;
   path: string;
+  /** The address's query (`?url=...` on `/share`), so a second share while on `/share` is read. */
+  search?: string;
   children: ReactNode;
   /** The web app's commit, shown with the API's under the welcome screen (the deploy check reads it). */
   commit?: string;
@@ -278,12 +283,45 @@ export function Shell({
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes when the page changes.
   useEffect(() => setDrawer(false), [path]);
 
-  // `/share` is Add as an address (the app's "Add" shortcut): it opens the Add dialog.
+  // `/share` is Add as an address (the app's "Add" shortcut and its share target): it opens the
+  // Add dialog with what was shared filled in, and saves nothing until Save (decision 487).
+  const [addInitial, setAddInitial] = useState<{ text?: string; files?: File[]; save?: boolean }>(
+    {},
+  );
+  const [addKey, setAddKey] = useState(0);
+  const addOpen = useRef(false);
+  addOpen.current = saving;
   useEffect(() => {
-    if (me && path === "/share") setSaving(true);
-  }, [me, path]);
+    if (!me || path !== "/share") return;
+    const params = new URLSearchParams(search);
+    // Opened to open a file: the launch queue opens the dialog with it.
+    if (params.get("open") === "file") return;
+    // A new share replaces what the dialog holds: it is the owner's latest act.
+    setAddInitial({ text: sharedText(params) });
+    setAddKey((k) => k + 1);
+    setSaving(true);
+  }, [me, path, search]);
+  // Files the installed app was asked to open (PDF, EPUB): uploaded as if dropped (decision 488).
+  // Files opened while the Add dialog is open wait until it closes, so neither what is typed in
+  // it nor its answer for earlier files is lost.
+  const launched = useRef<File[][]>([]);
+  const openFiles = useCallback((files: File[]) => {
+    setAddInitial({ files, save: true });
+    setAddKey((k) => k + 1);
+    setSaving(true);
+  }, []);
+  useEffect(() => {
+    if (!me) return;
+    return onLaunchedFiles((files) => {
+      if (addOpen.current) launched.current.push(files);
+      else openFiles(files);
+    });
+  }, [me, openFiles]);
   const closeAdd = () => {
+    const next = launched.current.shift();
+    if (next) return openFiles(next);
     setSaving(false);
+    setAddInitial({});
     if (window.location.pathname === "/share") navigate("/");
   };
 
@@ -475,7 +513,9 @@ export function Shell({
         )}
         {children}
       </main>
-      {saving && me ? <AddDialog api={api} onClose={closeAdd} /> : null}
+      {saving && me ? (
+        <AddDialog key={addKey} api={api} onClose={closeAdd} initial={addInitial} />
+      ) : null}
       <UpdateNotice />
       <OutboxNotice api={api} user={me?.id ?? null} />
 

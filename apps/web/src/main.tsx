@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { api, config } from "./config";
 import { watchInstall } from "./install";
+import { watchLaunchQueue } from "./launch";
 import { handleAppLinks } from "./links";
 import { routeTree } from "./routeTree.gen";
 import { registerServiceWorker, removeServiceWorker } from "./service-worker";
@@ -38,6 +39,8 @@ if (import.meta.env.PROD) {
 
 // Chrome's install offer is kept for Membership's "This device", never shown by itself.
 watchInstall();
+// PDF and EPUB files opened with the installed app are uploaded (decision 488).
+watchLaunchQueue();
 
 // WebMCP: tools for the browser's own agent, where the browser has the API (decision 323).
 enableOriginTrial(config.webmcpTrialToken);

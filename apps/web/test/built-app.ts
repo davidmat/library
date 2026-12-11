@@ -41,7 +41,11 @@ const ROUTES = CONTRACT.map((op) => ({
 }));
 
 /** Operations whose method on the `Api` has another name. */
-const ALIASES: Record<string, string> = { getLayout: "layout", getMedia: "media" };
+const ALIASES: Record<string, string> = {
+  getLayout: "layout",
+  getMedia: "media",
+  getDraft: "draft",
+};
 
 export interface ApiCall {
   method: string;
@@ -177,7 +181,15 @@ export async function startBuiltApp(
     const key = request.headers["idempotency-key"];
     const entry: ApiCall = { method, path: url.pathname };
     if (typeof key === "string") entry.key = key;
-    if (text) entry.body = JSON.parse(text) as unknown;
+    const json = (() => {
+      try {
+        return text ? (JSON.parse(text) as unknown) : undefined;
+      } catch {
+        return undefined;
+      }
+    })();
+    // A file's bytes (an upload) are not JSON.
+    if (json !== undefined) entry.body = json;
     app.calls.push(entry);
     // The API refuses a change made for another account than the session's (decision 526).
     const expected = request.headers["library-user"];
@@ -236,12 +248,7 @@ export async function startBuiltApp(
       ];
       if (!call) return send(404, { error: `No fixture for ${op.id}` });
       const params = match.slice(1).map(decodeURIComponent);
-      const rest =
-        method === "GET"
-          ? Object.fromEntries(url.searchParams)
-          : text
-            ? (JSON.parse(text) as unknown)
-            : undefined;
+      const rest = method === "GET" ? Object.fromEntries(url.searchParams) : json;
       try {
         const value = await call(...params, rest);
         return send(value === undefined ? 204 : 200, value);

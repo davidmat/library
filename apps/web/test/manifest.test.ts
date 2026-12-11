@@ -49,6 +49,25 @@ describe("the web app manifest", () => {
     expect(manifest.launch_handler).toEqual({ client_mode: ["navigate-existing", "auto"] });
   });
 
+  it("takes shared links with GET and opens PDF and EPUB files, at /share", () => {
+    // The Web Share Target and File Handling explainers: a GET target names its parameters,
+    // and each handler accepts MIME types with their extensions, inside the app's scope.
+    expect(manifest.share_target).toEqual({
+      action: "/share",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    });
+    expect(manifest.file_handlers).toHaveLength(1);
+    const [handler] = manifest.file_handlers;
+    expect(handler?.action).toBe("/share?open=file");
+    expect(handler?.accept).toEqual({
+      "application/pdf": [".pdf"],
+      "application/epub+zip": [".epub"],
+    });
+    for (const extensions of Object.values(handler?.accept ?? {}))
+      for (const extension of extensions) expect(extension).toMatch(/^\.[a-z0-9]+$/);
+  });
+
   it("names only paths, each a screen of the app", () => {
     const routes = routePaths();
     const addresses = [
@@ -56,12 +75,14 @@ describe("the web app manifest", () => {
       manifest.scope,
       manifest.start_url,
       ...manifest.shortcuts.map((s) => s.url),
+      manifest.share_target.action,
+      ...manifest.file_handlers.map((h) => h.action),
     ];
     for (const address of addresses) {
       expect(address.startsWith("/") && !address.startsWith("//"), `${address} is a path`).toBe(
         true,
       );
-      expect(routes.has(address), `${address} is a route`).toBe(true);
+      expect(routes.has(address.split("?")[0] ?? ""), `${address} is a route`).toBe(true);
     }
   });
 

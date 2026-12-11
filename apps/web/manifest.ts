@@ -77,6 +77,25 @@ export function webManifest(name: string = APP_NAME) {
     })),
     // A shortcut, a share or a file opens in the window that is already open.
     launch_handler: { client_mode: ["navigate-existing", "auto"] },
+    // Links shared to the app open the Add dialog filled in; nothing is saved before Save
+    // (decision 487). Android and ChromeOS; the iPhone uses a Shortcut to the same address.
+    share_target: {
+      action: "/share",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    },
+    // "Open with Library" for PDF and EPUB in the installed desktop app (decision 488).
+    file_handlers: [
+      {
+        // `open=file`: the app waits for the launch queue instead of opening an empty Add dialog.
+        action: "/share?open=file",
+        accept: {
+          "application/pdf": [".pdf"],
+          "application/epub+zip": [".epub"],
+        },
+        launch_type: "single-client",
+      },
+    ],
   };
 }
 

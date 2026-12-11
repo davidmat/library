@@ -12,6 +12,20 @@ The owner asked on 09/12/2026 for the web app to adopt modern web standards, "PW
 - Part 2, service worker and app shell ([#169](https://github.com/davidmat/library/issues/169), decision 524): `apps/web/src/sw.ts`, built by the project's own Vite plugin (`apps/web/sw-plugin.ts`) instead of `vite-plugin-pwa`; the app opens without a network, a new version waits behind "A new version is ready", and the repository variable `SERVICE_WORKER=off` is the way back.
 - Part 3, offline reading ([#170](https://github.com/davidmat/library/issues/170), decision 525): API reads, PDF and EPUB files and pictures on reader screens kept per user (`apps/web/src/offline-rules.ts`: an allow-list of the routes kept, where the analysis below had a list of those never kept), the Reading shelf kept ahead, "Offline" in the shell, the offline state in the screens harness, and "Offline copies" with "Remove offline copies" in "This device". An item's side panels are not kept ahead.
 - Part 4, changes made offline ([#171](https://github.com/davidmat/library/issues/171), decision 526): the API's `Idempotency-Key` on the outbox's routes (`apps/api/src/idempotency.ts`, table `idempotency_keys`), the outbox in IndexedDB sent by the app and, with Background Sync, by the service worker, waiting highlights and notes marked in the reader, "1 change could not be applied", and the question at sign-out.
+- Part 5, sharing and files ([#172](https://github.com/davidmat/library/issues/172), decision 527): the manifest's `share_target` and `file_handlers`, `/share` filled from what was shared, a PDF or EPUB opened with the installed app uploaded, "Share" on an item and on a draft, and the iPhone Shortcut below.
+
+## The iPhone Shortcut: "Save to Library"
+
+Safari has no share target, so on the iPhone a Shortcut puts the Library in the share sheet. It opens the Add dialog with the link filled in; nothing is saved until Save is pressed. Make it once, in the Shortcuts app:
+
+1. Open Shortcuts and tap + to make a new shortcut. Name it "Save to Library".
+2. Tap the shortcut's information button (ⓘ), turn on "Show in Share Sheet", and under "Share Sheet Types" keep only URLs and Safari web pages.
+3. Add the action "URL Encode" and set its input to "Shortcut Input".
+4. Add the action "Text" and type `https://library.davidmat.com/share?url=`, then insert the variable "URL Encoded Text" right after the `=`.
+5. Add the action "Open URLs" with "Text" as its input.
+6. In Safari (or any app with a link), tap Share, then "Save to Library", then Save in the Library.
+
+For staging, use `https://library.stage.davidmat.com/share?url=` in step 4. When the app moves to `inkandwit.app` (planned, decisions 573 to 575, with no redirects), step 4 becomes `https://members.inkandwit.app/share?url=` (staging `https://members.stage.inkandwit.app/share?url=`), and the Shortcut must be edited once. The link opens in Safari, or in the installed app where iOS hands it over; both end in the same dialog. Which one it is on the owner's phone is part of the acceptance round's checks.
 
 ## The short version
 
