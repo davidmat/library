@@ -57,6 +57,16 @@ export const JOBS: Record<
       pruned: ["message removed", "messages removed"],
     },
   },
+  summaries: {
+    name: "Summaries",
+    does: "Rewrites the summaries an older prompt wrote, a dozen items at a time, as a short English gist and key points. Tags, Topics and triage stay as they are. Stops at the monthly AI budget.",
+    counts: {
+      rewritten: ["summary rewritten", "summaries rewritten"],
+      left: ["still to rewrite", "still to rewrite"],
+      failed: ["rewrite failed", "rewrites failed"],
+      refused: ["account at its AI budget", "accounts at their AI budget"],
+    },
+  },
 };
 
 const time = (at: number) =>

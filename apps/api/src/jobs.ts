@@ -8,8 +8,10 @@
  */
 import { JOB_NAMES, type JobName, type JobRun, type JobState } from "@library/schema";
 import { encyclopediaSchedule, librarianSchedule, publicistSchedule } from "./agent/schedule";
+import { modelsFor } from "./ai";
 import { fadeCards, reportChanges, usersWithUnreported } from "./cards";
 import { pruneChat } from "./chat";
+import { rewriteOldSummaries } from "./enrichment";
 import { runSchedule } from "./periodicals";
 import { recoverStalledJobs } from "./pipeline";
 import { newId, now } from "./util";
@@ -48,6 +50,9 @@ export async function runJob(env: Env, job: JobName, force: boolean): Promise<Co
       }
       return { faded, reported, pruned: await pruneChat(env.DB, at) };
     }
+    case "summaries":
+      // Rewrites a few renditions written by an older summarise prompt (decision 550).
+      return rewriteOldSummaries(env, (userId) => modelsFor(env, userId));
   }
 }
 

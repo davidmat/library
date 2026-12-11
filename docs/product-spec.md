@@ -133,7 +133,7 @@ The three ways in are the owner's own saves, Periodicals, and the Librarian's Ac
 - **EPUB:** reflowed through the reading view, with its images.
 - **Video and audio:** player with the transcript alongside; highlights are made on the transcript and carry timestamps.
 - **Progress:** scroll position in articles and EPUBs, the page in PDFs, playback position in video and audio.
-- **Language:** English interface. Content in any language; summaries are written in the source language; search works across languages.
+- **Language:** English interface. Content in any language; summaries, key points and "why this matters to you" are written in English, short and scannable (decision 550); search works across languages.
 
 ## Highlights and notes
 
