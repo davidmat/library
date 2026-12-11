@@ -632,6 +632,45 @@ describe("pages written before the house style (decision 563)", () => {
       .bind(userId)
       .run();
     await env.DB.batch(pendingStatements(env.DB, userId, "page", created.pageId, "style", 0));
+    // Renaming needs a section that is there, and never the lead.
+    const actions = new EncyclopediaActions(env.DB, userId);
+    // A heading written before the house style (the check would refuse it now).
+    await env.DB.prepare("UPDATE pages SET body = ? WHERE id = ?")
+      .bind(
+        `Links stop working within a decade [item:${itemId}].\n\n## History (unread)\n\nLinks stop working [item:${itemId}].`,
+        created.pageId,
+      )
+      .run();
+    expect(
+      await actions.writeSection({
+        pageId: created.pageId,
+        heading: "Histroy (unread)",
+        rename: "History",
+        text: `Links stop working [item:${itemId}].`,
+        reason: "test",
+      }),
+    ).toEqual({ error: "no section headed “Histroy (unread)” to rename" });
+    expect(
+      await actions.writeSection({
+        pageId: created.pageId,
+        heading: "",
+        rename: "Intro",
+        text: `Links stop working [item:${itemId}].`,
+        reason: "test",
+      }),
+    ).toEqual({ error: "the lead has no heading to rename" });
+    const renamed = await actions.writeSection({
+      pageId: created.pageId,
+      heading: "History (unread)",
+      rename: "History",
+      text: `Links decay within a decade [item:${itemId}].`,
+      reason: "test",
+    });
+    expect(renamed).toMatchObject({ ok: true });
+    const body = (await actions.pages.row(created.pageId))?.body ?? "";
+    expect(body).toContain("## History\n\nLinks decay");
+    expect(body).not.toContain("(unread)");
+
     // A later mark on the page does not take away its house-style rewrite.
     await env.DB.batch(pendingStatements(env.DB, userId, "page", created.pageId, "comment", 1));
     const plan = await planCompile(env.DB, userId);

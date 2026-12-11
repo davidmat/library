@@ -18,6 +18,7 @@ import {
   checkBody,
   citationsIn,
   describeProblems,
+  hasSection,
   problemCount,
   refKey,
   replaceSection,
@@ -311,6 +312,11 @@ export class EncyclopediaActions {
     if (page?.status !== "active") return { error: "no such page" };
     if (page.kind === "source")
       return { error: "a source page is written from its item; write about it on other pages" };
+    if (input.rename?.trim()) {
+      if (!input.heading.trim()) return { error: "the lead has no heading to rename" };
+      if (!hasSection(page.body, input.heading))
+        return { error: `no section headed “${input.heading}” to rename` };
+    }
     const body = replaceSection(page.body, input.heading, input.text, input.rename);
     const title = input.title?.trim() || page.title;
     if (title !== page.title && (await this.titleTaken(page.kind, title, page.id)))

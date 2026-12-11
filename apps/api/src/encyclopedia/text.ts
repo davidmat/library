@@ -83,6 +83,11 @@ export function joinSections(parts: Section[]): string {
 
 const sameHeading = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
+/** Whether a body has a `## ` section with this heading ("" is the lead, which every body has). */
+export function hasSection(body: string, heading: string): boolean {
+  return !heading.trim() || sections(body).some((s) => sameHeading(s.heading, heading));
+}
+
 /**
  * The body with one section replaced (or added at the end when it is new, or removed when the new
  * text is empty). Every other section is kept exactly as it was.
