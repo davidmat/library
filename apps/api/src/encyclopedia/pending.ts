@@ -6,6 +6,7 @@
  */
 import { changeRow } from "../changes";
 import { newId } from "../util";
+import { aboutLibraryIn } from "./text";
 
 /** How long no new material must arrive before the compile run starts. */
 export const SETTLE_MS = 10 * 60_000;
@@ -124,6 +125,40 @@ export async function givePendingBack(
     givenBack: given?.meta.changes ?? 0,
     kept: (kept?.results[0] as { n: number } | undefined)?.n ?? 0,
   };
+}
+
+/**
+ * A house-style mark (decision 563) is done only when its page no longer talks about the library.
+ * After a compile run ends done, marks whose page still does are given back (counted, so a page
+ * the Librarian cannot fix stops after `MAX_GIVE_BACKS` runs). Returns the pages given back.
+ */
+export async function giveBackUnfinishedStyle(
+  db: D1Database,
+  userId: string,
+  ids: string[],
+  takenAt: number,
+): Promise<string[]> {
+  if (!ids.length) return [];
+  const { results } = await db
+    .prepare(
+      `SELECT m.id, p.id AS page_id, p.title, p.summary, p.body FROM encyclopedia_pending m
+       JOIN pages p ON p.id = m.target_id AND p.user_id = m.user_id
+       WHERE m.user_id = ? AND m.taken_at = ? AND m.reason = 'style' AND m.target_type = 'page'
+         AND p.deleted_at IS NULL AND p.status = 'active'
+         AND m.id IN (${ids.map(() => "?").join(", ")})`,
+    )
+    .bind(userId, takenAt, ...ids)
+    .all<{ id: string; page_id: string; title: string; summary: string | null; body: string }>();
+  const left = results.filter(
+    (r) => aboutLibraryIn(`# ${r.title}\n\n${r.summary ?? ""}\n\n${r.body}`).length > 0,
+  );
+  await givePendingBack(
+    db,
+    userId,
+    left.map((r) => r.id),
+    takenAt,
+  );
+  return left.map((r) => r.page_id);
 }
 
 /**

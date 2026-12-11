@@ -18,7 +18,12 @@ import { dueForCompile } from "../src/agent/schedule";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
 import { compilePrompt, planCompile } from "../src/encyclopedia/compile";
 import { evidenceWeight } from "../src/encyclopedia/pages";
-import { pendingStatements, SETTLE_MS } from "../src/encyclopedia/pending";
+import {
+  giveBackUnfinishedStyle,
+  pendingStatements,
+  SETTLE_MS,
+  takePending,
+} from "../src/encyclopedia/pending";
 import {
   checkBody,
   MAX_PAGE_CHARS,
@@ -696,6 +701,53 @@ describe("pages written before the house style (decision 563)", () => {
     const prompt = compilePrompt(plan);
     expect(prompt).toContain("rewrite this whole page: it was written before the house style");
     expect(prompt).toContain("never about the library");
+  });
+
+  it("come back after a run that left the page talking about the library", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(
+      cookie,
+      "https://example.com/style-left",
+      article("Link rot", ["Half of all links stop working within a decade."]),
+    );
+    const created = await new EncyclopediaActions(env.DB, userId).createPage({
+      kind: "concept",
+      title: "Link decay",
+      summary: "Links that stop working.",
+      body: `Links stop working within a decade [item:${itemId}].`,
+      reason: "test",
+    });
+    if ("error" in created) throw new Error(created.error);
+    await env.DB.prepare("UPDATE pages SET body = ? WHERE id = ?")
+      .bind(
+        `Links stop working [item:${itemId}].\n\n## History (unread)\n\nLinks rot [item:${itemId}].`,
+        created.pageId,
+      )
+      .run();
+    await env.DB.batch(pendingStatements(env.DB, userId, "page", created.pageId, "style", 0));
+    const mark = await env.DB.prepare(
+      "SELECT id FROM encyclopedia_pending WHERE user_id = ? AND reason = 'style'",
+    )
+      .bind(userId)
+      .first<{ id: string }>();
+    const id = mark?.id ?? "";
+    const state = () =>
+      env.DB.prepare("SELECT taken_at, given_back FROM encyclopedia_pending WHERE id = ?")
+        .bind(id)
+        .first<{ taken_at: number | null; given_back: number }>();
+    await takePending(env.DB, userId, [id], 100);
+    expect(await giveBackUnfinishedStyle(env.DB, userId, [id], 100)).toEqual([created.pageId]);
+    expect(await state()).toEqual({ taken_at: null, given_back: 1 });
+    // Once the page is in the house style, the mark stays taken.
+    await env.DB.prepare("UPDATE pages SET body = ? WHERE id = ?")
+      .bind(
+        `Links stop working [item:${itemId}].\n\n## History\n\nLinks rot [item:${itemId}].`,
+        created.pageId,
+      )
+      .run();
+    await takePending(env.DB, userId, [id], 200);
+    expect(await giveBackUnfinishedStyle(env.DB, userId, [id], 200)).toEqual([]);
+    expect(await state()).toEqual({ taken_at: 200, given_back: 1 });
   });
 
   it("take a few rewrites per run, so new items still get through", async () => {
