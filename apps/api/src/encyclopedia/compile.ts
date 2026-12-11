@@ -420,10 +420,9 @@ Work like this:
 - Date a claim that can change (a version, price, count, what is "latest") from its source's day, if shown: "As of March 2025, ...". If sources from different times disagree, keep both with their days.
 - A capture (an image, a PDF region, a video moment) can be shown as a figure: put [figure:<highlight id>] alone on its own line, next to the sentences that cite it. Show one only where it helps the reader.
 - Split a page that would pass the size limit (split_page); merge pages that cover the same thing (merge_pages); retire a page nothing supports (retire_page).
+- Post a card (post_card, kind contradiction or encyclopedia_update, with an honest notability) only when a change is notable: a contradiction between sources, a new page worth reading. Your edits are listed on the day's changes card without your doing anything. Otherwise say nothing.
 
-${PAGE_STYLE}
-
-- Post a card (post_card, kind contradiction or encyclopedia_update, with an honest notability) only when a change is notable: a contradiction between sources, a new page worth reading. Your edits are listed on the day's changes card without your doing anything. Otherwise say nothing.`;
+${PAGE_STYLE}`;
 }
 
 export interface UpkeepPlan {
