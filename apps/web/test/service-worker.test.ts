@@ -240,6 +240,9 @@ describe("where there is no service worker", () => {
     expect(keptAhead("/assets/KaTeX_Main-Regular.woff2", 1000)).toBe(true);
     expect(keptAhead("/screenshots/desktop.png", 1000)).toBe(false);
     expect(keptAhead("/wrangler.json", 10)).toBe(false);
+    // The entry the app opens with is kept whatever its size.
+    expect(keptAhead("/assets/index-abc.js", LARGE + 1, true)).toBe(true);
+    expect(keptAhead("/assets/index-abc.js", LARGE + 1)).toBe(false);
   });
 
   it("is not registered in the screens harness (vite dev)", async () => {
