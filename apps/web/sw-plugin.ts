@@ -48,6 +48,7 @@ function publicFiles(dir: string): string[] {
 export function serviceWorkerPlugin(): Plugin {
   let off = false;
   let publicDir = "";
+  let api = "http://localhost:8787";
   return {
     name: "library-service-worker",
     apply: "build",
@@ -56,6 +57,7 @@ export function serviceWorkerPlugin(): Plugin {
     configResolved(config) {
       off = config.env.VITE_SERVICE_WORKER === "off";
       publicDir = config.publicDir;
+      api = config.env.VITE_API_URL || api;
     },
     async generateBundle(_options, bundle) {
       if (this.environment && this.environment.name !== "client") return;
@@ -86,6 +88,7 @@ export function serviceWorkerPlugin(): Plugin {
           __SW_OFF__: JSON.stringify(off),
           __SW_VERSION__: JSON.stringify(version.digest("hex").slice(0, 16)),
           __SW_PRECACHE__: JSON.stringify(off ? [] : kept),
+          __SW_API__: JSON.stringify(api),
         },
       });
       const code = result.outputFiles[0]?.text;

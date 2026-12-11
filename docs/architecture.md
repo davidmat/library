@@ -80,6 +80,8 @@ The web app is installable (epic #131, part 1). Its manifest is written at build
 
 A service worker keeps the web app on the device (part 2, decision 524). `apps/web/sw-plugin.ts` bundles `apps/web/src/sw.ts` in `vite build` with the list of files to keep and a version from their contents; the web Worker serves `sw.js` as a static asset. Navigations are answered with the kept `index.html`, the app's own files from the kept copies of this version and the one before, and requests to the API and other sites are not touched. A new version waits until the owner presses Reload on "A new version is ready" or no window of the old one is left. Building with the repository variable `SERVICE_WORKER=off` (`VITE_SERVICE_WORKER`) gives a service worker that removes itself and its caches. `vite dev`, the screens harness and the tests have none.
 
+The same service worker keeps API reads for offline reading (part 3, decision 525). A `GET` to the API that is not on the never-kept list (`apps/web/src/offline-rules.ts`) goes to the network first and its answer is kept in caches named after the signed-in user, which the worker learns from `GET /me` and from the app's `signed-in` message; without a network the kept answer is used, else a 503 with the offline message. Sign-out, or another user signing in, removes the copies. After start the app reads the Reading shelf ahead through the same route (`apps/web/src/offline.ts`), so the API sees ordinary reads.
+
 ## Capture and ingestion flow
 
 1. **Capture.** A client calls the save endpoint with a URL and, where available, the rendered page content. The API creates the item immediately and returns. Nothing else is on the request path.

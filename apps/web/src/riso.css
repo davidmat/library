@@ -1529,6 +1529,23 @@ textarea.draft-body {
   gap: 4px;
 }
 
+/* "Offline" beside the wordmark while the network is away (epic #131, part 3). */
+.offline-badge {
+  background: var(--pink);
+  border: 2px solid #10163a;
+  border-radius: var(--radius-pill);
+  color: #10163a;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  white-space: nowrap;
+}
+
+.sidebar-head .offline-badge {
+  margin-left: 8px;
+  margin-right: auto;
+}
+
 /* "A new version is ready" (epic #131): a quiet card at the foot of the screen, above the tab bar. */
 .update-notice {
   align-items: center;
