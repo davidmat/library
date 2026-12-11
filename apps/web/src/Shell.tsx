@@ -224,12 +224,15 @@ function useCounts(api: Api, me: Me | null | undefined): Partial<Counts> {
 export function Shell({
   api,
   path,
+  search = "",
   children,
   commit = "local",
   navigate = (to) => window.location.assign(to),
 }: {
   api: Api;
   path: string;
+  /** The address's query (`?url=...` on `/share`), so a second share while on `/share` is read. */
+  search?: string;
   children: ReactNode;
   /** The web app's commit, shown with the API's under the welcome screen (the deploy check reads it). */
   commit?: string;
@@ -286,16 +289,21 @@ export function Shell({
     {},
   );
   const [addKey, setAddKey] = useState(0);
+  const addOpen = useRef(false);
+  addOpen.current = saving;
   useEffect(() => {
     if (!me || path !== "/share") return;
-    setAddInitial({ text: sharedText(new URLSearchParams(window.location.search)) });
+    const params = new URLSearchParams(search);
+    // Opened to open a file: the launch queue opens the dialog with it.
+    if (params.get("open") === "file") return;
+    // A new share replaces what the dialog holds: it is the owner's latest act.
+    setAddInitial({ text: sharedText(params) });
+    setAddKey((k) => k + 1);
     setSaving(true);
-  }, [me, path]);
+  }, [me, path, search]);
   // Files the installed app was asked to open (PDF, EPUB): uploaded as if dropped (decision 488).
-  // Files opened while the dialog is uploading or showing earlier opened files wait until it
-  // closes, so its answer for the first ones stays on screen.
-  const addOpen = useRef(false);
-  addOpen.current = saving && !!addInitial.files?.length;
+  // Files opened while the Add dialog is open wait until it closes, so neither what is typed in
+  // it nor its answer for earlier files is lost.
   const launched = useRef<File[][]>([]);
   const openFiles = useCallback((files: File[]) => {
     setAddInitial({ files, save: true });

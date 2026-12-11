@@ -59,7 +59,7 @@ describe("the web app manifest", () => {
     });
     expect(manifest.file_handlers).toHaveLength(1);
     const [handler] = manifest.file_handlers;
-    expect(handler?.action).toBe("/share");
+    expect(handler?.action).toBe("/share?open=file");
     expect(handler?.accept).toEqual({
       "application/pdf": [".pdf"],
       "application/epub+zip": [".epub"],
@@ -82,7 +82,7 @@ describe("the web app manifest", () => {
       expect(address.startsWith("/") && !address.startsWith("//"), `${address} is a path`).toBe(
         true,
       );
-      expect(routes.has(address), `${address} is a route`).toBe(true);
+      expect(routes.has(address.split("?")[0] ?? ""), `${address} is a route`).toBe(true);
     }
   });
 

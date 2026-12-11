@@ -87,7 +87,8 @@ export function webManifest(name: string = APP_NAME) {
     // "Open with Library" for PDF and EPUB in the installed desktop app (decision 488).
     file_handlers: [
       {
-        action: "/share",
+        // `open=file`: the app waits for the launch queue instead of opening an empty Add dialog.
+        action: "/share?open=file",
         accept: {
           "application/pdf": [".pdf"],
           "application/epub+zip": [".epub"],

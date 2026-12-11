@@ -64,6 +64,15 @@ describe("sharing in", () => {
     try {
       const field = page.getByPlaceholder(/Paste links/);
       await expect.poll(() => field.inputValue()).toBe("https://example.com/in-text");
+      // A second share while the app is on /share (an in-app navigation) replaces the first.
+      await page.evaluate(() => {
+        const link = document.createElement("a");
+        link.href = "/share?url=https%3A%2F%2Fexample.com%2Fsecond";
+        link.textContent = "second share";
+        document.body.append(link);
+        link.click();
+      });
+      await expect.poll(() => field.inputValue()).toBe("https://example.com/second");
       await page.goto(`${app.origin}/share`);
       await expect.poll(() => field.inputValue()).toBe("");
       await page.waitForLoadState("networkidle");
@@ -75,7 +84,7 @@ describe("sharing in", () => {
 
   it("uploads a PDF handed to the launch queue", async () => {
     const pdf = makePdf([{ texts: [{ text: "Opened with Library", x: 72, y: 100, size: 18 }] }]);
-    const { context, page } = await open("/share", async (ctx) => {
+    const { context, page } = await open("/share?open=file", async (ctx) => {
       // The launch queue exists only in an installed app: a stand-in hands the file over.
       await ctx.addInitScript(() => {
         const consumers: ((params: unknown) => void)[] = [];
@@ -91,7 +100,9 @@ describe("sharing in", () => {
       });
     });
     try {
-      await page.getByPlaceholder(/Paste links/).waitFor();
+      // Opened for a file, the app waits for the launch queue rather than open an empty dialog.
+      await page.getByText("Dana").first().waitFor();
+      await expect(page.getByPlaceholder(/Paste links/).count()).resolves.toBe(0);
       await page.evaluate((bytes) => {
         (window as unknown as { launch: (b: number[]) => void }).launch(bytes);
       }, Array.from(pdf));
