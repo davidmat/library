@@ -219,6 +219,16 @@ describe("what a body may say", () => {
         heading: "Link rot\n\nWhat the library holds on link rot.",
       }).aboutLibrary,
     ).toEqual(["What the library holds on link rot."]);
+    // The curly apostrophe counts; words that only sound alike in other subjects pass.
+    expect(
+      checkBody("## Careers (owner’s highlights)\n\nSkills matter [item:a].", sources).aboutLibrary,
+    ).toEqual(["Careers (owner’s highlights)"]);
+    expect(
+      checkBody(
+        "Mail clients show a count of unread messages [item:a]. A talk opens with its key points [item:a].",
+        sources,
+      ).aboutLibrary,
+    ).toEqual([]);
     // A quote may say anything; source pages are written from their item and not checked.
     expect(
       checkBody("The archivist says “the owner keeps every copy safe” [item:a].", sources)

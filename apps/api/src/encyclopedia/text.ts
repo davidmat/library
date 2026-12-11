@@ -189,14 +189,19 @@ export function readsAsEnglish(body: string): boolean {
  */
 const ABOUT_LIBRARY = [
   /\bthe owner\b/i,
-  /\bowner's\b/i,
-  /\bunread\b/i,
-  /\bbeing read\b/i,
-  /\bkey points\b/i,
+  /\bowner['’]s\b/i,
+  // Reading state, as a label or said of a source; "unread messages" on an email page passes.
+  /\((?:unread|being read|partly read)\b[^)]*\)/i,
+  /\((?:reference|stacks|done)\)/i,
+  /\b(?:still|is|are|was|were|left|remains?|an|one|the) unread\b/i,
+  /\bunread (?:items?|sources?|posts?|articles?|talks?|videos?|reports?|pieces?)\b/i,
+  /\b(?:is|are) (?:being read|reading and)\b/i,
+  /\b(?:from|only) (?:its |the |their )?key points\b/i,
+  /\bkey points (?:only|of the (?:item|source|talk|post|article|video))\b/i,
   /\bin the library\b/i,
   /\bthe library (?:holds|has|says|contains|keeps)\b/i,
   /\b(?:a|the|this|one) saved (?:item|post|page|article|video|thread|tweet|piece)\b/i,
-  /\bthis page\b/i,
+  /\bthis page (?:covers|describes|collects|gathers|rests|summari[sz]es|brings)\b/i,
   /\b(?:has|have|was|were|not|never) highlighted\b/i,
   /\bknown only from\b/i,
 ];
