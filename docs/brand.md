@@ -255,7 +255,7 @@ The lowercase is a property of the drawing. It does not license writing the name
 | Lockup | What it contains | Use it for |
 |---|---|---|
 | Full lockup | Descriptor in spaced capitals, the wordmark, a short rule, the tagline in italic, the motto line in spaced capitals, all centred inside a thin frame | The landing page, the sign-in card, the social card, the cover of anything printed, the top of a store listing image |
-| Wordmark | The wordmark alone | The sidebar header, the top bar, the docs site, the back of the membership card, any place under about 240 pixels wide |
+| Wordmark | The wordmark alone | The sidebar header, the top bar, the docs site, the front of the membership card (with its pink), any place under about 240 pixels wide |
 | App mark | The three book spines on the plate tile, with no letters | Icons: favicon, home screen, Dock, extension toolbar, notification icon, avatar |
 | Mark and wordmark | The app mark to the left of the wordmark, centred on its x-height | A store listing header or a footer, when both the icon and the name are needed in one row |
 
@@ -269,7 +269,7 @@ The full lockup, from top to bottom:
 | 4 | Read widely. Think for yourself. | Spectral italic, `ink` |
 | 5 | EST. 2026 · SAPERE AUDE | As line 1 |
 
-The frame is a 1px to 2px `ink-line` border with square corners in print and `radius-card` in the app.
+The frame is a 1px to 2px `ink-line` border with square corners in print and `radius-card` in the app. Where the lockup fills a card that already has that border, such as the sign-in card, the card's border is the frame and no second frame is drawn inside it.
 
 The app mark is described in [design-system.md](design-system.md). It has no letters on purpose, so it survived the rename unchanged and must stay letterless: do not add "i&w", an ampersand or an initial to it. An ampersand alone is not a logo for Ink & Wit either.
 
