@@ -1,23 +1,102 @@
 /**
  * What the web app keeps on the device for reading offline, and under which names (epic #131,
  * part 3; decisions 483 and 525). Shared by the service worker (`sw.ts`), the app and the tests,
- * so the never-kept list is one constant.
+ * so the list of kept routes is one constant.
  */
 
-/** API routes whose answers are never kept: a new route is kept unless it is named here. */
-export const NEVER_KEPT = [
-  "/auth",
-  "/admin",
-  "/chat",
-  "/search",
-  "/webmcp",
-  "/usage",
-  "/assistant-sign-in",
-  "/bench-sign-in",
+/**
+ * The API reads that are kept on the device: what is read (items, highlights, Collections, the
+ * Encyclopedia, Periodicals, the Bulletin, the Writing desk) and `/me`, which tells the worker
+ * who is signed in. Anything else is never kept, so a new route stays off the device until it
+ * is added here; a test fails until every GET in the contract is in one of the two lists.
+ */
+export const KEPT = [
+  "/me",
+  "/items",
+  "/shelves",
+  "/up-next",
+  "/items/{id}",
+  "/items/{id}/content",
+  "/items/{id}/file",
+  "/items/{id}/assets/{name}",
+  "/items/{id}/layout",
+  "/items/{id}/enrichment",
+  "/items/{id}/highlights",
+  "/items/{id}/collections",
+  "/items/{id}/links",
+  "/highlights/{id}/media",
+  "/highlights/{id}/links",
+  "/collections",
+  "/collections/{id}",
+  "/relation-types",
+  "/topics",
+  "/topics/{id}",
+  "/encyclopedia",
+  "/page-kinds",
+  "/pages",
+  "/pages/{id}",
+  "/sources",
+  "/sources/{id}",
+  "/entries",
+  "/entries/{id}",
+  "/entries/{id}/content",
+  "/bulletin",
+  "/cards/{id}",
+  "/pitches",
+  "/pitches/{id}",
+  "/drafts",
+  "/drafts/{id}",
 ] as const;
 
+/**
+ * Reads never kept: sign-in, the account and its settings, the admin page, Search, Chat and
+ * anything that streams, the Librarian's working data, video and audio, and the API's own.
+ */
+export const NOT_KEPT = [
+  "/health",
+  "/openapi.json",
+  "/assistant-sign-in",
+  "/bench-sign-in",
+  "/auth/*",
+  "/admin/*",
+  "/webmcp/*",
+  "/search",
+  "/chat",
+  "/chat/{id}/stream",
+  "/usage",
+  "/changes",
+  "/connectors",
+  "/membership",
+  "/membership/card",
+  "/interests",
+  "/memories",
+  "/librarian/runs",
+  "/activity",
+  "/acquisitions",
+  "/items/{id}/media",
+  "/sources/export",
+] as const;
+
+function pattern(template: string): RegExp {
+  const body = template
+    .replace(/[.]/g, "\\.")
+    .replace(/\{[^}]+\}/g, "[^/]+")
+    .replace(/\/\*$/, "(/.*)?");
+  return new RegExp(`^${body}$`);
+}
+
+const KEPT_PATTERNS = KEPT.map(pattern);
+const NOT_KEPT_PATTERNS = NOT_KEPT.map(pattern);
+
+/** Whether an API read at this path is kept: only those on `KEPT`, never one on `NOT_KEPT`. */
 export function keptRoute(path: string): boolean {
-  return !NEVER_KEPT.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+  return !NOT_KEPT_PATTERNS.some((p) => p.test(path)) && KEPT_PATTERNS.some((p) => p.test(path));
+}
+
+/** Whether a contract path (with `{id}` parameters) is in either list, for the test. */
+export function classified(template: string): boolean {
+  const path = template.replace(/\{[^}]+\}/g, "x");
+  return [...KEPT_PATTERNS, ...NOT_KEPT_PATTERNS].some((p) => p.test(path));
 }
 
 /** An item's stored file (a PDF's or an EPUB's original) or a picture kept from it. */

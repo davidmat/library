@@ -9,8 +9,8 @@
  *   asks (Reload on "A new version is ready"). The previous version's files are kept too, so a
  *   window still on it can open a screen it had not loaded yet.
  * - Reads from the API go to the network first and are kept under the signed-in user's id;
- *   without a network the kept answer is used (part 3, decision 525). Routes on the never-kept
- *   list, streams and changes pass through. The user is learnt from `GET /me`: another user's
+ *   without a network the kept answer is used (part 3, decision 525). Only routes on the kept
+ *   list are kept; the rest, streams and changes pass through. The user is learnt from `GET /me`: another user's
  *   copies are removed when someone else signs in, and every copy when the owner signs out.
  * - Pictures in an article are kept when their site allows a cross-origin read.
  * - Built with `VITE_SERVICE_WORKER=off`, it removes its caches and itself instead.
@@ -165,6 +165,9 @@ async function signOut(request: Request): Promise<Response> {
   return response;
 }
 
+/** Header of the mark left for a file too large to keep. */
+const NOT_KEPT_MARK = "x-library-not-kept";
+
 function offline(): Response {
   return new Response(JSON.stringify({ error: OFFLINE_MESSAGE }), {
     status: 503,
@@ -183,7 +186,7 @@ async function apiRead(event: FetchEvent, request: Request, url: URL): Promise<R
     const [answers, files] = userCaches(id);
     for (const name of [answers, files]) {
       const kept = await (await caches.open(name)).match(request, { ignoreVary: true });
-      if (kept) return kept;
+      if (kept && !kept.headers.has(NOT_KEPT_MARK)) return kept;
     }
     return offline();
   }
@@ -193,15 +196,23 @@ async function apiRead(event: FetchEvent, request: Request, url: URL): Promise<R
       .clone()
       .json()
       .catch(() => null)) as { id?: unknown } | null;
-    if (typeof me?.id === "string") await signedIn(me.id);
+    if (typeof me?.id === "string") await signedIn(me.id).catch(() => {});
   }
   const id = await currentUser();
   if (!id) return response;
   const [answers, files] = userCaches(id);
   if (isFileRoute(url.pathname)) {
-    if (response.status === 200) event.waitUntil(keepFile(files, request, response.clone()));
+    if (response.status === 200)
+      event.waitUntil(keepFile(files, request, response.clone()).catch(() => {}));
   } else if (response.headers.get("content-type")?.includes("json")) {
-    await (await caches.open(answers)).put(request, response.clone());
+    // Keeping a copy never fails the read: a full device or an evicted cache only loses it.
+    const copy = response.clone();
+    event.waitUntil(
+      caches
+        .open(answers)
+        .then((cache) => cache.put(request, copy))
+        .catch(() => {}),
+    );
   }
   return response;
 }
@@ -209,13 +220,17 @@ async function apiRead(event: FetchEvent, request: Request, url: URL): Promise<R
 /** A file up to 25 MB, while the files take less than 500 MB in all. */
 async function keepFile(name: string, request: Request, response: Response) {
   const body = await response.blob();
-  if (body.size > FILE_LIMIT) return;
   const cache = await caches.open(name);
+  // A file that is not kept leaves a mark, so reading ahead does not download it at every start;
+  // the mark is never served (see apiRead) and goes with the rest at sign-out or "Remove".
+  const notKept = () =>
+    cache.put(request, new Response(null, { status: 204, headers: { [NOT_KEPT_MARK]: "1" } }));
+  if (body.size > FILE_LIMIT) return notKept();
   let total = 0;
   for (const key of await cache.keys()) {
     total += Number((await cache.match(key))?.headers.get("x-library-bytes") ?? 0);
   }
-  if (total + body.size > FILES_LIMIT) return;
+  if (total + body.size > FILES_LIMIT) return notKept();
   const headers = new Headers(response.headers);
   headers.set("x-library-bytes", String(body.size));
   await cache.put(request, new Response(body, { status: 200, headers }));
@@ -230,8 +245,8 @@ async function picture(event: FetchEvent, request: Request): Promise<Response> {
   const cache = id ? await caches.open(userCaches(id)[2]) : null;
   try {
     const response = await fetch(request);
-    if (cache && !(await cache.match(request.url))) {
-      event.waitUntil(keepPicture(event.clientId, cache, request.url));
+    if (cache && !refused.has(request.url) && !(await cache.match(request.url))) {
+      event.waitUntil(keepPicture(event.clientId, cache, request.url).catch(() => {}));
     }
     return response;
   } catch {
@@ -245,12 +260,28 @@ async function keepPicture(clientId: string, cache: Cache, url: string) {
   if (!client || !/^\/(items|periodicals\/entries)\//.test(new URL(client.url).pathname)) return;
   try {
     const response = await fetch(url, { mode: "cors", credentials: "omit" });
-    if (!response.ok) return;
+    if (!response.ok) return remember(url);
     await cache.put(url, response);
+    // The count is looked at now and then, not on every picture.
+    if (++keptSinceTrim < TRIM_EVERY) return;
+    keptSinceTrim = 0;
     const keys = await cache.keys();
     for (const key of keys.slice(0, Math.max(0, keys.length - IMAGES_LIMIT)))
       await cache.delete(key);
   } catch {
-    // The site does not allow a cross-origin read: the picture's caption or text stands in.
+    // The site does not allow a cross-origin read: the picture's caption or text stands in, and
+    // the worker does not ask again while it runs.
+    remember(url);
   }
+}
+
+/** Pictures whose site refused a cross-origin read, while this worker runs. */
+const refused = new Set<string>();
+const REFUSED_LIMIT = 2000;
+const TRIM_EVERY = 25;
+let keptSinceTrim = TRIM_EVERY;
+
+function remember(url: string) {
+  if (refused.size >= REFUSED_LIMIT) refused.clear();
+  refused.add(url);
 }

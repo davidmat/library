@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { makePdf } from "../../../packages/extractor/test/make-pdf.ts";
-import { NEVER_KEPT, OFFLINE_MESSAGE } from "../src/offline-rules";
+import { keptRoute, OFFLINE_MESSAGE } from "../src/offline-rules";
 import { type BuiltApp, cached, openControlled, startBuiltApp } from "./built-app";
 
 vi.setConfig({ testTimeout: 90_000 });
@@ -51,7 +51,7 @@ describe("offline reading", () => {
     // Seen once with the service worker in charge.
     await page.reload();
     await page.getByText("The bitter lesson, revisited").first().waitFor();
-    expect(await keptPaths(page)).toContain("library-api-u1 /items/a1/content");
+    await expect.poll(() => keptPaths(page)).toContain("library-api-u1 /items/a1/content");
 
     await context.setOffline(true);
     await page.reload();
@@ -77,10 +77,10 @@ describe("offline reading", () => {
     await context.close();
   });
 
-  it("keeps nothing from the routes on the never-kept list", async () => {
+  it("keeps nothing from the routes that are not on the kept list", async () => {
     app.signIn("u1");
     app.answer = (method, path) =>
-      method === "GET" && NEVER_KEPT.some((p) => path.startsWith(p))
+      method === "GET" && !keptRoute(path)
         ? { status: 200, body: { results: [], meaning: false, messages: [], next: null } }
         : undefined;
     const { context, page } = await openControlled(app);
@@ -99,9 +99,7 @@ describe("offline reading", () => {
       const asked = app.calls.map((c) => c.path);
       expect(asked.some((p) => p.startsWith("/search") || p.startsWith("/chat"))).toBe(true);
       const kept = (await keptPaths(page)).map((line) => line.split(" ")[1] ?? "");
-      expect(
-        kept.filter((path) => NEVER_KEPT.some((p) => path === p || path.startsWith(`${p}/`))),
-      ).toEqual([]);
+      expect(kept.filter((path) => !keptRoute(path))).toEqual([]);
     } finally {
       app.answer = undefined;
       await context.close();

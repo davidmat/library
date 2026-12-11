@@ -1,17 +1,42 @@
+import { CONTRACT } from "@library/schema/contract";
 import { describe, expect, it } from "vitest";
-import { isFileRoute, isUserCache, keptRoute, NEVER_KEPT, userCaches } from "./offline-rules";
+import {
+  classified,
+  isFileRoute,
+  isUserCache,
+  KEPT,
+  keptRoute,
+  NOT_KEPT,
+  userCaches,
+} from "./offline-rules";
 
 describe("what is kept for reading offline", () => {
-  it("keeps every API read but the never-kept routes", () => {
+  it("keeps only the reads on the kept list", () => {
     for (const path of ["/items", "/items/a1/content", "/me", "/shelves", "/bulletin", "/pages/p1"])
       expect(keptRoute(path), path).toBe(true);
-    for (const prefix of NEVER_KEPT) {
-      expect(keptRoute(prefix), prefix).toBe(false);
-      expect(keptRoute(`${prefix}/x`), `${prefix}/x`).toBe(false);
-    }
-    expect(keptRoute("/chat/m1/stream")).toBe(false);
-    // A prefix is a whole segment: /searches would be kept.
-    expect(keptRoute("/searches")).toBe(true);
+    for (const path of [
+      "/auth/me",
+      "/admin/ai",
+      "/webmcp/items",
+      "/search",
+      "/chat",
+      "/chat/m1/stream",
+      "/membership",
+      "/connectors",
+      "/memories",
+      "/items/a1/media",
+      "/sources/export",
+      "/searches",
+      "/something-new",
+    ])
+      expect(keptRoute(path), path).toBe(false);
+  });
+
+  it("has decided for every read in the contract", () => {
+    const reads = CONTRACT.filter((op) => op.method === "get").map((op) => op.path);
+    expect(reads.filter((path) => !classified(path))).toEqual([]);
+    const both = KEPT.filter((path) => (NOT_KEPT as readonly string[]).includes(path));
+    expect(both).toEqual([]);
   });
 
   it("tells an item's files from its answers", () => {

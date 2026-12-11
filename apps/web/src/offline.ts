@@ -70,7 +70,11 @@ export function keepReadingShelf(api: Api, userId: string): Promise<number> {
     let read = 0;
     for (const item of items) {
       if (!navigator.onLine) break;
-      if (await kept(`/items/${item.id}/content`)) continue;
+      // An item counts as kept once each of its reads is, so a file that failed is tried again.
+      const needs = [`/items/${item.id}/content`];
+      if (item.type === "pdf") needs.push(`/items/${item.id}/layout`, `/items/${item.id}/file`);
+      if (item.type === "epub") needs.push(`/items/${item.id}/file`);
+      if ((await Promise.all(needs.map(kept))).every(Boolean)) continue;
       const calls: Promise<unknown>[] = [
         api.getItem(item.id),
         api.getContent(item.id),
