@@ -70,7 +70,7 @@ export class EncyclopediaActions {
   /** Checks a body against the library. Source pages keep their item's language. */
   async check(
     body: string,
-    options: { english?: boolean } = {},
+    options: Parameters<typeof checkBody>[2] = {},
   ): Promise<{ problems: BodyProblems; sources: Map<string, { itemId: string }> }> {
     const sources = await this.pages.resolve(citationsIn(body));
     return { problems: checkBody(body, sources, options), sources };
@@ -228,7 +228,9 @@ export class EncyclopediaActions {
     const title = input.title.trim();
     if (await this.titleTaken(input.kind, title))
       return { error: `a ${input.kind} page called “${title}” exists: revise it instead` };
-    const { problems, sources } = await this.check(input.body);
+    const { problems, sources } = await this.check(input.body, {
+      heading: `${input.title}\n\n${input.summary}`,
+    });
     if (problemCount(problems)) return { error: describeProblems(problems) };
     const at = now();
     const id = newId();
@@ -299,6 +301,7 @@ export class EncyclopediaActions {
     pageId: string;
     heading: string;
     text: string;
+    rename?: string | undefined;
     title?: string | undefined;
     summary?: string | undefined;
     reason: string;
@@ -308,7 +311,7 @@ export class EncyclopediaActions {
     if (page?.status !== "active") return { error: "no such page" };
     if (page.kind === "source")
       return { error: "a source page is written from its item; write about it on other pages" };
-    const body = replaceSection(page.body, input.heading, input.text);
+    const body = replaceSection(page.body, input.heading, input.text, input.rename);
     const title = input.title?.trim() || page.title;
     if (title !== page.title && (await this.titleTaken(page.kind, title, page.id)))
       return { error: `a ${page.kind} page called “${title}” exists` };
@@ -339,7 +342,13 @@ export class EncyclopediaActions {
   ): Promise<PageActionResult> {
     if (next.body === page.body && next.title === page.title && next.summary === page.summary)
       return { error: "nothing changed" };
-    const { problems, sources } = await this.check(next.body, { english: next.english ?? true });
+    const english = next.english ?? true;
+    const { problems, sources } = await this.check(next.body, {
+      english,
+      style: english,
+      heading: `${next.title}\n\n${next.summary}`,
+      before: `${page.title}\n\n${page.summary}\n\n${page.body}`,
+    });
     if (problemCount(problems)) return { error: describeProblems(problems) };
     const at = now();
     const { id: activityId, statements: log } = this.record(
@@ -377,7 +386,7 @@ export class EncyclopediaActions {
     if (page?.status !== "active") return { error: "no such page" };
     if (page.kind === "source") return { error: "source pages are not split" };
     if (!input.parts.length) return { error: "give at least one part" };
-    const kept = await this.check(input.body);
+    const kept = await this.check(input.body, { before: page.body });
     if (problemCount(kept.problems))
       return { error: `the page: ${describeProblems(kept.problems)}` };
     const at = now();
@@ -403,7 +412,10 @@ export class EncyclopediaActions {
         return { error: `there is no page kind "${part.kind}"` };
       if (await this.titleTaken(part.kind, part.title))
         return { error: `a ${part.kind} page called “${part.title}” exists` };
-      const checked = await this.check(part.body);
+      const checked = await this.check(part.body, {
+        heading: `${part.title}\n\n${part.summary}`,
+        before: page.body,
+      });
       if (problemCount(checked.problems))
         return { error: `the part “${part.title}”: ${describeProblems(checked.problems)}` };
       statements.push(
@@ -476,7 +488,7 @@ export class EncyclopediaActions {
       return { error: "source pages are not merged" };
     if (from.kind === "topic")
       return { error: "a Topic page is merged by merging its Topic (merge_topics)" };
-    const checked = await this.check(input.body);
+    const checked = await this.check(input.body, { before: `${from.body}\n\n${into.body}` });
     if (problemCount(checked.problems)) return { error: describeProblems(checked.problems) };
     const at = now();
     const { results: links } = await this.db

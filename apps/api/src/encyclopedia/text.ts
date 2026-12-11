@@ -87,13 +87,20 @@ const sameHeading = (a: string, b: string) => a.trim().toLowerCase() === b.trim(
  * The body with one section replaced (or added at the end when it is new, or removed when the new
  * text is empty). Every other section is kept exactly as it was.
  */
-export function replaceSection(body: string, heading: string, text: string): string {
+export function replaceSection(
+  body: string,
+  heading: string,
+  text: string,
+  /** A new heading for the section, in place (decision 562); the lead cannot be renamed. */
+  rename?: string,
+): string {
   const parts = sections(body);
   const at = parts.findIndex((s) => sameHeading(s.heading, heading));
-  const next = { heading: heading.trim(), text: text.trim() };
+  const next = { heading: (rename?.trim() || heading).trim(), text: text.trim() };
   if (at < 0) return next.text ? joinSections([...parts, next]) : body;
   if (!next.text) return joinSections(parts.filter((_, i) => i !== at));
-  parts[at] = { heading: parts[at]?.heading ?? next.heading, text: next.text };
+  const current = parts[at]?.heading ?? next.heading;
+  parts[at] = { heading: current && rename?.trim() ? rename.trim() : current, text: next.text };
   return joinSections(parts);
 }
 
@@ -176,6 +183,52 @@ export function readsAsEnglish(body: string): boolean {
   return english >= other;
 }
 
+/**
+ * Phrases that talk about the library, the owner or a source's state instead of the subject
+ * (decision 561). Quotes are left out before matching, so a source may still say "the owner".
+ */
+const ABOUT_LIBRARY = [
+  /\bthe owner\b/i,
+  /\bowner's\b/i,
+  /\bunread\b/i,
+  /\bbeing read\b/i,
+  /\bkey points\b/i,
+  /\bin the library\b/i,
+  /\bthe library (?:holds|has|says|contains|keeps)\b/i,
+  /\b(?:a|the|this|one) saved (?:item|post|page|article|video|thread|tweet|piece)\b/i,
+  /\bthis page\b/i,
+  /\b(?:has|have|was|were|not|never) highlighted\b/i,
+  /\bknown only from\b/i,
+];
+
+const unquoted = (text: string) =>
+  text.replace(CITATION, " ").replace(/[“"«„][^”"»“]*[”"»“]/g, " ");
+
+/** Whether a sentence or heading talks about the library rather than the subject. */
+export function talksAboutLibrary(text: string): boolean {
+  const prose = unquoted(text);
+  return ABOUT_LIBRARY.some((pattern) => pattern.test(prose));
+}
+
+/**
+ * The sentences and headings of `body` (and of `summary`) that talk about the library, leaving
+ * out those already in `before`, so an edit is not refused for text it did not write.
+ */
+export function aboutLibraryIn(body: string, before = ""): string[] {
+  const key = (t: string) => unquoted(t).replace(/\s+/g, " ").trim().toLowerCase();
+  const old = new Set([
+    ...sentencesOf(before).map((s) => key(s.text)),
+    ...headingsOf(before).map(key),
+  ]);
+  return [...headingsOf(body), ...sentencesOf(body).map((s) => s.text)].filter(
+    (text) => talksAboutLibrary(text) && !old.has(key(text)),
+  );
+}
+
+function headingsOf(body: string): string[] {
+  return [...body.matchAll(/^#{1,6}\s+(.+)$/gm)].map((m) => (m[1] ?? "").trim());
+}
+
 /** A source's text, as the body's quotes are checked against it. */
 export interface SourceText {
   ref: CitationRef;
@@ -185,6 +238,8 @@ export interface SourceText {
 }
 
 export interface BodyProblems {
+  /** New sentences or headings that talk about the library instead of the subject (decision 561). */
+  aboutLibrary: string[];
   uncited: string[];
   unknown: string[];
   misquoted: string[];
@@ -202,7 +257,15 @@ export interface BodyProblems {
 export function checkBody(
   body: string,
   sources: Map<string, SourceText>,
-  options: { english?: boolean } = {},
+  options: {
+    english?: boolean;
+    /** Check the house style (decision 561); off for source pages, written from the item. */
+    style?: boolean;
+    /** The text this revision replaces (body, title and summary), whose sentences are not held against it. */
+    before?: string;
+    /** The page's title and summary, checked with the body. */
+    heading?: string;
+  } = {},
 ): BodyProblems {
   const uncited: string[] = [];
   const unknown = new Set<string>();
@@ -226,6 +289,10 @@ export function checkBody(
   for (const id of figuresIn(body))
     if (!sources.get(`highlight:${id}`)?.capture) unknown.add(`figure:${id}`);
   return {
+    aboutLibrary:
+      options.style === false
+        ? []
+        : aboutLibraryIn(`${options.heading ?? ""}\n\n${body}`, options.before ?? ""),
     uncited,
     unknown: [...unknown],
     misquoted,
@@ -236,6 +303,7 @@ export function checkBody(
 
 export function problemCount(p: BodyProblems): number {
   return (
+    p.aboutLibrary.length +
     p.uncited.length +
     p.unknown.length +
     p.misquoted.length +
@@ -247,6 +315,10 @@ export function problemCount(p: BodyProblems): number {
 /** The problems as one message for the model or the API. */
 export function describeProblems(p: BodyProblems): string {
   const parts: string[] = [];
+  if (p.aboutLibrary.length)
+    parts.push(
+      `${p.aboutLibrary.length} sentence${p.aboutLibrary.length === 1 ? "" : "s"} or heading${p.aboutLibrary.length === 1 ? "" : "s"} talk about the library, the owner or a source's reading state instead of the subject (house style: no "the owner", "unread", "key points", "saved post", "in the library"; citations already show the source), such as: "${p.aboutLibrary[0]?.slice(0, 160)}"`,
+    );
   if (p.uncited.length)
     parts.push(
       `${p.uncited.length} sentence${p.uncited.length === 1 ? "" : "s"} cite nothing (every sentence needs [highlight:<id>], [note:<id>] or [item:<id>] from the material you were given), such as: "${p.uncited[0]?.slice(0, 160)}"`,

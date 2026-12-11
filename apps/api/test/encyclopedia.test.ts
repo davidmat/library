@@ -16,8 +16,9 @@ import {
 import { beforeEach, describe, expect, it } from "vitest";
 import { dueForCompile } from "../src/agent/schedule";
 import { EncyclopediaActions } from "../src/encyclopedia/actions";
+import { compilePrompt, planCompile } from "../src/encyclopedia/compile";
 import { evidenceWeight } from "../src/encyclopedia/pages";
-import { SETTLE_MS } from "../src/encyclopedia/pending";
+import { pendingStatements, SETTLE_MS } from "../src/encyclopedia/pending";
 import {
   checkBody,
   MAX_PAGE_CHARS,
@@ -65,7 +66,7 @@ async function concept(userId: string, title: string, body: string, kind = "conc
   const result = await new EncyclopediaActions(env.DB, userId).createPage({
     kind,
     title,
-    summary: `What the library says about ${title.toLowerCase()}.`,
+    summary: `An overview of ${title.toLowerCase()}.`,
     body,
     reason: "test",
   });
@@ -164,6 +165,7 @@ describe("what a body may say", () => {
   it("accepts cited English sentences with word-for-word quotes", () => {
     const body = `Links decay quickly over the years [item:a]. The source puts it plainly: “Archiving keeps the original text” [highlight:h].`;
     expect(checkBody(body, sources)).toEqual({
+      aboutLibrary: [],
       uncited: [],
       unknown: [],
       misquoted: [],
@@ -196,6 +198,41 @@ describe("what a body may say", () => {
     );
   });
 
+  it("refuses sentences and headings about the library, the owner or reading state (decision 561)", () => {
+    const body = [
+      "## Harness engineering (unread)",
+      "The owner highlighted a sentence on trust [highlight:h].",
+      "A saved post covers link rot [item:a].",
+      "It is known only from key points [item:a].",
+      "Links decay quickly over the years [item:a].",
+      "The author writes “Archiving keeps the original text” [highlight:h].",
+    ].join("\n\n");
+    expect(checkBody(body, sources).aboutLibrary).toEqual([
+      "Harness engineering (unread)",
+      "The owner highlighted a sentence on trust [highlight:h].",
+      "A saved post covers link rot [item:a].",
+      "It is known only from key points [item:a].",
+    ]);
+    // The title and summary are held to it too.
+    expect(
+      checkBody("Links decay [item:a].", sources, {
+        heading: "Link rot\n\nWhat the library holds on link rot.",
+      }).aboutLibrary,
+    ).toEqual(["What the library holds on link rot."]);
+    // A quote may say anything; source pages are written from their item and not checked.
+    expect(
+      checkBody("The archivist says “the owner keeps every copy safe” [item:a].", sources)
+        .aboutLibrary,
+    ).toEqual([]);
+    expect(checkBody(body, sources, { style: false }).aboutLibrary).toEqual([]);
+    // An edit is not refused for sentences it did not write.
+    const before = "## Old\n\nThe owner highlighted a sentence on trust [highlight:h].";
+    expect(
+      checkBody(`${before}\n\n## New\n\nLinks decay quickly [item:a].`, sources, { before })
+        .aboutLibrary,
+    ).toEqual([]);
+  });
+
   it("rewrites one section and leaves the others exactly as they were", () => {
     const body =
       "Lead sentence [item:a].\n\n## History\nOld history [item:a].\n\n## Practice\nKeep this   exactly [item:a].";
@@ -204,6 +241,20 @@ describe("what a body may say", () => {
     expect(next).not.toContain("Old history");
     expect(next).toContain("Keep this   exactly [item:a].");
     expect(next.startsWith("Lead sentence [item:a].")).toBe(true);
+  });
+
+  it("renames a section in place, so a heading is not left behind under a second one", () => {
+    const body =
+      "Lead [item:a].\n\n## Harness engineering (unread)\nOld text [item:a].\n\n## Last\nKept [item:a].";
+    const next = replaceSection(
+      body,
+      "Harness engineering (unread)",
+      "New text [item:a].",
+      "Harness engineering",
+    );
+    expect(next).toContain("## Harness engineering\n\nNew text [item:a].");
+    expect(next).not.toContain("(unread)");
+    expect(next.indexOf("## Harness engineering")).toBeLessThan(next.indexOf("## Last"));
   });
 
   it("drops what rests only on a withdrawn source", () => {
@@ -548,5 +599,33 @@ describe("reading the Encyclopedia", () => {
       reason: "test",
     });
     expect(refused).toMatchObject({ error: expect.stringContaining(`note:${noteId}`) });
+  });
+});
+
+describe("pages written before the house style (decision 563)", () => {
+  it("are marked for a rewrite of their own, and the compile is told why and how", async () => {
+    const { id: userId, cookie } = await createUser();
+    const itemId = await saveAndProcess(
+      cookie,
+      "https://example.com/style",
+      article("Link rot", ["Half of all links stop working within a decade."]),
+    );
+    const created = await new EncyclopediaActions(env.DB, userId).createPage({
+      kind: "concept",
+      title: "Link rot",
+      summary: "Links that stop working.",
+      body: `Links stop working within a decade [item:${itemId}].`,
+      reason: "test",
+    });
+    if ("error" in created) throw new Error(created.error);
+    await env.DB.prepare("UPDATE encyclopedia_pending SET taken_at = 1 WHERE user_id = ?")
+      .bind(userId)
+      .run();
+    await env.DB.batch(pendingStatements(env.DB, userId, "page", created.pageId, "style", 0));
+    const plan = await planCompile(env.DB, userId);
+    expect(plan.rewrite).toEqual([created.pageId]);
+    const prompt = compilePrompt(plan);
+    expect(prompt).toContain("rewrite this whole page: it was written before the house style");
+    expect(prompt).toContain("never about the library");
   });
 });

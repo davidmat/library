@@ -50,8 +50,10 @@ export interface CompilePlan {
   pendingIds: string[];
   items: CompileItem[];
   pages: PageRow[];
-  /** Pages marked for a rewrite of their own (a migrated concept page or Topic). */
+  /** Pages marked for a rewrite of their own (a migrated concept page or Topic, or the house style). */
   rewrite: string[];
+  /** The reason each page in `rewrite` was marked with. */
+  rewriteReasons: Record<string, string>;
 }
 
 /** Topic pages follow their Topics: one per Topic, named as it is, retired with it. */
@@ -228,18 +230,20 @@ export async function planCompile(db: D1Database, userId: string): Promise<Compi
   await syncTopicPages(db, userId);
   const { results: pending } = await db
     .prepare(
-      `SELECT id, target_type, target_id FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL
+      `SELECT id, target_type, target_id, reason FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL
        ORDER BY created_at, id LIMIT ?`,
     )
     .bind(userId, ITEMS_PER_COMPILE)
-    .all<{ id: string; target_type: "item" | "page"; target_id: string }>();
+    .all<{ id: string; target_type: "item" | "page"; target_id: string; reason: string }>();
   const pages = new Encyclopedia(db, userId);
   const items: CompileItem[] = [];
   const candidates: string[] = [];
   const rewrite: string[] = [];
+  const rewriteReasons: Record<string, string> = {};
   for (const mark of pending) {
     if (mark.target_type === "page") {
       rewrite.push(mark.target_id);
+      rewriteReasons[mark.target_id] = mark.reason;
       continue;
     }
     const item = await db
@@ -299,6 +303,7 @@ export async function planCompile(db: D1Database, userId: string): Promise<Compi
     items,
     pages: chosen,
     rewrite: rewrite.filter((id) => chosen.some((p) => p.id === id)),
+    rewriteReasons,
   };
 }
 
@@ -333,6 +338,25 @@ export function outline(page: PageRow, extra = ""): string {
 }
 
 /** The prompt of a compile run. */
+/**
+ * How a page reads (decision 560): like a good encyclopedia entry, about its subject and never
+ * about the library. The revision check refuses the plainest breaches (`aboutLibrary` in text.ts).
+ */
+export const PAGE_STYLE = `House style for every page, its title and its summary:
+- Write like a good encyclopedia entry: about the subject, never about the library. State each point directly, once, in plain words. Short sentences; no filler, hedging, throat-clearing or recaps.
+- The summary is one line that says what the subject is or claims, not what the sources are. The lead (the text before the first heading) does the same in one to three sentences.
+- Never mention the owner, "you", highlights, notes, captures, key points, summaries, items, saving, the library, or a source's reading state (unread, being read, Done, Reference, Stacks). Not "the owner highlighted", "a saved post covers", "known only from key points", "the library holds". Citations already say where each claim comes from.
+- Headings name the subject matter, never a source or its state: "Careers and teams", not "Careers (owner's highlights)" or "Harness engineering (unread)". A section is never repeated under a second heading.
+- Attribute an opinion to its author ("Huntley argues that ..."), a fact to no one. Quote only when the wording itself matters.
+- Prefer a short list to a long paragraph when listing things. A page is as long as its material needs and no longer.`;
+
+/** What a compile is told about a page marked for a rewrite of its own, by the mark's reason. */
+const REWRITE_REASONS: Record<string, string> = {
+  style:
+    "it was written before the house style; keep its facts and citations, and rewrite every section, its title and summary in the house style below (write_section with the lead first)",
+  default: "its body predates citations per sentence",
+};
+
 export function compilePrompt(plan: CompilePlan): string {
   const material = plan.items
     .map(
@@ -350,7 +374,7 @@ export function compilePrompt(plan: CompilePlan): string {
       outline(
         p,
         plan.rewrite.includes(p.id)
-          ? " — rewrite this page: its body predates citations per sentence"
+          ? ` — rewrite this whole page: ${REWRITE_REASONS[plan.rewriteReasons[p.id] ?? ""] ?? REWRITE_REASONS.default}`
           : "",
       ),
     )
@@ -366,11 +390,14 @@ ${pageLines || "(none yet)"}
 Work like this:
 - Fold the material into the pages it bears on, rewriting only the sections it changes, with write_section. Leave every other page and section as it is.
 - Create a page (create_page) only when the material supports it: a concept, technology, organisation or person needs several sources about it, not one mention or an author's byline. File a new page under its Topic or parent pages (parents; several are fine) with part_of, and link makers with made_by.
-- Every sentence ends with the citation it rests on: [highlight:<id>], [note:<id>] or [item:<id>] from the material above or from pages you read. Write only what those sources say: nothing from your own knowledge and nothing from the web. Prefer the owner's highlights and notes, then Done items, then Reference, then unread items. Say so when a page rests only on unread sources.
+- Every sentence ends with the citation it rests on: [highlight:<id>], [note:<id>] or [item:<id>] from the material above or from pages you read. Write only what those sources say: nothing from your own knowledge and nothing from the web. Prefer highlights and notes, then Done items, then Reference, then unread items, but never say which is which on the page: the page already shows its sources and whether they are read.
 - Write in English whatever the sources' language; quote word for word, in the original language.
 - Date a claim that can change (a version, price, count, what is "latest") from its source's day, if shown: "As of March 2025, ...". If sources from different times disagree, keep both with their days.
 - A capture (an image, a PDF region, a video moment) can be shown as a figure: put [figure:<highlight id>] alone on its own line, next to the sentences that cite it. Show one only where it helps the reader.
 - Split a page that would pass the size limit (split_page); merge pages that cover the same thing (merge_pages); retire a page nothing supports (retire_page).
+
+${PAGE_STYLE}
+
 - Post a card (post_card, kind contradiction or encyclopedia_update, with an honest notability) only when a change is notable: a contradiction between sources, a new page worth reading. Your edits are listed on the day's changes card without your doing anything. Otherwise say nothing.`;
 }
 
@@ -474,9 +501,12 @@ ${plan.pages
   .join("\n")}
 
 Look for:
+- Writing that breaks the house style below: rewrite those sections with write_section.
 - Contradictions: pages or sources that disagree. Say so on the page (citing both sides) and post a contradiction card (post_card).
 - Stale claims: a claim from an older source that a newer source in the library supersedes. Each source in read_page shows its day. Revise the section to say what was true when ("As of 2023, ...; a 2025 source says ..."), citing both, rather than dropping the older one; date any claim that can change and has no date yet.
 - Orphans: link the page under its Topic or parent with link_pages, merge it into the page it duplicates, or retire it if nothing supports it.
 - Gaps: a subject the pages keep mentioning that the library has too little on. Search the web for it (search_web, at most ${searches} searches) and suggest the best results with propose_acquisition, with because naming the pages that keep mentioning it and a reason that says what each fills in (never an overview or encyclopedia article); they count only once the owner accepts them. Never write web results into a page.
-Post each finding worth the owner's attention as one short card (post_card) that names the page (type page in refs), with an honest notability. If everything holds up, say nothing.`;
+Post each finding worth the owner's attention as one short card (post_card) that names the page (type page in refs), with an honest notability. If everything holds up, say nothing.
+
+${PAGE_STYLE}`;
 }
