@@ -20,6 +20,7 @@ These pages are the `docs/` folder of [davidmat/library](https://github.com/davi
 | [Model test bench](test-bench.md) | The bench that compares models on every AI task, and its recorded runs |
 | [Cloud setup](cloud-setup.md) | The cloud environment's settings and session prompts |
 | [Connect an assistant](assistants.md) | The Library connector for Claude and ChatGPT, and the Agent Skill that goes with it |
+| [Moving to inkandwit.app](inkandwit-move.md) | The step-by-step move to the app's own domain and the repository's new name, with the owner's steps marked (planned) |
 
 ## What is built today
 
