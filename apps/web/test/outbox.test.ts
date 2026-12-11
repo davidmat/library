@@ -284,12 +284,19 @@ describe("changes made offline", () => {
       const other = await context.newPage();
       await other.goto(`${app.origin}/sw.js`);
       app.calls.length = 0;
+      // Chromium's offline emulation does not reach the service worker, which may answer the sync
+      // registered with the change at once: the API is unreachable for it too until the test
+      // fires the sync itself.
+      app.answer = (method) =>
+        method === "POST" ? { status: 503, body: { error: "unreachable" } } : undefined;
       await context.setOffline(true);
       await highlightWord(page);
       await expect.poll(() => waitingChanges(page)).toBe(1);
       await page.close();
-      expect(changes()).toEqual([]);
+      expect(changes().filter((c) => c.method === "POST").length).toBeLessThanOrEqual(1);
 
+      app.answer = undefined;
+      app.calls.length = 0;
       await context.setOffline(false);
       const cdpOther = await context.newCDPSession(other);
       await cdpOther.send("ServiceWorker.enable");
@@ -303,6 +310,7 @@ describe("changes made offline", () => {
         .poll(() => changes().map((c) => `${c.method} ${c.path}`), { timeout: 15_000 })
         .toEqual(["POST /items/a1/highlights"]);
     } finally {
+      app.answer = undefined;
       await context.close();
     }
   });
