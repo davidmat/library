@@ -19,7 +19,7 @@ import type { Item, ItemEnrichment, ItemType, Tag, Topic } from "@library/schema
 import { changeRow } from "./changes";
 import { writeSourcePage } from "./encyclopedia/sources";
 import { Library } from "./library";
-import { appendToItemIndex } from "./search";
+import { appendToItemIndex, indexStatements } from "./search";
 import { newId, now } from "./util";
 import { upsertVector } from "./vectors";
 
@@ -216,6 +216,7 @@ export async function rewriteSummary(
     }),
   );
   const at = now();
+  const kept = await itemEnrichment(db, library.userId, itemId);
   await db.batch([
     ...renditionStatements(db, library.userId, itemId, "summary", renditions.summary, at),
     ...renditionStatements(db, library.userId, itemId, "key_points", renditions.keyPoints, at),
@@ -227,11 +228,23 @@ export async function rewriteSummary(
       renditions.whyItMatters,
       at,
     ),
-    appendToItemIndex(
+    // The search entry is built again, so the old summary's words do not stay findable.
+    ...indexStatements(
       db,
       library.userId,
+      "item",
       itemId,
-      [renditions.summary, ...renditions.keyPoints].join("\n"),
+      itemId,
+      item.title ?? "",
+      [
+        input.text,
+        renditions.summary,
+        ...renditions.keyPoints,
+        kept.tags.map((t) => t.name).join(" "),
+        kept.topics.map((t) => t.name).join(" "),
+      ]
+        .filter(Boolean)
+        .join("\n\n"),
     ),
   ]);
   return true;
@@ -273,12 +286,14 @@ export async function rewriteOldSummaries(
       }
     } catch (error) {
       if (error instanceof BudgetRefused) break;
-      // To the back of the line, so one item that keeps failing does not hold up the rest.
+      // To the back of the line, so one item that keeps failing does not hold up the rest. A
+      // summary already rewritten whose source page failed is marked so it is picked again.
       console.error(`summary rewrite failed for ${row.item_id}`, error);
       await env.DB.prepare(
-        "UPDATE renditions SET updated_at = ? WHERE item_id = ? AND kind = 'summary'",
+        `UPDATE renditions SET updated_at = ?, generator = CASE WHEN generator = ? THEN ? ELSE generator END
+         WHERE item_id = ? AND kind = 'summary'`,
       )
-        .bind(now(), row.item_id)
+        .bind(now(), SUMMARISE_GENERATOR, `${SUMMARISE_GENERATOR}:retry`, row.item_id)
         .run();
       failed++;
     }

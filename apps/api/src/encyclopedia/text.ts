@@ -195,7 +195,8 @@ export interface BodyProblems {
 /**
  * What is wrong with a body, given the sources it may cite (resolved by the caller: only the
  * owner's highlights and notes on items, and items, that exist). Empty lists mean it may be
- * stored. A source page's body is written from the item in its own language (decision 256), so
+ * stored. A source page's body is written from its item's summary, which may still be in the
+ * item's own language (decisions 256 and 551), so
  * the language check is the caller's to skip.
  */
 export function checkBody(

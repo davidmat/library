@@ -200,6 +200,15 @@ describe("short English summaries (decision 550)", () => {
       .first<{ body: string }>();
     expect(page?.body).toContain("Snapshots beat link rot");
 
+    // The search entry is built again: the new summary once, the old one gone.
+    const index = await env.DB.prepare(
+      "SELECT body FROM search_index WHERE kind = 'item' AND target_id = ?",
+    )
+      .bind(id)
+      .first<{ body: string }>();
+    expect(index?.body).not.toContain("An article about saving things to a library.");
+    expect(index?.body.split("Snapshots beat link rot")).toHaveLength(2);
+
     // A second run finds nothing of this item's to do.
     const calls = gateway.callsFor("summarise").length;
     await runJob(testEnv, "summaries", true);
