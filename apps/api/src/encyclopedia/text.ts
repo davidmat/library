@@ -206,12 +206,13 @@ const ABOUT_LIBRARY = [
   /\b(?:still|left|remains?) unread\b/i,
   /\b(?:it|which|that|source|item|post|article|talk|video|report) (?:is|was|remains) unread\b/i,
   /\bunread (?:items?|sources?|posts?|articles?|talks?|videos?|reports?|pieces?)\b/i,
-  /\b(?:is|are) (?:being read|reading and)\b/i,
+  /\b(?:it|which|that) (?:is|are) being read\b/i,
   /\b(?:from|only) (?:its |the |their )?key points\b/i,
   /\bkey points (?:only|of the (?:item|source|talk|post|article|video))\b/i,
-  /\b(?:a|the|this|one) saved (?:item|post|page|article|video|thread|tweet|piece)\b/i,
+  /\b(?:a|the|this|one) saved (?:item|post|article|video|thread|tweet|piece) (?:covers|says|argues|describes|explains|shows|is about)\b/i,
   /\bthis page (?:covers|describes|collects|gathers|rests|summari[sz]es|brings)\b/i,
-  /\b(?:has|have|was|were|not|never) highlighted\b/i,
+  /\b(?:has|have|had) (?:not |never |yet to )highlighted\b/i,
+  /\bnothing (?:in it )?(?:is |was |has been )?highlighted\b/i,
   /\bknown only from\b/i,
 ];
 

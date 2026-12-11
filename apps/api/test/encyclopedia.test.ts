@@ -227,7 +227,7 @@ describe("what a body may say", () => {
     ).toEqual(["Careers (owner’s highlights)"]);
     expect(
       checkBody(
-        "Mail clients show a count of unread messages [item:a]. The unread count badge sits on the icon, and an unread flag marks one unread message [item:a]. A talk opens with its key points [item:a]. The functions in the library are pure, and the library contains a retry helper [item:a]. Only the owner of the contract may upgrade it, and the owner's equity grows [item:a].",
+        "Mail clients show a count of unread messages [item:a]. In the editor the syntax was highlighted, a saved page loads offline, and readers are reading and writing more [item:a]. The unread count badge sits on the icon, and an unread flag marks one unread message [item:a]. A talk opens with its key points [item:a]. The functions in the library are pure, and the library contains a retry helper [item:a]. Only the owner of the contract may upgrade it, and the owner's equity grows [item:a].",
         sources,
       ).aboutLibrary,
     ).toEqual([]);
