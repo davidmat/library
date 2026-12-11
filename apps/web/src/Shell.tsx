@@ -292,15 +292,26 @@ export function Shell({
     setSaving(true);
   }, [me, path]);
   // Files the installed app was asked to open (PDF, EPUB): uploaded as if dropped (decision 488).
+  // Files opened while the dialog is uploading or showing earlier opened files wait until it
+  // closes, so its answer for the first ones stays on screen.
+  const addOpen = useRef(false);
+  addOpen.current = saving && !!addInitial.files?.length;
+  const launched = useRef<File[][]>([]);
+  const openFiles = useCallback((files: File[]) => {
+    setAddInitial({ files, save: true });
+    setAddKey((k) => k + 1);
+    setSaving(true);
+  }, []);
   useEffect(() => {
     if (!me) return;
     return onLaunchedFiles((files) => {
-      setAddInitial({ files, save: true });
-      setAddKey((k) => k + 1);
-      setSaving(true);
+      if (addOpen.current) launched.current.push(files);
+      else openFiles(files);
     });
-  }, [me]);
+  }, [me, openFiles]);
   const closeAdd = () => {
+    const next = launched.current.shift();
+    if (next) return openFiles(next);
     setSaving(false);
     setAddInitial({});
     if (window.location.pathname === "/share") navigate("/");

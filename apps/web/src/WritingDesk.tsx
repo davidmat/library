@@ -340,11 +340,13 @@ export function DraftPage({ api, draftId }: { api: Api; draftId: string }) {
   }
   /** The share sheet with the draft's text where the browser has one; else copied. */
   async function share() {
+    if (!draft) return;
+    // The share sheet opens straight from the press, with what the editor shows: the browser
+    // allows it only while the press is recent, so the save of a changed draft comes after.
+    const current = { ...draft, title, body, format };
     await run(async () => {
-      if (!draft) return;
-      const current = changed ? await api.updateDraft(draftId, { title, body, format }) : draft;
-      show(current);
       const done = await shareOut({ title: current.title, text: exportDraft(current) });
+      if (changed) show(await api.updateDraft(draftId, { title, body, format }));
       if (done === "copied") setStatus("Copied. Paste it where you publish.");
       if (done === "shared") setStatus("Shared.");
     });

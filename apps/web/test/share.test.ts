@@ -100,6 +100,15 @@ describe("sharing in", () => {
         .poll(() => changes().map((c) => `${c.method} ${c.path}`))
         .toEqual(["POST /uploads"]);
       await page.getByText("Saved 1 item.").waitFor();
+      // A second file opened meanwhile waits: the first one's answer stays until the dialog closes.
+      await page.evaluate((bytes) => {
+        (window as unknown as { launch: (b: number[]) => void }).launch(bytes);
+      }, Array.from(pdf));
+      await page.waitForTimeout(300);
+      expect(changes().filter((c) => c.path === "/uploads")).toHaveLength(1);
+      await page.getByText("Saved 1 item.").waitFor();
+      await page.keyboard.press("Escape");
+      await expect.poll(() => changes().filter((c) => c.path === "/uploads").length).toBe(2);
     } finally {
       await context.close();
     }
@@ -134,6 +143,20 @@ describe("sharing out", () => {
           page.evaluate(() => (window as unknown as { shared: { text?: string }[] }).shared.length),
         )
         .toBe(1);
+      // A changed draft is shared as the editor shows it, straight from the press, then saved.
+      app.calls.length = 0;
+      await page.getByRole("textbox", { name: "Title" }).fill("Changed before sharing");
+      await page.getByRole("button", { name: "Share", exact: true }).click();
+      await expect
+        .poll(() =>
+          page.evaluate(() =>
+            (window as unknown as { shared: { title?: string }[] }).shared.map((s) => s.title),
+          ),
+        )
+        .toEqual([expect.any(String), "Changed before sharing"]);
+      await expect
+        .poll(() => app.calls.some((c) => c.method !== "GET" && c.path === "/drafts/dr1"))
+        .toBe(true);
     } finally {
       await context.close();
     }
