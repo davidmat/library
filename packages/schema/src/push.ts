@@ -4,13 +4,26 @@
  */
 import { z } from "zod";
 
+/** The push services of Chrome, Edge, Firefox and Safari: the API posts to nothing else. */
+const PUSH_HOSTS =
+  /^(fcm\.googleapis\.com|[a-z0-9-]+\.push\.apple\.com|[a-z0-9.-]+\.push\.services\.mozilla\.com|[a-z0-9-]+\.notify\.windows\.com)$/;
+
+export function isPushService(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === "https:" && !url.port && PUSH_HOSTS.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** The VAPID public key a browser subscribes with; null where pushes are not set up. */
 export const PushKey = z.object({ publicKey: z.string().nullable() });
 export type PushKey = z.infer<typeof PushKey>;
 
 /** Body of `POST /push/devices`: the browser's subscription, its time zone and a name. */
 export const NewPushDevice = z.object({
-  endpoint: z.url().refine((url) => url.startsWith("https://"), "the endpoint must be https"),
+  endpoint: z.url().refine(isPushService, "the endpoint must be a browser's push service"),
   keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
   /** An IANA time zone, such as `Europe/Brussels`, for the quiet hours. */
   timeZone: z.string().min(1).max(64),

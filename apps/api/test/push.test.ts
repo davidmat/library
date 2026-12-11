@@ -164,7 +164,7 @@ async function member(options: { push?: boolean; timeZone?: string } = {}) {
       method: "POST",
       cookie: user.cookie,
       body: JSON.stringify({
-        endpoint: `https://push.example.net/push/${crypto.randomUUID()}`,
+        endpoint: `https://fcm.googleapis.com/fcm/send/${crypto.randomUUID()}`,
         keys: { p256dh: RFC.receiverPublic, auth: RFC.auth },
         timeZone: options.timeZone ?? "UTC",
         name: "Chrome on Mac",
@@ -280,6 +280,45 @@ describe("the push step", () => {
     expect(await sendDuePushes(pushEnv, NOON)).toMatchObject({ gone: 1 });
     const list = PushDeviceList.parse(await (await call("/push/devices", { cookie })).json());
     expect(list.devices.find((d) => d.id === device.id)).toBeUndefined();
+  });
+
+  it("tries again on the next run when no device took the push", async () => {
+    const { id, device } = await member();
+    await card(id, "Try again", NOON - 60_000);
+    answer = 500;
+    expect(await sendDuePushes(pushEnv, NOON)).toEqual({ sent: 0, gone: 0 });
+    answer = 201;
+    expect(await sendDuePushes(pushEnv, NOON + 15 * 60_000)).toEqual({ sent: 1, gone: 0 });
+    expect(mine(device.endpoint)).toHaveLength(2);
+    // Taken now: nothing more today.
+    await sendDuePushes(pushEnv, NOON + 30 * 60_000);
+    expect(mine(device.endpoint)).toHaveLength(2);
+  });
+
+  it("refuses an endpoint that is not a browser's push service", async () => {
+    const { cookie } = await createUser();
+    for (const endpoint of [
+      "https://example.com/push/abc",
+      "https://fcm.googleapis.com.example.com/x",
+      "https://fcm.googleapis.com:8443/x",
+      "http://fcm.googleapis.com/x",
+    ]) {
+      const response = await call(
+        "/push/devices",
+        {
+          method: "POST",
+          cookie,
+          body: JSON.stringify({
+            endpoint,
+            keys: { p256dh: RFC.receiverPublic, auth: RFC.auth },
+            timeZone: "UTC",
+            name: "Chrome on Mac",
+          }),
+        },
+        pushEnv,
+      );
+      expect(response.status, endpoint).toBe(400);
+    }
   });
 
   it("sends nothing where no VAPID key is set", async () => {

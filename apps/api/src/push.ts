@@ -138,6 +138,11 @@ export async function sendDuePushes(env: Env, at = now()): Promise<Record<string
     // The claim is one conditional write, so a second run (or the cron beside "Run now") finds
     // the day's push taken and sends nothing.
     await env.DB.prepare("INSERT OR IGNORE INTO push_sends (user_id) VALUES (?)").bind(id).run();
+    const before = await env.DB.prepare(
+      "SELECT last_push_at, last_card_at FROM push_sends WHERE user_id = ?",
+    )
+      .bind(id)
+      .first<{ last_push_at: number | null; last_card_at: number | null }>();
     const claim = await env.DB.prepare(
       `UPDATE push_sends SET last_push_at = ?1, last_card_at = ?2
        WHERE user_id = ?3 AND (last_push_at IS NULL OR last_push_at <= ?4)
@@ -156,10 +161,22 @@ export async function sendDuePushes(env: Env, at = now()): Promise<Record<string
       navigate: `${env.WEB_ORIGIN}/bulletin`,
       badge: newest.count,
     };
+    let reached = 0;
     for (const row of awake) {
       const status = await deliver(env, row, notice, vapid).catch(() => 0);
       if (status === 404 || status === 410) gone++;
-      else if (status >= 200 && status < 300) sent++;
+      else if (status >= 200 && status < 300) reached++;
+    }
+    sent += reached;
+    if (!reached) {
+      // No device took it (a 5xx, a 429, the network, a bad key): give the day's push back, so
+      // the next run tries again with the same card.
+      await env.DB.prepare(
+        `UPDATE push_sends SET last_push_at = ?1, last_card_at = ?2
+         WHERE user_id = ?3 AND last_push_at = ?4`,
+      )
+        .bind(before?.last_push_at ?? null, before?.last_card_at ?? null, id, at)
+        .run();
     }
   }
   return { sent, gone };
