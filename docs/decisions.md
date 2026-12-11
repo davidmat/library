@@ -761,7 +761,7 @@ The owner's feedback on production ([#189](https://github.com/davidmat/library/i
 
 ## The app's name and domain, 11/12/2026
 
-The owner asked for a name and a domain of the app's own before the Chrome Web Store listing ([#126](https://github.com/davidmat/library/issues/126)). After several rounds of names (listed on the issue), he chose "Ink & Wit" on 11/12/2026. Decisions 570 to 572.
+The owner asked for a name and a domain of the app's own before the Chrome Web Store listing ([#126](https://github.com/davidmat/library/issues/126)). After several rounds of names (listed on the issue), he chose "Ink & Wit" on 11/12/2026. Decisions 570 to 572; 560 to 564 are taken by the Encyclopedia house style ([#192](https://github.com/davidmat/library/pull/192)), still open as this is written.
 
 | # | Date | Decision | Reason | Alternative considered |
 |---|---|---|---|---|
