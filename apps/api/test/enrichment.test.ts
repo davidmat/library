@@ -214,4 +214,54 @@ describe("short English summaries (decision 550)", () => {
     await runJob(testEnv, "summaries", true);
     expect(gateway.callsFor("summarise")).toHaveLength(calls);
   });
+
+  async function oldSummary(cookie: string, url: string) {
+    const id = await saveAndProcess(cookie, url, PAGE);
+    await env.DB.prepare(
+      "UPDATE renditions SET generator = 'summarise@1', updated_at = 0 WHERE item_id = ?",
+    )
+      .bind(id)
+      .run();
+    return id;
+  }
+  const summaryRow = (id: string) =>
+    env.DB.prepare(
+      "SELECT generator, updated_at, data FROM renditions WHERE item_id = ? AND kind = 'summary'",
+    )
+      .bind(id)
+      .first<{ generator: string; updated_at: number; data: string }>();
+
+  it("stops at the monthly budget and leaves the old summary as it is", async () => {
+    const { id: userId, cookie } = await createUser();
+    const id = await oldSummary(cookie, "https://example.com/budget");
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET monthly_budget_micro_eur = 1000 WHERE id = ?").bind(userId),
+      env.DB.prepare(
+        "INSERT INTO usage (id, user_id, workload, priority, input_units, output_units, cost_micro_eur, created_at) VALUES (?, ?, 'relate', 'optional', 0, 0, 5000, ?)",
+      ).bind(crypto.randomUUID(), userId, Date.now()),
+    ]);
+    const calls = gateway.callsFor("summarise").length;
+    const result = await runJob(testEnv, "summaries", true);
+    expect(gateway.callsFor("summarise")).toHaveLength(calls);
+    expect(result.failed).toBe(0);
+    expect((await summaryRow(id))?.generator).toBe("summarise@1");
+    await env.DB.prepare("UPDATE renditions SET generator = ? WHERE item_id = ?")
+      .bind(SUMMARISE_GENERATOR, id)
+      .run();
+  });
+
+  it("counts a failed rewrite and moves the item to the back of the line", async () => {
+    const { cookie } = await createUser();
+    const id = await oldSummary(cookie, "https://example.com/broken");
+    gateway.renditions = { ...gateway.renditions, summary: "" };
+    const result = await runJob(testEnv, "summaries", true);
+    expect(result.failed).toBeGreaterThanOrEqual(1);
+    const row = await summaryRow(id);
+    expect(row?.generator).toBe("summarise@1");
+    expect(row?.updated_at).toBeGreaterThan(0);
+    expect(JSON.parse(row?.data ?? "null")).toBe("An article about saving things to a library.");
+    await env.DB.prepare("UPDATE renditions SET generator = ? WHERE item_id = ?")
+      .bind(SUMMARISE_GENERATOR, id)
+      .run();
+  });
 });
