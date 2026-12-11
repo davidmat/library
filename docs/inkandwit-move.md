@@ -1,6 +1,8 @@
 # Moving to inkandwit.app
 
-The step-by-step guide for moving the app, staging included, from `davidmat.com` to `inkandwit.app` and renaming its GitHub repository (decisions 573 to 579, issue [#195](https://github.com/davidmat/library/issues/195)). This is planned: nothing here has happened until this page says so.
+The step-by-step guide for moving the app, staging included, from `davidmat.com` to `inkandwit.app` and renaming its GitHub repository (decisions 573 to 579, issue [#195](https://github.com/davidmat/library/issues/195)). A step has happened only where the status below says so.
+
+Status on 11/12/2026: the domain is bought (steps 3 to 5), the `docs` record is in the zone (step 6), and the cutover is merged and deployed to staging and production, with the old custom domains gone (steps 9 and 10, [#203](https://github.com/davidmat/library/pull/203)). The app is live at `members.inkandwit.app`, and the landing page at `inkandwit.app` goes live with the deploy of [#208](https://github.com/davidmat/library/pull/208). Not done yet: the Pages custom domain for the docs (steps 7 and 8), so the docs are still at `https://davidmat.github.io/library/`, and the owner's steps from 11 on.
 
 The move is a clean cutover. Nothing redirects from the old addresses: they stop working, and every client is set up again once (decision 575).
 
