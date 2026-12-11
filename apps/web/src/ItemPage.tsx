@@ -1,4 +1,5 @@
 import { contentText, formatTime, ReaderView, type Selector } from "@library/reader";
+import { OUTBOX_SENT } from "./outbox";
 import "@library/reader/reader.css";
 import type { CreateCapture, Highlight, Item, ItemContent, Note } from "@library/schema";
 import { youtubeVideoId } from "@library/schema/urls";
@@ -247,6 +248,20 @@ export function ItemPage({
     const root = articleRef.current;
     if (root && itemType && itemUrl) hideVideoPoster(root, { type: itemType, url: itemUrl });
   }, [itemType, itemUrl, content, viewReady]);
+
+  // Changes made offline were sent: the highlights and notes take their real ids (decision 484).
+  useEffect(() => {
+    const reload = () =>
+      void api.listHighlights(itemId).then(
+        (annotations) => {
+          setHighlights(annotations.highlights);
+          setNotes(annotations.notes);
+        },
+        () => {},
+      );
+    window.addEventListener(OUTBOX_SENT, reload);
+    return () => window.removeEventListener(OUTBOX_SENT, reload);
+  }, [api, itemId]);
 
   // Images the owner captured are marked in the content.
   // biome-ignore lint/correctness/useExhaustiveDependencies: viewReady is when the view exists

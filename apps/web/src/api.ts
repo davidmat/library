@@ -110,9 +110,19 @@ import {
   startRegistration,
 } from "@simplewebauthn/browser";
 
+import type { OutboxControl } from "./outbox-api";
+
 export { ApiError };
 
+/** What a change says when it cannot reach the API and is not one the outbox keeps. */
+export const OFFLINE_CHANGE = "You are offline. This needs the network.";
+
+/** The one way out to the network for the outbox (`outbox.ts`), which sends what it kept. */
+export const network = (request: Request) => fetch(request);
+
 export interface Api {
+  /** The outbox the changes go through (decision 484); stand-in APIs have none. */
+  outbox?: OutboxControl;
   me(): Promise<Me | null>;
   /**
    * Asks for an item, its content and its highlights ahead of the reader, which takes the answers
@@ -320,7 +330,11 @@ export function createApi(
   const send = (request: Request) => {
     if (request.method !== "GET") {
       if (!new URL(request.url).pathname.endsWith("/opened")) warm.clear();
-      return fetchImpl(request);
+      // A change that cannot go out says that the app is offline (decision 484).
+      return fetchImpl(request).catch((error: unknown) => {
+        if (error instanceof TypeError) throw new ApiError(503, OFFLINE_CHANGE);
+        throw error;
+      });
     }
     const ahead = warm.get(request.url);
     warm.delete(request.url);

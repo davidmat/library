@@ -14,7 +14,9 @@ import { CHANGED } from "./events";
 import { SignIn } from "./Home";
 import { Icon, type IconName } from "./Icon";
 import { Failure } from "./Layout";
+import { OutboxNotice, SignOutCheck, useOutbox, useWaitingCount } from "./OutboxNotice";
 import { removeOfflineCopies, useKeepReadingShelf, useOnline } from "./offline";
+import { discard } from "./outbox";
 import { UpdateNotice } from "./UpdateNotice";
 
 type Place = { href: string; label: string; icon: IconName; count?: keyof Counts };
@@ -68,6 +70,20 @@ function typing(event: KeyboardEvent) {
 
 function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
   const [open, setOpen] = useState(false);
+  const [ask, setAsk] = useState(false);
+  const online = useOnline();
+  const waitingCount = useWaitingCount(api, me.id);
+  async function signOut(discardWaiting = false) {
+    if (discardWaiting) await discard(me.id).catch(() => {});
+    await api.signOut();
+    // The service worker removes them too; this covers a browser without one.
+    await removeOfflineCopies().catch(() => {});
+    window.location.assign("/");
+  }
+  async function sendThenSignOut() {
+    await api.outbox?.send();
+    if (((await api.outbox?.waitingCount()) ?? 0) === 0) await signOut();
+  }
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes when the page changes.
@@ -95,6 +111,15 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
   }, [open]);
   return (
     <div className="account" ref={root}>
+      {ask && waitingCount > 0 ? (
+        <SignOutCheck
+          count={waitingCount}
+          online={online}
+          onSend={() => void sendThenSignOut()}
+          onStay={() => setAsk(false)}
+          onDiscard={() => void signOut(true)}
+        />
+      ) : null}
       {/* One panel: open, the menu and the button share a surface, so it reads as popping out. */}
       <div className="account-panel" data-open={open}>
         {open ? (
@@ -116,11 +141,10 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
             <button
               type="button"
               className="nav"
-              onClick={async () => {
-                await api.signOut();
-                // The service worker removes them too; this covers a browser without one.
-                await removeOfflineCopies().catch(() => {});
-                window.location.assign("/");
+              onClick={() => {
+                // Changes waiting to be sent are never thrown away without asking (decision 484).
+                if (waitingCount > 0) setAsk(true);
+                else void signOut();
               }}
             >
               Sign out
@@ -218,6 +242,7 @@ export function Shell({
   const counts = useCounts(api, me);
   const online = useOnline();
   useKeepReadingShelf(api, me?.id ?? null);
+  useOutbox(api, me?.id ?? null);
   // Shown in the phone's top bar and the sidebar; said once, by the status line in the content.
   const offlineBadge = online ? null : (
     <span className="offline-badge" aria-hidden="true">
@@ -455,6 +480,7 @@ export function Shell({
       </main>
       {saving && me ? <AddDialog api={api} onClose={closeAdd} /> : null}
       <UpdateNotice />
+      <OutboxNotice api={api} user={me?.id ?? null} />
 
       <nav className="tabbar" aria-label="Main">
         {TABS.map((tab) => (
