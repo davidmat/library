@@ -8,7 +8,7 @@ The owner asked on 09/12/2026 for the web app to adopt modern web standards, "PW
 
 ## Built so far
 
-- Part 1, installable app ([#168](https://github.com/davidmat/library/issues/168), decisions 520 to 522): the manifest written at build time (`apps/web/manifest.ts`, "Library staging" on staging), its shortcuts with `/share` opening the Add dialog, screenshots from the screens harness, `launch_handler`, a `theme-color` per colour scheme, Membership's "This device", the safe areas, and the cross-fade between screens.
+- Part 1, installable app ([#168](https://github.com/davidmat/library/issues/168), decisions 520 to 522): the manifest written at build time (`apps/web/manifest.ts`, "Ink & Wit staging" on staging), its shortcuts with `/share` opening the Add dialog, screenshots from the screens harness, `launch_handler`, a `theme-color` per colour scheme, Membership's "This device", the safe areas, and the cross-fade between screens.
 - Part 2, service worker and app shell ([#169](https://github.com/davidmat/library/issues/169), decision 524): `apps/web/src/sw.ts`, built by the project's own Vite plugin (`apps/web/sw-plugin.ts`) instead of `vite-plugin-pwa`; the app opens without a network, a new version waits behind "A new version is ready", and the repository variable `SERVICE_WORKER=off` is the way back.
 - Part 3, offline reading ([#170](https://github.com/davidmat/library/issues/170), decision 525): API reads, PDF and EPUB files and pictures on reader screens kept per user (`apps/web/src/offline-rules.ts`: an allow-list of the routes kept, where the analysis below had a list of those never kept), the Reading shelf kept ahead, "Offline" in the shell, the offline state in the screens harness, and "Offline copies" with "Remove offline copies" in "This device". An item's side panels are not kept ahead.
 - Part 4, changes made offline ([#171](https://github.com/davidmat/library/issues/171), decision 526): the API's `Idempotency-Key` on the outbox's routes (`apps/api/src/idempotency.ts`, table `idempotency_keys`), the outbox in IndexedDB sent by the app and, with Background Sync, by the service worker, waiting highlights and notes marked in the reader, "1 change could not be applied", and the question at sign-out.
@@ -82,7 +82,7 @@ Three facts about Safari shape the design:
 
 ### Manifest and installing: adopt
 
-The manifest is completed: a stable `id`, `scope`, a description, `shortcuts` (Add, Search, Chat, Periodicals), `screenshots` for Chrome's install dialog (drawn by the screens harness), and `launch_handler` so that a shortcut, a share or a file opens in the window that is already there. Staging's manifest is named "Library staging", so two installed apps can be told apart: the web app is already built once per environment (the deploy passes `VITE_API_URL`), so the build writes the manifest from a new build variable for the name, and the web Worker stays without a script. `id`, `scope` and every address in the manifest are paths, so they hold on either origin. The browser bar's colour follows the theme (a `theme-color` per colour scheme).
+The manifest is completed: a stable `id`, `scope`, a description, `shortcuts` (Add, Search, Chat, Periodicals), `screenshots` for Chrome's install dialog (drawn by the screens harness), and `launch_handler` so that a shortcut, a share or a file opens in the window that is already there. Staging's manifest is named "Ink & Wit staging", so two installed apps can be told apart: the web app is already built once per environment (the deploy passes `VITE_API_URL`), so the build writes the manifest from a new build variable for the name, and the web Worker stays without a script. `id`, `scope` and every address in the manifest are paths, so they hold on either origin. The browser bar's colour follows the theme (a `theme-color` per colour scheme).
 
 Membership gets a section "This device". It offers "Install" where the browser lets a page ask (Chrome and Edge, `beforeinstallprompt`), and says in one line how to do it where it does not (Safari: Share, then Add to Dock or Add to Home Screen). The app never shows an install banner on its own.
 
@@ -146,7 +146,7 @@ The manifest gets a `share_target` that sends the title, text and address to `/s
 
 Files are not taken through the share target: they need `POST` and the service worker in the request's path, for a gain on Android only. File handling covers the desktop.
 
-This works on Android and ChromeOS only. For the iPhone, part 5 adds to this page the steps for an Apple Shortcut, "Save to Library", that takes a link from the share sheet and opens `/share?url=...`. It costs nothing beyond `/share`. Whether it opens the installed app or Safari is checked on the owner's phone during the build; both end in the same dialog.
+This works on Android and ChromeOS only. For the iPhone, part 5 adds to this page the steps for an Apple Shortcut, "Save to Ink & Wit", that takes a link from the share sheet and opens `/share?url=...`. It costs nothing beyond `/share`. Whether it opens the installed app or Safari is checked on the owner's phone during the build; both end in the same dialog.
 
 A shared link is saved by the server's own fetch, so it has the limits of decision 466 on sites with bot walls. The Chrome extension stays the way to save what the owner sees.
 
@@ -211,7 +211,7 @@ Each part's issue repeats its own. A criterion is met by an automated test, or b
 Part 1, installable app:
 
 - The manifest has `id`, `scope`, a description, four shortcuts that each open their screen, screenshots drawn by the screens harness, and `launch_handler`; a test checks every address and file it names.
-- A build for staging writes a manifest named "Library staging", and one for production "Library" (test of the build).
+- A build for staging writes a manifest named "Ink & Wit staging", and one for production "Ink & Wit" (test of the build).
 - Membership has "This device", with "Install" where the browser offers it and the one-line instruction elsewhere; no screen shows an install prompt by itself.
 - Opened as a standalone window, every screen can be left with the app's own controls (the harness's screens are walked in standalone mode), and the phone layout keeps clear of the safe areas.
 - A change of screen cross-fades, and does not under "reduce motion" or in the harness.
