@@ -83,10 +83,12 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onClick);
+    // On click, not on press: closing the menu moves what is under the pointer in a phone's menu,
+    // and the press would then land on something else.
+    document.addEventListener("click", onClick);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("click", onClick);
     };
   }, [open]);
   return (

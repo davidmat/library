@@ -78,14 +78,20 @@ describe("the manifest's shortcuts", () => {
   });
 });
 
-/** What a person can reach on the page: controls in view that are not covered by anything. */
+/**
+ * What a person can reach on the page: controls in view that nothing covers. An exit is a link to
+ * another screen of the app, or a button that closes what is open; each exit is marked so a test
+ * can press it.
+ */
 async function reachable(page: Page) {
   return page.evaluate(() => {
     const controls = document.querySelectorAll<HTMLElement>(
       "a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex='-1'])",
     );
-    const found: { label: string; y: number; exit: boolean }[] = [];
+    const found: { label: string; y: number; exit: number | null }[] = [];
+    let exits = 0;
     for (const el of controls) {
+      el.removeAttribute("data-exit");
       const box = el.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) continue;
       const x = box.left + box.width / 2;
@@ -99,13 +105,43 @@ async function reachable(page: Page) {
         const url = new URL(el.href, location.href);
         exit = url.origin === location.origin && url.pathname !== location.pathname;
       } else if (el.tagName === "BUTTON") {
-        exit = /^(close|cancel|back|more|done)\b/i.test(label);
+        exit = /^(close|cancel|back|done)\b/i.test(label);
       }
+      if (exit) el.setAttribute("data-exit", String(exits));
       // Where a tap lands: the middle of the control (a tall field may scroll under a bar).
-      found.push({ label: `${el.tagName.toLowerCase()} "${label.slice(0, 40)}"`, y, exit });
+      found.push({
+        label: `${el.tagName.toLowerCase()} "${label.slice(0, 40)}"`,
+        y,
+        exit: exit ? exits++ : null,
+      });
     }
     return found;
   });
+}
+
+/** Where the page is: its path and how many dialogs are open. */
+const whereAmI = (page: Page) =>
+  page.evaluate(() => ({
+    path: location.pathname,
+    dialogs: document.querySelectorAll("[role='dialog']").length,
+  }));
+
+/** Presses the first exit, and says whether the page left the screen or closed what was open. */
+async function leave(page: Page): Promise<boolean> {
+  const before = await whereAmI(page);
+  await page.locator("[data-exit='0']").click();
+  return page
+    .waitForFunction(
+      (was) =>
+        location.pathname !== was.path ||
+        document.querySelectorAll("[role='dialog']").length < was.dialogs,
+      before,
+      { timeout: 5_000 },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
 }
 
 describe("in an installed app's window", () => {
@@ -127,7 +163,7 @@ describe("in an installed app's window", () => {
         );
         try {
           const controls = await reachable(page);
-          const exits = controls.filter((c) => c.exit);
+          const exits = controls.filter((c) => c.exit !== null);
           expect(exits.length, `${size}: a control that leaves ${shown.path}`).toBeGreaterThan(0);
           if (size === "phone") {
             const height = page.viewportSize()?.height ?? 0;
@@ -137,12 +173,37 @@ describe("in an installed app's window", () => {
               `${size}: controls under the notch or the home indicator`,
             ).toEqual([]);
           }
+          expect(await leave(page), `${size}: ${exits[0]?.label} leaves ${shown.name}`).toBe(true);
         } finally {
           await page.close();
         }
       }
     });
   }
+
+  it("would catch a screen with no way out", async () => {
+    // The Add dialog covers the app; without its Close button nothing in reach leaves it.
+    const page = await harness.open(
+      SCREENS.find((s) => s.name === "add-shortcut") as Screen,
+      "phone",
+      "light",
+      "ready",
+    );
+    try {
+      expect((await reachable(page)).filter((c) => c.exit !== null).length).toBeGreaterThan(0);
+      await page.evaluate(() => {
+        for (const button of document.querySelectorAll("[role='dialog'] button")) {
+          if (
+            /^(close|cancel)/i.test(button.getAttribute("aria-label") ?? button.textContent ?? "")
+          )
+            button.remove();
+        }
+      });
+      expect((await reachable(page)).filter((c) => c.exit !== null)).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  });
 });
 
 describe("a change of screen", () => {
