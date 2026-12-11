@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { ChangePage, Item, ItemEnrichment, TopicList } from "@library/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { workloadConfig } from "../src/ai";
-import { SUMMARISE_GENERATOR } from "../src/enrichment";
+import { failedGenerator, SUMMARISE_GENERATOR } from "../src/enrichment";
 import { runJob } from "../src/jobs";
 import { call, createUser, drainQueue, resetModels, testEnv, vectors } from "./helpers";
 import { article, clearQueue, saveAndProcess } from "./intelligence";
@@ -243,7 +243,7 @@ describe("short English summaries (decision 550)", () => {
     const calls = gateway.callsFor("summarise").length;
     const result = await runJob(testEnv, "summaries", true);
     expect(gateway.callsFor("summarise")).toHaveLength(calls);
-    expect(result.failed).toBe(0);
+    expect(result).toMatchObject({ failed: 0, refused: 1 });
     expect((await summaryRow(id))?.generator).toBe("summarise@1");
     await env.DB.prepare("UPDATE renditions SET generator = ? WHERE item_id = ?")
       .bind(SUMMARISE_GENERATOR, id)
@@ -257,11 +257,18 @@ describe("short English summaries (decision 550)", () => {
     const result = await runJob(testEnv, "summaries", true);
     expect(result.failed).toBeGreaterThanOrEqual(1);
     const row = await summaryRow(id);
-    expect(row?.generator).toBe("summarise@1");
+    expect(row?.generator).toBe("summarise@1!1");
     expect(row?.updated_at).toBeGreaterThan(0);
     expect(JSON.parse(row?.data ?? "null")).toBe("An article about saving things to a library.");
     await env.DB.prepare("UPDATE renditions SET generator = ? WHERE item_id = ?")
       .bind(SUMMARISE_GENERATOR, id)
       .run();
+  });
+
+  it("gives up on an item after three failed tries, and retries a stored rewrite whose source page failed", () => {
+    expect(failedGenerator("summarise@1")).toBe("summarise@1!1");
+    expect(failedGenerator("summarise@1!1")).toBe("summarise@1!2");
+    expect(failedGenerator("summarise@1!2")).toBe("summarise@1!gave-up");
+    expect(failedGenerator(SUMMARISE_GENERATOR)).toBe(`${SUMMARISE_GENERATOR}:retry!1`);
   });
 });

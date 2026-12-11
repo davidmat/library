@@ -64,6 +64,7 @@ export const JOBS: Record<
       rewritten: ["summary rewritten", "summaries rewritten"],
       left: ["still to rewrite", "still to rewrite"],
       failed: ["rewrite failed", "rewrites failed"],
+      refused: ["account at its AI budget", "accounts at their AI budget"],
     },
   },
 };

@@ -259,18 +259,27 @@ export async function rewriteOldSummaries(
   env: Env,
   modelsFor: (userId: string) => Promise<Models>,
   limit = SUMMARY_REWRITES_PER_RUN,
-): Promise<{ rewritten: number; left: number; failed: number }> {
+): Promise<{ rewritten: number; left: number; failed: number; refused: number }> {
+  const due = `r.kind = 'summary' AND r.deleted_at IS NULL AND r.generator <> ?
+       AND r.generator NOT LIKE '%${GAVE_UP}' AND i.deleted_at IS NULL AND i.do_not_process = 0`;
   const { results } = await env.DB.prepare(
-    `SELECT r.user_id, r.item_id FROM renditions r JOIN items i ON i.id = r.item_id
-     WHERE r.kind = 'summary' AND r.deleted_at IS NULL AND r.generator <> ?
-       AND i.deleted_at IS NULL AND i.do_not_process = 0
-     ORDER BY r.updated_at LIMIT ?`,
+    `SELECT r.user_id, r.item_id, r.generator FROM renditions r JOIN items i ON i.id = r.item_id
+     WHERE ${due} ORDER BY r.updated_at LIMIT ?`,
   )
     .bind(SUMMARISE_GENERATOR, limit)
-    .all<{ user_id: string; item_id: string }>();
+    .all<{ user_id: string; item_id: string; generator: string }>();
   let rewritten = 0;
   let failed = 0;
+  let refused = 0;
+  const atCap = new Set<string>();
+  const mark = (itemId: string, generator: string) =>
+    env.DB.prepare(
+      "UPDATE renditions SET updated_at = ?, generator = ? WHERE item_id = ? AND kind = 'summary'",
+    )
+      .bind(now(), generator, itemId)
+      .run();
   for (const row of results) {
+    if (atCap.has(row.user_id)) continue;
     const library = new Library(env.DB, row.user_id);
     try {
       if (await rewriteSummary(env.DB, library, await modelsFor(row.user_id), row.item_id)) {
@@ -278,34 +287,53 @@ export async function rewriteOldSummaries(
         rewritten++;
       } else {
         // Nothing to summarise from: mark it current so it is not picked again.
-        await env.DB.prepare(
-          "UPDATE renditions SET generator = ? WHERE item_id = ? AND kind = 'summary'",
-        )
-          .bind(SUMMARISE_GENERATOR, row.item_id)
-          .run();
+        await mark(row.item_id, SUMMARISE_GENERATOR);
       }
     } catch (error) {
-      if (error instanceof BudgetRefused) break;
-      // To the back of the line, so one item that keeps failing does not hold up the rest. A
-      // summary already rewritten whose source page failed is marked so it is picked again.
+      if (error instanceof BudgetRefused) {
+        // This account is at its cap: its items wait at the back, and other accounts go on.
+        atCap.add(row.user_id);
+        await mark(row.item_id, row.generator);
+        refused++;
+        continue;
+      }
+      // A failure goes to the back of the line and counts; after MAX_SUMMARY_TRIES the old
+      // summary is kept for good. A summary rewritten whose source page failed is tried again.
       console.error(`summary rewrite failed for ${row.item_id}`, error);
-      await env.DB.prepare(
-        `UPDATE renditions SET updated_at = ?, generator = CASE WHEN generator = ? THEN ? ELSE generator END
-         WHERE item_id = ? AND kind = 'summary'`,
-      )
-        .bind(now(), SUMMARISE_GENERATOR, `${SUMMARISE_GENERATOR}:retry`, row.item_id)
-        .run();
+      const current = (
+        await env.DB.prepare(
+          "SELECT generator FROM renditions WHERE item_id = ? AND kind = 'summary'",
+        )
+          .bind(row.item_id)
+          .first<{ generator: string }>()
+      )?.generator;
+      await mark(row.item_id, failedGenerator(current ?? row.generator));
       failed++;
     }
   }
   const left = await env.DB.prepare(
-    `SELECT COUNT(*) AS n FROM renditions r JOIN items i ON i.id = r.item_id
-     WHERE r.kind = 'summary' AND r.deleted_at IS NULL AND r.generator <> ?
-       AND i.deleted_at IS NULL AND i.do_not_process = 0`,
+    `SELECT COUNT(*) AS n FROM renditions r JOIN items i ON i.id = r.item_id WHERE ${due}`,
   )
     .bind(SUMMARISE_GENERATOR)
     .first<{ n: number }>();
-  return { rewritten, left: left?.n ?? 0, failed };
+  return { rewritten, left: left?.n ?? 0, failed, refused };
+}
+
+/** Tries of one item's rewrite before the `summaries` job leaves its old summary for good. */
+export const MAX_SUMMARY_TRIES = 3;
+const GAVE_UP = "!gave-up";
+
+/**
+ * The generator label after a failed rewrite: the old label with a count of failures (`!1`,
+ * `!2`), then `!gave-up`. A rewrite that was stored but whose source page failed starts over
+ * from `:retry`, so it is picked again.
+ */
+export function failedGenerator(generator: string): string {
+  const base = generator === SUMMARISE_GENERATOR ? `${SUMMARISE_GENERATOR}:retry` : generator;
+  const match = /^(.*)!(\d+)$/.exec(base);
+  const label = match?.[1] ?? base;
+  const tries = (match ? Number(match[2]) : 0) + 1;
+  return tries >= MAX_SUMMARY_TRIES ? `${label}${GAVE_UP}` : `${label}!${tries}`;
 }
 
 /** The owner's largest Topics and recent highlights, for "why this matters to you" and triage. */
