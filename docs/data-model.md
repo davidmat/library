@@ -98,3 +98,4 @@ The model test bench keeps its runs in its own D1 database (runs, results, reser
 - **Pages:** only the Librarian writes a page's body, and it never reads or writes the owner's Notes on it. A Collection changes only by the owner's action or instruction.
 - **Deletion:** soft by default. Permanent deletion is an explicit owner action and removes the R2 objects too.
 - **Highlights survive re-extraction:** when Content is regenerated, re-anchor each Highlight by its quoted text and context.
+- **Copies on the web app's device:** the web app's service worker keeps the API's answers, PDF and EPUB files and reader pictures in Cache Storage under the signed-in user's id, as read-only copies for offline reading (decision 525). They are never a source of truth, are never served to another user, and are removed at sign-out or when another user signs in.
