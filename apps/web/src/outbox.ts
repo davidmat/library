@@ -221,7 +221,8 @@ async function sendAll({ api, user, send }: SendOptions): Promise<Flushed> {
       if (!change || change.seq === undefined) return { stopped: "done", results };
       const path = await resolveIds(change.path);
       const body = change.body === null ? null : await resolveIds(JSON.stringify(change.body));
-      if (isWaiting(path.match(/waiting-[0-9a-f-]{36}/)?.[0])) {
+      // A waiting id left after resolving, in the path or the body (a note on a highlight).
+      if (/waiting-[0-9a-f-]{36}/.test(`${path} ${body ?? ""}`)) {
         // What it is on was never made (refused or discarded): it cannot be sent.
         await refuse(change, "what it was on could not be saved");
         results.set(change.key, { state: "refused", status: 404, error: "not found" });

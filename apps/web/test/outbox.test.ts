@@ -189,6 +189,39 @@ describe("changes made offline", () => {
     }
   });
 
+  it("drops a note made on a highlight the API refused, without sending it", async () => {
+    app.signIn("u1");
+    app.answer = (method, path) =>
+      method === "POST" && path === "/items/a1/highlights"
+        ? { status: 422, body: { error: "The quote is not in the item" } }
+        : undefined;
+    const { context, page } = await openItem();
+    try {
+      app.calls.length = 0;
+      await context.setOffline(true);
+      await highlightWord(page);
+      const waitingHighlight = page.locator('li[id^="highlight-waiting-"]');
+      await waitingHighlight.getByRole("button", { name: "Add note", exact: true }).click();
+      await page.getByRole("textbox", { name: "Note" }).fill("On a refused highlight");
+      await page.getByRole("button", { name: "Save note" }).click();
+      await page.getByText("Waiting to be sent").waitFor();
+      await expect.poll(() => waitingChanges(page)).toBe(2);
+      await page.waitForTimeout(300);
+      await expect.poll(() => sending(page)).toBe(false);
+
+      await context.setOffline(false);
+      await page.evaluate(() => window.dispatchEvent(new Event("online")));
+      await page.getByText("2 changes could not be applied").waitFor({ timeout: 15_000 });
+      await page
+        .getByText(/Note “On a refused highlight”: what it was on could not be saved/)
+        .waitFor();
+      expect(changes().map((c) => `${c.method} ${c.path}`)).toEqual(["POST /items/a1/highlights"]);
+    } finally {
+      app.answer = undefined;
+      await context.close();
+    }
+  });
+
   it("does not send again a route's own 409", async () => {
     app.signIn("u1");
     app.answer = (method, path) =>
