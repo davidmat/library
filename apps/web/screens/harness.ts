@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Browser, chromium, type Page } from "playwright";
 import { createServer, type ViteDevServer } from "vite";
-export type State = "ready" | "empty" | "loading" | "error" | "signed-out";
+export type State = "ready" | "empty" | "loading" | "error" | "signed-out" | "offline";
 
 export interface Screen {
   name: string;
@@ -19,7 +19,11 @@ export interface Screen {
 }
 
 export const SCREENS: Screen[] = [
-  { name: "library-reading", path: "/", states: ["ready", "empty", "loading", "error"] },
+  {
+    name: "library-reading",
+    path: "/",
+    states: ["ready", "empty", "loading", "error", "offline"],
+  },
   { name: "library-reference", path: "/?shelf=reference", states: ["ready"] },
   { name: "library-stacks", path: "/?shelf=stacks", states: ["ready"] },
   { name: "library-all", path: "/?shelf=all", states: ["ready"] },
@@ -57,7 +61,7 @@ export const SCREENS: Screen[] = [
       await page.locator(".account-button").click();
     },
   },
-  { name: "reader-article", path: "/items/a1", states: ["ready", "loading", "error"] },
+  { name: "reader-article", path: "/items/a1", states: ["ready", "loading", "error", "offline"] },
   {
     name: "reader-link",
     path: "/items/a1",
@@ -265,7 +269,11 @@ export async function startHarness(port = 5199) {
         deviceScaleFactor: 1,
       });
       await page.clock.setFixedTime(new Date("2026-12-09T09:00:00Z"));
-      await page.addInitScript((s) => localStorage.setItem("screens.state", s), state);
+      await page.addInitScript((s) => {
+        localStorage.setItem("screens.state", s);
+        // Offline: the browser says so, and the stand-in API answers as the service worker does.
+        if (s === "offline") Object.defineProperty(navigator, "onLine", { get: () => false });
+      }, state);
       await before?.(page);
       await page.goto(`http://localhost:${port}${screen.path}`);
       await page.waitForLoadState("networkidle");

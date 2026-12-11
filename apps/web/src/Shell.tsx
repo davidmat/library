@@ -14,6 +14,7 @@ import { CHANGED } from "./events";
 import { SignIn } from "./Home";
 import { Icon, type IconName } from "./Icon";
 import { Failure } from "./Layout";
+import { removeOfflineCopies, useKeepReadingShelf, useOnline } from "./offline";
 import { UpdateNotice } from "./UpdateNotice";
 
 type Place = { href: string; label: string; icon: IconName; count?: keyof Counts };
@@ -117,6 +118,8 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
               className="nav"
               onClick={async () => {
                 await api.signOut();
+                // The service worker removes them too; this covers a browser without one.
+                await removeOfflineCopies().catch(() => {});
                 window.location.assign("/");
               }}
             >
@@ -213,6 +216,14 @@ export function Shell({
   const [saving, setSaving] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const counts = useCounts(api, me);
+  const online = useOnline();
+  useKeepReadingShelf(api, me?.id ?? null);
+  // Shown in the phone's top bar and the sidebar; said once, by the status line in the content.
+  const offlineBadge = online ? null : (
+    <span className="offline-badge" aria-hidden="true">
+      Offline
+    </span>
+  );
 
   useEffect(() => {
     const load = () =>
@@ -334,6 +345,7 @@ export function Shell({
         <a className="wordmark" href="/">
           Library
         </a>
+        {offlineBadge}
         <a className="icon-button" href="/search" aria-label="Search">
           <Icon name="search" />
         </a>
@@ -352,6 +364,7 @@ export function Shell({
           <a className="wordmark" href="/">
             Library
           </a>
+          {offlineBadge}
           <button
             type="button"
             className="icon-button drawer-close"
@@ -433,6 +446,11 @@ export function Shell({
       />
 
       <main className="content" id="content" tabIndex={-1}>
+        {online ? null : (
+          <p className="visually-hidden" role="status">
+            Offline: what is kept on this device can be read.
+          </p>
+        )}
         {children}
       </main>
       {saving && me ? <AddDialog api={api} onClose={closeAdd} /> : null}

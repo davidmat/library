@@ -8,21 +8,36 @@
  * - A new version waits: it takes over when no window of the old one is left, or when the app
  *   asks (Reload on "A new version is ready"). The previous version's files are kept too, so a
  *   window still on it can open a screen it had not loaded yet.
- * - Requests to the API and other sites are not touched.
+ * - Reads from the API go to the network first and are kept under the signed-in user's id;
+ *   without a network the kept answer is used (part 3, decision 525). Only routes on the kept
+ *   list are kept; the rest, streams and changes pass through. The user is learnt from `GET /me`: another user's
+ *   copies are removed when someone else signs in, and every copy when the owner signs out.
+ * - Pictures in an article are kept when their site allows a cross-origin read.
  * - Built with `VITE_SERVICE_WORKER=off`, it removes its caches and itself instead.
  */
 /// <reference lib="webworker" />
 
-// A module, so that `self` below is the service worker's own scope.
-export type {};
+import {
+  FILE_LIMIT,
+  FILES_LIMIT,
+  IMAGES_LIMIT,
+  isFileRoute,
+  isUserCache,
+  keptRoute,
+  OFFLINE_MESSAGE,
+  userCaches,
+} from "./offline-rules";
 
 declare const self: ServiceWorkerGlobalScope;
 declare const __SW_OFF__: boolean;
 declare const __SW_VERSION__: string;
 declare const __SW_PRECACHE__: string[];
+declare const __SW_API__: string;
 
 const PREFIX = "library-shell-";
 const SHELL = `${PREFIX}${__SW_VERSION__}`;
+const API = new URL(__SW_API__).origin;
+const META = "library-meta";
 
 if (__SW_OFF__) {
   self.addEventListener("install", () => {
@@ -62,16 +77,35 @@ if (__SW_OFF__) {
   });
 
   self.addEventListener("message", (event) => {
-    if ((event.data as { type?: string } | null)?.type === "skip-waiting") {
-      void self.skipWaiting();
+    const data = event.data as { type?: string; id?: unknown } | null;
+    if (data?.type === "skip-waiting") void self.skipWaiting();
+    // The app says who is signed in, and waits for the answer before reading ahead.
+    if (data?.type === "signed-in" && typeof data.id === "string") {
+      event.waitUntil(signedIn(data.id).then(() => event.ports[0]?.postMessage("ok")));
     }
   });
 
   self.addEventListener("fetch", (event) => {
     const request = event.request;
-    if (request.method !== "GET") return;
     const url = new URL(request.url);
-    if (url.origin !== self.location.origin || url.pathname === "/sw.js") return;
+    if (url.origin === API) {
+      if (request.method === "POST" && url.pathname === "/auth/sign-out") {
+        event.respondWith(signOut(request));
+      } else if (
+        request.method === "GET" &&
+        keptRoute(url.pathname) &&
+        !request.headers.get("accept")?.includes("text/event-stream")
+      ) {
+        event.respondWith(apiRead(event, request, url));
+      }
+      return;
+    }
+    if (request.method !== "GET") return;
+    if (url.origin !== self.location.origin) {
+      if (request.destination === "image") event.respondWith(picture(event, request));
+      return;
+    }
+    if (url.pathname === "/sw.js") return;
     if (request.mode === "navigate" && !/\.[a-z0-9]+$/i.test(url.pathname)) {
       event.respondWith(navigation(request));
     } else {
@@ -96,4 +130,158 @@ async function file(request: Request, url: URL): Promise<Response> {
     await cache.put(request, response.clone());
   }
   return response;
+}
+
+// The signed-in user, as the last `GET /me` said; kept in a cache so it outlives the worker.
+let user: string | null | undefined;
+
+async function currentUser(): Promise<string | null> {
+  if (user === undefined) {
+    const kept = await (await caches.open(META)).match("/user");
+    user = kept ? await kept.text() : null;
+  }
+  return user;
+}
+
+/** Someone signed in: another user's copies go (decision 483). */
+async function signedIn(id: string) {
+  if ((await currentUser()) === id) return;
+  const mine = new Set<string>(userCaches(id));
+  for (const key of await caches.keys()) {
+    if (isUserCache(key) && !mine.has(key)) await caches.delete(key);
+  }
+  user = id;
+  await (await caches.open(META)).put("/user", new Response(id));
+}
+
+/** Signing out removes every kept answer, file and picture. */
+async function signOut(request: Request): Promise<Response> {
+  const response = await fetch(request);
+  if (response.ok) {
+    for (const key of await caches.keys()) if (isUserCache(key)) await caches.delete(key);
+    user = null;
+    await (await caches.open(META)).delete("/user");
+  }
+  return response;
+}
+
+/** Header of the mark left for a file too large to keep. */
+const NOT_KEPT_MARK = "x-library-not-kept";
+
+function offline(): Response {
+  return new Response(JSON.stringify({ error: OFFLINE_MESSAGE }), {
+    status: 503,
+    headers: { "content-type": "application/json", "x-library-offline": "1" },
+  });
+}
+
+/** An API read: the network, kept; else the kept answer; else "offline". */
+async function apiRead(event: FetchEvent, request: Request, url: URL): Promise<Response> {
+  let response: Response;
+  try {
+    response = await fetch(request);
+  } catch {
+    const id = await currentUser();
+    if (!id) return offline();
+    const [answers, files] = userCaches(id);
+    for (const name of [answers, files]) {
+      const kept = await (await caches.open(name)).match(request, { ignoreVary: true });
+      if (kept && !kept.headers.has(NOT_KEPT_MARK)) return kept;
+    }
+    return offline();
+  }
+  if (!response.ok) return response;
+  if (url.pathname === "/me") {
+    const me = (await response
+      .clone()
+      .json()
+      .catch(() => null)) as { id?: unknown } | null;
+    if (typeof me?.id === "string") await signedIn(me.id).catch(() => {});
+  }
+  const id = await currentUser();
+  if (!id) return response;
+  const [answers, files] = userCaches(id);
+  if (isFileRoute(url.pathname)) {
+    if (response.status === 200)
+      event.waitUntil(keepFile(files, request, response.clone()).catch(() => {}));
+  } else if (response.headers.get("content-type")?.includes("json")) {
+    // Keeping a copy never fails the read: a full device or an evicted cache only loses it.
+    const copy = response.clone();
+    event.waitUntil(
+      caches
+        .open(answers)
+        .then((cache) => cache.put(request, copy))
+        .catch(() => {}),
+    );
+  }
+  return response;
+}
+
+/** A file up to 25 MB, while the files take less than 500 MB in all. */
+async function keepFile(name: string, request: Request, response: Response) {
+  const body = await response.blob();
+  const cache = await caches.open(name);
+  // A file that is not kept leaves a mark, so reading ahead does not download it at every start;
+  // the mark is never served (see apiRead) and goes with the rest at sign-out or "Remove".
+  const notKept = () =>
+    cache.put(request, new Response(null, { status: 204, headers: { [NOT_KEPT_MARK]: "1" } }));
+  if (body.size > FILE_LIMIT) return notKept();
+  let total = 0;
+  for (const key of await cache.keys()) {
+    total += Number((await cache.match(key))?.headers.get("x-library-bytes") ?? 0);
+  }
+  if (total + body.size > FILES_LIMIT) return notKept();
+  const headers = new Headers(response.headers);
+  headers.set("x-library-bytes", String(body.size));
+  await cache.put(request, new Response(body, { status: 200, headers }));
+}
+
+/**
+ * A picture from another site: the network as the page asked; on a reader's page it is also
+ * fetched once with CORS and kept, where the site allows it. Offline, the kept copy.
+ */
+async function picture(event: FetchEvent, request: Request): Promise<Response> {
+  const id = await currentUser();
+  const cache = id ? await caches.open(userCaches(id)[2]) : null;
+  try {
+    const response = await fetch(request);
+    if (cache && !refused.has(request.url) && !(await cache.match(request.url))) {
+      event.waitUntil(keepPicture(event.clientId, cache, request.url).catch(() => {}));
+    }
+    return response;
+  } catch {
+    const kept = await cache?.match(request.url);
+    return kept ?? Response.error();
+  }
+}
+
+async function keepPicture(clientId: string, cache: Cache, url: string) {
+  const client = clientId ? await self.clients.get(clientId) : undefined;
+  if (!client || !/^\/(items|periodicals\/entries)\//.test(new URL(client.url).pathname)) return;
+  try {
+    const response = await fetch(url, { mode: "cors", credentials: "omit" });
+    if (!response.ok) return remember(url);
+    await cache.put(url, response);
+    // The count is looked at now and then, not on every picture.
+    if (++keptSinceTrim < TRIM_EVERY) return;
+    keptSinceTrim = 0;
+    const keys = await cache.keys();
+    for (const key of keys.slice(0, Math.max(0, keys.length - IMAGES_LIMIT)))
+      await cache.delete(key);
+  } catch {
+    // The site does not allow a cross-origin read: the picture's caption or text stands in, and
+    // the worker does not ask again while it runs.
+    remember(url);
+  }
+}
+
+/** Pictures whose site refused a cross-origin read, while this worker runs. */
+const refused = new Set<string>();
+const REFUSED_LIMIT = 2000;
+const TRIM_EVERY = 25;
+let keptSinceTrim = TRIM_EVERY;
+
+function remember(url: string) {
+  if (refused.size >= REFUSED_LIMIT) refused.clear();
+  refused.add(url);
 }
