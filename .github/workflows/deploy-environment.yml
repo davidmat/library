@@ -82,6 +82,8 @@ jobs:
           VITE_COMMIT: ${{ github.sha }}
           # Chrome's WebMCP origin-trial token for this environment's web host (decision 323).
           VITE_WEBMCP_TRIAL_TOKEN: ${{ vars.WEBMCP_TRIAL_TOKEN }}
+          # The installed app's name, so staging's and production's can be told apart (decision 520).
+          VITE_APP_NAME: ${{ inputs.environment == 'production' && 'Library' || 'Library staging' }}
         run: |
           pnpm exec vite build
           node ../../scripts/retry.ts pnpm exec wrangler deploy

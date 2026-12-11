@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated: 10/12/2026
+Last updated: 11/12/2026
 
 The roadmap lives on GitHub, not in this file (decision 241). Every milestone is one issue with the label `roadmap`, and the issue holds the milestone's scope and its acceptance criteria. The owner follows them on the GitHub Project board "Library roadmap": https://github.com/users/davidmat/projects/4 (private, on his account; a session cannot change the board itself, it follows the issues).
 
@@ -23,7 +23,7 @@ The open `roadmap` issue with the lowest milestone number. Milestones 16 and 17 
 - Milestones 11 to 14 are built with the design system as it stands: a new screen is laid out from the existing components and patterns and gets no design canvas of its own, because every screen is redesigned in milestone 15 (decision 233).
 - The model test bench is an epic without a number ([#77](https://github.com/davidmat/library/issues/77)). It starts when milestone 15 is complete and runs alongside milestones 16 and 17 in its own threads, in two phases: design, then implementation (decision 244).
 - Periodicals as a feed reader is an epic without a number ([#152](https://github.com/davidmat/library/issues/152)), asked for by the owner on 09/12/2026 as soon as possible. It runs alongside milestones 16 and 17 in its own threads, in two phases: the analysis and specification (`docs/periodicals-reader.md`, with the feed corpus), then the build in four pull requests (decision 430).
-- Modern web standards (PWA and more) is an epic without a number ([#131](https://github.com/davidmat/library/issues/131)). It comes after milestone 18, in two phases. The analysis is done: `docs/web-standards.md` has a recommendation per standard and the scope and acceptance criteria of the build, which the owner confirmed on 10/12/2026 (decisions 380 and 480 to 493). The build is six pull requests, each with its own issue ([#131](https://github.com/davidmat/library/issues/131) lists them).
+- Modern web standards (PWA and more) is an epic without a number ([#131](https://github.com/davidmat/library/issues/131)). It is built after milestone 18's polish and before the owner walks its second acceptance round, so that round covers it too (decision 523), in two phases. The analysis is done: `docs/web-standards.md` has a recommendation per standard and the scope and acceptance criteria of the build, which the owner confirmed on 10/12/2026 (decisions 380 and 480 to 493). The build is six pull requests, each with its own issue ([#131](https://github.com/davidmat/library/issues/131) lists them).
 - The iOS and macOS apps are in the backlog, without a number ([#58](https://github.com/davidmat/library/issues/58)). They are looked at only after milestone 21.
 
 ## Keeping the issues current
@@ -58,7 +58,7 @@ The open `roadmap` issue with the lowest milestone number. Milestones 16 and 17 
 | | Epic: Model test bench, alongside 16 and 17 | [#77](https://github.com/davidmat/library/issues/77) |
 | | Epic: Periodicals as a feed reader, alongside 16 and 17 | [#152](https://github.com/davidmat/library/issues/152) |
 | 18 | Polish and acceptance, second round | [#54](https://github.com/davidmat/library/issues/54) |
-| | Epic: Modern web standards (PWA and more), after 18 | [#131](https://github.com/davidmat/library/issues/131) |
+| | Epic: Modern web standards (PWA and more), before 18's acceptance walk | [#131](https://github.com/davidmat/library/issues/131) |
 | 19 | Multi-user | [#55](https://github.com/davidmat/library/issues/55) |
 | 20 | Hardening | [#56](https://github.com/davidmat/library/issues/56) |
 | 21 | Scaling | [#57](https://github.com/davidmat/library/issues/57) |

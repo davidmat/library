@@ -1,10 +1,14 @@
 # Modern web standards
 
-Last updated: 10/12/2026
+Last updated: 11/12/2026
 
-The analysis and the specification for the epic "Modern web standards (PWA and more)" ([#131](https://github.com/davidmat/library/issues/131), decision 380). Nothing on this page is built yet, apart from what "What the web app has today" lists. The build comes after milestone 18, in six pull requests, each with its own issue (see "How to build it").
+The analysis and the specification for the epic "Modern web standards (PWA and more)" ([#131](https://github.com/davidmat/library/issues/131), decision 380). The build is six pull requests, each with its own issue (see "How to build it"); "Built so far" says which are on `main`. The rest of the page is the specification, written before the build.
 
 The owner asked on 09/12/2026 for the web app to adopt modern web standards, "PWA etc.", after an analysis. This page is that analysis: what each standard would give the Library, where it works today, what it costs on Cloudflare Workers, and a recommendation. The scope and the acceptance criteria were written under the owner's standing instruction to decide on his own, and he confirmed them on 10/12/2026 (decisions 480 to 493).
+
+## Built so far
+
+- Part 1, installable app ([#168](https://github.com/davidmat/library/issues/168), decisions 520 to 522): the manifest written at build time (`apps/web/manifest.ts`, "Library staging" on staging), its shortcuts with `/share` opening the Add dialog, screenshots from the screens harness, `launch_handler`, a `theme-color` per colour scheme, Membership's "This device", the safe areas, and the cross-fade between screens.
 
 ## The short version
 

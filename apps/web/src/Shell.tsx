@@ -72,6 +72,8 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;
+    // At the foot of a phone's menu, the opened account menu is scrolled into sight.
+    root.current?.scrollIntoView?.({ block: "nearest" });
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       setOpen(false);
@@ -235,6 +237,15 @@ export function Shell({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: closes when the page changes.
   useEffect(() => setDrawer(false), [path]);
+
+  // `/share` is Add as an address (the app's "Add" shortcut): it opens the Add dialog.
+  useEffect(() => {
+    if (me && path === "/share") setSaving(true);
+  }, [me, path]);
+  const closeAdd = () => {
+    setSaving(false);
+    if (window.location.pathname === "/share") navigate("/");
+  };
 
   const openSearch = useCallback(() => {
     if (window.location.pathname === "/search") {
@@ -419,7 +430,7 @@ export function Shell({
       <main className="content" id="content" tabIndex={-1}>
         {children}
       </main>
-      {saving && me ? <AddDialog api={api} onClose={() => setSaving(false)} /> : null}
+      {saving && me ? <AddDialog api={api} onClose={closeAdd} /> : null}
 
       <nav className="tabbar" aria-label="Main">
         {TABS.map((tab) => (

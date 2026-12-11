@@ -10,7 +10,8 @@
     "typecheck": "tsc -p .",
     "test": "vitest run",
     "screens": "node screens/shoot.ts",
-    "flows": "node screens/flows.ts"
+    "flows": "node screens/flows.ts",
+    "manifest-screenshots": "node screens/manifest-shots.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.0",

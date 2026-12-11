@@ -228,6 +228,11 @@ A second agent role on the same runtime, with its own instructions and Membershi
 - A view of the interest profile the system has learned, which the owner can correct.
 - The Librarian's runs: what each cost, the cost per article over the last 30 days, and how much of what it wrote is found in the sources it cites.
 - "How the Encyclopedia is organised": the conventions the Librarian keeps for its pages, which the owner can read and comment on.
+- This device: whether the Library is installed on the device in use, with Install where the browser lets a page offer it (Chrome and Edge) and one line on how elsewhere (Safari: Share, then Add to Home Screen; on the Mac, File, then Add to Dock). The app never offers to install by itself (decision 521).
+
+## The installed app
+
+The web app installs as an app on the Mac's Dock, the iPhone's Home Screen and in Chrome or Edge (epic #131, decisions 520 to 522). Staging's is named "Library staging". The app's icon offers Add, Search, Chat and Periodicals as shortcuts, and a shortcut opens in the window that is already open. Every screen can be left with the app's own controls, as an installed app has no browser bar, and the phone layout keeps clear of the notch and the home indicator. A change of screen cross-fades the main pane, except with "reduce motion".
 
 ## External assistants and browser agents
 

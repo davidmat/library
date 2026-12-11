@@ -10,6 +10,11 @@
 @import "@fontsource/spectral/600.css";
 
 :root {
+  /* The phone's safe areas (notch, home indicator), with viewport-fit=cover (epic #131). */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   --paper: #f7f3ea;
   --paper-raised: #ffffff;
   --ink: #1f3fb0;
@@ -629,8 +634,8 @@ a.nav-group:hover {
     color: var(--on-plate);
     display: flex;
     gap: 8px;
-    height: 56px;
-    padding: 0 12px 0 16px;
+    height: calc(56px + var(--safe-top));
+    padding: var(--safe-top) calc(12px + var(--safe-right)) 0 calc(16px + var(--safe-left));
     position: sticky;
     top: 0;
     z-index: 10;
@@ -667,6 +672,12 @@ a.nav-group:hover {
     transform: none;
   }
 
+  .sidebar {
+    padding: calc(22px + var(--safe-top)) 14px calc(16px + var(--safe-bottom))
+      calc(14px + var(--safe-left));
+    scroll-padding-bottom: calc(16px + var(--safe-bottom));
+  }
+
   .sidebar-head .drawer-close {
     display: inline-flex;
   }
@@ -689,7 +700,8 @@ a.nav-group:hover {
     bottom: 0;
     display: flex;
     left: 0;
-    padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+    padding: 6px calc(4px + var(--safe-right)) calc(8px + var(--safe-bottom))
+      calc(4px + var(--safe-left));
     position: fixed;
     right: 0;
     z-index: 20;
@@ -731,13 +743,41 @@ a.nav-group:hover {
   }
 
   .content {
-    padding: 20px 16px 110px;
+    padding: 20px calc(16px + var(--safe-right)) calc(110px + var(--safe-bottom))
+      calc(16px + var(--safe-left));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sidebar {
     transition: none;
+  }
+}
+
+/*
+ * A change of screen cross-fades the main pane in 150 ms (decision 522): during a transition of
+ * type "screen" only .content is captured, so the sidebar and the bars stay put. The name is set
+ * only during the transition, so .content is not a stacking context the rest of the time.
+ */
+html:active-view-transition-type(screen) {
+  view-transition-name: none;
+}
+
+html:active-view-transition-type(screen) .content {
+  view-transition-name: content;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
@@ -828,7 +868,7 @@ a.nav-group:hover {
 
 /* The reader's "Moved to …" notice with Undo floats at the bottom, in sight while reading. */
 .floating.moved-notice {
-  bottom: 1.5rem;
+  bottom: calc(1.5rem + var(--safe-bottom));
   margin: 0;
   padding: 0.5rem 0.9rem;
 }
@@ -1515,9 +1555,9 @@ textarea.draft-body {
 }
 
 .drop-result {
-  bottom: 20px;
+  bottom: calc(20px + var(--safe-bottom));
   position: fixed;
-  right: 20px;
+  right: calc(20px + var(--safe-right));
   z-index: 40;
 }
 
@@ -1965,7 +2005,7 @@ button.link {
 }
 
 .skip-link:focus {
-  top: 12px;
+  top: calc(12px + var(--safe-top));
 }
 
 .content:focus {
@@ -2097,7 +2137,8 @@ button.link {
   flex-direction: column;
   justify-content: center;
   min-height: 100vh;
-  padding: 24px 16px;
+  padding: calc(24px + var(--safe-top)) calc(16px + var(--safe-right))
+    calc(24px + var(--safe-bottom)) calc(16px + var(--safe-left));
 }
 
 .welcome-card {
@@ -2560,7 +2601,7 @@ input.title-input {
 
 @media (max-width: 800px) {
   .reader-bar {
-    top: 56px;
+    top: calc(56px + var(--safe-top));
   }
 }
 
