@@ -57,6 +57,9 @@ export const idempotency: MiddlewareHandler<AppEnv> = async (c, next) => {
   const user = c.var.userId;
   const bodyHash = await sha256Hex(await c.req.text());
   const at = now();
+  // This request's claim: a request that ran past RUNNING_MS lost the key to a later one, and
+  // must then neither settle nor drop the later one's row.
+  const claim = crypto.randomUUID();
   await db
     .prepare("DELETE FROM idempotency_keys WHERE user_id = ? AND created_at < ?")
     .bind(user, at - KEEP_MS)
@@ -70,10 +73,10 @@ export const idempotency: MiddlewareHandler<AppEnv> = async (c, next) => {
     .run();
   const claimed = await db
     .prepare(
-      `INSERT INTO idempotency_keys (user_id, key, method, path, body_hash, state, created_at)
-       VALUES (?, ?, ?, ?, ?, 'running', ?) ON CONFLICT (user_id, key) DO NOTHING`,
+      `INSERT INTO idempotency_keys (user_id, key, method, path, body_hash, state, claim, created_at)
+       VALUES (?, ?, ?, ?, ?, 'running', ?, ?) ON CONFLICT (user_id, key) DO NOTHING`,
     )
-    .bind(user, key, method, path, bodyHash, at)
+    .bind(user, key, method, path, bodyHash, claim, at)
     .run();
   if (claimed.meta.changes !== 1) {
     const row = await db
@@ -95,7 +98,10 @@ export const idempotency: MiddlewareHandler<AppEnv> = async (c, next) => {
     });
   }
   const forget = () =>
-    db.prepare("DELETE FROM idempotency_keys WHERE user_id = ? AND key = ?").bind(user, key).run();
+    db
+      .prepare("DELETE FROM idempotency_keys WHERE user_id = ? AND key = ? AND claim = ?")
+      .bind(user, key, claim)
+      .run();
   try {
     await next();
   } catch (error) {
@@ -110,9 +116,9 @@ export const idempotency: MiddlewareHandler<AppEnv> = async (c, next) => {
   const body = await response.clone().text();
   await db
     .prepare(
-      "UPDATE idempotency_keys SET state = 'done', status = ?, content_type = ?, body = ? WHERE user_id = ? AND key = ?",
+      "UPDATE idempotency_keys SET state = 'done', status = ?, content_type = ?, body = ? WHERE user_id = ? AND key = ? AND claim = ?",
     )
-    .bind(response.status, response.headers.get("Content-Type"), body, user, key)
+    .bind(response.status, response.headers.get("Content-Type"), body, user, key, claim)
     .run();
 };
 

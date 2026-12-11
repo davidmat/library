@@ -152,6 +152,33 @@ describe("Idempotency-Key (decision 485)", () => {
     expect(await notes(a.id)).toBe(3);
   });
 
+  it("lets a request that lost its key to a later one leave the later one's row alone", async () => {
+    const { id, cookie, itemId } = await setup();
+    expect((await note(cookie, itemId, "k-claim")).status).toBe(201);
+    // As if a later request had claimed the key after the first ran too long.
+    await env.DB.prepare(
+      "UPDATE idempotency_keys SET state = 'running', claim = 'later', created_at = ? WHERE user_id = ?",
+    )
+      .bind(Date.now(), id)
+      .run();
+    const row = await env.DB.prepare(
+      "SELECT state, claim FROM idempotency_keys WHERE user_id = ? AND key = 'k-claim'",
+    )
+      .bind(id)
+      .first<{ state: string; claim: string }>();
+    expect(row).toEqual({ state: "running", claim: "later" });
+    // A repeat now is told to wait, and the row stays the later request's.
+    const repeat = await note(cookie, itemId, "k-claim");
+    expect(repeat.status).toBe(409);
+    expect(
+      await env.DB.prepare(
+        "SELECT claim FROM idempotency_keys WHERE user_id = ? AND key = 'k-claim'",
+      )
+        .bind(id)
+        .first<{ claim: string }>(),
+    ).toEqual({ claim: "later" });
+  });
+
   it("changes nothing for a request without the header", async () => {
     const { id, cookie, itemId } = await setup();
     await note(cookie, itemId, null);

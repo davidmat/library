@@ -8,6 +8,7 @@ CREATE TABLE idempotency_keys (
   path TEXT NOT NULL,
   body_hash TEXT NOT NULL,
   state TEXT NOT NULL CHECK (state IN ('running', 'done')),
+  claim TEXT NOT NULL,     -- the request that holds the key; only it settles or drops the row
   status INTEGER,          -- the kept answer, once done
   content_type TEXT,
   body TEXT,
