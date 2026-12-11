@@ -14,6 +14,7 @@ import { pruneChat } from "./chat";
 import { rewriteOldSummaries } from "./enrichment";
 import { runSchedule } from "./periodicals";
 import { recoverStalledJobs } from "./pipeline";
+import { sendDuePushes } from "./push";
 import { newId, now } from "./util";
 
 /** The queue message for an admin's run. */
@@ -53,6 +54,9 @@ export async function runJob(env: Env, job: JobName, force: boolean): Promise<Co
     case "summaries":
       // Rewrites a few renditions written by an older summarise prompt (decision 550).
       return rewriteOldSummaries(env, (userId) => modelsFor(env, userId));
+    case "push":
+      // At most one push a day per user, for a new card, outside the quiet hours (decision 490).
+      return sendDuePushes(env, at);
   }
 }
 

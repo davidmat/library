@@ -83,7 +83,7 @@ jobs:
           # Chrome's WebMCP origin-trial token for this environment's web host (decision 323).
           VITE_WEBMCP_TRIAL_TOKEN: ${{ vars.WEBMCP_TRIAL_TOKEN }}
           # The installed app's name, so staging's and production's can be told apart (decision 520).
-          VITE_APP_NAME: ${{ inputs.environment == 'production' && 'Library' || 'Library staging' }}
+          VITE_APP_NAME: ${{ inputs.environment == 'production' && 'Ink & Wit' || 'Ink & Wit staging' }}
           # The way back (decision 524): the repository variable SERVICE_WORKER=off builds a
           # service worker that removes itself and its caches from every device.
           VITE_SERVICE_WORKER: ${{ vars.SERVICE_WORKER }}
@@ -91,6 +91,10 @@ jobs:
           pnpm exec vite build
           node ../../scripts/retry.ts pnpm exec wrangler deploy
 
+      # The runner's Microsoft package source can fail apt-get update (403 on 11/12/2026), which
+      # stops Playwright's --with-deps install; nothing here needs it, so it is dropped first.
+      - name: Drop the runner's Microsoft package source
+        run: (grep -rl packages.microsoft.com /etc/apt/sources.list.d || true) | xargs -r sudo rm -f
       - name: Install Chromium for the browser check
         run: pnpm --filter @library/scripts exec playwright install --with-deps chromium
 

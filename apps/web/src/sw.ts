@@ -27,6 +27,8 @@ import {
   OFFLINE_MESSAGE,
   userCaches,
 } from "./offline-rules";
+import { flush, SYNC_TAG } from "./outbox";
+import { applyBadge, openFrom, readNotice } from "./push-notice";
 
 declare const self: ServiceWorkerGlobalScope;
 declare const __SW_OFF__: boolean;
@@ -83,6 +85,55 @@ if (__SW_OFF__) {
     if (data?.type === "signed-in" && typeof data.id === "string") {
       event.waitUntil(signedIn(data.id).then(() => event.ports[0]?.postMessage("ok")));
     }
+  });
+
+  // Background Sync (decision 486): the outbox is sent with no page open, by the same code as in
+  // the app. A failed send makes the browser try again later.
+  self.addEventListener("sync", (event) => {
+    const sync = event as ExtendableEvent & { tag?: string };
+    if (sync.tag !== SYNC_TAG) return;
+    sync.waitUntil(
+      (async () => {
+        const id = await currentUser();
+        if (!id) return;
+        const sent = await flush({ api: __SW_API__, user: id, send: (r) => fetch(r) });
+        if (sent.stopped !== "done") throw new Error(`the outbox stopped: ${sent.stopped}`);
+      })(),
+    );
+  });
+
+  // Pushes for the Bulletin (decision 528). The API sends the Declarative Web Push form, which
+  // Safari shows by itself; elsewhere this shows it, and sets the app badge it carries.
+  self.addEventListener("push", (event) => {
+    let data: unknown = null;
+    try {
+      data = event.data?.json() ?? null;
+    } catch {
+      data = null;
+    }
+    const notice = readNotice(data, self.location.origin);
+    if (!notice) return;
+    event.waitUntil(
+      Promise.all([
+        self.registration.showNotification(notice.title, {
+          body: notice.body,
+          icon: "/icon-192.png",
+          tag: "bulletin",
+          data: { navigate: notice.navigate },
+        }),
+        applyBadge(
+          self.navigator as WorkerNavigator & Parameters<typeof applyBadge>[0],
+          notice.badge,
+        ),
+      ]),
+    );
+  });
+
+  // A notification opens its page in a window of the app that is open, else in a new one.
+  self.addEventListener("notificationclick", (event) => {
+    event.notification.close();
+    const data = event.notification.data as { navigate?: unknown } | null;
+    event.waitUntil(openFrom(self.clients, data?.navigate, self.location.origin));
   });
 
   self.addEventListener("fetch", (event) => {

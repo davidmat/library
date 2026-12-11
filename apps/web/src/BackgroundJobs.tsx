@@ -67,6 +67,14 @@ export const JOBS: Record<
       refused: ["account at its AI budget", "accounts at their AI budget"],
     },
   },
+  push: {
+    name: "Push notifications",
+    does: "Sends each member with pushes on at most one a day, for a Bulletin card newer than the last one, never between 22:00 and 08:00 on the device's clock. Removes devices the push service no longer knows.",
+    counts: {
+      sent: ["push sent", "pushes sent"],
+      gone: ["device removed", "devices removed"],
+    },
+  },
 };
 
 const time = (at: number) =>

@@ -49,6 +49,25 @@ describe("the web app manifest", () => {
     expect(manifest.launch_handler).toEqual({ client_mode: ["navigate-existing", "auto"] });
   });
 
+  it("takes shared links with GET and opens PDF and EPUB files, at /share", () => {
+    // The Web Share Target and File Handling explainers: a GET target names its parameters,
+    // and each handler accepts MIME types with their extensions, inside the app's scope.
+    expect(manifest.share_target).toEqual({
+      action: "/share",
+      method: "GET",
+      params: { title: "title", text: "text", url: "url" },
+    });
+    expect(manifest.file_handlers).toHaveLength(1);
+    const [handler] = manifest.file_handlers;
+    expect(handler?.action).toBe("/share?open=file");
+    expect(handler?.accept).toEqual({
+      "application/pdf": [".pdf"],
+      "application/epub+zip": [".epub"],
+    });
+    for (const extensions of Object.values(handler?.accept ?? {}))
+      for (const extension of extensions) expect(extension).toMatch(/^\.[a-z0-9]+$/);
+  });
+
   it("names only paths, each a screen of the app", () => {
     const routes = routePaths();
     const addresses = [
@@ -56,12 +75,14 @@ describe("the web app manifest", () => {
       manifest.scope,
       manifest.start_url,
       ...manifest.shortcuts.map((s) => s.url),
+      manifest.share_target.action,
+      ...manifest.file_handlers.map((h) => h.action),
     ];
     for (const address of addresses) {
       expect(address.startsWith("/") && !address.startsWith("//"), `${address} is a path`).toBe(
         true,
       );
-      expect(routes.has(address), `${address} is a route`).toBe(true);
+      expect(routes.has(address.split("?")[0] ?? ""), `${address} is a route`).toBe(true);
     }
   });
 
@@ -116,19 +137,19 @@ describe("the build", () => {
     };
   }
 
-  it('writes a manifest named "Library staging" for staging and "Library" for production', async () => {
-    const staging = await built("Library staging");
-    expect(staging.manifest.name).toBe("Library staging");
+  it('writes a manifest named "Ink & Wit staging" for staging and "Ink & Wit" for production', async () => {
+    const staging = await built("Ink & Wit staging");
+    expect(staging.manifest.name).toBe("Ink & Wit staging");
     expect(staging.html).toContain(
-      '<meta name="apple-mobile-web-app-title" content="Library staging"',
+      '<meta name="apple-mobile-web-app-title" content="Ink &amp; Wit staging"',
     );
     expect(staging.html).toContain('href="/manifest.webmanifest"');
 
-    const production = await built("Library");
-    expect(production.manifest).toEqual(webManifest("Library"));
-    expect(production.html).toContain('content="Library"');
+    const production = await built("Ink & Wit");
+    expect(production.manifest).toEqual(webManifest("Ink & Wit"));
+    expect(production.html).toContain('content="Ink &amp; Wit"');
 
     // A build without the variable (a local one) is named as production.
-    expect((await built()).manifest.name).toBe("Library");
+    expect((await built()).manifest.name).toBe("Ink & Wit");
   });
 });

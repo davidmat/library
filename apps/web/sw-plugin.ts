@@ -14,7 +14,11 @@ import type { Plugin } from "vite";
 
 export const SW_PATH = "/sw.js";
 
-/** Files over this size are kept at first use, not ahead of it (PDF.js's worker). */
+/**
+ * Files over this size are kept at first use, not ahead of it (PDF.js's worker). The app's entry
+ * and what it imports at start are always kept, whatever their size: without them the app does
+ * not open offline at all.
+ */
 export const LARGE = 500 * 1024;
 
 /**
@@ -22,8 +26,8 @@ export const LARGE = 500 * 1024;
  * fonts, which no browser that runs the app asks for, since each has a `.woff2`; the manifest's
  * screenshots, which only an install dialog shows; and the files Cloudflare's deploy reads.
  */
-export function keptAhead(path: string, size: number): boolean {
-  if (size > LARGE) return false;
+export function keptAhead(path: string, size: number, essential = false): boolean {
+  if (size > LARGE && !essential) return false;
   if (/\.(woff|ttf)$/.test(path)) return false;
   if (path.startsWith("/screenshots/")) return false;
   if (path === SW_PATH || path.endsWith(".map") || path === "/wrangler.json") return false;
@@ -65,6 +69,18 @@ export function serviceWorkerPlugin(): Plugin {
       for (const file of Object.values(bundle)) {
         files.set(`/${file.fileName}`, file.type === "chunk" ? file.code : file.source);
       }
+      // The entry chunk, the chunks it imports statically and their CSS: what opening the app needs.
+      const essential = new Set<string>();
+      const need = (name: string) => {
+        const chunk = bundle[name];
+        if (!chunk || essential.has(`/${name}`)) return;
+        essential.add(`/${name}`);
+        if (chunk.type !== "chunk") return;
+        for (const css of chunk.viteMetadata?.importedCss ?? []) essential.add(`/${css}`);
+        for (const imported of chunk.imports) need(imported);
+      };
+      for (const file of Object.values(bundle))
+        if (file.type === "chunk" && file.isEntry) need(file.fileName);
       for (const path of publicFiles(publicDir)) {
         files.set(`/${relative(publicDir, path).split(sep).join("/")}`, readFileSync(path));
       }
@@ -72,7 +88,7 @@ export function serviceWorkerPlugin(): Plugin {
       const version = createHash("sha256");
       for (const [path, content] of [...files].sort(([a], [b]) => a.localeCompare(b))) {
         const size = typeof content === "string" ? Buffer.byteLength(content) : content.byteLength;
-        if (!keptAhead(path, size)) continue;
+        if (!keptAhead(path, size, essential.has(path))) continue;
         // index.html is asked for as "/": Cloudflare answers /index.html with a redirect.
         kept.push(path === "/index.html" ? "/" : path);
         version.update(path).update(createHash("sha256").update(content).digest("hex"));

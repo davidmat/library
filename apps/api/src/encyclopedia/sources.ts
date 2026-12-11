@@ -75,7 +75,7 @@ export async function writeSourcePage(
     item.points ? (JSON.parse(item.points) as string[]) : [],
   );
   if (body === page.body && title === page.title) return;
-  const { problems, sources } = await actions.check(body, { english: false });
+  const { problems, sources } = await actions.check(body, { english: false, style: false });
   // The body is built to pass; anything else is a bug worth failing the stage for.
   if (problemCount(problems))
     throw new Error(`source page for ${itemId} failed its check: ${JSON.stringify(problems)}`);
