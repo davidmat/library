@@ -13,7 +13,7 @@ vi.setConfig({ testTimeout: 90_000 });
 let app: BuiltApp;
 
 beforeAll(async () => {
-  app = await startBuiltApp({ main: {} });
+  app = await startBuiltApp({ main: {} }, { fullChromium: true });
 }, 180_000);
 
 afterAll(async () => {
