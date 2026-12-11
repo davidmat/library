@@ -209,6 +209,31 @@ describe("short English summaries (decision 550)", () => {
     expect(index?.body).not.toContain("An article about saving things to a library.");
     expect(index?.body.split("Snapshots beat link rot")).toHaveLength(2);
 
+    // Text the visual pass added to the entry is kept when it is built again.
+    await env.DB.prepare(
+      `INSERT INTO renditions (id, user_id, item_id, kind, generator, status, data, created_at, updated_at)
+       VALUES (?, ?, ?, 'visual', 'visual@1', 'ready', ?, 0, 0)`,
+    )
+      .bind(
+        `${id}:visual`,
+        userId,
+        id,
+        JSON.stringify({ scenes: [{ start: 0, end: 5, text: "A whiteboard of archive shelves" }] }),
+      )
+      .run();
+    await env.DB.prepare(
+      "UPDATE renditions SET generator = 'summarise@1' WHERE item_id = ? AND kind = 'summary'",
+    )
+      .bind(id)
+      .run();
+    await runJob(testEnv, "summaries", true);
+    const rebuilt = await env.DB.prepare(
+      "SELECT body FROM search_index WHERE kind = 'item' AND target_id = ?",
+    )
+      .bind(id)
+      .first<{ body: string }>();
+    expect(rebuilt?.body).toContain("A whiteboard of archive shelves");
+
     // A second run finds nothing of this item's to do.
     const calls = gateway.callsFor("summarise").length;
     await runJob(testEnv, "summaries", true);

@@ -15,10 +15,11 @@ import {
   summariseMessages,
 } from "@library/ai";
 import { contentText } from "@library/reader/text";
-import type { Item, ItemEnrichment, ItemType, Tag, Topic } from "@library/schema";
+import type { Item, ItemEnrichment, ItemType, Tag, Topic, VisualScene } from "@library/schema";
 import { changeRow } from "./changes";
 import { writeSourcePage } from "./encyclopedia/sources";
 import { Library } from "./library";
+import { visualIndexText } from "./media";
 import { appendToItemIndex, indexStatements } from "./search";
 import { newId, now } from "./util";
 import { upsertVector } from "./vectors";
@@ -217,6 +218,16 @@ export async function rewriteSummary(
   );
   const at = now();
   const kept = await itemEnrichment(db, library.userId, itemId);
+  // A video's visual pass appended its scene notes to the entry; they are kept.
+  const visual = await db
+    .prepare(
+      "SELECT data FROM renditions WHERE user_id = ? AND item_id = ? AND kind = 'visual' AND deleted_at IS NULL",
+    )
+    .bind(library.userId, itemId)
+    .first<{ data: string }>();
+  const scenes = visual
+    ? ((JSON.parse(visual.data) as { scenes?: VisualScene[] }).scenes ?? [])
+    : [];
   await db.batch([
     ...renditionStatements(db, library.userId, itemId, "summary", renditions.summary, at),
     ...renditionStatements(db, library.userId, itemId, "key_points", renditions.keyPoints, at),
@@ -242,6 +253,7 @@ export async function rewriteSummary(
         ...renditions.keyPoints,
         kept.tags.map((t) => t.name).join(" "),
         kept.topics.map((t) => t.name).join(" "),
+        visualIndexText(scenes),
       ]
         .filter(Boolean)
         .join("\n\n"),
