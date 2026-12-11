@@ -291,9 +291,15 @@ export async function rewriteOldSummaries(
       }
     } catch (error) {
       if (error instanceof BudgetRefused) {
-        // This account is at its cap: its items wait at the back, and other accounts go on.
+        // This account is at its cap: all its waiting items go to the back, so the next runs
+        // reach other accounts first, and the rest of this run skips it.
         atCap.add(row.user_id);
-        await mark(row.item_id, row.generator);
+        await env.DB.prepare(
+          `UPDATE renditions SET updated_at = ? WHERE user_id = ? AND kind = 'summary'
+             AND deleted_at IS NULL AND generator <> ?`,
+        )
+          .bind(now(), row.user_id, SUMMARISE_GENERATOR)
+          .run();
         refused++;
         continue;
       }
