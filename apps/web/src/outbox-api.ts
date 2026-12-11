@@ -84,6 +84,8 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
     change: Omit<Change, "user" | "key" | "createdAt">,
     parse: (body: unknown) => T,
     shown: () => T | Promise<T>,
+    /** Replaces an older waiting change of this kind on the same thing, once this one is queued. */
+    replaces?: Change["kind"],
   ): Promise<T> {
     const current = user as string;
     const value = await shown();
@@ -94,7 +96,8 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
       createdAt: Date.now(),
       shown: value,
     };
-    await add(full);
+    const seq = await add(full);
+    if (replaces) await dropOlder(replaces, change.subject, seq);
     void askForSync();
     const results = await sendNow().catch(() => new Map<string, Sent>());
     const result = results.get(full.key);
@@ -113,11 +116,16 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
     return (await waiting(user)).find((change) => change.temp === id);
   }
 
-  /** Replaces an older waiting change of the same kind on the same thing (progress, shelf). */
-  async function dropOlder(kind: Change["kind"], subject: string) {
+  /** Removes waiting changes of a kind on one thing that were queued before `before`. */
+  async function dropOlder(kind: Change["kind"], subject: string, before: number) {
     if (!user) return;
     for (const change of await waiting(user))
-      if (change.kind === kind && change.subject === subject && change.seq !== undefined)
+      if (
+        change.kind === kind &&
+        change.subject === subject &&
+        change.seq !== undefined &&
+        change.seq < before
+      )
         await remove(change.seq);
   }
 
@@ -252,7 +260,6 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
         return remember(shown);
       }
       const id = (await realId(noteId)) ?? noteId;
-      await dropOlder("note-edit", id);
       const shown: Note = before
         ? { ...before, id, body, updatedAt: Date.now() }
         : {
@@ -276,6 +283,7 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
           },
           (answer) => NoteSchema.parse(answer),
           () => shown,
+          "note-edit",
         ),
       );
     },
@@ -284,7 +292,6 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
       if (!user) return inner.deleteNote(noteId);
       if (await queuedCreate(noteId)) return dropAll(noteId);
       const id = (await realId(noteId)) ?? noteId;
-      await dropOlder("note-edit", id);
       const note = notes.get(noteId);
       await queue(
         {
@@ -298,6 +305,11 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
         () => undefined,
         () => undefined,
       );
+      // A waiting edit of a note now removed is of no use.
+      if (user)
+        for (const change of await waiting(user))
+          if (change.kind === "note-edit" && change.subject === id && change.seq !== undefined)
+            await remove(change.seq);
     },
 
     async deleteHighlight(highlightId) {
@@ -322,7 +334,6 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
     async saveProgress(itemId, update: ProgressUpdate, keepalive = false) {
       // Sent as the page closes: there is no time to queue it, so it goes out directly.
       if (!user || keepalive) return inner.saveProgress(itemId, update, keepalive);
-      await dropOlder("progress", itemId);
       return queue(
         {
           method: "PUT",
@@ -335,12 +346,12 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
         (body) => Item.parse(body),
         () =>
           itemAsWillBe(itemId, (item) => ({ ...item, progress: update.progress ?? item.progress })),
+        "progress",
       );
     },
 
     async moveToShelf(itemId, shelf: Shelf) {
       if (!user) return inner.moveToShelf(itemId, shelf);
-      await dropOlder("shelf", itemId);
       return queue(
         {
           method: "PUT",
@@ -352,6 +363,7 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
         },
         (body) => Item.parse(body),
         () => itemAsWillBe(itemId, (item) => ({ ...item, shelf, shelfChangedAt: Date.now() })),
+        "shelf",
       );
     },
 

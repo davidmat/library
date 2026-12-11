@@ -91,9 +91,11 @@ export async function waiting(user: string): Promise<Change[]> {
   return all.filter((change) => change.user === user);
 }
 
-export async function add(change: Change): Promise<void> {
-  await request((await store("changes", "readwrite")).add(change));
+/** Queues a change; its place in the queue. */
+export async function add(change: Change): Promise<number> {
+  const seq = (await request((await store("changes", "readwrite")).add(change))) as number;
   changed();
+  return seq;
 }
 
 export async function put(change: Change): Promise<void> {
