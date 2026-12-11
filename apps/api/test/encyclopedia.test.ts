@@ -204,6 +204,7 @@ describe("what a body may say", () => {
       "The owner highlighted a sentence on trust [highlight:h].",
       "A saved post covers link rot [item:a].",
       "It is known only from key points [item:a].",
+      "The second report is still unread [item:a].",
       "Links decay quickly over the years [item:a].",
       "The author writes “Archiving keeps the original text” [highlight:h].",
     ].join("\n\n");
@@ -212,6 +213,7 @@ describe("what a body may say", () => {
       "The owner highlighted a sentence on trust [highlight:h].",
       "A saved post covers link rot [item:a].",
       "It is known only from key points [item:a].",
+      "The second report is still unread [item:a].",
     ]);
     // The title and summary are held to it too.
     expect(
@@ -225,7 +227,7 @@ describe("what a body may say", () => {
     ).toEqual(["Careers (owner’s highlights)"]);
     expect(
       checkBody(
-        "Mail clients show a count of unread messages [item:a]. A talk opens with its key points [item:a]. The functions in the library are pure, and the library contains a retry helper [item:a]. Only the owner of the contract may upgrade it, and the owner's equity grows [item:a].",
+        "Mail clients show a count of unread messages [item:a]. The unread count badge sits on the icon, and an unread flag marks one unread message [item:a]. A talk opens with its key points [item:a]. The functions in the library are pure, and the library contains a retry helper [item:a]. Only the owner of the contract may upgrade it, and the owner's equity grows [item:a].",
         sources,
       ).aboutLibrary,
     ).toEqual([]);
@@ -694,5 +696,30 @@ describe("pages written before the house style (decision 563)", () => {
     const prompt = compilePrompt(plan);
     expect(prompt).toContain("rewrite this whole page: it was written before the house style");
     expect(prompt).toContain("never about the library");
+  });
+
+  it("take a few rewrites per run, so new items still get through", async () => {
+    const { id: userId } = await createUser();
+    for (const n of [1, 2, 3])
+      await env.DB.batch(pendingStatements(env.DB, userId, "page", `style-page-${n}`, "style", 0));
+    for (const n of [1, 2, 3, 4, 5, 6])
+      await env.DB.batch(pendingStatements(env.DB, userId, "item", `new-item-${n}`, "item", n));
+    const plan = await planCompile(env.DB, userId);
+    const { results } = await env.DB.prepare(
+      `SELECT id, target_id FROM encyclopedia_pending WHERE user_id = ?`,
+    )
+      .bind(userId)
+      .all<{ id: string; target_id: string }>();
+    const taken = results
+      .filter((r) => plan.pendingIds.includes(r.id))
+      .map((r) => r.target_id)
+      .sort();
+    expect(taken.filter((id) => id.startsWith("new-item"))).toEqual([
+      "new-item-1",
+      "new-item-2",
+      "new-item-3",
+      "new-item-4",
+    ]);
+    expect(taken.filter((id) => id.startsWith("style-page"))).toHaveLength(2);
   });
 });

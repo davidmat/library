@@ -17,6 +17,8 @@ import { sections } from "./text";
 export const ITEMS_PER_COMPILE = 6;
 /** Pages one compile run is shown, at most, whatever the size of the library. */
 export const PAGES_PER_COMPILE = 12;
+/** House-style rewrites taken per compile run, so new items still get through. */
+export const STYLE_PER_COMPILE = 2;
 /** Pages one run may read in full with read_page. */
 export const PAGE_READS_PER_RUN = 16;
 /** Pages one upkeep run looks at: what changed since the last one, then the rotating slice. */
@@ -228,13 +230,29 @@ function weightLabel(item: { shelf: Shelf; progress: string }): string {
  */
 export async function planCompile(db: D1Database, userId: string): Promise<CompilePlan> {
   await syncTopicPages(db, userId);
-  const { results: pending } = await db
-    .prepare(
-      `SELECT id, target_type, target_id, reason FROM encyclopedia_pending WHERE user_id = ? AND taken_at IS NULL
-       ORDER BY created_at, id LIMIT ?`,
-    )
-    .bind(userId, ITEMS_PER_COMPILE)
-    .all<{ id: string; target_type: "item" | "page"; target_id: string; reason: string }>();
+  type Mark = { id: string; target_type: "item" | "page"; target_id: string; reason: string };
+  // House-style marks (decision 563) all date from one migration, so they would sort ahead of
+  // every new item; a few per run keep the rest of the queue moving.
+  const [style, rest] = await Promise.all([
+    db
+      .prepare(
+        `SELECT id, target_type, target_id, reason FROM encyclopedia_pending
+         WHERE user_id = ? AND taken_at IS NULL AND reason = 'style' ORDER BY created_at, id LIMIT ?`,
+      )
+      .bind(userId, STYLE_PER_COMPILE)
+      .all<Mark>(),
+    db
+      .prepare(
+        `SELECT id, target_type, target_id, reason FROM encyclopedia_pending
+         WHERE user_id = ? AND taken_at IS NULL AND reason <> 'style' ORDER BY created_at, id LIMIT ?`,
+      )
+      .bind(userId, ITEMS_PER_COMPILE)
+      .all<Mark>(),
+  ]);
+  const pending = [
+    ...style.results,
+    ...rest.results.slice(0, ITEMS_PER_COMPILE - style.results.length),
+  ];
   const pages = new Encyclopedia(db, userId);
   const items: CompileItem[] = [];
   const candidates: string[] = [];
@@ -292,14 +310,21 @@ export async function planCompile(db: D1Database, userId: string): Promise<Compi
   }
   const seen = new Set<string>();
   const chosen: PageRow[] = [];
+  // A page mark whose page did not fit stays pending for the next run.
+  const left = new Set<string>();
   for (const id of [...rewrite, ...candidates]) {
-    if (seen.has(id) || chosen.length >= PAGES_PER_COMPILE) continue;
+    if (seen.has(id)) continue;
+    if (chosen.length >= PAGES_PER_COMPILE && !rewrite.includes(id)) continue;
     seen.add(id);
     const row = await pages.row(id);
-    if (row && row.status === "active" && row.kind !== "source") chosen.push(row);
+    if (!row || row.status !== "active" || row.kind === "source") continue;
+    if (chosen.length >= PAGES_PER_COMPILE) left.add(id);
+    else chosen.push(row);
   }
   return {
-    pendingIds: pending.map((p) => p.id),
+    pendingIds: pending
+      .filter((m) => !(m.target_type === "page" && left.has(m.target_id)))
+      .map((m) => m.id),
     items,
     pages: chosen,
     rewrite: rewrite.filter((id) => chosen.some((p) => p.id === id)),
