@@ -247,13 +247,15 @@ export async function rewriteSummary(
       itemId,
       itemId,
       item.title ?? "",
+      // The renditions go first: the entry is cut at its size limit, and a long text must not
+      // push them out.
       [
-        input.text,
         renditions.summary,
         ...renditions.keyPoints,
         kept.tags.map((t) => t.name).join(" "),
         kept.topics.map((t) => t.name).join(" "),
         visualIndexText(scenes),
+        input.text,
       ]
         .filter(Boolean)
         .join("\n\n"),
