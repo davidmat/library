@@ -334,6 +334,16 @@ describe("the push step", () => {
     }
   });
 
+  it("treats a VAPID_KEY it cannot read as no key", async () => {
+    const { id, cookie, device } = await member();
+    await card(id, "Bad key", NOON - 60_000);
+    const broken = { ...testEnv, VAPID_KEY: '{"kty":"EC"}' };
+    expect(await sendDuePushes(broken, NOON)).toEqual({ sent: 0, gone: 0 });
+    const response = await call("/push/key", { cookie }, broken);
+    expect(PushKey.parse(await response.json())).toEqual({ publicKey: null });
+    expect(mine(device.endpoint)).toEqual([]);
+  });
+
   it("sends nothing where no VAPID key is set", async () => {
     const { id, device } = await member();
     await card(id, "No key", NOON - 60_000);

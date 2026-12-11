@@ -23,12 +23,16 @@ export function usePushService(send: Send | null) {
   pushService = send ?? ((request) => fetch(request));
 }
 
-const keys = new Map<string, Promise<VapidKey>>();
-function key(env: Env): Promise<VapidKey> | null {
-  if (!env.VAPID_KEY) return null;
+const keys = new Map<string, Promise<VapidKey | null>>();
+/** The VAPID key, or null where none is set or the secret cannot be read (then: not set up). */
+export function key(env: Env): Promise<VapidKey | null> {
+  if (!env.VAPID_KEY) return Promise.resolve(null);
   let found = keys.get(env.VAPID_KEY);
   if (!found) {
-    found = vapidKey(env.VAPID_KEY);
+    found = vapidKey(env.VAPID_KEY).catch((error: unknown) => {
+      console.error("VAPID_KEY is not a usable key; pushes are off", error);
+      return null;
+    });
     keys.set(env.VAPID_KEY, found);
   }
   return found;
@@ -125,9 +129,8 @@ async function deliver(
 
 /** The cron step `push`: one push per user at most every 24 hours (decision 490). */
 export async function sendDuePushes(env: Env, at = now()): Promise<Record<string, number>> {
-  const vapidPromise = key(env);
-  if (!vapidPromise) return { sent: 0, gone: 0 };
-  const vapid = await vapidPromise;
+  const vapid = await key(env);
+  if (!vapid) return { sent: 0, gone: 0 };
   const { results: users } = await env.DB.prepare(
     `SELECT DISTINCT d.user_id AS id FROM push_devices d
      JOIN memberships m ON m.user_id = d.user_id
@@ -202,8 +205,8 @@ export async function sendDuePushes(env: Env, at = now()): Promise<Record<string
 export const push = new Hono<AppEnv>();
 
 push.get("/key", async (c) => {
-  const vapid = key(c.env);
-  return c.json({ publicKey: vapid ? (await vapid).publicKey : null } satisfies PushKey);
+  const vapid = await key(c.env);
+  return c.json({ publicKey: vapid?.publicKey ?? null } satisfies PushKey);
 });
 
 push.get("/devices", async (c) => {
@@ -253,7 +256,7 @@ push.delete("/devices/:id", async (c) => {
 });
 
 push.post("/devices/:id/test", async (c) => {
-  const vapid = key(c.env);
+  const vapid = await key(c.env);
   if (!vapid) return c.json({ error: "Push notifications are not set up here." }, 503);
   const row = await c.env.DB.prepare("SELECT * FROM push_devices WHERE id = ? AND user_id = ?")
     .bind(c.req.param("id"), c.var.userId)
@@ -267,7 +270,7 @@ push.post("/devices/:id/test", async (c) => {
       body: "Pushes reach this device. The Bulletin's come at most once a day.",
       navigate: `${c.env.WEB_ORIGIN}/bulletin`,
     },
-    await vapid,
+    vapid,
     { record: false },
   ).catch(() => 0);
   return c.json({ delivered: status >= 200 && status < 300, status } satisfies PushTest);
