@@ -19,7 +19,7 @@ import { onLaunchedFiles } from "./launch";
 import { OutboxNotice, SignOutCheck, useOutbox, useWaitingCount } from "./OutboxNotice";
 import { removeOfflineCopies, useKeepReadingShelf, useOnline } from "./offline";
 import { discard } from "./outbox";
-import { setBadge } from "./push";
+import { currentSubscription, leaveThisDevice, setBadge } from "./push";
 import { UpdateNotice } from "./UpdateNotice";
 import { Lockup, Wordmark } from "./Wordmark";
 
@@ -79,6 +79,8 @@ function AccountMenu({ api, me, path }: { api: Api; me: Me; path: string }) {
   const waitingCount = useWaitingCount(api, me.id);
   async function signOut(discardWaiting = false) {
     if (discardWaiting) await discard(me.id).catch(() => {});
+    // While still signed in, so the device can be removed from the account.
+    await leaveThisDevice(api, await currentSubscription().catch(() => null)).catch(() => {});
     await api.signOut();
     // The service worker removes them too; this covers a browser without one.
     await removeOfflineCopies().catch(() => {});

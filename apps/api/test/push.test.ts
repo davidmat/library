@@ -204,6 +204,9 @@ describe("push devices", () => {
 
     const test = await call(`/push/devices/${device.id}/test`, { method: "POST", cookie }, pushEnv);
     expect(PushTest.parse(await test.json())).toEqual({ delivered: true, status: 201 });
+    // A test is not a Bulletin push: the device is not "last notified".
+    const tested = PushDeviceList.parse(await (await call("/push/devices", { cookie })).json());
+    expect(tested.devices[0]?.lastPushAt).toBeNull();
     expect(mine(device.endpoint)[0]?.payload).toMatchObject({
       web_push: 8030,
       notification: { title: "A test from the Library", navigate: `${env.WEB_ORIGIN}/bulletin` },

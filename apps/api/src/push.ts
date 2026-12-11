@@ -87,7 +87,13 @@ export function cardTitle(body: string): string {
   return line.length > 120 ? `${line.slice(0, 117).trimEnd()}…` : line;
 }
 
-async function deliver(env: Env, row: DeviceRow, notice: Notice, vapid: VapidKey) {
+async function deliver(
+  env: Env,
+  row: DeviceRow,
+  notice: Notice,
+  vapid: VapidKey,
+  { record = true } = {},
+) {
   const status = await sendPush(
     { endpoint: row.endpoint, p256dh: row.p256dh, auth: row.auth },
     notice,
@@ -98,7 +104,8 @@ async function deliver(env: Env, row: DeviceRow, notice: Notice, vapid: VapidKey
   if (status === 404 || status === 410) {
     // The browser unsubscribed or the subscription expired: it will not take another.
     await env.DB.prepare("DELETE FROM push_devices WHERE id = ?").bind(row.id).run();
-  } else if (status >= 200 && status < 300) {
+  } else if (record && status >= 200 && status < 300) {
+    // Only a Bulletin push is "last notified"; "Send a test" is not.
     await env.DB.prepare("UPDATE push_devices SET last_push_at = ? WHERE id = ?")
       .bind(now(), row.id)
       .run();
@@ -251,6 +258,7 @@ push.post("/devices/:id/test", async (c) => {
       navigate: `${c.env.WEB_ORIGIN}/bulletin`,
     },
     await vapid,
+    { record: false },
   ).catch(() => 0);
   return c.json({ delivered: status >= 200 && status < 300, status } satisfies PushTest);
 });

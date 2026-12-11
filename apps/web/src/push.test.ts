@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { deviceName, keyBytes, pushSupport, readNotice, setBadge } from "./push";
+import { deviceName, keyBytes, leaveThisDevice, pushSupport, readNotice, setBadge } from "./push";
 import { applyBadge, openFrom } from "./push-notice";
 
 const IPHONE =
@@ -35,6 +35,48 @@ describe("push notifications in the app (decision 528)", () => {
     expect(scope.setAppBadge).toHaveBeenCalledWith(3);
     expect(scope.clearAppBadge).toHaveBeenCalledTimes(1);
     expect(() => setBadge(2, {})).not.toThrow();
+  });
+
+  it("at sign-out, removes this browser's device, ends its subscription and clears the badge", async () => {
+    const device = (id: string, endpoint: string) => ({
+      id,
+      endpoint,
+      name: "Chrome on Mac",
+      timeZone: "UTC",
+      createdAt: 1,
+      lastPushAt: null,
+    });
+    const api = {
+      pushDevices: vi.fn(async () => ({
+        devices: [
+          device("other", "https://fcm.googleapis.com/b"),
+          device("mine", "https://fcm.googleapis.com/a"),
+        ],
+      })),
+      removePushDevice: vi.fn(async () => {}),
+    };
+    const subscription = {
+      endpoint: "https://fcm.googleapis.com/a",
+      unsubscribe: vi.fn(async () => true),
+    };
+    const scope = { setAppBadge: vi.fn(async () => {}), clearAppBadge: vi.fn(async () => {}) };
+    await leaveThisDevice(api, subscription, scope);
+    expect(api.removePushDevice).toHaveBeenCalledWith("mine");
+    expect(api.removePushDevice).toHaveBeenCalledTimes(1);
+    expect(subscription.unsubscribe).toHaveBeenCalled();
+    expect(scope.clearAppBadge).toHaveBeenCalled();
+
+    // Offline: the subscription still ends.
+    const offline = {
+      pushDevices: vi.fn(async () => Promise.reject(new Error("offline"))),
+      removePushDevice: vi.fn(),
+    };
+    const again = {
+      endpoint: "https://fcm.googleapis.com/a",
+      unsubscribe: vi.fn(async () => true),
+    };
+    await leaveThisDevice(offline, again, scope);
+    expect(again.unsubscribe).toHaveBeenCalled();
   });
 
   it("reads a Declarative Web Push and opens only the Library", () => {

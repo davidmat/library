@@ -129,6 +129,28 @@ export async function turnOff(
 }
 
 /**
+ * At sign-out: this browser stops getting the account's pushes and its badge (review of PR 207).
+ * Ending the subscription is enough on its own, since the push service then answers 410 and the
+ * API removes the device; the device is removed now as well when the network allows.
+ */
+export async function leaveThisDevice(
+  api: Pick<Api, "pushDevices" | "removePushDevice">,
+  subscription: Pick<PushSubscription, "endpoint" | "unsubscribe"> | null,
+  scope?: Parameters<typeof setBadge>[1],
+): Promise<void> {
+  setBadge(0, scope);
+  if (!subscription) return;
+  try {
+    const { devices } = await api.pushDevices();
+    const mine = devices.find((device) => device.endpoint === subscription.endpoint);
+    if (mine) await api.removePushDevice(mine.id);
+  } catch {
+    // Offline, or the session is gone: the push service will report the subscription ended.
+  }
+  await subscription.unsubscribe().catch(() => false);
+}
+
+/**
  * The app badge: the number of new Bulletin cards, cleared at none (decision 491). Browsers
  * without the Badging API, or that refuse it outside the installed app, are left alone.
  */
