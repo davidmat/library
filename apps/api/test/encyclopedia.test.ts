@@ -632,8 +632,11 @@ describe("pages written before the house style (decision 563)", () => {
       .bind(userId)
       .run();
     await env.DB.batch(pendingStatements(env.DB, userId, "page", created.pageId, "style", 0));
+    // A later mark on the page does not take away its house-style rewrite.
+    await env.DB.batch(pendingStatements(env.DB, userId, "page", created.pageId, "comment", 1));
     const plan = await planCompile(env.DB, userId);
     expect(plan.rewrite).toEqual([created.pageId]);
+    expect(plan.rewriteReasons[created.pageId]).toBe("style");
     const prompt = compilePrompt(plan);
     expect(prompt).toContain("rewrite this whole page: it was written before the house style");
     expect(prompt).toContain("never about the library");

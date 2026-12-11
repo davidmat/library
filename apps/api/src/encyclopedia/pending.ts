@@ -19,13 +19,16 @@ export function pendingStatements(
   reason: string,
   at: number,
 ): D1PreparedStatement[] {
+  // A page still waiting for its house-style rewrite (decision 563) keeps that reason.
   return [
     db
       .prepare(
         `INSERT INTO encyclopedia_pending (id, user_id, target_type, target_id, reason, created_at)
          VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT (user_id, target_type, target_id)
-         DO UPDATE SET reason = excluded.reason, created_at = excluded.created_at, taken_at = NULL, given_back = 0`,
+         DO UPDATE SET reason = CASE WHEN encyclopedia_pending.reason = 'style' AND encyclopedia_pending.taken_at IS NULL
+             THEN 'style' ELSE excluded.reason END,
+           created_at = excluded.created_at, taken_at = NULL, given_back = 0`,
       )
       .bind(newId(), userId, targetType, targetId, reason, at),
     db.prepare("UPDATE users SET encyclopedia_activity_at = ? WHERE id = ?").bind(at, userId),
