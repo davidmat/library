@@ -6,6 +6,8 @@ export const config = {
   commit: import.meta.env.VITE_COMMIT ?? "local",
   /** Chrome's WebMCP origin-trial token for this environment's web host, when it has one. */
   webmcpTrialToken: import.meta.env.VITE_WEBMCP_TRIAL_TOKEN,
+  /** Screens cross-fade (decision 522); the screens harness turns it off. */
+  viewTransitions: true,
 };
 
 export const api = createApi(config.apiUrl);

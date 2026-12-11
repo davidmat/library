@@ -2,14 +2,21 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { api, config } from "./config";
+import { watchInstall } from "./install";
 import { handleAppLinks } from "./links";
 import { routeTree } from "./routeTree.gen";
+import { screenTransition } from "./transitions";
 import { enableOriginTrial, registerWebMcp } from "./webmcp";
 import "./riso.css";
 
 // Back and forward return to where the page was scrolled; a screen's code (and an item's data)
 // loads when a link to it is pointed at (decision 411).
-const router = createRouter({ routeTree, scrollRestoration: true });
+// A change of screen cross-fades the main pane (decision 522; `screenTransition` in transitions.ts).
+const router = createRouter({
+  routeTree,
+  scrollRestoration: true,
+  defaultViewTransition: config.viewTransitions ? { types: screenTransition } : false,
+});
 handleAppLinks({
   navigate: (options) => router.navigate(options),
   // The route's path is enough to load its code and its loader's data.
@@ -22,6 +29,9 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
 }
+
+// Chrome's install offer is kept for Membership's "This device", never shown by itself.
+watchInstall();
 
 // WebMCP: tools for the browser's own agent, where the browser has the API (decision 323).
 enableOriginTrial(config.webmcpTrialToken);

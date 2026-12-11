@@ -196,6 +196,24 @@ export const SCREENS: Screen[] = [
       );
     },
   },
+  {
+    name: "membership-device",
+    path: "/membership",
+    states: ["ready"],
+    act: async (page) => {
+      await page.evaluate(() =>
+        document.querySelector("#this-device-section")?.scrollIntoView({ block: "start" }),
+      );
+    },
+  },
+  {
+    name: "add-shortcut",
+    path: "/share",
+    states: ["ready"],
+    act: async (page) => {
+      await page.getByRole("dialog").waitFor();
+    },
+  },
   { name: "activity", path: "/activity", states: ["ready", "empty"] },
   { name: "deleted", path: "/deleted", states: ["ready", "empty"] },
   { name: "admin", path: "/admin", states: ["ready"] },
@@ -230,6 +248,8 @@ export async function startHarness(port = 5199) {
       size: keyof typeof SIZES,
       theme: "light" | "dark",
       state: State,
+      /** Runs before the page loads, such as an init script or an emulated media feature. */
+      before?: (page: Page) => Promise<void>,
     ): Promise<Page> {
       const page = await browser.newPage({
         viewport: SIZES[size],
@@ -238,6 +258,7 @@ export async function startHarness(port = 5199) {
       });
       await page.clock.setFixedTime(new Date("2026-12-09T09:00:00Z"));
       await page.addInitScript((s) => localStorage.setItem("screens.state", s), state);
+      await before?.(page);
       await page.goto(`http://localhost:${port}${screen.path}`);
       await page.waitForLoadState("networkidle");
       await screen.act?.(page);

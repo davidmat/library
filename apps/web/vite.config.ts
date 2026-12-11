@@ -3,6 +3,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { manifestPlugin } from "./manifest";
 
 // The deploy pipeline sets VITE_COMMIT to the Git SHA; index.html and the app both read it.
 process.env.VITE_COMMIT ??= "local";
@@ -26,6 +27,7 @@ function screens(): Plugin {
 export default defineConfig(({ mode }) => ({
   plugins: [
     ...(mode === "screens" ? [screens()] : []),
+    manifestPlugin(),
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
     ...(mode === "screens" ? [] : [cloudflare()]),

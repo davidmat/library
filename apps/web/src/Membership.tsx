@@ -26,6 +26,7 @@ import { config } from "./config";
 import { Failure, Loading, PageHeader } from "./Layout";
 import { MembershipCardSection } from "./MembershipCard";
 import { ReadingSetting } from "./Reading";
+import { ThisDeviceSection } from "./ThisDevice";
 
 const lines = (text: string) =>
   text
@@ -523,6 +524,7 @@ const SECTIONS: [string, string][] = [
   ["owner-memory-section", "About you"],
   ["interest-profile-section", "Interest profile"],
   ["librarian-runs-section", "The Librarian's runs"],
+  ["this-device-section", "This device"],
   ["shortcuts-section", "Keyboard shortcuts"],
   ["about-build-section", "About this build"],
 ];
@@ -833,6 +835,7 @@ export function MembershipPage({ api }: { api: Api }) {
           <OwnerMemorySection api={api} />
           <InterestProfileSection api={api} />
           <LibrarianRunsSection api={api} />
+          <ThisDeviceSection />
           <section aria-labelledby="shortcuts" id="shortcuts-section" className="settings-section">
             <h2 id="shortcuts">Keyboard shortcuts</h2>
             <p className="muted">

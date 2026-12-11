@@ -76,6 +76,8 @@ Tests keep the three in step: the API's contract test fails when a route is not 
 
 The web app is a single-page app. Its links are plain `<a href>` elements, and one click handler on the document (`apps/web/src/links.ts`) turns a plain same-origin click into a router navigation, so changing screens does not reload the app; pointing at a link loads that screen's code and, for an item, fetches it ahead, kept for ten seconds (decision 411).
 
+The web app is installable (epic #131, part 1). Its manifest is written at build time by a Vite plugin (`apps/web/manifest.ts`), named from the build variable `VITE_APP_NAME` that the deploy sets per environment, so the web Worker stays without a script; its screenshots are drawn by the screens harness (decision 520). `/share` opens the Add dialog and is the "Add" shortcut. A change of screen is a view transition of type `screen`, started by the router (decision 522).
+
 ## Capture and ingestion flow
 
 1. **Capture.** A client calls the save endpoint with a URL and, where available, the rendered page content. The API creates the item immediately and returns. Nothing else is on the request path.
