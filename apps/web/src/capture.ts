@@ -4,6 +4,7 @@
  * the API, which decides the shelf.
  */
 import type { Api } from "./api";
+import { isWaiting } from "./outbox";
 
 /** Every http(s) link in a pasted or dropped text, each once, in order. */
 export function linksIn(text: string): string[] {
@@ -74,7 +75,13 @@ export function canSave(data: DataTransfer | null): boolean {
 export function describe(outcome: SaveOutcome): string {
   const parts: string[] = [];
   const n = outcome.saved.length;
-  if (n)
+  // Saved offline: kept in the outbox until the network returns (decision 484).
+  const waiting = outcome.saved.filter(isWaiting).length;
+  if (n && waiting === n)
+    parts.push(
+      `${n === 1 ? "The link is" : `${n} links are`} kept on this device and will be saved when you are online.`,
+    );
+  else if (n)
     parts.push(
       outcome.reference === 0
         ? `Saved ${n} item${n === 1 ? "" : "s"}.`

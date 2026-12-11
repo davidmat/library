@@ -27,6 +27,7 @@ import {
   OFFLINE_MESSAGE,
   userCaches,
 } from "./offline-rules";
+import { flush, SYNC_TAG } from "./outbox";
 
 declare const self: ServiceWorkerGlobalScope;
 declare const __SW_OFF__: boolean;
@@ -83,6 +84,21 @@ if (__SW_OFF__) {
     if (data?.type === "signed-in" && typeof data.id === "string") {
       event.waitUntil(signedIn(data.id).then(() => event.ports[0]?.postMessage("ok")));
     }
+  });
+
+  // Background Sync (decision 486): the outbox is sent with no page open, by the same code as in
+  // the app. A failed send makes the browser try again later.
+  self.addEventListener("sync", (event) => {
+    const sync = event as ExtendableEvent & { tag?: string };
+    if (sync.tag !== SYNC_TAG) return;
+    sync.waitUntil(
+      (async () => {
+        const id = await currentUser();
+        if (!id) return;
+        const sent = await flush({ api: __SW_API__, user: id, send: (r) => fetch(r) });
+        if (sent.stopped !== "done") throw new Error(`the outbox stopped: ${sent.stopped}`);
+      })(),
+    );
   });
 
   self.addEventListener("fetch", (event) => {
@@ -182,7 +198,8 @@ async function apiRead(event: FetchEvent, request: Request, url: URL): Promise<R
     response = await fetch(request);
   } catch {
     const id = await currentUser();
-    if (!id) return offline();
+    // A read that asks for the network only (the outbox's check of who is signed in) gets none.
+    if (!id || request.cache === "no-store") return offline();
     const [answers, files] = userCaches(id);
     for (const name of [answers, files]) {
       const kept = await (await caches.open(name)).match(request, { ignoreVary: true });
