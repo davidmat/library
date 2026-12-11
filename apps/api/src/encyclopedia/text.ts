@@ -188,8 +188,13 @@ export function readsAsEnglish(body: string): boolean {
  * (decision 561). Quotes are left out before matching, so a source may still say "the owner".
  */
 const ABOUT_LIBRARY = [
-  /\bthe owner\b/i,
-  /\bowner['’]s\b/i,
+  // The owner as a reader, not any owner: "the owner of a contract" passes.
+  /\bthe owner (?:highlight|note|capture|saved|reads|read |is reading|has (?:read|highlighted|noted|saved|captured)|marked|asked|wants|kept)/i,
+  /\bowner['’]s (?:highlights?|notes?|captures?|marks?|library|reading|own (?:highlights?|notes?|marks?))\b/i,
+  // The library as the subject of a sentence; "the functions in the library" passes.
+  /\b(?:what|everything|all) the library (?:holds|has|says|contains|keeps)\b/i,
+  /\bthe library (?:says|holds on|has on)\b/i,
+  /\b(?:sources|items|pages) in the library\b/i,
   // Reading state, as a label or said of a source; "unread messages" on an email page passes.
   /\((?:unread|being read|partly read)\b[^)]*\)/i,
   /\((?:reference|stacks|done)\)/i,
@@ -198,8 +203,6 @@ const ABOUT_LIBRARY = [
   /\b(?:is|are) (?:being read|reading and)\b/i,
   /\b(?:from|only) (?:its |the |their )?key points\b/i,
   /\bkey points (?:only|of the (?:item|source|talk|post|article|video))\b/i,
-  /\bin the library\b/i,
-  /\bthe library (?:holds|has|says|contains|keeps)\b/i,
   /\b(?:a|the|this|one) saved (?:item|post|page|article|video|thread|tweet|piece)\b/i,
   /\bthis page (?:covers|describes|collects|gathers|rests|summari[sz]es|brings)\b/i,
   /\b(?:has|have|was|were|not|never) highlighted\b/i,
