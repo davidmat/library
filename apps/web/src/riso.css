@@ -415,12 +415,9 @@ div.cards > .card,
 
 .wordmark {
   color: var(--on-plate);
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  display: block;
+  height: 28px;
   text-decoration: none;
-  text-shadow: var(--overprint-x) var(--overprint-y) 0 var(--pink);
 }
 
 .sidebar-actions {
@@ -643,7 +640,11 @@ a.nav-group:hover {
 
   .topbar .wordmark {
     flex: 1;
-    font-size: 24px;
+    height: 22px;
+  }
+
+  .topbar .wordmark .wordmark-drawing {
+    display: inline-block;
   }
 
   .topbar .icon-button {
@@ -2200,13 +2201,51 @@ button.link {
   width: 100%;
 }
 
-.welcome-mark {
-  font-size: 56px;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1;
-  margin: 0 0 18px;
-  text-shadow: var(--overprint-x) var(--overprint-y) 0 var(--pink);
+/* The full lockup on the signed-out card (docs/brand.md, decision 581). */
+.lockup {
+  margin: 0 0 22px;
+  text-align: center;
+}
+
+.lockup-small {
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.lockup-name {
+  line-height: 0;
+  margin: 14px 0 12px;
+}
+
+.lockup-name .wordmark-drawing {
+  height: 52px;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+.lockup-rule {
+  border: 0;
+  border-top: 2px solid var(--ink-line);
+  margin: 0 auto 10px;
+  width: 50%;
+}
+
+.lockup-tagline {
+  font-family: var(--font-reading);
+  font-size: 18px;
+  font-style: italic;
+  margin: 0 0 10px;
+}
+
+/* The drawn wordmark: its width follows the height it is given. */
+.wordmark-drawing {
+  display: block;
+  height: 100%;
+  width: auto;
 }
 
 .welcome-line {
