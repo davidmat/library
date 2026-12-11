@@ -1,6 +1,6 @@
 name: Roll back
 
-# Puts the web app, the MCP Worker and the API of one environment back on the version each ran
+# Puts the web app, the MCP Worker, the API and the landing page of one environment back on the version each ran
 # before its latest deploy, with `wrangler rollback`. Run it by hand from the Actions tab when a
 # deploy went out broken; then fix forward with a pull request, whose merge deploys as usual.
 #
@@ -49,9 +49,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # By name, from an empty directory, so no Wrangler config (and no database ID) is needed.
       # The MCP Worker goes back before the API, whose AssistantService it calls (decision 183).
-      - name: Roll back the web app, the MCP Worker and the API
+      # The landing page goes last: it depends on nothing, and it has no earlier version to go
+      # back to until its second deploy.
+      - name: Roll back the web app, the MCP Worker, the API and the landing page
         run: |
-          for worker in web mcp api; do
+          for worker in web mcp api site; do
             node scripts/retry.ts pnpm --dir apps/api exec wrangler rollback \
               --name "library-$worker-$ENVIRONMENT" --cwd "$RUNNER_TEMP" --yes --message "$REASON"
           done

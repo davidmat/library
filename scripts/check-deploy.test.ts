@@ -6,8 +6,11 @@ function site(
   webCommit: string,
   mcpCommit = apiCommit,
   benchCommit = apiCommit,
+  siteCommit = webCommit,
 ) {
   return async (input: string | URL | Request) => {
+    if (String(input) === "https://landing.test")
+      return new Response(`<meta name="library-commit" content="${siteCommit}" />`);
     if (String(input) === "https://bench.test/health")
       return Response.json({ ok: true, commit: benchCommit });
     if (String(input) === "https://mcp.test/health")
@@ -70,6 +73,21 @@ describe("check with the model test bench", () => {
         "https://bench.test",
       ),
     ).rejects.toThrow(/Model test bench reports commit old/);
+  });
+});
+
+describe("check with the landing page", () => {
+  const urls = ["https://api.test", "https://web.test", "abc"] as const;
+  const rest = ["https://mcp.test", "https://bench.test", "https://landing.test"] as const;
+
+  it("passes when it carries the commit too", async () => {
+    await expect(check(...urls, site("abc", "abc"), ...rest)).resolves.toBeUndefined();
+  });
+
+  it("fails when it is stale", async () => {
+    await expect(check(...urls, site("abc", "abc", "abc", "abc", "old"), ...rest)).rejects.toThrow(
+      /Landing page serves commit old/,
+    );
   });
 });
 

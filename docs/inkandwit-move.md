@@ -10,7 +10,7 @@ Steps marked **Owner** are David's, because they spend money, need his browser o
 
 | What | Production | Staging |
 |---|---|---|
-| Landing page | `https://inkandwit.app` (later, [#198](https://github.com/davidmat/library/issues/198)) | none |
+| Landing page | `https://inkandwit.app` ([#198](https://github.com/davidmat/library/issues/198)) | `https://stage.inkandwit.app` (decision 591) |
 | Web app | `https://members.inkandwit.app` | `https://members.stage.inkandwit.app` |
 | API | `https://api.inkandwit.app` | `https://api.stage.inkandwit.app` |
 | MCP server | `https://mcp.inkandwit.app/mcp` | `https://mcp.stage.inkandwit.app/mcp` |
@@ -76,4 +76,4 @@ The repository is renamed last, because Claude threads reach it by its name.
 ## Afterwards
 
 - **Owner.** Renew the collaborator-only interaction limit as before; it moves with the repository.
-- The landing page at `https://inkandwit.app` is its own issue ([#198](https://github.com/davidmat/library/issues/198)), and the app's name in the interface is [#196](https://github.com/davidmat/library/issues/196).
+- The landing page at `https://inkandwit.app` is its own app, `apps/site` ([#198](https://github.com/davidmat/library/issues/198)), and the app's name in the interface is [#196](https://github.com/davidmat/library/issues/196).

@@ -4,10 +4,11 @@
  * 2. the web app's page carries the same commit in its library-commit meta tag;
  * 3. in a real browser, the web app loads and renders the API's commit, which proves the
  *    JavaScript loads and the browser can call the API (CORS included);
- * 4. the MCP Worker's and the model test bench's /health report the expected commit too.
+ * 4. the MCP Worker's and the model test bench's /health report the expected commit too;
+ * 5. the landing page carries the commit in its library-commit meta tag, like the web app.
  * Retries for up to six minutes while new custom domains and certificates come up: the first
  * production deploy saw TLS fail for about two minutes while its certificate was issued.
- * Usage: node scripts/check-deploy.ts <api-url> <web-url> <commit> [mcp-url] [bench-url]
+ * Usage: node scripts/check-deploy.ts <api-url> <web-url> <commit> [mcp-url] [bench-url] [site-url]
  */
 import { chromium } from "playwright";
 
@@ -18,6 +19,7 @@ export async function check(
   fetchImpl = fetch,
   mcpUrl?: string,
   benchUrl?: string,
+  siteUrl?: string,
 ) {
   for (const [name, url] of [
     ["API", apiUrl],
@@ -37,6 +39,15 @@ export async function check(
   const html = await page.text();
   const served = html.match(/<meta name="library-commit" content="([^"]*)"/)?.[1];
   if (served !== commit) throw new Error(`Web app serves commit ${served}, expected ${commit}`);
+  if (siteUrl) {
+    const landing = await fetchImpl(siteUrl);
+    if (!landing.ok) throw new Error(`Landing page returned ${landing.status}`);
+    const stamped = (await landing.text()).match(
+      /<meta name="library-commit" content="([^"]*)"/,
+    )?.[1];
+    if (stamped !== commit)
+      throw new Error(`Landing page serves commit ${stamped}, expected ${commit}`);
+  }
 }
 
 /** Loads the web app in Chromium and waits until it shows the API's commit. */
@@ -65,15 +76,17 @@ export const ATTEMPTS = 36;
 export const RETRY_DELAY_MS = 10_000;
 
 async function main() {
-  const [apiUrl, webUrl, commit, mcpUrl, benchUrl] = process.argv.slice(2);
+  const [apiUrl, webUrl, commit, mcpUrl, benchUrl, siteUrl] = process.argv.slice(2);
   if (!apiUrl || !webUrl || !commit)
-    throw new Error("Usage: check-deploy.ts <api-url> <web-url> <commit> [mcp-url] [bench-url]");
+    throw new Error(
+      "Usage: check-deploy.ts <api-url> <web-url> <commit> [mcp-url] [bench-url] [site-url]",
+    );
   for (let attempt = 1; ; attempt++) {
     try {
-      await check(apiUrl, webUrl, commit, fetch, mcpUrl, benchUrl);
+      await check(apiUrl, webUrl, commit, fetch, mcpUrl, benchUrl, siteUrl);
       await checkInBrowser(webUrl, commit);
       console.log(
-        `API, web app, MCP Worker and bench at ${commit}; the web app renders the API commit`,
+        `API, web app, MCP Worker, bench and landing page at ${commit}; the web app renders the API commit`,
       );
       return;
     } catch (error) {
