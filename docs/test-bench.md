@@ -17,7 +17,7 @@ The screens are drawn on the "Model test bench design" canvas: https://claude.ai
 
 ## Where it runs
 
-Its own Worker, `apps/bench` (`library-bench`), with its own small web front end, on `bench.library.davidmat.com` (staging `bench.library.stage.davidmat.com`), deployed by the Deploy workflow after the API (decision 331).
+Its own Worker, `apps/bench` (`library-bench`), with its own small web front end, on `bench.inkandwit.app` (staging `bench.stage.inkandwit.app`), deployed by the Deploy workflow after the API (decision 331).
 
 | Binding | What it is |
 |---|---|

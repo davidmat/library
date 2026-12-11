@@ -10,7 +10,7 @@
       "session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "library_session"
+        "name": "__Host-session"
       }
     },
     "schemas": {

@@ -36,8 +36,8 @@ Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyper
 ## Environments
 
 - **Local:** the Workers runtime on the developer machine with local D1, R2 and Queues.
-- **Staging:** `library.stage.davidmat.com`, `api.library.stage.davidmat.com`, `mcp.library.stage.davidmat.com` and `bench.library.stage.davidmat.com` (decisions 81, 183 and 331). Deployed automatically on merge to `main`.
-- **Production:** `library.davidmat.com`, `api.library.davidmat.com`, `mcp.library.davidmat.com` and `bench.library.davidmat.com`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
+- **Staging:** `members.stage.inkandwit.app`, `api.stage.inkandwit.app`, `mcp.stage.inkandwit.app` and `bench.stage.inkandwit.app` (decisions 183, 331 and 574). Deployed automatically on merge to `main`.
+- **Production:** `members.inkandwit.app`, `api.inkandwit.app`, `mcp.inkandwit.app` and `bench.inkandwit.app`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
 
 Coding agents never hold Cloudflare credentials. Deployment happens only in GitHub Actions.
 
@@ -134,7 +134,7 @@ The defaults since 09/12/2026 (decisions 400 and 401): `summarise`, `relate` and
 
 **Decision cascade.** For any bounded choice, call `decide` first. Accept the result when its confidence clears the threshold for that workload; otherwise escalate to the generative alias. Thresholds are set per workload from the evaluation sets.
 
-**Model test bench.** Models are chosen and regressions caught on the model test bench (`docs/test-bench.md`, epic #77), which runs any model on any workload against datasets drawn from the corpus, from its own Worker at `bench.library.davidmat.com`. That Worker (`apps/bench`) has its own D1 database and R2 bucket and no library data. Like the MCP Worker it crosses into the API Worker only through a Service Binding, to a `BenchService` entrypoint: sign-in tickets, the admin check, the effective AI configuration, and "make default", which calls the admin page's own save and logs the change in `ai_settings_changes` (decisions 331, 332 and 338). A run is a `BenchRun` Workflow instance (decision 333).
+**Model test bench.** Models are chosen and regressions caught on the model test bench (`docs/test-bench.md`, epic #77), which runs any model on any workload against datasets drawn from the corpus, from its own Worker at `bench.inkandwit.app`. That Worker (`apps/bench`) has its own D1 database and R2 bucket and no library data. Like the MCP Worker it crosses into the API Worker only through a Service Binding, to a `BenchService` entrypoint: sign-in tickets, the admin check, the effective AI configuration, and "make default", which calls the admin page's own save and logs the change in `ai_settings_changes` (decisions 331, 332 and 338). A run is a `BenchRun` Workflow instance (decision 333).
 
 **Budget.** Every call is metered per user into a ledger. The monthly cap and its 80% and 100% behaviours are enforced in one place, before the call is made.
 
@@ -205,7 +205,7 @@ Hybrid: keyword search in D1 full-text indexes and meaning-based search in Vecto
 
 A remote MCP server on Workers, authorised with OAuth. Tools: search, read item, read highlights, save, tag, highlight, annotate, add to Collection, and from milestones 12 and 13 read a page, list pages, read the Encyclopedia index, ask the Librarian, read Bulletin cards, accept an Acquisition, read Periodicals, subscribe to a feed, save an entry and comment on a page (decision 221). Read and add only: no tool archives, marks done, unsubscribes, dismisses or deletes. Follow the current MCP specification at build time. Milestone 12 added `read_page`, `list_pages`, `read_encyclopedia_index`, `list_acquisitions`, `list_sources`, `list_entries`, `comment_on_page`, `accept_acquisition`, `subscribe` and `save_entry` (decision 264); milestone 13 added `ask_librarian` and `list_cards` (decision 278).
 
-Built in milestone 10 against MCP 2026-07-28 (decisions 171 to 173) and moved to its own Worker (decisions 177, 183 to 185). The MCP Worker answers at `/mcp` on `mcp.library.davidmat.com` and is the OAuth issuer for that origin (discovery, `/authorize`, `/oauth/token`, `/oauth/register`). It holds OAuth clients, grants and tokens and no library data: it reads and adds through a Service Binding to the API Worker's `AssistantService` entrypoint, the internal API, which scopes every call to the token's user and logs every change. Who the owner is stays the identity service's answer: `/authorize` hands the browser to the API's `/assistant-sign-in`, which returns a one-time ticket for that request. A token belongs to one user and one client; every change it makes is in the activity log with that client as its origin.
+Built in milestone 10 against MCP 2026-07-28 (decisions 171 to 173) and moved to its own Worker (decisions 177, 183 to 185). The MCP Worker answers at `/mcp` on `mcp.inkandwit.app` and is the OAuth issuer for that origin (discovery, `/authorize`, `/oauth/token`, `/oauth/register`). It holds OAuth clients, grants and tokens and no library data: it reads and adds through a Service Binding to the API Worker's `AssistantService` entrypoint, the internal API, which scopes every call to the token's user and logs every change. Who the owner is stays the identity service's answer: `/authorize` hands the browser to the API's `/assistant-sign-in`, which returns a one-time ticket for that request. A token belongs to one user and one client; every change it makes is in the activity log with that client as its origin.
 
 ## WebMCP
 

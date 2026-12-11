@@ -4,7 +4,7 @@ Assistants such as Claude and ChatGPT reach the library through its MCP server, 
 
 ## The connector
 
-Add a custom connector with the address `https://mcp.library.davidmat.com/mcp` (staging: `https://mcp.library.stage.davidmat.com/mcp`) and sign in with your Ink & Wit account. The connector can search and read the library, its Encyclopedia, the Bulletin and Periodicals, and it can save, tag, highlight, annotate, add to Collections, comment on pages, accept Acquisitions, subscribe and save entries. It cannot archive, mark Done, unsubscribe, dismiss or delete anything (decision 172). Every change it makes is in the activity log, under the assistant's name, and can be undone.
+Add a custom connector with the address `https://mcp.inkandwit.app/mcp` (staging: `https://mcp.stage.inkandwit.app/mcp`) and sign in with your Ink & Wit account. The connector can search and read the library, its Encyclopedia, the Bulletin and Periodicals, and it can save, tag, highlight, annotate, add to Collections, comment on pages, accept Acquisitions, subscribe and save entries. It cannot archive, mark Done, unsubscribe, dismiss or delete anything (decision 172). Every change it makes is in the activity log, under the assistant's name, and can be undone.
 
 ## The Ink & Wit skill
 

@@ -22,11 +22,11 @@ Safari has no share target, so on the iPhone a Shortcut puts the Library in the 
 1. Open Shortcuts and tap + to make a new shortcut. Name it "Save to Library".
 2. Tap the shortcut's information button (ⓘ), turn on "Show in Share Sheet", and under "Share Sheet Types" keep only URLs and Safari web pages.
 3. Add the action "URL Encode" and set its input to "Shortcut Input".
-4. Add the action "Text" and type `https://library.davidmat.com/share?url=`, then insert the variable "URL Encoded Text" right after the `=`.
+4. Add the action "Text" and type `https://members.inkandwit.app/share?url=`, then insert the variable "URL Encoded Text" right after the `=`.
 5. Add the action "Open URLs" with "Text" as its input.
 6. In Safari (or any app with a link), tap Share, then "Save to Library", then Save in the Library.
 
-For staging, use `https://library.stage.davidmat.com/share?url=` in step 4. When the app moves to `inkandwit.app` (planned, decisions 573 to 575, with no redirects), step 4 becomes `https://members.inkandwit.app/share?url=` (staging `https://members.stage.inkandwit.app/share?url=`), and the Shortcut must be edited once. The link opens in Safari, or in the installed app where iOS hands it over; both end in the same dialog. Which one it is on the owner's phone is part of the acceptance round's checks.
+For staging, use `https://members.stage.inkandwit.app/share?url=` in step 4. A Shortcut made before the move to `inkandwit.app` (decisions 574 and 575, no redirects) must be edited once to the new address. The link opens in Safari, or in the installed app where iOS hands it over; both end in the same dialog. Which one it is on the owner's phone is part of the acceptance round's checks.
 
 ## The short version
 
@@ -56,7 +56,7 @@ What the web cannot give on Apple devices: a place in the iOS share sheet. Safar
 
 Checked on `main` on 09/12/2026, before the build started. What each part has changed since is under "Built so far".
 
-- The web app is a static single-page app, served as Workers static assets by a Worker with no script (`apps/web/wrangler.jsonc`). The API is another origin on the same site (`api.library.davidmat.com`), called with the session cookie.
+- The web app is a static single-page app, served as Workers static assets by a Worker with no script (`apps/web/wrangler.jsonc`). The API is another origin on the same site (`api.inkandwit.app`), called with the session cookie.
 - A manifest existed (`apps/web/public/manifest.webmanifest`): name, start address, `display: standalone`, colours and the three icons that `scripts/icons.ts` draws (decision 350). It had no `id`, `scope`, description, shortcuts or screenshots. Part 1 replaced it with one written at build time (`apps/web/manifest.ts`).
 - There is no service worker. With no network the app does not open, and nothing is kept on the device.
 - After a deploy, a tab that was open before it can fail to open a screen it has not loaded yet: the screens are split into files named by their content, and the old files are gone from the server.
