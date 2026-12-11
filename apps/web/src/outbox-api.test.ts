@@ -1,7 +1,7 @@
 import type { Highlight, Note } from "@library/schema";
 import { describe, expect, it } from "vitest";
 import type { Change } from "./outbox";
-import { isWaiting, sendAgain } from "./outbox";
+import { givesUp, isWaiting, sendAgain } from "./outbox";
 import { asWillBe } from "./outbox-api";
 
 const highlight = (id: string) => ({ id, itemId: "a1" }) as Highlight;
@@ -45,5 +45,14 @@ describe("the outbox in the app", () => {
     expect(isWaiting("waiting-1")).toBe(true);
     expect(isWaiting("h1")).toBe(false);
     expect(isWaiting(null)).toBe(false);
+  });
+
+  it("gives up a change the API keeps failing only after a day and five tries", () => {
+    const day = 24 * 3600_000;
+    const start = 1_000_000;
+    expect(givesUp({ failures: 5, firstFailedAt: start }, start + day - 1)).toBe(false);
+    expect(givesUp({ failures: 4, firstFailedAt: start }, start + 2 * day)).toBe(false);
+    expect(givesUp({ failures: 5, firstFailedAt: start }, start + day)).toBe(true);
+    expect(givesUp({}, start + 2 * day)).toBe(false);
   });
 });

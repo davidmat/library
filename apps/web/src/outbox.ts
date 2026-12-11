@@ -27,6 +27,9 @@ export interface Change {
   shown?: unknown;
   /** It went out at least once: the API may have applied it although no answer came back. */
   tried?: boolean;
+  /** Answers worth trying again (5xx, 408, 429, busy) it got in a row, and when the first came. */
+  failures?: number;
+  firstFailedAt?: number;
   createdAt: number;
 }
 
@@ -171,6 +174,21 @@ function createdId(change: Change, body: unknown): string | undefined {
   return typeof id === "string" ? id : undefined;
 }
 
+/**
+ * A change that has failed with answers worth trying again for a day, at least five times in a
+ * row, is given up: it goes to the refused notice so the changes behind it are sent. A shorter
+ * outage of the API only delays the outbox.
+ */
+export const GIVE_UP_AFTER_MS = 24 * 3600_000;
+export const GIVE_UP_FAILURES = 5;
+export function givesUp(change: Pick<Change, "failures" | "firstFailedAt">, at = Date.now()) {
+  return (
+    (change.failures ?? 0) >= GIVE_UP_FAILURES &&
+    change.firstFailedAt !== undefined &&
+    at - change.firstFailedAt >= GIVE_UP_AFTER_MS
+  );
+}
+
 /** Answers that are worth sending again later (decision 485); every other refusal is final. */
 export function sendAgain(response: Response): boolean {
   const { status } = response;
@@ -250,6 +268,24 @@ async function sendAll({ api, user, send }: SendOptions): Promise<Flushed> {
       }
       if (response.status === 401) return { stopped: "signed-out", results };
       if (sendAgain(response)) {
+        const failed = {
+          ...change,
+          tried: true,
+          failures: (change.failures ?? 0) + 1,
+          firstFailedAt: change.firstFailedAt ?? Date.now(),
+        };
+        if (givesUp(failed)) {
+          // A change the API keeps failing would hold back every change behind it.
+          await refuse(failed, `the library could not apply this (${response.status})`);
+          results.set(change.key, {
+            state: "refused",
+            status: response.status,
+            error: "the library could not apply this",
+          });
+          sentAny = true;
+          continue;
+        }
+        await put(failed);
         const retryAfter = Number(response.headers.get("Retry-After"));
         return {
           stopped: "later",
