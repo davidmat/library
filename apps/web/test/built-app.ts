@@ -107,7 +107,7 @@ async function buildApp(env: Record<string, string>) {
  */
 export async function startBuiltApp(
   variants: Record<string, Record<string, string>>,
-  options: { pdf?: Uint8Array } = {},
+  options: { pdf?: Uint8Array; fullChromium?: boolean } = {},
 ): Promise<BuiltApp> {
   // The fixtures' stand-in API reads the screen's state from localStorage when it loads.
   (globalThis as unknown as { localStorage: unknown }).localStorage ??= {
@@ -271,7 +271,10 @@ export async function startBuiltApp(
   app.browser = await chromium.launch(
     process.env.PLAYWRIGHT_CHROMIUM_PATH
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
-      : {},
+      : // Notifications crash Playwright's headless shell: those tests take full Chromium.
+        options.fullChromium
+        ? { channel: "chromium" }
+        : {},
   );
   return app;
 }

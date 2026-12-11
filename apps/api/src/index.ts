@@ -120,6 +120,7 @@ import {
   sendTranscribe,
 } from "./pipeline";
 import { WritingDesk } from "./publicist";
+import { push } from "./push";
 import { resurfaceRelated, upNext } from "./review";
 import { librarianRuns } from "./run-scores";
 import { search } from "./search";
@@ -1395,6 +1396,7 @@ api.get("/changes", async (c) => {
 });
 
 api.route("/admin", admin);
+api.route("/push", push);
 api.route("/webmcp", webmcp);
 app.route("/", api);
 

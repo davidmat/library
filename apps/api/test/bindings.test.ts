@@ -36,6 +36,7 @@ describe("bindings", () => {
       "0036_recall.sql",
       "0037_idempotency.sql",
       "0038_page_style.sql",
+      "0039_push.sql",
     ]);
   });
 

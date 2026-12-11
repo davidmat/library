@@ -75,6 +75,8 @@ export const NOT_KEPT = [
   "/acquisitions",
   "/items/{id}/media",
   "/sources/export",
+  "/push/key",
+  "/push/devices",
 ] as const;
 
 function pattern(template: string): RegExp {

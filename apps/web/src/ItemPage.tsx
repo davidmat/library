@@ -847,12 +847,14 @@ export function ItemPage({
             {canOpenOriginal ? (
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  // Cleared first, so a second copy is said again and no old line stays by an error.
+                  setShared(null);
                   void shareOut({ title: item.title ?? item.url, url: item.url }).then(
                     (done) => setShared(done === "copied" ? "Link copied." : null),
                     fail,
-                  )
-                }
+                  );
+                }}
               >
                 Share
               </button>
