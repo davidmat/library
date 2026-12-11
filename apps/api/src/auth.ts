@@ -276,9 +276,17 @@ export async function sessionUser(
 export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   const user = await sessionUser(c.env.DB, getCookie(c, SESSION_COOKIE));
   if (!user) return c.json({ error: "sign in first" }, 401);
+  // The outbox names the account a change was made in (decision 526): a session that now belongs
+  // to someone else is treated as no session, so the change waits for its own user.
+  const expected = c.req.header(EXPECTED_USER);
+  if (expected !== undefined && expected !== user.id)
+    return c.json({ error: "signed in as someone else" }, 401);
   c.set("userId", user.id);
   await next();
 };
+
+/** The header with the account a request was made for (the web app's outbox). */
+export const EXPECTED_USER = "Library-User";
 
 /** Origins allowed to change the library: the web app, and the Chrome extension (decision 114). */
 export function allowedOrigins(env: Pick<Env, "WEB_ORIGIN" | "EXTENSION_ORIGINS">): Set<string> {

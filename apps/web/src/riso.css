@@ -4130,3 +4130,43 @@ kbd {
   flex: 0 0 auto;
   min-width: 7.5rem;
 }
+
+/* Changes made offline (epic #131 part 4, decision 484): waiting to be sent, and refused. */
+
+.content .reader mark.reader-highlight[data-highlight^="waiting-"],
+.pdf-highlight[data-highlight^="waiting-"] {
+  outline: 2px dashed var(--ink-line);
+  outline-offset: 1px;
+}
+
+.waiting-label {
+  color: var(--ink-muted);
+  font-size: 0.85em;
+  font-style: italic;
+  margin: 4px 0;
+}
+
+.update-notice.outbox-notice {
+  align-items: flex-start;
+  bottom: calc(84px + var(--safe-bottom));
+  max-width: 420px;
+}
+
+.outbox-notice ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+@media (max-width: 800px) {
+  .update-notice.outbox-notice {
+    bottom: calc(140px + var(--safe-bottom));
+    max-width: none;
+  }
+}
