@@ -23,7 +23,7 @@ Passkeys belong to the web app's host: `members.inkandwit.app` and `members.stag
 ## 1. Before buying
 
 1. **Owner.** Search TMview (`https://www.tmdn.org/tmview/`) for "INK & WIT" and "INK AND WIT" in classes 9, 41 and 42 (decision 572). Stop here if a live mark of that name exists for software or publishing.
-2. **Thread.** The cutover pull request is ready as a draft: hosts in every `wrangler.jsonc`, the deploy and rollback smoke checks, the extension's defaults, the `__Host-` session cookies (577), the passkey link (578), and the addresses in the README and the docs. It must not merge before step 3, because merging deploys, and a deploy cannot attach a custom domain in a zone the account does not have.
+2. **Thread.** The cutover pull request ([#203](https://github.com/davidmat/library/pull/203)) is ready as a draft: hosts in every `wrangler.jsonc`, the deploy and rollback smoke checks, the extension's defaults, the `__Host-` session cookies (577), the passkey link (578), and the addresses in the README and the docs. It must not merge before step 3, because merging deploys, and a deploy cannot attach a custom domain in a zone the account does not have.
 
 ## 2. Buy the domain
 
@@ -50,7 +50,7 @@ Do this for production, then for staging.
 
 11. **Owner.** On your Mac, in the repository: `node scripts/create-invite.ts token production`. It prints a link (keep it to yourself) and a hash.
 12. **Owner.** In GitHub Actions, run the "Create first invite" workflow: environment `production`, purpose `passkey`, the hash, and leave the account empty for the admin account (yours). The link now works for one day.
-13. **Owner.** Open the link and add a passkey. It is added to your existing account: the library, the Encyclopedia and every setting are as they were (decision 578).
+13. **Owner.** Open the link and add a passkey (the page asks for a name; it is ignored). It is added to your existing account: the library, the Encyclopedia and every setting are as they were (decision 578).
 14. **Owner.** Delete the old passkeys for `library.davidmat.com` and `library.stage.davidmat.com` in Passwords (macOS) or your password manager.
 15. **Owner.** Repeat steps 11 to 13 with `staging`. Any other account in either environment gets its own link the same way, with its name in the workflow's account input.
 
@@ -60,17 +60,18 @@ Do this for production, then for staging.
 17. **Owner.** The Chrome extension: download `inkandwit-extension-production` from the last Deploy run's artifacts, remove the old unpacked extension in `chrome://extensions`, then load the new folder unpacked. It keeps the same extension ID. A Chrome Web Store build ([#180](https://github.com/davidmat/library/issues/180)) is made from the new addresses too.
 18. **Owner.** An installed web app (PWA) or a Home Screen icon for the old address no longer opens: remove it and install the app again from `https://members.inkandwit.app`. Update bookmarks.
 19. **Owner.** The model test bench: sign in once at `https://bench.inkandwit.app`.
+20. **Owner.** WebMCP origin trial: register `https://members.inkandwit.app` and `https://members.stage.inkandwit.app` at the Chrome origin trials page (trial "WebMCP") and replace `WEBMCP_TRIAL_TOKEN` in the `production` and `staging` GitHub environments ([Cloud setup](cloud-setup.md), section 6). A trial token is bound to its origin, so the old ones no longer apply. The next deploy builds the new ones in.
 
 ## 7. GitHub
 
 The repository is renamed last, because Claude threads reach it by its name.
 
-20. **Thread.** Set the repository's description to "Read widely. Think for yourself." and its homepage to `https://inkandwit.app`.
-21. **Owner.** Rename the Project board to "Ink & Wit" (the board's settings), because a thread's token cannot reach Projects.
-22. **Owner or thread, on the owner's go.** Rename the repository to `davidmat/inkandwit` (Settings, General, Repository name). GitHub redirects the old git and web addresses; secrets, environments, rulesets, issues, pull requests, the board's items and the Claude app installation stay with it.
-23. **Owner.** In the Claude project's settings, replace the repository `davidmat/library` with `davidmat/inkandwit`, so new threads can reach it.
-24. **Owner.** On your Mac: `git remote set-url origin https://github.com/davidmat/inkandwit.git` in `~/Developer/library` (renaming the folder is optional; update the project instructions if you do).
-25. **Thread.** In a pull request, replace `davidmat/library` with `davidmat/inkandwit` in `CLAUDE.md`, the README and the docs, and mark this guide done.
+21. **Thread.** Set the repository's description to "Read widely. Think for yourself." and its homepage to `https://inkandwit.app`.
+22. **Owner.** Rename the Project board to "Ink & Wit" (the board's settings), because a thread's token cannot reach Projects.
+23. **Owner or thread, on the owner's go.** Rename the repository to `davidmat/inkandwit` (Settings, General, Repository name). GitHub redirects the old git and web addresses; secrets, environments, rulesets, issues, pull requests, the board's items and the Claude app installation stay with it.
+24. **Owner.** In the Claude project's settings, replace the repository `davidmat/library` with `davidmat/inkandwit`, so new threads can reach it.
+25. **Owner.** On your Mac: `git remote set-url origin https://github.com/davidmat/inkandwit.git` in `~/Developer/library` (renaming the folder is optional; update the project instructions if you do).
+26. **Thread.** In a pull request, replace `davidmat/library` with `davidmat/inkandwit` in `CLAUDE.md`, the README and the docs, and mark this guide done.
 
 ## Afterwards
 
