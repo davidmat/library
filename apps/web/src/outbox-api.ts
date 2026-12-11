@@ -160,14 +160,14 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
   }
 
   /**
-   * Changes a waiting creation while no sender is at work. `undefined` when it is no longer
-   * waiting (it was sent meanwhile): the caller then changes the real thing.
+   * Changes a waiting creation that never went out, while no sender is at work. `undefined` when
+   * it was sent, or tried once (the API may have it): the caller then queues a change on it.
    */
   function whileWaiting<T>(id: string, change: (created: Change) => Promise<T>) {
     if (!isWaiting(id)) return Promise.resolve(undefined);
     return locked(async () => {
       const created = await queuedCreate(id);
-      return created ? { done: await change(created) } : undefined;
+      return created && !created.tried ? { done: await change(created) } : undefined;
     });
   }
 
@@ -277,19 +277,9 @@ export function withOutbox(inner: Api, options: OutboxApiOptions): Api & { outbo
     async editNote(noteId, body) {
       if (!user) return remember(await inner.editNote(noteId, body));
       const before = notes.get(noteId);
-      // Still waiting to be made: the waiting note changes, and nothing more is sent. It gets a
-      // new key, as its body is no longer the one any earlier try was sent with.
-      const rewritten = await whileWaiting(noteId, async (created) => {
-        const shown = { ...(created.shown as Note), body, updatedAt: Date.now() };
-        await put({
-          ...created,
-          key: crypto.randomUUID(),
-          body: { ...(created.body as CreateNote), body },
-          shown,
-        });
-        return shown;
-      });
-      if (rewritten) return remember(rewritten.done);
+      // A note still waiting gets a waiting edit too: its id is swapped for the real one when the
+      // note is made. Rewriting the waiting note instead could make it twice, if it was sent once
+      // and its answer was lost.
       const id = (await realId(noteId)) ?? noteId;
       const shown: Note = before
         ? { ...before, id, body, updatedAt: Date.now() }

@@ -25,6 +25,8 @@ export interface Change {
   temp?: string;
   /** What the app shows for it until it is sent: the highlight, note or item as it will be. */
   shown?: unknown;
+  /** It went out at least once: the API may have applied it although no answer came back. */
+  tried?: boolean;
   createdAt: number;
 }
 
@@ -227,6 +229,9 @@ async function sendAll({ api, user, send }: SendOptions): Promise<Flushed> {
       }
       // The changes go only to the account they were made in: the API answers 401 when the
       // session now belongs to someone else, and they wait for their own user to sign in again.
+      // Marked before it goes out: from now on it may exist on the API, so it is never dropped
+      // or rewritten, only followed by further changes (outbox-api.ts).
+      if (!change.tried) await put({ ...change, tried: true });
       const headers = new Headers({ "Idempotency-Key": change.key, "Library-User": user });
       if (body !== null) headers.set("Content-Type", "application/json");
       let response: Response;
