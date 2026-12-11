@@ -15,15 +15,19 @@ import {
   summariseMessages,
 } from "@library/ai";
 import { contentText } from "@library/reader/text";
-import type { ItemEnrichment, ItemType, Tag, Topic } from "@library/schema";
+import type { Item, ItemEnrichment, ItemType, Tag, Topic } from "@library/schema";
 import { changeRow } from "./changes";
-import type { Library } from "./library";
+import { writeSourcePage } from "./encyclopedia/sources";
+import { Library } from "./library";
 import { appendToItemIndex } from "./search";
 import { newId, now } from "./util";
 import { upsertVector } from "./vectors";
 
-/** Generator label of renditions written by this code: workload alias and prompt version. */
-export const SUMMARISE_GENERATOR = "summarise@1";
+/**
+ * Generator label of renditions written by this code: workload alias and prompt version. Version 2
+ * (decision 550) writes short English renditions; older ones are rewritten by the `summaries` job.
+ */
+export const SUMMARISE_GENERATOR = "summarise@2";
 /** Existing Topics put to the decision model for one item, at most. */
 const TOPIC_CANDIDATES = 20;
 /** New Topics one item may create when it fits none of the existing ones. */
@@ -39,21 +43,7 @@ export async function enrichItem(
   const userId = library.userId;
   const item = await library.getItem(itemId);
   if (!item) return;
-  const content = await library.getContent(itemId);
-  if (!content) throw new Error("no content to enrich");
-  const settled = await db
-    .prepare("SELECT type_settled FROM items WHERE user_id = ? AND id = ?")
-    .bind(userId, itemId)
-    .first<{ type_settled: number }>();
-  const input: EnrichInput = {
-    url: item.url,
-    title: item.title,
-    site: item.site,
-    type: item.type,
-    typeSettled: settled?.type_settled === 1,
-    language: item.language,
-    text: contentText(content.blocks),
-  };
+  const input = await enrichInput(db, library, item);
   const owner = await ownerContext(db, userId);
 
   // A new save's summary is essential enrichment: at the monthly cap it is still written, and
@@ -175,6 +165,132 @@ export async function enrichItem(
     library.jobDone(itemId, "enrich", at),
   );
   await db.batch(statements);
+}
+
+/** What the summarise and decision models are given about an item. */
+async function enrichInput(
+  db: D1Database,
+  library: Library,
+  item: Pick<Item, "id" | "url" | "title" | "site" | "type" | "language">,
+): Promise<EnrichInput> {
+  const content = await library.getContent(item.id);
+  if (!content) throw new Error("no content to enrich");
+  const settled = await db
+    .prepare("SELECT type_settled FROM items WHERE user_id = ? AND id = ?")
+    .bind(library.userId, item.id)
+    .first<{ type_settled: number }>();
+  return {
+    url: item.url,
+    title: item.title,
+    site: item.site,
+    type: item.type,
+    typeSettled: settled?.type_settled === 1,
+    language: item.language,
+    text: contentText(content.blocks),
+  };
+}
+
+/** Items whose renditions an older prompt wrote, rewritten per run of the `summaries` job. */
+export const SUMMARY_REWRITES_PER_RUN = 12;
+
+/**
+ * Rewrites an item's summary, key points and "why this matters to you" with the current prompt
+ * (decision 550), leaving its tags, Topics, triage score and vector as they are. Returns false
+ * when there was nothing to rewrite (no content, or the item is gone).
+ */
+export async function rewriteSummary(
+  db: D1Database,
+  library: Library,
+  models: Models,
+  itemId: string,
+): Promise<boolean> {
+  const item = await library.getItem(itemId);
+  if (!item) return false;
+  if (!(await library.getContent(itemId))) return false;
+  const input = await enrichInput(db, library, item);
+  const owner = await ownerContext(db, library.userId);
+  // Background work: at the monthly cap it stops (BudgetRefused), unlike a new save's summary.
+  const renditions = Renditions.parse(
+    await models.chatJson("summarise", summariseMessages(input, owner), "standard", {
+      maxTokens: 1_200,
+    }),
+  );
+  const at = now();
+  await db.batch([
+    ...renditionStatements(db, library.userId, itemId, "summary", renditions.summary, at),
+    ...renditionStatements(db, library.userId, itemId, "key_points", renditions.keyPoints, at),
+    ...renditionStatements(
+      db,
+      library.userId,
+      itemId,
+      "why_it_matters",
+      renditions.whyItMatters,
+      at,
+    ),
+    appendToItemIndex(
+      db,
+      library.userId,
+      itemId,
+      [renditions.summary, ...renditions.keyPoints].join("\n"),
+    ),
+  ]);
+  return true;
+}
+
+/**
+ * The `summaries` job: rewrites a few items whose renditions an older prompt wrote, oldest first,
+ * and their source pages with them. Safe to run twice: a rewritten item carries the current
+ * generator and is not picked again. Stops at the monthly budget's cap.
+ */
+export async function rewriteOldSummaries(
+  env: Env,
+  modelsFor: (userId: string) => Promise<Models>,
+  limit = SUMMARY_REWRITES_PER_RUN,
+): Promise<{ rewritten: number; left: number; failed: number }> {
+  const { results } = await env.DB.prepare(
+    `SELECT r.user_id, r.item_id FROM renditions r JOIN items i ON i.id = r.item_id
+     WHERE r.kind = 'summary' AND r.deleted_at IS NULL AND r.generator <> ?
+       AND i.deleted_at IS NULL AND i.do_not_process = 0
+     ORDER BY r.updated_at LIMIT ?`,
+  )
+    .bind(SUMMARISE_GENERATOR, limit)
+    .all<{ user_id: string; item_id: string }>();
+  let rewritten = 0;
+  let failed = 0;
+  for (const row of results) {
+    const library = new Library(env.DB, row.user_id);
+    try {
+      if (await rewriteSummary(env.DB, library, await modelsFor(row.user_id), row.item_id)) {
+        await writeSourcePage(env.DB, row.user_id, row.item_id);
+        rewritten++;
+      } else {
+        // Nothing to summarise from: mark it current so it is not picked again.
+        await env.DB.prepare(
+          "UPDATE renditions SET generator = ? WHERE item_id = ? AND kind = 'summary'",
+        )
+          .bind(SUMMARISE_GENERATOR, row.item_id)
+          .run();
+      }
+    } catch (error) {
+      if (error instanceof BudgetRefused) break;
+      // To the back of the line, so one item that keeps failing does not hold up the rest.
+      console.error(`summary rewrite failed for ${row.item_id}`, error);
+      await env.DB.prepare(
+        "UPDATE renditions SET updated_at = ? WHERE item_id = ? AND kind = 'summary'",
+      )
+        .bind(now(), row.item_id)
+        .run();
+      failed++;
+    }
+  }
+  const left = await env.DB.prepare(
+    `SELECT COUNT(*) AS n FROM renditions r JOIN items i ON i.id = r.item_id
+     WHERE r.kind = 'summary' AND r.deleted_at IS NULL AND r.generator <> ?
+       AND i.deleted_at IS NULL AND i.do_not_process = 0`,
+  )
+    .bind(SUMMARISE_GENERATOR)
+    .first<{ n: number }>();
+  return { rewritten, left: left?.n ?? 0, failed };
 }
 
 /** The owner's largest Topics and recent highlights, for "why this matters to you" and triage. */

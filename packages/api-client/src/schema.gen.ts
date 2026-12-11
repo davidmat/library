@@ -2568,7 +2568,7 @@ export interface components {
             jobs: components["schemas"]["JobState"][];
         };
         /** @enum {string} */
-        JobName: "stalled" | "periodicals" | "librarian" | "publicist" | "encyclopedia" | "bulletin";
+        JobName: "stalled" | "periodicals" | "librarian" | "publicist" | "encyclopedia" | "bulletin" | "summaries";
         JobRun: {
             id: string;
             job: components["schemas"]["JobName"];

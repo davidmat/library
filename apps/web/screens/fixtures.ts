@@ -352,14 +352,13 @@ export const NOTES: Note[] = [
 export const ENRICHMENT: ItemEnrichment = {
   itemId: "a1",
   summary:
-    "Sutton's essay argues that methods which scale with computation beat hand-built knowledge. The revisit asks which parts of today's agent scaffolding are temporary.",
+    "Methods that scale with computation beat hand-built knowledge, and today's agent scaffolding may be next.",
   keyPoints: [
-    "Search and learning are the two methods that keep scaling with computation.",
-    "Building in how we think we think does not work in the long run.",
-    "Agent scaffolding is a new form of the domain knowledge the essay warned about.",
+    "Search and learning keep scaling with compute",
+    "Building in how we think fails long term",
+    "Agent scaffolding is the new domain knowledge",
   ],
-  whyItMatters:
-    "You highlighted three pieces on agent design this week; this one questions how much of that design will last.",
+  whyItMatters: "Questions how much of the agent design you highlighted this week will last.",
   tags: [
     { id: "tg1", name: "scaling" },
     { id: "tg2", name: "agents" },
@@ -1601,4 +1600,5 @@ export const JOBS: JobState[] = [
     },
   },
   { job: "bulletin", last: null, active: null },
+  { job: "summaries", last: null, active: null },
 ];
