@@ -316,6 +316,11 @@ export class EncyclopediaActions {
       if (!input.heading.trim()) return { error: "the lead has no heading to rename" };
       if (!hasSection(page.body, input.heading))
         return { error: `no section headed “${input.heading}” to rename` };
+      const sameName = input.rename.trim().toLowerCase() === input.heading.trim().toLowerCase();
+      if (!sameName && hasSection(page.body, input.rename))
+        return {
+          error: `a section is already headed “${input.rename}”: fold one into the other and remove it (empty text) first`,
+        };
     }
     const body = replaceSection(page.body, input.heading, input.text, input.rename);
     const title = input.title?.trim() || page.title;

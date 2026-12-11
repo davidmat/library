@@ -659,6 +659,21 @@ describe("pages written before the house style (decision 563)", () => {
         reason: "test",
       }),
     ).toEqual({ error: "the lead has no heading to rename" });
+    await env.DB.prepare("UPDATE pages SET body = body || ? WHERE id = ?")
+      .bind(`\n\n## Background\n\nLinks rot [item:${itemId}].`, created.pageId)
+      .run();
+    expect(
+      await actions.writeSection({
+        pageId: created.pageId,
+        heading: "History (unread)",
+        rename: "Background",
+        text: `Links stop working [item:${itemId}].`,
+        reason: "test",
+      }),
+    ).toEqual({
+      error:
+        "a section is already headed “Background”: fold one into the other and remove it (empty text) first",
+    });
     const renamed = await actions.writeSection({
       pageId: created.pageId,
       heading: "History (unread)",
