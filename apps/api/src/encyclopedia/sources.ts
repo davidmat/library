@@ -2,7 +2,8 @@
  * Source pages (decision 214): every item has one from the moment it is saved, and the
  * enrichment stage writes its body from the item's summary and key points, every sentence citing
  * the item. No model is asked, so a source page is written even when the monthly budget is spent.
- * It stays in the item's own language, as its summary does (decisions 7 and 256).
+ * It is in its summary's language: English since decision 550, the item's own for summaries an
+ * older prompt wrote that the `summaries` job has not rewritten yet (decisions 256 and 551).
  */
 import { EncyclopediaActions } from "./actions";
 import { sourcePageInsert } from "./pending";
