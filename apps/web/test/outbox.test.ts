@@ -339,9 +339,15 @@ describe("changes made offline", () => {
         tag: "library-outbox",
         lastChance: false,
       });
+      // The highlight is made once. The closed page's own request can still reach the API once the
+      // network is back: Chromium holds it while offline and sends it after the page has gone, so
+      // the page never learns it was sent, and the service worker sends the change again with the
+      // same Idempotency-Key, which the API answers from what it kept (decision 485, #209).
+      const made = () => changes().filter((c) => !c.replayed);
       await expect
-        .poll(() => changes().map((c) => `${c.method} ${c.path}`), { timeout: 15_000 })
+        .poll(() => made().map((c) => `${c.method} ${c.path}`), { timeout: 15_000 })
         .toEqual(["POST /items/a1/highlights"]);
+      expect(new Set(changes().map((c) => c.key)).size).toBe(1);
     } finally {
       app.answer = undefined;
       await context.close();

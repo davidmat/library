@@ -119,6 +119,27 @@ async function reachable(page: Page) {
   });
 }
 
+/** What a person would touch on the page: its middle and the tab bar's place, and the scroll. */
+async function covering(page: Page) {
+  return page.evaluate(() => {
+    const at = (x: number, y: number) => {
+      const el = document.elementFromPoint(x, y);
+      return el
+        ? `${el.tagName.toLowerCase()}${el.className ? `.${String(el.className).replace(/ /g, ".")}` : ""}`
+        : "nothing";
+    };
+    const app = document.querySelector(".app");
+    return [
+      `at ${location.pathname}`,
+      `middle: ${at(innerWidth / 2, innerHeight / 2)}`,
+      `bottom: ${at(24, innerHeight - 50)}`,
+      `scrolled ${Math.round(scrollX)},${Math.round(scrollY)}`,
+      `drawer ${app?.getAttribute("data-drawer") ?? "none"}`,
+      `dialogs ${document.querySelectorAll("[role='dialog']").length}`,
+    ].join(", ");
+  });
+}
+
 /** Where the page is: its path and how many dialogs are open. */
 const whereAmI = (page: Page) =>
   page.evaluate(() => ({
@@ -164,7 +185,12 @@ describe("in an installed app's window", () => {
         try {
           const controls = await reachable(page);
           const exits = controls.filter((c) => c.exit !== null);
-          expect(exits.length, `${size}: a control that leaves ${shown.path}`).toBeGreaterThan(0);
+          // When no way out is found, say what the page showed: this check has failed now and then
+          // in CI on a reader screen on the phone, with no exit at all, and never locally (#209).
+          expect(
+            exits.length,
+            `${size}: a control that leaves ${shown.path}${exits.length ? "" : ` (${await covering(page)}; in reach: ${controls.map((c) => c.label).join(", ") || "nothing"})`}`,
+          ).toBeGreaterThan(0);
           if (size === "phone") {
             const height = page.viewportSize()?.height ?? 0;
             const unsafe = controls.filter((c) => c.y < INSETS.top || c.y > height - INSETS.bottom);
