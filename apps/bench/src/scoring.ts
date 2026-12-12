@@ -21,6 +21,7 @@ import {
   parseExplanations,
   parseJsonReply,
   type Questions,
+  RENDITION_LISTS,
   REPAIR_PROMPT,
   Renditions,
   STARTER_RELATION_TYPES,
@@ -291,13 +292,15 @@ async function summarise(c: SummariseCase, ctx: ScoreContext<"summarise">): Prom
     text = await ctx.models.chat("summarise", summariseMessages(input, c.owner), "standard", {
       maxTokens: 1200,
     });
-    parsed = Renditions.parse(parseJsonReply(text));
+    parsed = Renditions.parse(parseJsonReply(text, { lists: RENDITION_LISTS }));
   } catch (error) {
     return failed(error, text);
   }
   const rendered = `${parsed.summary}\n${parsed.keyPoints.join("\n")}`;
   // Counted on the reply as given: the app keeps at most five.
-  const given = (parseJsonReply(text) as { keyPoints?: unknown[] }).keyPoints?.length ?? 0;
+  const given =
+    (parseJsonReply(text, { lists: RENDITION_LISTS }) as { keyPoints?: unknown[] }).keyPoints
+      ?.length ?? 0;
   const parts: Record<string, number> = {
     valid: 1,
     language: parsed.language.toLowerCase().startsWith(c.expect.language.toLowerCase()) ? 1 : 0,

@@ -4,12 +4,13 @@
  * closing bracket, or the same key twice with one value each (`"keyPoints": "a", "keyPoints":
  * "b"` for a list). `JSON.parse` refuses all of these, and the reply is lost.
  *
- * This reader accepts them: a missing comma is taken as read, a trailing one is skipped, and a
- * repeated key collects its values into a list. Anything else that is not JSON (an unclosed
+ * This reader accepts them: a missing comma is taken as read and a trailing one is skipped. A key
+ * repeated in one object keeps its last value, as with `JSON.parse`, unless the caller names it in
+ * `lists`: then its values are collected into a list. Anything else that is not JSON (an unclosed
  * string, a bare word, text cut off part way) is still refused, so a broken reply is not taken
  * for a good one.
  */
-export function parseLooseJson(text: string): unknown {
+export function parseLooseJson(text: string, lists: readonly string[] = []): unknown {
   let at = 0;
 
   const fail = (what: string): never => {
@@ -70,6 +71,14 @@ export function parseLooseJson(text: string): unknown {
     at++;
     const out: Record<string, unknown> = {};
     const repeated = new Set<string>();
+    // As `JSON.parse` does: every key is an own property, `__proto__` too.
+    const set = (key: string, item: unknown) =>
+      Object.defineProperty(out, key, {
+        value: item,
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     for (;;) {
       const next = peek();
       if (next === "}") {
@@ -86,12 +95,12 @@ export function parseLooseJson(text: string): unknown {
       if (peek() !== ":") return fail("a colon was expected");
       at++;
       const item = value();
-      if (!Object.hasOwn(out, key)) out[key] = item;
+      if (!Object.hasOwn(out, key) || !lists.includes(key)) set(key, item);
       else {
-        // The same key again: its values make a list.
+        // A list written as the same key once per item: its values make the list.
         if (!repeated.has(key)) {
           const first = out[key];
-          out[key] = Array.isArray(first) ? [...first] : [first];
+          set(key, Array.isArray(first) ? [...first] : [first]);
           repeated.add(key);
         }
         const list = out[key] as unknown[];

@@ -11,6 +11,7 @@ import {
   itemEmbeddingText,
   type Models,
   type OwnerContext,
+  RENDITION_LISTS,
   Renditions,
   summariseMessages,
 } from "@library/ai";
@@ -54,6 +55,7 @@ export async function enrichItem(
     renditions = Renditions.parse(
       await models.chatJson("summarise", summariseMessages(input, owner), "essential", {
         maxTokens: 1_200,
+        lists: RENDITION_LISTS,
       }),
     );
   } catch (error) {
@@ -214,6 +216,7 @@ export async function rewriteSummary(
   const renditions = Renditions.parse(
     await models.chatJson("summarise", summariseMessages(input, owner), "standard", {
       maxTokens: 1_200,
+      lists: RENDITION_LISTS,
     }),
   );
   const at = now();

@@ -196,12 +196,21 @@ describe("models", () => {
     expect(
       parseJsonReply('{"keyPoints": ["one" "two",], "language": "en"\n "tags": ["a"]}'),
     ).toEqual({ keyPoints: ["one", "two"], language: "en", tags: ["a"] });
-    // A list written as the same key once per item.
+    // A list written as the same key once per item, for a key the caller names as a list.
     expect(
       parseJsonReply(
         '{"summary": "s", "keyPoints": "one", "keyPoints": "two", "keyPoints": ["three"]}',
+        { lists: ["keyPoints"] },
       ),
     ).toEqual({ summary: "s", keyPoints: ["one", "two", "three"] });
+    // Any other repeated key keeps its last value, as JSON.parse does.
+    expect(parseJsonReply('{"summary": "a", "summary": "b"}', { lists: ["keyPoints"] })).toEqual({
+      summary: "b",
+    });
+    // "__proto__" is an own key, as with JSON.parse.
+    const odd = parseJsonReply('{"__proto__": {"x": 1}}') as Record<string, unknown>;
+    expect(Object.hasOwn(odd, "__proto__")).toBe(true);
+    expect((odd as { x?: unknown }).x).toBeUndefined();
     // Strings keep their escapes, brackets and commas.
     expect(parseJsonReply('{"a": "x, \\"y\\" [z]" "b": [1 2.5 -3e2 true null]}')).toEqual({
       a: 'x, "y" [z]',

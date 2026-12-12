@@ -191,9 +191,10 @@ export class Models {
     workload: Workload,
     messages: ChatMessage[],
     priority: Priority,
-    options: { maxTokens?: number } = {},
+    options: { maxTokens?: number; lists?: readonly string[] } = {},
   ): Promise<unknown> {
-    return parseJsonReply(await this.chat(workload, messages, priority, options));
+    const { lists, ...chat } = options;
+    return parseJsonReply(await this.chat(workload, messages, priority, chat), { lists });
   }
 
   /**
@@ -601,10 +602,10 @@ function replyUsage(reply: unknown): Usage | null {
 
 /**
  * Reads a JSON object out of a model's reply, tolerating a code fence or text around it, and the
- * near-JSON a smaller model writes now and then: a missing or trailing comma, or a key repeated
- * for each item of a list (`parseLooseJson`, issue #205).
+ * near-JSON a smaller model writes now and then: a missing or trailing comma, or a key the caller
+ * names in `lists` repeated once per item (`parseLooseJson`, issue #205).
  */
-export function parseJsonReply(text: string): unknown {
+export function parseJsonReply(text: string, options: { lists?: readonly string[] | undefined } = {}): unknown {
   const fenced = /```(?:json)?\s*\n([\s\S]*?)\n```/.exec(text);
   const candidate = fenced?.[1] ?? text;
   const start = candidate.indexOf("{");
@@ -612,7 +613,7 @@ export function parseJsonReply(text: string): unknown {
   if (start < 0 || end < start) throw new Error("the model's reply held no JSON object");
   const json = candidate.slice(start, end + 1);
   try {
-    return parseLooseJson(json);
+    return parseLooseJson(json, options.lists);
   } catch {
     // Not JSON even read loosely: the parser's own error says where.
     return JSON.parse(json);

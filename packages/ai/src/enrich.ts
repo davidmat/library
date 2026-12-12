@@ -53,6 +53,9 @@ export const Renditions = z.object({
 });
 export type Renditions = z.infer<typeof Renditions>;
 
+/** The renditions' lists, which a model may write as one repeated key per item (#205). */
+export const RENDITION_LISTS = ["keyPoints", "tags", "topics"] as const;
+
 export function summariseMessages(item: EnrichInput, owner: OwnerContext): ChatMessage[] {
   const context = [
     owner.topics.length ? `The owner's main Topics: ${owner.topics.join(", ")}.` : "",
