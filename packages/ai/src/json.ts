@@ -6,7 +6,9 @@
  *
  * This reader accepts them: a missing comma is taken as read and a trailing one is skipped. A key
  * repeated in one object keeps its last value, as with `JSON.parse`, unless the caller names it in
- * `lists`: then its values are collected into a list. Anything else that is not JSON (an unclosed
+ * `lists`: then its values are collected into a list. A key named in `lists` may also have its
+ * list written without brackets (`"keyPoints": "a", "b", "c"`): the strings that follow it
+ * without a key of their own join its list, and a lone string becomes a list of one. Anything else that is not JSON (an unclosed
  * string, a bare word, text cut off part way) is still refused, so a broken reply is not taken
  * for a good one.
  */
@@ -67,6 +69,31 @@ export function parseLooseJson(text: string, lists: readonly string[] = []): unk
     }
   }
 
+  /**
+   * The value of a key named in `lists`: a list, or a string together with the strings after it
+   * that have no key of their own (a list whose brackets were left out), as a list.
+   */
+  function listValue(): unknown {
+    const first = value();
+    if (typeof first !== "string") return first;
+    const items = [first];
+    for (;;) {
+      const back = at;
+      if (peek() === ",") at++;
+      if (peek() !== '"') {
+        at = back;
+        return items;
+      }
+      const next = string();
+      if (peek() === ":") {
+        // That string was the next key.
+        at = back;
+        return items;
+      }
+      items.push(next);
+    }
+  }
+
   function object(): Record<string, unknown> {
     at++;
     const out: Record<string, unknown> = {};
@@ -94,7 +121,7 @@ export function parseLooseJson(text: string, lists: readonly string[] = []): unk
       const key = string();
       if (peek() !== ":") return fail("a colon was expected");
       at++;
-      const item = value();
+      const item = lists.includes(key) ? listValue() : value();
       if (!Object.hasOwn(out, key) || !lists.includes(key)) set(key, item);
       else {
         // A list written as the same key once per item: its values make the list.
