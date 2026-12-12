@@ -203,6 +203,18 @@ describe("models", () => {
         { lists: ["keyPoints"] },
       ),
     ).toEqual({ summary: "s", keyPoints: ["one", "two", "three"] });
+    // A list written without its brackets (Mistral Small, bench run of Dec 12), and a lone string.
+    expect(
+      parseJsonReply(
+        '{"summary": "s",\n "keyPoints":  "one",\n "two",\n "three",\n "whyItMatters": "w", "tags": "t"}',
+        { lists: ["keyPoints", "tags"] },
+      ),
+    ).toEqual({ summary: "s", keyPoints: ["one", "two", "three"], whyItMatters: "w", tags: ["t"] });
+    expect(parseJsonReply('{"keyPoints": "one", "two"}', { lists: ["keyPoints"] })).toEqual({
+      keyPoints: ["one", "two"],
+    });
+    // Without being named as a list, such a reply is still refused.
+    expect(() => parseJsonReply('{"keyPoints": "one", "two"}')).toThrow();
     // Any other repeated key keeps its last value, as JSON.parse does.
     expect(parseJsonReply('{"summary": "a", "summary": "b"}', { lists: ["keyPoints"] })).toEqual({
       summary: "b",
