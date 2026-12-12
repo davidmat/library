@@ -5,7 +5,10 @@ import { UpdateLine } from "./UpdateNotice";
 
 type ApiState = { kind: "loading" } | { kind: "ok"; health: Health } | { kind: "error" };
 
-/** Shows the web app's own commit and the commit the API reports on `GET /health`. */
+/**
+ * Shows the web app's own commit and the commit the API reports on `GET /health`. Only the admin
+ * page shows it (decision 600).
+ */
 export function BuildInfo({
   api: client,
   webCommit,
@@ -43,4 +46,27 @@ export function BuildInfo({
       <UpdateLine />
     </dl>
   );
+}
+
+/**
+ * Marks the page with the commit the API reports, as `data-api-commit` on the root element, so the
+ * deploy check can see that the served web app reaches the new API without the welcome screen
+ * showing any commit (decision 600).
+ */
+export function ApiCommitMark({ api: client }: { api: Pick<Api, "health"> }) {
+  useEffect(() => {
+    let cancelled = false;
+    const root = document.documentElement;
+    client
+      .health()
+      .then((health) => {
+        if (!cancelled) root.dataset.apiCommit = health.commit;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      delete root.dataset.apiCommit;
+    };
+  }, [client]);
+  return null;
 }

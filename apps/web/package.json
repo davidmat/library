@@ -11,7 +11,8 @@
     "test": "vitest run",
     "screens": "node screens/shoot.ts",
     "flows": "node screens/flows.ts",
-    "manifest-screenshots": "node screens/manifest-shots.ts"
+    "manifest-screenshots": "node screens/manifest-shots.ts",
+    "site-screenshots": "node screens/site-shots.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.0",

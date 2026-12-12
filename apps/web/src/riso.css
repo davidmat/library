@@ -2266,23 +2266,6 @@ button.large {
   width: 100%;
 }
 
-.welcome-build {
-  color: var(--on-plate-muted);
-  font-size: 11px;
-  margin-top: 16px;
-}
-
-.welcome-build dl {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  margin: 0;
-}
-
-.welcome-build dd {
-  margin: 0 8px 0 0;
-}
-
 /* The Library (milestone 15, decision 300): quiet rows with the primary move on hover or focus,
    More always there; Up next as a quiet numbered rail with the first entry marked. */
 .view-tabs {

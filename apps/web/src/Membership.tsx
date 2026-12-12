@@ -21,8 +21,6 @@ import {
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { AppearanceSetting } from "./Appearance";
 import type { Api } from "./api";
-import { BuildInfo } from "./BuildInfo";
-import { config } from "./config";
 import { Failure, Loading, PageHeader } from "./Layout";
 import { MembershipCardSection } from "./MembershipCard";
 import { ReadingSetting } from "./Reading";
@@ -526,7 +524,6 @@ const SECTIONS: [string, string][] = [
   ["librarian-runs-section", "The Librarian's runs"],
   ["this-device-section", "This device"],
   ["shortcuts-section", "Keyboard shortcuts"],
-  ["about-build-section", "About this build"],
 ];
 
 /** Membership settings, notes and the interest profile. */
@@ -844,14 +841,6 @@ export function MembershipPage({ api }: { api: Api }) {
             <ShortcutList shortcuts={SHORTCUTS} />
             <h3>In Periodicals</h3>
             <ShortcutList shortcuts={PERIODICALS_SHORTCUTS} />
-          </section>
-          <section
-            aria-labelledby="about-build"
-            id="about-build-section"
-            className="settings-section"
-          >
-            <h2 id="about-build">About this build</h2>
-            <BuildInfo api={api} webCommit={config.commit} />
           </section>
         </div>
       </div>
