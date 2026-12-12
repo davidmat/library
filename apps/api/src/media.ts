@@ -115,6 +115,8 @@ export interface TranscriptResult {
   /** The media file the transcript is of, when there is one (played in the web app). */
   mediaKey: string | null;
   mediaUrl: string | null;
+  /** Lines may be missing: the video model's JSON broke part way and the rest was kept (#215). */
+  partial?: boolean;
 }
 
 export interface MediaDeps {
@@ -246,7 +248,14 @@ export async function transcriptFor(
       console.warn(
         `watch transcript of item ${item.id} is partial: its JSON broke, ${cues.length} cues kept`,
       );
-    return { cues, source: "watch", language, mediaKey: null, mediaUrl: null };
+    return {
+      cues,
+      source: "watch",
+      language,
+      mediaKey: null,
+      mediaUrl: null,
+      ...(partial ? { partial } : {}),
+    };
   }
   let key: string;
   let mediaUrl: string | null = null;
@@ -403,7 +412,13 @@ export async function transcribeItem(
   const userId = library.userId;
   await env.SNAPSHOTS.put(
     transcriptKey(userId, itemId),
-    JSON.stringify({ cues: result.cues, source: result.source, language: result.language }),
+    JSON.stringify({
+      cues: result.cues,
+      source: result.source,
+      language: result.language,
+      // Stored so that #215 can show it and redo the stage (decision 611).
+      ...(result.partial ? { partial: true } : {}),
+    }),
     { httpMetadata: { contentType: "application/json" } },
   );
   const blocks: Block[] = [
