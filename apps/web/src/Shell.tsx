@@ -9,7 +9,7 @@ import type { Collection, Me } from "@library/schema";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { AddDialog } from "./AddDialog";
 import type { Api } from "./api";
-import { BuildInfo } from "./BuildInfo";
+import { ApiCommitMark } from "./BuildInfo";
 import { sharedText } from "./capture";
 import { CHANGED } from "./events";
 import { SignIn } from "./Home";
@@ -229,7 +229,6 @@ export function Shell({
   path,
   search = "",
   children,
-  commit = "local",
   navigate = (to) => window.location.assign(to),
 }: {
   api: Api;
@@ -237,8 +236,6 @@ export function Shell({
   /** The address's query (`?url=...` on `/share`), so a second share while on `/share` is read. */
   search?: string;
   children: ReactNode;
-  /** The web app's commit, shown with the API's under the welcome screen (the deploy check reads it). */
-  commit?: string;
   /** Goes to a page inside the app without reloading it (the router's navigate). */
   navigate?: (to: string) => void;
 }) {
@@ -385,9 +382,7 @@ export function Shell({
           <Lockup />
           {path === "/" || path.startsWith("/register") ? children : <SignIn api={api} />}
         </div>
-        <footer className="welcome-build">
-          <BuildInfo api={api} webCommit={commit} />
-        </footer>
+        <ApiCommitMark api={api} />
         <UpdateNotice />
       </main>
     );

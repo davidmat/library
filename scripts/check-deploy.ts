@@ -57,7 +57,10 @@ export async function check(
   }
 }
 
-/** Loads the web app in Chromium and waits until it shows the API's commit. */
+/**
+ * Loads the web app in Chromium and waits until it marks its root element with the API's commit
+ * (`data-api-commit`, decision 600): the served app reaches the new API.
+ */
 export async function checkInBrowser(webUrl: string, commit: string) {
   const browser = await chromium.launch(
     process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
@@ -65,14 +68,12 @@ export async function checkInBrowser(webUrl: string, commit: string) {
   try {
     const page = await browser.newPage();
     await page.goto(webUrl);
-    const apiCommit = page.getByTestId("api-commit");
-    await apiCommit
-      .filter({ hasText: commit })
-      .waitFor({ timeout: 15_000 })
+    await page
+      .locator(`html[data-api-commit="${commit}"]`)
+      .waitFor({ state: "attached", timeout: 15_000 })
       .catch(async () => {
-        throw new Error(
-          `Web app shows API commit "${await apiCommit.textContent()}", expected ${commit}`,
-        );
+        const seen = await page.locator("html").getAttribute("data-api-commit");
+        throw new Error(`Web app reached API commit "${seen}", expected ${commit}`);
       });
   } finally {
     await browser.close();
@@ -93,7 +94,7 @@ async function main() {
       await check(apiUrl, webUrl, commit, fetch, mcpUrl, benchUrl, siteUrl);
       await checkInBrowser(webUrl, commit);
       console.log(
-        `API, web app, MCP Worker, bench and landing page at ${commit}; the web app renders the API commit`,
+        `API, web app, MCP Worker, bench and landing page at ${commit}; the web app reaches the API at that commit`,
       );
       return;
     } catch (error) {
