@@ -3,6 +3,7 @@
  * the `watch` workload when the platform has none, and the visual pass.
  */
 import { z } from "zod";
+import { parseLooseJson } from "./json.ts";
 import { type Cue, type Models, parseJsonReply } from "./models.ts";
 import type { Priority } from "./workloads.ts";
 
@@ -74,6 +75,8 @@ export function readTimedReply(
 ): {
   language?: string | undefined;
   pieces: unknown[];
+  /** The JSON broke, so pieces may be missing: the reply was cut short or went wrong. */
+  partial: boolean;
 } {
   try {
     const reply = parseJsonReply(text) as Record<string, unknown> | null;
@@ -82,28 +85,23 @@ export function readTimedReply(
       return {
         language: typeof reply?.language === "string" ? reply.language : undefined,
         pieces,
+        partial: false,
       };
   } catch {
     // Salvaged below.
   }
-  const piece =
-    /\{\s*"start"\s*:\s*("[^"]*"|[\d.]+)\s*,\s*"end"\s*:\s*("[^"]*"|[\d.]+)\s*,\s*"text"\s*:\s*("(?:[^"\\]|\\.)*")\s*\}/g;
-  const pieces = [...text.matchAll(piece)].flatMap((match) => {
+  // Every innermost object that reads as JSON and has a start and a text, in any key order.
+  const pieces = [...text.matchAll(/\{[^{}]*\}/g)].flatMap((match) => {
     try {
-      return [
-        {
-          start: JSON.parse(match[1] as string),
-          end: JSON.parse(match[2] as string),
-          text: JSON.parse(match[3] as string),
-        },
-      ];
+      const piece = parseLooseJson(match[0]) as Record<string, unknown>;
+      return "start" in piece && "text" in piece ? [piece] : [];
     } catch {
       return [];
     }
   });
   if (!pieces.length) throw new Error(`the video model's reply held no readable ${list}`);
   const language = /"language"\s*:\s*"([^"\\]{1,20})"/.exec(text)?.[1];
-  return { language, pieces };
+  return { language, pieces, partial: true };
 }
 
 /** Cleans timed pieces from a model: drops empty ones, orders them and fixes inverted times. */
@@ -119,7 +117,7 @@ export async function watchTranscript(
   models: Models,
   videoUrl: string,
   priority: Priority,
-): Promise<{ cues: Cue[]; language: string | null }> {
+): Promise<{ cues: Cue[]; language: string | null; partial: boolean }> {
   const read = readTimedReply(
     await models.watch(videoUrl, TRANSCRIPT_PROMPT, priority, {
       json: true,
@@ -130,7 +128,7 @@ export async function watchTranscript(
   );
   const reply = TranscriptReply.parse({ language: read.language, segments: read.pieces });
   const language = reply.language && reply.language !== "und" ? reply.language : null;
-  return { cues: cleanCues(reply.segments), language };
+  return { cues: cleanCues(reply.segments), language, partial: read.partial };
 }
 
 /** The visual pass over a public YouTube video: what is shown, in timed scenes. */

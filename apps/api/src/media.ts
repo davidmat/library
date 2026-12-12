@@ -240,7 +240,12 @@ export async function transcriptFor(
     throw new StageSkipped("the item is marked do not process and the platform has no captions");
   const youtube = youtubeUrl(item);
   if (youtube) {
-    const { cues, language } = await watchTranscript(models, youtube, "essential");
+    const { cues, language, partial } = await watchTranscript(models, youtube, "essential");
+    // Kept, though lines may be missing: the video model's JSON broke part way (decision 611).
+    if (partial)
+      console.warn(
+        `watch transcript of item ${item.id} is partial: its JSON broke, ${cues.length} cues kept`,
+      );
     return { cues, source: "watch", language, mediaKey: null, mediaUrl: null };
   }
   let key: string;

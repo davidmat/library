@@ -300,6 +300,7 @@ describe("media workloads", () => {
         { start: 0, end: 4, text: "First words." },
         { start: 4, end: 9, text: "second" },
       ],
+      partial: false,
     });
     expect(sent[0]?.model).toBe("video-model");
     const body = sent[0]?.body as {
@@ -342,7 +343,7 @@ describe("media workloads", () => {
     const broken =
       '{"language": "en", "segments": [{"start": 0, "end": 4, "text": "First, \\"quoted\\"."}, ' +
       '{"start": 4, "end": 9, "text": "Second."}, {"start": 9, end: 12 text "lost"}, ' +
-      '{"start": "0:12", "end": "0:15", "text": "After the break."}, {"start": 15, "end"';
+      '{"text": "After the break.", "end": "0:15", "start": "0:12"}, {"start": 15, "end"';
     const transcript = await watchTranscript(
       new Models(config, async () => chatReply(broken), gate().gate),
       "https://youtu.be/abc",
@@ -355,6 +356,7 @@ describe("media workloads", () => {
         { start: 4, end: 9, text: "Second." },
         { start: 12, end: 15, text: "After the break." },
       ],
+      partial: true,
     });
     // A reply with nothing to keep still fails, so the item says its transcript is missing.
     await expect(

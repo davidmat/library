@@ -605,7 +605,10 @@ function replyUsage(reply: unknown): Usage | null {
  * near-JSON a smaller model writes now and then: a missing or trailing comma, or a key the caller
  * names in `lists` repeated once per item (`parseLooseJson`, issue #205).
  */
-export function parseJsonReply(text: string, options: { lists?: readonly string[] | undefined } = {}): unknown {
+export function parseJsonReply(
+  text: string,
+  options: { lists?: readonly string[] | undefined } = {},
+): unknown {
   const fenced = /```(?:json)?\s*\n([\s\S]*?)\n```/.exec(text);
   const candidate = fenced?.[1] ?? text;
   const start = candidate.indexOf("{");
