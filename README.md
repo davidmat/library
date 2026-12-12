@@ -4,7 +4,7 @@ Read widely. Think for yourself.
 
 Ink & Wit is a personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `members.inkandwit.app`; the public landing page is `inkandwit.app`.
 
-Status: milestones 1 to 17 are built, with the model test bench, the Periodicals feed reader, the modern web standards epic and the landing page. Milestone 18 (polish and acceptance, second round) is current and waits on the owner's second acceptance walk. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
+Status: milestones 1 to 17 are built, with the model test bench, the Periodicals feed reader and the landing page. The modern web standards epic is built too; it stays open for one check on the owner's iPhone (push notifications). Milestone 18 (polish and acceptance, second round) is current and waits on the owner's second acceptance walk. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
 
 ## Documents
 
