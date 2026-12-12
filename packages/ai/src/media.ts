@@ -62,6 +62,50 @@ const TranscriptReply = z.object({
 
 const VisualReply = z.object({ scenes: Segments });
 
+/**
+ * Reads a transcript or scene reply, keeping what can be kept when the JSON breaks (issue #114).
+ * On a long talk, Gemini's reply now and then turns to non-JSON part way through ("Expected
+ * double-quoted property name"); every whole `{"start", "end", "text"}` piece is still taken, so
+ * one bad spot costs a few lines and not the whole transcript.
+ */
+export function readTimedReply(
+  text: string,
+  list: "segments" | "scenes",
+): {
+  language?: string | undefined;
+  pieces: unknown[];
+} {
+  try {
+    const reply = parseJsonReply(text) as Record<string, unknown> | null;
+    const pieces = reply?.[list];
+    if (Array.isArray(pieces))
+      return {
+        language: typeof reply?.language === "string" ? reply.language : undefined,
+        pieces,
+      };
+  } catch {
+    // Salvaged below.
+  }
+  const piece =
+    /\{\s*"start"\s*:\s*("[^"]*"|[\d.]+)\s*,\s*"end"\s*:\s*("[^"]*"|[\d.]+)\s*,\s*"text"\s*:\s*("(?:[^"\\]|\\.)*")\s*\}/g;
+  const pieces = [...text.matchAll(piece)].flatMap((match) => {
+    try {
+      return [
+        {
+          start: JSON.parse(match[1] as string),
+          end: JSON.parse(match[2] as string),
+          text: JSON.parse(match[3] as string),
+        },
+      ];
+    } catch {
+      return [];
+    }
+  });
+  if (!pieces.length) throw new Error(`the video model's reply held no readable ${list}`);
+  const language = /"language"\s*:\s*"([^"\\]{1,20})"/.exec(text)?.[1];
+  return { language, pieces };
+}
+
 /** Cleans timed pieces from a model: drops empty ones, orders them and fixes inverted times. */
 function cleanCues(cues: Cue[]): Cue[] {
   return cues
@@ -76,15 +120,15 @@ export async function watchTranscript(
   videoUrl: string,
   priority: Priority,
 ): Promise<{ cues: Cue[]; language: string | null }> {
-  const reply = TranscriptReply.parse(
-    parseJsonReply(
-      await models.watch(videoUrl, TRANSCRIPT_PROMPT, priority, {
-        json: true,
-        low: true,
-        maxTokens: 60_000,
-      }),
-    ),
+  const read = readTimedReply(
+    await models.watch(videoUrl, TRANSCRIPT_PROMPT, priority, {
+      json: true,
+      low: true,
+      maxTokens: 60_000,
+    }),
+    "segments",
   );
+  const reply = TranscriptReply.parse({ language: read.language, segments: read.pieces });
   const language = reply.language && reply.language !== "und" ? reply.language : null;
   return { cues: cleanCues(reply.segments), language };
 }
@@ -95,11 +139,11 @@ export async function visualPass(
   videoUrl: string,
   priority: Priority,
 ): Promise<Cue[]> {
-  const reply = VisualReply.parse(
-    parseJsonReply(
-      await models.watch(videoUrl, VISUAL_PROMPT, priority, { json: true, maxTokens: 16_000 }),
-    ),
+  const read = readTimedReply(
+    await models.watch(videoUrl, VISUAL_PROMPT, priority, { json: true, maxTokens: 16_000 }),
+    "scenes",
   );
+  const reply = VisualReply.parse({ scenes: read.pieces });
   return cleanCues(reply.scenes);
 }
 

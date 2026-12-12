@@ -191,6 +191,31 @@ describe("models", () => {
     expect(parseJsonReply('Here it is {"a": {"b": 2}} done')).toEqual({ a: { b: 2 } });
   });
 
+  it("reads the near-JSON a fallback model writes (#205)", () => {
+    // A comma missing between list items and between keys, and a trailing comma.
+    expect(
+      parseJsonReply('{"keyPoints": ["one" "two",], "language": "en"\n "tags": ["a"]}'),
+    ).toEqual({ keyPoints: ["one", "two"], language: "en", tags: ["a"] });
+    // A list written as the same key once per item.
+    expect(
+      parseJsonReply(
+        '{"summary": "s", "keyPoints": "one", "keyPoints": "two", "keyPoints": ["three"]}',
+      ),
+    ).toEqual({ summary: "s", keyPoints: ["one", "two", "three"] });
+    // Strings keep their escapes, brackets and commas.
+    expect(parseJsonReply('{"a": "x, \\"y\\" [z]" "b": [1 2.5 -3e2 true null]}')).toEqual({
+      a: 'x, "y" [z]',
+      b: [1, 2.5, -300, true, null],
+    });
+  });
+
+  it("still refuses a reply that is not JSON", () => {
+    expect(() => parseJsonReply('{"a": "unclosed}')).toThrow();
+    expect(() => parseJsonReply("{a: 1}")).toThrow();
+    expect(() => parseJsonReply('{"a": [1, 2}')).toThrow();
+    expect(() => parseJsonReply('{"a": maybe}')).toThrow();
+  });
+
   it("refuses an embedding of the wrong size", async () => {
     const models = new Models(config, async () => ({ data: [[1, 2]] }), gate().gate);
     await expect(models.embed(["x"], "essential")).rejects.toThrow(/expected 1 of 3/);
@@ -301,6 +326,35 @@ describe("media workloads", () => {
       { start: 4, end: 4, text: "End falls back to the start." },
       { start: 62, end: 65.5, text: "Clock times." },
     ]);
+  });
+
+  it("keeps every whole segment when the JSON breaks part way through (#114)", async () => {
+    // As Gemini answers on a long talk: the JSON turns to garbage after a few segments.
+    const broken =
+      '{"language": "en", "segments": [{"start": 0, "end": 4, "text": "First, \\"quoted\\"."}, ' +
+      '{"start": 4, "end": 9, "text": "Second."}, {"start": 9, end: 12 text "lost"}, ' +
+      '{"start": "0:12", "end": "0:15", "text": "After the break."}, {"start": 15, "end"';
+    const transcript = await watchTranscript(
+      new Models(config, async () => chatReply(broken), gate().gate),
+      "https://youtu.be/abc",
+      "essential",
+    );
+    expect(transcript).toEqual({
+      language: "en",
+      cues: [
+        { start: 0, end: 4, text: 'First, "quoted".' },
+        { start: 4, end: 9, text: "Second." },
+        { start: 12, end: 15, text: "After the break." },
+      ],
+    });
+    // A reply with nothing to keep still fails, so the item says its transcript is missing.
+    await expect(
+      watchTranscript(
+        new Models(config, async () => chatReply('{"language": "en", "segm'), gate().gate),
+        "https://youtu.be/abc",
+        "essential",
+      ),
+    ).rejects.toThrow(/no readable segments/);
   });
 
   it("the visual pass returns timed scenes", async () => {

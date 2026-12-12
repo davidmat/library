@@ -3,6 +3,7 @@
  * alias, shapes the request for the configured protocol, reads the reply, and asks the budget
  * gate before the call and reports usage after it (docs/architecture.md, "Budget": one place).
  */
+
 import {
   type ChatWorkload,
   chatModel,
@@ -11,6 +12,7 @@ import {
   pinnedProvider,
   type WorkloadConfig,
 } from "./config.ts";
+import { parseLooseJson } from "./json.ts";
 import type { Priority, Workload } from "./workloads.ts";
 
 /**
@@ -597,14 +599,24 @@ function replyUsage(reply: unknown): Usage | null {
   return null;
 }
 
-/** Reads a JSON object out of a model's reply, tolerating a code fence or text around it. */
+/**
+ * Reads a JSON object out of a model's reply, tolerating a code fence or text around it, and the
+ * near-JSON a smaller model writes now and then: a missing or trailing comma, or a key repeated
+ * for each item of a list (`parseLooseJson`, issue #205).
+ */
 export function parseJsonReply(text: string): unknown {
   const fenced = /```(?:json)?\s*\n([\s\S]*?)\n```/.exec(text);
   const candidate = fenced?.[1] ?? text;
   const start = candidate.indexOf("{");
   const end = candidate.lastIndexOf("}");
   if (start < 0 || end < start) throw new Error("the model's reply held no JSON object");
-  return JSON.parse(candidate.slice(start, end + 1));
+  const json = candidate.slice(start, end + 1);
+  try {
+    return parseLooseJson(json);
+  } catch {
+    // Not JSON even read loosely: the parser's own error says where.
+    return JSON.parse(json);
+  }
 }
 
 /** Base64 of bytes, in pieces so large audio does not overflow the argument list. */
