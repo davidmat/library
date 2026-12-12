@@ -36,8 +36,8 @@ Postgres (PlanetScale, created and billed through Cloudflare, reached with Hyper
 ## Environments
 
 - **Local:** the Workers runtime on the developer machine with local D1, R2 and Queues.
-- **Staging:** `members.stage.inkandwit.app`, `api.stage.inkandwit.app`, `mcp.stage.inkandwit.app` and `bench.stage.inkandwit.app` (decisions 183, 331 and 574). Deployed automatically on merge to `main`.
-- **Production:** `members.inkandwit.app`, `api.inkandwit.app`, `mcp.inkandwit.app` and `bench.inkandwit.app`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
+- **Staging:** `members.stage.inkandwit.app`, `api.stage.inkandwit.app`, `mcp.stage.inkandwit.app` and `bench.stage.inkandwit.app` (decisions 183, 331 and 574), and the landing page at `stage.inkandwit.app` (decision 591). Deployed automatically on merge to `main`.
+- **Production:** `members.inkandwit.app`, `api.inkandwit.app`, `mcp.inkandwit.app` and `bench.inkandwit.app`, and the landing page at `inkandwit.app`. Deployed by GitHub Actions on merge to `main`, after the staging deploy and its smoke test pass. The owner's merge is the approval.
 
 Coding agents never hold Cloudflare credentials. Deployment happens only in GitHub Actions.
 
@@ -51,6 +51,7 @@ apps/
   mcp/          MCP server and its OAuth server, for outside assistants (decision 183)
   bench/        Model test bench, its own Worker (decision 331)
   web/          Web app
+  site/         Landing page at inkandwit.app: static pages, no API (decision 590)
   extension/    Chrome extension
   apple/        SwiftUI app for iOS and macOS (backlog, see `docs/roadmap.md`)
 packages/

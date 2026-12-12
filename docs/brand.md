@@ -6,7 +6,7 @@ This is the identity, brand and visual guide for Ink & Wit, the app that was cal
 
 The guide builds on the Riso design system in [design-system.md](design-system.md) and its tokens in `docs/design/riso-tokens.json`. It adds no colour values. Where this guide names a colour, it names a token.
 
-This guide is the standard for the name. A surface that still shows the old name is brought to this guide; it is not a second accepted style. Addresses on `inkandwit.app` are planned and none is live yet (decisions 571 and 573).
+This guide is the standard for the name. A surface that still shows the old name is brought to this guide; it is not a second accepted style. The app is at `members.inkandwit.app` and the landing page at `inkandwit.app` (decisions 573 and 590).
 
 ## The identity in brief
 
@@ -18,7 +18,7 @@ This guide is the standard for the name. A surface that still shows the old name
 | Motto | Sapere aude |
 | Motto line | Est. 2026 · Sapere aude |
 | Founding manifesto | Don't outsource understanding. |
-| Domain (planned) | `inkandwit.app` |
+| Domain | `inkandwit.app` |
 
 "Sapere aude" is Latin for "dare to know". Kant made it the motto of the Enlightenment: have the courage to use your own understanding. It is always set with "Est. 2026" in front of it and a middle dot between the two.
 
@@ -554,9 +554,9 @@ Tool descriptions keep saying "the user's library" in lowercase for what is held
 
 ## Applications beyond the app
 
-### Landing page (planned)
+### Landing page
 
-A public page at the apex of `inkandwit.app` is planned in issue [#198](https://github.com/davidmat/library/issues/198). The app itself is planned at `members.inkandwit.app`. Neither address is live.
+The public page at the apex, `https://inkandwit.app` (issue [#198](https://github.com/davidmat/library/issues/198), decisions 590 to 596), is built to this brief in `apps/site`. The app itself is at `members.inkandwit.app`. The privacy policy is its page `https://inkandwit.app/privacy`.
 
 - It opens with the full lockup on `paper`, large, as a title page. This is the surface the lockup was drawn for.
 - Below it, the manifesto as a headline, "Don't outsource understanding.", and a short text in Spectral at reading measure.
@@ -634,4 +634,4 @@ Before a new surface ships with the brand on it:
 | `scripts/wordmark.ts` | The drawing of the wordmark, and the files made from it: `apps/web/src/wordmark-path.ts`, `docs/design/wordmark.svg` and `docs/design/wordmark-plate.svg` |
 | `apps/web/src/Wordmark.tsx` | The wordmark and the full lockup in the web app |
 
-The decisions behind this guide are in [decisions.md](decisions.md): 570 to 573 for the name, the domain and the planned addresses, 580 for this guide and the identity, 581 for the wordmark, 582 for the meaning of the inks and the vocabulary, and 583 for the rename itself.
+The decisions behind this guide are in [decisions.md](decisions.md): 570 to 573 for the name, the domain and the planned addresses, 580 for this guide and the identity, 581 for the wordmark, 582 for the meaning of the inks and the vocabulary, 583 for the rename itself, and 590 to 596 for the landing page.
