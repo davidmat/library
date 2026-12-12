@@ -1,5 +1,7 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { ATTEMPTS, check, RETRY_DELAY_MS } from "./check-deploy.ts";
+import { ATTEMPTS, check, checkInBrowser, RETRY_DELAY_MS } from "./check-deploy.ts";
 
 function site(
   apiCommit: string,
@@ -111,4 +113,23 @@ describe("retry window", () => {
     // The first production deploy saw TLS fail for about two minutes after the custom domain was added.
     expect((ATTEMPTS - 1) * RETRY_DELAY_MS).toBeGreaterThanOrEqual(5 * 60_000);
   });
+});
+
+describe("checkInBrowser", () => {
+  it("waits until the web app marks the page with the API's commit (decision 600)", async () => {
+    // A stand-in web app that, like the welcome screen, sets the mark after its health call.
+    const server = createServer((_request, response) => {
+      response.setHeader("content-type", "text/html");
+      response.end(
+        "<!doctype html><script>setTimeout(() => { document.documentElement.dataset.apiCommit = 'abc1234' }, 200)</script>",
+      );
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    try {
+      await expect(checkInBrowser(`http://127.0.0.1:${port}/`, "abc1234")).resolves.toBeUndefined();
+    } finally {
+      server.close();
+    }
+  }, 30_000);
 });
