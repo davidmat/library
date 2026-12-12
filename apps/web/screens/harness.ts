@@ -246,6 +246,9 @@ export async function startHarness(port = 5199) {
     mode: "screens",
     configFile: join(root, "vite.config.ts"),
     server: { port, strictPort: true },
+    // Each harness keeps its own dependency cache: the tests start several at once, and one
+    // re-optimising the shared cache left another's page without its modules, blank (#209).
+    cacheDir: join(root, "node_modules", `.vite-screens-${port}`),
     logLevel: "error",
   });
   await server.listen();
@@ -275,8 +278,27 @@ export async function startHarness(port = 5199) {
         if (s === "offline") Object.defineProperty(navigator, "onLine", { get: () => false });
       }, state);
       await before?.(page);
+      const problems: string[] = [];
+      page.on("pageerror", (error) => problems.push(error.message));
+      page.on("response", (response) => {
+        if (response.status() >= 500) problems.push(`${response.status()} ${response.url()}`);
+      });
       await page.goto(`http://localhost:${port}${screen.path}`);
       await page.waitForLoadState("networkidle");
+      // The app has drawn something; a blank page fails here, with what went wrong (#209).
+      await page
+        .waitForFunction(
+          () => (document.getElementById("root")?.childElementCount ?? 0) > 0,
+          null,
+          {
+            timeout: 10_000,
+          },
+        )
+        .catch(() => {
+          throw new Error(
+            `${screen.name} (${size}) drew nothing: ${problems.join("; ") || "no error seen"}`,
+          );
+        });
       await screen.act?.(page);
       await page.waitForTimeout(400);
       return page;
