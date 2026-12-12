@@ -449,7 +449,13 @@ export async function visualPassItem(
   if (item.doNotProcess) throw new StageSkipped("the item is marked do not process");
   let scenes: VisualScene[];
   try {
-    scenes = await visualPass(models, url, requested ? "standard" : "optional");
+    const pass = await visualPass(models, url, requested ? "standard" : "optional");
+    scenes = pass.scenes;
+    // Kept, though scenes may be missing: the video model's JSON broke part way (decision 611).
+    if (pass.partial)
+      console.warn(
+        `visual pass of item ${itemId} is partial: its JSON broke, ${scenes.length} scenes kept`,
+      );
   } catch (error) {
     if (error instanceof BudgetRefused) throw new StageSkipped(error.message);
     throw error;

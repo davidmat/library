@@ -372,9 +372,27 @@ describe("media workloads", () => {
     const runner: Runner = async () =>
       chatReply({ scenes: [{ start: 12, end: 30, text: "A slide titled Queues" }] });
     const models = new Models(config, runner, gate().gate);
-    expect(await visualPass(models, "https://youtu.be/abc", "optional")).toEqual([
-      { start: 12, end: 30, text: "A slide titled Queues" },
-    ]);
+    expect(await visualPass(models, "https://youtu.be/abc", "optional")).toEqual({
+      scenes: [{ start: 12, end: 30, text: "A slide titled Queues" }],
+      partial: false,
+    });
+    // Broken JSON keeps the whole scenes, braces inside a scene's text included.
+    const broken =
+      '{"scenes": [{"start": 1, "end": 2, "text": "Code: if (x) { y(); }"}, {"start": 3, end 4}, ' +
+      '{"text": "A brace } alone", "start": 5, "end": 6}, {"start": 7, "te';
+    expect(
+      await visualPass(
+        new Models(config, async () => chatReply(broken), gate().gate),
+        "https://youtu.be/abc",
+        "optional",
+      ),
+    ).toEqual({
+      scenes: [
+        { start: 1, end: 2, text: "Code: if (x) { y(); }" },
+        { start: 5, end: 6, text: "A brace } alone" },
+      ],
+      partial: true,
+    });
   });
 
   it("transcribe sends base64 audio and meters seconds of audio", async () => {
