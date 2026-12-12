@@ -2,7 +2,7 @@
 
 Read widely. Think for yourself.
 
-Ink & Wit is a personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `members.inkandwit.app`.
+Ink & Wit is a personal library with a reader, highlights, a Librarian that maintains it and a Publicist that encourages writing from it. Runs on Cloudflare at `members.inkandwit.app`; the public landing page is `inkandwit.app`.
 
 Status: milestones 1 to 15 and the model test bench are built; milestones 16 (acceptance, first round) and 17 (AI optimisation) are in progress. The roadmap is on GitHub, one issue per milestone with the label `roadmap`; `docs/roadmap.md` has the rules and the order.
 
@@ -33,7 +33,7 @@ These need the owner's accounts and cannot be done by an agent.
 - [x] Cloudflare account with Workers, D1, R2, Queues, Vectorize, Durable Objects and AI Gateway enabled
 - [x] GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`
 - [x] Model access in AI Gateway: provider keys stored in the gateway under the alias `default`
-- [x] `inkandwit.app` as a Cloudflare zone, so Workers custom domains can serve `members.inkandwit.app`, `api.inkandwit.app`, `mcp.inkandwit.app` and `bench.inkandwit.app`, and the same four under `stage.inkandwit.app` (decision 574)
+- [x] `inkandwit.app` as a Cloudflare zone, so Workers custom domains can serve `members.inkandwit.app`, `api.inkandwit.app`, `mcp.inkandwit.app`, `bench.inkandwit.app` and the landing page at the apex, and the same under `stage.inkandwit.app` (decisions 574 and 591)
 - [x] GitHub environment `production`, deploys from `main` only (decision 69)
 - [x] `main` protected: pull request and the `Lint, type-check and test` check required
 - [ ] Optional: more URLs that current tools parse badly, to grow the extraction corpus

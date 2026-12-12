@@ -1,6 +1,8 @@
 # Moving to inkandwit.app
 
-The step-by-step guide for moving the app, staging included, from `davidmat.com` to `inkandwit.app` and renaming its GitHub repository (decisions 573 to 579, issue [#195](https://github.com/davidmat/library/issues/195)). This is planned: nothing here has happened until this page says so.
+The step-by-step guide for moving the app, staging included, from `davidmat.com` to `inkandwit.app` and renaming its GitHub repository (decisions 573 to 579, issue [#195](https://github.com/davidmat/library/issues/195)). A step has happened only where the status below says so.
+
+Status on 11/12/2026: the domain is bought (steps 3 to 5), the `docs` record is in the zone (step 6), and the cutover is merged and deployed to staging and production, with the old custom domains gone (steps 9 and 10, [#203](https://github.com/davidmat/library/pull/203)). The app is live at `members.inkandwit.app`, and the landing page at `inkandwit.app` goes live with the deploy of [#208](https://github.com/davidmat/library/pull/208). Not done yet: the Pages custom domain for the docs (steps 7 and 8), so the docs are still at `https://davidmat.github.io/library/`, and the owner's steps from 11 on.
 
 The move is a clean cutover. Nothing redirects from the old addresses: they stop working, and every client is set up again once (decision 575).
 
@@ -10,7 +12,7 @@ Steps marked **Owner** are David's, because they spend money, need his browser o
 
 | What | Production | Staging |
 |---|---|---|
-| Landing page | `https://inkandwit.app` (later, [#198](https://github.com/davidmat/library/issues/198)) | none |
+| Landing page | `https://inkandwit.app` ([#198](https://github.com/davidmat/library/issues/198)) | `https://stage.inkandwit.app` (decision 591) |
 | Web app | `https://members.inkandwit.app` | `https://members.stage.inkandwit.app` |
 | API | `https://api.inkandwit.app` | `https://api.stage.inkandwit.app` |
 | MCP server | `https://mcp.inkandwit.app/mcp` | `https://mcp.stage.inkandwit.app/mcp` |
@@ -76,4 +78,4 @@ The repository is renamed last, because Claude threads reach it by its name.
 ## Afterwards
 
 - **Owner.** Renew the collaborator-only interaction limit as before; it moves with the repository.
-- The landing page at `https://inkandwit.app` is its own issue ([#198](https://github.com/davidmat/library/issues/198)), and the app's name in the interface is [#196](https://github.com/davidmat/library/issues/196).
+- The landing page at `https://inkandwit.app` is its own app, `apps/site` ([#198](https://github.com/davidmat/library/issues/198)), and the app's name in the interface is [#196](https://github.com/davidmat/library/issues/196).
