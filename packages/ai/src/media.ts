@@ -95,7 +95,9 @@ export function readTimedReply(
     (piece) => "start" in piece && "text" in piece && !Object.values(piece).some(isObject),
   );
   if (!pieces.length) throw new Error(`the video model's reply held no readable ${list}`);
-  const language = /"language"\s*:\s*"([^"\\]{1,20})"/.exec(text)?.[1];
+  // The language only from before the list, so no piece's text can supply it.
+  const head = text.slice(0, Math.max(0, text.indexOf(`"${list}"`)));
+  const language = /"language"\s*:\s*"([^"\\]{1,20})"/.exec(head)?.[1];
   return { language, pieces, partial: true };
 }
 
@@ -171,7 +173,11 @@ export async function watchTranscript(
   );
   const reply = TranscriptReply.parse({ language: read.language, segments: read.pieces });
   const language = reply.language && reply.language !== "und" ? reply.language : null;
-  return { cues: cleanCues(reply.segments), language, partial: read.partial };
+  const cues = cleanCues(reply.segments);
+  // A broken reply with no usable segment is a failure, not an empty transcript.
+  if (read.partial && !cues.length)
+    throw new Error("the video model's reply held no readable segments");
+  return { cues, language, partial: read.partial };
 }
 
 /** The visual pass over a public YouTube video: what is shown, in timed scenes. */
@@ -185,7 +191,10 @@ export async function visualPass(
     "scenes",
   );
   const reply = VisualReply.parse({ scenes: read.pieces });
-  return { scenes: cleanCues(reply.scenes), partial: read.partial };
+  const scenes = cleanCues(reply.scenes);
+  if (read.partial && !scenes.length)
+    throw new Error("the video model's reply held no readable scenes");
+  return { scenes, partial: read.partial };
 }
 
 /**

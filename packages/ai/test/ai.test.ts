@@ -358,6 +358,33 @@ describe("media workloads", () => {
       ],
       partial: true,
     });
+    // A broken reply whose pieces have no usable time fails too, and the language comes only
+    // from before the list, not from a piece's text.
+    await expect(
+      watchTranscript(
+        new Models(
+          config,
+          async () =>
+            chatReply('{"segments": [{"start": "soon", "text": "\\"language\\": \\"de\\""}, {"st'),
+          gate().gate,
+        ),
+        "https://youtu.be/abc",
+        "essential",
+      ),
+    ).rejects.toThrow(/no readable segments/);
+    const lone = await watchTranscript(
+      new Models(
+        config,
+        async () =>
+          chatReply(
+            '{"segments": [{"start": 1, "end": 2, "text": "\\"language\\": \\"de\\""}, {"st',
+          ),
+        gate().gate,
+      ),
+      "https://youtu.be/abc",
+      "essential",
+    );
+    expect(lone.language).toBeNull();
     // A reply with nothing to keep still fails, so the item says its transcript is missing.
     await expect(
       watchTranscript(
